@@ -331,3 +331,182 @@ fn performance_metrics_are_the_labelled_memory_counters() {
     assert!(visuals["value"].as_u64().unwrap() >= 3);
     command(&mut session, "Performance.disable", json!({}));
 }
+
+#[test]
+fn semantic_snapshot_css_attribute_selectors_and_dom_extensions() {
+    let _lock = TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    let (_app, window, _, button, text) = fixture();
+    window.set_title(Some("DevTools Showcase".into()));
+    let mut session = CdpSession::new(&window.upcast::<TopLevel>(), "1");
+
+    // FerroUI.getSnapshot returns semantic nodes with ARIA roles, bounds, and test IDs.
+    let snap = command(&mut session, "FerroUI.getSnapshot", json!({}));
+    assert_eq!(snap["revision"], 1);
+    assert_eq!(snap["title"], "DevTools Showcase");
+    let nodes = snap["nodes"].as_array().unwrap();
+    let btn_node = nodes
+        .iter()
+        .find(|n| n["testId"] == "clickMe")
+        .expect("button semantic node");
+    assert_eq!(btn_node["controlType"], "Button");
+    assert_eq!(btn_node["role"], "button");
+    assert_eq!(btn_node["enabled"], true);
+    let btn_id = btn_node["nodeId"].as_u64().unwrap();
+
+    // Monotonic revision increments on subsequent snapshots.
+    let snap2 = command(&mut session, "FerroUI.getSnapshot", json!({}));
+    assert_eq!(snap2["revision"], 2);
+
+    // CSS attribute selectors query by data-testid, role, and data-ferroui-type.
+    assert_eq!(find(&mut session, r#"[data-testid="clickMe"]"#), btn_id);
+    assert_eq!(find(&mut session, r#"Button[role="button"]"#), btn_id);
+    let editor_id = find(&mut session, r#"[data-ferroui-type="TextBox"]"#);
+    assert!(editor_id > 0);
+
+    // DOM.resolveNode <-> DOM.requestNode roundtrip.
+    let resolved = command(&mut session, "DOM.resolveNode", json!({"nodeId": btn_id}));
+    let obj_id = resolved["object"]["objectId"].as_str().unwrap();
+    assert_eq!(obj_id, format!("ferroui-node:{btn_id}"));
+    let req = command(&mut session, "DOM.requestNode", json!({"objectId": obj_id}));
+    assert_eq!(req["nodeId"], btn_id);
+
+    // DOM.getOuterHTML & DOM.getFlattenedDocument.
+    let html = command(&mut session, "DOM.getOuterHTML", json!({"nodeId": btn_id}));
+    let markup = html["outerHTML"].as_str().unwrap();
+    assert!(markup.contains("<Button"), "outerHTML: {markup}");
+    assert!(markup.contains(r#"data-testid="clickMe""#), "outerHTML: {markup}");
+    let flat = command(&mut session, "DOM.getFlattenedDocument", json!({"depth": -1}));
+    assert!(flat["nodes"].as_array().unwrap().len() >= 4);
+
+    // DOM.performSearch / getSearchResults / discardSearchResults.
+    let search = command(&mut session, "DOM.performSearch", json!({"query": "clickMe"}));
+    let search_id = search["searchId"].as_str().unwrap().to_owned();
+    let count = search["resultCount"].as_u64().unwrap();
+    assert!(count >= 1);
+    let results = command(
+        &mut session,
+        "DOM.getSearchResults",
+        json!({"searchId": search_id, "fromIndex": 0, "toIndex": count}),
+    );
+    assert!(results["nodeIds"]
+        .as_array()
+        .unwrap()
+        .contains(&json!(btn_id)));
+    command(
+        &mut session,
+        "DOM.discardSearchResults",
+        json!({"searchId": search_id}),
+    );
+
+    // DOM.scrollIntoViewIfNeeded and FerroUI.invokePattern (set_value).
+    command(
+        &mut session,
+        "DOM.scrollIntoViewIfNeeded",
+        json!({"nodeId": btn_id}),
+    );
+    command(
+        &mut session,
+        "FerroUI.invokePattern",
+        json!({"nodeId": editor_id, "pattern": "set_value", "value": "Updated via pattern"}),
+    );
+    assert_eq!(text.text().as_deref(), Some("Updated via pattern"));
+    let _ = button;
+}
+
+#[test]
+fn emulation_navigation_actions_accessibility_and_browser_bounds() {
+    let _lock = TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    let (_app, window, _, _, _) = fixture();
+    let mut session = CdpSession::new(&window.clone().upcast::<TopLevel>(), "1");
+
+    // Emulation.setDeviceMetricsOverride resizes the window.
+    command(
+        &mut session,
+        "Emulation.setDeviceMetricsOverride",
+        json!({"width": 640, "height": 480, "deviceScaleFactor": 1, "mobile": false}),
+    );
+    assert_eq!(window.width(), 640.0);
+    assert_eq!(window.height(), 480.0);
+
+    // Emulation.setEmulatedMedia switches color scheme cleanly.
+    command(
+        &mut session,
+        "Emulation.setEmulatedMedia",
+        json!({"features": [{"name": "prefers-color-scheme", "value": "dark"}]}),
+    );
+    command(
+        &mut session,
+        "Emulation.setEmulatedMedia",
+        json!({"features": [{"name": "prefers-color-scheme", "value": ""}]}),
+    );
+
+    // Custom FerroUI actions via FerroUI.invokeAction / listActions.
+    register_action("test.echo", |args| Ok(json!({"echo": args})));
+    let actions = command(&mut session, "FerroUI.listActions", json!({}));
+    assert!(actions["actions"]
+        .as_array()
+        .unwrap()
+        .contains(&json!("test.echo")));
+    let echoed = command(
+        &mut session,
+        "FerroUI.invokeAction",
+        json!({"name": "test.echo", "args": {"k": 42}}),
+    );
+    assert_eq!(echoed["result"]["echo"]["k"], 42);
+    unregister_action("test.echo");
+
+    // Page.navigate accepts ferroui:// and rejects external URLs.
+    command(&mut session, "Page.enable", json!({}));
+    let nav = command(
+        &mut session,
+        "Page.navigate",
+        json!({"url": "ferroui://page/settings"}),
+    );
+    assert_eq!(nav["frameId"], "1");
+    let history = command(&mut session, "Page.getNavigationHistory", json!({}));
+    assert_eq!(history["entries"][0]["url"], "ferroui://page/settings");
+    let bad_nav = session.handle(
+        r#"{"id":9,"method":"Page.navigate","params":{"url":"https://example.org"}}"#,
+    );
+    assert_eq!(bad_nav[0]["error"]["code"], -32602);
+
+    // Accessibility.getRootAXNode and WAI-ARIA role matching in queryAXTree.
+    let root_ax = command(&mut session, "Accessibility.getRootAXNode", json!({}));
+    assert!(root_ax["node"]["nodeId"].is_string());
+    let buttons_ax = command(
+        &mut session,
+        "Accessibility.queryAXTree",
+        json!({"role": "button"}),
+    );
+    assert!(!buttons_ax["nodes"].as_array().unwrap().is_empty());
+
+    // FerroUI.getFrameStats and FerroUI.visualAudit.
+    let stats = command(&mut session, "FerroUI.getFrameStats", json!({}));
+    assert!(stats["nodeId"].is_u64());
+    let audit = command(&mut session, "FerroUI.visualAudit", json!({}));
+    assert!(audit["findings"].is_array());
+
+    // Browser window bounds & Target.activateTarget.
+    let mut browser = Browser::new();
+    let target = browser.register(&window.clone().upcast());
+    let conn = browser.connect(None).unwrap();
+    let win_info = browser.handle(
+        conn,
+        &json!({"id":1,"method":"Browser.getWindowForTarget","params":{"targetId":target}}).to_string(),
+    );
+    let win_id = win_info[0]["result"]["windowId"].as_u64().unwrap();
+    let set_bounds = browser.handle(
+        conn,
+        &json!({"id":2,"method":"Browser.setWindowBounds","params":{"windowId":win_id,"bounds":{"width":720,"height":540}}}).to_string(),
+    );
+    assert!(set_bounds[0].get("error").is_none());
+    assert_eq!(window.width(), 720.0);
+    assert_eq!(window.height(), 540.0);
+    let act = browser.handle(
+        conn,
+        &json!({"id":3,"method":"Target.activateTarget","params":{"targetId":target}}).to_string(),
+    );
+    assert!(act[0].get("error").is_none());
+    browser.disconnect(conn);
+}
+

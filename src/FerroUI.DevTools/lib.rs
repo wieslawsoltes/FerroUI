@@ -1,5 +1,6 @@
 //! Chrome DevTools Protocol adapter. No server starts implicitly.
 pub use ferroui_inspect as inspect;
+pub use ferroui_inspect::{invoke_action, list_actions, register_action, unregister_action};
 mod input;
 mod protocol;
 pub use protocol::CdpSession;

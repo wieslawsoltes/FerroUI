@@ -66465,6 +66465,30 @@
       "file": "src/Windows/FerroUI.Direct2D/native.cpp",
       "law": "FerroLean.Src.Windows.FerroUIDirect2D.Root.direct2d_core_window_and_teardown_sound",
       "pattern": "API Ptr d2_window_core_window\\(intptr_t core_window\\)"
+    },
+    {
+      "id": "src.ferro_ui_inspect.target_semantic_snapshot_and_aria_role",
+      "file": "src/FerroUI.Inspect/target.rs",
+      "law": "FerroLean.Src.FerroUIInspect.RootFiles.target_rect_extents_nonneg",
+      "pattern": "pub fn semantic_snapshot\\(&mut self\\) -> InspectResult<SemanticSnapshot>"
+    },
+    {
+      "id": "src.ferro_ui_inspect.screenshot_clipped_bounds",
+      "file": "src/FerroUI.Inspect/lib.rs",
+      "law": "FerroLean.Src.FerroUIInspect.Root.inspect_union_schema_blocks_object_and_oversize_string",
+      "pattern": "pub fn screenshot_clipped\\("
+    },
+    {
+      "id": "src.ferro_ui_dev_tools.cdp_ferroui_get_snapshot",
+      "file": "src/FerroUI.DevTools/protocol.rs",
+      "law": "FerroLean.Src.FerroUIDevTools.Root.devtools_cdp_depth_bounded",
+      "pattern": "\\\"FerroUI\\.getSnapshot\\\" =>"
+    },
+    {
+      "id": "src.ferro_ui_dev_tools.server_start_from_env",
+      "file": "src/FerroUI.DevTools/server.rs",
+      "law": "FerroLean.Src.FerroUIDevTools.RootFiles.server_operation_discriminants_valid",
+      "pattern": "pub fn start_from_env\\(\\) -> Option<io::Result<Self>>"
     }
   ]
 }

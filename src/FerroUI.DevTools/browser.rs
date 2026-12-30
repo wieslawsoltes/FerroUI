@@ -1,8 +1,8 @@
 use crate::protocol::{response, string, CdpSession, Error, Result};
 use ferroui_base::logging::LogEventLevel;
 use ferroui_base::reactive::Subscription;
-use ferroui_base::{Ref, WeakRef};
-use ferroui_controls::{Application, TopLevel, Window};
+use ferroui_base::{PixelPoint, Rect, Ref, Size, WeakRef};
+use ferroui_controls::{Application, TopLevel, Window, WindowState};
 use ferroui_inspect::{LogCapture, LogEntry, LogGuard};
 use serde_json::{json, Value};
 use std::cell::Cell;
@@ -336,7 +336,115 @@ impl Browser {
                 c.events.push(with_session(json!({"method":"Target.detachedFromTarget","params":{"sessionId":id,"targetId":target}}),&parent));
                 Ok(json!({}))
             }
-            "Browser.setDownloadBehavior" => Ok(json!({})),
+            "Browser.getWindowForTarget" => {
+                let target_id = p["targetId"]
+                    .as_str()
+                    .or(c.direct.as_deref())
+                    .or_else(|| self.targets.keys().next().map(String::as_str))
+                    .ok_or_else(|| Error::server("No target available"))?;
+                let root = self
+                    .targets
+                    .get(target_id)
+                    .and_then(|t| t.root.upgrade())
+                    .ok_or_else(|| Error::server("Unknown target"))?;
+                let window_id: u64 = target_id.parse().unwrap_or(1);
+                Ok(json!({
+                    "windowId": window_id,
+                    "bounds": window_bounds_json(&root)
+                }))
+            }
+            "Browser.getWindowBounds" => {
+                let window_id = p["windowId"]
+                    .as_u64()
+                    .ok_or_else(|| Error::params("windowId must be an integer"))?;
+                let target_id = window_id.to_string();
+                let root = self
+                    .targets
+                    .get(&target_id)
+                    .and_then(|t| t.root.upgrade())
+                    .ok_or_else(|| Error::server("Unknown windowId"))?;
+                Ok(json!({ "bounds": window_bounds_json(&root) }))
+            }
+            "Browser.setWindowBounds" => {
+                let window_id = p["windowId"]
+                    .as_u64()
+                    .ok_or_else(|| Error::params("windowId must be an integer"))?;
+                let bounds = p["bounds"]
+                    .as_object()
+                    .ok_or_else(|| Error::params("bounds must be an object"))?;
+                let target_id = window_id.to_string();
+                let root = self
+                    .targets
+                    .get(&target_id)
+                    .and_then(|t| t.root.upgrade())
+                    .ok_or_else(|| Error::server("Unknown windowId"))?;
+                if let Some(state_str) = bounds.get("windowState").and_then(Value::as_str) {
+                    if let Some(win) = root.cast::<Window>() {
+                        let state = match state_str {
+                            "normal" => WindowState::Normal,
+                            "minimized" => WindowState::Minimized,
+                            "maximized" => WindowState::Maximized,
+                            "fullscreen" => WindowState::FullScreen,
+                            _ => {
+                                return Err(Error::params(
+                                    "windowState must be normal, minimized, maximized, or fullscreen",
+                                ))
+                            }
+                        };
+                        win.set_window_state(state);
+                    }
+                }
+                if let (Some(left), Some(top)) = (
+                    bounds.get("left").and_then(Value::as_i64),
+                    bounds.get("top").and_then(Value::as_i64),
+                ) {
+                    if let Some(win) = root.cast::<Window>() {
+                        win.set_position(PixelPoint::new(left as i32, top as i32));
+                    }
+                }
+                let width = bounds.get("width").and_then(Value::as_f64);
+                let height = bounds.get("height").and_then(Value::as_f64);
+                if width.is_some() || height.is_some() {
+                    let cur = root.bounds().size();
+                    let w = width.unwrap_or(cur.width);
+                    let h = height.unwrap_or(cur.height);
+                    if !w.is_finite() || !h.is_finite() || w < 1.0 || h < 1.0 {
+                        return Err(Error::params("Window width and height must be >= 1"));
+                    }
+                    root.set_width(w);
+                    root.set_height(h);
+                    root.measure(Size::new(w, h));
+                    root.arrange(Rect::new(0.0, 0.0, w, h));
+                }
+                Ok(json!({}))
+            }
+            "Browser.setDownloadBehavior" | "Browser.close" => Ok(json!({})),
+            "Target.activateTarget" => {
+                let id = string(p, "targetId")?;
+                let root = self
+                    .targets
+                    .get(id)
+                    .and_then(|t| t.root.upgrade())
+                    .ok_or_else(|| Error::server("Unknown target"))?;
+                if let Some(win) = root.cast::<Window>() {
+                    win.activate();
+                }
+                Ok(json!({}))
+            }
+            "Target.closeTarget" => {
+                let id = string(p, "targetId")?;
+                let root = self
+                    .targets
+                    .get(id)
+                    .and_then(|t| t.root.upgrade())
+                    .ok_or_else(|| Error::server("Unknown target"))?;
+                if let Some(win) = root.cast::<Window>() {
+                    win.close();
+                    Ok(json!({"success": true}))
+                } else {
+                    Ok(json!({"success": false}))
+                }
+            }
             _ => Err(Error::method(method)),
         }
     }
@@ -427,4 +535,26 @@ fn with_session(mut value: Value, session: &str) -> Value {
         value["sessionId"] = json!(session);
     }
     value
+}
+fn window_bounds_json(root: &Ref<TopLevel>) -> Value {
+    let size = root.bounds().size();
+    let (left, top, state) = if let Some(win) = root.cast::<Window>() {
+        let pos = win.position();
+        let st = match win.window_state() {
+            WindowState::Normal => "normal",
+            WindowState::Minimized => "minimized",
+            WindowState::Maximized => "maximized",
+            WindowState::FullScreen => "fullscreen",
+        };
+        (pos.x, pos.y, st)
+    } else {
+        (0, 0, "normal")
+    };
+    json!({
+        "left": left,
+        "top": top,
+        "width": size.width.round() as i64,
+        "height": size.height.round() as i64,
+        "windowState": state
+    })
 }

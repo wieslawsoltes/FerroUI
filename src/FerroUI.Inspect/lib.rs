@@ -29,11 +29,12 @@ use ferroui_base::layout::Layoutable;
 use ferroui_base::media::imaging::{PngBitmapEncoderOptions, RenderTargetBitmap};
 use ferroui_base::media::{Colors, SolidColorBrush};
 use ferroui_base::reactive::{Disposable, IDisposable};
+use ferroui_base::rendering::ImmediateRenderer;
 use ferroui_base::styling::{ControlTheme, Selector, Style};
 use ferroui_base::threading::Dispatcher;
 use ferroui_base::{
-    BoxedValue, FerroObject, FerroProperty, FerroPropertyRegistry, PixelSize, Point, Rect, Ref,
-    StyledElement, Thickness, TypeInfo, Vector, Visual, WeakRef,
+    BoxedValue, FerroObject, FerroProperty, FerroPropertyRegistry, Matrix, PixelSize, Point, Rect,
+    Ref, StyledElement, Thickness, TypeInfo, Vector, Visual, WeakRef,
 };
 use ferroui_controls::automation::peers::{AutomationPeer, ControlAutomationPeer};
 use ferroui_controls::primitives::{AdornerLayer, TemplatedControl};
@@ -138,8 +139,50 @@ impl Drop for Highlight {
     }
 }
 
+/// Type-erased UI-thread custom application action callback shared across CDP, MCP, and Automation.
+pub type ActionHandler = Rc<dyn Fn(&Value) -> Result<Value, String>>;
+
 ferroui_base::ferro_thread_local! {
     static SHARED: RefCell<Option<Rc<RefCell<Inspector>>>> = const { RefCell::new(None) };
+    static ACTIONS: RefCell<HashMap<String, ActionHandler>> = RefCell::new(HashMap::new());
+}
+
+/// Registers an application-defined action callable from CDP (`FerroUI.invokeAction`), MCP,
+/// and automation hosts. Must be called on the UI thread.
+pub fn register_action(
+    name: impl Into<String>,
+    handler: impl Fn(&Value) -> Result<Value, String> + 'static,
+) {
+    Dispatcher::ui_thread().verify_access();
+    ACTIONS.with(|map| {
+        map.borrow_mut().insert(name.into(), Rc::new(handler));
+    });
+}
+
+/// Removes a previously registered custom application action.
+pub fn unregister_action(name: &str) {
+    ACTIONS.with(|map| {
+        map.borrow_mut().remove(name);
+    });
+}
+
+/// Lists all registered custom application action names in deterministic sorted order.
+pub fn list_actions() -> Vec<String> {
+    ACTIONS.with(|map| {
+        let mut names: Vec<String> = map.borrow().keys().cloned().collect();
+        names.sort();
+        names
+    })
+}
+
+/// Invokes a registered custom application action by name on the UI thread.
+pub fn invoke_action(name: &str, args: &Value) -> Result<Value, String> {
+    Dispatcher::ui_thread().verify_access();
+    let handler = ACTIONS.with(|map| map.borrow().get(name).cloned());
+    let Some(handler) = handler else {
+        return Err(format!("Unknown action: {name}"));
+    };
+    handler(args)
 }
 
 pub struct Inspector {
@@ -526,9 +569,39 @@ impl Inspector {
 
     /// A PNG of the visual at the scale (0.1 to 4), at most 16 megapixels.
     pub fn screenshot(visual: &Ref<Visual>, scale: f64) -> Result<Png, String> {
-        let size = visual.bounds().size();
-        let width = (size.width * scale).ceil();
-        let height = (size.height * scale).ceil();
+        Self::screenshot_clipped(visual, None, scale)
+    }
+
+    /// A PNG of the visual, optionally cropped to `clip` (in logical DIPs relative to `visual`),
+    /// at the given scale (0.1 to 4), bounded to 16 megapixels.
+    pub fn screenshot_clipped(
+        visual: &Ref<Visual>,
+        clip: Option<Rect>,
+        scale: f64,
+    ) -> Result<Png, String> {
+        if !scale.is_finite() || !(0.1..=4.0).contains(&scale) {
+            return Err("Screenshot scale must be between 0.1 and 4.0".into());
+        }
+        let (origin_x, origin_y, logical_w, logical_h) = match clip {
+            Some(r) => {
+                if !r.x.is_finite()
+                    || !r.y.is_finite()
+                    || !r.width.is_finite()
+                    || !r.height.is_finite()
+                    || r.width <= 0.0
+                    || r.height <= 0.0
+                {
+                    return Err("Screenshot clip must have finite positive dimensions".into());
+                }
+                (r.x, r.y, r.width, r.height)
+            }
+            None => {
+                let size = visual.bounds().size();
+                (0.0, 0.0, size.width, size.height)
+            }
+        };
+        let width = (logical_w * scale).ceil();
+        let height = (logical_h * scale).ceil();
         if !width.is_finite()
             || !height.is_finite()
             || width < 1.0
@@ -541,7 +614,15 @@ impl Inspector {
             PixelSize::new(width as i32, height as i32),
             Vector::new(96.0 * scale, 96.0 * scale),
         );
-        bitmap.render(visual);
+        if clip.is_some() {
+            let mut context = bitmap.create_drawing_context();
+            let tx = context.push_transform(Matrix::create_translation(-origin_x, -origin_y));
+            ImmediateRenderer::render(&mut context, visual);
+            context.pop(tx);
+            context.dispose();
+        } else {
+            bitmap.render(visual);
+        }
         let mut data = Vec::new();
         let result = bitmap.save(&mut data, &PngBitmapEncoderOptions::DEFAULT.into());
         bitmap.dispose();

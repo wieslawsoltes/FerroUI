@@ -125,6 +125,22 @@ impl DevToolsServer {
     pub fn start(port: u16) -> io::Result<Self> {
         Self::with_browser(port, Browser::new())
     }
+    /// Starts a [`DevToolsServer`] when `FERROUI_CDP_PORT` is set in the environment (`0` selects
+    /// a free loopback port). Returns `None` when the variable is unset or empty.
+    pub fn start_from_env() -> Option<io::Result<Self>> {
+        let value = std::env::var("FERROUI_CDP_PORT").ok()?;
+        let trimmed = value.trim();
+        if trimmed.is_empty() {
+            return None;
+        }
+        match trimmed.parse::<u16>() {
+            Ok(port) => Some(Self::start(port)),
+            Err(e) => Some(Err(io::Error::new(
+                io::ErrorKind::InvalidInput,
+                format!("FERROUI_CDP_PORT must be a valid port (0..=65535): {e}"),
+            ))),
+        }
+    }
     pub fn with_browser(port: u16, browser: Browser) -> io::Result<Self> {
         let dispatcher = Dispatcher::ui_thread();
         dispatcher.verify_access();
@@ -343,8 +359,8 @@ fn serve(mut stream: TcpStream, port: u16, transport: &Transport) -> io::Result<
         let _ = transport.request(Operation::Disconnect(connection));
         result
     } else {
-        match path {
-            "/json" | "/json/" | "/json/list" => match transport.request(Operation::List) {
+        match path.trim_end_matches('/') {
+            "/json" | "/json/list" => match transport.request(Operation::List) {
                 Ok(list) => http(&mut stream, 200, list),
                 Err(_) => http(
                     &mut stream,

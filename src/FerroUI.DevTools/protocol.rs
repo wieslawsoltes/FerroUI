@@ -5,13 +5,20 @@ use ferroui_base::interactivity::RoutingStrategies;
 use ferroui_base::reactive::{Disposable, Subscription};
 use ferroui_base::{Point, Rect, Ref, StyledElement};
 use ferroui_controls::automation::peers::{AutomationPeer, ControlAutomationPeer};
-use ferroui_controls::{Control, TopLevel};
-use ferroui_inspect::target::{Node, Target};
+use ferroui_controls::automation::provider::{
+    IExpandCollapseProvider, IRangeValueProvider, ISelectionItemProvider, ITextProvider,
+    IToggleProvider, IValueProvider, ToggleState,
+};
+use ferroui_controls::automation::ExpandCollapseState;
+use ferroui_controls::{Control, TopLevel, Window};
+use ferroui_inspect::target::{aria_role_for_peer, Node, Target};
 use ferroui_inspect::{NodeId, TreeKind};
 use serde_json::{json, Value};
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
+
+const MAX_SEARCHES: usize = 16;
 
 pub(crate) type Result<T> = std::result::Result<T, Error>;
 #[derive(Debug)]
@@ -55,10 +62,17 @@ pub(crate) fn number(p: &Value, key: &str) -> Result<f64> {
         .filter(|n| n.is_finite())
         .ok_or_else(|| Error::params(format!("{key} must be a finite number")))
 }
+fn parse_object_node_id(object_id: &str) -> Option<NodeId> {
+    object_id
+        .strip_prefix("ferroui-node:")
+        .and_then(|s| s.parse::<NodeId>().ok())
+        .filter(|n| *n > 0)
+}
 fn node_id(p: &Value) -> Result<NodeId> {
     p["nodeId"]
         .as_u64()
         .or_else(|| p["backendNodeId"].as_u64())
+        .or_else(|| p["objectId"].as_str().and_then(parse_object_node_id))
         .filter(|n| *n > 0)
         .ok_or_else(|| Error::params("nodeId is required"))
 }
@@ -119,23 +133,31 @@ pub struct CdpSession {
     input: Input,
     pub(crate) enabled: HashSet<String>,
     target_id: String,
+    current_url: String,
     inspect_subscriptions: Vec<Subscription>,
     picked: Rc<RefCell<Vec<(Point, bool)>>>,
     events: Vec<Value>,
     last_tree: Option<Vec<Node>>,
+    searches: HashMap<String, Vec<NodeId>>,
+    next_search: u64,
     pub(crate) log_cursor: u64,
 }
 impl CdpSession {
     pub fn new(root: &Ref<TopLevel>, target_id: impl Into<String>) -> Self {
+        let target_id = target_id.into();
+        let current_url = format!("ferroui://{target_id}");
         Self {
             inspector: Target::new(root),
             input: Input::default(),
             enabled: HashSet::new(),
-            target_id: target_id.into(),
+            target_id,
+            current_url,
             inspect_subscriptions: Vec::new(),
             picked: Rc::new(RefCell::new(Vec::new())),
             events: Vec::new(),
             last_tree: None,
+            searches: HashMap::new(),
+            next_search: 1,
             log_cursor: 0,
         }
     }
@@ -179,7 +201,16 @@ impl CdpSession {
         if let Some(domain) = method.strip_suffix(".enable").filter(|d| {
             matches!(
                 *d,
-                "DOM" | "CSS" | "Page" | "Runtime" | "Log" | "Accessibility" | "Overlay" | "Performance"
+                "DOM"
+                    | "CSS"
+                    | "Page"
+                    | "Runtime"
+                    | "Log"
+                    | "Accessibility"
+                    | "Overlay"
+                    | "Performance"
+                    | "Emulation"
+                    | "FerroUI"
             )
         }) {
             let newly_enabled = self.enabled.insert(domain.into());
@@ -191,7 +222,16 @@ impl CdpSession {
         if let Some(domain) = method.strip_suffix(".disable").filter(|d| {
             matches!(
                 *d,
-                "DOM" | "CSS" | "Page" | "Runtime" | "Log" | "Accessibility" | "Overlay" | "Performance"
+                "DOM"
+                    | "CSS"
+                    | "Page"
+                    | "Runtime"
+                    | "Log"
+                    | "Accessibility"
+                    | "Overlay"
+                    | "Performance"
+                    | "Emulation"
+                    | "FerroUI"
             )
         }) {
             self.enabled.remove(domain);
@@ -204,64 +244,148 @@ impl CdpSession {
         match method {
             "DOM.getDocument" => {
                 self.enabled.insert("DOM".into());
-                let depth = depth(p,1)?;
-                let tree = match p["tree"].as_str() { None => self.inspector.tree_kind, Some("visual") => TreeKind::Visual, Some("logical") => TreeKind::Logical, _ => return Err(Error::params("tree must be visual or logical")) };
+                let depth = depth(p, 1)?;
+                let tree = match p["tree"].as_str() {
+                    None => self.inspector.tree_kind,
+                    Some("visual") => TreeKind::Visual,
+                    Some("logical") => TreeKind::Logical,
+                    _ => return Err(Error::params("tree must be visual or logical")),
+                };
                 self.inspector.tree_kind = tree;
                 let nodes = self.inspector.snapshot()?;
                 self.last_tree = Some(nodes.clone());
-                let map = nodes.iter().map(|n| (n.id,n)).collect();
-                let children: Vec<_> = nodes.first().map(|n| dom_node(n.id,&map,depth-1)).into_iter().collect();
-                Ok(json!({"root":{"nodeId":1,"backendNodeId":1,"nodeType":9,"nodeName":"#document","localName":"","nodeValue":"","documentURL":self.url(),"baseURL":self.url(),"xmlVersion":"1.0","childNodeCount":1,"children":children}}))
+                let map = nodes.iter().map(|n| (n.id, n)).collect();
+                let children: Vec<_> = nodes
+                    .first()
+                    .map(|n| dom_node(n.id, &map, depth - 1))
+                    .into_iter()
+                    .collect();
+                Ok(json!({"root":{"nodeId":1,"backendNodeId":1,"nodeType":9,"nodeName":"#document","localName":"","nodeValue":"","documentURL":self.url(),"baseURL":self.url(),"xmlVersion":"1.0","childNodeCount":children.len(),"children":children}}))
+            }
+            "DOM.getFlattenedDocument" => {
+                self.enabled.insert("DOM".into());
+                let max_depth = depth(p, 1)?;
+                let nodes = self.inspector.snapshot()?;
+                self.last_tree = Some(nodes.clone());
+                let map: HashMap<_, _> = nodes.iter().map(|n| (n.id, n)).collect();
+                let mut flat = vec![json!({
+                    "nodeId": 1,
+                    "backendNodeId": 1,
+                    "nodeType": 9,
+                    "nodeName": "#document",
+                    "localName": "",
+                    "nodeValue": "",
+                    "documentURL": self.url(),
+                    "baseURL": self.url(),
+                    "xmlVersion": "1.0",
+                    "childNodeCount": usize::from(!nodes.is_empty()),
+                })];
+                if let Some(root) = nodes.first() {
+                    collect_flattened(root.id, &map, max_depth, &mut flat);
+                }
+                Ok(json!({"nodes": flat}))
             }
             "DOM.describeNode" | "DOM.requestChildNodes" => {
-                let id = node_id(p)?; let depth = depth(p,1)?;
+                let id = node_id(p)?;
+                let depth = depth(p, 1)?;
                 let nodes = self.inspector.snapshot()?;
-                let map: HashMap<_,_> = nodes.iter().map(|n| (n.id,n)).collect();
+                let map: HashMap<_, _> = nodes.iter().map(|n| (n.id, n)).collect();
                 if id == 1 {
-                    if method == "DOM.describeNode" { return self.command("DOM.getDocument",p).map(|v| json!({"node":v["root"]})); }
-                    let children: Vec<_> = nodes.first().map(|n| dom_node(n.id,&map,depth-1)).into_iter().collect();
-                    self.events.push(json!({"method":"DOM.setChildNodes","params":{"parentId":1,"nodes":children}}));
+                    if method == "DOM.describeNode" {
+                        return self
+                            .command("DOM.getDocument", p)
+                            .map(|v| json!({"node":v["root"]}));
+                    }
+                    let children: Vec<_> = nodes
+                        .first()
+                        .map(|n| dom_node(n.id, &map, depth - 1))
+                        .into_iter()
+                        .collect();
+                    self.events.push(
+                        json!({"method":"DOM.setChildNodes","params":{"parentId":1,"nodes":children}}),
+                    );
                 } else {
                     self.inspector.element(id)?;
-                    if method == "DOM.describeNode" { return Ok(json!({"node":dom_node(id,&map,depth)})); }
-                    let children: Vec<_> = map[&id].children.iter().map(|id| dom_node(*id,&map,depth-1)).collect();
-                    self.events.push(json!({"method":"DOM.setChildNodes","params":{"parentId":id,"nodes":children}}));
+                    if method == "DOM.describeNode" {
+                        return Ok(json!({"node":dom_node(id,&map,depth)}));
+                    }
+                    let children: Vec<_> = map[&id]
+                        .children
+                        .iter()
+                        .map(|id| dom_node(*id, &map, depth - 1))
+                        .collect();
+                    self.events.push(
+                        json!({"method":"DOM.setChildNodes","params":{"parentId":id,"nodes":children}}),
+                    );
                 }
                 Ok(json!({}))
             }
             "DOM.pushNodeByPathToFrontend" => {
                 let path = string(p, "path")?;
                 let parts: Vec<_> = path.split(',').collect();
-                if parts.is_empty() || parts.len() % 2 != 0 || parts.len() > 512 { return Err(Error::params("Invalid node path")); }
+                if parts.is_empty() || parts.len() % 2 != 0 || parts.len() > 512 {
+                    return Err(Error::params("Invalid node path"));
+                }
                 let nodes = self.inspector.snapshot()?;
-                let map: HashMap<_,_> = nodes.iter().map(|n|(n.id,n)).collect();
-                let mut children: Vec<_> = nodes.first().map(|n|n.id).into_iter().collect();
+                let map: HashMap<_, _> = nodes.iter().map(|n| (n.id, n)).collect();
+                let mut children: Vec<_> = nodes.first().map(|n| n.id).into_iter().collect();
                 let mut id = 0;
                 for pair in parts.as_chunks::<2>().0.iter() {
-                    let index: usize = pair[0].parse().map_err(|_|Error::params("Invalid node path index"))?;
-                    let Some(node) = children.get(index).and_then(|id|map.get(id)) else { return Ok(json!({"nodeId":0})); };
-                    if node.name != pair[1] { return Ok(json!({"nodeId":0})); }
-                    id = node.id; children = node.children.clone();
+                    let index: usize = pair[0]
+                        .parse()
+                        .map_err(|_| Error::params("Invalid node path index"))?;
+                    let Some(node) = children.get(index).and_then(|id| map.get(id)) else {
+                        return Ok(json!({"nodeId":0}));
+                    };
+                    if node.name != pair[1] {
+                        return Ok(json!({"nodeId":0}));
+                    }
+                    id = node.id;
+                    children = node.children.clone();
                 }
-                self.command("DOM.pushNodesByBackendIdsToFrontend", &json!({"backendNodeIds":[id]}))?;
+                self.command(
+                    "DOM.pushNodesByBackendIdsToFrontend",
+                    &json!({"backendNodeIds":[id]}),
+                )?;
                 Ok(json!({"nodeId":id}))
             }
             "DOM.pushNodesByBackendIdsToFrontend" => {
-                let requested = p["backendNodeIds"].as_array().ok_or_else(|| Error::params("backendNodeIds must be an array"))?;
-                let ids: Vec<u64> = requested.iter().map(|id| id.as_u64().ok_or_else(||Error::params("Invalid backendNodeId"))).collect::<Result<_>>()?;
+                let requested = p["backendNodeIds"]
+                    .as_array()
+                    .ok_or_else(|| Error::params("backendNodeIds must be an array"))?;
+                let ids: Vec<u64> = requested
+                    .iter()
+                    .map(|id| {
+                        id.as_u64()
+                            .ok_or_else(|| Error::params("Invalid backendNodeId"))
+                    })
+                    .collect::<Result<_>>()?;
                 let nodes = self.inspector.snapshot()?;
-                let map: HashMap<_,_> = nodes.iter().map(|n|(n.id,n)).collect();
-                let result: Vec<_> = ids.iter().map(|id| if *id == 1 || map.contains_key(id) { *id } else { 0 }).collect();
+                let map: HashMap<_, _> = nodes.iter().map(|n| (n.id, n)).collect();
+                let result: Vec<_> = ids
+                    .iter()
+                    .map(|id| if *id == 1 || map.contains_key(id) { *id } else { 0 })
+                    .collect();
                 let mut parents = HashSet::new();
                 for id in &result {
-                    let mut current = map.get(id).and_then(|n|n.parent);
-                    while let Some(parent) = current { parents.insert(parent); current = map.get(&parent).and_then(|n|n.parent); }
+                    let mut current = map.get(id).and_then(|n| n.parent);
+                    while let Some(parent) = current {
+                        parents.insert(parent);
+                        current = map.get(&parent).and_then(|n| n.parent);
+                    }
                 }
-                if result.iter().any(|id|*id>1) {
-                    let roots: Vec<_> = nodes.first().map(|n|dom_node(n.id,&map,0)).into_iter().collect();
-                    self.events.push(json!({"method":"DOM.setChildNodes","params":{"parentId":1,"nodes":roots}}));
-                    for n in nodes.iter().filter(|n|parents.contains(&n.id)) {
-                        let children: Vec<_> = n.children.iter().map(|id|dom_node(*id,&map,0)).collect();
+                if result.iter().any(|id| *id > 1) {
+                    let roots: Vec<_> = nodes
+                        .first()
+                        .map(|n| dom_node(n.id, &map, 0))
+                        .into_iter()
+                        .collect();
+                    self.events.push(
+                        json!({"method":"DOM.setChildNodes","params":{"parentId":1,"nodes":roots}}),
+                    );
+                    for n in nodes.iter().filter(|n| parents.contains(&n.id)) {
+                        let children: Vec<_> =
+                            n.children.iter().map(|id| dom_node(*id, &map, 0)).collect();
                         self.events.push(json!({"method":"DOM.setChildNodes","params":{"parentId":n.id,"nodes":children}}));
                     }
                 }
@@ -272,73 +396,412 @@ impl CdpSession {
                 let nodes = self.inspector.snapshot()?;
                 Ok(json!({"attributes":nodes.iter().find(|n|n.id == id).ok_or_else(||Error::server("Unknown node"))?.attributes}))
             }
-            "DOM.querySelector" | "DOM.querySelectorAll" => {
-                let scope = node_id(p)?; let selector = string(p,"selector")?;
-                let ids = self.inspector.query(if scope==1 {None} else {Some(scope)},selector)?;
-                Ok(if method.ends_with("All") { json!({"nodeIds":ids}) } else { json!({"nodeId":ids.first().copied().unwrap_or(0)}) })
+            "DOM.getOuterHTML" => {
+                let id = if p.get("nodeId").is_some()
+                    || p.get("backendNodeId").is_some()
+                    || p.get("objectId").is_some()
+                {
+                    Some(node_id(p)?)
+                } else {
+                    None
+                };
+                Ok(json!({"outerHTML": self.inspector.outer_html(id)?}))
             }
-            "DOM.setAttributeValue" => { self.inspector.set_attribute(node_id(p)?,string(p,"name")?,string(p,"value")?)?; Ok(json!({})) }
+            "DOM.resolveNode" => {
+                let id = node_id(p)?;
+                let class_name = if id == 1 {
+                    "#document".to_owned()
+                } else {
+                    self.inspector.element(id)?.get_type().name().to_owned()
+                };
+                Ok(json!({
+                    "object": {
+                        "type": "object",
+                        "subtype": "node",
+                        "className": class_name,
+                        "description": class_name,
+                        "objectId": format!("ferroui-node:{id}")
+                    }
+                }))
+            }
+            "DOM.requestNode" => {
+                let object_id = string(p, "objectId")?;
+                let id = parse_object_node_id(object_id)
+                    .ok_or_else(|| Error::params("Invalid FerroUI node objectId"))?;
+                if id > 1 {
+                    self.inspector.element(id)?;
+                }
+                Ok(json!({"nodeId": id}))
+            }
+            "DOM.scrollIntoViewIfNeeded" => {
+                self.inspector.scroll_into_view(node_id(p)?)?;
+                Ok(json!({}))
+            }
+            "DOM.performSearch" => {
+                let query = string(p, "query")?;
+                if query.trim().is_empty() {
+                    return Err(Error::params("query must not be empty"));
+                }
+                let matches = self.perform_search(query)?;
+                let count = matches.len();
+                if self.searches.len() >= MAX_SEARCHES {
+                    if let Some(oldest) = self.searches.keys().next().cloned() {
+                        self.searches.remove(&oldest);
+                    }
+                }
+                let search_id = format!("search-{}", self.next_search);
+                self.next_search += 1;
+                self.searches.insert(search_id.clone(), matches);
+                Ok(json!({"searchId": search_id, "resultCount": count}))
+            }
+            "DOM.getSearchResults" => {
+                let search_id = string(p, "searchId")?;
+                let from = p["fromIndex"]
+                    .as_u64()
+                    .ok_or_else(|| Error::params("fromIndex must be an integer"))?
+                    as usize;
+                let to = p["toIndex"]
+                    .as_u64()
+                    .ok_or_else(|| Error::params("toIndex must be an integer"))?
+                    as usize;
+                let results = self
+                    .searches
+                    .get(search_id)
+                    .ok_or_else(|| Error::server("Unknown searchId"))?;
+                if from > to || to > results.len() {
+                    return Err(Error::params("Search result index out of range"));
+                }
+                Ok(json!({"nodeIds": &results[from..to]}))
+            }
+            "DOM.discardSearchResults" => {
+                let search_id = string(p, "searchId")?;
+                self.searches.remove(search_id);
+                Ok(json!({}))
+            }
+            "DOM.querySelector" | "DOM.querySelectorAll" => {
+                let scope = node_id(p)?;
+                let selector = string(p, "selector")?;
+                let ids = self
+                    .inspector
+                    .query(if scope == 1 { None } else { Some(scope) }, selector)?;
+                Ok(if method.ends_with("All") {
+                    json!({"nodeIds":ids})
+                } else {
+                    json!({"nodeId":ids.first().copied().unwrap_or(0)})
+                })
+            }
+            "DOM.setAttributeValue" => {
+                self.inspector.set_attribute(
+                    node_id(p)?,
+                    string(p, "name")?,
+                    string(p, "value")?,
+                )?;
+                Ok(json!({}))
+            }
             "DOM.getBoxModel" => {
                 let b = self.inspector.box_model(node_id(p)?)?;
-                Ok(json!({"model":{"content":quad(b.content),"padding":quad(b.padding),"border":quad(b.border),"margin":quad(b.margin),"width":b.border.width.round() as i64,"height":b.border.height.round() as i64}}))
+                Ok(
+                    json!({"model":{"content":quad(b.content),"padding":quad(b.padding),"border":quad(b.border),"margin":quad(b.margin),"width":b.border.width.round() as i64,"height":b.border.height.round() as i64}}),
+                )
             }
-            "DOM.getContentQuads" => Ok(json!({"quads":[quad(self.inspector.box_model(node_id(p)?)?.content)]})),
+            "DOM.getContentQuads" => {
+                Ok(json!({"quads":[quad(self.inspector.box_model(node_id(p)?)?.content)]}))
+            }
             "DOM.getNodeForLocation" => {
                 let root = self.inspector.root()?;
-                let visual = root.get_visual_at(Point::new(number(p,"x")?,number(p,"y")?)).ok_or_else(||Error::server("No node at point"))?;
+                let visual = root
+                    .get_visual_at(Point::new(number(p, "x")?, number(p, "y")?))
+                    .ok_or_else(|| Error::server("No node at point"))?;
                 let id = self.inspector.id_for(&visual.upcast::<StyledElement>());
                 Ok(json!({"nodeId":id,"backendNodeId":id,"frameId":self.target_id}))
             }
-            "DOM.focus" => { self.inspector.element(node_id(p)?)?.cast::<InputElement>().ok_or_else(||Error::server("Node cannot receive input"))?.focus(); Ok(json!({})) }
-            "CSS.getComputedStyleForNode" => Ok(json!({"computedStyle":self.inspector.properties(node_id(p)?)?.iter().map(|p|json!({"name":p.name,"value":p.value})).collect::<Vec<_>>()})),
+            "DOM.focus" => {
+                self.inspector
+                    .element(node_id(p)?)?
+                    .cast::<InputElement>()
+                    .ok_or_else(|| Error::server("Node cannot receive input"))?
+                    .focus();
+                Ok(json!({}))
+            }
+            "CSS.getComputedStyleForNode" => Ok(
+                json!({"computedStyle":self.inspector.properties(node_id(p)?)?.iter().map(|p|json!({"name":p.name,"value":p.value})).collect::<Vec<_>>()}),
+            ),
             "CSS.getInlineStylesForNode" => {
                 let id = node_id(p)?;
-                Ok(json!({"inlineStyle":style(self.inspector.properties(id)?.into_iter().filter(|p|p.local).map(|p|json!({"name":p.name,"value":p.value})).collect())}))
+                Ok(
+                    json!({"inlineStyle":style(self.inspector.properties(id)?.into_iter().filter(|p|p.local).map(|p|json!({"name":p.name,"value":p.value})).collect())}),
+                )
             }
             "CSS.getMatchedStylesForNode" => {
                 let id = node_id(p)?;
                 let rules: Vec<_> = self.inspector.matched_styles(id)?.into_iter().map(|s| json!({"rule":{"selectorList":{"selectors":[{"text":s.selector}],"text":s.selector},"origin":"regular","style":style(s.properties.into_iter().map(|(name,value)|json!({"name":name,"value":value})).collect())},"matchingSelectors":[0]})).collect();
-                Ok(json!({"matchedCSSRules":rules,"inherited":[],"pseudoElements":[],"inlineStyle":style(self.inspector.properties(id)?.into_iter().filter(|p|p.local).map(|p|json!({"name":p.name,"value":p.value})).collect())}))
+                Ok(
+                    json!({"matchedCSSRules":rules,"inherited":[],"pseudoElements":[],"inlineStyle":style(self.inspector.properties(id)?.into_iter().filter(|p|p.local).map(|p|json!({"name":p.name,"value":p.value})).collect())}),
+                )
             }
-            "Overlay.highlightNode" => { self.inspector.highlight(node_id(p)?)?; Ok(json!({})) }
-            "Overlay.hideHighlight" => { self.inspector.hide_highlight(); Ok(json!({})) }
-            "Overlay.setInspectMode" => { self.inspect_mode(string(p,"mode")?)?; Ok(json!({})) }
+            "Overlay.highlightNode" => {
+                self.inspector.highlight(node_id(p)?)?;
+                Ok(json!({}))
+            }
+            "Overlay.hideHighlight" => {
+                self.inspector.hide_highlight();
+                Ok(json!({}))
+            }
+            "Overlay.setInspectMode" => {
+                self.inspect_mode(string(p, "mode")?)?;
+                Ok(json!({}))
+            }
             "Page.captureScreenshot" => {
-                if p["format"].as_str().is_some_and(|f|f!="png") || p.get("clip").is_some() { return Err(Error::params("Only full-window PNG screenshots are supported")); }
-                Ok(json!({"data":base64::engine::general_purpose::STANDARD.encode(self.inspector.screenshot()?)}))
+                if p["format"].as_str().is_some_and(|f| f != "png") {
+                    return Err(Error::params("Only PNG screenshots are supported"));
+                }
+                let (clip, scale) = if let Some(clip_val) = p.get("clip") {
+                    if !clip_val.is_object() {
+                        return Err(Error::params("clip must be an object"));
+                    }
+                    let x = number(clip_val, "x")?;
+                    let y = number(clip_val, "y")?;
+                    let w = number(clip_val, "width")?;
+                    let h = number(clip_val, "height")?;
+                    let s = clip_val
+                        .get("scale")
+                        .map(|v| {
+                            v.as_f64()
+                                .filter(|n| n.is_finite() && *n > 0.0)
+                                .ok_or_else(|| Error::params("clip.scale must be a positive number"))
+                        })
+                        .transpose()?
+                        .unwrap_or(1.0);
+                    (Some(Rect::new(x, y, w, h)), s)
+                } else {
+                    (None, 1.0)
+                };
+                let bytes = self.inspector.screenshot_clipped(clip, scale)?;
+                Ok(json!({"data":base64::engine::general_purpose::STANDARD.encode(bytes)}))
+            }
+            "Page.bringToFront" => {
+                self.inspector.bring_to_front()?;
+                Ok(json!({}))
+            }
+            "Page.close" => {
+                self.inspector.close()?;
+                Ok(json!({}))
+            }
+            "Page.getNavigationHistory" => {
+                let root = self.inspector.root()?;
+                let title = root
+                    .cast::<Window>()
+                    .and_then(|w| w.title())
+                    .unwrap_or_else(|| root.get_type().name().to_owned());
+                Ok(json!({
+                    "currentIndex": 0,
+                    "entries": [{
+                        "id": 1,
+                        "url": self.url(),
+                        "userTypedURL": self.url(),
+                        "title": title,
+                        "transitionType": "typed"
+                    }]
+                }))
+            }
+            "Page.navigate" => {
+                let url = string(p, "url")?;
+                if !url.starts_with("ferroui://") {
+                    return Err(Error::params(
+                        "Page.navigate only supports ferroui:// application URLs",
+                    ));
+                }
+                self.current_url = url.to_owned();
+                let _ = ferroui_inspect::invoke_action("ferroui.navigate", &json!({"url": url}));
+                if self.enabled.contains("Page") {
+                    self.events.push(json!({
+                        "method": "Page.frameNavigated",
+                        "params": { "frame": self.frame_info() }
+                    }));
+                    self.events.push(json!({
+                        "method": "Page.loadEventFired",
+                        "params": { "timestamp": 0.0 }
+                    }));
+                }
+                Ok(json!({"frameId": self.target_id, "loaderId": self.target_id}))
             }
             "Page.getLayoutMetrics" => {
                 let bounds = self.inspector.bounds()?;
                 let layout = json!({"pageX":0,"pageY":0,"clientWidth":bounds.width,"clientHeight":bounds.height});
                 let visual = json!({"offsetX":0,"offsetY":0,"pageX":0,"pageY":0,"clientWidth":bounds.width,"clientHeight":bounds.height,"scale":1,"zoom":1});
-                Ok(json!({"layoutViewport":layout,"visualViewport":visual,"contentSize":rect(bounds),"cssLayoutViewport":layout,"cssVisualViewport":visual,"cssContentSize":rect(bounds)}))
+                Ok(
+                    json!({"layoutViewport":layout,"visualViewport":visual,"contentSize":rect(bounds),"cssLayoutViewport":layout,"cssVisualViewport":visual,"cssContentSize":rect(bounds)}),
+                )
             }
-            "Page.getFrameTree" | "Page.getResourceTree" => Ok(json!({"frameTree":{"resources":[],"frame":{"id":self.target_id,"loaderId":self.target_id,"url":self.url(),"domainAndRegistry":"","securityOrigin":"ferroui://","mimeType":"application/xml","secureContextType":"Secure","crossOriginIsolatedContextType":"NotIsolated","gatedAPIFeatures":[]}}})),
-            "Accessibility.getFullAXTree" | "Accessibility.queryAXTree" => self.accessibility(p,method.ends_with("queryAXTree")),
-            "Runtime.evaluate" | "Runtime.callFunctionOn" => Err(Error::server("FerroUI has no JavaScript runtime. Use DOM, CSS and Input commands through a CDP session.")),
+            "Page.getFrameTree" | "Page.getResourceTree" => Ok(
+                json!({"frameTree":{"resources":[],"frame":self.frame_info()}}),
+            ),
+            "Emulation.setDeviceMetricsOverride" => {
+                let width = number(p, "width")?;
+                let height = number(p, "height")?;
+                self.inspector.set_viewport_size(width, height)?;
+                Ok(json!({}))
+            }
+            "Emulation.clearDeviceMetricsOverride" => Ok(json!({})),
+            "Emulation.setEmulatedMedia" => {
+                if let Some(features) = p.get("features").and_then(Value::as_array) {
+                    for feature in features {
+                        if feature["name"].as_str() == Some("prefers-color-scheme") {
+                            let val = feature["value"].as_str();
+                            self.inspector.set_color_scheme(val)?;
+                        }
+                    }
+                }
+                Ok(json!({}))
+            }
+            "Accessibility.getFullAXTree" | "Accessibility.queryAXTree" => {
+                self.accessibility(p, method.ends_with("queryAXTree"))
+            }
+            "Accessibility.getRootAXNode" => {
+                let full = self.accessibility(&json!({"depth": 1}), false)?;
+                let node = full["nodes"]
+                    .as_array()
+                    .and_then(|arr| arr.first())
+                    .cloned()
+                    .ok_or_else(|| Error::server("No root accessibility node"))?;
+                Ok(json!({"node": node}))
+            }
+            "Accessibility.getPartialAXTree" => {
+                let id = node_id(p)?;
+                self.accessibility(&json!({"nodeId": id, "depth": 1}), true)
+            }
+            "FerroUI.getSnapshot" => {
+                let snap = self.inspector.semantic_snapshot()?;
+                serde_json::to_value(snap).map_err(|e| Error::server(e.to_string()))
+            }
+            "FerroUI.getProperties" => {
+                let id = node_id(p)?;
+                let props: Vec<Value> = self
+                    .inspector
+                    .properties(id)?
+                    .into_iter()
+                    .map(|prop| {
+                        json!({
+                            "name": prop.name,
+                            "value": prop.value,
+                            "priority": prop.priority,
+                            "local": prop.local,
+                            "readOnly": prop.read_only,
+                        })
+                    })
+                    .collect();
+                Ok(json!({"properties": props}))
+            }
+            "FerroUI.setProperty" => {
+                let id = node_id(p)?;
+                let name = string(p, "name")?;
+                if p["clear"].as_bool().unwrap_or(false) {
+                    self.inspector.clear_property(id, name)?;
+                } else {
+                    let value = match p.get("value") {
+                        Some(Value::String(s)) => s.clone(),
+                        Some(Value::Bool(b)) => b.to_string(),
+                        Some(Value::Number(n)) => n.to_string(),
+                        _ => return Err(Error::params("value must be a string, boolean, or number")),
+                    };
+                    self.inspector.set_attribute(id, name, &value)?;
+                }
+                Ok(json!({}))
+            }
+            "FerroUI.invokePattern" => {
+                let id = node_id(p)?;
+                let pattern = string(p, "pattern")?;
+                let value = p["value"].as_str();
+                let range_value = p["rangeValue"].as_f64().or_else(|| p["value"].as_f64());
+                self.inspector
+                    .invoke_pattern(id, pattern, value, range_value)?;
+                Ok(json!({}))
+            }
+            "FerroUI.invokeAction" => {
+                let name = string(p, "name")?;
+                let args = p.get("args").unwrap_or(&Value::Null);
+                let result = ferroui_inspect::invoke_action(name, args)?;
+                Ok(json!({"result": result}))
+            }
+            "FerroUI.listActions" => Ok(json!({"actions": ferroui_inspect::list_actions()})),
+            "FerroUI.getFrameStats" => Ok(self.inspector.frame_stats()?),
+            "FerroUI.visualAudit" => Ok(self.inspector.visual_audit()?),
+            "Runtime.evaluate" | "Runtime.callFunctionOn" => Err(Error::server(
+                "FerroUI has no JavaScript runtime. Use DOM, CSS and Input commands through a CDP session, or connect through `ferroui-auto bridge` for full Playwright/Puppeteer DOM projection.",
+            )),
             "Schema.getDomains" => {
-                let schema: Value = serde_json::from_str(include_str!("protocol.json")).expect("embedded protocol");
-                Ok(json!({"domains":schema["domains"].as_array().unwrap().iter().map(|d|json!({"name":d["domain"],"version":"1.3"})).collect::<Vec<_>>()}))
+                let schema: Value =
+                    serde_json::from_str(include_str!("protocol.json")).expect("embedded protocol");
+                Ok(
+                    json!({"domains":schema["domains"].as_array().unwrap().iter().map(|d|json!({"name":d["domain"],"version":"1.3"})).collect::<Vec<_>>()}),
+                )
             }
             // Addition of the port (#1909): the labelled memory counters, with the visual tree of the
             // target, as the metrics of the Performance domain (`category.name`).
             "Performance.getMetrics" => {
                 let root = self.inspector.root()?;
                 let mut counters = ferroui_base::diagnostics::MemoryDiagnostics::snapshot();
-                counters.extend(ferroui_base::diagnostics::MemoryDiagnostics::visual_tree_counters(&root, 15));
-                Ok(json!({"metrics":counters.iter().map(|c|json!({"name":c.key(),"value":c.value})).collect::<Vec<_>>()}))
+                counters.extend(
+                    ferroui_base::diagnostics::MemoryDiagnostics::visual_tree_counters(&root, 15),
+                );
+                Ok(
+                    json!({"metrics":counters.iter().map(|c|json!({"name":c.key(),"value":c.value})).collect::<Vec<_>>()}),
+                )
             }
             "Runtime.runIfWaitingForDebugger" => Ok(json!({})),
             // These client setup commands have no effect on a native, non-navigating target.
-            "Page.setLifecycleEventsEnabled" | "Page.setInterceptFileChooserDialog" | "Emulation.setFocusEmulationEnabled" | "Emulation.setEmulatedMedia" | "Network.enable" | "Network.disable" | "Target.setAutoAttach" => Ok(json!({})),
-            "Page.addScriptToEvaluateOnNewDocument" if p["source"].as_str() == Some("") => Ok(json!({"identifier":"empty-script"})),
-            "Page.addScriptToEvaluateOnNewDocument" => Err(Error::server("FerroUI has no document scripts")),
-            method if method.starts_with("Input.") => self.input.dispatch(&self.inspector.root()?,method,p),
+            "Page.setLifecycleEventsEnabled"
+            | "Page.setInterceptFileChooserDialog"
+            | "Emulation.setFocusEmulationEnabled"
+            | "Network.enable"
+            | "Network.disable"
+            | "Target.setAutoAttach" => Ok(json!({})),
+            "Page.addScriptToEvaluateOnNewDocument" if p["source"].as_str() == Some("") => {
+                Ok(json!({"identifier":"empty-script"}))
+            }
+            "Page.addScriptToEvaluateOnNewDocument" => {
+                Err(Error::server("FerroUI has no document scripts"))
+            }
+            method if method.starts_with("Input.") => {
+                self.input.dispatch(&self.inspector.root()?, method, p)
+            }
             _ => Err(Error::method(method)),
         }
     }
     fn url(&self) -> String {
-        format!("ferroui://{}", self.target_id)
+        self.current_url.clone()
+    }
+    fn frame_info(&self) -> Value {
+        json!({
+            "id": self.target_id,
+            "loaderId": self.target_id,
+            "url": self.url(),
+            "domainAndRegistry": "",
+            "securityOrigin": "ferroui://",
+            "mimeType": "application/xml",
+            "secureContextType": "Secure",
+            "crossOriginIsolatedContextType": "NotIsolated",
+            "gatedAPIFeatures": []
+        })
+    }
+    fn perform_search(&mut self, query: &str) -> Result<Vec<NodeId>> {
+        if let Ok(ids) = self.inspector.query(None, query) {
+            if !ids.is_empty() {
+                return Ok(ids);
+            }
+        }
+        let needle = query.to_ascii_lowercase();
+        let nodes = self.inspector.snapshot()?;
+        Ok(nodes
+            .into_iter()
+            .filter(|n| {
+                n.name.to_ascii_lowercase().contains(&needle)
+                    || n.attributes
+                        .iter()
+                        .any(|a| a.to_ascii_lowercase().contains(&needle))
+            })
+            .map(|n| n.id)
+            .collect())
     }
     fn stop_inspecting(&mut self) {
         self.inspect_subscriptions.clear();
@@ -409,7 +872,11 @@ impl CdpSession {
                 if let Some(visual) = root.get_visual_at(point) {
                     let id = self.inspector.id_for(&visual.upcast::<StyledElement>());
                     let _ = self.inspector.highlight(id);
-                    self.events.push(if pressed { json!({"method":"Overlay.inspectNodeRequested","params":{"backendNodeId":id}}) } else { json!({"method":"Overlay.nodeHighlightRequested","params":{"nodeId":id}}) });
+                    self.events.push(if pressed {
+                        json!({"method":"Overlay.inspectNodeRequested","params":{"backendNodeId":id}})
+                    } else {
+                        json!({"method":"Overlay.nodeHighlightRequested","params":{"nodeId":id}})
+                    });
                 }
             }
         }
@@ -459,15 +926,18 @@ impl CdpSession {
         std::mem::take(&mut self.events)
     }
     fn accessibility(&mut self, p: &Value, query: bool) -> Result<Value> {
-        let root: Ref<Control> =
-            if query && (p.get("nodeId").is_some() || p.get("backendNodeId").is_some()) {
-                self.inspector
-                    .element(node_id(p)?)?
-                    .cast::<Control>()
-                    .ok_or_else(|| Error::server("Node has no automation peer"))?
-            } else {
-                self.inspector.root()?.upcast()
-            };
+        let root: Ref<Control> = if query
+            && (p.get("nodeId").is_some()
+                || p.get("backendNodeId").is_some()
+                || p.get("objectId").is_some())
+        {
+            self.inspector
+                .element(node_id(p)?)?
+                .cast::<Control>()
+                .ok_or_else(|| Error::server("Node has no automation peer"))?
+        } else {
+            self.inspector.root()?.upcast()
+        };
         let peer = ControlAutomationPeer::create_peer_for_element(&root);
         let max_depth = if p.get("depth").is_some() {
             depth(p, 256)?
@@ -505,15 +975,90 @@ impl CdpSession {
                         .to_string()
                 })
                 .collect();
-            let role = format!("{:?}", peer.get_automation_control_type());
+            let ferro_role = format!("{:?}", peer.get_automation_control_type());
+            let aria = aria_role_for_peer(&peer);
+            let role_value = if aria.is_empty() {
+                ferro_role.as_str()
+            } else {
+                aria
+            };
             let name = peer.get_name();
+            let role_matches = p["role"].as_str().is_none_or(|r| {
+                r.eq_ignore_ascii_case(role_value) || r.eq_ignore_ascii_case(&ferro_role)
+            });
             if !query
-                || (p["accessibleName"].as_str().is_none_or(|n| n == name)
-                    && p["role"]
-                        .as_str()
-                        .is_none_or(|r| r.eq_ignore_ascii_case(&role)))
+                || (p["accessibleName"].as_str().is_none_or(|n| n == name) && role_matches)
             {
-                let mut node = json!({"nodeId":id.to_string(),"backendDOMNodeId":id,"ignored":false,"role":{"type":"role","value":role},"name":{"type":"computedString","value":name},"description":{"type":"computedString","value":peer.get_help_text()},"childIds":child_ids,"properties":[{"name":"disabled","value":{"type":"boolean","value":!peer.is_enabled()}},{"name":"focusable","value":{"type":"boolean","value":peer.is_keyboard_focusable()}},{"name":"focused","value":{"type":"boolean","value":peer.has_keyboard_focus()}}]});
+                let mut props = vec![
+                    json!({"name":"disabled","value":{"type":"boolean","value":!peer.is_enabled()}}),
+                    json!({"name":"focusable","value":{"type":"boolean","value":peer.is_keyboard_focusable()}}),
+                    json!({"name":"focused","value":{"type":"boolean","value":peer.has_keyboard_focus()}}),
+                ];
+                if let Some(toggle) = peer.get_provider::<dyn IToggleProvider>() {
+                    let s = match toggle.toggle_state() {
+                        ToggleState::On => "true",
+                        ToggleState::Off => "false",
+                        ToggleState::Indeterminate => "mixed",
+                    };
+                    let prop_name = if role_value == "button" {
+                        "pressed"
+                    } else {
+                        "checked"
+                    };
+                    props.push(json!({"name":prop_name,"value":{"type":"tristate","value":s}}));
+                }
+                if let Some(expand) = peer.get_provider::<dyn IExpandCollapseProvider>() {
+                    match expand.expand_collapse_state() {
+                        ExpandCollapseState::Expanded | ExpandCollapseState::PartiallyExpanded => {
+                            props.push(json!({"name":"expanded","value":{"type":"boolean","value":true}}));
+                        }
+                        ExpandCollapseState::Collapsed => {
+                            props.push(json!({"name":"expanded","value":{"type":"boolean","value":false}}));
+                        }
+                        ExpandCollapseState::LeafNode => {}
+                    }
+                }
+                if let Some(sel) = peer.get_provider::<dyn ISelectionItemProvider>() {
+                    props.push(json!({"name":"selected","value":{"type":"boolean","value":sel.is_selected()}}));
+                }
+                if let Some(val) = peer.get_provider::<dyn IValueProvider>() {
+                    if val.is_read_only() {
+                        props.push(json!({"name":"readonly","value":{"type":"boolean","value":true}}));
+                    }
+                }
+                if let Some(range) = peer.get_provider::<dyn IRangeValueProvider>() {
+                    props.push(json!({"name":"valuemin","value":{"type":"number","value":range.minimum()}}));
+                    props.push(json!({"name":"valuemax","value":{"type":"number","value":range.maximum()}}));
+                    props.push(json!({"name":"valuenow","value":{"type":"number","value":range.value()}}));
+                }
+                if let Some(tp) = peer.get_provider::<dyn ITextProvider>() {
+                    if tp.is_multiline() {
+                        props.push(json!({"name":"multiline","value":{"type":"boolean","value":true}}));
+                    }
+                }
+                let level = peer.get_heading_level();
+                if level > 0 {
+                    props.push(json!({"name":"level","value":{"type":"integer","value":level}}));
+                }
+                if let Some(aid) = peer.get_automation_id().filter(|s| !s.is_empty()) {
+                    props.push(json!({"name":"automationId","value":{"type":"string","value":aid}}));
+                }
+                let mut node = json!({
+                    "nodeId": id.to_string(),
+                    "backendDOMNodeId": id,
+                    "ignored": false,
+                    "role": {"type": "role", "value": role_value},
+                    "name": {"type": "computedString", "value": name},
+                    "description": {"type": "computedString", "value": peer.get_help_text()},
+                    "childIds": child_ids,
+                    "properties": props
+                });
+                if let Some(val) = peer
+                    .get_provider::<dyn IValueProvider>()
+                    .and_then(|v| v.value())
+                {
+                    node["value"] = json!({"type": "string", "value": val});
+                }
                 if let Some(parent) = parent {
                     node["parentId"] = json!(parent);
                 }
@@ -532,6 +1077,35 @@ impl CdpSession {
 impl Drop for CdpSession {
     fn drop(&mut self) {
         self.stop_inspecting();
+    }
+}
+fn collect_flattened(
+    id: NodeId,
+    nodes: &HashMap<NodeId, &Node>,
+    depth: i64,
+    out: &mut Vec<Value>,
+) {
+    let Some(n) = nodes.get(&id) else {
+        return;
+    };
+    let mut value = json!({
+        "nodeId": id,
+        "backendNodeId": id,
+        "nodeType": 1,
+        "nodeName": n.name,
+        "localName": n.name,
+        "nodeValue": "",
+        "childNodeCount": n.children.len(),
+        "attributes": n.attributes,
+    });
+    if let Some(parent) = n.parent {
+        value["parentId"] = json!(parent);
+    }
+    out.push(value);
+    if depth > 0 {
+        for child in &n.children {
+            collect_flattened(*child, nodes, depth - 1, out);
+        }
     }
 }
 pub(crate) fn response(id: Value, result: Result<Value>) -> Value {
