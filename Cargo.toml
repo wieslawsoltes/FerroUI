@@ -884,6 +884,79 @@ opt-level = "z"
 [profile.dist.package.ferroui-diagnostics]
 opt-level = "z"
 
+# Cold Linux D-Bus portals/AT-SPI/IME, one-time dynamic library loading (`x11-dl`), mounted-disk
+# enumeration (`sysinfo` for `ManagedFileChooser`), and Wayland protocol/cursor wrappers run on
+# startup or user/system events, never on the per-frame render loop (`ferroui-x11`, `ferroui-wayland`,
+# `wayland-client`, and `wayland-backend` stay at opt-level = 3).
+[profile.dist.package.zbus]
+opt-level = "z"
+
+[profile.dist.package.zbus_utils]
+opt-level = "z"
+
+[profile.dist.package.zruntime]
+opt-level = "z"
+
+[profile.dist.package.ferroui-freedesktop]
+opt-level = "z"
+
+[profile.dist.package.x11-dl]
+opt-level = "z"
+
+[profile.dist.package.sysinfo]
+opt-level = "z"
+
+[profile.dist.package.wayland-cursor]
+opt-level = "z"
+
+[profile.dist.package.wayland-protocols]
+opt-level = "z"
+
+[profile.dist.package.wayland-protocols-wlr]
+opt-level = "z"
+
+[profile.dist.package.wayland-protocols-misc]
+opt-level = "z"
+
+# Cold on-demand auxiliary UI and subsystem crates (wizards, keytips, context help, printing,
+# webview/PDF/markdown/inking/map shells, on-screen virtual keyboard, Linux framebuffer setup)
+# run on demand rather than on the frame hot path of ordinary applications.
+[profile.dist.package.ferroui-controls-context-help]
+opt-level = "z"
+
+[profile.dist.package.ferroui-controls-wizard]
+opt-level = "z"
+
+[profile.dist.package.ferroui-controls-keytips]
+opt-level = "z"
+
+[profile.dist.package.ferroui-printing]
+opt-level = "z"
+
+[profile.dist.package.ferroui-controls-webview]
+opt-level = "z"
+
+[profile.dist.package.ferroui-controls-pdf]
+opt-level = "z"
+
+[profile.dist.package.ferroui-controls-markdown]
+opt-level = "z"
+
+[profile.dist.package.ferroui-controls-inking]
+opt-level = "z"
+
+[profile.dist.package.ferroui-controls-map]
+opt-level = "z"
+
+[profile.dist.package.ferroboard-core]
+opt-level = "z"
+
+[profile.dist.package.ferroboard-controls]
+opt-level = "z"
+
+[profile.dist.package.ferroui-linuxframebuffer]
+opt-level = "z"
+
 # Hand cdylib stripping to the linker instead of post-link rust-objcopy (#2258).
 [profile.dist.package.ferroui-capi]
 strip = "none"
@@ -936,6 +1009,74 @@ opt-level = "z"
 opt-level = "z"
 
 [profile.dist-pgo.package.ferroui-diagnostics]
+opt-level = "z"
+
+# Cold Linux D-Bus/portal/dynamic-loader and Wayland protocol crates, matching `dist`.
+[profile.dist-pgo.package.zbus]
+opt-level = "z"
+
+[profile.dist-pgo.package.zbus_utils]
+opt-level = "z"
+
+[profile.dist-pgo.package.zruntime]
+opt-level = "z"
+
+[profile.dist-pgo.package.ferroui-freedesktop]
+opt-level = "z"
+
+[profile.dist-pgo.package.x11-dl]
+opt-level = "z"
+
+[profile.dist-pgo.package.sysinfo]
+opt-level = "z"
+
+[profile.dist-pgo.package.wayland-cursor]
+opt-level = "z"
+
+[profile.dist-pgo.package.wayland-protocols]
+opt-level = "z"
+
+[profile.dist-pgo.package.wayland-protocols-wlr]
+opt-level = "z"
+
+[profile.dist-pgo.package.wayland-protocols-misc]
+opt-level = "z"
+
+# Cold on-demand auxiliary UI and subsystem crates, matching `dist`.
+[profile.dist-pgo.package.ferroui-controls-context-help]
+opt-level = "z"
+
+[profile.dist-pgo.package.ferroui-controls-wizard]
+opt-level = "z"
+
+[profile.dist-pgo.package.ferroui-controls-keytips]
+opt-level = "z"
+
+[profile.dist-pgo.package.ferroui-printing]
+opt-level = "z"
+
+[profile.dist-pgo.package.ferroui-controls-webview]
+opt-level = "z"
+
+[profile.dist-pgo.package.ferroui-controls-pdf]
+opt-level = "z"
+
+[profile.dist-pgo.package.ferroui-controls-markdown]
+opt-level = "z"
+
+[profile.dist-pgo.package.ferroui-controls-inking]
+opt-level = "z"
+
+[profile.dist-pgo.package.ferroui-controls-map]
+opt-level = "z"
+
+[profile.dist-pgo.package.ferroboard-core]
+opt-level = "z"
+
+[profile.dist-pgo.package.ferroboard-controls]
+opt-level = "z"
+
+[profile.dist-pgo.package.ferroui-linuxframebuffer]
 opt-level = "z"
 
 # Hand cdylib stripping to the linker instead of post-link rust-objcopy (#2258).
