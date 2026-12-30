@@ -87,6 +87,7 @@ ferro_class_info!(MenuItem { new: MenuItem::new });
 
 ferro_impl_classes!(MenuItem: LayoutableImpl, InteractiveImpl, SelectingItemsControlImpl, HeaderedSelectingItemsControlImpl);
 
+#[ferroui_base::ferro_override]
 impl ControlImpl for MenuItem {
     fn on_create_automation_peer(this: &Self) -> Ref<crate::automation::peers::AutomationPeer> {
         crate::automation::peers::MenuItemAutomationPeer::new(this).upcast()
@@ -246,6 +247,7 @@ ferroui_base::ferro_overrides! { impl StyledElementImpl for MenuItem {
     }
 } }
 
+#[ferroui_base::ferro_override]
 impl VisualImpl for MenuItem {
     fn on_attached_to_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
         Self::parent_on_attached_to_visual_tree(this, e);
@@ -255,6 +257,7 @@ impl VisualImpl for MenuItem {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl InputElementImpl for MenuItem {
     fn is_enabled_core(this: &Self) -> bool {
         this.is_enabled() && (this.has_sub_menu() || this.state.command_can_execute.get())
@@ -295,6 +298,7 @@ impl InputElementImpl for MenuItem {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl TemplatedControlImpl for MenuItem {
     fn on_apply_template(this: &Self, e: &TemplateAppliedEventArgs) {
         let old_popup = this.state.popup.borrow_mut().take();
@@ -334,6 +338,7 @@ impl TemplatedControlImpl for MenuItem {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl ItemsControlImpl for MenuItem {
     fn create_container_for_item_override(
         _this: &Self,
@@ -349,6 +354,7 @@ impl ItemsControlImpl for MenuItem {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl MenuItemImpl for MenuItem {
     fn on_click(this: &Self, e: &RoutedEventArgs) {
         let (command, parameter) = (this.command(), this.command_parameter());

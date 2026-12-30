@@ -18,6 +18,7 @@ pub struct ButtonAutomationPeer {
 ferro_class!(ButtonAutomationPeer: ContentControlAutomationPeer);
 ferroui_base::ferro_class_info!(ButtonAutomationPeer { interfaces: [Rc<dyn IInvokeProvider> => ProviderAdapter::as_invoke_provider] });
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for ButtonAutomationPeer {}
 ferroui_base::ferro_impl_classes!(ButtonAutomationPeer: ControlAutomationPeerImpl);
 

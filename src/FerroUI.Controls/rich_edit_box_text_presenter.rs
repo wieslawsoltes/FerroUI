@@ -49,6 +49,7 @@ ferroui_base::ferro_class_info!(RichEditBoxTextPresenter {
 });
 ferro_impl_classes!(RichEditBoxTextPresenter: StyledElementImpl, InteractiveImpl, VisualImpl);
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for RichEditBoxTextPresenter {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
@@ -66,18 +67,21 @@ impl FerroObjectImpl for RichEditBoxTextPresenter {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl ControlImpl for RichEditBoxTextPresenter {
     fn on_create_automation_peer(this: &Self) -> Ref<crate::automation::peers::AutomationPeer> {
         crate::automation::peers::RichEditBoxTextPresenterAutomationPeer::new(this).upcast()
     }
 }
 
+#[ferroui_base::ferro_override]
 impl InputElementImpl for RichEditBoxTextPresenter {
     fn as_scrollable(this: &Self) -> Option<&dyn IScrollable> {
         Some(this)
     }
 }
 
+#[ferroui_base::ferro_override]
 impl RichTextBlockImpl for RichEditBoxTextPresenter {
     fn default_incremental_tab(this: &Self, font_size: f64) -> f64 {
         this.owner().map_or_else(
@@ -156,6 +160,7 @@ impl RichTextBlockImpl for RichEditBoxTextPresenter {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl LayoutableImpl for RichEditBoxTextPresenter {
     fn measure_override(this: &Self, available_size: Size) -> Size {
         this.layout_width

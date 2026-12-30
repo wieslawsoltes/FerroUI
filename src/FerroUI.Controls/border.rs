@@ -43,6 +43,7 @@ ferro_class!(Border: Decorator);
 ferroui_base::ferro_class_info!(Border { new: Border::new });
 ferro_impl_classes!(Border: StyledElementImpl, InteractiveImpl, InputElementImpl, ControlImpl);
 
+#[ferroui_base::ferro_override]
 impl VisualImpl for Border {
     #[optimize(speed)]
     fn render(this: &Self, context: &mut DrawingContext) {
@@ -110,6 +111,7 @@ ferroui_base::ferro_overrides! { impl FerroObjectImpl for Border {
     }
 } }
 
+#[ferroui_base::ferro_override]
 impl LayoutableImpl for Border {
     fn measure_hold_override(this: &Self, _constraint: Size) -> Option<ferroui_base::layout::MeasureHold> {
         let child = this.child();

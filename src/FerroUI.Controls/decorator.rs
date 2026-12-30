@@ -23,6 +23,7 @@ ferro_impl_classes!(Decorator: StyledElementImpl, VisualImpl, InteractiveImpl, I
 
 ferroui_base::ferro_impl_classes!(Decorator: FerroObjectImpl);
 
+#[ferroui_base::ferro_override]
 impl LayoutableImpl for Decorator {
     fn measure_hold_override(this: &Self, _constraint: Size) -> Option<ferroui_base::layout::MeasureHold> {
         let child = this.child();

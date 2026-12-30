@@ -21,6 +21,7 @@ ferroui_base::ferro_class_info!(ToggleSplitButtonAutomationPeer {
     interfaces: [Rc<dyn IToggleProvider> => ProviderAdapter::as_toggle_provider]
 });
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for ToggleSplitButtonAutomationPeer {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);

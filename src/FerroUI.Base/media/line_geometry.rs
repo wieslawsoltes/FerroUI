@@ -17,6 +17,7 @@ crate::ferro_class_info!(LineGeometry { new: LineGeometry::new });
 
 crate::ferro_impl_classes!(LineGeometry: FerroObjectImpl);
 
+#[crate::ferro_override]
 impl GeometryImpl for LineGeometry {
     fn clone_geometry(this: &Self) -> Ref<Geometry> {
         LineGeometry::with_points(this.start_point(), this.end_point()).upcast()

@@ -40,8 +40,8 @@ use std::ptr::NonNull;
 use std::rc::Rc;
 use std::sync::{OnceLock, RwLock};
 
-/// `construct_in` beside `construct`, and the objects that are made with it.
-pub use ferroui_ident_macros::{constructor, instantiate};
+/// `construct_in` beside `construct`, `instantiate!`, and `#[ferro_override]`.
+pub use ferroui_ident_macros::{constructor, ferro_override, instantiate};
 
 /// The identity of a class: what a type check (`is::<T>()`, `cast::<T>()`,
 /// `downcast_ref::<T>()`) compares. One static per class, made by

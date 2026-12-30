@@ -38,6 +38,7 @@ ferro_class_info!(NavigationViewItemAutomationPeer {
         Rc<dyn IExpandCollapseProvider> => ProviderAdapter::as_expand_collapse_provider,
     ],
 });
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for NavigationViewItemAutomationPeer {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);

@@ -46,6 +46,7 @@ ferroui_base::ferro_overrides! { impl StyledElementImpl for NativeMenuBarPresent
     }
 } }
 
+#[ferroui_base::ferro_override]
 impl ItemsControlImpl for NativeMenuBarPresenter {
     fn create_container_for_item_override(
         this: &Self,
@@ -203,6 +204,7 @@ ferroui_base::ferro_overrides! { impl StyledElementImpl for NativeMenuItemPresen
     }
 } }
 
+#[ferroui_base::ferro_override]
 impl ItemsControlImpl for NativeMenuItemPresenter {
     fn create_container_for_item_override(
         this: &Self,

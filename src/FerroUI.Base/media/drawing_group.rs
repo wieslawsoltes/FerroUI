@@ -36,6 +36,7 @@ pub struct DrawingGroup {
 ferro_class!(DrawingGroup: Drawing);
 crate::ferro_class_info!(DrawingGroup { new: DrawingGroup::new });
 
+#[crate::ferro_override]
 impl FerroObjectImpl for DrawingGroup {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
@@ -44,6 +45,7 @@ impl FerroObjectImpl for DrawingGroup {
     }
 }
 
+#[crate::ferro_override]
 impl DrawingImpl for DrawingGroup {
     fn draw_core(this: &Self, context: &mut DrawingContext) {
         // Compute local bounds from children only when the effect bounds

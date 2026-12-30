@@ -96,6 +96,7 @@ ferroui_base::ferro_overrides! { impl StyledElementImpl for TemplatedControl {
     }
 } }
 
+#[ferroui_base::ferro_override]
 impl LayoutableImpl for TemplatedControl {
     #[optimize(speed)]
     fn apply_template(this: &Self) {
@@ -141,6 +142,7 @@ impl LayoutableImpl for TemplatedControl {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl ControlImpl for TemplatedControl {
     fn get_template_focus_target(this: &Self) -> Option<Ref<Control>> {
         #[cfg(test)]
@@ -163,6 +165,7 @@ ferroui_base::ferro_thread_local! {
     pub(crate) static FOCUS_TARGETS_LOOKED_FOR: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
 }
 
+#[ferroui_base::ferro_override]
 impl TemplatedControlImpl for TemplatedControl {
     fn on_apply_template(_this: &Self, _e: &TemplateAppliedEventArgs) {}
 

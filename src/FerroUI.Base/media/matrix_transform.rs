@@ -26,6 +26,7 @@ crate::ferro_overrides! { impl FerroObjectImpl for MatrixTransform {
     }
 } }
 
+#[crate::ferro_override]
 impl TransformImpl for MatrixTransform {
     fn value(this: &Self) -> Matrix {
         this.matrix()

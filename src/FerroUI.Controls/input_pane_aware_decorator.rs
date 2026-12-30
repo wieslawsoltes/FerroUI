@@ -31,6 +31,7 @@ ferro_class!(InputPaneAwareDecorator: Decorator);
 ferro_class_info!(InputPaneAwareDecorator { new: InputPaneAwareDecorator::new });
 ferro_impl_classes!(InputPaneAwareDecorator: StyledElementImpl, InteractiveImpl, InputElementImpl, ControlImpl);
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for InputPaneAwareDecorator {
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         Self::parent_on_property_changed(this, change);
@@ -41,6 +42,7 @@ impl FerroObjectImpl for InputPaneAwareDecorator {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl LayoutableImpl for InputPaneAwareDecorator {
     fn measure_override(this: &Self, available_size: Size) -> Size {
         if this.input_pane.borrow().is_some()
@@ -74,6 +76,7 @@ impl LayoutableImpl for InputPaneAwareDecorator {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl VisualImpl for InputPaneAwareDecorator {
     fn on_attached_to_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
         Self::parent_on_attached_to_visual_tree(this, e);

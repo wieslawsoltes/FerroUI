@@ -39,6 +39,7 @@ pub struct VisualBrush {
 ferro_class!(VisualBrush: TileBrush);
 crate::ferro_class_info!(VisualBrush { new: VisualBrush::new });
 
+#[crate::ferro_override]
 impl FerroObjectImpl for VisualBrush {
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         // We are supposed to be only calling this when content is actually changed,
@@ -48,7 +49,12 @@ impl FerroObjectImpl for VisualBrush {
     }
 }
 
+#[crate::ferro_override]
 impl BrushImpl for VisualBrush {
+    fn to_brush_interface(this: &Self) -> std::rc::Rc<dyn crate::media::IBrush> {
+        std::rc::Rc::new(crate::media::ref_adapter::RefAdapter(this.to_ref()))
+    }
+
     fn factory(_this: &Self) -> Option<ServerBrushFactory> {
         Some(|c| ServerCompositionSimpleContentBrush::new(c))
     }

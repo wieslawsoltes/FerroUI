@@ -35,6 +35,7 @@ ferro_class_info!(ProgressRingAutomationPeer {
     markup: { namespace: "FerroUI.Automation.Peers" },
 });
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for ProgressRingAutomationPeer {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);

@@ -86,6 +86,91 @@ pub fn instantiate(value: TokenStream) -> TokenStream {
     in_place::instantiate(value).unwrap_or_else(Failure::into_tokens)
 }
 
+/// Automatically populates `const __OVERRIDES` on a `ferro_class!` virtual `*Impl` block from
+/// the `fn` items declared in the block, eliminating VTable forwarding thunks without changing
+/// the `impl` syntax or requiring the caller to wrap the block in `ferro_overrides! { ... }`.
+#[proc_macro_attribute]
+pub fn ferro_override(attribute: TokenStream, item: TokenStream) -> TokenStream {
+    if let Some(token) = attribute.into_iter().next() {
+        return Failure::new("the attribute has no arguments", token.span()).into_tokens();
+    }
+    let tokens: Vec<TokenTree> = item.clone().into_iter().collect();
+    let Some(TokenTree::Group(body)) = tokens.last() else {
+        return item;
+    };
+    if body.delimiter() != Delimiter::Brace {
+        return item;
+    }
+    let body_tokens: Vec<TokenTree> = body.stream().into_iter().collect();
+    let mut methods: Vec<String> = Vec::new();
+    let mut has_cfg_fn = false;
+    let mut saw_cfg_attr = false;
+    let mut i = 0;
+    while i < body_tokens.len() {
+        match &body_tokens[i] {
+            TokenTree::Punct(p) if p.as_char() == '#' => {
+                if let Some(TokenTree::Group(attr)) = body_tokens.get(i + 1) {
+                    if attr.delimiter() == Delimiter::Bracket {
+                        let first = attr.stream().into_iter().next();
+                        if matches!(first, Some(TokenTree::Ident(ref id)) if id.to_string() == "cfg") {
+                            saw_cfg_attr = true;
+                        }
+                    }
+                }
+                i += 1;
+            }
+            TokenTree::Ident(id) if id.to_string() == "__OVERRIDES" => {
+                return item;
+            }
+            TokenTree::Ident(id) if id.to_string() == "fn" => {
+                if saw_cfg_attr {
+                    has_cfg_fn = true;
+                }
+                if let Some(TokenTree::Ident(name)) = body_tokens.get(i + 1) {
+                    let s = name.to_string();
+                    methods.push(s.strip_prefix("r#").unwrap_or(&s).to_string());
+                }
+                saw_cfg_attr = false;
+                i += 1;
+            }
+            TokenTree::Punct(p) if p.as_char() == ';' => {
+                saw_cfg_attr = false;
+                i += 1;
+            }
+            TokenTree::Group(g) if g.delimiter() == Delimiter::Brace => {
+                saw_cfg_attr = false;
+                i += 1;
+            }
+            _ => {
+                i += 1;
+            }
+        }
+    }
+    if has_cfg_fn {
+        return item;
+    }
+    let names_literal = methods
+        .iter()
+        .map(|m| format!("\"{m}\""))
+        .collect::<Vec<_>>()
+        .join(", ");
+    let injected: TokenStream = format!(
+        "#[doc(hidden)] const __OVERRIDES: ::std::option::Option<&'static [&'static str]> = ::std::option::Option::Some(&[{names_literal}]);"
+    )
+    .parse()
+    .expect("valid __OVERRIDES declaration");
+    let mut new_body = injected;
+    new_body.extend(body.stream());
+    let mut out = TokenStream::new();
+    for t in &tokens[..tokens.len() - 1] {
+        out.extend(std::iter::once(t.clone()));
+    }
+    let mut new_group = Group::new(Delimiter::Brace, new_body);
+    new_group.set_span(body.span());
+    out.extend(std::iter::once(TokenTree::Group(new_group)));
+    out
+}
+
 /// A message for `compile_error!` and where it applies.
 struct Failure {
     message: String,

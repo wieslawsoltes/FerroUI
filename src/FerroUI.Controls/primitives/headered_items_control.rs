@@ -59,6 +59,7 @@ ferroui_base::ferro_overrides! { impl StyledElementImpl for HeaderedItemsControl
     }
 } }
 
+#[ferroui_base::ferro_override]
 impl HeaderedItemsControlImpl for HeaderedItemsControl {
     fn register_content_presenter(this: &Self, presenter: &ContentPresenter) -> bool {
         if presenter.name().as_deref() == Some("PART_HeaderPresenter") {

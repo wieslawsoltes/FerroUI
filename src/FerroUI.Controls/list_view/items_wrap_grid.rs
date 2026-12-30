@@ -382,6 +382,7 @@ impl ItemsWrapGrid {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl LayoutableImpl for ItemsWrapGrid {
     /// The holds of the wrap panel follow its own lines; the cells of this panel hold nothing.
     fn measure_hold_override(_this: &Self, _constraint: Size) -> Option<ferroui_base::layout::MeasureHold> {

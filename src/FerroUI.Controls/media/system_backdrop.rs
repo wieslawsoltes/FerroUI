@@ -339,6 +339,7 @@ fn theme_of(top_level: &TopLevel) -> SystemBackdropTheme {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl SystemBackdropImpl for SystemBackdrop {
     fn on_target_connected(this: &Self, connected_target: &Rc<dyn ICompositionSupportsSystemBackdrop>, xaml_root: &TopLevel) {
         if this.configurations.borrow().iter().any(|entry| same_target(&entry.target, connected_target)) {
@@ -469,6 +470,7 @@ ferroui_base::ferro_class_info!(MicaBackdrop {
     },
 });
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for MicaBackdrop {
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         Self::parent_on_property_changed(this, change);
@@ -482,6 +484,7 @@ impl FerroObjectImpl for MicaBackdrop {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl SystemBackdropImpl for MicaBackdrop {
     fn on_target_connected(this: &Self, connected_target: &Rc<dyn ICompositionSupportsSystemBackdrop>, xaml_root: &TopLevel) {
         Self::parent_on_target_connected(this, connected_target, xaml_root);
@@ -561,6 +564,7 @@ ferroui_base::ferro_class_info!(DesktopAcrylicBackdrop {
 });
 ferro_impl_classes!(DesktopAcrylicBackdrop: FerroObjectImpl);
 
+#[ferroui_base::ferro_override]
 impl SystemBackdropImpl for DesktopAcrylicBackdrop {
     fn on_target_connected(this: &Self, connected_target: &Rc<dyn ICompositionSupportsSystemBackdrop>, xaml_root: &TopLevel) {
         Self::parent_on_target_connected(this, connected_target, xaml_root);

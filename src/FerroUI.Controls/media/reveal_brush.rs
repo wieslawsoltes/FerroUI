@@ -388,6 +388,7 @@ ferroui_base::ferro_class_info!(RevealBrush {
 });
 ferro_impl_classes!(RevealBrush: BrushImpl);
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for RevealBrush {
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         Self::parent_on_property_changed(this, change);
@@ -406,6 +407,7 @@ impl FerroObjectImpl for RevealBrush {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl XamlCompositionBrushBaseImpl for RevealBrush {
     fn on_connected(this: &Self) {
         on_reveal_brush_connected();

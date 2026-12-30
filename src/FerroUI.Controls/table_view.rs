@@ -108,6 +108,7 @@ ferro_impl_classes!(
     SelectingItemsControlImpl
 );
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for TableView {
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         Self::parent_on_property_changed(this, change);
@@ -163,6 +164,7 @@ impl FerroObjectImpl for TableView {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl InputElementImpl for TableView {
     fn on_key_down(this: &Self, e: &KeyEventArgs) {
         // F2 edits the current cell (WinUI); an open editor owns the keys, so the rows are not
@@ -189,6 +191,7 @@ ferroui_base::ferro_overrides! { impl StyledElementImpl for TableView {
     }
 } }
 
+#[ferroui_base::ferro_override]
 impl ItemsControlImpl for TableView {
     fn create_container_for_item_override(
         _this: &Self,

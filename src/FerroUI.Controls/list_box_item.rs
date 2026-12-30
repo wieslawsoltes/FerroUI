@@ -33,6 +33,7 @@ ferro_impl_classes!(
 
 ferroui_base::ferro_impl_classes!(ListBoxItem: FerroObjectImpl);
 
+#[ferroui_base::ferro_override]
 impl InputElementImpl for ListBoxItem {
     fn on_pointer_pressed(this: &Self, e: &PointerPressedEventArgs) {
         Self::parent_on_pointer_pressed(this, e);
@@ -50,6 +51,7 @@ impl InputElementImpl for ListBoxItem {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl ControlImpl for ListBoxItem {
     fn on_create_automation_peer(this: &Self) -> Ref<crate::automation::peers::AutomationPeer> {
         crate::automation::peers::ListItemAutomationPeer::new(this).upcast()

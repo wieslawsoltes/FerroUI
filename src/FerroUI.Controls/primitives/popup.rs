@@ -94,12 +94,14 @@ ferro_class!(Popup: Control);
 ferroui_base::ferro_class_info!(Popup { new: Popup::new });
 ferro_impl_classes!(Popup: InteractiveImpl, InputElementImpl);
 
+#[ferroui_base::ferro_override]
 impl ControlImpl for Popup {
     fn on_create_automation_peer(this: &Self) -> Ref<crate::automation::peers::AutomationPeer> {
         crate::automation::peers::PopupAutomationPeer::new(this).upcast()
     }
 }
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for Popup {
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         Self::parent_on_property_changed(this, change);
@@ -161,6 +163,7 @@ ferroui_base::ferro_overrides! { impl StyledElementImpl for Popup {
     }
 } }
 
+#[ferroui_base::ferro_override]
 impl VisualImpl for Popup {
     fn on_attached_to_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
         Self::parent_on_attached_to_visual_tree(this, e);
@@ -170,6 +173,7 @@ impl VisualImpl for Popup {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl LayoutableImpl for Popup {
     /// Measures the control: a size of 0,0 as the popup itself takes up no
     /// space.

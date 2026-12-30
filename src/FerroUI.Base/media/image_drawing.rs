@@ -15,6 +15,7 @@ ferro_class!(ImageDrawing: Drawing);
 crate::ferro_class_info!(ImageDrawing { new: ImageDrawing::new });
 ferro_impl_classes!(ImageDrawing: FerroObjectImpl);
 
+#[crate::ferro_override]
 impl DrawingImpl for ImageDrawing {
     fn draw_core(this: &Self, context: &mut DrawingContext) {
         let image_source = this.image_source();

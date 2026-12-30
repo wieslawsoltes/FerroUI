@@ -166,6 +166,7 @@ ferro_impl_classes!(
     TemplatedControlImpl
 );
 
+#[ferroui_base::ferro_override]
 impl InputElementImpl for GridSplitter {
     fn on_pointer_entered(this: &Self, e: &PointerEventArgs) {
         Self::parent_on_pointer_entered(this, e);
@@ -224,6 +225,7 @@ impl InputElementImpl for GridSplitter {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl ThumbImpl for GridSplitter {
     fn on_drag_started(this: &Self, e: &VectorEventArgs) {
         Self::parent_on_drag_started(this, e);
@@ -294,6 +296,7 @@ impl ThumbImpl for GridSplitter {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl GridSplitterImpl for GridSplitter {
     fn get_parent_grid(this: &Self) -> Option<Ref<Grid>> {
         // When the splitter is used inside an items control with a grid as

@@ -26,6 +26,7 @@ pub struct UnitTestApplication {
 
 ferro_class!(UnitTestApplication: Application);
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for UnitTestApplication {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
@@ -34,6 +35,7 @@ impl FerroObjectImpl for UnitTestApplication {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl ApplicationImpl for UnitTestApplication {
     fn register_services(this: &Self) {
         this.services().register(this);

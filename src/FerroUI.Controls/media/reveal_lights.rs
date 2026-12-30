@@ -296,6 +296,7 @@ impl RevealPressLight {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl XamlLightImpl for RevealHoverLight {
     fn get_id(_this: &Self) -> String {
         REVEAL_HOVER_LIGHT_ID.to_owned()
@@ -817,6 +818,7 @@ ferroui_base::ferro_class_info!(RevealBorderLight {
 });
 ferro_impl_classes!(RevealBorderLight: FerroObjectImpl);
 
+#[ferroui_base::ferro_override]
 impl XamlLightImpl for RevealBorderLight {
     fn get_id(this: &Self) -> String {
         if this.state.borrow().is_light_theme { REVEAL_BORDER_LIGHT_LIGHT_THEME_ID } else { REVEAL_BORDER_LIGHT_DARK_THEME_ID }
@@ -1145,6 +1147,7 @@ ferroui_base::ferro_class_info!(XamlAmbientLight {
     },
 });
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for XamlAmbientLight {
     fn on_property_changed(this: &Self, change: &ferroui_base::FerroPropertyChangedEventArgs<'_>) {
         Self::parent_on_property_changed(this, change);
@@ -1156,6 +1159,7 @@ impl FerroObjectImpl for XamlAmbientLight {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl XamlLightImpl for XamlAmbientLight {
     fn get_id(_this: &Self) -> String {
         XAML_AMBIENT_LIGHT_ID.to_owned()

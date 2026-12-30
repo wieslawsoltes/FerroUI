@@ -599,7 +599,7 @@ struct SharedValue<T> {
 
 /// What the shared code cannot know of a value without its type.
 struct SharedForm {
-    type_id: fn() -> TypeId,
+    type_id: TypeId,
     /// Whether two values of the type are equal.
     equals: unsafe fn(NonNull<SharedHead>, NonNull<SharedHead>) -> bool,
     /// Drops a value nobody has any more, and leaves its memory.
@@ -622,13 +622,13 @@ impl SharedForm {
             // SAFETY: the caller's.
             unsafe { std::ptr::drop_in_place(&raw mut (*this.cast::<SharedValue<T>>().as_ptr()).value) };
         }
-        Self { type_id: TypeId::of::<T>, equals: equals::<T>, drop_value: drop_value::<T>, layout: Layout::new::<SharedValue<T>>() }
+        Self { type_id: TypeId::of::<T>(), equals: equals::<T>, drop_value: drop_value::<T>, layout: Layout::new::<SharedValue<T>>() }
     }
 
     /// Whether both are the form of one type, which may have more than one.
     #[inline]
     fn is_of_type_of(&'static self, other: &'static Self) -> bool {
-        std::ptr::eq(self, other) || (self.type_id)() == (other.type_id)()
+        std::ptr::eq(self, other) || self.type_id == other.type_id
     }
 }
 
@@ -692,7 +692,7 @@ impl StoredShared {
     /// The value, which is one of the type `T`: the store gives a property the values it was given.
     #[inline]
     pub fn get<T: 'static>(&self) -> &T {
-        if (self.head().form.type_id)() != TypeId::of::<T>() {
+        if self.head().form.type_id != TypeId::of::<T>() {
             Self::foreign();
         }
         // SAFETY: the value is of the type `T`.
@@ -706,7 +706,7 @@ impl StoredShared {
     #[doc(hidden)]
     #[inline]
     pub unsafe fn get_trusted<T: 'static>(&self) -> &T {
-        debug_assert!((self.head().form.type_id)() == TypeId::of::<T>());
+        debug_assert!(self.head().form.type_id == TypeId::of::<T>());
         // SAFETY: the caller's; the value lives as long as `self` has it.
         unsafe { &self.0.cast::<SharedValue<T>>().as_ref().value }
     }
@@ -1233,12 +1233,150 @@ styled_value!(shared icu_locale_core::Locale);
 #[cfg(feature = "url")]
 styled_value!(shared url::Url);
 
-/// The store keeps a shared value as it is: the brushes and the templates of the controls are such.
-impl<T: ?Sized + 'static> StyledValue for Rc<T>
-where
-    Rc<T>: PartialEq,
-{
+#[repr(C)]
+struct StoredRcVTable {
+    type_id: TypeId,
+    clone: unsafe fn([usize; 2]) -> [usize; 2],
+    drop: unsafe fn([usize; 2]),
+    eq: unsafe fn([usize; 2], [usize; 2]) -> bool,
+}
+
+impl StoredRcVTable {
+    const fn of<T: ?Sized + 'static>() -> Self
+    where
+        Rc<T>: PartialEq,
+    {
+        const {
+            assert!(
+                core::mem::size_of::<Rc<T>>() <= 2 * core::mem::size_of::<usize>()
+                    && core::mem::align_of::<Rc<T>>() <= core::mem::align_of::<usize>(),
+                "Rc<T> layout exceeds StoredRc inline storage",
+            );
+        }
+        unsafe fn clone_erased<T: ?Sized>(words: [usize; 2]) -> [usize; 2] {
+            let src = unsafe { &*(&raw const words).cast::<Rc<T>>() };
+            let cloned = ManuallyDrop::new(src.clone());
+            let mut out = [0usize; 2];
+            unsafe {
+                std::ptr::copy_nonoverlapping(
+                    (&raw const cloned).cast::<u8>(),
+                    (&raw mut out).cast::<u8>(),
+                    core::mem::size_of::<Rc<T>>(),
+                );
+            }
+            out
+        }
+        unsafe fn drop_erased<T: ?Sized>(mut words: [usize; 2]) {
+            unsafe { std::ptr::drop_in_place((&raw mut words).cast::<Rc<T>>()) };
+        }
+        unsafe fn eq_erased<T: ?Sized>(a: [usize; 2], b: [usize; 2]) -> bool
+        where
+            Rc<T>: PartialEq,
+        {
+            let a = unsafe { &*(&raw const a).cast::<Rc<T>>() };
+            let b = unsafe { &*(&raw const b).cast::<Rc<T>>() };
+            *a == *b
+        }
+        Self {
+            type_id: TypeId::of::<Rc<T>>(),
+            clone: clone_erased::<T>,
+            drop: drop_erased::<T>,
+            eq: eq_erased::<T>,
+        }
+    }
+}
+
+/// Zero-allocation canonical property-store storage for all `Rc<T>` and `Rc<dyn Trait>` values.
+///
+/// Stores the 1-word (`T: Sized`) or 2-word (`T: ?Sized`) `Rc<T>` directly inline alongside a
+/// static witness table, collapsing all 20–37+ `EffectiveValue<Option<Rc<...>>>` and
+/// `ValueStore` / `StyledCodec` monomorphizations into a single instantiation without heap double-boxing.
+pub struct StoredRc {
+    words: [usize; 2],
+    vtable: &'static StoredRcVTable,
+}
+
+impl StoredRc {
+    #[inline]
+    pub fn from_rc<T: ?Sized + 'static>(rc: Rc<T>) -> Self
+    where
+        Rc<T>: PartialEq,
+    {
+        let mut words = [0usize; 2];
+        let md = ManuallyDrop::new(rc);
+        unsafe {
+            std::ptr::copy_nonoverlapping(
+                (&raw const md).cast::<u8>(),
+                (&raw mut words).cast::<u8>(),
+                core::mem::size_of::<Rc<T>>(),
+            );
+        }
+        Self { words, vtable: const { &StoredRcVTable::of::<T>() } }
+    }
+
+    #[cold]
+    #[inline(never)]
+    #[track_caller]
+    fn foreign() -> ! {
+        panic!("a stored Rc value is read as another Rc type")
+    }
+
+    #[inline]
+    pub fn into_rc<T: ?Sized + 'static>(self) -> Rc<T> {
+        if self.vtable.type_id != TypeId::of::<Rc<T>>() {
+            Self::foreign();
+        }
+        unsafe { self.into_rc_trusted() }
+    }
+
+    #[inline(always)]
+    pub unsafe fn into_rc_trusted<T: ?Sized + 'static>(self) -> Rc<T> {
+        debug_assert!(self.vtable.type_id == TypeId::of::<Rc<T>>());
+        let md = ManuallyDrop::new(self);
+        unsafe { (&raw const md.words).cast::<Rc<T>>().read() }
+    }
+
+    #[inline]
+    pub fn with_rc<T: ?Sized + 'static, R>(&self, read: impl FnOnce(&Rc<T>) -> R) -> R {
+        if self.vtable.type_id != TypeId::of::<Rc<T>>() {
+            Self::foreign();
+        }
+        unsafe { self.with_rc_trusted(read) }
+    }
+
+    #[inline(always)]
+    pub unsafe fn with_rc_trusted<T: ?Sized + 'static, R>(&self, read: impl FnOnce(&Rc<T>) -> R) -> R {
+        debug_assert!(self.vtable.type_id == TypeId::of::<Rc<T>>());
+        read(unsafe { &*(&raw const self.words).cast::<Rc<T>>() })
+    }
+}
+
+impl Clone for StoredRc {
+    #[inline]
+    fn clone(&self) -> Self {
+        let words = unsafe { (self.vtable.clone)(self.words) };
+        Self { words, vtable: self.vtable }
+    }
+}
+
+impl PartialEq for StoredRc {
+    #[inline]
+    fn eq(&self, other: &Self) -> bool {
+        (std::ptr::eq(self.vtable, other.vtable) || self.vtable.type_id == other.vtable.type_id)
+            && unsafe { (self.vtable.eq)(self.words, other.words) }
+    }
+}
+
+impl Drop for StoredRc {
+    #[inline]
+    fn drop(&mut self) {
+        unsafe { (self.vtable.drop)(self.words) };
+    }
+}
+
+impl StyledValue for StoredRc {
     type Storage = Self;
+    const SHARED_STORAGE: bool = true;
     // SAFETY: a clone of a counted reference adds one to the count.
     const CLONE_RUNS_NO_PROGRAM_CODE: CloneRunsNoProgramCode<Self> = unsafe { CloneRunsNoProgramCode::stated() };
 
@@ -1255,6 +1393,41 @@ where
     #[inline(always)]
     fn with_storage<R>(storage: &Self, read: impl FnOnce(&Self) -> R) -> R {
         read(storage)
+    }
+}
+
+/// The store keeps every `Rc<T>` / `Rc<dyn Trait>` in one zero-allocation [`StoredRc`].
+impl<T: ?Sized + 'static> StyledValue for Rc<T>
+where
+    Rc<T>: PartialEq,
+{
+    type Storage = StoredRc;
+    // SAFETY: a clone of a counted reference adds one to the count.
+    const CLONE_RUNS_NO_PROGRAM_CODE: CloneRunsNoProgramCode<Self> = unsafe { CloneRunsNoProgramCode::stated() };
+
+    #[inline(always)]
+    fn into_storage(self) -> StoredRc {
+        StoredRc::from_rc(self)
+    }
+
+    #[inline]
+    fn from_storage(storage: StoredRc) -> Self {
+        storage.into_rc()
+    }
+
+    #[inline]
+    fn with_storage<R>(storage: &StoredRc, read: impl FnOnce(&Self) -> R) -> R {
+        storage.with_rc(read)
+    }
+
+    #[inline(always)]
+    unsafe fn from_storage_trusted(storage: StoredRc) -> Self {
+        unsafe { storage.into_rc_trusted() }
+    }
+
+    #[inline(always)]
+    unsafe fn with_storage_trusted<R>(storage: &StoredRc, read: impl FnOnce(&Self) -> R) -> R {
+        unsafe { storage.with_rc_trusted(read) }
     }
 }
 

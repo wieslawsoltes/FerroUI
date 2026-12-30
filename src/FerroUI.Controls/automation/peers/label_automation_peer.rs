@@ -16,6 +16,7 @@ pub struct LabelAutomationPeer {
 ferro_class!(LabelAutomationPeer: ControlAutomationPeer);
 ferroui_base::ferro_class_info!(LabelAutomationPeer {});
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for LabelAutomationPeer {}
 ferroui_base::ferro_impl_classes!(LabelAutomationPeer: ControlAutomationPeerImpl);
 

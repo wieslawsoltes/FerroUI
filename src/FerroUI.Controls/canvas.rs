@@ -47,6 +47,7 @@ ferro_impl_classes!(Canvas: StyledElementImpl, VisualImpl, InteractiveImpl, Inpu
 
 ferroui_base::ferro_impl_classes!(Canvas: FerroObjectImpl);
 
+#[ferroui_base::ferro_override]
 impl PanelImpl for Canvas {
     fn children_changed(this: &Self, e: &NotifyCollectionChangedEventArgs<'_, Ref<Control>>) {
         // The other children stay where they are, whatever comes, goes or changes its order.
@@ -57,6 +58,7 @@ impl PanelImpl for Canvas {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl LayoutableImpl for Canvas {
     /// The measure below gives every child an infinite size and wants none of its own, whatever
     /// it is offered: it holds at every size (desktop-performance.md, section 9.86).
@@ -114,6 +116,7 @@ impl LayoutableImpl for Canvas {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl CanvasImpl for Canvas {
     fn arrange_child(this: &Self, child: &Ref<Control>, final_size: Size) {
         let mut x = 0.0;

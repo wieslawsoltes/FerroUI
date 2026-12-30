@@ -49,6 +49,7 @@ ferroui_base::ferro_class_info!(Panel { new: Panel::new });
 
 ferro_impl_classes!(Panel: LayoutableImpl, InteractiveImpl, InputElementImpl, ControlImpl);
 
+#[ferroui_base::ferro_override]
 impl VisualImpl for Panel {
     /// Renders the visual to a drawing context.
     #[optimize(speed)]
@@ -138,6 +139,7 @@ ferroui_base::ferro_overrides! { impl StyledElementImpl for Panel {
     }
 } }
 
+#[ferroui_base::ferro_override]
 impl PanelImpl for Panel {
     fn children_changed(this: &Self, e: &NotifyCollectionChangedEventArgs<'_, Ref<Control>>) {
         match e.action {

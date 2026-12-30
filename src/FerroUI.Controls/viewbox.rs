@@ -71,6 +71,7 @@ ferroui_base::ferro_overrides! { impl FerroObjectImpl for Viewbox {
     }
 } }
 
+#[ferroui_base::ferro_override]
 impl LayoutableImpl for Viewbox {
     fn measure_override(this: &Self, available_size: Size) -> Size {
         let child = this.container();

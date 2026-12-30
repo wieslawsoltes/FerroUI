@@ -101,6 +101,7 @@ fn abstract_member(name: &str) -> ! {
     panic!("The automation peer class does not implement the abstract member `{name}`.")
 }
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for AutomationPeer {}
 
 ferroui_base::ferro_overrides! { impl AutomationPeerImpl for AutomationPeer {

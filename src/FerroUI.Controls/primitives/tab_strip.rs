@@ -36,6 +36,7 @@ ferro_impl_classes!(
 
 ferroui_base::ferro_impl_classes!(TabStrip: FerroObjectImpl);
 
+#[ferroui_base::ferro_override]
 impl ItemsControlImpl for TabStrip {
     fn create_container_for_item_override(
         _this: &Self,
@@ -51,6 +52,7 @@ impl ItemsControlImpl for TabStrip {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl SelectingItemsControlImpl for TabStrip {
     fn should_trigger_selection(this: &Self, selectable: &Visual, e: &PointerEventArgs) -> bool {
         matches!(

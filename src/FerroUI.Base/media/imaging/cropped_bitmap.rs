@@ -26,6 +26,7 @@ crate::ferro_class_info!(CroppedBitmap { new: CroppedBitmap::new, interfaces: [s
 
 crate::ferro_impl_classes!(CroppedBitmap: FerroObjectImpl);
 
+#[crate::ferro_override]
 impl CroppedBitmapImpl for CroppedBitmap {
     fn dispose(this: &Self) {
         if let Some(source) = this.source() {

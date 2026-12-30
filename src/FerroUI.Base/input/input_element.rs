@@ -179,6 +179,7 @@ crate::ferro_overrides! { impl FerroObjectImpl for InputElement {
     }
 } }
 
+#[crate::ferro_override]
 impl VisualImpl for InputElement {
     /// `render` is the one of the base class, and so is what a new size does to it: a class
     /// that draws nothing is not drawn again when it is resized (section 9.89).
@@ -211,6 +212,7 @@ impl VisualImpl for InputElement {
     }
 }
 
+#[crate::ferro_override]
 impl InputElementImpl for InputElement {
     fn is_enabled_core(this: &Self) -> bool {
         this.is_enabled()

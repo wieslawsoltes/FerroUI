@@ -72,6 +72,7 @@ ferroui_base::ferro_overrides! { impl FerroObjectImpl for Track {
     }
 } }
 
+#[ferroui_base::ferro_override]
 impl LayoutableImpl for Track {
     fn measure_override(this: &Self, available_size: Size) -> Size {
         let mut desired_size = Size::new(0.0, 0.0);
@@ -186,6 +187,7 @@ impl LayoutableImpl for Track {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl TrackImpl for Track {
     fn value_from_point(this: &Self, point: Point) -> f64 {
         // Find the distance from the center of the thumb to the given point.

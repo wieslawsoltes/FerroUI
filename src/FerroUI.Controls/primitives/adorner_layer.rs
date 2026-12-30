@@ -55,6 +55,7 @@ ferroui_base::ferro_overrides! { impl FerroObjectImpl for AdornerLayer {
     }
 } }
 
+#[ferroui_base::ferro_override]
 impl LayoutableImpl for AdornerLayer {
     fn measure_override(this: &Self, available_size: Size) -> Size {
         for child in this.children().snapshot().iter() {

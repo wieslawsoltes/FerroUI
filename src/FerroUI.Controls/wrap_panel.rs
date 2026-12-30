@@ -71,6 +71,7 @@ ferro_impl_classes!(
 
 ferroui_base::ferro_impl_classes!(WrapPanel: FerroObjectImpl);
 
+#[ferroui_base::ferro_override]
 impl LayoutableImpl for WrapPanel {
     /// A horizontal panel with items at the start of their lines (desktop-performance.md section
     /// 9.15): its lines are the same while every line fits (from the widest line) and no line can

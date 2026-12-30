@@ -23,6 +23,7 @@ ferroui_base::ferro_impl_classes!(RichTextBlockOverflow:
     FerroObjectImpl, StyledElementImpl, VisualImpl, LayoutableImpl, InteractiveImpl,
     InputElementImpl, RichTextBlockImpl);
 
+#[ferroui_base::ferro_override]
 impl ControlImpl for RichTextBlockOverflow {
     /// WinUI's overflow falls back to the context flyout of its primary view, and
     /// shows it for a request only when its selection policy enables it.

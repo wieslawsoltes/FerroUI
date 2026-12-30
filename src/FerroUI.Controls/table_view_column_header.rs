@@ -62,6 +62,7 @@ ferro_impl_classes!(
     ContentControlImpl
 );
 
+#[ferroui_base::ferro_override]
 impl InputElementImpl for TableViewColumnHeader {
     fn on_pointer_pressed(this: &Self, e: &PointerPressedEventArgs) {
         Self::parent_on_pointer_pressed(this, e);
@@ -104,6 +105,7 @@ impl InputElementImpl for TableViewColumnHeader {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl TemplatedControlImpl for TableViewColumnHeader {
     fn on_apply_template(this: &Self, e: &TemplateAppliedEventArgs) {
         Self::parent_on_apply_template(this, e);

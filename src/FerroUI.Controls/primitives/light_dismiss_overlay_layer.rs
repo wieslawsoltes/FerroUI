@@ -33,6 +33,7 @@ ferro_impl_classes!(
 
 ferroui_base::ferro_impl_classes!(LightDismissOverlayLayer: FerroObjectImpl);
 
+#[ferroui_base::ferro_override]
 impl VisualImpl for LightDismissOverlayLayer {
     fn has_custom_hit_test(_this: &Self) -> bool {
         true

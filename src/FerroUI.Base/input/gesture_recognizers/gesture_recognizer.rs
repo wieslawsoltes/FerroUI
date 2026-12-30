@@ -36,6 +36,7 @@ ferro_impl_classes!(GestureRecognizer: FerroObjectImpl, StyledElementImpl);
 
 /// The base class does nothing: recognizers override these (they are
 /// abstract upstream).
+#[crate::ferro_override]
 impl GestureRecognizerImpl for GestureRecognizer {
     fn pointer_pressed(_this: &Self, _e: &PointerPressedEventArgs) {}
 

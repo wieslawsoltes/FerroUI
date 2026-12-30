@@ -18,6 +18,7 @@ pub struct ScrollViewerAutomationPeer {
 ferro_class!(ScrollViewerAutomationPeer: ControlAutomationPeer);
 ferroui_base::ferro_class_info!(ScrollViewerAutomationPeer { interfaces: [Rc<dyn IScrollProvider> => ProviderAdapter::as_scroll_provider] });
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for ScrollViewerAutomationPeer {}
 ferroui_base::ferro_impl_classes!(ScrollViewerAutomationPeer: ControlAutomationPeerImpl);
 

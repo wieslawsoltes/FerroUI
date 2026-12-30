@@ -16,6 +16,7 @@ ferro_class!(GeometryDrawing: Drawing);
 crate::ferro_class_info!(GeometryDrawing { new: GeometryDrawing::new });
 ferro_impl_classes!(GeometryDrawing: FerroObjectImpl);
 
+#[crate::ferro_override]
 impl DrawingImpl for GeometryDrawing {
     fn draw_core(this: &Self, context: &mut DrawingContext) {
         if let Some(geometry) = this.geometry() {

@@ -94,6 +94,8 @@ crate::ferro_properties! { impl Pen {
 impl Pen {
     /// Creates the class data.
     pub fn construct() -> Self {
+        use crate::media::CompositionResourceExt as _;
+        crate::media::i_brush::register_pen_resource_resolver(|pen| pen.as_composition_render_resource());
         Self {
             base: FerroObject::construct(),
             invalidated: HandlerList::new(),

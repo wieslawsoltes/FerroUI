@@ -100,6 +100,7 @@ ferro_impl_classes!(
     InputElementImpl
 );
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for TimePicker {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
@@ -135,6 +136,7 @@ impl FerroObjectImpl for TimePicker {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl TemplatedControlImpl for TimePicker {
     fn on_apply_template(this: &Self, e: &TemplateAppliedEventArgs) {
         let flyout_button = this.flyout_button.borrow().clone();
@@ -257,12 +259,14 @@ impl TemplatedControlImpl for TimePicker {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl ControlImpl for TimePicker {
     fn on_create_automation_peer(this: &Self) -> Ref<crate::automation::peers::AutomationPeer> {
         crate::automation::peers::TimePickerAutomationPeer::new(this).upcast()
     }
 }
 
+#[ferroui_base::ferro_override]
 impl TimePickerImpl for TimePicker {
     fn on_selected_time_changed(this: &Self, old_time: Option<SignedDuration>, new_time: Option<SignedDuration>) {
         let e = TimePickerSelectedValueChangedEventArgs::new(old_time, new_time);

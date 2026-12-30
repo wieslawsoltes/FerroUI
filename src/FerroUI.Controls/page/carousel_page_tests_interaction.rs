@@ -270,6 +270,7 @@ ferro_impl_classes!(
     TemplatedControlImpl
 );
 
+#[ferroui_base::ferro_override]
 impl PageImpl for TrackingPage {
     fn on_navigated_to(this: &Self, args: &NavigatedToEventArgs) {
         this.navigated_to_count.set(this.navigated_to_count.get() + 1);

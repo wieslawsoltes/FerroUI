@@ -69,6 +69,7 @@ ferroui_base::ferro_overrides! { impl StyledElementImpl for VisualLayerManager {
     }
 } }
 
+#[ferroui_base::ferro_override]
 impl LayoutableImpl for VisualLayerManager {
     fn measure_override(this: &Self, available_size: Size) -> Size {
         for layer in this.layers_snapshot() {

@@ -66,6 +66,7 @@ crate::ferro_class_info!(Interactive { new: Interactive::new });
 
 ferro_impl_classes!(Interactive: FerroObjectImpl, StyledElementImpl, VisualImpl, LayoutableImpl);
 
+#[crate::ferro_override]
 impl InteractiveImpl for Interactive {
     fn interactive_parent(this: &Self) -> Option<Ref<Interactive>> {
         this.visual_parent().and_then(|parent| parent.downcast::<Interactive>().ok())

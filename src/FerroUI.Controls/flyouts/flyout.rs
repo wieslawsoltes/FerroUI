@@ -24,6 +24,7 @@ ferro_class!(Flyout: PopupFlyoutBase);
 ferroui_base::ferro_class_info!(Flyout { new: Flyout::new });
 ferro_impl_classes!(Flyout: FerroObjectImpl, FlyoutBaseImpl);
 
+#[ferroui_base::ferro_override]
 impl PopupFlyoutBaseImpl for Flyout {
     fn create_presenter(this: &Self) -> Ref<Control> {
         let presenter = FlyoutPresenter::new();

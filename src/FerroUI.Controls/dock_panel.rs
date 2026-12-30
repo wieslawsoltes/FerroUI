@@ -46,6 +46,7 @@ ferro_impl_classes!(
 
 ferroui_base::ferro_impl_classes!(DockPanel: FerroObjectImpl);
 
+#[ferroui_base::ferro_override]
 impl LayoutableImpl for DockPanel {
     /// Updates the desired size of the panel. Called by parent elements; this
     /// is the first pass of layout.

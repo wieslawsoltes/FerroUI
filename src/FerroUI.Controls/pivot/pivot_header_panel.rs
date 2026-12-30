@@ -47,6 +47,7 @@ ferro_impl_classes!(
     FerroObjectImpl
 );
 
+#[ferroui_base::ferro_override]
 impl LayoutableImpl for PivotHeaderPanel {
     fn measure_override(this: &Self, available_size: Size) -> Size {
         let mut desired = Size::default();

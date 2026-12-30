@@ -13,6 +13,21 @@ use crate::media::{DropShadowRecipe, ThemeShadow, ThemeShadowTheme};
 use crate::rendering::composition::{CompositionVisual, ThemeShadowVisual};
 use crate::{CornerRadius, FerroPropertyRegistry, Ref, Vector};
 use std::rc::Rc;
+use std::sync::OnceLock;
+
+struct ThemeShadowHooks {
+    ensure: fn(&Visual) -> Option<Rc<CompositionVisual>>,
+    update: fn(&Visual),
+}
+
+static THEME_SHADOW_HOOKS: OnceLock<ThemeShadowHooks> = OnceLock::new();
+
+pub(crate) fn theme_shadow_register_hooks() {
+    let _ = THEME_SHADOW_HOOKS.set(ThemeShadowHooks {
+        ensure: Visual::ensure_theme_shadow_composition_visual_impl,
+        update: Visual::update_theme_shadow_visual_impl,
+    });
+}
 
 impl Visual {
     /// `UIElement.Shadow`: the shadow the element casts, a
@@ -125,6 +140,19 @@ impl Visual {
     /// brought up to date: what the parent of the visual shows just before
     /// the visual's own composition visual.
     pub(super) fn ensure_theme_shadow_composition_visual(&self) -> Option<Rc<CompositionVisual>> {
+        let hooks = THEME_SHADOW_HOOKS.get()?;
+        (hooks.ensure)(self)
+    }
+
+    /// Brings the shadow visual of the visual up to date, when it has one
+    /// (part of the synchronization of the composition properties).
+    pub(super) fn update_theme_shadow_visual(&self) {
+        if let Some(hooks) = THEME_SHADOW_HOOKS.get() {
+            (hooks.update)(self);
+        }
+    }
+
+    fn ensure_theme_shadow_composition_visual_impl(&self) -> Option<Rc<CompositionVisual>> {
         let (shadow, elevation) = self.theme_shadow_caster()?;
         let caster = self.composition_visual()?;
         let existing = self.theme_shadow_visual().filter(|existing| {
@@ -145,9 +173,7 @@ impl Visual {
         Some(shadow_visual.visual().clone())
     }
 
-    /// Brings the shadow visual of the visual up to date, when it has one
-    /// (part of the synchronization of the composition properties).
-    pub(super) fn update_theme_shadow_visual(&self) {
+    fn update_theme_shadow_visual_impl(&self) {
         let Some(shadow_visual) = self.theme_shadow_visual() else { return };
         match self.theme_shadow_caster() {
             Some((shadow, elevation)) => self.configure_theme_shadow_visual(&shadow_visual, &shadow, &elevation),

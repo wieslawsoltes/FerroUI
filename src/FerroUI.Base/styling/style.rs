@@ -24,8 +24,10 @@ pub struct Style {
 ferro_class!(Style: StyleBase);
 crate::ferro_class_info!(Style { new: Style::new });
 
+#[crate::ferro_override]
 impl FerroObjectImpl for Style {}
 
+#[crate::ferro_override]
 impl StyleBaseImpl for Style {
     fn set_parent(this: &Self, parent: Option<&Ref<StyleBase>>) {
         if let Some(parent) = parent {

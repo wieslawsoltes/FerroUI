@@ -37,8 +37,10 @@ ferro_class! {
 
 crate::ferro_class_info!(ResourceProvider { interfaces: [Rc<dyn IResourceProvider>] });
 
+#[crate::ferro_override]
 impl FerroObjectImpl for ResourceProvider {}
 
+#[crate::ferro_override]
 impl ResourceProviderImpl for ResourceProvider {
     fn has_resources(_this: &Self) -> bool {
         false

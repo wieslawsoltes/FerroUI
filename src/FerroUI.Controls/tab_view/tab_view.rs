@@ -341,6 +341,7 @@ ferro_properties! { impl TabView {
     );
 } }
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for TabView {
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         Self::parent_on_property_changed(this, change);
@@ -362,12 +363,14 @@ impl FerroObjectImpl for TabView {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl ControlImpl for TabView {
     fn on_create_automation_peer(this: &Self) -> Ref<AutomationPeer> {
         TabViewAutomationPeer::new(this).upcast()
     }
 }
 
+#[ferroui_base::ferro_override]
 impl TemplatedControlImpl for TabView {
     fn on_apply_template(this: &Self, e: &TemplateAppliedEventArgs) {
         this.unhook_events_and_clear_fields();
@@ -467,6 +470,7 @@ impl TemplatedControlImpl for TabView {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl LayoutableImpl for TabView {
     fn measure_override(this: &Self, available_size: Size) -> Size {
         if this.previous_available_width.get() != available_size.width {
@@ -477,6 +481,7 @@ impl LayoutableImpl for TabView {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl InputElementImpl for TabView {
     fn on_key_down(this: &Self, e: &KeyEventArgs) {
         // The keyboard accelerators of WinUI's constructor: Ctrl+F4, Ctrl+Tab and Ctrl+Shift+Tab.

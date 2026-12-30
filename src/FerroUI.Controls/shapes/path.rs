@@ -28,6 +28,7 @@ ferro_impl_classes!(
 
 ferroui_base::ferro_impl_classes!(Path: FerroObjectImpl);
 
+#[ferroui_base::ferro_override]
 impl ShapeImpl for Path {
     fn create_defining_geometry(this: &Self) -> Option<Ref<Geometry>> {
         this.data()

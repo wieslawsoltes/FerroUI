@@ -274,6 +274,7 @@ struct ThemeShadowState {
 
 mod composition_facades;
 mod theme_shadow;
+pub(crate) use theme_shadow::theme_shadow_register_hooks;
 #[cfg(test)]
 mod composition_facades_tests;
 
@@ -605,6 +606,7 @@ crate::ferro_overrides! { impl StyledElementImpl for Visual {
     }
 } }
 
+#[crate::ferro_override]
 impl VisualImpl for Visual {
     fn render(_this: &Self, _context: &mut DrawingContext) {}
 

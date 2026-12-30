@@ -52,6 +52,7 @@ ferroui_base::ferro_class_info!(Block {
 
 ferroui_base::ferro_impl_classes!(Block: StyledElementImpl, TextElementImpl);
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for Block {
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         Self::parent_on_property_changed(this, change);
@@ -64,6 +65,7 @@ impl FerroObjectImpl for Block {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl BlockImpl for Block {
     fn text(_this: &Self) -> String {
         String::new()
