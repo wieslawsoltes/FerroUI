@@ -196,4 +196,25 @@ theorem progpu_windows_surface_descriptor_sound (descTag rawHandle : Nat) :
   have h2 : (descTag + 3 == 2) = false := beq_false_of_ne (by omega)
   simp [h1, h2]
 
+/-- Browser worker idle prewarm scheduling & off-worker bitmap guard (`targets.rs`, `bitmap.rs`, `platform.rs`, #2609):
+    prewarm timer only schedules when not disposed, not lost, and batches remain; disposing
+    clears any active timer ID to `0`; and `ProGpuBitmap::create_drawing_context` fails closed
+    when the thread-local browser bridge is not ready on the calling thread. -/
+def browserPrewarmNextTimer (disposed deviceLost : Bool) (remainingBatches nextId : Nat) : Nat :=
+  if disposed || deviceLost || remainingBatches == 0 then 0 else nextId
+
+def browserBitmapCreatesEngine (bridgeReady : Bool) : Bool :=
+  bridgeReady
+
+theorem progpu_browser_worker_prewarm_and_bitmap_decoder_sound
+    (disposed deviceLost : Bool) (remainingBatches nextId : Nat) :
+    browserPrewarmNextTimer true deviceLost remainingBatches nextId = 0 ∧
+    browserPrewarmNextTimer disposed true remainingBatches nextId = 0 ∧
+    browserPrewarmNextTimer disposed deviceLost 0 nextId = 0 ∧
+    browserPrewarmNextTimer false false (remainingBatches + 1) (nextId + 1) = nextId + 1 ∧
+    browserBitmapCreatesEngine false = false ∧
+    browserBitmapCreatesEngine true = true := by
+  unfold browserPrewarmNextTimer browserBitmapCreatesEngine
+  refine ⟨by simp, by simp, by simp, by simp, rfl, rfl⟩
+
 end FerroLean.Src.ProGPU.FerroUIProGPU.Root

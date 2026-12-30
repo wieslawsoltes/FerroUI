@@ -1514,6 +1514,79 @@ if (threaded) {
         assert(after.frame_thread === after.render_thread && after.panics === "1", `after the panic: ${JSON.stringify(after)}`);
         measured(`the page logged: ${page.errors.find(reported).slice(0, 200)}`);
     });
+
+    check("Thread.Sleep(5000) on Composition overview keeps render thread and GPU compositor animating", async (page) => {
+        await visit(page, { section: "Composition", name: "Composition overview" }, LARGER_SIZE.height);
+        await page.clickElement(await page.find("Custom", inContent));
+        const sleepButton = await page.find("Thread.Sleep(5000);", inContent);
+        const workers = await page.attachWorkers();
+        await page.drawn();
+
+        const before = await page.rendering();
+        assert(before.other_thread === "true" && before.frame_thread === before.render_thread,
+            `expected Composition overview on render thread: ${JSON.stringify(before)}`);
+
+        const bx = Math.round(sleepButton.x + sleepButton.width / 2);
+        const by = Math.round(sleepButton.y + sleepButton.height / 2);
+
+        const middleHashes = new Set();
+        let totalScreencastFrames = 0;
+        let sleepStart = 0;
+        page.on("Page.screencastFrame", (params) => {
+            void page.send("Page.screencastFrameAck", { sessionId: params.sessionId });
+            if (sleepStart === 0) { return; }
+            const elapsed = Date.now() - sleepStart;
+            if (elapsed >= 0 && elapsed <= 5500) {
+                totalScreencastFrames++;
+                if (elapsed >= 500 && elapsed <= 4500) {
+                    middleHashes.add(crypto.createHash("sha1").update(params.data).digest("hex"));
+                }
+            }
+        });
+        await page.send("Page.startScreencast", { format: "png", quality: 50, maxWidth: 640, maxHeight: 400 });
+        await sleep(150);
+
+        await page.send("Input.dispatchMouseEvent", { type: "mouseMoved", x: bx, y: by });
+        await page.send("Input.dispatchMouseEvent", { type: "mousePressed", x: bx, y: by, button: "left", buttons: 1, clickCount: 1 });
+        sleepStart = Date.now();
+        await page.send("Input.dispatchMouseEvent", { type: "mouseReleased", x: bx, y: by, button: "left", buttons: 0, clickCount: 1 });
+        const sleepMs = Date.now() - sleepStart;
+        await page.send("Page.stopScreencast");
+
+        const after = await page.rendering();
+        const deltaFrames = Number(after.frames) - Number(before.frames);
+        const deltaTicks = Number(after.ticks) - Number(before.ticks);
+        measured(`UI slept ${sleepMs} ms -> render thread +${deltaFrames} frames (+${deltaTicks} ticks), ${middleHashes.size} distinct Viz screencast frames during [500..4500 ms] (${totalScreencastFrames} total), proxied=${after.proxied}`);
+
+        assert(sleepMs >= 4000, `Thread.Sleep(5000) returned too early (${sleepMs} ms)`);
+        assert(after.other_thread === "true" && after.frame_thread === after.render_thread, `rendering left render thread: ${JSON.stringify(after)}`);
+        assert(after.proxied === "0", `render thread proxied calls to blocked UI thread: ${JSON.stringify(after)}`);
+        assert(after.panics === "0", `render thread panicked during UI sleep: ${JSON.stringify(after)}`);
+        assert(deltaFrames >= 15, `render thread stalled during 5 s UI sleep (+${deltaFrames} frames)`);
+        assert(middleHashes.size >= 5, `GPU compositor presented only ${middleHashes.size} distinct screencast frames during [500..4500 ms] of UI sleep`);
+
+        if (progpu && !progpuWebGl2Fallback) {
+            let bridgeInfo = null;
+            for (const worker of workers) {
+                try {
+                    const raw = await page.evaluateIn(worker.sessionId, `(() => {
+                        const b = globalThis.__ferrouiProGpuBridge;
+                        if (!b) { return null; }
+                        return JSON.stringify({
+                            isFallbackAdapter: typeof b.isFallbackAdapter === "function" ? !!b.isFallbackAdapter() : false,
+                            pipelinesPrewarmed: typeof b.pipelinesPrewarmed === "number" ? b.pipelinesPrewarmed : null
+                        });
+                    })()`);
+                    if (raw) { bridgeInfo = JSON.parse(raw); break; }
+                } catch { }
+            }
+            if (bridgeInfo && !bridgeInfo.isFallbackAdapter && bridgeInfo.pipelinesPrewarmed !== null) {
+                measured(`ProGPU hardware render worker bridge: ${JSON.stringify(bridgeInfo)}`);
+                assert(bridgeInfo.pipelinesPrewarmed > 0, `hardware WebGPU worker did not prewarm pipelines via worker timer: ${JSON.stringify(bridgeInfo)}`);
+            }
+        }
+        assert(page.errors.length === 0, `errors were logged during UI sleep:\n${page.errors.join("\n")}`);
+    }, { size: LARGER_SIZE });
 }
 
 // --- memory ------------------------------------------------------------------------------------------
