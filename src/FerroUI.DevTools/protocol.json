@@ -929,6 +929,17 @@
               "type": "string"
             }
           ]
+        },
+        {
+          "name": "reload",
+          "parameters": [
+            {
+              "name": "ignoreCache",
+              "type": "boolean",
+              "optional": true
+            }
+          ],
+          "returns": []
         }
       ],
       "events": [],

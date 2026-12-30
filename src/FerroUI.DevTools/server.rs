@@ -434,7 +434,7 @@ fn websocket(
                 ) => {}
             Err(e) => return Err(io::Error::other(e.to_string())),
         }
-        if last_poll.elapsed() >= Duration::from_millis(250) {
+        if last_poll.elapsed() >= Duration::from_millis(100) {
             send(socket, transport.request(Operation::Poll(connection))?)?;
             last_poll = Instant::now();
         }
