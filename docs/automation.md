@@ -314,14 +314,26 @@ All outputs default under `target/automation-reports/` (gitignored) and include 
 
 ---
 
-## 8. Deterministic Lean 4 Formal Verification (`FerroLean.Src.FerroUIAutomation`)
+## 8. Web Testing Frameworks (Playwright, Puppeteer, Selenium 4 BiDi, WebdriverIO, Cypress, Robot)
 
-Every standard, protocol state machine, security boundary, transport driver, native OS driver, and visual/reporting engine in `ferroui-automation` is formally verified in **Lean 4** (`formal/FerroLean/Src/FerroUIAutomation/`, 10 proof modules, 56 registered theorems, **0 `sorry`**, **0 custom axioms**, independently replayed by `leanchecker --fresh FerroLean`), coupled directly to all **28/28** production Rust files via live source contracts (`formal/contracts.json`) and live Rust ↔ Lean 4 differential tests (`src/FerroUI.Automation/lean_formal_tests.rs`).
+`ferroui-automation` ships both:
+- **W3C WebDriver BiDi (`appium/bidi.rs`)** integrated directly into `AppiumServer` and `ferroui-auto serve` (`ws://127.0.0.1:<port>/session`), supporting Selenium 4 BiDi, WebdriverIO v9, and Puppeteer (`protocol: "webDriverBiDi"`) with zero browser binary required.
+- **Semantic CDP Projection Bridge (`cdp_bridge.rs`, `ferroui-auto bridge`)** projecting FerroUI's live `FerroUI.getSnapshot` semantic tree into headless Chromium for full unmodified **Playwright** and **Puppeteer (CDP)** testing.
+
+See [Testing FerroUI with Web Testing Tools](testing-with-web-tools.md) and [`samples/TestingShowcase`](../samples/TestingShowcase/README.md) for runnable multi-tool suites and helper SDKs (`tools/testing/js/`, `tools/testing/python/`).
+
+---
+
+## 9. Deterministic Lean 4 Formal Verification (`FerroLean.Src.FerroUIAutomation`)
+
+Every standard, protocol state machine, security boundary, transport driver, native OS driver, W3C WebDriver BiDi engine, Semantic CDP Projection Bridge, and visual/reporting engine in `ferroui-automation` is formally verified in **Lean 4** (`formal/FerroLean/Src/FerroUIAutomation/`, 12 proof modules, **0 `sorry`**, **0 custom axioms**, independently replayed by `leanchecker --fresh FerroLean`), coupled directly to production Rust files via live source contracts (`formal/contracts.json`) and live Rust ↔ Lean 4 differential tests (`src/FerroUI.Automation/lean_formal_tests.rs`).
 
 | Lean 4 Proof Module | Rust Production Anchors | Key Kernel-Checked Laws |
 |---|---|---|
 | `W3cWebDriverErrors.lean` | `appium/mod.rs`, `error.rs` | Exact 28/28 W3C §6.6 error code bijection, injectivity, `{400,404,405,500}` HTTP status partition, §15.4.2 PUA key range, `AutomationError` → W3C mapping |
 | `W3cWebDriverProtocol.lean` | `appium/server.rs`, `appium/client.rs` | W3C §6.2 `405` vs `404` route distinction, deleted-absorbing session lifecycle, §7.2 `alwaysMatch`/`firstMatch` conflict rejection, §14 Cookie CRUD soundness, §9.2 timeout & 32 MiB HTTP body bounds, all 45 `mobile:*`/`ferroui:*` extensions |
+| `W3cWebDriverBiDi.lean` | `appium/bidi.rs`, `appium/server.rs` | All 8 BiDi modules distinct, BiDi error code partition, WebSocket route classification, subscription monotonicity, and action normalization soundness |
+| `CdpSemanticBridge.lean` | `cdp_bridge.rs` | Disjoint CDP domain routing (`FerroUI`, `Chromium`, `Dual`), `ferroui://` URL guard, atomic projection for input/range/toggle elements, and non-empty semantic tag mapping |
 | `W3cActionsStateMachine.lean` | `appium/actions.rs` | §15.4.1 disjoint mouse button bitmasks, §15.7 `DELETE /actions` exact LIFO release clearing all held keys/buttons/touches/pen, §15.5 tick synchronization coverage, §15.2 `"none"` pause-only guard |
 | `AppiumLocatorsAndXml.lean` | `appium/source_xml.rs`, `xpath.rs`, `selector.rs` | All 13 W3C/Appium locator wire bijection, 7-axis XPath in-bounds expansion, composable `Selector` algebra & negation involution, injection-free XML attribute escaping & non-empty tag sanitizer |
 | `WireProtocolAndHost.lean` | `protocol.rs`, `server.rs`, `host.rs`, `lib.rs` | Wire v1 response mutual exclusion, cycle-free `FlatTreeNode` parent order (`p < i`), constant-time XOR bearer-token auth soundness, detached-visual `StaleElementReference` fail-closed theorem, 11 distinct Cargo features |

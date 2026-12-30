@@ -1,0 +1,10 @@
+{
+  "name": "ferroui-testing-showcase-cypress",
+  "private": true,
+  "scripts": {
+    "test": "cypress run"
+  },
+  "devDependencies": {
+    "cypress": "^14.0.0"
+  }
+}

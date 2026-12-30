@@ -1,0 +1,15 @@
+{
+  "name": "ferroui-testing-showcase-playwright",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.50.0",
+    "typescript": "^5.7.0"
+  },
+  "dependencies": {
+    "@ferroui/testing": "file:../../../../tools/testing/js"
+  }
+}
