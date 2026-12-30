@@ -354,6 +354,8 @@ impl Session {
     pub fn resize_window(&mut self, width: f64, height: f64) -> Result<()> {
         let _ = self.driver.send(Command::SetWindowBounds {
             window_id: self.active_window,
+            x: None,
+            y: None,
             width,
             height,
         })?;

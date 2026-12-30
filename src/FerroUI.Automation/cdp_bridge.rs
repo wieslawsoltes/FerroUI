@@ -34,7 +34,7 @@ use std::io::{self, BufRead, BufReader, Read, Write};
 use std::net::{IpAddr, Ipv4Addr, SocketAddr, TcpListener, TcpStream};
 use std::path::PathBuf;
 use std::process::{Child, Command as ProcessCommand, Stdio};
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::{Duration, Instant};
@@ -43,6 +43,8 @@ use tungstenite::stream::MaybeTlsStream;
 use tungstenite::{Message, WebSocket};
 
 const MAX_BRIDGE_WS_BYTES: usize = 32 * 1024 * 1024;
+const MAX_BRIDGE_HEADER_BYTES: usize = 64 * 1024;
+static NEXT_BRIDGE_DIR_SEQ: AtomicU64 = AtomicU64::new(1);
 
 /// Routing classification for an incoming CDP method on the Semantic Projection Bridge.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -149,7 +151,7 @@ pub fn classify_semantic_element(node: &Value) -> ProjectedElement {
         };
     }
 
-    if let Some(level) = heading_level {
+    if let Some(level) = heading_level.filter(|&l| l >= 1) {
         let htag = match level {
             1 => "h1",
             2 => "h2",
@@ -282,6 +284,13 @@ pub fn classify_semantic_element(node: &Value) -> ProjectedElement {
             is_atomic: false,
             is_interactive: false,
         },
+        "tabpanel" => ProjectedElement {
+            tag: "div",
+            input_type: None,
+            explicit_role: Some("tabpanel"),
+            is_atomic: false,
+            is_interactive: false,
+        },
         "menu" => ProjectedElement {
             tag: "div",
             input_type: None,
@@ -307,6 +316,13 @@ pub fn classify_semantic_element(node: &Value) -> ProjectedElement {
             tag: "div",
             input_type: None,
             explicit_role: Some("menuitemcheckbox"),
+            is_atomic: false,
+            is_interactive: true,
+        },
+        "menuitemradio" => ProjectedElement {
+            tag: "div",
+            input_type: None,
+            explicit_role: Some("menuitemradio"),
             is_atomic: false,
             is_interactive: true,
         },
@@ -345,6 +361,20 @@ pub fn classify_semantic_element(node: &Value) -> ProjectedElement {
             is_atomic: false,
             is_interactive: false,
         },
+        "alert" => ProjectedElement {
+            tag: "div",
+            input_type: None,
+            explicit_role: Some("alert"),
+            is_atomic: false,
+            is_interactive: false,
+        },
+        "alertdialog" => ProjectedElement {
+            tag: "div",
+            input_type: None,
+            explicit_role: Some("alertdialog"),
+            is_atomic: false,
+            is_interactive: false,
+        },
         "grid" => ProjectedElement {
             tag: "div",
             input_type: None,
@@ -352,10 +382,38 @@ pub fn classify_semantic_element(node: &Value) -> ProjectedElement {
             is_atomic: false,
             is_interactive: false,
         },
+        "table" => ProjectedElement {
+            tag: "div",
+            input_type: None,
+            explicit_role: Some("table"),
+            is_atomic: false,
+            is_interactive: false,
+        },
         "row" => ProjectedElement {
             tag: "div",
             input_type: None,
             explicit_role: Some("row"),
+            is_atomic: false,
+            is_interactive: true,
+        },
+        "rowgroup" => ProjectedElement {
+            tag: "div",
+            input_type: None,
+            explicit_role: Some("rowgroup"),
+            is_atomic: false,
+            is_interactive: false,
+        },
+        "cell" => ProjectedElement {
+            tag: "div",
+            input_type: None,
+            explicit_role: Some("cell"),
+            is_atomic: false,
+            is_interactive: true,
+        },
+        "gridcell" => ProjectedElement {
+            tag: "div",
+            input_type: None,
+            explicit_role: Some("gridcell"),
             is_atomic: false,
             is_interactive: true,
         },
@@ -370,6 +428,118 @@ pub fn classify_semantic_element(node: &Value) -> ProjectedElement {
             tag: "div",
             input_type: None,
             explicit_role: Some("dialog"),
+            is_atomic: false,
+            is_interactive: false,
+        },
+        "toolbar" => ProjectedElement {
+            tag: "div",
+            input_type: None,
+            explicit_role: Some("toolbar"),
+            is_atomic: false,
+            is_interactive: false,
+        },
+        "tooltip" => ProjectedElement {
+            tag: "div",
+            input_type: None,
+            explicit_role: Some("tooltip"),
+            is_atomic: false,
+            is_interactive: false,
+        },
+        "separator" => ProjectedElement {
+            tag: "div",
+            input_type: None,
+            explicit_role: Some("separator"),
+            is_atomic: true,
+            is_interactive: false,
+        },
+        "group" => ProjectedElement {
+            tag: "div",
+            input_type: None,
+            explicit_role: Some("group"),
+            is_atomic: false,
+            is_interactive: false,
+        },
+        "region" => ProjectedElement {
+            tag: "div",
+            input_type: None,
+            explicit_role: Some("region"),
+            is_atomic: false,
+            is_interactive: false,
+        },
+        "scrollbar" => ProjectedElement {
+            tag: "div",
+            input_type: None,
+            explicit_role: Some("scrollbar"),
+            is_atomic: false,
+            is_interactive: true,
+        },
+        "navigation" => ProjectedElement {
+            tag: "div",
+            input_type: None,
+            explicit_role: Some("navigation"),
+            is_atomic: false,
+            is_interactive: false,
+        },
+        "main" => ProjectedElement {
+            tag: "div",
+            input_type: None,
+            explicit_role: Some("main"),
+            is_atomic: false,
+            is_interactive: false,
+        },
+        "banner" => ProjectedElement {
+            tag: "div",
+            input_type: None,
+            explicit_role: Some("banner"),
+            is_atomic: false,
+            is_interactive: false,
+        },
+        "complementary" => ProjectedElement {
+            tag: "div",
+            input_type: None,
+            explicit_role: Some("complementary"),
+            is_atomic: false,
+            is_interactive: false,
+        },
+        "contentinfo" => ProjectedElement {
+            tag: "div",
+            input_type: None,
+            explicit_role: Some("contentinfo"),
+            is_atomic: false,
+            is_interactive: false,
+        },
+        "form" => ProjectedElement {
+            tag: "div",
+            input_type: None,
+            explicit_role: Some("form"),
+            is_atomic: false,
+            is_interactive: false,
+        },
+        "search" => ProjectedElement {
+            tag: "div",
+            input_type: None,
+            explicit_role: Some("search"),
+            is_atomic: false,
+            is_interactive: false,
+        },
+        "document" => ProjectedElement {
+            tag: "div",
+            input_type: None,
+            explicit_role: Some("document"),
+            is_atomic: false,
+            is_interactive: false,
+        },
+        "list" => ProjectedElement {
+            tag: "div",
+            input_type: None,
+            explicit_role: Some("list"),
+            is_atomic: false,
+            is_interactive: false,
+        },
+        "listitem" => ProjectedElement {
+            tag: "div",
+            input_type: None,
+            explicit_role: Some("listitem"),
             is_atomic: false,
             is_interactive: false,
         },
@@ -463,6 +633,70 @@ impl CdpBridgeConfig {
     }
 }
 
+struct BridgeChildGuard(Option<Child>);
+
+impl BridgeChildGuard {
+    fn new(child: Child) -> Self {
+        Self(Some(child))
+    }
+
+    fn as_mut(&mut self) -> Option<&mut Child> {
+        self.0.as_mut()
+    }
+
+    fn disarm(&mut self) -> Option<Child> {
+        self.0.take()
+    }
+}
+
+impl Drop for BridgeChildGuard {
+    fn drop(&mut self) {
+        if let Some(mut child) = self.0.take() {
+            let _ = child.kill();
+            let _ = child.wait();
+        }
+    }
+}
+
+struct BridgeTempDirGuard(Option<PathBuf>);
+
+impl BridgeTempDirGuard {
+    fn new(path: PathBuf) -> Self {
+        Self(Some(path))
+    }
+
+    fn disarm(&mut self) -> Option<PathBuf> {
+        self.0.take()
+    }
+}
+
+impl Drop for BridgeTempDirGuard {
+    fn drop(&mut self) {
+        if let Some(dir) = self.0.take() {
+            let _ = std::fs::remove_dir_all(dir);
+        }
+    }
+}
+
+fn connect_ws_configured(
+    url: &str,
+    read_timeout: Option<Duration>,
+    write_timeout: Option<Duration>,
+) -> Result<WebSocket<MaybeTlsStream<TcpStream>>> {
+    let ws_cfg = WebSocketConfig::default()
+        .max_message_size(Some(MAX_BRIDGE_WS_BYTES))
+        .max_frame_size(Some(MAX_BRIDGE_WS_BYTES));
+    let (ws, _) = tungstenite::client::connect_with_config(url, Some(ws_cfg), 3).map_err(|e| {
+        AutomationError::transport(format!("failed to connect WebSocket at {url}: {e}"))
+    })?;
+    if let MaybeTlsStream::Plain(tcp) = ws.get_ref() {
+        let _ = tcp.set_nodelay(true);
+        let _ = tcp.set_read_timeout(read_timeout);
+        let _ = tcp.set_write_timeout(write_timeout);
+    }
+    Ok(ws)
+}
+
 /// Running FerroUI Semantic CDP Projection Bridge server.
 ///
 /// Pass [`Self::http_url`] directly to:
@@ -472,6 +706,7 @@ impl CdpBridgeConfig {
 pub struct CdpBridgeServer {
     addr: SocketAddr,
     ferro_cdp_url: String,
+    chrome_browser_ws: String,
     stop: Arc<AtomicBool>,
     chrome_child: Option<Child>,
     app_child: Option<Child>,
@@ -482,17 +717,21 @@ impl CdpBridgeServer {
     /// Starts the Semantic CDP Projection Bridge (launches FerroUI if configured, launches
     /// headless Chromium, projects the live FerroUI UI tree, and serves CDP HTTP + WebSocket).
     pub fn start(config: CdpBridgeConfig) -> Result<Self> {
-        let (ferro_http_url, ferro_ws_url, app_child) = if let Some(launch) = config.launch {
+        let mut app_guard: Option<BridgeChildGuard> = None;
+        let (ferro_http_url, ferro_ws_url) = if let Some(launch) = config.launch {
             let (http_url, child) = launch_ferroui_with_cdp(launch, config.startup_timeout)?;
-            let ws_url = resolve_ferroui_page_ws(&http_url, config.startup_timeout)?;
-            (http_url, ws_url, Some(child))
+            let mut guard = BridgeChildGuard::new(child);
+            let ws_url =
+                resolve_ferroui_page_ws(&http_url, config.startup_timeout, guard.as_mut())?;
+            app_guard = Some(guard);
+            (http_url, ws_url)
         } else if let Some(url) = config.cdp_url {
             let ws_url = if url.starts_with("ws://") || url.starts_with("wss://") {
                 url.clone()
             } else {
-                resolve_ferroui_page_ws(&url, config.startup_timeout)?
+                resolve_ferroui_page_ws(&url, config.startup_timeout, None)?
             };
-            (url, ws_url, None)
+            (url, ws_url)
         } else {
             return Err(AutomationError::invalid_input(
                 "CdpBridgeConfig requires either `cdp_url` or `launch`",
@@ -504,47 +743,57 @@ impl CdpBridgeServer {
             .or_else(find_chrome_executable)
             .ok_or_else(|| {
                 AutomationError::unsupported(
-                    "Chrome/Chromium executable not found; install Chrome or set CHROME=/path/to/chrome",
+                    "Chrome/Chromium executable not found; install Chrome or set FERROUI_CHROME / CHROME_PATH / CHROME",
                 )
             })?;
 
-        let (ferro_ws, _) = tungstenite::connect(&ferro_ws_url).map_err(|e| {
-            AutomationError::transport(format!(
-                "failed to connect to FerroUI CDP at {ferro_ws_url}: {e}"
-            ))
-        })?;
+        let ferro_ws = connect_ws_configured(
+            &ferro_ws_url,
+            Some(Duration::from_secs(30)),
+            Some(Duration::from_secs(30)),
+        )?;
         // Enable FerroUI Log & Runtime streams so app logs project to browser console.
-        let mut ferro_client = SimpleCdpClient::new(ferro_ws);
+        let mut ferro_client = SimpleCdpClient::new(ferro_ws, true);
         let _ = ferro_client.call("Log.enable", json!({}));
         let _ = ferro_client.call("Runtime.enable", json!({}));
         let initial_snapshot = ferro_client
             .call("FerroUI.getSnapshot", json!({}))
-            .unwrap_or_else(|_| json!({ "width": 1024, "height": 768, "nodes": [] }));
+            .unwrap_or_else(|_| json!({ "width": 1024, "height": 768, "scale": 1.0, "nodes": [] }));
         let init_w = initial_snapshot
             .get("width")
             .and_then(Value::as_f64)
-            .map(|v| v.round().max(200.0) as u32)
+            .filter(|&v| v.is_finite() && v >= 1.0)
+            .map(|v| v.round() as u32)
             .unwrap_or(1024);
         let init_h = initial_snapshot
             .get("height")
             .and_then(Value::as_f64)
-            .map(|v| v.round().max(200.0) as u32)
+            .filter(|&v| v.is_finite() && v >= 1.0)
+            .map(|v| v.round() as u32)
             .unwrap_or(768);
+        let init_scale = initial_snapshot
+            .get("scale")
+            .and_then(Value::as_f64)
+            .filter(|s| s.is_finite() && (0.5..=4.0).contains(s))
+            .unwrap_or(1.0);
 
         let chrome_port = pick_free_port()?;
+        let seq = NEXT_BRIDGE_DIR_SEQ.fetch_add(1, Ordering::Relaxed);
         let user_data_dir = std::env::temp_dir().join(format!(
-            "ferroui-cdp-bridge-{}-{}",
+            "ferroui-cdp-bridge-{}-{}-{}",
             std::process::id(),
-            chrome_port
+            chrome_port,
+            seq
         ));
         let _ = std::fs::create_dir_all(&user_data_dir);
+        let mut dir_guard = BridgeTempDirGuard::new(user_data_dir);
 
         let mut chrome_cmd = ProcessCommand::new(&chrome_exe);
         chrome_cmd
             .args([
                 "--headless=new",
                 &format!("--remote-debugging-port={chrome_port}"),
-                &format!("--user-data-dir={}", user_data_dir.display()),
+                &format!("--user-data-dir={}", dir_guard.0.as_ref().unwrap().display()),
                 &format!("--window-size={init_w},{init_h}"),
                 "--no-first-run",
                 "--no-default-browser-check",
@@ -568,16 +817,17 @@ impl CdpBridgeServer {
                 chrome_exe.display()
             ))
         })?;
+        let mut chrome_guard = BridgeChildGuard::new(chrome_child);
 
         let (chrome_browser_ws, chrome_page_ws, main_frame_id) =
-            wait_for_chrome_endpoints(chrome_port, config.startup_timeout)?;
+            wait_for_chrome_endpoints(chrome_port, config.startup_timeout, chrome_guard.as_mut())?;
 
-        let (ctrl_ws_raw, _) = tungstenite::connect(&chrome_page_ws).map_err(|e| {
-            AutomationError::transport(format!(
-                "failed to connect controller WebSocket to Chromium at {chrome_page_ws}: {e}"
-            ))
-        })?;
-        let mut ctrl = SimpleCdpClient::new(ctrl_ws_raw);
+        let ctrl_ws_raw = connect_ws_configured(
+            &chrome_page_ws,
+            Some(Duration::from_secs(30)),
+            Some(Duration::from_secs(30)),
+        )?;
+        let mut ctrl = SimpleCdpClient::new(ctrl_ws_raw, false);
         let _ = ctrl.call("Page.enable", json!({}));
         let _ = ctrl.call("Runtime.enable", json!({}));
         let _ = ctrl.call(
@@ -585,7 +835,7 @@ impl CdpBridgeServer {
             json!({
                 "width": init_w,
                 "height": init_h,
-                "deviceScaleFactor": 1,
+                "deviceScaleFactor": init_scale,
                 "mobile": false
             }),
         );
@@ -605,14 +855,16 @@ impl CdpBridgeServer {
         let mut backend = BridgeBackend {
             ferro: ferro_client,
             ctrl,
-            chrome_port,
-            chrome_browser_ws,
+            chrome_browser_ws: chrome_browser_ws.clone(),
             chrome_page_ws,
             main_frame_id,
             dirty: true,
             sync_interval: config.sync_interval.max(Duration::from_millis(10)),
-            last_sync: Instant::now() - Duration::from_secs(10),
-            last_snapshot_json: String::new(),
+            last_sync: None,
+            last_viewport: (init_w, init_h, (init_scale * 100.0).round() as u32),
+            last_nodes: HashMap::new(),
+            last_order: Vec::new(),
+            last_meta_sig: String::new(),
             last_title: String::new(),
             current_url: "ferroui://app".to_owned(),
             next_nav_seq: 1,
@@ -640,7 +892,9 @@ impl CdpBridgeServer {
                             let conn_stop = stop_bg.clone();
                             let _ = thread::Builder::new()
                                 .name("FerroUI CDP Bridge Conn".to_owned())
-                                .spawn(move || serve_bridge_conn(stream, addr, st, conn_stop));
+                                .spawn(move || {
+                                    serve_bridge_conn(stream, addr, chrome_port, st, conn_stop)
+                                });
                         }
                         Err(e) if e.kind() == io::ErrorKind::WouldBlock => {
                             thread::sleep(Duration::from_millis(4));
@@ -655,10 +909,11 @@ impl CdpBridgeServer {
         Ok(Self {
             addr,
             ferro_cdp_url: ferro_http_url,
+            chrome_browser_ws,
             stop,
-            chrome_child: Some(chrome_child),
-            app_child,
-            user_data_dir: Some(user_data_dir),
+            chrome_child: chrome_guard.disarm(),
+            app_child: app_guard.and_then(|mut g| g.disarm()),
+            user_data_dir: dir_guard.disarm(),
         })
     }
 
@@ -692,8 +947,33 @@ impl Drop for CdpBridgeServer {
     fn drop(&mut self) {
         self.stop.store(true, Ordering::Release);
         if let Some(mut child) = self.chrome_child.take() {
-            let _ = child.kill();
-            let _ = child.wait();
+            // Attempt a graceful `Browser.close` before falling back to SIGKILL so Chromium
+            // flushes and releases its user-data-dir locks cleanly.
+            if let Ok(mut ws) = connect_ws_configured(
+                &self.chrome_browser_ws,
+                Some(Duration::from_millis(300)),
+                Some(Duration::from_millis(300)),
+            ) {
+                let _ = ws.send(Message::Text(
+                    json!({ "id": 1, "method": "Browser.close", "params": {} })
+                        .to_string()
+                        .into(),
+                ));
+                let _ = ws.close(None);
+            }
+            let deadline = Instant::now() + Duration::from_millis(400);
+            let mut exited = false;
+            while Instant::now() < deadline {
+                if let Ok(Some(_)) = child.try_wait() {
+                    exited = true;
+                    break;
+                }
+                thread::sleep(Duration::from_millis(20));
+            }
+            if !exited {
+                let _ = child.kill();
+                let _ = child.wait();
+            }
         }
         if let Some(mut app) = self.app_child.take() {
             let _ = app.kill();
@@ -712,14 +992,16 @@ impl Drop for CdpBridgeServer {
 struct SimpleCdpClient {
     ws: WebSocket<MaybeTlsStream<TcpStream>>,
     next_id: u64,
+    capture_events: bool,
     queued_events: Vec<Value>,
 }
 
 impl SimpleCdpClient {
-    fn new(ws: WebSocket<MaybeTlsStream<TcpStream>>) -> Self {
+    fn new(ws: WebSocket<MaybeTlsStream<TcpStream>>, capture_events: bool) -> Self {
         Self {
             ws,
             next_id: 1,
+            capture_events,
             queued_events: Vec::new(),
         }
     }
@@ -749,12 +1031,16 @@ impl SimpleCdpClient {
                         }
                         return Ok(val.get("result").cloned().unwrap_or_else(|| json!({})));
                     }
-                    if val.get("method").is_some() {
+                    if self.capture_events
+                        && val.get("method").is_some()
+                        && self.queued_events.len() < 256
+                    {
                         self.queued_events.push(val);
                     }
                 }
-                Message::Ping(p) => {
-                    let _ = self.ws.send(Message::Pong(p));
+                Message::Ping(_) => {
+                    // tungstenite automatically queues Pong on Ping; flush without sending a duplicate.
+                    let _ = self.ws.flush();
                 }
                 Message::Close(_) => {
                     return Err(AutomationError::transport("CDP WebSocket closed"));
@@ -772,14 +1058,16 @@ impl SimpleCdpClient {
 struct BridgeBackend {
     ferro: SimpleCdpClient,
     ctrl: SimpleCdpClient,
-    chrome_port: u16,
     chrome_browser_ws: String,
     chrome_page_ws: String,
     main_frame_id: String,
     dirty: bool,
     sync_interval: Duration,
-    last_sync: Instant,
-    last_snapshot_json: String,
+    last_sync: Option<Instant>,
+    last_viewport: (u32, u32, u32),
+    last_nodes: HashMap<u64, String>,
+    last_order: Vec<u64>,
+    last_meta_sig: String,
     last_title: String,
     current_url: String,
     next_nav_seq: u64,
@@ -787,7 +1075,12 @@ struct BridgeBackend {
 
 impl BridgeBackend {
     fn sync_from_ferroui(&mut self, force: bool) -> Result<()> {
-        if !force && !self.dirty && self.last_sync.elapsed() < self.sync_interval {
+        if !force
+            && !self.dirty
+            && self
+                .last_sync
+                .is_some_and(|t| t.elapsed() < self.sync_interval)
+        {
             return Ok(());
         }
         let mut snapshot = self.ferro.call("FerroUI.getSnapshot", json!({}))?;
@@ -796,22 +1089,129 @@ impl BridgeBackend {
             // so idle polls never trigger redundant V8 projections or Blink style recalcs.
             obj.remove("revision");
         }
-        let snap_json = serde_json::to_string(&snapshot)?;
         if let Some(title) = snapshot.get("title").and_then(Value::as_str) {
             self.last_title = title.to_owned();
         }
-        if force || snap_json != self.last_snapshot_json {
-            let expr = format!(
-                "(function(snap){{ if(typeof window.__ferrouiProject!=='function'){{ {runtime} }} return window.__ferrouiProject(snap); }})({snap_json})",
-                runtime = PROJECTION_RUNTIME_JS
-            );
-            let _ = self
-                .ctrl
-                .call("Runtime.evaluate", json!({ "expression": expr, "returnByValue": true }));
-            self.last_snapshot_json = snap_json;
+
+        // Bidirectional viewport & DPR sync: when FerroUI finishes initial layout or resizes
+        // natively, keep headless Chromium's layout viewport & deviceScaleFactor aligned.
+        let snap_w = snapshot
+            .get("width")
+            .and_then(Value::as_f64)
+            .filter(|&v| v.is_finite() && v >= 1.0)
+            .map(|v| v.round() as u32);
+        let snap_h = snapshot
+            .get("height")
+            .and_then(Value::as_f64)
+            .filter(|&v| v.is_finite() && v >= 1.0)
+            .map(|v| v.round() as u32);
+        let snap_scale = snapshot
+            .get("scale")
+            .and_then(Value::as_f64)
+            .filter(|s| s.is_finite() && (0.5..=4.0).contains(s))
+            .unwrap_or(1.0);
+        if let (Some(w), Some(h)) = (snap_w, snap_h) {
+            let vp_key = (w, h, (snap_scale * 100.0).round() as u32);
+            if vp_key != self.last_viewport {
+                let _ = self.ctrl.call(
+                    "Emulation.setDeviceMetricsOverride",
+                    json!({
+                        "width": w,
+                        "height": h,
+                        "deviceScaleFactor": snap_scale,
+                        "mobile": false
+                    }),
+                );
+                self.last_viewport = vp_key;
+            }
         }
-        // Mirror FerroUI framework logs into the Chromium page console so Playwright/Puppeteer
-        // `page.on("console", ...)` listeners receive real FerroUI logs automatically.
+
+        let focused_node_id = snapshot.get("focusedNodeId").cloned().unwrap_or(Value::Null);
+        let meta_sig = format!("{}\x1f{}", self.last_title, focused_node_id);
+
+        let nodes_arr = snapshot
+            .get("nodes")
+            .and_then(Value::as_array)
+            .cloned()
+            .unwrap_or_default();
+
+        let mut next_nodes: HashMap<u64, String> = HashMap::with_capacity(nodes_arr.len());
+        let mut next_order: Vec<u64> = Vec::with_capacity(nodes_arr.len());
+        let mut upsert_nodes: Vec<Value> = Vec::new();
+        for node in &nodes_arr {
+            let Some(nid) = node.get("nodeId").and_then(Value::as_u64) else {
+                continue;
+            };
+            let encoded = serde_json::to_string(node)?;
+            next_order.push(nid);
+            let changed = self.last_nodes.get(&nid).map(String::as_str) != Some(encoded.as_str());
+            if changed {
+                upsert_nodes.push(node.clone());
+            }
+            next_nodes.insert(nid, encoded);
+        }
+        let removed_ids: Vec<u64> = self
+            .last_nodes
+            .keys()
+            .copied()
+            .filter(|id| !next_nodes.contains_key(id))
+            .collect();
+        let order_changed = next_order != self.last_order;
+        let meta_changed = meta_sig != self.last_meta_sig;
+        let any_changed =
+            !upsert_nodes.is_empty() || !removed_ids.is_empty() || order_changed || meta_changed;
+
+        if force || any_changed {
+            let use_delta = !force
+                && !self.last_nodes.is_empty()
+                && upsert_nodes.len().saturating_mul(3) < nodes_arr.len().max(1);
+            let call_js = if use_delta {
+                let delta_json = serde_json::to_string(&json!({
+                    "title": self.last_title,
+                    "focusedNodeId": focused_node_id,
+                    "order": next_order,
+                    "upsert": upsert_nodes,
+                    "remove": removed_ids,
+                }))?;
+                format!(
+                    "(typeof window.__ferrouiApplyDelta==='function' ? (window.__ferrouiApplyDelta({delta_json}), true) : false)"
+                )
+            } else {
+                let snap_json = serde_json::to_string(&snapshot)?;
+                format!(
+                    "(typeof window.__ferrouiProject==='function' ? (window.__ferrouiProject({snap_json}), true) : false)"
+                )
+            };
+            let ok = self
+                .ctrl
+                .call(
+                    "Runtime.evaluate",
+                    json!({ "expression": call_js, "returnByValue": true }),
+                )
+                .ok()
+                .and_then(|v| v.get("result").and_then(|r| r.get("value")).and_then(Value::as_bool))
+                .unwrap_or(false);
+            if !ok {
+                // Page navigated or reloaded without our runtime installed yet: install once and project full snapshot.
+                let _ = self.ctrl.call(
+                    "Runtime.evaluate",
+                    json!({ "expression": PROJECTION_RUNTIME_JS }),
+                );
+                let snap_json = serde_json::to_string(&snapshot)?;
+                let full_js = format!("window.__ferrouiProject({snap_json})");
+                let _ = self.ctrl.call(
+                    "Runtime.evaluate",
+                    json!({ "expression": full_js, "returnByValue": true }),
+                );
+            }
+            self.last_nodes = next_nodes;
+            self.last_order = next_order;
+            self.last_meta_sig = meta_sig;
+        }
+
+        // Batch FerroUI framework logs into a SINGLE Runtime.evaluate so Playwright/Puppeteer
+        // `page.on("console", ...)` listeners receive real FerroUI logs with minimal overhead.
+        let mut log_batch: Vec<(&'static str, String)> = Vec::new();
         for ev in self.ferro.take_events() {
             let method = ev.get("method").and_then(Value::as_str).unwrap_or("");
             if method == "Log.entryAdded" {
@@ -823,22 +1223,98 @@ impl BridgeBackend {
                         "warning" | "warn" => "warn",
                         _ => "log",
                     };
-                    let js = format!(
-                        "console.{console_fn}({})",
-                        serde_json::to_string(text).unwrap_or_else(|_| "\"\"".to_owned())
-                    );
-                    let _ = self.ctrl.call("Runtime.evaluate", json!({ "expression": js }));
+                    log_batch.push((console_fn, text.to_owned()));
                 }
             }
         }
+        if !log_batch.is_empty() {
+            let batch_json = serde_json::to_string(&log_batch)?;
+            let js = format!(
+                "(function(xs){{for(const [f,t] of xs){{console[f](t);}}}})({batch_json})"
+            );
+            let _ = self.ctrl.call("Runtime.evaluate", json!({ "expression": js }));
+        }
+
         self.dirty = false;
-        self.last_sync = Instant::now();
+        self.last_sync = Some(Instant::now());
         Ok(())
     }
 
-    /// Drains any DOM-initiated actions (`fill`, `focus`, `scrollIntoView`, range input) recorded by
-    /// the projected page, executes them synchronously on FerroUI, and immediately refreshes the DOM.
-    fn drain_dom_actions_and_resync(&mut self) {
+    /// Executes a batch of DOM-initiated actions (`setValue`, `setRangeValue`, `focus`,
+    /// `scrollIntoView`, `invoke`) synchronously on FerroUI and marks the projection dirty.
+    fn execute_dom_actions(&mut self, actions: &[Value]) -> bool {
+        if actions.is_empty() {
+            return false;
+        }
+        let mut executed = false;
+        for act in actions {
+            let kind = act.get("kind").and_then(Value::as_str).unwrap_or("");
+            let Some(node_id) = act.get("nodeId").and_then(Value::as_u64) else {
+                continue;
+            };
+            match kind {
+                "setValue" => {
+                    let value = act.get("value").and_then(Value::as_str).unwrap_or("");
+                    let _ = self.ferro.call(
+                        "FerroUI.invokePattern",
+                        json!({
+                            "nodeId": node_id,
+                            "pattern": "set_value",
+                            "value": value
+                        }),
+                    );
+                    executed = true;
+                }
+                "setRangeValue" => {
+                    if let Some(num) = act.get("value").and_then(|v| {
+                        v.as_f64()
+                            .or_else(|| v.as_str().and_then(|s| s.parse().ok()))
+                    }) {
+                        if num.is_finite() {
+                            let _ = self.ferro.call(
+                                "FerroUI.invokePattern",
+                                json!({
+                                    "nodeId": node_id,
+                                    "pattern": "set_range_value",
+                                    "rangeValue": num
+                                }),
+                            );
+                            executed = true;
+                        }
+                    }
+                }
+                "focus" => {
+                    let _ = self.ferro.call("DOM.focus", json!({ "nodeId": node_id }));
+                    executed = true;
+                }
+                "scrollIntoView" => {
+                    let _ = self
+                        .ferro
+                        .call("DOM.scrollIntoViewIfNeeded", json!({ "nodeId": node_id }));
+                    executed = true;
+                }
+                "invoke" => {
+                    let _ = self.ferro.call(
+                        "FerroUI.invokePattern",
+                        json!({
+                            "nodeId": node_id,
+                            "pattern": "invoke"
+                        }),
+                    );
+                    executed = true;
+                }
+                _ => {}
+            }
+        }
+        if executed {
+            self.dirty = true;
+        }
+        executed
+    }
+
+    /// Fallback drain for CDP clients that have not called `Runtime.enable` (so `Runtime.bindingCalled`
+    /// push notifications are not active on their session).
+    fn drain_dom_actions_and_mark_dirty(&mut self) {
         let res = self.ctrl.call(
             "Runtime.evaluate",
             json!({
@@ -856,54 +1332,7 @@ impl BridgeBackend {
         else {
             return;
         };
-        if actions.is_empty() {
-            return;
-        }
-        for act in actions {
-            let kind = act.get("kind").and_then(Value::as_str).unwrap_or("");
-            let Some(node_id) = act.get("nodeId").and_then(Value::as_u64) else {
-                continue;
-            };
-            match kind {
-                "setValue" => {
-                    let value = act.get("value").and_then(Value::as_str).unwrap_or("");
-                    let _ = self.ferro.call(
-                        "FerroUI.invokePattern",
-                        json!({
-                            "nodeId": node_id,
-                            "pattern": "set_value",
-                            "value": value
-                        }),
-                    );
-                }
-                "setRangeValue" => {
-                    if let Some(num) = act
-                        .get("value")
-                        .and_then(|v| v.as_f64().or_else(|| v.as_str().and_then(|s| s.parse().ok())))
-                    {
-                        let _ = self.ferro.call(
-                            "FerroUI.invokePattern",
-                            json!({
-                                "nodeId": node_id,
-                                "pattern": "set_range_value",
-                                "rangeValue": num
-                            }),
-                        );
-                    }
-                }
-                "focus" => {
-                    let _ = self.ferro.call("DOM.focus", json!({ "nodeId": node_id }));
-                }
-                "scrollIntoView" => {
-                    let _ = self
-                        .ferro
-                        .call("DOM.scrollIntoViewIfNeeded", json!({ "nodeId": node_id }));
-                }
-                _ => {}
-            }
-        }
-        self.dirty = true;
-        let _ = self.sync_from_ferroui(true);
+        let _ = self.execute_dom_actions(actions);
     }
 
     fn execute_ferroui_only(&mut self, method: &str, params: Value) -> Result<Value> {
@@ -913,7 +1342,7 @@ impl BridgeBackend {
             }
             let _ = self.ferro.call(method, params)?;
             self.dirty = true;
-            let _ = self.sync_from_ferroui(true);
+            let _ = self.sync_from_ferroui(false);
             let seq = self.next_nav_seq;
             self.next_nav_seq = self.next_nav_seq.saturating_add(1);
             return Ok(json!({
@@ -924,7 +1353,7 @@ impl BridgeBackend {
         if method == "Page.reload" {
             let _ = self.ferro.call(method, params);
             self.dirty = true;
-            let _ = self.sync_from_ferroui(true);
+            let _ = self.sync_from_ferroui(false);
             let seq = self.next_nav_seq;
             self.next_nav_seq = self.next_nav_seq.saturating_add(1);
             return Ok(json!({
@@ -933,32 +1362,34 @@ impl BridgeBackend {
                 "url": self.current_url
             }));
         }
-        let res = self.ferro.call(method, params.clone())?;
+        let res = self.ferro.call(method, params)?;
         let mutates = method.starts_with("Input.")
             || matches!(
                 method,
                 "FerroUI.invokeAction" | "FerroUI.invokePattern" | "FerroUI.setProperty"
             );
         if mutates {
+            // Defer snapshot sync until the next ChromiumSynced query (coalescing mouseMoved +
+            // mousePressed + mouseReleased or multi-character typing bursts into a single sync).
             self.dirty = true;
-            let should_sync_now = match method {
-                "Input.dispatchMouseEvent" => {
-                    params.get("type").and_then(Value::as_str) != Some("mouseMoved")
-                }
-                "Input.dispatchKeyEvent" => {
-                    params.get("type").and_then(Value::as_str) != Some("rawKeyDown")
-                }
-                _ => true,
-            };
-            if should_sync_now {
-                let _ = self.sync_from_ferroui(true);
-            }
         }
         Ok(res)
     }
 
     fn apply_dual_to_ferroui(&mut self, method: &str, params: &Value) {
         let _ = self.ferro.call(method, params.clone());
+        if method == "Emulation.setDeviceMetricsOverride" {
+            let w = params.get("width").and_then(Value::as_f64).unwrap_or(0.0);
+            let h = params.get("height").and_then(Value::as_f64).unwrap_or(0.0);
+            let dpr = params
+                .get("deviceScaleFactor")
+                .and_then(Value::as_f64)
+                .filter(|&s| s.is_finite() && s > 0.0)
+                .unwrap_or(self.last_viewport.2 as f64 / 100.0);
+            if w >= 1.0 && h >= 1.0 {
+                self.last_viewport = (w.round() as u32, h.round() as u32, (dpr * 100.0).round() as u32);
+            }
+        }
         self.dirty = true;
     }
 }
@@ -995,9 +1426,64 @@ impl Write for PrefixedStream {
     }
 }
 
+pub(crate) fn is_loopback_host(raw: &str) -> bool {
+    let trimmed = raw.trim();
+    if trimmed.is_empty() {
+        return false;
+    }
+    let host = if let Some(rest) = trimmed.strip_prefix('[') {
+        let Some((inner, tail)) = rest.split_once(']') else {
+            return false;
+        };
+        if !tail.is_empty() && !tail.starts_with(':') {
+            return false;
+        }
+        inner
+    } else {
+        trimmed.split(':').next().unwrap_or("")
+    };
+    host.eq_ignore_ascii_case("localhost") || host == "127.0.0.1" || host == "::1"
+}
+
+pub(crate) fn is_loopback_origin(raw: &str) -> bool {
+    let trimmed = raw.trim();
+    if trimmed.is_empty() || trimmed.eq_ignore_ascii_case("null") {
+        return true;
+    }
+    let Some(rest) = trimmed
+        .strip_prefix("http://")
+        .or_else(|| trimmed.strip_prefix("https://"))
+        .or_else(|| trimmed.strip_prefix("ws://"))
+        .or_else(|| trimmed.strip_prefix("wss://"))
+    else {
+        return false;
+    };
+    let authority = rest.split('/').next().unwrap_or("");
+    is_loopback_host(authority)
+}
+
+fn read_bounded_line<R: BufRead>(
+    reader: &mut R,
+    out: &mut String,
+    remaining_budget: usize,
+) -> io::Result<Option<usize>> {
+    out.clear();
+    let n = reader
+        .take((remaining_budget + 1) as u64)
+        .read_line(out)?;
+    if n == 0 {
+        return Ok(Some(0));
+    }
+    if n > remaining_budget {
+        return Ok(None);
+    }
+    Ok(Some(n))
+}
+
 fn serve_bridge_conn(
     stream: TcpStream,
     bridge_addr: SocketAddr,
+    chrome_port: u16,
     backend: Arc<Mutex<BridgeBackend>>,
     stop: Arc<AtomicBool>,
 ) {
@@ -1013,8 +1499,18 @@ fn serve_bridge_conn(
 
     let mut raw_head = Vec::with_capacity(512);
     let mut req_line = String::new();
-    if reader.read_line(&mut req_line).unwrap_or(0) == 0 {
-        return;
+    match read_bounded_line(&mut reader, &mut req_line, MAX_BRIDGE_HEADER_BYTES) {
+        Ok(Some(0)) | Err(_) => return,
+        Ok(None) => {
+            let _ = write_http_json(
+                &mut writer,
+                400,
+                None,
+                &json!({ "error": "HTTP request header exceeds maximum allowed size" }),
+            );
+            return;
+        }
+        Ok(Some(_)) => {}
     }
     raw_head.extend_from_slice(req_line.as_bytes());
     let mut parts = req_line.split_whitespace();
@@ -1023,10 +1519,23 @@ fn serve_bridge_conn(
     let clean_path = path.split('?').next().unwrap_or(&path).trim_end_matches('/');
 
     let mut is_ws_upgrade = false;
+    let mut host_hdr: Option<String> = None;
+    let mut origin_hdr: Option<String> = None;
     loop {
         let mut hline = String::new();
-        if reader.read_line(&mut hline).unwrap_or(0) == 0 {
-            return;
+        let remaining = MAX_BRIDGE_HEADER_BYTES.saturating_sub(raw_head.len());
+        match read_bounded_line(&mut reader, &mut hline, remaining) {
+            Ok(Some(0)) | Err(_) => return,
+            Ok(None) => {
+                let _ = write_http_json(
+                    &mut writer,
+                    400,
+                    None,
+                    &json!({ "error": "HTTP request headers exceed 64 KiB limit" }),
+                );
+                return;
+            }
+            Ok(Some(_)) => {}
         }
         raw_head.extend_from_slice(hline.as_bytes());
         let h = hline.trim();
@@ -1034,11 +1543,45 @@ fn serve_bridge_conn(
             break;
         }
         if let Some((k, v)) = h.split_once(':') {
-            if k.eq_ignore_ascii_case("upgrade") && v.to_ascii_lowercase().contains("websocket") {
+            let val = v.trim();
+            if k.eq_ignore_ascii_case("upgrade") && val.to_ascii_lowercase().contains("websocket") {
                 is_ws_upgrade = true;
+            } else if k.eq_ignore_ascii_case("host") {
+                host_hdr = Some(val.to_owned());
+            } else if k.eq_ignore_ascii_case("origin") {
+                origin_hdr = Some(val.to_owned());
             }
         }
     }
+
+    if let Some(ref host) = host_hdr {
+        if !is_loopback_host(host) {
+            let _ = write_http_json(
+                &mut writer,
+                403,
+                None,
+                &json!({ "error": "forbidden non-loopback Host header" }),
+            );
+            return;
+        }
+    }
+    if let Some(ref origin) = origin_hdr {
+        if !is_loopback_origin(origin) {
+            let _ = write_http_json(
+                &mut writer,
+                403,
+                None,
+                &json!({ "error": "forbidden non-loopback Origin header" }),
+            );
+            return;
+        }
+    }
+    let cors_origin = origin_hdr
+        .as_deref()
+        .filter(|o| !o.is_empty() && !o.eq_ignore_ascii_case("null"));
+    let public_host = host_hdr
+        .filter(|h| is_loopback_host(h))
+        .unwrap_or_else(|| bridge_addr.to_string());
 
     if method.eq_ignore_ascii_case("GET") && is_ws_upgrade {
         let upstream_ws_url = {
@@ -1051,6 +1594,7 @@ fn serve_bridge_conn(
                 let _ = write_http_json(
                     &mut writer,
                     404,
+                    cors_origin,
                     &json!({ "error": format!("unknown CDP WebSocket path: {clean_path}") }),
                 );
                 return;
@@ -1070,11 +1614,7 @@ fn serve_bridge_conn(
     }
 
     // Standard Chrome DevTools Protocol HTTP discovery endpoints (`/json/version`, `/json/list`, `/json`, `/json/protocol`).
-    let (chrome_port, title) = {
-        let Ok(mut guard) = backend.lock() else { return };
-        let _ = guard.sync_from_ferroui(false);
-        (guard.chrome_port, guard.last_title.clone())
-    };
+    // `/json/version` and `/json/protocol` are answered without taking the backend mutex.
     match clean_path {
         "/json/version" => {
             let body = http_get_localhost(chrome_port, "/json/version")
@@ -1089,11 +1629,16 @@ fn serve_bridge_conn(
             obj.insert("Protocol-Version".to_owned(), Value::String("1.3".to_owned()));
             obj.insert(
                 "webSocketDebuggerUrl".to_owned(),
-                Value::String(format!("ws://{bridge_addr}/devtools/browser")),
+                Value::String(format!("ws://{public_host}/devtools/browser")),
             );
-            let _ = write_http_json(&mut writer, 200, &Value::Object(obj));
+            let _ = write_http_json(&mut writer, 200, cors_origin, &Value::Object(obj));
         }
         "/json" | "/json/list" => {
+            let title = {
+                let Ok(mut guard) = backend.lock() else { return };
+                let _ = guard.sync_from_ferroui(false);
+                guard.last_title.clone()
+            };
             let body = http_get_localhost(chrome_port, "/json/list")
                 .ok()
                 .and_then(|s| serde_json::from_str::<Value>(&s).ok())
@@ -1112,40 +1657,176 @@ fn serve_bridge_conn(
                         }
                         obj.insert(
                             "webSocketDebuggerUrl".to_owned(),
-                            Value::String(format!("ws://{bridge_addr}/devtools/page/{id}")),
+                            Value::String(format!("ws://{public_host}/devtools/page/{id}")),
                         );
                     }
                 }
             }
-            let _ = write_http_json(&mut writer, 200, &Value::Array(targets));
+            let _ = write_http_json(&mut writer, 200, cors_origin, &Value::Array(targets));
         }
         "/json/protocol" => {
             let body = http_get_localhost(chrome_port, "/json/protocol")
                 .ok()
                 .and_then(|s| serde_json::from_str::<Value>(&s).ok())
-                .unwrap_or_else(|| json!({ "version": { "major": "1", "minor": "3" }, "domains": [] }));
-            let _ = write_http_json(&mut writer, 200, &body);
+                .unwrap_or_else(|| {
+                    json!({ "version": { "major": "1", "minor": "3" }, "domains": [] })
+                });
+            let _ = write_http_json(&mut writer, 200, cors_origin, &body);
         }
         _ => {
             let _ = write_http_json(
                 &mut writer,
                 404,
+                cors_origin,
                 &json!({ "error": format!("unknown endpoint {clean_path}") }),
             );
         }
     }
 }
 
-fn write_http_json(writer: &mut TcpStream, status: u16, value: &Value) -> io::Result<()> {
+fn write_http_json(
+    writer: &mut TcpStream,
+    status: u16,
+    cors_origin: Option<&str>,
+    value: &Value,
+) -> io::Result<()> {
     let bytes = serde_json::to_vec(value).unwrap_or_else(|_| b"{}".to_vec());
-    let reason = if status == 200 { "OK" } else { "Not Found" };
+    let reason = match status {
+        200 => "OK",
+        400 => "Bad Request",
+        403 => "Forbidden",
+        _ => "Not Found",
+    };
+    let cors_headers = match cors_origin {
+        Some(origin) => format!("Access-Control-Allow-Origin: {origin}\r\nVary: Origin\r\n"),
+        None => String::new(),
+    };
     let header = format!(
-        "HTTP/1.1 {status} {reason}\r\nContent-Type: application/json; charset=utf-8\r\nContent-Length: {}\r\nCache-Control: no-cache\r\nAccess-Control-Allow-Origin: *\r\nConnection: close\r\n\r\n",
+        "HTTP/1.1 {status} {reason}\r\nContent-Type: application/json; charset=utf-8\r\nContent-Length: {}\r\nCache-Control: no-cache\r\n{cors_headers}Connection: close\r\n\r\n",
         bytes.len()
     );
     writer.write_all(header.as_bytes())?;
     writer.write_all(&bytes)?;
     writer.flush()
+}
+
+fn ws_send_nb<S: Read + Write>(ws: &mut WebSocket<S>, msg: Message) -> bool {
+    let deadline = Instant::now() + Duration::from_secs(10);
+    match ws.write(msg) {
+        Ok(()) => {}
+        Err(tungstenite::Error::Io(ref e))
+            if matches!(e.kind(), io::ErrorKind::WouldBlock | io::ErrorKind::Interrupted) => {}
+        Err(_) => return false,
+    }
+    loop {
+        match ws.flush() {
+            Ok(()) => return true,
+            Err(tungstenite::Error::Io(ref e))
+                if matches!(e.kind(), io::ErrorKind::WouldBlock | io::ErrorKind::Interrupted) =>
+            {
+                if Instant::now() >= deadline {
+                    return false;
+                }
+                thread::sleep(Duration::from_micros(200));
+            }
+            Err(_) => return false,
+        }
+    }
+}
+
+struct ProxySessionState {
+    post_eval_ids: HashMap<u64, Option<String>>,
+    binding_sessions: HashSet<Option<String>>,
+    pending_binding_acks: HashMap<u64, Option<String>>,
+    pending_binding_actions: Vec<Value>,
+}
+
+impl ProxySessionState {
+    fn new() -> Self {
+        Self {
+            post_eval_ids: HashMap::new(),
+            binding_sessions: HashSet::new(),
+            pending_binding_acks: HashMap::new(),
+            pending_binding_actions: Vec::new(),
+        }
+    }
+
+    /// Processes a Chromium text frame; returns `Some(txt)` when the frame should be forwarded to
+    /// the client, or `None` when it was an internal bridge binding ack/event swallowed locally.
+    fn handle_chrome_text(
+        &mut self,
+        txt: tungstenite::Utf8Bytes,
+        backend: &Arc<Mutex<BridgeBackend>>,
+    ) -> Option<tungstenite::Utf8Bytes> {
+        let needs_inspect = !self.pending_binding_acks.is_empty()
+            || !self.post_eval_ids.is_empty()
+            || txt.contains("__ferrouiAction")
+            || txt.contains("Target.detachedFromTarget");
+        if !needs_inspect {
+            return Some(txt);
+        }
+        let Ok(val) = serde_json::from_str::<Value>(txt.as_str()) else {
+            return Some(txt);
+        };
+        if let Some(resp_id) = val.get("id").and_then(Value::as_u64) {
+            if let Some(sess_key) = self.pending_binding_acks.remove(&resp_id) {
+                if val.get("error").is_none() {
+                    self.binding_sessions.insert(sess_key);
+                }
+                return None;
+            }
+            if let Some(sess_key) = self.post_eval_ids.remove(&resp_id) {
+                if !self.pending_binding_actions.is_empty() {
+                    let actions = std::mem::take(&mut self.pending_binding_actions);
+                    if let Ok(mut b) = backend.lock() {
+                        let _ = b.execute_dom_actions(&actions);
+                    }
+                } else if !self.binding_sessions.contains(&sess_key) {
+                    // Fallback for CDP clients that have not called `Runtime.enable`.
+                    if let Ok(mut b) = backend.lock() {
+                        b.drain_dom_actions_and_mark_dirty();
+                    }
+                }
+            }
+            return Some(txt);
+        }
+        if let Some(method) = val.get("method").and_then(Value::as_str) {
+            if method == "Runtime.bindingCalled"
+                && val
+                    .get("params")
+                    .and_then(|p| p.get("name"))
+                    .and_then(Value::as_str)
+                    == Some("__ferrouiAction")
+            {
+                if let Some(payload_str) = val
+                    .get("params")
+                    .and_then(|p| p.get("payload"))
+                    .and_then(Value::as_str)
+                {
+                    if let Ok(act) = serde_json::from_str::<Value>(payload_str) {
+                        self.pending_binding_actions.push(act);
+                    }
+                }
+                if self.post_eval_ids.is_empty() && !self.pending_binding_actions.is_empty() {
+                    let actions = std::mem::take(&mut self.pending_binding_actions);
+                    if let Ok(mut b) = backend.lock() {
+                        let _ = b.execute_dom_actions(&actions);
+                    }
+                }
+                return None;
+            }
+            if method == "Target.detachedFromTarget" {
+                if let Some(sid) = val
+                    .get("params")
+                    .and_then(|p| p.get("sessionId"))
+                    .and_then(Value::as_str)
+                {
+                    self.binding_sessions.remove(&Some(sid.to_owned()));
+                }
+            }
+        }
+        Some(txt)
+    }
 }
 
 fn run_cdp_ws_proxy(
@@ -1159,22 +1840,24 @@ fn run_cdp_ws_proxy(
         .max_frame_size(Some(MAX_BRIDGE_WS_BYTES));
     let mut client_ws = tungstenite::accept_with_config(client_stream, Some(ws_cfg))
         .map_err(|e| io::Error::other(e.to_string()))?;
-    let (mut chrome_ws, _) =
-        tungstenite::connect(upstream_ws_url).map_err(|e| io::Error::other(e.to_string()))?;
+    let mut chrome_ws = connect_ws_configured(
+        upstream_ws_url,
+        None,
+        Some(Duration::from_secs(30)),
+    )
+    .map_err(|e| io::Error::other(e.to_string()))?;
 
-    client_ws
-        .get_mut()
-        .stream
-        .set_read_timeout(Some(Duration::from_millis(2)))?;
+    client_ws.get_mut().stream.set_nonblocking(true)?;
+    let _ = client_ws.get_mut().stream.set_nodelay(true);
     if let MaybeTlsStream::Plain(tcp) = chrome_ws.get_mut() {
-        let _ = tcp.set_read_timeout(Some(Duration::from_millis(2)));
+        let _ = tcp.set_nonblocking(true);
         let _ = tcp.set_nodelay(true);
     }
 
-    let mut post_eval_ids: HashSet<u64> = HashSet::new();
+    let mut state = ProxySessionState::new();
     let mut next_internal_id: u64 = 1_900_000_000;
-    let mut pending_dom_probes: HashMap<u64, (&'static str, String)> = HashMap::new();
     let mut last_idle_sync = Instant::now();
+    let mut idle_spins: u32 = 0;
 
     while !stop.load(Ordering::Acquire) {
         // 1. Drain client -> FerroUI / Chromium commands.
@@ -1184,11 +1867,14 @@ fn run_cdp_ws_proxy(
                 Ok(Message::Text(txt)) => {
                     client_activity = true;
                     let Ok(msg) = serde_json::from_str::<Value>(txt.as_str()) else {
-                        let _ = chrome_ws.send(Message::Text(txt));
+                        if !ws_send_nb(&mut chrome_ws, Message::Text(txt)) {
+                            return Ok(());
+                        }
                         continue;
                     };
                     let id = msg.get("id").and_then(Value::as_u64);
                     let session_id = msg.get("sessionId").and_then(Value::as_str);
+                    let sess_key = session_id.map(ToOwned::to_owned);
                     let method = msg.get("method").and_then(Value::as_str).unwrap_or("");
                     let params = msg.get("params").cloned().unwrap_or_else(|| json!({}));
 
@@ -1215,7 +1901,10 @@ fn run_cdp_ws_proxy(
                             };
                             if let Some(req_id) = id {
                                 let resp = build_cdp_reply(req_id, session_id, client_reply);
-                                if client_ws.send(Message::Text(resp.to_string().into())).is_err() {
+                                if !ws_send_nb(
+                                    &mut client_ws,
+                                    Message::Text(resp.to_string().into()),
+                                ) {
                                     return Ok(());
                                 }
                             }
@@ -1299,8 +1988,10 @@ fn run_cdp_ws_proxy(
                                     if let Some(sid) = session_id {
                                         ev["sessionId"] = Value::String(sid.to_owned());
                                     }
-                                    if client_ws.send(Message::Text(ev.to_string().into())).is_err()
-                                    {
+                                    if !ws_send_nb(
+                                        &mut client_ws,
+                                        Message::Text(ev.to_string().into()),
+                                    ) {
                                         return Ok(());
                                     }
                                 }
@@ -1310,7 +2001,7 @@ fn run_cdp_ws_proxy(
                             if let Ok(mut b) = backend.lock() {
                                 b.apply_dual_to_ferroui(method, &params);
                             }
-                            if chrome_ws.send(Message::Text(txt)).is_err() {
+                            if !ws_send_nb(&mut chrome_ws, Message::Text(txt)) {
                                 return Ok(());
                             }
                         }
@@ -1342,16 +2033,90 @@ fn run_cdp_ws_proxy(
                                     if let Some(sid) = session_id {
                                         probe["sessionId"] = Value::String(sid.to_owned());
                                     }
-                                    pending_dom_probes
-                                        .insert(probe_id, (ferro_method, txt.to_string()));
-                                    if chrome_ws
-                                        .send(Message::Text(probe.to_string().into()))
-                                        .is_err()
+                                    if !ws_send_nb(
+                                        &mut chrome_ws,
+                                        Message::Text(probe.to_string().into()),
+                                    ) {
+                                        return Ok(());
+                                    }
+                                    // Synchronously await the probe reply before reading further
+                                    // client commands so pipelined `Input.*` keystrokes never
+                                    // overtake `DOM.focus` or `DOM.scrollIntoViewIfNeeded`.
+                                    let deadline = Instant::now() + Duration::from_secs(2);
+                                    while Instant::now() < deadline
+                                        && !stop.load(Ordering::Acquire)
                                     {
+                                        match chrome_ws.read() {
+                                            Ok(Message::Text(ctext)) => {
+                                                if let Ok(cval) =
+                                                    serde_json::from_str::<Value>(ctext.as_str())
+                                                {
+                                                    if cval.get("id").and_then(Value::as_u64)
+                                                        == Some(probe_id)
+                                                    {
+                                                        if let Some(ferro_id) =
+                                                            extract_ferroui_node_id(&cval)
+                                                        {
+                                                            if let Ok(mut b) = backend.lock() {
+                                                                let _ = b.ferro.call(
+                                                                    ferro_method,
+                                                                    json!({ "nodeId": ferro_id }),
+                                                                );
+                                                                b.dirty = true;
+                                                                if ferro_method
+                                                                    == "DOM.scrollIntoViewIfNeeded"
+                                                                {
+                                                                    let _ =
+                                                                        b.sync_from_ferroui(true);
+                                                                }
+                                                            }
+                                                        }
+                                                        break;
+                                                    }
+                                                }
+                                                if let Some(fwd) =
+                                                    state.handle_chrome_text(ctext, &backend)
+                                                {
+                                                    if !ws_send_nb(
+                                                        &mut client_ws,
+                                                        Message::Text(fwd),
+                                                    ) {
+                                                        return Ok(());
+                                                    }
+                                                }
+                                            }
+                                            Ok(Message::Ping(_)) => {
+                                                let _ = chrome_ws.flush();
+                                            }
+                                            Ok(Message::Close(_)) => {
+                                                let _ = client_ws.close(None);
+                                                return Ok(());
+                                            }
+                                            Ok(_) => {}
+                                            Err(tungstenite::Error::Io(e))
+                                                if matches!(
+                                                    e.kind(),
+                                                    io::ErrorKind::WouldBlock
+                                                        | io::ErrorKind::TimedOut
+                                                        | io::ErrorKind::Interrupted
+                                                ) =>
+                                            {
+                                                thread::sleep(Duration::from_micros(200));
+                                            }
+                                            Err(_) => return Ok(()),
+                                        }
+                                    }
+                                    if let Some(req_id) = id {
+                                        state.post_eval_ids.insert(req_id, sess_key);
+                                    }
+                                    if !ws_send_nb(&mut chrome_ws, Message::Text(txt)) {
                                         return Ok(());
                                     }
                                     continue;
                                 }
+                            }
+                            if method == "Runtime.disable" {
+                                state.binding_sessions.remove(&sess_key);
                             }
                             if let Some(req_id) = id {
                                 if matches!(
@@ -1361,22 +2126,48 @@ fn run_cdp_ws_proxy(
                                         | "DOM.scrollIntoViewIfNeeded"
                                         | "DOM.focus"
                                 ) {
-                                    post_eval_ids.insert(req_id);
+                                    state.post_eval_ids.insert(req_id, sess_key.clone());
                                 }
                             }
-                            if chrome_ws.send(Message::Text(txt)).is_err() {
+                            if !ws_send_nb(&mut chrome_ws, Message::Text(txt)) {
                                 return Ok(());
+                            }
+                            if method == "Runtime.enable" {
+                                // Register push binding so JS DOM mutations reach FerroUI via
+                                // `Runtime.bindingCalled` without an extra drain RTT on read queries.
+                                let bind_id = next_internal_id;
+                                next_internal_id = next_internal_id.saturating_add(1);
+                                let mut bind_req = json!({
+                                    "id": bind_id,
+                                    "method": "Runtime.addBinding",
+                                    "params": { "name": "__ferrouiAction" }
+                                });
+                                if let Some(sid) = session_id {
+                                    bind_req["sessionId"] = Value::String(sid.to_owned());
+                                }
+                                state.pending_binding_acks.insert(bind_id, sess_key);
+                                if !ws_send_nb(
+                                    &mut chrome_ws,
+                                    Message::Text(bind_req.to_string().into()),
+                                ) {
+                                    return Ok(());
+                                }
                             }
                         }
                         CdpRoute::ChromiumPassthrough => {
-                            if chrome_ws.send(Message::Text(txt)).is_err() {
+                            if method == "Page.navigate" {
+                                if let Ok(mut b) = backend.lock() {
+                                    b.dirty = true;
+                                }
+                            }
+                            if !ws_send_nb(&mut chrome_ws, Message::Text(txt)) {
                                 return Ok(());
                             }
                         }
                     }
                 }
-                Ok(Message::Ping(p)) => {
-                    let _ = client_ws.send(Message::Pong(p));
+                Ok(Message::Ping(_)) => {
+                    let _ = client_ws.flush();
                 }
                 Ok(Message::Close(_)) => {
                     let _ = chrome_ws.close(None);
@@ -1386,7 +2177,9 @@ fn run_cdp_ws_proxy(
                 Err(tungstenite::Error::Io(e))
                     if matches!(
                         e.kind(),
-                        io::ErrorKind::WouldBlock | io::ErrorKind::TimedOut
+                        io::ErrorKind::WouldBlock
+                            | io::ErrorKind::TimedOut
+                            | io::ErrorKind::Interrupted
                     ) =>
                 {
                     break;
@@ -1401,40 +2194,14 @@ fn run_cdp_ws_proxy(
             match chrome_ws.read() {
                 Ok(Message::Text(txt)) => {
                     chrome_activity = true;
-                    if !pending_dom_probes.is_empty() || !post_eval_ids.is_empty() {
-                        if let Ok(val) = serde_json::from_str::<Value>(txt.as_str()) {
-                            if let Some(resp_id) = val.get("id").and_then(Value::as_u64) {
-                                if let Some((ferro_method, orig_txt)) =
-                                    pending_dom_probes.remove(&resp_id)
-                                {
-                                    if let Some(ferro_id) = extract_ferroui_node_id(&val) {
-                                        if let Ok(mut b) = backend.lock() {
-                                            let _ = b
-                                                .ferro
-                                                .call(ferro_method, json!({ "nodeId": ferro_id }));
-                                            b.dirty = true;
-                                            let _ = b.sync_from_ferroui(true);
-                                        }
-                                    }
-                                    if chrome_ws.send(Message::Text(orig_txt.into())).is_err() {
-                                        return Ok(());
-                                    }
-                                    continue;
-                                }
-                                if post_eval_ids.remove(&resp_id) {
-                                    if let Ok(mut b) = backend.lock() {
-                                        b.drain_dom_actions_and_resync();
-                                    }
-                                }
-                            }
+                    if let Some(fwd) = state.handle_chrome_text(txt, &backend) {
+                        if !ws_send_nb(&mut client_ws, Message::Text(fwd)) {
+                            return Ok(());
                         }
                     }
-                    if client_ws.send(Message::Text(txt)).is_err() {
-                        return Ok(());
-                    }
                 }
-                Ok(Message::Ping(p)) => {
-                    let _ = chrome_ws.send(Message::Pong(p));
+                Ok(Message::Ping(_)) => {
+                    let _ = chrome_ws.flush();
                 }
                 Ok(Message::Close(_)) => {
                     let _ = client_ws.close(None);
@@ -1444,7 +2211,9 @@ fn run_cdp_ws_proxy(
                 Err(tungstenite::Error::Io(e))
                     if matches!(
                         e.kind(),
-                        io::ErrorKind::WouldBlock | io::ErrorKind::TimedOut
+                        io::ErrorKind::WouldBlock
+                            | io::ErrorKind::TimedOut
+                            | io::ErrorKind::Interrupted
                     ) =>
                 {
                     break;
@@ -1453,16 +2222,29 @@ fn run_cdp_ws_proxy(
             }
         }
 
-        if !client_activity && !chrome_activity {
-            if last_idle_sync.elapsed() >= Duration::from_millis(50) {
+        if client_activity || chrome_activity {
+            idle_spins = 0;
+        } else {
+            if last_idle_sync.elapsed() >= Duration::from_millis(75) {
                 if let Ok(mut b) = backend.try_lock() {
                     let _ = b.sync_from_ferroui(false);
                 }
                 last_idle_sync = Instant::now();
             }
-            thread::sleep(Duration::from_millis(1));
+            idle_spins = idle_spins.saturating_add(1);
+            if idle_spins < 16 {
+                thread::yield_now();
+            } else if idle_spins < 40 {
+                thread::sleep(Duration::from_micros(250));
+            } else if idle_spins < 80 {
+                thread::sleep(Duration::from_millis(1));
+            } else {
+                thread::sleep(Duration::from_millis(4));
+            }
         }
     }
+    let _ = client_ws.close(None);
+    let _ = chrome_ws.close(None);
     Ok(())
 }
 
@@ -1622,7 +2404,11 @@ fn parse_http_port(url: &str) -> Result<u16> {
         .map_err(|_| AutomationError::invalid_input(format!("invalid port in URL '{url}'")))
 }
 
-fn resolve_ferroui_page_ws(http_url: &str, timeout: Duration) -> Result<String> {
+fn resolve_ferroui_page_ws(
+    http_url: &str,
+    timeout: Duration,
+    mut child: Option<&mut Child>,
+) -> Result<String> {
     let port = parse_http_port(http_url)?;
     let started = Instant::now();
     loop {
@@ -1636,16 +2422,27 @@ fn resolve_ferroui_page_ws(http_url: &str, timeout: Duration) -> Result<String> 
                 }
             }
         }
+        if let Some(proc) = child.as_deref_mut() {
+            if let Ok(Some(status)) = proc.try_wait() {
+                return Err(AutomationError::transport(format!(
+                    "FerroUI app exited early ({status}) before exposing a CDP page target at {http_url}"
+                )));
+            }
+        }
         if started.elapsed() >= timeout {
             return Err(AutomationError::timeout(format!(
                 "FerroUI CDP endpoint at {http_url} did not advertise a page target within {timeout:?}"
             )));
         }
-        thread::sleep(Duration::from_millis(50));
+        thread::sleep(Duration::from_millis(25));
     }
 }
 
-fn wait_for_chrome_endpoints(port: u16, timeout: Duration) -> Result<(String, String, String)> {
+fn wait_for_chrome_endpoints(
+    port: u16,
+    timeout: Duration,
+    mut child: Option<&mut Child>,
+) -> Result<(String, String, String)> {
     let started = Instant::now();
     loop {
         if let (Ok(ver_raw), Ok(list_raw)) = (
@@ -1668,12 +2465,19 @@ fn wait_for_chrome_endpoints(port: u16, timeout: Duration) -> Result<(String, St
                 }
             }
         }
+        if let Some(proc) = child.as_deref_mut() {
+            if let Ok(Some(status)) = proc.try_wait() {
+                return Err(AutomationError::transport(format!(
+                    "headless Chromium exited early ({status}) before exposing CDP endpoints on 127.0.0.1:{port}"
+                )));
+            }
+        }
         if started.elapsed() >= timeout {
             return Err(AutomationError::timeout(format!(
                 "headless Chromium on 127.0.0.1:{port} did not expose CDP endpoints within {timeout:?}"
             )));
         }
-        thread::sleep(Duration::from_millis(50));
+        thread::sleep(Duration::from_millis(25));
     }
 }
 
@@ -1722,15 +2526,18 @@ const PROJECTION_PAGE_HTML: &str = r#"<!doctype html>
 
 /// Incremental DOM projection runtime executing inside headless Chromium's V8.
 ///
-/// Mirrors every `FerroUI.getSnapshot` node into canonical semantic HTML/WAI-ARIA elements at
-/// exact `position: fixed` DIP geometry while recording DOM-initiated mutations (`fill`, `focus`,
-/// `scrollIntoView`) into `window.__ferrouiPendingActions` for synchronous execution on FerroUI.
+/// Mirrors every `FerroUI.getSnapshot` node (full snapshots via `window.__ferrouiProject` and
+/// incremental per-node diffs via `window.__ferrouiApplyDelta`) into canonical semantic
+/// HTML/WAI-ARIA elements at exact `position: fixed` DIP geometry while forwarding DOM-initiated
+/// mutations (`fill`, `focus`, `scrollIntoView`, synthetic `click`) synchronously over the
+/// `window.__ferrouiAction` CDP push binding (falling back to `window.__ferrouiPendingActions`).
 pub const PROJECTION_RUNTIME_JS: &str = r#"
 (function() {
-  if (typeof window.__ferrouiProject === 'function') return;
+  if (typeof window.__ferrouiProject === 'function' && typeof window.__ferrouiApplyDelta === 'function') return;
   window.__ferrouiPendingActions = [];
   window.__ferrouiSyncing = false;
   window.__ferrouiNodes = new Map();
+  window.__ferrouiSnapshotNodes = new Map();
 
   function classify(node) {
     const role = (node.role || '').toLowerCase();
@@ -1742,7 +2549,7 @@ pub const PROJECTION_RUNTIME_JS: &str = r#"
       const lvl = Math.min(6, Math.max(1, node.headingLevel));
       return { tag: 'h' + lvl, inputType: null, role: null, atomic: true, interactive: false };
     }
-    if (ct === 'ToggleSwitch' || role === 'switch') {
+    if (ct.toLowerCase() === 'toggleswitch' || role === 'switch') {
       return { tag: 'button', inputType: null, role: 'switch', atomic: false, interactive: true };
     }
     switch (role) {
@@ -1761,19 +2568,43 @@ pub const PROJECTION_RUNTIME_JS: &str = r#"
       case 'option': return { tag: 'div', inputType: null, role: 'option', atomic: false, interactive: true };
       case 'tab': return { tag: 'div', inputType: null, role: 'tab', atomic: false, interactive: true };
       case 'tablist': return { tag: 'div', inputType: null, role: 'tablist', atomic: false, interactive: false };
+      case 'tabpanel': return { tag: 'div', inputType: null, role: 'tabpanel', atomic: false, interactive: false };
       case 'menu': return { tag: 'div', inputType: null, role: 'menu', atomic: false, interactive: false };
       case 'menubar': return { tag: 'div', inputType: null, role: 'menubar', atomic: false, interactive: false };
       case 'menuitem': return { tag: 'div', inputType: null, role: 'menuitem', atomic: false, interactive: true };
       case 'menuitemcheckbox': return { tag: 'div', inputType: null, role: 'menuitemcheckbox', atomic: false, interactive: true };
+      case 'menuitemradio': return { tag: 'div', inputType: null, role: 'menuitemradio', atomic: false, interactive: true };
       case 'progressbar': return { tag: 'div', inputType: null, role: 'progressbar', atomic: true, interactive: false };
       case 'tree': return { tag: 'div', inputType: null, role: 'tree', atomic: false, interactive: false };
       case 'treeitem': return { tag: 'div', inputType: null, role: 'treeitem', atomic: false, interactive: true };
       case 'img': return { tag: 'div', inputType: null, role: 'img', atomic: true, interactive: false };
       case 'status': return { tag: 'div', inputType: null, role: 'status', atomic: false, interactive: false };
+      case 'alert': return { tag: 'div', inputType: null, role: 'alert', atomic: false, interactive: false };
+      case 'alertdialog': return { tag: 'div', inputType: null, role: 'alertdialog', atomic: false, interactive: false };
       case 'grid': return { tag: 'div', inputType: null, role: 'grid', atomic: false, interactive: false };
+      case 'table': return { tag: 'div', inputType: null, role: 'table', atomic: false, interactive: false };
       case 'row': return { tag: 'div', inputType: null, role: 'row', atomic: false, interactive: true };
+      case 'rowgroup': return { tag: 'div', inputType: null, role: 'rowgroup', atomic: false, interactive: false };
+      case 'cell': return { tag: 'div', inputType: null, role: 'cell', atomic: false, interactive: true };
+      case 'gridcell': return { tag: 'div', inputType: null, role: 'gridcell', atomic: false, interactive: true };
       case 'columnheader': return { tag: 'div', inputType: null, role: 'columnheader', atomic: false, interactive: true };
       case 'dialog': return { tag: 'div', inputType: null, role: 'dialog', atomic: false, interactive: false };
+      case 'toolbar': return { tag: 'div', inputType: null, role: 'toolbar', atomic: false, interactive: false };
+      case 'tooltip': return { tag: 'div', inputType: null, role: 'tooltip', atomic: false, interactive: false };
+      case 'separator': return { tag: 'div', inputType: null, role: 'separator', atomic: true, interactive: false };
+      case 'group': return { tag: 'div', inputType: null, role: 'group', atomic: false, interactive: false };
+      case 'region': return { tag: 'div', inputType: null, role: 'region', atomic: false, interactive: false };
+      case 'scrollbar': return { tag: 'div', inputType: null, role: 'scrollbar', atomic: false, interactive: true };
+      case 'navigation': return { tag: 'div', inputType: null, role: 'navigation', atomic: false, interactive: false };
+      case 'main': return { tag: 'div', inputType: null, role: 'main', atomic: false, interactive: false };
+      case 'banner': return { tag: 'div', inputType: null, role: 'banner', atomic: false, interactive: false };
+      case 'complementary': return { tag: 'div', inputType: null, role: 'complementary', atomic: false, interactive: false };
+      case 'contentinfo': return { tag: 'div', inputType: null, role: 'contentinfo', atomic: false, interactive: false };
+      case 'form': return { tag: 'div', inputType: null, role: 'form', atomic: false, interactive: false };
+      case 'search': return { tag: 'div', inputType: null, role: 'search', atomic: false, interactive: false };
+      case 'document': return { tag: 'div', inputType: null, role: 'document', atomic: false, interactive: false };
+      case 'list': return { tag: 'div', inputType: null, role: 'list', atomic: false, interactive: false };
+      case 'listitem': return { tag: 'div', inputType: null, role: 'listitem', atomic: false, interactive: false };
       default:
         if (ct === 'TextBlock' || (node.text && node.text.length > 0)) {
           return { tag: 'span', inputType: null, role: null, atomic: true, interactive: false };
@@ -1797,14 +2628,30 @@ pub const PROJECTION_RUNTIME_JS: &str = r#"
     if (!rawId) return;
     const nodeId = Number(rawId);
     if (!Number.isFinite(nodeId)) return;
-    window.__ferrouiPendingActions.push(Object.assign({ kind, nodeId }, extra || {}));
+    const payload = Object.assign({ kind, nodeId }, extra || {});
+    if (typeof window.__ferrouiAction === 'function') {
+      try {
+        window.__ferrouiAction(JSON.stringify(payload));
+        return;
+      } catch (_) {}
+    }
+    window.__ferrouiPendingActions.push(payload);
   }
 
   document.addEventListener('input', function(ev) {
     const el = ev.target;
     if (!el || !el.dataset || !el.dataset.ferrouiNodeId) return;
     if (el.tagName === 'INPUT' && (el.type === 'range' || el.type === 'number')) {
-      queueAction('setRangeValue', el, { value: Number(el.value) });
+      if (el.type === 'number' && el.value === '') {
+        el.__fLastRangeSent = undefined;
+        queueAction('setValue', el, { value: '' });
+        return;
+      }
+      const num = Number(el.value);
+      if (Number.isFinite(num)) {
+        el.__fLastRangeSent = num;
+        queueAction('setRangeValue', el, { value: num });
+      }
     } else if (el.tagName === 'INPUT' && (el.type === 'text' || el.type === 'password')) {
       queueAction('setValue', el, { value: el.value });
     } else if (el.tagName === 'TEXTAREA') {
@@ -1816,7 +2663,36 @@ pub const PROJECTION_RUNTIME_JS: &str = r#"
     const el = ev.target;
     if (!el || !el.dataset || !el.dataset.ferrouiNodeId) return;
     if (el.tagName === 'INPUT' && (el.type === 'range' || el.type === 'number')) {
-      queueAction('setRangeValue', el, { value: Number(el.value) });
+      if (el.value === '') return;
+      const num = Number(el.value);
+      if (Number.isFinite(num) && el.__fLastRangeSent !== num) {
+        el.__fLastRangeSent = num;
+        queueAction('setRangeValue', el, { value: num });
+      }
+    }
+  }, true);
+
+  document.addEventListener('click', function(ev) {
+    if (ev.isTrusted || window.__ferrouiSyncing) return;
+    let el = ev.target;
+    while (el && el.nodeType === 1 && !(el.dataset && el.dataset.ferrouiNodeId)) {
+      el = el.parentElement;
+    }
+    if (!el || !el.dataset || !el.dataset.ferrouiNodeId) return;
+    const tag = el.tagName;
+    const role = (el.getAttribute('role') || '').toLowerCase();
+    if (
+      tag === 'BUTTON' ||
+      tag === 'A' ||
+      role === 'option' ||
+      role === 'tab' ||
+      role === 'menuitem' ||
+      role === 'menuitemcheckbox' ||
+      role === 'menuitemradio' ||
+      role === 'switch' ||
+      role === 'treeitem'
+    ) {
+      queueAction('invoke', el, {});
     }
   }, true);
 
@@ -1838,7 +2714,7 @@ pub const PROJECTION_RUNTIME_JS: &str = r#"
     return origScrollIntoView.apply(this, arguments);
   };
 
-  window.__ferrouiProject = function(snapshot) {
+  function reconcile(title, focusedNodeId, nodes) {
     window.__ferrouiSyncing = true;
     try {
       let root = document.getElementById('ferroui-root');
@@ -1847,11 +2723,10 @@ pub const PROJECTION_RUNTIME_JS: &str = r#"
         root.id = 'ferroui-root';
         document.body.appendChild(root);
       }
-      if (snapshot.title && document.title !== snapshot.title) {
-        document.title = snapshot.title;
+      if (title && document.title !== title) {
+        document.title = title;
       }
 
-      const nodes = snapshot.nodes || [];
       const byId = new Map();
       const specById = new Map();
       for (const n of nodes) {
@@ -1859,38 +2734,56 @@ pub const PROJECTION_RUNTIME_JS: &str = r#"
         specById.set(n.nodeId, classify(n));
       }
 
+      const interactiveMemo = new Map();
       function hasInteractiveDescendant(nodeId) {
+        if (interactiveMemo.has(nodeId)) return interactiveMemo.get(nodeId);
+        interactiveMemo.set(nodeId, false);
         const n = byId.get(nodeId);
         if (!n || !n.children) return false;
         for (const cid of n.children) {
           const cs = specById.get(cid);
-          if (cs && cs.interactive) return true;
-          if (hasInteractiveDescendant(cid)) return true;
+          if ((cs && cs.interactive) || hasInteractiveDescendant(cid)) {
+            interactiveMemo.set(nodeId, true);
+            return true;
+          }
         }
         return false;
       }
 
+      const optionMemo = new Map();
       function hasOptionOrListboxDescendant(nodeId) {
+        if (optionMemo.has(nodeId)) return optionMemo.get(nodeId);
+        optionMemo.set(nodeId, false);
         const n = byId.get(nodeId);
         if (!n || !n.children) return false;
         for (const cid of n.children) {
           const cs = specById.get(cid);
-          if (cs && (cs.role === 'option' || cs.role === 'listbox')) return true;
-          if (hasOptionOrListboxDescendant(cid)) return true;
+          if ((cs && (cs.role === 'option' || cs.role === 'listbox')) || hasOptionOrListboxDescendant(cid)) {
+            optionMemo.set(nodeId, true);
+            return true;
+          }
         }
         return false;
       }
 
+      const textMemo = new Map();
       function collectDescendantText(nodeId) {
+        if (textMemo.has(nodeId)) return textMemo.get(nodeId);
+        textMemo.set(nodeId, '');
         const n = byId.get(nodeId);
         if (!n) return '';
-        if (n.text && n.text.length > 0) return n.text;
-        let out = [];
+        if (n.text && n.text.length > 0) {
+          textMemo.set(nodeId, n.text);
+          return n.text;
+        }
+        const out = [];
         for (const cid of (n.children || [])) {
           const sub = collectDescendantText(cid);
           if (sub) out.push(sub);
         }
-        return out.join(' ').trim();
+        const joined = out.join(' ').trim();
+        textMemo.set(nodeId, joined);
+        return joined;
       }
 
       // Skip internal template descendants of atomic controls (<input>, <textarea>, headings,
@@ -1903,8 +2796,10 @@ pub const PROJECTION_RUNTIME_JS: &str = r#"
         const n = byId.get(nodeId);
         if (!n || !n.children) return;
         for (const cid of n.children) {
-          skipped.add(cid);
-          markSkippedDescendants(cid);
+          if (!skipped.has(cid)) {
+            skipped.add(cid);
+            markSkippedDescendants(cid);
+          }
         }
       }
       for (const n of nodes) {
@@ -1922,6 +2817,7 @@ pub const PROJECTION_RUNTIME_JS: &str = r#"
       }
 
       const liveIds = new Set();
+      const usedIds = new Set(['ferroui-root']);
       const domMap = window.__ferrouiNodes;
 
       for (const n of nodes) {
@@ -1943,34 +2839,62 @@ pub const PROJECTION_RUNTIME_JS: &str = r#"
         el.dataset.ferrouiNodeId = String(n.nodeId);
         el.dataset.ferrouiType = n.controlType || '';
         setOrRemove(el, 'data-testid', n.testId || null);
-        if (n.testId) {
+        if (n.testId && !usedIds.has(n.testId)) {
+          usedIds.add(n.testId);
           if (el.id !== n.testId) el.id = n.testId;
         } else if (el.id) {
           el.removeAttribute('id');
         }
+        const classStr = Array.isArray(n.classes) && n.classes.length > 0 ? n.classes.join(' ') : '';
+        if (el.className !== classStr) el.className = classStr;
+
         setOrRemove(el, 'role', spec.role);
-        setOrRemove(el, 'aria-label', n.accessibleName || null);
+        let ariaLabel = n.accessibleName || null;
+        if (!ariaLabel && spec.tag === 'input' && (spec.inputType === 'checkbox' || spec.inputType === 'radio')) {
+          ariaLabel = n.text || collectDescendantText(n.nodeId) || null;
+        }
+        setOrRemove(el, 'aria-label', ariaLabel);
         setOrRemove(el, 'aria-description', n.description || null);
+        setOrRemove(el, 'title', n.description || null);
         setOrRemove(el, 'aria-checked', n.checked || null);
         setOrRemove(el, 'aria-pressed', n.pressed || null);
         setOrRemove(el, 'aria-expanded', n.expanded === true ? 'true' : (n.expanded === false ? 'false' : null));
         setOrRemove(el, 'aria-selected', n.selected === true ? 'true' : (n.selected === false ? 'false' : null));
         setOrRemove(el, 'aria-disabled', n.enabled === false ? 'true' : null);
         setOrRemove(el, 'aria-readonly', n.readOnly === true ? 'true' : null);
-        if (n.rangeMin !== null && n.rangeMin !== undefined) setOrRemove(el, 'aria-valuemin', n.rangeMin);
-        if (n.rangeMax !== null && n.rangeMax !== undefined) setOrRemove(el, 'aria-valuemax', n.rangeMax);
-        if (n.rangeValue !== null && n.rangeValue !== undefined) setOrRemove(el, 'aria-valuenow', n.rangeValue);
+        setOrRemove(el, 'aria-required', n.required === true ? 'true' : null);
+        setOrRemove(el, 'aria-haspopup', n.hasPopup || null);
+        setOrRemove(el, 'aria-multiselectable', n.multiselectable === true ? 'true' : null);
+        setOrRemove(el, 'aria-orientation', n.orientation || null);
+        setOrRemove(el, 'aria-modal', n.isDialog === true ? 'true' : null);
+        setOrRemove(el, 'aria-placeholder', n.placeholder || null);
+        setOrRemove(el, 'aria-valuemin', n.rangeMin !== null && n.rangeMin !== undefined ? n.rangeMin : null);
+        setOrRemove(el, 'aria-valuemax', n.rangeMax !== null && n.rangeMax !== undefined ? n.rangeMax : null);
+        setOrRemove(el, 'aria-valuenow', n.rangeValue !== null && n.rangeValue !== undefined ? n.rangeValue : null);
 
         if (spec.tag === 'input' || spec.tag === 'textarea' || spec.tag === 'button') {
           el.disabled = n.enabled === false;
+        }
+        if (spec.tag === 'input' || spec.tag === 'textarea') {
+          el.required = Boolean(n.required);
         }
         if (spec.tag === 'input' && (spec.inputType === 'checkbox' || spec.inputType === 'radio')) {
           el.checked = n.checked === 'true' || n.selected === true;
           el.indeterminate = n.checked === 'mixed';
         } else if (spec.tag === 'input' && (spec.inputType === 'range' || spec.inputType === 'number')) {
           if (n.rangeMin !== null && n.rangeMin !== undefined) el.min = String(n.rangeMin);
+          else if (el.min) el.removeAttribute('min');
           if (n.rangeMax !== null && n.rangeMax !== undefined) el.max = String(n.rangeMax);
-          if (n.rangeValue !== null && n.rangeValue !== undefined) el.value = String(n.rangeValue);
+          else if (el.max) el.removeAttribute('max');
+          el.step = (n.rangeStep && n.rangeStep > 0) ? String(n.rangeStep) : 'any';
+          if (spec.inputType === 'number') el.readOnly = Boolean(n.readOnly);
+          if (n.rangeValue !== null && n.rangeValue !== undefined) {
+            const rv = String(n.rangeValue);
+            if (el.value !== rv) {
+              el.value = rv;
+              el.__fLastRangeSent = undefined;
+            }
+          }
         } else if (spec.tag === 'input' || spec.tag === 'textarea') {
           const val = n.value !== null && n.value !== undefined ? String(n.value) : (n.text || '');
           if (el.value !== val) el.value = val;
@@ -1987,29 +2911,37 @@ pub const PROJECTION_RUNTIME_JS: &str = r#"
           if (el.textContent !== txt) el.textContent = txt;
         }
 
-        if (n.focusable && el.tabIndex < 0 && spec.tag === 'div') {
-          el.tabIndex = 0;
+        if (spec.tag === 'div') {
+          if (n.focusable) {
+            if (el.tabIndex < 0) el.tabIndex = 0;
+          } else if (el.hasAttribute('tabindex')) {
+            el.removeAttribute('tabindex');
+          }
         }
 
         const b = n.bounds || { x: 0, y: 0, width: 0, height: 0 };
-        const st = el.style;
-        const leftPx = b.x + 'px';
-        const topPx = b.y + 'px';
-        const widthPx = Math.max(0, b.width) + 'px';
-        const heightPx = Math.max(0, b.height) + 'px';
+        const bx = Number.isFinite(b.x) ? b.x : 0;
+        const by = Number.isFinite(b.y) ? b.y : 0;
+        const bw = Number.isFinite(b.width) ? Math.max(0, b.width) : 0;
+        const bh = Number.isFinite(b.height) ? Math.max(0, b.height) : 0;
         const displayVal = (n.visible === false) ? 'none' : 'block';
         const opacityVal = String(n.opacity !== undefined ? n.opacity : 1);
         const zIndexVal = String((n.zIndex || 0) + (spec.interactive ? 10 : 0));
-        const pointerVal = (spec.interactive && n.visible !== false) ? 'auto' : 'none';
-        if (st.position !== 'fixed') st.position = 'fixed';
-        if (st.left !== leftPx) st.left = leftPx;
-        if (st.top !== topPx) st.top = topPx;
-        if (st.width !== widthPx) st.width = widthPx;
-        if (st.height !== heightPx) st.height = heightPx;
-        if (st.display !== displayVal) st.display = displayVal;
-        if (st.opacity !== opacityVal) st.opacity = opacityVal;
-        if (st.zIndex !== zIndexVal) st.zIndex = zIndexVal;
-        if (st.pointerEvents !== pointerVal) st.pointerEvents = pointerVal;
+        const pointerVal = (spec.interactive && n.visible !== false && n.isHitTestVisible !== false) ? 'auto' : 'none';
+        const styleKey = bx + '|' + by + '|' + bw + '|' + bh + '|' + displayVal + '|' + opacityVal + '|' + zIndexVal + '|' + pointerVal;
+        if (el.__fStyleKey !== styleKey) {
+          el.__fStyleKey = styleKey;
+          const st = el.style;
+          st.position = 'fixed';
+          st.left = bx + 'px';
+          st.top = by + 'px';
+          st.width = bw + 'px';
+          st.height = bh + 'px';
+          st.display = displayVal;
+          st.opacity = opacityVal;
+          st.zIndex = zIndexVal;
+          st.pointerEvents = pointerVal;
+        }
       }
 
       // Remove detached nodes.
@@ -2020,27 +2952,71 @@ pub const PROJECTION_RUNTIME_JS: &str = r#"
         }
       }
 
-      // Reconcile parent-child hierarchy in pre-order.
+      // Reconcile parent-child hierarchy and exact sibling ordering in pre-order.
+      const parentCursor = new Map();
       for (const n of nodes) {
         if (!liveIds.has(n.nodeId)) continue;
         const el = domMap.get(n.nodeId);
-        const parentEl = (n.parentId && liveIds.has(n.parentId)) ? domMap.get(n.parentId) : root;
-        if (parentEl && el && el.parentNode !== parentEl) {
-          parentEl.appendChild(el);
+        let pid = n.parentId;
+        while (pid && !liveIds.has(pid)) {
+          const pNode = byId.get(pid);
+          pid = pNode ? pNode.parentId : null;
         }
+        const parentEl = (pid && liveIds.has(pid)) ? domMap.get(pid) : root;
+        if (!parentEl || !el) continue;
+        const idx = parentCursor.get(parentEl) || 0;
+        const existing = parentEl.childNodes[idx] || null;
+        if (existing !== el) {
+          parentEl.insertBefore(el, existing);
+        }
+        parentCursor.set(parentEl, idx + 1);
       }
 
-      // Sync keyboard focus without triggering a feedback action.
-      if (snapshot.focusedNodeId && domMap.has(snapshot.focusedNodeId)) {
-        const focusEl = domMap.get(snapshot.focusedNodeId);
+      // Sync keyboard focus (walking up to nearest projected ancestor if focused node was a
+      // skipped template child, or blurring when FerroUI clears focus).
+      let targetFocusId = focusedNodeId;
+      while (targetFocusId && !domMap.has(targetFocusId)) {
+        const fNode = byId.get(targetFocusId);
+        targetFocusId = fNode ? fNode.parentId : null;
+      }
+      if (targetFocusId && domMap.has(targetFocusId)) {
+        const focusEl = domMap.get(targetFocusId);
         if (document.activeElement !== focusEl && typeof focusEl.focus === 'function') {
           focusEl.focus({ preventScroll: true });
         }
+      } else if (document.activeElement && root.contains(document.activeElement) && typeof document.activeElement.blur === 'function') {
+        document.activeElement.blur();
       }
       return liveIds.size;
     } finally {
       window.__ferrouiSyncing = false;
     }
+  }
+
+  window.__ferrouiProject = function(snapshot) {
+    const nodes = snapshot.nodes || [];
+    const snapMap = window.__ferrouiSnapshotNodes;
+    snapMap.clear();
+    for (const n of nodes) {
+      snapMap.set(n.nodeId, n);
+    }
+    return reconcile(snapshot.title || '', snapshot.focusedNodeId || null, nodes);
+  };
+
+  window.__ferrouiApplyDelta = function(delta) {
+    const snapMap = window.__ferrouiSnapshotNodes;
+    for (const id of (delta.remove || [])) {
+      snapMap.delete(id);
+    }
+    for (const n of (delta.upsert || [])) {
+      snapMap.set(n.nodeId, n);
+    }
+    const ordered = [];
+    for (const id of (delta.order || [])) {
+      const n = snapMap.get(id);
+      if (n) ordered.push(n);
+    }
+    return reconcile(delta.title || '', delta.focusedNodeId || null, ordered);
   };
 })();
 "#;
