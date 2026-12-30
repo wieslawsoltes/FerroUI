@@ -847,6 +847,7 @@ impl CdpBridgeServer {
             "Page.setDocumentContent",
             json!({ "frameId": main_frame_id, "html": PROJECTION_PAGE_HTML }),
         );
+        let _ = ctrl.call("Page.bringToFront", json!({}));
         let _ = ctrl.call(
             "Runtime.evaluate",
             json!({ "expression": PROJECTION_RUNTIME_JS }),
@@ -868,6 +869,8 @@ impl CdpBridgeServer {
             last_title: String::new(),
             current_url: "ferroui://app".to_owned(),
             next_nav_seq: 1,
+            password_node_ids: HashSet::new(),
+            focused_is_password: false,
         };
         let _ = backend.sync_from_ferroui(true);
 
@@ -1071,6 +1074,8 @@ struct BridgeBackend {
     last_title: String,
     current_url: String,
     next_nav_seq: u64,
+    password_node_ids: HashSet<u64>,
+    focused_is_password: bool,
 }
 
 impl BridgeBackend {
@@ -1138,10 +1143,14 @@ impl BridgeBackend {
         let mut next_nodes: HashMap<u64, String> = HashMap::with_capacity(nodes_arr.len());
         let mut next_order: Vec<u64> = Vec::with_capacity(nodes_arr.len());
         let mut upsert_nodes: Vec<Value> = Vec::new();
+        self.password_node_ids.clear();
         for node in &nodes_arr {
             let Some(nid) = node.get("nodeId").and_then(Value::as_u64) else {
                 continue;
             };
+            if node.get("isPassword").and_then(Value::as_bool) == Some(true) {
+                self.password_node_ids.insert(nid);
+            }
             let encoded = serde_json::to_string(node)?;
             next_order.push(nid);
             let changed = self.last_nodes.get(&nid).map(String::as_str) != Some(encoded.as_str());
@@ -1150,6 +1159,9 @@ impl BridgeBackend {
             }
             next_nodes.insert(nid, encoded);
         }
+        self.focused_is_password = focused_node_id
+            .as_u64()
+            .is_some_and(|id| self.password_node_ids.contains(&id));
         let removed_ids: Vec<u64> = self
             .last_nodes
             .keys()
@@ -1285,6 +1297,7 @@ impl BridgeBackend {
                 }
                 "focus" => {
                     let _ = self.ferro.call("DOM.focus", json!({ "nodeId": node_id }));
+                    self.focused_is_password = self.password_node_ids.contains(&node_id);
                     executed = true;
                 }
                 "scrollIntoView" => {
@@ -1335,6 +1348,56 @@ impl BridgeBackend {
         let _ = self.execute_dom_actions(actions);
     }
 
+    /// Mirrors text/backspace edits that the automation client itself sent to an active
+    /// `<input type="password">` so `expect(pw).toHaveValue(...)` works without `FerroUI.getSnapshot`
+    /// ever disclosing plaintext passwords over CDP.
+    fn mirror_password_input_to_chrome(&mut self, method: &str, params: &Value) {
+        if method == "Input.insertText" {
+            if self.password_node_ids.is_empty() {
+                return;
+            }
+            let Some(text) = params.get("text").and_then(Value::as_str) else {
+                return;
+            };
+            let Ok(encoded) = serde_json::to_string(text) else {
+                return;
+            };
+            let js = format!(
+                "(function(t){{const el=document.activeElement;if(!el||el.tagName!=='INPUT'||el.type!=='password')return;window.__ferrouiSyncing=true;try{{const s=el.selectionStart??el.value.length;const e=el.selectionEnd??el.value.length;el.setRangeText(t,s,e,'end');}}finally{{window.__ferrouiSyncing=false;}}}})({encoded})"
+            );
+            let _ = self.ctrl.call("Runtime.evaluate", json!({ "expression": js }));
+            return;
+        }
+        if method == "Input.dispatchKeyEvent" && self.focused_is_password {
+            let ev_type = params.get("type").and_then(Value::as_str).unwrap_or("");
+            let mods = params.get("modifiers").and_then(Value::as_u64).unwrap_or(0);
+            if (mods & !8) != 0 {
+                return;
+            }
+            let key = params.get("key").and_then(Value::as_str).unwrap_or("");
+            if ev_type == "keyDown" && key == "Backspace" {
+                let js = "(function(){const el=document.activeElement;if(!el||el.tagName!=='INPUT'||el.type!=='password')return;window.__ferrouiSyncing=true;try{const s=el.selectionStart??el.value.length;const e=el.selectionEnd??el.value.length;if(s!==e){el.setRangeText('',s,e,'end');}else if(s>0){el.setRangeText('',s-1,s,'end');}}finally{window.__ferrouiSyncing=false;}})()";
+                let _ = self.ctrl.call("Runtime.evaluate", json!({ "expression": js }));
+            } else if ev_type == "keyDown" && key == "Delete" {
+                let js = "(function(){const el=document.activeElement;if(!el||el.tagName!=='INPUT'||el.type!=='password')return;window.__ferrouiSyncing=true;try{const s=el.selectionStart??el.value.length;const e=el.selectionEnd??el.value.length;if(s!==e){el.setRangeText('',s,e,'end');}else if(s<el.value.length){el.setRangeText('',s,s+1,'end');}}finally{window.__ferrouiSyncing=false;}})()";
+                let _ = self.ctrl.call("Runtime.evaluate", json!({ "expression": js }));
+            } else if matches!(ev_type, "keyDown" | "char") {
+                if let Some(text) = params
+                    .get("text")
+                    .and_then(Value::as_str)
+                    .filter(|t| !t.is_empty() && !t.chars().all(char::is_control))
+                {
+                    if let Ok(encoded) = serde_json::to_string(text) {
+                        let js = format!(
+                            "(function(t){{const el=document.activeElement;if(!el||el.tagName!=='INPUT'||el.type!=='password')return;window.__ferrouiSyncing=true;try{{const s=el.selectionStart??el.value.length;const e=el.selectionEnd??el.value.length;el.setRangeText(t,s,e,'end');}}finally{{window.__ferrouiSyncing=false;}}}})({encoded})"
+                        );
+                        let _ = self.ctrl.call("Runtime.evaluate", json!({ "expression": js }));
+                    }
+                }
+            }
+        }
+    }
+
     fn execute_ferroui_only(&mut self, method: &str, params: Value) -> Result<Value> {
         if method == "Page.navigate" {
             if let Some(url) = params.get("url").and_then(Value::as_str) {
@@ -1362,7 +1425,12 @@ impl BridgeBackend {
                 "url": self.current_url
             }));
         }
+        let mirror_params = matches!(method, "Input.insertText" | "Input.dispatchKeyEvent")
+            .then(|| params.clone());
         let res = self.ferro.call(method, params)?;
+        if let Some(ref mp) = mirror_params {
+            self.mirror_password_input_to_chrome(method, mp);
+        }
         let mutates = method.starts_with("Input.")
             || matches!(
                 method,
@@ -2062,6 +2130,11 @@ fn run_cdp_ws_proxy(
                                                                     ferro_method,
                                                                     json!({ "nodeId": ferro_id }),
                                                                 );
+                                                                if ferro_method == "DOM.focus" {
+                                                                    b.focused_is_password = b
+                                                                        .password_node_ids
+                                                                        .contains(&ferro_id);
+                                                                }
                                                                 b.dirty = true;
                                                                 if ferro_method
                                                                     == "DOM.scrollIntoViewIfNeeded"
