@@ -66489,6 +66489,30 @@
       "file": "src/FerroUI.DevTools/server.rs",
       "law": "FerroLean.Src.FerroUIDevTools.RootFiles.server_operation_discriminants_valid",
       "pattern": "pub fn start_from_env\\(\\) -> Option<io::Result<Self>>"
+    },
+    {
+      "id": "src.ferro_ui_automation.bidi_modules_and_connection",
+      "file": "src/FerroUI.Automation/appium/bidi.rs",
+      "law": "FerroLean.Src.FerroUIAutomation.W3cWebDriverBiDi.bidi_modules_count_and_distinct",
+      "pattern": "pub const BIDI_MODULES: \\[&str; 8\\] ="
+    },
+    {
+      "id": "src.ferro_ui_automation.bidi_error_code_enum",
+      "file": "src/FerroUI.Automation/appium/bidi.rs",
+      "law": "FerroLean.Src.FerroUIAutomation.W3cWebDriverBiDi.bidi_error_code_count_exact",
+      "pattern": "pub enum BidiErrorCode \\{"
+    },
+    {
+      "id": "src.ferro_ui_automation.server_bidi_websocket_upgrade",
+      "file": "src/FerroUI.Automation/appium/server.rs",
+      "law": "FerroLean.Src.FerroUIAutomation.W3cWebDriverBiDi.bidi_subscription_empty_and_monotone",
+      "pattern": "crate::appium::bidi::serve_bidi_websocket\\("
+    },
+    {
+      "id": "src.ferro_ui_automation.selector_css_attribute_predicate",
+      "file": "src/FerroUI.Automation/selector.rs",
+      "law": "FerroLean.Src.FerroUIAutomation.AppiumLocatorsAndXml.selector_algebra_and_negation_sound",
+      "pattern": "fn parse_css_attribute_predicate\\(inner: &str\\) -> crate::Result<Selector>"
     }
   ]
 }

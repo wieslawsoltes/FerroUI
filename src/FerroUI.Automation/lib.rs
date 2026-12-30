@@ -107,10 +107,10 @@ pub mod prelude {
     pub use crate::os::{OsCapabilities, OsInteraction, OsScreenInfo, OsWindowInfo, OsWindowRect};
     #[cfg(all(feature = "appium", not(target_arch = "wasm32")))]
     pub use crate::appium::{
-        ActionChains, ActionSequence, AppiumDriver, AppiumServer, By, Capabilities, Cookie,
-        KeyInput, Keys, Origin, Orientation, PointerInput, PointerKind, Rect,
-        ScreenRecordingOptions, Timeouts, WebDriverErrorCode, WebElement, WheelInput,
-        W3C_ELEMENT_KEY, W3C_SHADOW_KEY,
+        ActionChains, ActionSequence, AppiumDriver, AppiumServer, BidiConnection, BidiErrorCode,
+        By, Capabilities, Cookie, DriverFactory, KeyInput, Keys, Origin, Orientation, PointerInput,
+        PointerKind, Rect, ScreenRecordingOptions, Timeouts, WebDriverErrorCode, WebElement,
+        WheelInput, BIDI_MODULES, W3C_ELEMENT_KEY, W3C_SHADOW_KEY,
     };
     #[cfg(all(feature = "client", not(target_arch = "wasm32")))]
     pub use crate::session::{Expect, Locator, Session};

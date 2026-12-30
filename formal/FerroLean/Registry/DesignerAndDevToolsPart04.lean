@@ -202,7 +202,10 @@ def laws : List LawEntry := [
   LawEntry.mk "FerroLean.Src.Tools.CargoFerro.Root.cargo_ferro_main_exit_code_bounded" "Tools/CargoFerro" "src/tools/cargo-ferro/main.rs" "L1-L15" "cargo-ferro main entrypoint maps Ok/Err cleanly to bounded process exit codes.",
   LawEntry.mk "FerroLean.Src.Tools.CargoFerro.Root.cargo_ferro_sccache_split_incremental_monotone" "Tools/CargoFerro" "src/tools/cargo-ferro/sccache.rs" "L36-L100" "cargo-ferro build_cargo_plan disables profile incremental globally and emits 2*k per-package split-incremental overrides.",
   LawEntry.mk "FerroLean.Src.Tools.CargoFerro.Root.cargo_ferro_workspace_member_partition" "Tools/CargoFerro" "src/tools/cargo-ferro/workspace.rs" "L1-L120" "cargo-ferro workspace discovery cleanly partitions editable app packages vs FerroUI framework packages.",
-  LawEntry.mk "FerroLean.Src.Tools.CargoFerro.VrooomApkGuardrail.cargo_ferro_doctor_apk_guardrail_fails_closed_on_vrooom" "designerAndDevTools" "src/tools/cargo-ferro/doctor.rs" "L95-L170" "cargo-ferro doctor Android APK guardrail fails closed whenever vulkan.vrooom.so or libvulkan_vrooom.so is staged in an APK directory."
+  LawEntry.mk "FerroLean.Src.Tools.CargoFerro.VrooomApkGuardrail.cargo_ferro_doctor_apk_guardrail_fails_closed_on_vrooom" "designerAndDevTools" "src/tools/cargo-ferro/doctor.rs" "L95-L170" "cargo-ferro doctor Android APK guardrail fails closed whenever vulkan.vrooom.so or libvulkan_vrooom.so is staged in an APK directory.",
+  LawEntry.mk "FerroLean.Src.FerroUIAutomation.W3cWebDriverBiDi.bidi_error_code_count_exact" "Automation/BiDi" "src/FerroUI.Automation/appium/bidi.rs" "L46-L83" "All 13 canonical W3C WebDriver BiDi error codes have pairwise-distinct wire strings and bijective parsing.",
+  LawEntry.mk "FerroLean.Src.FerroUIAutomation.W3cWebDriverBiDi.bidi_modules_count_and_distinct" "Automation/BiDi" "src/FerroUI.Automation/appium/bidi.rs" "L34-L45" "All 8 implemented W3C WebDriver BiDi module namespaces are non-empty and pairwise distinct.",
+  LawEntry.mk "FerroLean.Src.FerroUIAutomation.W3cWebDriverBiDi.bidi_subscription_empty_and_monotone" "Automation/BiDi" "src/FerroUI.Automation/appium/bidi.rs" "L149-L156" "BiDi event subscription matching emits zero events on empty sets and is monotone under union."
 ]
 
 end FerroLean.Registry.DesignerAndDevToolsPart04

@@ -1030,3 +1030,342 @@ fn os_key_chord_parser_and_capabilities_types() {
     assert_eq!(scr.width, 1920);
     assert_eq!(scr.scale, 2.0);
 }
+
+#[test]
+fn css_attribute_and_compound_selectors_parse_for_selenium_and_wdio() {
+    assert_eq!(
+        Selector::parse(r#"[id="SubmitBtn"]"#).unwrap(),
+        by::id("SubmitBtn")
+    );
+    assert_eq!(
+        Selector::parse(r#"[data-testid="SubmitBtn"]"#).unwrap(),
+        by::id("SubmitBtn")
+    );
+    assert_eq!(
+        Selector::parse(r#"[aria-label="Save"]"#).unwrap(),
+        by::text("Save")
+    );
+    assert_eq!(
+        Selector::parse(r#"[aria-label*="Sav"]"#).unwrap(),
+        by::text_contains("Sav")
+    );
+    assert_eq!(
+        Selector::parse(r#"[role="button"]"#).unwrap(),
+        by::role("button")
+    );
+    assert_eq!(
+        Selector::parse(r#"Button[data-testid="OkBtn"]"#).unwrap(),
+        by::control_type("Button").and(by::id("OkBtn"))
+    );
+    assert_eq!(
+        Selector::parse("Button#OkBtn.accent").unwrap(),
+        by::control_type("Button")
+            .and(by::id("OkBtn"))
+            .and(by::class("accent"))
+    );
+    assert_eq!(
+        Selector::parse("[disabled]").unwrap(),
+        Selector::Enabled { value: false }
+    );
+    assert_eq!(
+        Selector::parse(r#"[checked="true"]"#).unwrap(),
+        Selector::Checked { value: true }
+    );
+}
+
+#[cfg(all(feature = "appium", not(target_arch = "wasm32")))]
+#[test]
+fn w3c_webdriver_bidi_standalone_and_hybrid_websocket_roundtrip() {
+    use crate::appium::{AppiumServer, Capabilities, DriverFactory};
+    use crate::driver::AutomationDriver;
+    use crate::protocol::{Command, ElementInfo, PointF, RectF, ScreenshotPayload, WindowInfo};
+    use base64::Engine;
+    use serde_json::{json, Value};
+    use std::sync::{Arc, Mutex};
+    use tungstenite::Message;
+
+    struct MockDriver {
+        actions_log: Arc<Mutex<Vec<String>>>,
+    }
+
+    impl AutomationDriver for MockDriver {
+        fn driver_name(&self) -> &str {
+            "mock-bidi"
+        }
+
+        fn send(&mut self, command: Command) -> crate::Result<Value> {
+            match command {
+                Command::Ping => Ok(json!({ "pong": true })),
+                Command::ListWindows => Ok(serde_json::to_value(vec![WindowInfo {
+                    node_id: 10,
+                    type_name: "Window".to_owned(),
+                    title: Some("BiDi Showcase".to_owned()),
+                    name: Some("MainWindow".to_owned()),
+                    bounds: RectF::new(0.0, 0.0, 800.0, 600.0),
+                    scale: 1.0,
+                    is_active: true,
+                    is_visible: true,
+                    state: None,
+                    pid: Some(1234),
+                    screen_origin: Some(PointF::new(0.0, 0.0)),
+                    is_popup: false,
+                }])?),
+                Command::Find { .. } => Ok(serde_json::to_value(vec![ElementInfo {
+                    node_id: 42,
+                    window_id: 10,
+                    type_name: "Button".to_owned(),
+                    name: Some("GoBtn".to_owned()),
+                    automation_id: Some("go-button".to_owned()),
+                    automation_name: Some("Go".to_owned()),
+                    role: Some("Button".to_owned()),
+                    text: Some("Go".to_owned()),
+                    classes: vec!["primary".to_owned()],
+                    bounds: RectF::new(20.0, 30.0, 120.0, 40.0),
+                    visible: true,
+                    enabled: true,
+                    focused: false,
+                    checked: None,
+                    selected: None,
+                    expanded: None,
+                    value: None,
+                    range_value: None,
+                    hittable: true,
+                    hit_point: Some(PointF::new(80.0, 50.0)),
+                    child_count: 0,
+                }])?),
+                Command::GetElement { node_id } => Ok(serde_json::to_value(ElementInfo {
+                    node_id,
+                    window_id: 10,
+                    type_name: "Button".to_owned(),
+                    name: Some("GoBtn".to_owned()),
+                    automation_id: Some("go-button".to_owned()),
+                    automation_name: Some("Go".to_owned()),
+                    role: Some("Button".to_owned()),
+                    text: Some("Go".to_owned()),
+                    classes: vec!["primary".to_owned()],
+                    bounds: RectF::new(20.0, 30.0, 120.0, 40.0),
+                    visible: true,
+                    enabled: true,
+                    focused: false,
+                    checked: None,
+                    selected: None,
+                    expanded: None,
+                    value: None,
+                    range_value: None,
+                    hittable: true,
+                    hit_point: Some(PointF::new(80.0, 50.0)),
+                    child_count: 0,
+                })?),
+                Command::Screenshot { .. } => {
+                    let img = ImageBuffer::solid(200, 120, Rgba::rgb(20, 40, 80));
+                    let png = img.to_png()?;
+                    Ok(serde_json::to_value(ScreenshotPayload {
+                        width: 200,
+                        height: 120,
+                        scale: 1.0,
+                        png_base64: base64::engine::general_purpose::STANDARD.encode(png),
+                    })?)
+                }
+                Command::DispatchInput { .. } => {
+                    self.actions_log.lock().unwrap().push("input".to_owned());
+                    Ok(json!({ "dispatched": true }))
+                }
+                Command::InvokeAction { name, args } => {
+                    self.actions_log.lock().unwrap().push(format!("action:{name}"));
+                    Ok(json!({ "ok": true, "echo": args }))
+                }
+                Command::GetLogs { .. } => Ok(json!([])),
+                Command::PumpFrame { .. } => Ok(json!({ "pumped": true })),
+                _ => Ok(json!({})),
+            }
+        }
+    }
+
+    let log = Arc::new(Mutex::new(Vec::<String>::new()));
+    let log_factory = log.clone();
+    let factory: DriverFactory = Arc::new(move |_caps| {
+        Ok(Box::new(MockDriver {
+            actions_log: log_factory.clone(),
+        }))
+    });
+    let server = AppiumServer::start_with_factory(0, factory).expect("start BiDi server");
+
+    // 1. Standalone BiDi WebSocket session on ws://127.0.0.1:<port>/session
+    let (mut ws, _) = tungstenite::connect(server.bidi_ws_url()).expect("connect BiDi WS");
+    let send_bidi = |ws: &mut tungstenite::WebSocket<_>, id: u64, method: &str, params: Value| -> Value {
+        let req = json!({ "id": id, "method": method, "params": params });
+        ws.send(Message::Text(req.to_string().into())).unwrap();
+        loop {
+            match ws.read().unwrap() {
+                Message::Text(txt) => {
+                    let val: Value = serde_json::from_str(&txt).unwrap();
+                    if val.get("id").and_then(Value::as_u64) == Some(id) {
+                        return val;
+                    }
+                }
+                _ => continue,
+            }
+        }
+    };
+
+    let st = send_bidi(&mut ws, 1, "session.status", json!({}));
+    assert_eq!(st["type"], "success");
+    assert_eq!(st["result"]["ready"], true);
+
+    let created = send_bidi(&mut ws, 2, "session.new", json!({ "capabilities": { "alwaysMatch": {} } }));
+    assert_eq!(created["type"], "success");
+    assert!(created["result"]["capabilities"]["webSocketUrl"].as_str().unwrap().starts_with("ws://"));
+
+    let tree = send_bidi(&mut ws, 3, "browsingContext.getTree", json!({}));
+    assert_eq!(tree["result"]["contexts"][0]["context"], "10");
+
+    let located = send_bidi(
+        &mut ws,
+        4,
+        "browsingContext.locateNodes",
+        json!({
+            "context": "10",
+            "locator": { "type": "accessibility", "value": { "role": "button", "name": "Go" } }
+        }),
+    );
+    assert_eq!(located["result"]["nodes"][0]["sharedId"], "42");
+
+    let shot = send_bidi(
+        &mut ws,
+        5,
+        "browsingContext.captureScreenshot",
+        json!({
+            "context": "10",
+            "clip": { "type": "box", "x": 10.0, "y": 10.0, "width": 50.0, "height": 30.0 }
+        }),
+    );
+    let png_bytes = base64::engine::general_purpose::STANDARD
+        .decode(shot["result"]["data"].as_str().unwrap())
+        .unwrap();
+    let decoded_shot = ImageBuffer::from_png(&png_bytes).unwrap();
+    assert_eq!(decoded_shot.width, 50);
+    assert_eq!(decoded_shot.height, 30);
+
+    // BiDi input.performActions with element sharedId origin normalization
+    let act = send_bidi(
+        &mut ws,
+        6,
+        "input.performActions",
+        json!({
+            "context": "10",
+            "actions": [{
+                "type": "pointer",
+                "id": "mouse",
+                "actions": [
+                    { "type": "pointerMove", "x": 0, "y": 0, "origin": { "type": "element", "element": { "sharedId": "42" } } },
+                    { "type": "pointerDown", "button": 0 },
+                    { "type": "pointerUp", "button": 0 }
+                ]
+            }]
+        }),
+    );
+    assert_eq!(act["type"], "success");
+
+    // Storage cookies + script.evaluate + ferroui.invokeAction
+    let _ = send_bidi(
+        &mut ws,
+        7,
+        "storage.setCookie",
+        json!({ "cookie": { "name": "theme", "value": { "type": "string", "value": "dark" } } }),
+    );
+    let cookies = send_bidi(&mut ws, 8, "storage.getCookies", json!({}));
+    assert_eq!(cookies["result"]["cookies"][0]["name"], "theme");
+    assert_eq!(cookies["result"]["cookies"][0]["value"]["value"], "dark");
+
+    let eval_title = send_bidi(
+        &mut ws,
+        9,
+        "script.evaluate",
+        json!({ "expression": "document.title", "target": { "context": "10" }, "awaitPromise": false }),
+    );
+    assert_eq!(eval_title["result"]["result"]["value"], "BiDi Showcase");
+
+    let custom = send_bidi(
+        &mut ws,
+        10,
+        "ferroui.invokeAction",
+        json!({ "name": "showcase.reset", "args": { "seed": 7 } }),
+    );
+    assert_eq!(custom["result"]["result"]["ok"], true);
+
+    // Subscribe to navigation lifecycle events and verify W3C BiDi ordering
+    // (navigationStarted -> navigationCommitted -> load before command success).
+    let sub = send_bidi(
+        &mut ws,
+        11,
+        "session.subscribe",
+        json!({
+            "events": [
+                "browsingContext.navigationStarted",
+                "browsingContext.navigationCommitted",
+                "browsingContext.load"
+            ]
+        }),
+    );
+    assert!(sub["result"]["subscription"].as_str().is_some());
+    let req = json!({
+        "id": 12,
+        "method": "browsingContext.navigate",
+        "params": { "context": "10", "url": "ferroui://page/Controls" }
+    });
+    ws.send(Message::Text(req.to_string().into())).unwrap();
+    let mut seen_events = Vec::new();
+    let nav = loop {
+        match ws.read().unwrap() {
+            Message::Text(txt) => {
+                let val: Value = serde_json::from_str(&txt).unwrap();
+                if val.get("id").and_then(Value::as_u64) == Some(12) {
+                    break val;
+                }
+                if val["type"] == "event" {
+                    if let Some(m) = val["method"].as_str() {
+                        seen_events.push(m.to_owned());
+                    }
+                }
+            }
+            _ => continue,
+        }
+    };
+    assert_eq!(nav["result"]["url"], "ferroui://page/Controls");
+    assert_eq!(
+        seen_events,
+        vec![
+            "browsingContext.navigationStarted",
+            "browsingContext.navigationCommitted",
+            "browsingContext.load",
+        ]
+    );
+
+    let ended = send_bidi(&mut ws, 13, "session.end", json!({}));
+    assert_eq!(ended["type"], "success");
+    let _ = ws.close(None);
+
+    // 2. Hybrid Classic HTTP -> BiDi WebSocket session negotiation (Selenium 4 / WebdriverIO v9)
+    let caps = Capabilities::new()
+        .web_socket_url(true)
+        .ferroui_cdp_endpoint("ws://127.0.0.1:9222/devtools/browser");
+    let new_resp = server
+        .dispatcher()
+        .dispatch("POST", "/session", caps.to_w3c_new_session_body());
+    assert_eq!(new_resp.status, 200);
+    let ws_url = new_resp.body["value"]["capabilities"]["webSocketUrl"]
+        .as_str()
+        .expect("hybrid webSocketUrl");
+    assert_eq!(
+        new_resp.body["value"]["capabilities"]["se:cdp"].as_str(),
+        Some("ws://127.0.0.1:9222/devtools/browser")
+    );
+    let (mut hybrid_ws, _) = tungstenite::connect(ws_url).expect("connect hybrid BiDi WS");
+    let h_tree = send_bidi(&mut hybrid_ws, 1, "browsingContext.getTree", json!({}));
+    assert_eq!(h_tree["type"], "success");
+    assert_eq!(h_tree["result"]["contexts"][0]["context"], "10");
+    let _ = hybrid_ws.close(None);
+    assert!(log.lock().unwrap().iter().any(|e| e == "input"));
+    assert!(log.lock().unwrap().iter().any(|e| e == "action:showcase.reset"));
+}
+

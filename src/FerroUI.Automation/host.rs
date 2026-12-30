@@ -49,14 +49,19 @@ ferroui_base::ferro_thread_local! {
 
 /// Registers an application-defined action callable via `Command::InvokeAction` (for example,
 /// `catalog.list_pages`, `catalog.navigate`, or app fixture resets). Must be called on the UI thread.
+/// Actions are also mirrored into `ferroui_inspect` so `FerroUI.invokeAction` over CDP sees them.
 pub fn register_action(
     name: impl Into<String>,
     handler: impl Fn(&Value) -> std::result::Result<Value, String> + 'static,
 ) {
     Dispatcher::ui_thread().verify_access();
+    let key = name.into();
+    let shared: ActionHandler = Rc::new(handler);
+    let mirror = shared.clone();
     ACTIONS.with(|map| {
-        map.borrow_mut().insert(name.into(), Rc::new(handler));
+        map.borrow_mut().insert(key.clone(), shared);
     });
+    ferroui_inspect::register_action(key, move |args| mirror(args));
 }
 
 /// Removes a previously registered application action.
@@ -64,6 +69,7 @@ pub fn unregister_action(name: &str) {
     ACTIONS.with(|map| {
         map.borrow_mut().remove(name);
     });
+    ferroui_inspect::unregister_action(name);
 }
 
 /// Registers an explicit `TopLevel` root with the shared UI-thread inspector (needed for single-view
@@ -123,6 +129,11 @@ impl AutomationHost {
             Command::Ping => Ok(json!({ "pong": true, "protocol_version": PROTOCOL_VERSION })),
             Command::PlatformInfo => {
                 let mut actions: Vec<String> = ACTIONS.with(|map| map.borrow().keys().cloned().collect());
+                for a in ferroui_inspect::list_actions() {
+                    if !actions.contains(&a) {
+                        actions.push(a);
+                    }
+                }
                 actions.sort();
                 let info = PlatformInfo {
                     os: std::env::consts::OS.to_owned(),
@@ -497,7 +508,7 @@ impl AutomationHost {
                 let handler = ACTIONS.with(|map| map.borrow().get(&name).cloned());
                 match handler {
                     Some(cb) => cb(&args),
-                    None => Err(format!("unknown automation action '{name}'")),
+                    None => ferroui_inspect::invoke_action(&name, &args),
                 }
             }
         }
@@ -1632,7 +1643,11 @@ fn matches_node(
         Selector::Role { value } => {
             if let Ok(peer) = Inspector::peer(object) {
                 let role = format!("{:?}", peer.get_automation_control_type());
-                return Ok(role.eq_ignore_ascii_case(value));
+                if role.eq_ignore_ascii_case(value) {
+                    return Ok(true);
+                }
+                let aria = ferroui_inspect::target::aria_role_for_peer(&peer);
+                return Ok(aria.eq_ignore_ascii_case(value));
             }
             Ok(false)
         }

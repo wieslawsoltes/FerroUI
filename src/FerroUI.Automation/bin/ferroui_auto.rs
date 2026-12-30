@@ -29,7 +29,7 @@ fn print_usage() {
            ferroui-auto inspect [TARGET] [--depth <n>]\n\
            ferroui-auto screenshot <out.png> [TARGET]\n\
            ferroui-auto audit [TARGET]\n\
-           ferroui-auto serve [--port <4723>]\n\
+           ferroui-auto serve [--port <4723>] [--app <exe> [--arg <arg>]... [--headless]] [--connect <host:port> [--token <hex>]] [--browser-site <dir>] [--cdp <url>]\n\
            ferroui-auto golden compare <expected.png> <actual.png> [--diff <out.png>] [--sbs <out.png>] [--threshold <0.002>] [--color-threshold <0.10>] [--min-ssim <0.985>] [--mask x,y,w,h] [--no-aa]\n\
            ferroui-auto golden approve --results <golden_results.json> --baselines <dir> [--filter <substr>]\n\
            ferroui-auto golden report --results <golden_results.json> --out <golden_report.html>\n\
@@ -273,28 +273,106 @@ fn main() -> ExitCode {
 
 fn run_serve(args: &[String]) -> ExitCode {
     let mut port: u16 = 4723;
+    let mut app_exe: Option<String> = None;
+    let mut app_args: Vec<String> = Vec::new();
+    let mut headless = false;
+    let mut connect_addr: Option<String> = None;
+    let mut token: Option<String> = None;
+    let mut browser_site: Option<String> = None;
+    let mut cdp_endpoint: Option<String> = None;
     let mut i = 0;
     while i < args.len() {
-        if args[i] == "--port" {
-            i += 1;
-            if let Some(p) = args.get(i).and_then(|v| v.parse().ok()) {
-                port = p;
+        match args[i].as_str() {
+            "--port" => {
+                i += 1;
+                if let Some(p) = args.get(i).and_then(|v| v.parse().ok()) {
+                    port = p;
+                }
             }
+            "--app" | "--launch" => {
+                i += 1;
+                app_exe = args.get(i).cloned();
+            }
+            "--arg" => {
+                i += 1;
+                if let Some(a) = args.get(i) {
+                    app_args.push(a.clone());
+                }
+            }
+            "--headless" => {
+                headless = true;
+            }
+            "--connect" => {
+                i += 1;
+                connect_addr = args.get(i).cloned();
+            }
+            "--token" => {
+                i += 1;
+                token = args.get(i).cloned();
+            }
+            "--browser-site" => {
+                i += 1;
+                browser_site = args.get(i).cloned();
+            }
+            "--cdp" => {
+                i += 1;
+                cdp_endpoint = args.get(i).cloned();
+            }
+            _ => {}
         }
         i += 1;
     }
-    let server = match AppiumServer::start(port) {
+
+    let mut caps = ferroui_automation::appium::Capabilities::new();
+    let mut opts = serde_json::Map::new();
+    if let Some(addr) = connect_addr {
+        opts.insert("addr".to_owned(), serde_json::Value::String(addr));
+    }
+    if let Some(tok) = token {
+        opts.insert("token".to_owned(), serde_json::Value::String(tok));
+    }
+    if let Some(site) = browser_site {
+        opts.insert("siteDir".to_owned(), serde_json::Value::String(site));
+    }
+    if let Some(exe) = app_exe {
+        opts.insert("app".to_owned(), serde_json::Value::String(exe));
+    }
+    if !app_args.is_empty() {
+        opts.insert(
+            "args".to_owned(),
+            serde_json::Value::Array(app_args.into_iter().map(serde_json::Value::String).collect()),
+        );
+    }
+    if headless {
+        opts.insert("headless".to_owned(), serde_json::Value::Bool(true));
+    }
+    if let Some(cdp) = cdp_endpoint {
+        opts.insert("cdpEndpoint".to_owned(), serde_json::Value::String(cdp));
+    }
+    if !opts.is_empty() {
+        caps = caps.ferroui_options(serde_json::Value::Object(opts));
+    }
+
+    let server = if caps.always_match.is_empty() {
+        AppiumServer::start(port)
+    } else {
+        AppiumServer::start_with_default_capabilities(port, caps)
+    };
+    let server = match server {
         Ok(s) => s,
         Err(e) => {
-            eprintln!("failed to start W3C WebDriver / Appium server on port {port}: {e}");
+            eprintln!("failed to start W3C WebDriver / BiDi server on port {port}: {e}");
             return ExitCode::FAILURE;
         }
     };
-    println!(
-        "FerroUI W3C WebDriver / Appium 2/3 server listening on {}",
-        server.base_url()
+    println!("FERROUI_WEBDRIVER_URL={}", server.base_url());
+    println!("FERROUI_BIDI_WS={}", server.bidi_ws_url());
+    eprintln!(
+        "FerroUI W3C WebDriver (Classic + BiDi) / Appium 2/3 server listening on {} (BiDi: {})",
+        server.base_url(),
+        server.bidi_ws_url()
     );
-    println!("Press Ctrl+C to stop.");
+    eprintln!("Press Ctrl+C to stop.");
     loop {
         thread::sleep(Duration::from_secs(60));
     }

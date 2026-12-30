@@ -14,13 +14,15 @@
 //!   Actions API supporting mouse, multi-touch, pen/stylus (pressure/tilt/twist), wheel, and keyboard.
 
 pub mod actions;
+pub mod bidi;
 pub mod client;
 pub mod server;
 pub mod source_xml;
 
 pub use actions::{ActionChains, ActionSequence, KeyInput, Origin, PointerInput, PointerKind, WheelInput};
+pub use bidi::{BidiConnection, BidiErrorCode, BIDI_MODULES};
 pub use client::{AppiumDriver, WebElement};
-pub use server::{AppiumDispatcher, AppiumServer};
+pub use server::{AppiumDispatcher, AppiumServer, DriverFactory};
 
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Map, Value};
@@ -338,6 +340,26 @@ impl Capabilities {
     pub fn ferroui_site_dir(mut self, dir: impl Into<String>) -> Self {
         self.always_match
             .insert("ferroui:siteDir".to_owned(), Value::String(dir.into()));
+        self
+    }
+
+    /// Requests W3C WebDriver BiDi WebSocket session negotiation (`webSocketUrl: true`).
+    pub fn web_socket_url(mut self, enable: bool) -> Self {
+        self.always_match
+            .insert("webSocketUrl".to_owned(), Value::Bool(enable));
+        self
+    }
+
+    /// Sets the W3C vendor extension capability object `ferroui:options`.
+    pub fn ferroui_options(mut self, options: Value) -> Self {
+        self.always_match.insert("ferroui:options".to_owned(), options);
+        self
+    }
+
+    /// Advertises a CDP endpoint (`ferroui:cdpEndpoint`) surfaced as `se:cdp` for Selenium 4.
+    pub fn ferroui_cdp_endpoint(mut self, url: impl Into<String>) -> Self {
+        self.always_match
+            .insert("ferroui:cdpEndpoint".to_owned(), Value::String(url.into()));
         self
     }
 

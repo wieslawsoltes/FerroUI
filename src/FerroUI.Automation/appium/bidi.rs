@@ -1,0 +1,1817 @@
+//! W3C WebDriver BiDi (Bidirectional WebSocket Protocol) server and dispatcher for FerroUI.
+//!
+//! Integrates directly with [`crate::appium::AppiumServer`] and [`crate::appium::AppiumDispatcher`]
+//! so standard **Selenium 4 (Classic + BiDi)**, **WebdriverIO v9**, **Puppeteer
+//! (`protocol: "webDriverBiDi"`)**, **Nightwatch**, and **Robot Framework** clients can drive any
+//! FerroUI application over standard WebSocket JSON-RPC with zero hacks.
+//!
+//! Supported WebSocket upgrade paths:
+//! - `ws://127.0.0.1:<port>/session` — standalone BiDi session creation via `session.new`.
+//! - `ws://127.0.0.1:<port>/session/<sessionId>` — Classic+BiDi hybrid session advertised via
+//!   `webSocketUrl` in `POST /session` capabilities.
+
+use crate::appium::actions::ActionSequence;
+use crate::appium::server::{
+    crop_image, merge_w3c_capabilities, ActiveSession, AppiumDispatcher, PrefixedStream,
+    MAX_HTTP_BODY_BYTES,
+};
+use crate::appium::{By, Cookie, W3C_ELEMENT_KEY};
+use crate::driver::AutomationDriver;
+use crate::protocol::{
+    AutomationPattern, Command, ElementInfo, InputCommand, KeyDeviceKind, LogEntryDto, Modifiers,
+    NodeId, RectF, TreeKind, WindowInfo, WindowStateDto,
+};
+use base64::Engine;
+use serde_json::{json, Map, Value};
+use std::collections::{HashMap, HashSet};
+use std::io;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::Arc;
+use std::time::{Duration, Instant};
+use tungstenite::protocol::WebSocketConfig;
+use tungstenite::{Message, WebSocket};
+
+/// Canonical W3C WebDriver BiDi module namespaces implemented by FerroUI.
+pub const BIDI_MODULES: [&str; 8] = [
+    "session",
+    "browser",
+    "browsingContext",
+    "input",
+    "log",
+    "storage",
+    "script",
+    "ferroui",
+];
+
+/// Canonical W3C WebDriver BiDi error codes.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum BidiErrorCode {
+    InvalidArgument,
+    InvalidSessionId,
+    NoSuchAlert,
+    NoSuchElement,
+    NoSuchFrame,
+    NoSuchHandle,
+    NoSuchNode,
+    NoSuchScript,
+    SessionNotCreated,
+    UnableToCaptureScreen,
+    UnknownCommand,
+    UnknownError,
+    UnsupportedOperation,
+}
+
+impl BidiErrorCode {
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::InvalidArgument => "invalid argument",
+            Self::InvalidSessionId => "invalid session id",
+            Self::NoSuchAlert => "no such alert",
+            Self::NoSuchElement => "no such element",
+            Self::NoSuchFrame => "no such frame",
+            Self::NoSuchHandle => "no such handle",
+            Self::NoSuchNode => "no such node",
+            Self::NoSuchScript => "no such script",
+            Self::SessionNotCreated => "session not created",
+            Self::UnableToCaptureScreen => "unable to capture screen",
+            Self::UnknownCommand => "unknown command",
+            Self::UnknownError => "unknown error",
+            Self::UnsupportedOperation => "unsupported operation",
+        }
+    }
+}
+
+/// Builds a W3C WebDriver BiDi success envelope (`type: "success"`).
+pub fn bidi_success(id: u64, result: Value) -> Value {
+    json!({
+        "type": "success",
+        "id": id,
+        "result": result,
+    })
+}
+
+/// Builds a W3C WebDriver BiDi error envelope (`type: "error"`).
+pub fn bidi_error(id: Option<u64>, code: BidiErrorCode, message: impl Into<String>) -> Value {
+    let mut obj = Map::new();
+    obj.insert("type".to_owned(), Value::String("error".to_owned()));
+    if let Some(req_id) = id {
+        obj.insert("id".to_owned(), json!(req_id));
+    }
+    obj.insert("error".to_owned(), Value::String(code.as_str().to_owned()));
+    obj.insert("message".to_owned(), Value::String(message.into()));
+    obj.insert("stacktrace".to_owned(), Value::String(String::new()));
+    Value::Object(obj)
+}
+
+/// Builds a W3C WebDriver BiDi event envelope (`type: "event"`).
+pub fn bidi_event(method: &str, params: Value) -> Value {
+    json!({
+        "type": "event",
+        "method": method,
+        "params": params,
+    })
+}
+
+/// Transport-independent W3C WebDriver BiDi connection state.
+pub struct BidiConnection {
+    session_id: Option<String>,
+    subscriptions: HashMap<String, HashSet<String>>,
+    next_sub: u64,
+    next_nav: u64,
+    next_preload: u64,
+    next_intercept: u64,
+    log_cursor: u64,
+    known_contexts: HashSet<NodeId>,
+    pending_events: Vec<Value>,
+}
+
+impl BidiConnection {
+    /// Creates a new BiDi connection, optionally pre-bound to a Classic `session_id`.
+    pub fn new(session_id: Option<String>) -> Self {
+        Self {
+            session_id,
+            subscriptions: HashMap::new(),
+            next_sub: 1,
+            next_nav: 1,
+            next_preload: 1,
+            next_intercept: 1,
+            log_cursor: 0,
+            known_contexts: HashSet::new(),
+            pending_events: Vec::new(),
+        }
+    }
+
+    /// Returns the currently bound WebDriver session ID, if any.
+    pub fn session_id(&self) -> Option<&str> {
+        self.session_id.as_deref()
+    }
+
+    /// Whether any active subscription matches `event_name` (exact or module prefix).
+    pub fn is_subscribed(&self, event_name: &str) -> bool {
+        let module = event_name.split('.').next().unwrap_or("");
+        self.subscriptions
+            .values()
+            .any(|set| set.contains(event_name) || set.contains(module))
+    }
+
+    /// Processes a single incoming BiDi JSON command text frame and returns the response followed
+    /// by any immediately emitted BiDi events.
+    pub fn handle_message(&mut self, dispatcher: &AppiumDispatcher, raw: &str) -> Vec<Value> {
+        let req: Value = match serde_json::from_str(raw) {
+            Ok(v) => v,
+            Err(e) => {
+                return vec![bidi_error(
+                    None,
+                    BidiErrorCode::InvalidArgument,
+                    format!("invalid BiDi JSON payload: {e}"),
+                )];
+            }
+        };
+        let Some(id) = req.get("id").and_then(Value::as_u64) else {
+            return vec![bidi_error(
+                None,
+                BidiErrorCode::InvalidArgument,
+                "BiDi command requires an unsigned integer `id`",
+            )];
+        };
+        let Some(method) = req.get("method").and_then(Value::as_str) else {
+            return vec![bidi_error(
+                Some(id),
+                BidiErrorCode::InvalidArgument,
+                "BiDi command requires a string `method`",
+            )];
+        };
+        let params = req.get("params").cloned().unwrap_or_else(|| json!({}));
+        if !params.is_object() {
+            return vec![bidi_error(
+                Some(id),
+                BidiErrorCode::InvalidArgument,
+                "BiDi `params` must be a JSON object",
+            )];
+        }
+
+        let mut out = Vec::new();
+        match self.dispatch(dispatcher, method, &params) {
+            Ok(result) => {
+                out.append(&mut self.pending_events);
+                out.push(bidi_success(id, result));
+            }
+            Err((code, msg)) => {
+                out.push(bidi_error(Some(id), code, msg));
+            }
+        }
+        out
+    }
+
+    /// Polls asynchronous subscribed events (`log.entryAdded`, `browsingContext.contextCreated`,
+    /// `browsingContext.contextDestroyed`).
+    pub fn poll_events(&mut self, dispatcher: &AppiumDispatcher) -> Vec<Value> {
+        let Some(sid) = self.session_id.clone() else {
+            return Vec::new();
+        };
+        let want_logs = self.is_subscribed("log.entryAdded");
+        let want_created = self.is_subscribed("browsingContext.contextCreated");
+        let want_destroyed = self.is_subscribed("browsingContext.contextDestroyed");
+        if !want_logs && !want_created && !want_destroyed {
+            return Vec::new();
+        }
+
+        let mut events = Vec::new();
+        let _ = dispatcher.with_session_mut(&sid, |sess| {
+            if want_created || want_destroyed {
+                if let Ok(wins) = sess.windows() {
+                    let current: HashSet<NodeId> = wins.iter().map(|w| w.node_id).collect();
+                    if want_created {
+                        for w in &wins {
+                            if !self.known_contexts.contains(&w.node_id) {
+                                events.push(bidi_event(
+                                    "browsingContext.contextCreated",
+                                    browsing_context_info(w, &sess.current_url),
+                                ));
+                            }
+                        }
+                    }
+                    if want_destroyed {
+                        for old in self.known_contexts.difference(&current) {
+                            events.push(bidi_event(
+                                "browsingContext.contextDestroyed",
+                                json!({
+                                    "context": old.to_string(),
+                                    "url": sess.current_url,
+                                    "children": [],
+                                    "parent": Value::Null,
+                                    "userContext": "default",
+                                    "originalOpener": Value::Null,
+                                }),
+                            ));
+                        }
+                    }
+                    self.known_contexts = current;
+                }
+            }
+            if want_logs {
+                if let Ok(val) = sess.driver.send(Command::GetLogs {
+                    after_seq: self.log_cursor,
+                }) {
+                    let ctx = sess
+                        .active_window_info()
+                        .map(|w| w.node_id.to_string())
+                        .unwrap_or_else(|_| "1".to_owned());
+                    if let Ok(entries) = serde_json::from_value::<Vec<LogEntryDto>>(val) {
+                        for entry in entries {
+                            self.log_cursor = self.log_cursor.max(entry.seq);
+                            let (level, method) = match entry.level.to_ascii_lowercase().as_str() {
+                                "error" | "fatal" => ("error", "error"),
+                                "warning" | "warn" => ("warn", "warn"),
+                                "debug" | "verbose" => ("debug", "debug"),
+                                _ => ("info", "info"),
+                            };
+                            let text = if entry.area.is_empty() {
+                                entry.message
+                            } else {
+                                format!("[{}] {}", entry.area, entry.message)
+                            };
+                            events.push(bidi_event(
+                                "log.entryAdded",
+                                json!({
+                                    "type": "console",
+                                    "level": level,
+                                    "method": method,
+                                    "source": {
+                                        "realm": format!("ferroui-realm-{ctx}"),
+                                        "context": ctx,
+                                    },
+                                    "text": text,
+                                    "timestamp": entry.seq,
+                                    "args": [{ "type": "string", "value": text }],
+                                }),
+                            ));
+                        }
+                    }
+                }
+            }
+        });
+        events
+    }
+
+    fn dispatch(
+        &mut self,
+        dispatcher: &AppiumDispatcher,
+        method: &str,
+        params: &Value,
+    ) -> std::result::Result<Value, (BidiErrorCode, String)> {
+        match method {
+            // -----------------------------------------------------------------
+            // session.*
+            // -----------------------------------------------------------------
+            "session.status" => Ok(json!({
+                "ready": true,
+                "message": "FerroUI W3C WebDriver BiDi server ready"
+            })),
+            "session.new" => {
+                if self.session_id.is_some() {
+                    return Err((
+                        BidiErrorCode::SessionNotCreated,
+                        "BiDi connection already has an active session".to_owned(),
+                    ));
+                }
+                let caps_body = if params.get("capabilities").is_some() {
+                    params.clone()
+                } else {
+                    json!({ "capabilities": params })
+                };
+                let merged = merge_w3c_capabilities(&caps_body)
+                    .map_err(|e| (BidiErrorCode::InvalidArgument, e))?;
+                let (sid, final_caps) = dispatcher
+                    .create_session_from_merged_caps(merged, true)
+                    .map_err(|(code, msg)| (w3c_to_bidi_error(code), msg))?;
+                self.session_id = Some(sid.clone());
+                if let Ok(Ok(wins)) = dispatcher.with_session_mut(&sid, |s| s.windows()) {
+                    self.known_contexts = wins.iter().map(|w| w.node_id).collect();
+                }
+                Ok(json!({
+                    "sessionId": sid,
+                    "capabilities": Value::Object(final_caps),
+                }))
+            }
+            "session.end" => {
+                if let Some(sid) = self.session_id.take() {
+                    dispatcher.remove_session(&sid);
+                }
+                self.subscriptions.clear();
+                Ok(json!({}))
+            }
+            "session.subscribe" => {
+                let events = params
+                    .get("events")
+                    .and_then(Value::as_array)
+                    .ok_or_else(|| {
+                        (
+                            BidiErrorCode::InvalidArgument,
+                            "session.subscribe requires `events` array".to_owned(),
+                        )
+                    })?;
+                let mut names = HashSet::new();
+                for ev in events {
+                    let name = ev.as_str().ok_or_else(|| {
+                        (
+                            BidiErrorCode::InvalidArgument,
+                            "session.subscribe event entries must be strings".to_owned(),
+                        )
+                    })?;
+                    if !is_known_bidi_event(name) {
+                        return Err((
+                            BidiErrorCode::InvalidArgument,
+                            format!("unsupported BiDi event '{name}'"),
+                        ));
+                    }
+                    names.insert(name.to_owned());
+                }
+                let sub_id = format!("sub-{}", self.next_sub);
+                self.next_sub += 1;
+                self.subscriptions.insert(sub_id.clone(), names);
+                Ok(json!({ "subscription": sub_id }))
+            }
+            "session.unsubscribe" => {
+                if let Some(subs) = params.get("subscriptions").and_then(Value::as_array) {
+                    for s in subs {
+                        if let Some(id) = s.as_str() {
+                            self.subscriptions.remove(id);
+                        }
+                    }
+                } else if let Some(events) = params.get("events").and_then(Value::as_array) {
+                    let remove_set: HashSet<&str> =
+                        events.iter().filter_map(Value::as_str).collect();
+                    for set in self.subscriptions.values_mut() {
+                        set.retain(|e| !remove_set.contains(e.as_str()));
+                    }
+                    self.subscriptions.retain(|_, set| !set.is_empty());
+                }
+                Ok(json!({}))
+            }
+
+            // -----------------------------------------------------------------
+            // browser.*
+            // -----------------------------------------------------------------
+            "browser.getUserContexts" => Ok(json!({
+                "userContexts": [{ "userContext": "default" }]
+            })),
+            "browser.createUserContext" => Ok(json!({ "userContext": "default" })),
+            "browser.removeUserContext" => Ok(json!({})),
+            "browser.close" => {
+                if let Some(sid) = self.session_id.take() {
+                    dispatcher.remove_session(&sid);
+                }
+                Ok(json!({}))
+            }
+            "browser.getClientWindows" => {
+                let sid = self.require_session()?;
+                self.run_in_session(dispatcher, &sid, |sess| {
+                    let wins = sess.windows().map_err(err_unknown)?;
+                    let client_windows: Vec<Value> = wins
+                        .iter()
+                        .map(|w| {
+                            let origin = w.screen_origin.unwrap_or_default();
+                            json!({
+                                "clientWindow": w.node_id.to_string(),
+                                "active": sess.active_window.is_none_or(|a| a == w.node_id),
+                                "state": "normal",
+                                "x": origin.x.round() as i64,
+                                "y": origin.y.round() as i64,
+                                "width": w.bounds.width.round() as i64,
+                                "height": w.bounds.height.round() as i64,
+                            })
+                        })
+                        .collect();
+                    Ok(json!({ "clientWindows": client_windows }))
+                })
+            }
+            "browser.setClientWindowState" => {
+                let sid = self.require_session()?;
+                let win_id = params
+                    .get("clientWindow")
+                    .and_then(Value::as_str)
+                    .and_then(|s| s.parse::<NodeId>().ok());
+                self.run_in_session(dispatcher, &sid, |sess| {
+                    if let Some(state_str) = params.get("state").and_then(Value::as_str) {
+                        let st = match state_str {
+                            "maximized" => Some(WindowStateDto::Maximized),
+                            "minimized" => Some(WindowStateDto::Minimized),
+                            "fullscreen" => Some(WindowStateDto::FullScreen),
+                            "normal" => Some(WindowStateDto::Normal),
+                            _ => None,
+                        };
+                        if let Some(state) = st {
+                            let _ = sess.driver.send(Command::SetWindowState {
+                                window_id: win_id.or(sess.active_window),
+                                state,
+                            });
+                        }
+                    }
+                    if let (Some(w), Some(h)) = (
+                        params.get("width").and_then(Value::as_f64),
+                        params.get("height").and_then(Value::as_f64),
+                    ) {
+                        let _ = sess.driver.send(Command::SetWindowBounds {
+                            window_id: win_id.or(sess.active_window),
+                            width: w,
+                            height: h,
+                        });
+                    }
+                    sess.pump();
+                    let info = sess.active_window_info().map_err(err_unknown)?;
+                    let origin = info.screen_origin.unwrap_or_default();
+                    Ok(json!({
+                        "clientWindow": info.node_id.to_string(),
+                        "active": true,
+                        "state": params.get("state").and_then(Value::as_str).unwrap_or("normal"),
+                        "x": origin.x.round() as i64,
+                        "y": origin.y.round() as i64,
+                        "width": info.bounds.width.round() as i64,
+                        "height": info.bounds.height.round() as i64,
+                    }))
+                })
+            }
+
+            // -----------------------------------------------------------------
+            // browsingContext.*
+            // -----------------------------------------------------------------
+            "browsingContext.getTree" => {
+                let sid = self.require_session()?;
+                let root_ctx = params
+                    .get("root")
+                    .and_then(Value::as_str)
+                    .map(|s| {
+                        s.parse::<NodeId>().map_err(|_| {
+                            (BidiErrorCode::NoSuchFrame, format!("unknown context '{s}'"))
+                        })
+                    })
+                    .transpose()?;
+                self.run_in_session(dispatcher, &sid, |sess| {
+                    let wins = sess.windows().map_err(err_unknown)?;
+                    let filtered: Vec<&WindowInfo> = match root_ctx {
+                        Some(id) => wins.iter().filter(|w| w.node_id == id).collect(),
+                        None => wins.iter().collect(),
+                    };
+                    if root_ctx.is_some() && filtered.is_empty() {
+                        return Err((
+                            BidiErrorCode::NoSuchFrame,
+                            format!("no browsing context matching {root_ctx:?}"),
+                        ));
+                    }
+                    let contexts: Vec<Value> = filtered
+                        .into_iter()
+                        .map(|w| browsing_context_info(w, &sess.current_url))
+                        .collect();
+                    Ok(json!({ "contexts": contexts }))
+                })
+            }
+            "browsingContext.create" => {
+                let sid = self.require_session()?;
+                self.run_in_session(dispatcher, &sid, |sess| {
+                    let win = sess.active_window_info().map_err(err_unknown)?;
+                    Ok(json!({ "context": win.node_id.to_string() }))
+                })
+            }
+            "browsingContext.activate" => {
+                let sid = self.require_session()?;
+                let ctx_id = parse_context_id(params)?;
+                self.run_in_session(dispatcher, &sid, |sess| {
+                    let _ = sess.driver.send(Command::ActivateWindow {
+                        window_id: Some(ctx_id),
+                    });
+                    sess.active_window = Some(ctx_id);
+                    sess.pump();
+                    Ok(json!({}))
+                })
+            }
+            "browsingContext.close" => {
+                let sid = self.require_session()?;
+                let ctx_id = parse_context_id(params)?;
+                self.run_in_session(dispatcher, &sid, |sess| {
+                    let _ = sess.driver.send(Command::CloseWindow {
+                        window_id: Some(ctx_id),
+                    });
+                    sess.pump();
+                    Ok(json!({}))
+                })
+            }
+            "browsingContext.navigate" => {
+                let sid = self.require_session()?;
+                let ctx_id = parse_context_id(params)?;
+                let url = params
+                    .get("url")
+                    .and_then(Value::as_str)
+                    .ok_or_else(|| {
+                        (
+                            BidiErrorCode::InvalidArgument,
+                            "browsingContext.navigate requires string `url`".to_owned(),
+                        )
+                    })?
+                    .to_owned();
+                let nav_id = format!("nav-{}", self.next_nav);
+                self.next_nav += 1;
+                let res = self.run_in_session(dispatcher, &sid, |sess| {
+                    sess.active_window = Some(ctx_id);
+                    sess.current_url = url.clone();
+                    let target = url
+                        .strip_prefix("ferroui://page/")
+                        .or_else(|| url.strip_prefix("ferroui://"))
+                        .unwrap_or(&url);
+                    let _ = sess.driver.send(Command::InvokeAction {
+                        name: "ferroui.navigate".to_owned(),
+                        args: json!({ "url": url, "target": target }),
+                    });
+                    let _ = sess.driver.send(Command::InvokeAction {
+                        name: "catalog.navigate".to_owned(),
+                        args: json!({ "header": target }),
+                    });
+                    sess.pump();
+                    Ok(json!({ "navigation": nav_id, "url": url }))
+                })?;
+                let ctx_str = ctx_id.to_string();
+                let nav_payload = json!({
+                    "context": ctx_str,
+                    "navigation": res["navigation"],
+                    "timestamp": 0,
+                    "url": res["url"],
+                });
+                if self.is_subscribed("browsingContext.navigationStarted") {
+                    self.pending_events.push(bidi_event(
+                        "browsingContext.navigationStarted",
+                        nav_payload.clone(),
+                    ));
+                }
+                if self.is_subscribed("browsingContext.navigationCommitted") {
+                    self.pending_events.push(bidi_event(
+                        "browsingContext.navigationCommitted",
+                        nav_payload.clone(),
+                    ));
+                }
+                if self.is_subscribed("browsingContext.domContentLoaded") {
+                    self.pending_events.push(bidi_event(
+                        "browsingContext.domContentLoaded",
+                        nav_payload.clone(),
+                    ));
+                }
+                if self.is_subscribed("browsingContext.load") {
+                    self.pending_events
+                        .push(bidi_event("browsingContext.load", nav_payload));
+                }
+                Ok(res)
+            }
+            "browsingContext.reload" => {
+                let sid = self.require_session()?;
+                let ctx_id = parse_context_id(params)?;
+                let nav_id = format!("nav-{}", self.next_nav);
+                self.next_nav += 1;
+                self.run_in_session(dispatcher, &sid, |sess| {
+                    sess.active_window = Some(ctx_id);
+                    sess.pump();
+                    Ok(json!({ "navigation": nav_id, "url": sess.current_url }))
+                })
+            }
+            "browsingContext.traverseHistory" => {
+                let sid = self.require_session()?;
+                let ctx_id = parse_context_id(params)?;
+                let delta = params
+                    .get("delta")
+                    .and_then(Value::as_i64)
+                    .ok_or_else(|| {
+                        (
+                            BidiErrorCode::InvalidArgument,
+                            "browsingContext.traverseHistory requires integer `delta`".to_owned(),
+                        )
+                    })?;
+                self.run_in_session(dispatcher, &sid, |sess| {
+                    let key = if delta < 0 {
+                        "BrowserBack"
+                    } else if delta > 0 {
+                        "BrowserForward"
+                    } else {
+                        return Ok(json!({}));
+                    };
+                    for _ in 0..delta.unsigned_abs().min(16) {
+                        let _ = sess.driver.send(Command::DispatchInput {
+                            window_id: Some(ctx_id),
+                            node_id: None,
+                            input: InputCommand::KeyPress {
+                                key: key.to_owned(),
+                                physical_key: None,
+                                modifiers: Modifiers::NONE,
+                                device: KeyDeviceKind::Keyboard,
+                            },
+                        });
+                    }
+                    sess.pump();
+                    Ok(json!({}))
+                })
+            }
+            "browsingContext.setViewport" => {
+                let sid = self.require_session()?;
+                let ctx_id = params
+                    .get("context")
+                    .and_then(Value::as_str)
+                    .and_then(|s| s.parse::<NodeId>().ok());
+                let viewport = params.get("viewport");
+                self.run_in_session(dispatcher, &sid, |sess| {
+                    if let Some(vp) = viewport.and_then(Value::as_object) {
+                        let width = vp.get("width").and_then(Value::as_f64).ok_or_else(|| {
+                            (
+                                BidiErrorCode::InvalidArgument,
+                                "viewport.width must be a number".to_owned(),
+                            )
+                        })?;
+                        let height = vp.get("height").and_then(Value::as_f64).ok_or_else(|| {
+                            (
+                                BidiErrorCode::InvalidArgument,
+                                "viewport.height must be a number".to_owned(),
+                            )
+                        })?;
+                        let _ = sess.driver.send(Command::SetWindowBounds {
+                            window_id: ctx_id.or(sess.active_window),
+                            width,
+                            height,
+                        });
+                        sess.pump();
+                    }
+                    Ok(json!({}))
+                })
+            }
+            "browsingContext.locateNodes" => {
+                let sid = self.require_session()?;
+                let ctx_id = parse_context_id(params)?;
+                let locator = params.get("locator").and_then(Value::as_object).ok_or_else(|| {
+                    (
+                        BidiErrorCode::InvalidArgument,
+                        "browsingContext.locateNodes requires `locator` object".to_owned(),
+                    )
+                })?;
+                let loc_type = locator
+                    .get("type")
+                    .and_then(Value::as_str)
+                    .ok_or_else(|| {
+                        (
+                            BidiErrorCode::InvalidArgument,
+                            "locator.type must be a string".to_owned(),
+                        )
+                    })?;
+                let max_count = params
+                    .get("maxNodeCount")
+                    .and_then(Value::as_u64)
+                    .map(|n| n as usize);
+                let start_node_id = params
+                    .get("startNodes")
+                    .and_then(Value::as_array)
+                    .and_then(|arr| arr.first())
+                    .and_then(|n| n.get("sharedId"))
+                    .and_then(Value::as_str)
+                    .and_then(|s| s.parse::<NodeId>().ok());
+
+                self.run_in_session(dispatcher, &sid, |sess| {
+                    sess.active_window = Some(ctx_id);
+                    let mut matches: Vec<ElementInfo> = match loc_type {
+                        "css" => {
+                            let val = locator
+                                .get("value")
+                                .and_then(Value::as_str)
+                                .ok_or_else(|| {
+                                    (
+                                        BidiErrorCode::InvalidArgument,
+                                        "css locator requires string `value`".to_owned(),
+                                    )
+                                })?;
+                            sess.find_by(&By::css(val), start_node_id)
+                                .map_err(err_invalid_or_unknown)?
+                        }
+                        "xpath" => {
+                            let val = locator
+                                .get("value")
+                                .and_then(Value::as_str)
+                                .ok_or_else(|| {
+                                    (
+                                        BidiErrorCode::InvalidArgument,
+                                        "xpath locator requires string `value`".to_owned(),
+                                    )
+                                })?;
+                            sess.find_by(&By::xpath(val), start_node_id)
+                                .map_err(err_invalid_or_unknown)?
+                        }
+                        "innerText" => {
+                            let val = locator
+                                .get("value")
+                                .and_then(Value::as_str)
+                                .ok_or_else(|| {
+                                    (
+                                        BidiErrorCode::InvalidArgument,
+                                        "innerText locator requires string `value`".to_owned(),
+                                    )
+                                })?;
+                            let full = locator
+                                .get("matchType")
+                                .and_then(Value::as_str)
+                                .unwrap_or("full")
+                                == "full";
+                            let strategy = if full {
+                                By::link_text(val)
+                            } else {
+                                By::partial_link_text(val)
+                            };
+                            sess.find_by(&strategy, start_node_id)
+                                .map_err(err_invalid_or_unknown)?
+                        }
+                        "accessibility" => {
+                            let val_obj = locator
+                                .get("value")
+                                .and_then(Value::as_object)
+                                .ok_or_else(|| {
+                                    (
+                                        BidiErrorCode::InvalidArgument,
+                                        "accessibility locator requires object `value`".to_owned(),
+                                    )
+                                })?;
+                            let wanted_name = val_obj.get("name").and_then(Value::as_str);
+                            let wanted_role = val_obj.get("role").and_then(Value::as_str);
+                            let all = sess
+                                .find_by(&By::css("*"), start_node_id)
+                                .map_err(err_unknown)?;
+                            all.into_iter()
+                                .filter(|el| {
+                                    let name_ok = wanted_name.is_none_or(|n| {
+                                        el.automation_name.as_deref() == Some(n)
+                                            || el.text.as_deref() == Some(n)
+                                            || el.name.as_deref() == Some(n)
+                                    });
+                                    let role_ok = wanted_role.is_none_or(|r| {
+                                        role_matches_aria(
+                                            el.role.as_deref().unwrap_or(&el.type_name),
+                                            &el.type_name,
+                                            r,
+                                        )
+                                    });
+                                    name_ok && role_ok
+                                })
+                                .collect()
+                        }
+                        "context" => {
+                            let target_ctx = locator
+                                .get("value")
+                                .and_then(|v| v.get("context"))
+                                .and_then(Value::as_str)
+                                .and_then(|s| s.parse::<NodeId>().ok())
+                                .ok_or_else(|| {
+                                    (
+                                        BidiErrorCode::InvalidArgument,
+                                        "context locator requires value.context".to_owned(),
+                                    )
+                                })?;
+                            match sess.get_element(target_ctx) {
+                                Ok(el) => vec![el],
+                                Err(_) => Vec::new(),
+                            }
+                        }
+                        other => {
+                            return Err((
+                                BidiErrorCode::InvalidArgument,
+                                format!("unsupported BiDi locator type '{other}'"),
+                            ));
+                        }
+                    };
+                    if let Some(limit) = max_count {
+                        matches.truncate(limit);
+                    }
+                    let nodes: Vec<Value> = matches
+                        .into_iter()
+                        .map(|el| {
+                            sess.remember_element(el.node_id);
+                            element_to_bidi_node(&el)
+                        })
+                        .collect();
+                    Ok(json!({ "nodes": nodes }))
+                })
+            }
+            "browsingContext.captureScreenshot" => {
+                let sid = self.require_session()?;
+                let ctx_id = parse_context_id(params)?;
+                let clip = params.get("clip").and_then(Value::as_object);
+                self.run_in_session(dispatcher, &sid, |sess| {
+                    sess.active_window = Some(ctx_id);
+                    let full = sess
+                        .driver
+                        .capture_screenshot(1.0)
+                        .map_err(|e| (BidiErrorCode::UnableToCaptureScreen, e.to_string()))?;
+                    let img = if let Some(clip_obj) = clip {
+                        match clip_obj.get("type").and_then(Value::as_str) {
+                            Some("box") => {
+                                let x = clip_obj.get("x").and_then(Value::as_f64).unwrap_or(0.0);
+                                let y = clip_obj.get("y").and_then(Value::as_f64).unwrap_or(0.0);
+                                let w = clip_obj
+                                    .get("width")
+                                    .and_then(Value::as_f64)
+                                    .unwrap_or(full.width as f64);
+                                let h = clip_obj
+                                    .get("height")
+                                    .and_then(Value::as_f64)
+                                    .unwrap_or(full.height as f64);
+                                crop_image(&full, RectF::new(x, y, w, h), 1.0)
+                            }
+                            Some("element") => {
+                                let shared_id = clip_obj
+                                    .get("element")
+                                    .and_then(|e| e.get("sharedId"))
+                                    .and_then(Value::as_str)
+                                    .and_then(|s| s.parse::<NodeId>().ok())
+                                    .ok_or_else(|| {
+                                        (
+                                            BidiErrorCode::NoSuchNode,
+                                            "clip.element.sharedId is required".to_owned(),
+                                        )
+                                    })?;
+                                let el = sess
+                                    .get_element(shared_id)
+                                    .map_err(|e| (BidiErrorCode::NoSuchNode, e.to_string()))?;
+                                crop_image(&full, el.bounds, 1.0)
+                            }
+                            _ => full,
+                        }
+                    } else {
+                        full
+                    };
+                    let png = img
+                        .to_png()
+                        .map_err(|e| (BidiErrorCode::UnableToCaptureScreen, e.to_string()))?;
+                    Ok(json!({
+                        "data": base64::engine::general_purpose::STANDARD.encode(png)
+                    }))
+                })
+            }
+            "browsingContext.handleUserPrompt" => {
+                let sid = self.require_session()?;
+                let accept = params
+                    .get("accept")
+                    .and_then(Value::as_bool)
+                    .unwrap_or(true);
+                self.run_in_session(dispatcher, &sid, |sess| {
+                    let labels: &[&str] = if accept {
+                        &["OK", "Ok", "Yes", "Accept", "Close", "Continue"]
+                    } else {
+                        &["Cancel", "No", "Dismiss", "Close"]
+                    };
+                    for label in labels {
+                        if let Ok(found) = sess.find_by(&By::link_text(*label), None) {
+                            if let Some(el) = found.first() {
+                                let _ = sess.driver.send(Command::InvokePattern {
+                                    node_id: el.node_id,
+                                    pattern: AutomationPattern::Invoke,
+                                });
+                                sess.pump();
+                                return Ok(json!({}));
+                            }
+                        }
+                    }
+                    Err((
+                        BidiErrorCode::NoSuchAlert,
+                        "no open dialog or alert found".to_owned(),
+                    ))
+                })
+            }
+
+            // -----------------------------------------------------------------
+            // input.*
+            // -----------------------------------------------------------------
+            "input.performActions" => {
+                let sid = self.require_session()?;
+                let ctx_id = parse_context_id(params)?;
+                let raw_actions = params
+                    .get("actions")
+                    .and_then(Value::as_array)
+                    .ok_or_else(|| {
+                        (
+                            BidiErrorCode::InvalidArgument,
+                            "input.performActions requires `actions` array".to_owned(),
+                        )
+                    })?;
+                let normalized = normalize_bidi_actions(raw_actions);
+                let seqs: Vec<ActionSequence> = serde_json::from_value(Value::Array(normalized))
+                    .map_err(|e| {
+                        (
+                            BidiErrorCode::InvalidArgument,
+                            format!("invalid BiDi action sequence: {e}"),
+                        )
+                    })?;
+                self.run_in_session(dispatcher, &sid, |sess| {
+                    sess.active_window = Some(ctx_id);
+                    sess.run_actions(&seqs).map_err(err_invalid_or_unknown)?;
+                    sess.pump();
+                    Ok(json!({}))
+                })
+            }
+            "input.releaseActions" => {
+                let sid = self.require_session()?;
+                let ctx_id = parse_context_id(params)?;
+                self.run_in_session(dispatcher, &sid, |sess| {
+                    sess.active_window = Some(ctx_id);
+                    sess.release_actions().map_err(err_unknown)?;
+                    sess.pump();
+                    Ok(json!({}))
+                })
+            }
+            "input.setFiles" => Err((
+                BidiErrorCode::UnsupportedOperation,
+                "input.setFiles is not supported on native FerroUI controls".to_owned(),
+            )),
+
+            // -----------------------------------------------------------------
+            // storage.*
+            // -----------------------------------------------------------------
+            "storage.getCookies" => {
+                let sid = self.require_session()?;
+                let filter = params.get("filter").and_then(Value::as_object);
+                self.run_in_session(dispatcher, &sid, |sess| {
+                    let cookies: Vec<Value> = sess
+                        .cookies
+                        .iter()
+                        .filter(|c| {
+                            let Some(f) = filter else { return true };
+                            if let Some(name) = f.get("name").and_then(Value::as_str) {
+                                if c.name != name {
+                                    return false;
+                                }
+                            }
+                            if let Some(val) = f
+                                .get("value")
+                                .and_then(|v| v.get("value"))
+                                .and_then(Value::as_str)
+                            {
+                                if c.value != val {
+                                    return false;
+                                }
+                            }
+                            if let Some(domain) = f.get("domain").and_then(Value::as_str) {
+                                if c.domain.as_deref() != Some(domain) {
+                                    return false;
+                                }
+                            }
+                            true
+                        })
+                        .map(cookie_to_bidi)
+                        .collect();
+                    Ok(json!({ "cookies": cookies, "partitionKey": {} }))
+                })
+            }
+            "storage.setCookie" => {
+                let sid = self.require_session()?;
+                let cookie_obj = params
+                    .get("cookie")
+                    .and_then(Value::as_object)
+                    .ok_or_else(|| {
+                        (
+                            BidiErrorCode::InvalidArgument,
+                            "storage.setCookie requires `cookie` object".to_owned(),
+                        )
+                    })?;
+                let name = cookie_obj
+                    .get("name")
+                    .and_then(Value::as_str)
+                    .filter(|s| !s.is_empty())
+                    .ok_or_else(|| {
+                        (
+                            BidiErrorCode::InvalidArgument,
+                            "cookie.name must be a non-empty string".to_owned(),
+                        )
+                    })?
+                    .to_owned();
+                let value = cookie_obj
+                    .get("value")
+                    .and_then(|v| v.get("value").and_then(Value::as_str).or_else(|| v.as_str()))
+                    .unwrap_or_default()
+                    .to_owned();
+                let domain = cookie_obj
+                    .get("domain")
+                    .and_then(Value::as_str)
+                    .map(ToOwned::to_owned);
+                let path = cookie_obj
+                    .get("path")
+                    .and_then(Value::as_str)
+                    .map(ToOwned::to_owned);
+                let secure = cookie_obj
+                    .get("secure")
+                    .and_then(Value::as_bool)
+                    .unwrap_or(false);
+                let http_only = cookie_obj
+                    .get("httpOnly")
+                    .and_then(Value::as_bool)
+                    .unwrap_or(false);
+                let expiry = cookie_obj.get("expiry").and_then(Value::as_u64);
+                let cookie = Cookie {
+                    name: name.clone(),
+                    value,
+                    path,
+                    domain,
+                    secure,
+                    http_only,
+                    expiry,
+                    same_site: cookie_obj
+                        .get("sameSite")
+                        .and_then(Value::as_str)
+                        .map(ToOwned::to_owned),
+                };
+                self.run_in_session(dispatcher, &sid, |sess| {
+                    sess.cookies.retain(|c| c.name != name);
+                    sess.cookies.push(cookie);
+                    Ok(json!({ "partitionKey": {} }))
+                })
+            }
+            "storage.deleteCookies" => {
+                let sid = self.require_session()?;
+                let filter = params.get("filter").and_then(Value::as_object);
+                self.run_in_session(dispatcher, &sid, |sess| {
+                    if let Some(f) = filter {
+                        let target_name = f.get("name").and_then(Value::as_str);
+                        sess.cookies
+                            .retain(|c| target_name.is_some_and(|n| c.name != n));
+                    } else {
+                        sess.cookies.clear();
+                    }
+                    Ok(json!({ "partitionKey": {} }))
+                })
+            }
+
+            // -----------------------------------------------------------------
+            // script.*
+            // -----------------------------------------------------------------
+            "script.getRealms" => {
+                let sid = self.require_session()?;
+                self.run_in_session(dispatcher, &sid, |sess| {
+                    let wins = sess.windows().map_err(err_unknown)?;
+                    let realms: Vec<Value> = wins
+                        .into_iter()
+                        .map(|w| {
+                            let ctx = w.node_id.to_string();
+                            json!({
+                                "realm": format!("ferroui-realm-{ctx}"),
+                                "origin": "ferroui://app",
+                                "type": "window",
+                                "context": ctx,
+                            })
+                        })
+                        .collect();
+                    Ok(json!({ "realms": realms }))
+                })
+            }
+            "script.disown" => Ok(json!({})),
+            "script.addPreloadScript" => {
+                let id = format!("preload-{}", self.next_preload);
+                self.next_preload += 1;
+                Ok(json!({ "script": id }))
+            }
+            "script.removePreloadScript" => Ok(json!({})),
+            "script.evaluate" => {
+                let sid = self.require_session()?;
+                let expr = params
+                    .get("expression")
+                    .and_then(Value::as_str)
+                    .ok_or_else(|| {
+                        (
+                            BidiErrorCode::InvalidArgument,
+                            "script.evaluate requires string `expression`".to_owned(),
+                        )
+                    })?
+                    .trim();
+                self.run_in_session(dispatcher, &sid, |sess| {
+                    let win = sess.active_window_info().map_err(err_unknown)?;
+                    let realm = format!("ferroui-realm-{}", win.node_id);
+                    Ok(eval_ferroui_bidi_expression(sess, &win, &realm, expr))
+                })
+            }
+            "script.callFunction" => {
+                let sid = self.require_session()?;
+                let func = params
+                    .get("functionDeclaration")
+                    .and_then(Value::as_str)
+                    .ok_or_else(|| {
+                        (
+                            BidiErrorCode::InvalidArgument,
+                            "script.callFunction requires string `functionDeclaration`".to_owned(),
+                        )
+                    })?;
+                let target_this = params.get("this");
+                let args = params
+                    .get("arguments")
+                    .and_then(Value::as_array)
+                    .cloned()
+                    .unwrap_or_default();
+                self.run_in_session(dispatcher, &sid, |sess| {
+                    let win = sess.active_window_info().map_err(err_unknown)?;
+                    let realm = format!("ferroui-realm-{}", win.node_id);
+                    Ok(eval_ferroui_bidi_call_function(
+                        sess,
+                        &win,
+                        &realm,
+                        func,
+                        target_this,
+                        &args,
+                    ))
+                })
+            }
+
+            // -----------------------------------------------------------------
+            // network.* (safe no-op interop for Selenium/WDIO/Puppeteer init)
+            // -----------------------------------------------------------------
+            "network.addIntercept" => {
+                let id = format!("intercept-{}", self.next_intercept);
+                self.next_intercept += 1;
+                Ok(json!({ "intercept": id }))
+            }
+            "network.removeIntercept" | "network.setCacheBehavior" => Ok(json!({})),
+
+            // -----------------------------------------------------------------
+            // ferroui.* (native FerroUI BiDi extensions)
+            // -----------------------------------------------------------------
+            "ferroui.listWindows" => {
+                let sid = self.require_session()?;
+                self.run_in_session(dispatcher, &sid, |sess| {
+                    let wins = sess.windows().map_err(err_unknown)?;
+                    Ok(json!({ "windows": wins }))
+                })
+            }
+            "ferroui.getTree" => {
+                let sid = self.require_session()?;
+                let depth = params
+                    .get("maxDepth")
+                    .and_then(Value::as_u64)
+                    .unwrap_or(16) as usize;
+                let tree = match params.get("tree").and_then(Value::as_str) {
+                    Some("logical") => TreeKind::Logical,
+                    Some("automation") => TreeKind::Automation,
+                    _ => TreeKind::Visual,
+                };
+                self.run_in_session(dispatcher, &sid, |sess| {
+                    let val = sess
+                        .driver
+                        .send(Command::GetTree {
+                            window_id: sess.active_window,
+                            root_id: None,
+                            tree,
+                            max_depth: depth,
+                        })
+                        .map_err(err_unknown)?;
+                    Ok(json!({ "tree": val }))
+                })
+            }
+            "ferroui.getProperties" => {
+                let sid = self.require_session()?;
+                let node_id = parse_node_id_param(params)?;
+                self.run_in_session(dispatcher, &sid, |sess| {
+                    let val = sess
+                        .driver
+                        .send(Command::GetProperties { node_id })
+                        .map_err(err_unknown)?;
+                    Ok(json!({ "properties": val }))
+                })
+            }
+            "ferroui.setProperty" => {
+                let sid = self.require_session()?;
+                let node_id = parse_node_id_param(params)?;
+                let name = params
+                    .get("name")
+                    .and_then(Value::as_str)
+                    .ok_or_else(|| {
+                        (
+                            BidiErrorCode::InvalidArgument,
+                            "ferroui.setProperty requires `name`".to_owned(),
+                        )
+                    })?
+                    .to_owned();
+                let value = match params.get("value") {
+                    None | Some(Value::Null) => None,
+                    Some(Value::String(s)) => Some(s.clone()),
+                    Some(other) => Some(other.to_string()),
+                };
+                self.run_in_session(dispatcher, &sid, |sess| {
+                    let val = sess
+                        .driver
+                        .send(Command::SetProperty {
+                            node_id,
+                            name,
+                            value,
+                        })
+                        .map_err(err_unknown)?;
+                    sess.pump();
+                    Ok(json!({ "result": val }))
+                })
+            }
+            "ferroui.invokePattern" => {
+                let sid = self.require_session()?;
+                let node_id = parse_node_id_param(params)?;
+                let pattern: AutomationPattern = serde_json::from_value(
+                    params.get("pattern").cloned().unwrap_or(Value::Null),
+                )
+                .map_err(|e| {
+                    (
+                        BidiErrorCode::InvalidArgument,
+                        format!("invalid `pattern`: {e}"),
+                    )
+                })?;
+                self.run_in_session(dispatcher, &sid, |sess| {
+                    let val = sess
+                        .driver
+                        .send(Command::InvokePattern { node_id, pattern })
+                        .map_err(err_unknown)?;
+                    sess.pump();
+                    Ok(json!({ "result": val }))
+                })
+            }
+            "ferroui.invokeAction" => {
+                let sid = self.require_session()?;
+                let name = params
+                    .get("name")
+                    .and_then(Value::as_str)
+                    .ok_or_else(|| {
+                        (
+                            BidiErrorCode::InvalidArgument,
+                            "ferroui.invokeAction requires `name`".to_owned(),
+                        )
+                    })?
+                    .to_owned();
+                let args = params.get("args").cloned().unwrap_or(Value::Null);
+                self.run_in_session(dispatcher, &sid, |sess| {
+                    let val = sess
+                        .driver
+                        .send(Command::InvokeAction { name, args })
+                        .map_err(err_unknown)?;
+                    sess.pump();
+                    Ok(json!({ "result": val }))
+                })
+            }
+            "ferroui.visualAudit" => {
+                let sid = self.require_session()?;
+                self.run_in_session(dispatcher, &sid, |sess| {
+                    let val = sess
+                        .driver
+                        .send(Command::VisualAudit {
+                            window_id: sess.active_window,
+                            root_id: None,
+                        })
+                        .map_err(err_unknown)?;
+                    Ok(val)
+                })
+            }
+            "ferroui.frameStats" => {
+                let sid = self.require_session()?;
+                self.run_in_session(dispatcher, &sid, |sess| {
+                    let val = sess
+                        .driver
+                        .send(Command::GetFrameStats {
+                            window_id: sess.active_window,
+                        })
+                        .map_err(err_unknown)?;
+                    Ok(val)
+                })
+            }
+
+            _ => Err((
+                BidiErrorCode::UnknownCommand,
+                format!("unknown WebDriver BiDi method '{method}'"),
+            )),
+        }
+    }
+
+    fn require_session(&self) -> std::result::Result<String, (BidiErrorCode, String)> {
+        self.session_id.clone().ok_or_else(|| {
+            (
+                BidiErrorCode::InvalidSessionId,
+                "no active BiDi session; call session.new first".to_owned(),
+            )
+        })
+    }
+
+    fn run_in_session<F>(
+        &self,
+        dispatcher: &AppiumDispatcher,
+        sid: &str,
+        f: F,
+    ) -> std::result::Result<Value, (BidiErrorCode, String)>
+    where
+        F: FnOnce(
+            &mut ActiveSession<dyn AutomationDriver + Send>,
+        ) -> std::result::Result<Value, (BidiErrorCode, String)>,
+    {
+        match dispatcher.with_session_mut(sid, f) {
+            Ok(inner) => inner,
+            Err(msg) => Err((BidiErrorCode::InvalidSessionId, msg)),
+        }
+    }
+}
+
+/// Runs a live W3C WebDriver BiDi WebSocket session over an already-read HTTP upgrade stream.
+pub(crate) fn serve_bidi_websocket(
+    stream: PrefixedStream,
+    dispatcher: Arc<AppiumDispatcher>,
+    initial_session: Option<String>,
+    stop: Arc<AtomicBool>,
+) -> io::Result<()> {
+    let config = WebSocketConfig::default()
+        .max_message_size(Some(MAX_HTTP_BODY_BYTES))
+        .max_frame_size(Some(MAX_HTTP_BODY_BYTES));
+    let mut socket: WebSocket<PrefixedStream> =
+        tungstenite::accept_with_config(stream, Some(config))
+            .map_err(|e| io::Error::other(e.to_string()))?;
+    socket
+        .get_mut()
+        .stream
+        .set_read_timeout(Some(Duration::from_millis(100)))?;
+
+    let mut conn = BidiConnection::new(initial_session);
+    let mut last_poll = Instant::now();
+
+    while !stop.load(Ordering::Acquire) {
+        match socket.read() {
+            Ok(Message::Text(text)) => {
+                let replies = conn.handle_message(&dispatcher, text.as_str());
+                for msg in replies {
+                    socket
+                        .send(Message::Text(msg.to_string().into()))
+                        .map_err(|e| io::Error::other(e.to_string()))?;
+                }
+            }
+            Ok(Message::Close(_)) => {
+                let _ = socket.flush();
+                break;
+            }
+            Ok(Message::Ping(_)) => {
+                socket
+                    .flush()
+                    .map_err(|e| io::Error::other(e.to_string()))?;
+            }
+            Ok(Message::Binary(_)) => {
+                let err = bidi_error(
+                    None,
+                    BidiErrorCode::InvalidArgument,
+                    "W3C WebDriver BiDi expects UTF-8 text frames",
+                );
+                let _ = socket.send(Message::Text(err.to_string().into()));
+            }
+            Ok(_) => {}
+            Err(tungstenite::Error::Io(e))
+                if matches!(
+                    e.kind(),
+                    io::ErrorKind::WouldBlock | io::ErrorKind::TimedOut
+                ) => {}
+            Err(_) => break,
+        }
+
+        if last_poll.elapsed() >= Duration::from_millis(150) {
+            for ev in conn.poll_events(&dispatcher) {
+                if socket.send(Message::Text(ev.to_string().into())).is_err() {
+                    return Ok(());
+                }
+            }
+            last_poll = Instant::now();
+        }
+    }
+    Ok(())
+}
+
+// =============================================================================
+// Helpers
+// =============================================================================
+
+fn is_known_bidi_event(name: &str) -> bool {
+    matches!(
+        name,
+        "log"
+            | "log.entryAdded"
+            | "browsingContext"
+            | "browsingContext.contextCreated"
+            | "browsingContext.contextDestroyed"
+            | "browsingContext.navigationStarted"
+            | "browsingContext.navigationCommitted"
+            | "browsingContext.domContentLoaded"
+            | "browsingContext.load"
+            | "browsingContext.fragmentNavigated"
+            | "browsingContext.historyUpdated"
+            | "browsingContext.userPromptOpened"
+            | "browsingContext.userPromptClosed"
+            | "browsingContext.navigationFailed"
+            | "browsingContext.navigationAborted"
+            | "script"
+            | "script.realmCreated"
+            | "script.realmDestroyed"
+            | "script.message"
+            | "network"
+            | "network.beforeRequestSent"
+            | "network.responseStarted"
+            | "network.responseCompleted"
+            | "network.fetchError"
+            | "input"
+            | "input.fileDialogOpened"
+    )
+}
+
+fn w3c_to_bidi_error(code: crate::appium::WebDriverErrorCode) -> BidiErrorCode {
+    use crate::appium::WebDriverErrorCode as W;
+    match code {
+        W::InvalidArgument | W::InvalidSelector => BidiErrorCode::InvalidArgument,
+        W::InvalidSessionId => BidiErrorCode::InvalidSessionId,
+        W::NoSuchElement => BidiErrorCode::NoSuchElement,
+        W::NoSuchFrame | W::NoSuchWindow => BidiErrorCode::NoSuchFrame,
+        W::NoSuchAlert => BidiErrorCode::NoSuchAlert,
+        W::SessionNotCreated => BidiErrorCode::SessionNotCreated,
+        W::UnableToCaptureScreen => BidiErrorCode::UnableToCaptureScreen,
+        W::UnknownCommand | W::UnknownMethod => BidiErrorCode::UnknownCommand,
+        W::UnsupportedOperation => BidiErrorCode::UnsupportedOperation,
+        _ => BidiErrorCode::UnknownError,
+    }
+}
+
+fn err_unknown(e: crate::error::AutomationError) -> (BidiErrorCode, String) {
+    (BidiErrorCode::UnknownError, e.to_string())
+}
+
+fn err_invalid_or_unknown(e: crate::error::AutomationError) -> (BidiErrorCode, String) {
+    let msg = e.to_string();
+    let low = msg.to_ascii_lowercase();
+    if low.contains("invalid") || low.contains("unknown selector") || low.contains("empty selector") {
+        (BidiErrorCode::InvalidArgument, msg)
+    } else {
+        (BidiErrorCode::UnknownError, msg)
+    }
+}
+
+fn parse_context_id(params: &Value) -> std::result::Result<NodeId, (BidiErrorCode, String)> {
+    let raw = params
+        .get("context")
+        .and_then(Value::as_str)
+        .ok_or_else(|| {
+            (
+                BidiErrorCode::InvalidArgument,
+                "missing string `context`".to_owned(),
+            )
+        })?;
+    raw.parse::<NodeId>()
+        .map_err(|_| (BidiErrorCode::NoSuchFrame, format!("unknown context '{raw}'")))
+}
+
+fn parse_node_id_param(params: &Value) -> std::result::Result<NodeId, (BidiErrorCode, String)> {
+    params
+        .get("nodeId")
+        .and_then(|v| {
+            v.as_u64()
+                .or_else(|| v.as_str().and_then(|s| s.parse::<u64>().ok()))
+        })
+        .ok_or_else(|| {
+            (
+                BidiErrorCode::InvalidArgument,
+                "missing integer `nodeId`".to_owned(),
+            )
+        })
+}
+
+fn browsing_context_info(w: &WindowInfo, url: &str) -> Value {
+    json!({
+        "context": w.node_id.to_string(),
+        "url": url,
+        "children": [],
+        "parent": Value::Null,
+        "userContext": "default",
+        "clientWindow": w.node_id.to_string(),
+        "originalOpener": Value::Null,
+    })
+}
+
+fn element_to_bidi_node(el: &ElementInfo) -> Value {
+    let mut attrs = Map::new();
+    if let Some(id) = el.automation_id.as_ref().or(el.name.as_ref()) {
+        attrs.insert("id".to_owned(), Value::String(id.clone()));
+        attrs.insert("data-testid".to_owned(), Value::String(id.clone()));
+    }
+    attrs.insert(
+        "data-ferroui-type".to_owned(),
+        Value::String(el.type_name.clone()),
+    );
+    if let Some(role) = &el.role {
+        attrs.insert("role".to_owned(), Value::String(role.clone()));
+    }
+    if let Some(name) = el.automation_name.as_ref().or(el.text.as_ref()) {
+        attrs.insert("aria-label".to_owned(), Value::String(name.clone()));
+    }
+    if let Some(text) = &el.text {
+        attrs.insert("text".to_owned(), Value::String(text.clone()));
+    }
+    if let Some(val) = &el.value {
+        attrs.insert("value".to_owned(), Value::String(val.clone()));
+    }
+    json!({
+        "type": "node",
+        "sharedId": el.node_id.to_string(),
+        "value": {
+            "nodeType": 1,
+            "localName": el.type_name,
+            "namespaceURI": "http://www.w3.org/1999/xhtml",
+            "childNodeCount": 0,
+            "attributes": Value::Object(attrs),
+        }
+    })
+}
+
+fn cookie_to_bidi(c: &Cookie) -> Value {
+    let mut obj = Map::new();
+    obj.insert("name".to_owned(), Value::String(c.name.clone()));
+    obj.insert(
+        "value".to_owned(),
+        json!({ "type": "string", "value": c.value }),
+    );
+    obj.insert(
+        "domain".to_owned(),
+        Value::String(c.domain.clone().unwrap_or_else(|| "localhost".to_owned())),
+    );
+    obj.insert(
+        "path".to_owned(),
+        Value::String(c.path.clone().unwrap_or_else(|| "/".to_owned())),
+    );
+    obj.insert("size".to_owned(), json!(c.name.len() + c.value.len()));
+    obj.insert("httpOnly".to_owned(), json!(c.http_only));
+    obj.insert("secure".to_owned(), json!(c.secure));
+    obj.insert(
+        "sameSite".to_owned(),
+        Value::String(c.same_site.clone().unwrap_or_else(|| "none".to_owned())),
+    );
+    if let Some(exp) = c.expiry {
+        obj.insert("expiry".to_owned(), json!(exp));
+    }
+    Value::Object(obj)
+}
+
+/// Converts W3C WebDriver BiDi `input.performActions` origin syntax
+/// (`{ "type": "element", "element": { "sharedId": "42" } }`) into W3C Classic `Origin`
+/// (`{ "element-6066-11e4-a52e-4f735466cecf": "42" }`) so both protocols share one actions engine.
+fn normalize_bidi_actions(actions: &[Value]) -> Vec<Value> {
+    actions
+        .iter()
+        .map(|seq| {
+            let mut seq_obj = seq.clone();
+            if let Some(items) = seq_obj.get_mut("actions").and_then(Value::as_array_mut) {
+                for item in items {
+                    if let Some(origin) = item.get("origin").and_then(Value::as_object) {
+                        if origin.get("type").and_then(Value::as_str) == Some("element") {
+                            if let Some(sid) = origin
+                                .get("element")
+                                .and_then(|e| e.get("sharedId"))
+                                .and_then(Value::as_str)
+                            {
+                                item["origin"] = json!({ W3C_ELEMENT_KEY: sid });
+                            }
+                        }
+                    }
+                }
+            }
+            seq_obj
+        })
+        .collect()
+}
+
+/// Matches a FerroUI automation role / control type name against either a WAI-ARIA role name
+/// (e.g. `"button"`, `"textbox"`, `"checkbox"`, `"option"`) or a FerroUI `AutomationControlType`.
+pub(crate) fn role_matches_aria(role: &str, type_name: &str, expected: &str) -> bool {
+    if role.eq_ignore_ascii_case(expected) || type_name.eq_ignore_ascii_case(expected) {
+        return true;
+    }
+    let aria = match role.to_ascii_lowercase().as_str() {
+        "button" | "splitbutton" => "button",
+        "checkbox" => "checkbox",
+        "radiobutton" => "radio",
+        "combobox" => "combobox",
+        "comboboxitem" | "listitem" => "option",
+        "list" => "listbox",
+        "edit" => "textbox",
+        "hyperlink" => "link",
+        "image" => "img",
+        "menu" => "menu",
+        "menubar" => "menubar",
+        "menuitem" => "menuitem",
+        "progressbar" => "progressbar",
+        "scrollbar" => "scrollbar",
+        "slider" => "slider",
+        "spinner" => "spinbutton",
+        "statusbar" => "status",
+        "tab" => "tablist",
+        "tabitem" => "tab",
+        "toolbar" => "toolbar",
+        "tooltip" => "tooltip",
+        "tree" => "tree",
+        "treeitem" => "treeitem",
+        "datagrid" | "table" | "calendar" => "grid",
+        "dataitem" => "row",
+        "header" => "rowgroup",
+        "headeritem" => "columnheader",
+        "document" => "document",
+        "separator" => "separator",
+        "group" | "expander" => "group",
+        "window" | "pane" | "scrollviewer" => "region",
+        "titlebar" => "banner",
+        _ if type_name.eq_ignore_ascii_case("ToggleSwitch") => "switch",
+        _ => role,
+    };
+    aria.eq_ignore_ascii_case(expected)
+}
+
+fn eval_ferroui_bidi_expression<D: AutomationDriver + ?Sized>(
+    sess: &mut ActiveSession<D>,
+    win: &WindowInfo,
+    realm: &str,
+    expr: &str,
+) -> Value {
+    let remote = match expr {
+        "document.title" => Some(json!({ "type": "string", "value": win.title.clone().unwrap_or_default() })),
+        "location.href" | "window.location.href" | "document.URL" => {
+            Some(json!({ "type": "string", "value": sess.current_url }))
+        }
+        "document.readyState" => Some(json!({ "type": "string", "value": "complete" })),
+        "window.innerWidth" => Some(json!({ "type": "number", "value": win.bounds.width })),
+        "window.innerHeight" => Some(json!({ "type": "number", "value": win.bounds.height })),
+        "window.devicePixelRatio" => Some(json!({ "type": "number", "value": win.scale })),
+        "navigator.userAgent" => Some(json!({
+            "type": "string",
+            "value": format!("FerroUI/{}", env!("CARGO_PKG_VERSION"))
+        })),
+        "true" => Some(json!({ "type": "boolean", "value": true })),
+        "false" => Some(json!({ "type": "boolean", "value": false })),
+        "null" => Some(json!({ "type": "null" })),
+        "undefined" => Some(json!({ "type": "undefined" })),
+        _ => {
+            if let Ok(n) = expr.parse::<f64>() {
+                if n.is_finite() {
+                    Some(json!({ "type": "number", "value": n }))
+                } else {
+                    None
+                }
+            } else {
+                None
+            }
+        }
+    };
+    match remote {
+        Some(result) => json!({
+            "type": "success",
+            "realm": realm,
+            "result": result,
+        }),
+        None => json!({
+            "type": "exception",
+            "realm": realm,
+            "exceptionDetails": {
+                "columnNumber": 0,
+                "lineNumber": 0,
+                "exception": {
+                    "type": "error"
+                },
+                "stackTrace": { "callFrames": [] },
+                "text": format!("FerroUI native WebDriver BiDi does not execute arbitrary JavaScript (`{expr}`). Use browsingContext.locateNodes, input.performActions, ferroui.*, or `ferroui-auto bridge` for full Chromium V8 DOM projection.")
+            }
+        }),
+    }
+}
+
+fn eval_ferroui_bidi_call_function<D: AutomationDriver + ?Sized>(
+    sess: &mut ActiveSession<D>,
+    win: &WindowInfo,
+    realm: &str,
+    func: &str,
+    target_this: Option<&Value>,
+    args: &[Value],
+) -> Value {
+    let shared_id = target_this
+        .and_then(|v| v.get("sharedId"))
+        .and_then(Value::as_str)
+        .or_else(|| {
+            args.first()
+                .and_then(|v| v.get("sharedId"))
+                .and_then(Value::as_str)
+        })
+        .and_then(|s| s.parse::<NodeId>().ok());
+
+    if let Some(node_id) = shared_id {
+        if let Ok(el) = sess.get_element(node_id) {
+            if func.contains("getBoundingClientRect") {
+                return json!({
+                    "type": "success",
+                    "realm": realm,
+                    "result": {
+                        "type": "object",
+                        "value": [
+                            ["x", { "type": "number", "value": el.bounds.x }],
+                            ["y", { "type": "number", "value": el.bounds.y }],
+                            ["width", { "type": "number", "value": el.bounds.width }],
+                            ["height", { "type": "number", "value": el.bounds.height }],
+                            ["top", { "type": "number", "value": el.bounds.y }],
+                            ["left", { "type": "number", "value": el.bounds.x }],
+                            ["right", { "type": "number", "value": el.bounds.right() }],
+                            ["bottom", { "type": "number", "value": el.bounds.bottom() }]
+                        ]
+                    }
+                });
+            }
+            if func.contains("scrollIntoView") {
+                let _ = sess.driver.send(Command::InvokePattern {
+                    node_id,
+                    pattern: AutomationPattern::ScrollIntoView,
+                });
+                sess.pump();
+                return json!({
+                    "type": "success",
+                    "realm": realm,
+                    "result": { "type": "undefined" }
+                });
+            }
+            if func.contains(".focus()") {
+                let _ = sess.driver.send(Command::Focus { node_id });
+                sess.pump();
+                return json!({
+                    "type": "success",
+                    "realm": realm,
+                    "result": { "type": "undefined" }
+                });
+            }
+            if func.contains(".textContent") || func.contains(".innerText") {
+                let txt = el
+                    .text
+                    .or(el.automation_name)
+                    .or(el.value)
+                    .unwrap_or_default();
+                return json!({
+                    "type": "success",
+                    "realm": realm,
+                    "result": { "type": "string", "value": txt }
+                });
+            }
+            if func.contains(".value") {
+                let val = el
+                    .value
+                    .or(el.text)
+                    .or(el.range_value.map(|v| format!("{v}")))
+                    .unwrap_or_default();
+                return json!({
+                    "type": "success",
+                    "realm": realm,
+                    "result": { "type": "string", "value": val }
+                });
+            }
+            if func.contains(".checked") {
+                return json!({
+                    "type": "success",
+                    "realm": realm,
+                    "result": { "type": "boolean", "value": el.checked.unwrap_or(false) }
+                });
+            }
+            if func.contains(".disabled") {
+                return json!({
+                    "type": "success",
+                    "realm": realm,
+                    "result": { "type": "boolean", "value": !el.enabled }
+                });
+            }
+        }
+    }
+    eval_ferroui_bidi_expression(sess, win, realm, func.trim())
+}

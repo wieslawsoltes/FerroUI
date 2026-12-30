@@ -198,10 +198,12 @@ impl Selector {
             by::focused()
         } else if s.eq_ignore_ascii_case("hittable") {
             by::hittable()
+        } else if s.contains('[') && s.ends_with(']') {
+            parse_css_compound_with_attrs(s)?
         } else if let Some(id) = s.strip_prefix('#') {
-            by::id(unquote(id))
+            parse_id_and_classes(id)?
         } else if let Some(cls) = s.strip_prefix('.') {
-            by::class(unquote(cls))
+            parse_class_chain(cls)?
         } else if let Some((k, v)) = s.split_once('=') {
             let key = k.trim().to_ascii_lowercase();
             let val = unquote(v.trim());
@@ -227,6 +229,8 @@ impl Selector {
             }
         } else if (s.starts_with('"') && s.ends_with('"')) || (s.starts_with('\'') && s.ends_with('\'')) {
             by::text(unquote(s))
+        } else if s.contains('#') || s.contains('.') {
+            parse_tag_with_id_or_classes(s)?
         } else {
             by::control_type(s)
         };
@@ -234,6 +238,159 @@ impl Selector {
             Some(index) => base.nth(index),
             None => base,
         })
+    }
+}
+
+fn parse_id_and_classes(rest: &str) -> crate::Result<Selector> {
+    if let Some((id_part, cls_part)) = rest.split_once('.') {
+        let mut sel = by::id(unquote(id_part));
+        for cls in cls_part.split('.').filter(|c| !c.is_empty()) {
+            sel = sel.and(by::class(unquote(cls)));
+        }
+        Ok(sel)
+    } else {
+        Ok(by::id(unquote(rest)))
+    }
+}
+
+fn parse_class_chain(rest: &str) -> crate::Result<Selector> {
+    let mut parts = rest.split('.').filter(|c| !c.is_empty());
+    let first = parts
+        .next()
+        .ok_or_else(|| crate::AutomationError::invalid_input("empty class selector"))?;
+    let mut sel = by::class(unquote(first));
+    for cls in parts {
+        sel = sel.and(by::class(unquote(cls)));
+    }
+    Ok(sel)
+}
+
+fn parse_tag_with_id_or_classes(s: &str) -> crate::Result<Selector> {
+    let mut terms = Vec::new();
+    let (tag_and_id, classes) = match s.split_once('.') {
+        Some((left, right)) => (left, Some(right)),
+        None => (s, None),
+    };
+    if let Some((tag, id)) = tag_and_id.split_once('#') {
+        if !tag.is_empty() && tag != "*" {
+            terms.push(by::control_type(tag));
+        }
+        if !id.is_empty() {
+            terms.push(by::id(unquote(id)));
+        }
+    } else if !tag_and_id.is_empty() && tag_and_id != "*" {
+        terms.push(by::control_type(tag_and_id));
+    }
+    if let Some(cls_str) = classes {
+        for cls in cls_str.split('.').filter(|c| !c.is_empty()) {
+            terms.push(by::class(unquote(cls)));
+        }
+    }
+    combine_terms(terms)
+}
+
+fn parse_css_compound_with_attrs(s: &str) -> crate::Result<Selector> {
+    let mut terms = Vec::new();
+    let bytes = s.as_bytes();
+    let first_bracket = s.find('[').unwrap_or(s.len());
+    let prefix = s[..first_bracket].trim();
+    if !prefix.is_empty() && prefix != "*" {
+        terms.push(if let Some(id) = prefix.strip_prefix('#') {
+            parse_id_and_classes(id)?
+        } else if let Some(cls) = prefix.strip_prefix('.') {
+            parse_class_chain(cls)?
+        } else if prefix.contains('#') || prefix.contains('.') {
+            parse_tag_with_id_or_classes(prefix)?
+        } else {
+            by::control_type(prefix)
+        });
+    }
+
+    let mut i = first_bracket;
+    while i < bytes.len() {
+        while i < bytes.len() && bytes[i].is_ascii_whitespace() {
+            i += 1;
+        }
+        if i >= bytes.len() {
+            break;
+        }
+        if bytes[i] != b'[' {
+            return Err(crate::AutomationError::invalid_input(format!(
+                "invalid CSS attribute selector '{s}'"
+            )));
+        }
+        i += 1;
+        let start = i;
+        let mut quote: Option<u8> = None;
+        while i < bytes.len() {
+            let b = bytes[i];
+            if let Some(q) = quote {
+                if b == b'\\' && i + 1 < bytes.len() {
+                    i += 2;
+                    continue;
+                }
+                if b == q {
+                    quote = None;
+                }
+            } else if b == b'"' || b == b'\'' {
+                quote = Some(b);
+            } else if b == b']' {
+                break;
+            }
+            i += 1;
+        }
+        if i >= bytes.len() || bytes[i] != b']' {
+            return Err(crate::AutomationError::invalid_input(format!(
+                "unterminated CSS attribute selector '{s}'"
+            )));
+        }
+        let inner = s[start..i].trim();
+        i += 1;
+        terms.push(parse_css_attribute_predicate(inner)?);
+    }
+    combine_terms(terms)
+}
+
+fn parse_css_attribute_predicate(inner: &str) -> crate::Result<Selector> {
+    let (raw_key, op, raw_val) = if let Some((k, v)) = inner.split_once("*=") {
+        (k.trim(), "*=", Some(unquote(v.trim())))
+    } else if let Some((k, v)) = inner.split_once("~=") {
+        (k.trim(), "~=", Some(unquote(v.trim())))
+    } else if let Some((k, v)) = inner.split_once('=') {
+        (k.trim(), "=", Some(unquote(v.trim())))
+    } else {
+        (inner.trim(), "", None)
+    };
+    let key = raw_key.to_ascii_lowercase();
+    match (key.as_str(), op, raw_val) {
+        ("id" | "data-testid" | "resource-id" | "accessibility-id", "=", Some(val)) => Ok(by::id(val)),
+        ("name", "=", Some(val)) => Ok(Selector::Or {
+            terms: vec![by::name(val.clone()), by::id(val)],
+        }),
+        ("aria-label" | "label" | "text", "=", Some(val)) => Ok(by::text(val)),
+        ("aria-label" | "label" | "text", "*=", Some(val)) => Ok(by::text_contains(val)),
+        ("role", "=", Some(val)) => Ok(by::role(val)),
+        ("type" | "data-ferroui-type", "=", Some(val)) => Ok(by::control_type(val)),
+        ("class", "=" | "~=", Some(val)) => Ok(by::class(val)),
+        ("disabled" | "aria-disabled", "", None) => Ok(Selector::Enabled { value: false }),
+        ("disabled" | "aria-disabled", "=", Some(val)) => Ok(Selector::Enabled {
+            value: !parse_bool(&val)?,
+        }),
+        ("checked" | "aria-checked", "", None) => Ok(Selector::Checked { value: true }),
+        ("checked" | "aria-checked", "=", Some(val)) => Ok(Selector::Checked {
+            value: parse_bool(&val)?,
+        }),
+        _ => Err(crate::AutomationError::invalid_input(format!(
+            "unsupported CSS attribute predicate '[{inner}]'"
+        ))),
+    }
+}
+
+fn combine_terms(mut terms: Vec<Selector>) -> crate::Result<Selector> {
+    match terms.len() {
+        0 => Err(crate::AutomationError::invalid_input("empty selector")),
+        1 => Ok(terms.remove(0)),
+        _ => Ok(Selector::And { terms }),
     }
 }
 

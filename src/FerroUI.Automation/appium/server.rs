@@ -140,16 +140,16 @@ impl HttpResponse {
 }
 
 pub(crate) struct ActiveSession<D: ?Sized = dyn AutomationDriver + Send> {
-    driver: Box<D>,
+    pub(crate) driver: Box<D>,
     capabilities: Map<String, Value>,
     timeouts: Timeouts,
     current_context: String,
-    current_url: String,
-    active_window: Option<NodeId>,
+    pub(crate) current_url: String,
+    pub(crate) active_window: Option<NodeId>,
     orientation: Orientation,
     settings: Map<String, Value>,
     clipboard: String,
-    cookies: Vec<Cookie>,
+    pub(crate) cookies: Vec<Cookie>,
     locked: bool,
     known_elements: HashSet<NodeId>,
     actions_state: ActionsState,
@@ -210,7 +210,7 @@ impl<D: AutomationDriver + ?Sized> ActiveSession<D> {
             .unwrap_or(128)
     }
 
-    fn remember_element(&mut self, id: NodeId) -> Value {
+    pub(crate) fn remember_element(&mut self, id: NodeId) -> Value {
         self.known_elements.insert(id);
         element_ref_json(id)
     }
@@ -250,19 +250,19 @@ impl<D: AutomationDriver + ?Sized> ActiveSession<D> {
         }
     }
 
-    fn pump(&mut self) {
+    pub(crate) fn pump(&mut self) {
         let _ = self.driver.send(Command::PumpFrame {
             window_id: self.active_window,
         });
         self.driver.pump();
     }
 
-    fn windows(&mut self) -> Result<Vec<WindowInfo>> {
+    pub(crate) fn windows(&mut self) -> Result<Vec<WindowInfo>> {
         let val = self.driver.send(Command::ListWindows)?;
         Ok(serde_json::from_value(val)?)
     }
 
-    fn active_window_info(&mut self) -> Result<WindowInfo> {
+    pub(crate) fn active_window_info(&mut self) -> Result<WindowInfo> {
         let wins = self.windows()?;
         if let Some(id) = self.active_window {
             if let Some(w) = wins.iter().find(|w| w.node_id == id) {
@@ -351,6 +351,14 @@ impl<D: AutomationDriver + ?Sized> ActiveSession<D> {
         }
     }
 
+    pub(crate) fn find_by(
+        &mut self,
+        strategy: &By,
+        root_id: Option<NodeId>,
+    ) -> Result<Vec<ElementInfo>> {
+        self.find_by_with_implicit_wait(strategy, root_id)
+    }
+
     fn find_by_with_implicit_wait(
         &mut self,
         strategy: &By,
@@ -367,9 +375,73 @@ impl<D: AutomationDriver + ?Sized> ActiveSession<D> {
         }
     }
 
-    fn get_element(&mut self, node_id: NodeId) -> Result<ElementInfo> {
+    pub(crate) fn get_element(&mut self, node_id: NodeId) -> Result<ElementInfo> {
         let val = self.driver.send(Command::GetElement { node_id })?;
         Ok(serde_json::from_value(val)?)
+    }
+
+    pub(crate) fn run_actions(&mut self, sequences: &[ActionSequence]) -> Result<()> {
+        let active_win = self.active_window;
+        let mut state = std::mem::take(&mut self.actions_state);
+        struct SessionActionsHost<'a, D: AutomationDriver + ?Sized> {
+            driver: &'a mut Box<D>,
+            active_window: Option<NodeId>,
+        }
+        impl<D: AutomationDriver + ?Sized> ActionsHost for SessionActionsHost<'_, D> {
+            fn resolve_element_center(&mut self, element_id: &str) -> Result<PointF> {
+                let nid = parse_node_id(element_id)?;
+                let val = self.driver.send(Command::GetElement { node_id: nid })?;
+                let el: ElementInfo = serde_json::from_value(val)?;
+                Ok(el.bounds.center())
+            }
+            fn dispatch_input(&mut self, node_id: Option<NodeId>, input: InputCommand) -> Result<()> {
+                self.driver.send(Command::DispatchInput {
+                    window_id: self.active_window,
+                    node_id,
+                    input,
+                })?;
+                Ok(())
+            }
+        }
+        let mut host = SessionActionsHost {
+            driver: &mut self.driver,
+            active_window: active_win,
+        };
+        let res = execute_w3c_actions(sequences, &mut state, &mut host);
+        self.actions_state = state;
+        res
+    }
+
+    pub(crate) fn release_actions(&mut self) -> Result<()> {
+        let active_win = self.active_window;
+        let mut state = std::mem::take(&mut self.actions_state);
+        struct ReleaseHost<'a, D: AutomationDriver + ?Sized> {
+            driver: &'a mut Box<D>,
+            active_window: Option<NodeId>,
+        }
+        impl<D: AutomationDriver + ?Sized> ActionsHost for ReleaseHost<'_, D> {
+            fn resolve_element_center(&mut self, element_id: &str) -> Result<PointF> {
+                let nid = parse_node_id(element_id)?;
+                let val = self.driver.send(Command::GetElement { node_id: nid })?;
+                let el: ElementInfo = serde_json::from_value(val)?;
+                Ok(el.bounds.center())
+            }
+            fn dispatch_input(&mut self, node_id: Option<NodeId>, input: InputCommand) -> Result<()> {
+                self.driver.send(Command::DispatchInput {
+                    window_id: self.active_window,
+                    node_id,
+                    input,
+                })?;
+                Ok(())
+            }
+        }
+        let mut host = ReleaseHost {
+            driver: &mut self.driver,
+            active_window: active_win,
+        };
+        let res = release_w3c_actions(&mut state, &mut host);
+        self.actions_state = state;
+        res
     }
 }
 
@@ -478,10 +550,17 @@ impl LocalAppiumDispatcher {
     }
 }
 
-/// Thread-safe W3C WebDriver + Appium 2/3 state machine backing [`AppiumServer`].
+/// Pluggable factory invoked by [`AppiumDispatcher`] when creating a new WebDriver/BiDi session.
+pub type DriverFactory =
+    Arc<dyn Fn(&Map<String, Value>) -> Result<Box<dyn AutomationDriver + Send>> + Send + Sync>;
+
+/// Thread-safe W3C WebDriver (Classic + BiDi) + Appium 2/3 state machine backing [`AppiumServer`].
 pub struct AppiumDispatcher {
     sessions: Mutex<HashMap<String, ActiveSession<dyn AutomationDriver + Send>>>,
     next_id: AtomicU64,
+    default_caps: Mutex<Option<Map<String, Value>>>,
+    driver_factory: Mutex<Option<DriverFactory>>,
+    server_addr: Mutex<Option<SocketAddr>>,
 }
 
 impl Default for AppiumDispatcher {
@@ -495,6 +574,33 @@ impl AppiumDispatcher {
         Self {
             sessions: Mutex::new(HashMap::new()),
             next_id: AtomicU64::new(1),
+            default_caps: Mutex::new(None),
+            driver_factory: Mutex::new(None),
+            server_addr: Mutex::new(None),
+        }
+    }
+
+    /// Configures default capabilities merged into incoming sessions when clients omit target keys
+    /// (e.g., standard Selenium / WebdriverIO / Puppeteer BiDi clients connecting to `ferroui-auto serve`).
+    pub fn with_default_capabilities(self, caps: Capabilities) -> Self {
+        if let Ok(mut guard) = self.default_caps.lock() {
+            *guard = Some(caps.always_match);
+        }
+        self
+    }
+
+    /// Configures a custom [`DriverFactory`] used whenever `POST /session` or BiDi `session.new` runs.
+    pub fn with_driver_factory(self, factory: DriverFactory) -> Self {
+        if let Ok(mut guard) = self.driver_factory.lock() {
+            *guard = Some(factory);
+        }
+        self
+    }
+
+    /// Records the bound server address used to construct `webSocketUrl` in session capabilities.
+    pub fn set_server_addr(&self, addr: SocketAddr) {
+        if let Ok(mut guard) = self.server_addr.lock() {
+            *guard = Some(addr);
         }
     }
 
@@ -509,6 +615,10 @@ impl AppiumDispatcher {
         let mut caps = capabilities.always_match;
         caps.entry("platformName".to_owned())
             .or_insert_with(|| Value::String(std::env::consts::OS.to_owned()));
+        caps.entry("browserName".to_owned())
+            .or_insert_with(|| Value::String("ferroui".to_owned()));
+        caps.entry("browserVersion".to_owned())
+            .or_insert_with(|| Value::String(env!("CARGO_PKG_VERSION").to_owned()));
         caps.entry("appium:automationName".to_owned())
             .or_insert_with(|| Value::String("FerroUI".to_owned()));
         caps.insert(
@@ -520,6 +630,138 @@ impl AppiumDispatcher {
             map.insert(id.clone(), session);
         }
         id
+    }
+
+    pub(crate) fn with_session_mut<T, F>(&self, sid: &str, f: F) -> std::result::Result<T, String>
+    where
+        F: FnOnce(&mut ActiveSession<dyn AutomationDriver + Send>) -> T,
+    {
+        let mut map = self
+            .sessions
+            .lock()
+            .map_err(|_| "session lock poisoned".to_owned())?;
+        let sess = map
+            .get_mut(sid)
+            .ok_or_else(|| format!("no session with id '{sid}'"))?;
+        Ok(f(sess))
+    }
+
+    pub(crate) fn remove_session(&self, sid: &str) -> bool {
+        self.sessions
+            .lock()
+            .map(|mut map| map.remove(sid).is_some())
+            .unwrap_or(false)
+    }
+
+    pub(crate) fn has_session(&self, sid: &str) -> bool {
+        self.sessions
+            .lock()
+            .map(|map| map.contains_key(sid))
+            .unwrap_or(false)
+    }
+
+    pub(crate) fn create_session_from_merged_caps(
+        &self,
+        mut caps: Map<String, Value>,
+        force_bidi: bool,
+    ) -> std::result::Result<(String, Map<String, Value>), (WebDriverErrorCode, String)> {
+        if let Ok(guard) = self.default_caps.lock() {
+            if let Some(defaults) = guard.as_ref() {
+                for (k, v) in defaults {
+                    if k == "ferroui:options" {
+                        match (caps.get_mut("ferroui:options"), v.as_object()) {
+                            (Some(Value::Object(existing)), Some(def_obj)) => {
+                                for (dk, dv) in def_obj {
+                                    existing.entry(dk.clone()).or_insert_with(|| dv.clone());
+                                }
+                            }
+                            (None, _) => {
+                                caps.insert(k.clone(), v.clone());
+                            }
+                            _ => {}
+                        }
+                    } else {
+                        caps.entry(k.clone()).or_insert_with(|| v.clone());
+                    }
+                }
+            }
+        }
+
+        let factory = self
+            .driver_factory
+            .lock()
+            .ok()
+            .and_then(|g| g.clone());
+        let driver_res = match factory {
+            Some(f) => f(&caps),
+            None => create_driver_from_capabilities(&caps),
+        };
+        let driver = driver_res.map_err(|err| {
+            (
+                WebDriverErrorCode::SessionNotCreated,
+                format!("failed to start FerroUI session: {err}"),
+            )
+        })?;
+
+        let want_bidi = force_bidi
+            || caps
+                .get("webSocketUrl")
+                .and_then(Value::as_bool)
+                .unwrap_or(false);
+        let sid = self.alloc_session_id();
+
+        let mut final_caps = caps;
+        final_caps
+            .entry("platformName".to_owned())
+            .or_insert_with(|| Value::String(std::env::consts::OS.to_owned()));
+        final_caps
+            .entry("browserName".to_owned())
+            .or_insert_with(|| Value::String("ferroui".to_owned()));
+        final_caps
+            .entry("browserVersion".to_owned())
+            .or_insert_with(|| Value::String(env!("CARGO_PKG_VERSION").to_owned()));
+        final_caps
+            .entry("appium:automationName".to_owned())
+            .or_insert_with(|| Value::String("FerroUI".to_owned()));
+        final_caps.insert(
+            "ferroui:driver".to_owned(),
+            Value::String(driver.driver_name().to_owned()),
+        );
+        if want_bidi {
+            let addr_str = self
+                .server_addr
+                .lock()
+                .ok()
+                .and_then(|g| *g)
+                .map(|a| a.to_string())
+                .unwrap_or_else(|| "127.0.0.1:4723".to_owned());
+            final_caps.insert(
+                "webSocketUrl".to_owned(),
+                Value::String(format!("ws://{addr_str}/session/{sid}")),
+            );
+        }
+        let cdp_url = final_caps
+            .get("ferroui:cdpEndpoint")
+            .and_then(Value::as_str)
+            .or_else(|| {
+                final_caps
+                    .get("ferroui:options")
+                    .and_then(|o| o.get("cdpEndpoint"))
+                    .and_then(Value::as_str)
+            })
+            .map(ToOwned::to_owned);
+        if let Some(cdp) = cdp_url {
+            final_caps.insert("se:cdp".to_owned(), Value::String(cdp));
+            final_caps.insert("se:cdpVersion".to_owned(), Value::String("1.3".to_owned()));
+        }
+
+        let ret_caps = final_caps.clone();
+        let mut map = self
+            .sessions
+            .lock()
+            .map_err(|_| (WebDriverErrorCode::UnknownError, "session lock poisoned".to_owned()))?;
+        map.insert(sid.clone(), ActiveSession::new(driver, final_caps));
+        Ok((sid, ret_caps))
     }
 
     fn alloc_session_id(&self) -> String {
@@ -557,7 +799,7 @@ impl AppiumDispatcher {
         match (method, segs.as_slice()) {
             ("GET", ["status"]) => HttpResponse::ok(json!({
                 "ready": true,
-                "message": "FerroUI W3C WebDriver / Appium server ready",
+                "message": "FerroUI W3C WebDriver (Classic + BiDi) / Appium server ready",
                 "build": {
                     "version": env!("CARGO_PKG_VERSION"),
                     "automationName": "FerroUI"
@@ -593,36 +835,13 @@ impl AppiumDispatcher {
                 return HttpResponse::err(WebDriverErrorCode::InvalidArgument, msg);
             }
         };
-        let driver = match create_driver_from_capabilities(&caps) {
-            Ok(d) => d,
-            Err(err) => {
-                return HttpResponse::err(
-                    WebDriverErrorCode::SessionNotCreated,
-                    format!("failed to start FerroUI session: {err}"),
-                );
-            }
-        };
-        let mut final_caps = caps;
-        final_caps
-            .entry("platformName".to_owned())
-            .or_insert_with(|| Value::String(std::env::consts::OS.to_owned()));
-        final_caps
-            .entry("appium:automationName".to_owned())
-            .or_insert_with(|| Value::String("FerroUI".to_owned()));
-        final_caps.insert(
-            "ferroui:driver".to_owned(),
-            Value::String(driver.driver_name().to_owned()),
-        );
-        let sid = self.alloc_session_id();
-        let ret_caps = Value::Object(final_caps.clone());
-        let Ok(mut map) = self.sessions.lock() else {
-            return HttpResponse::err(WebDriverErrorCode::UnknownError, "session lock poisoned");
-        };
-        map.insert(sid.clone(), ActiveSession::new(driver, final_caps));
-        HttpResponse::ok(json!({
-            "sessionId": sid,
-            "capabilities": ret_caps
-        }))
+        match self.create_session_from_merged_caps(caps, false) {
+            Ok((sid, ret_caps)) => HttpResponse::ok(json!({
+                "sessionId": sid,
+                "capabilities": Value::Object(ret_caps)
+            })),
+            Err((code, msg)) => HttpResponse::err(code, msg),
+        }
     }
 
     fn handle_session_route(
@@ -1232,14 +1451,16 @@ fn handle_session_command<D: AutomationDriver + ?Sized>(
             };
             let attr = url_decode(attr);
             let val: Option<String> = match attr.as_str() {
-                "id" | "resource-id" | "accessibility-id" => el.automation_id.or(el.name),
+                "id" | "resource-id" | "accessibility-id" | "data-testid" => {
+                    el.automation_id.or(el.name)
+                }
                 "name" => el.name.or(el.automation_name),
                 "label" | "content-desc" | "aria-label" => el.automation_name.or(el.text),
                 "text" => el.text.or(el.automation_name),
                 "value" | "aria-valuenow" => {
                     el.value.or(el.text).or(el.range_value.map(|v| format!("{v}")))
                 }
-                "class" | "type" => Some(el.type_name),
+                "class" | "type" | "data-ferroui-type" => Some(el.type_name),
                 "classes" => Some(el.classes.join(" ")),
                 "role" => el.role,
                 "enabled" => Some(el.enabled.to_string()),
@@ -1483,76 +1704,13 @@ fn handle_session_command<D: AutomationDriver + ?Sized>(
                 .cloned()
                 .ok_or_else(|| AutomationError::invalid_input("POST /actions requires `actions` array"))?;
             let sequences: Vec<ActionSequence> = serde_json::from_value(raw)?;
-            let active_win = sess.active_window;
-            let mut state = std::mem::take(&mut sess.actions_state);
-            struct SessionActionsHost<'a, D: AutomationDriver + ?Sized> {
-                driver: &'a mut Box<D>,
-                active_window: Option<NodeId>,
-            }
-            impl<D: AutomationDriver + ?Sized> ActionsHost for SessionActionsHost<'_, D> {
-                fn resolve_element_center(&mut self, element_id: &str) -> Result<PointF> {
-                    let nid = parse_node_id(element_id)?;
-                    let val = self.driver.send(Command::GetElement { node_id: nid })?;
-                    let el: ElementInfo = serde_json::from_value(val)?;
-                    Ok(el.bounds.center())
-                }
-                fn dispatch_input(
-                    &mut self,
-                    node_id: Option<NodeId>,
-                    input: InputCommand,
-                ) -> Result<()> {
-                    self.driver.send(Command::DispatchInput {
-                        window_id: self.active_window,
-                        node_id,
-                        input,
-                    })?;
-                    Ok(())
-                }
-            }
-            let mut host = SessionActionsHost {
-                driver: &mut sess.driver,
-                active_window: active_win,
-            };
-            let exec_res = execute_w3c_actions(&sequences, &mut state, &mut host);
-            sess.actions_state = state;
-            exec_res?;
+            sess.run_actions(&sequences)?;
             sess.pump();
             sess.maybe_record_frame(Some("W3C Actions"));
             Ok(HttpResponse::ok(Value::Null))
         }
         ("DELETE", ["actions"]) => {
-            let active_win = sess.active_window;
-            let mut state = std::mem::take(&mut sess.actions_state);
-            struct ReleaseHost<'a, D: AutomationDriver + ?Sized> {
-                driver: &'a mut Box<D>,
-                active_window: Option<NodeId>,
-            }
-            impl<D: AutomationDriver + ?Sized> ActionsHost for ReleaseHost<'_, D> {
-                fn resolve_element_center(&mut self, element_id: &str) -> Result<PointF> {
-                    let nid = parse_node_id(element_id)?;
-                    let val = self.driver.send(Command::GetElement { node_id: nid })?;
-                    let el: ElementInfo = serde_json::from_value(val)?;
-                    Ok(el.bounds.center())
-                }
-                fn dispatch_input(
-                    &mut self,
-                    node_id: Option<NodeId>,
-                    input: InputCommand,
-                ) -> Result<()> {
-                    self.driver.send(Command::DispatchInput {
-                        window_id: self.active_window,
-                        node_id,
-                        input,
-                    })?;
-                    Ok(())
-                }
-            }
-            let mut host = ReleaseHost {
-                driver: &mut sess.driver,
-                active_window: active_win,
-            };
-            let _ = release_w3c_actions(&mut state, &mut host);
-            sess.actions_state = state;
+            let _ = sess.release_actions();
             sess.pump();
             Ok(HttpResponse::ok(Value::Null))
         }
@@ -2424,7 +2582,7 @@ fn handle_execute_script<D: AutomationDriver + ?Sized>(
 // HTTP/1.1 Server (`AppiumServer`)
 // =============================================================================
 
-/// Standalone zero-dependency HTTP/1.1 W3C WebDriver + Appium 2/3 server.
+/// Standalone HTTP/1.1 + WebSocket W3C WebDriver (Classic + BiDi) + Appium 2/3 server.
 pub struct AppiumServer {
     addr: SocketAddr,
     dispatcher: Arc<AppiumDispatcher>,
@@ -2432,12 +2590,28 @@ pub struct AppiumServer {
 }
 
 impl AppiumServer {
-    /// Starts an Appium/W3C WebDriver HTTP server bound to `127.0.0.1:<port>` (`0` picks a free port).
+    /// Starts an Appium/W3C WebDriver (Classic + BiDi) server bound to `127.0.0.1:<port>` (`0` picks a free port).
     pub fn start(port: u16) -> io::Result<Self> {
         Self::start_with_dispatcher(port, Arc::new(AppiumDispatcher::new()))
     }
 
-    /// Starts an Appium/W3C WebDriver HTTP server backed by an existing [`AppiumDispatcher`]
+    /// Starts a server with default capabilities merged into incoming sessions when clients omit target keys.
+    pub fn start_with_default_capabilities(port: u16, caps: Capabilities) -> io::Result<Self> {
+        Self::start_with_dispatcher(
+            port,
+            Arc::new(AppiumDispatcher::new().with_default_capabilities(caps)),
+        )
+    }
+
+    /// Starts a server backed by a custom [`DriverFactory`] (for example, in-process or mock test drivers).
+    pub fn start_with_factory(port: u16, factory: DriverFactory) -> io::Result<Self> {
+        Self::start_with_dispatcher(
+            port,
+            Arc::new(AppiumDispatcher::new().with_driver_factory(factory)),
+        )
+    }
+
+    /// Starts an Appium/W3C WebDriver (Classic + BiDi) server backed by an existing [`AppiumDispatcher`]
     /// (for example, with pre-attached in-process or desktop/browser/mobile sessions).
     pub fn start_with_dispatcher(
         port: u16,
@@ -2447,6 +2621,7 @@ impl AppiumServer {
         let listener = TcpListener::bind(bind)?;
         listener.set_nonblocking(true)?;
         let addr = listener.local_addr()?;
+        dispatcher.set_server_addr(addr);
         let stop = Arc::new(AtomicBool::new(false));
 
         let stop_bg = stop.clone();
@@ -2458,9 +2633,10 @@ impl AppiumServer {
                     match listener.accept() {
                         Ok((stream, _)) => {
                             let disp = disp_bg.clone();
+                            let conn_stop = stop_bg.clone();
                             let _ = thread::Builder::new()
                                 .name("FerroUI Appium Conn".to_owned())
-                                .spawn(move || serve_http_conn(stream, disp));
+                                .spawn(move || serve_http_conn(stream, disp, conn_stop));
                         }
                         Err(e) if e.kind() == io::ErrorKind::WouldBlock => {
                             thread::sleep(Duration::from_millis(8));
@@ -2489,12 +2665,17 @@ impl AppiumServer {
         format!("http://{}", self.addr)
     }
 
+    /// Full standalone W3C WebDriver BiDi WebSocket URL (`ws://127.0.0.1:<port>/session`).
+    pub fn bidi_ws_url(&self) -> String {
+        format!("ws://{}/session", self.addr)
+    }
+
     /// Access to the underlying [`AppiumDispatcher`] (e.g. to pre-attach a live driver).
     pub fn dispatcher(&self) -> &Arc<AppiumDispatcher> {
         &self.dispatcher
     }
 
-    /// Stops accepting new HTTP requests.
+    /// Stops accepting new HTTP requests and closes active BiDi WebSocket loops.
     pub fn stop(&self) {
         self.stop.store(true, Ordering::Release);
     }
@@ -2506,7 +2687,36 @@ impl Drop for AppiumServer {
     }
 }
 
-fn serve_http_conn(stream: TcpStream, dispatcher: Arc<AppiumDispatcher>) {
+/// Stream wrapper replaying already-buffered HTTP upgrade header bytes into `tungstenite::accept`.
+pub(crate) struct PrefixedStream {
+    pub(crate) prefix: Vec<u8>,
+    pub(crate) offset: usize,
+    pub(crate) stream: TcpStream,
+}
+
+impl Read for PrefixedStream {
+    fn read(&mut self, buf: &mut [u8]) -> io::Result<usize> {
+        if self.offset < self.prefix.len() {
+            let n = (self.prefix.len() - self.offset).min(buf.len());
+            buf[..n].copy_from_slice(&self.prefix[self.offset..self.offset + n]);
+            self.offset += n;
+            return Ok(n);
+        }
+        self.stream.read(buf)
+    }
+}
+
+impl Write for PrefixedStream {
+    fn write(&mut self, buf: &[u8]) -> io::Result<usize> {
+        self.stream.write(buf)
+    }
+
+    fn flush(&mut self) -> io::Result<()> {
+        self.stream.flush()
+    }
+}
+
+fn serve_http_conn(stream: TcpStream, dispatcher: Arc<AppiumDispatcher>, stop: Arc<AtomicBool>) {
     let _ = stream.set_nonblocking(false);
     let _ = stream.set_nodelay(true);
     let _ = stream.set_read_timeout(Some(Duration::from_secs(30)));
@@ -2518,6 +2728,7 @@ fn serve_http_conn(stream: TcpStream, dispatcher: Arc<AppiumDispatcher>) {
     let mut reader = BufReader::new(stream);
 
     loop {
+        let mut raw_head = Vec::with_capacity(512);
         let mut req_line = String::new();
         match reader.read_line(&mut req_line) {
             Ok(0) | Err(_) => break,
@@ -2527,6 +2738,7 @@ fn serve_http_conn(stream: TcpStream, dispatcher: Arc<AppiumDispatcher>) {
         if trimmed.is_empty() {
             continue;
         }
+        raw_head.extend_from_slice(req_line.as_bytes());
         let mut parts = trimmed.split_whitespace();
         let method = parts.next().unwrap_or("GET").to_owned();
         let path = parts.next().unwrap_or("/").to_owned();
@@ -2534,12 +2746,14 @@ fn serve_http_conn(stream: TcpStream, dispatcher: Arc<AppiumDispatcher>) {
         let mut content_length: usize = 0;
         let mut is_chunked = false;
         let mut close_conn = false;
+        let mut is_ws_upgrade = false;
         loop {
             let mut hline = String::new();
             match reader.read_line(&mut hline) {
                 Ok(0) | Err(_) => return,
                 Ok(_) => {}
             }
+            raw_head.extend_from_slice(hline.as_bytes());
             let h = hline.trim();
             if h.is_empty() {
                 break;
@@ -2555,6 +2769,66 @@ fn serve_http_conn(stream: TcpStream, dispatcher: Arc<AppiumDispatcher>) {
                     && v.trim().eq_ignore_ascii_case("close")
                 {
                     close_conn = true;
+                } else if k.eq_ignore_ascii_case("upgrade")
+                    && v.to_ascii_lowercase().contains("websocket")
+                {
+                    is_ws_upgrade = true;
+                }
+            }
+        }
+
+        // W3C WebDriver BiDi WebSocket upgrade on `/session` or `/session/<id>` (also `/wd/hub/...`).
+        if method.eq_ignore_ascii_case("GET") && is_ws_upgrade {
+            let path_no_q = path.split('?').next().unwrap_or(&path);
+            let norm = path_no_q.strip_prefix("/wd/hub").unwrap_or(path_no_q);
+            let segs: Vec<&str> = norm.split('/').filter(|s| !s.is_empty()).collect();
+            let target_session = match segs.as_slice() {
+                ["session"] => Ok(None),
+                ["session", sid] => {
+                    if dispatcher.has_session(sid) {
+                        Ok(Some((*sid).to_owned()))
+                    } else {
+                        Err(HttpResponse::err(
+                            WebDriverErrorCode::InvalidSessionId,
+                            format!("no session with id '{sid}'"),
+                        ))
+                    }
+                }
+                _ => Err(HttpResponse::err(
+                    WebDriverErrorCode::UnknownCommand,
+                    format!("unknown WebDriver BiDi WebSocket endpoint: {path}"),
+                )),
+            };
+            match target_session {
+                Ok(initial_session) => {
+                    let leftover = reader.buffer().to_vec();
+                    let raw_stream = reader.into_inner();
+                    drop(writer);
+                    raw_head.extend_from_slice(&leftover);
+                    let prefixed = PrefixedStream {
+                        prefix: raw_head,
+                        offset: 0,
+                        stream: raw_stream,
+                    };
+                    let _ = crate::appium::bidi::serve_bidi_websocket(
+                        prefixed,
+                        dispatcher,
+                        initial_session,
+                        stop,
+                    );
+                    return;
+                }
+                Err(resp) => {
+                    let json_bytes = serde_json::to_vec(&resp.body).unwrap_or_else(|_| b"{}".to_vec());
+                    let header = format!(
+                        "HTTP/1.1 {} Not Found\r\nContent-Type: application/json; charset=utf-8\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+                        resp.status,
+                        json_bytes.len()
+                    );
+                    let _ = writer.write_all(header.as_bytes());
+                    let _ = writer.write_all(&json_bytes);
+                    let _ = writer.flush();
+                    return;
                 }
             }
         }
@@ -2703,16 +2977,24 @@ pub(crate) fn merge_w3c_capabilities(body: &Value) -> std::result::Result<Map<St
 fn create_driver_from_capabilities(
     caps: &Map<String, Value>,
 ) -> Result<Box<dyn AutomationDriver + Send>> {
+    let opts = caps.get("ferroui:options").and_then(Value::as_object);
     let str_cap = |k: &str| caps.get(k).and_then(Value::as_str);
+    let opt_str = |opt_key: &str, top_key: &str| {
+        opts.and_then(|o| o.get(opt_key).and_then(Value::as_str))
+            .or_else(|| str_cap(top_key))
+    };
 
-    if let Some(addr) = str_cap("ferroui:addr") {
-        let token = str_cap("ferroui:token").map(ToOwned::to_owned);
+    if let Some(addr) = opt_str("addr", "ferroui:addr") {
+        let token = opt_str("token", "ferroui:token").map(ToOwned::to_owned);
         return Ok(Box::new(TcpDriver::connect(addr, token)?));
     }
-    if let Some(site_dir) = str_cap("ferroui:siteDir") {
+    if let Some(site_dir) = opt_str("siteDir", "ferroui:siteDir") {
         let mut cfg = BrowserLaunchConfig::new(site_dir);
-        if let Some(headless) = caps.get("ferroui:headless").and_then(Value::as_bool) {
-            cfg = cfg.headless(headless);
+        let headless = opts
+            .and_then(|o| o.get("headless").and_then(Value::as_bool))
+            .or_else(|| caps.get("ferroui:headless").and_then(Value::as_bool));
+        if let Some(h) = headless {
+            cfg = cfg.headless(h);
         }
         return Ok(Box::new(BrowserCdpDriver::launch(cfg)?));
     }
@@ -2723,7 +3005,7 @@ fn create_driver_from_capabilities(
                 .get("ferroui:port")
                 .and_then(Value::as_u64)
                 .unwrap_or(9335) as u16;
-            let token = str_cap("ferroui:token").map(ToOwned::to_owned);
+            let token = opt_str("token", "ferroui:token").map(ToOwned::to_owned);
             let adb = std::env::var("ADB").unwrap_or_else(|_| "adb".to_owned());
             return Ok(Box::new(AndroidAdbDriver::connect(
                 adb,
@@ -2743,7 +3025,7 @@ fn create_driver_from_capabilities(
             let bundle = str_cap("appium:bundleId")
                 .or_else(|| str_cap("bundleId"))
                 .unwrap_or("org.ferroui.control-catalog");
-            let token = str_cap("ferroui:token").map(ToOwned::to_owned);
+            let token = opt_str("token", "ferroui:token").map(ToOwned::to_owned);
             return Ok(Box::new(IosSimDriver::connect(
                 udid,
                 bundle,
@@ -2753,12 +3035,56 @@ fn create_driver_from_capabilities(
             )?));
         }
     }
-    if let Some(app) = str_cap("appium:app").or_else(|| str_cap("app")) {
-        let cfg = LaunchConfig::new(app);
+    if let Some(app) = opts
+        .and_then(|o| o.get("app").and_then(Value::as_str))
+        .or_else(|| str_cap("appium:app"))
+        .or_else(|| str_cap("app"))
+    {
+        let mut cfg = LaunchConfig::new(app);
+        let mut has_headless_arg = false;
+        let args_val = opts
+            .and_then(|o| o.get("args"))
+            .or_else(|| caps.get("ferroui:args"));
+        if let Some(arr) = args_val.and_then(Value::as_array) {
+            for item in arr {
+                if let Some(a) = item.as_str() {
+                    if a == "--headless" {
+                        has_headless_arg = true;
+                    }
+                    cfg = cfg.arg(a);
+                }
+            }
+        }
+        let want_headless = opts
+            .and_then(|o| o.get("headless").and_then(Value::as_bool))
+            .or_else(|| caps.get("ferroui:headless").and_then(Value::as_bool))
+            .unwrap_or(false);
+        if want_headless {
+            if !has_headless_arg {
+                cfg = cfg.arg("--headless");
+            }
+            cfg = cfg.env("FERROUI_HEADLESS", "1");
+        }
+        let env_val = opts
+            .and_then(|o| o.get("env"))
+            .or_else(|| caps.get("ferroui:env"));
+        if let Some(env_map) = env_val.and_then(Value::as_object) {
+            for (k, v) in env_map {
+                if let Some(s) = v.as_str() {
+                    cfg = cfg.env(k, s);
+                }
+            }
+        }
+        if let Some(dir) = opts.and_then(|o| o.get("workingDir").and_then(Value::as_str)) {
+            cfg = cfg.working_dir(dir);
+        }
+        if let Some(ms) = opts.and_then(|o| o.get("startupTimeoutMs").and_then(Value::as_u64)) {
+            cfg = cfg.startup_timeout(Duration::from_millis(ms.max(1000)));
+        }
         return Ok(Box::new(TcpDriver::launch(cfg)?));
     }
     Err(AutomationError::invalid_input(
-        "capabilities must specify one of `ferroui:addr`, `ferroui:siteDir`, `appium:app`, or mobile `platformName` + `appium:udid`",
+        "capabilities must specify one of `ferroui:options`, `ferroui:addr`, `ferroui:siteDir`, `appium:app`, or mobile `platformName` + `appium:udid`",
     ))
 }
 
@@ -2894,7 +3220,11 @@ fn dispatch_webdriver_keys<D: AutomationDriver + ?Sized>(
     flush_text(sess, &mut text_buf)
 }
 
-fn crop_image(full: &ImageBuffer, bounds: crate::protocol::RectF, scale: f64) -> ImageBuffer {
+pub(crate) fn crop_image(
+    full: &ImageBuffer,
+    bounds: crate::protocol::RectF,
+    scale: f64,
+) -> ImageBuffer {
     let x0 = (bounds.x * scale).round().max(0.0) as u32;
     let y0 = (bounds.y * scale).round().max(0.0) as u32;
     let x1 = ((bounds.right() * scale).round().max(1.0) as u32).min(full.width);
