@@ -30,7 +30,7 @@ fn print_usage() {
            ferroui-auto screenshot <out.png> [TARGET]\n\
            ferroui-auto audit [TARGET]\n\
            ferroui-auto serve [--port <4723>] [--app <exe> [--arg <arg>]... [--headless]] [--connect <host:port> [--token <hex>]] [--browser-site <dir>] [--cdp <url>]\n\
-           ferroui-auto bridge (--launch <exe> [--arg <arg>]... [--headless] | --cdp <url>) [--port <9222>] [--chrome <path>]\n\
+           ferroui-auto bridge (--launch <exe> [--arg <arg>]... [--headless] | --cdp <url> | --upstream <url>) [--port <9222>] [--chrome <path>] [--sync-ms <75>]\n\
            ferroui-auto golden compare <expected.png> <actual.png> [--diff <out.png>] [--sbs <out.png>] [--threshold <0.002>] [--color-threshold <0.10>] [--min-ssim <0.985>] [--mask x,y,w,h] [--no-aa]\n\
            ferroui-auto golden approve --results <golden_results.json> --baselines <dir> [--filter <substr>]\n\
            ferroui-auto golden report --results <golden_results.json> --out <golden_report.html>\n\
@@ -389,6 +389,7 @@ fn run_bridge(args: &[String]) -> ExitCode {
     let mut launch_args: Vec<String> = Vec::new();
     let mut headless = false;
     let mut chrome_path: Option<PathBuf> = None;
+    let mut sync_ms: Option<u64> = None;
     let mut i = 0;
     while i < args.len() {
         match args[i].as_str() {
@@ -398,7 +399,7 @@ fn run_bridge(args: &[String]) -> ExitCode {
                     port = p;
                 }
             }
-            "--cdp" => {
+            "--cdp" | "--upstream" => {
                 i += 1;
                 cdp_url = args.get(i).cloned();
             }
@@ -418,6 +419,12 @@ fn run_bridge(args: &[String]) -> ExitCode {
             "--chrome" => {
                 i += 1;
                 chrome_path = args.get(i).map(PathBuf::from);
+            }
+            "--sync-ms" => {
+                i += 1;
+                if let Some(ms) = args.get(i).and_then(|v| v.parse::<u64>().ok()) {
+                    sync_ms = Some(ms.max(10));
+                }
             }
             _ => {}
         }
@@ -443,12 +450,17 @@ fn run_bridge(args: &[String]) -> ExitCode {
     } else if let Some(url) = cdp_url {
         CdpBridgeConfig::connect(url)
     } else {
-        eprintln!("error: `ferroui-auto bridge` requires `--launch <executable>` or `--cdp <url>`");
+        eprintln!(
+            "error: `ferroui-auto bridge` requires `--launch <executable>` or `--cdp <url>` / `--upstream <url>`"
+        );
         return ExitCode::from(2);
     };
     config = config.listen_port(port);
     if let Some(chrome) = chrome_path {
         config = config.chrome_executable(chrome);
+    }
+    if let Some(ms) = sync_ms {
+        config = config.sync_interval(Duration::from_millis(ms));
     }
 
     let server = match CdpBridgeServer::start(config) {
