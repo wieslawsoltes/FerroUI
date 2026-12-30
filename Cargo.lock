@@ -4261,11 +4261,14 @@ dependencies = [
  "ferroui-render3d",
  "ferroui-rendering-contracts",
  "ferroui-skia",
+ "flate2",
+ "naga 31.0.1",
  "objc2",
  "objc2-metal",
  "progpu-native-sys",
  "wasm-bindgen",
  "windows 0.62.2",
+ "windows-sys 0.61.2",
  "x11-dl",
 ]
 
@@ -10889,7 +10892,7 @@ dependencies = [
 [[package]]
 name = "wgpu-native"
 version = "0.0.0"
-source = "git+https://github.com/FerroUI/wgpu-native?rev=08b2dc7#08b2dc785428020fb1a17307cbe64bdfb83ccfcc"
+source = "git+https://github.com/FerroUI/wgpu-native?rev=6eff65f#6eff65f35a9433feea3710a978ad6c019f5d6eec"
 dependencies = [
  "ash",
  "bindgen",

@@ -7,11 +7,11 @@
 //! multi-second runtime `D3DCompile` passes entirely via `wgpu-native`
 //! `WGPUNativeFeature_PassthroughShaders` + `progpu_native_device_set_stage_shader_factory`.
 
+#[cfg(test)]
+use flate2::Compression;
 use flate2::read::ZlibDecoder;
 #[cfg(test)]
 use flate2::write::ZlibEncoder;
-#[cfg(test)]
-use flate2::Compression;
 use std::collections::HashMap;
 use std::io::Read;
 #[cfg(test)]
@@ -401,7 +401,10 @@ mod tests {
             return;
         };
         let entries = decode_table(table).expect("bundled ordinary DXBC table decodes cleanly");
-        assert!(!entries.is_empty(), "bundled ordinary DXBC table has entries");
+        assert!(
+            !entries.is_empty(),
+            "bundled ordinary DXBC table has entries"
+        );
         assert!(entries.iter().all(|e| e.bytes.starts_with(DXBC_MAGIC)));
     }
 }

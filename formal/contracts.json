@@ -66433,7 +66433,7 @@
       "id": "src.ferro_ui_pro_gpu_rust.dxbc_cache_sm51_binding_and_key_contract",
       "file": "src/ProGPU/FerroUI.ProGPU.Rust/dxbc_cache.rs",
       "law": "FerroLean.Src.ProGPU.FerroUIProGPURust.RootFilesPart02.dxbc_cache_sm51_binding_and_key_contract",
-      "pattern": "pub\\(crate\\) fn hlsl_options_for_layout\\("
+      "pattern": "pub\\(crate\\) fn hlsl_options_for_groups\\("
     },
     {
       "id": "src.ferro_ui_pro_gpu_rust.dxbc_libraries_fdz_magic_and_slice_contract",

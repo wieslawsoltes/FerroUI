@@ -155,7 +155,11 @@ fn fnv1a_dual_finish((h0, h1): (u64, u64)) -> [u8; 16] {
 
 /// Computes a deterministic 128-bit cache key for a translated HLSL stage.
 #[cfg_attr(not(windows), allow(dead_code))]
-pub(crate) fn stage_cache_key(hlsl_source: &str, entry_point: &str, target_profile: &str) -> [u8; 16] {
+pub(crate) fn stage_cache_key(
+    hlsl_source: &str,
+    entry_point: &str,
+    target_profile: &str,
+) -> [u8; 16] {
     let mut state = fnv1a_dual_new();
     fnv1a_dual_mix(&mut state, b"ferroui-dx12-sm51-v1");
     fnv1a_dual_mix(&mut state, target_profile.as_bytes());
@@ -243,7 +247,6 @@ mod win_fxc {
     use super::*;
     use naga31 as naga;
     use progpu_native_sys::gaming::{
-        progpu_native_device_set_stage_shader_factory, progpu_native_stage_shader_request,
         PROGPU_NATIVE_BINDING_ACCELERATION_STRUCTURE, PROGPU_NATIVE_BINDING_EXTERNAL_TEXTURE,
         PROGPU_NATIVE_BINDING_SAMPLED_TEXTURE, PROGPU_NATIVE_BINDING_SAMPLER,
         PROGPU_NATIVE_BINDING_STORAGE_BUFFER_READ_ONLY,
@@ -254,16 +257,19 @@ mod win_fxc {
         PROGPU_NATIVE_BINDING_STORAGE_TEXTURE_READ_WRITE, PROGPU_NATIVE_BINDING_UNIFORM_BUFFER,
         PROGPU_NATIVE_BINDING_UNIFORM_BUFFER_DYNAMIC, PROGPU_NATIVE_SHADER_STAGE_COMPUTE,
         PROGPU_NATIVE_SHADER_STAGE_FRAGMENT, PROGPU_NATIVE_SHADER_STAGE_VERTEX,
+        progpu_native_device_set_stage_shader_factory, progpu_native_stage_shader_request,
     };
     use progpu_native_sys::webgpu::{
-        wgpuDeviceCreateShaderModuleDxbcPassthrough, WGPUBackendType_D3D12, WGPUStringView,
+        WGPUBackendType_D3D12, WGPUStringView, wgpuDeviceCreateShaderModuleDxbcPassthrough,
     };
-    use std::ffi::{c_char, c_void, CString};
+    use std::ffi::{CString, c_char, c_void};
     use std::path::{Path, PathBuf};
     use std::ptr;
     use std::sync::OnceLock;
     use std::time::Instant;
-    use windows_sys::Win32::System::LibraryLoader::{GetModuleHandleW, GetProcAddress, LoadLibraryW};
+    use windows_sys::Win32::System::LibraryLoader::{
+        GetModuleHandleW, GetProcAddress, LoadLibraryW,
+    };
 
     struct TranslatedStageHlsl {
         hlsl_source: String,
@@ -385,13 +391,15 @@ mod win_fxc {
                     PROGPU_NATIVE_BINDING_STORAGE_BUFFER_READ_ONLY => (&mut bind_srv, false),
                     PROGPU_NATIVE_BINDING_STORAGE_BUFFER_READ_ONLY_DYNAMIC => (&mut bind_srv, true),
                     PROGPU_NATIVE_BINDING_STORAGE_BUFFER_READ_WRITE => (&mut bind_uav, false),
-                    PROGPU_NATIVE_BINDING_STORAGE_BUFFER_READ_WRITE_DYNAMIC => (&mut bind_uav, true),
+                    PROGPU_NATIVE_BINDING_STORAGE_BUFFER_READ_WRITE_DYNAMIC => {
+                        (&mut bind_uav, true)
+                    }
                     PROGPU_NATIVE_BINDING_SAMPLED_TEXTURE
                     | PROGPU_NATIVE_BINDING_STORAGE_TEXTURE_READ_ONLY
                     | PROGPU_NATIVE_BINDING_ACCELERATION_STRUCTURE => (&mut bind_srv, false),
                     PROGPU_NATIVE_BINDING_STORAGE_TEXTURE_READ_WRITE => (&mut bind_uav, false),
                     PROGPU_NATIVE_BINDING_SAMPLER | PROGPU_NATIVE_BINDING_EXTERNAL_TEXTURE => {
-                        continue
+                        continue;
                     }
                     _ => continue,
                 };
@@ -439,10 +447,8 @@ mod win_fxc {
                 }
             }
             if sampler_index_within_group != 0 {
-                sampler_buffer_binding_map.insert(
-                    hlsl::SamplerIndexBufferKey { group: group_index },
-                    bind_srv,
-                );
+                sampler_buffer_binding_map
+                    .insert(hlsl::SamplerIndexBufferKey { group: group_index }, bind_srv);
                 bind_srv.register += 1;
             }
 
@@ -550,7 +556,13 @@ mod win_fxc {
             .entry_points
             .iter()
             .find(|ep| ep.stage == naga_stage && ep.name == entry_point)
-            .map(|ep| (ep.workgroup_size[0], ep.workgroup_size[1], ep.workgroup_size[2]))
+            .map(|ep| {
+                (
+                    ep.workgroup_size[0],
+                    ep.workgroup_size[1],
+                    ep.workgroup_size[2],
+                )
+            })
             .unwrap_or((0, 0, 0));
 
         let frag_ep = if stage == PROGPU_NATIVE_SHADER_STAGE_VERTEX
@@ -565,11 +577,8 @@ mod win_fxc {
             None
         };
 
-        let options = hlsl_options_for_bindings(
-            bind_group_count,
-            bindings,
-            zero_initialize_workgroup_memory,
-        );
+        let options =
+            hlsl_options_for_bindings(bind_group_count, bindings, zero_initialize_workgroup_memory);
         let pipeline_options = hlsl::PipelineOptions {
             entry_point: Some((naga_stage, entry_point.to_string())),
             multisampled: false,
@@ -768,20 +777,21 @@ mod win_fxc {
         {
             return ptr::null_mut();
         }
-        let Some(wgsl_source) = (unsafe { slice_from_c_str(req.wgsl_source, req.wgsl_source_size) })
+        let Some(wgsl_source) =
+            (unsafe { slice_from_c_str(req.wgsl_source, req.wgsl_source_size) })
         else {
             return ptr::null_mut();
         };
         let label = unsafe { slice_from_c_str(req.shader_label, req.shader_label_size) }
             .unwrap_or("ProGPU C++ stage");
-        let Some(entry_point) = (unsafe { slice_from_c_str(req.entry_point, req.entry_point_size) })
+        let Some(entry_point) =
+            (unsafe { slice_from_c_str(req.entry_point, req.entry_point_size) })
         else {
             return ptr::null_mut();
         };
-        let fragment_entry_point = unsafe {
-            slice_from_c_str(req.fragment_entry_point, req.fragment_entry_point_size)
-        }
-        .unwrap_or("");
+        let fragment_entry_point =
+            unsafe { slice_from_c_str(req.fragment_entry_point, req.fragment_entry_point_size) }
+                .unwrap_or("");
         let bindings: &[progpu_native_bind_group_entry_desc] =
             if req.bindings.is_null() || req.binding_count == 0 {
                 &[]
@@ -865,13 +875,8 @@ mod win_fxc {
         // 4. Backward-compatible v1 AOT table hit (HLSL content hash).
         if let Some(dxbc) = crate::dxbc_libraries::lookup(&stage.cache_key) {
             AOT_HITS.fetch_add(1, Ordering::Relaxed);
-            let module = create_passthrough_module(
-                device,
-                label,
-                entry_point,
-                stage.workgroup_size,
-                &dxbc,
-            );
+            let module =
+                create_passthrough_module(device, label, entry_point, stage.workgroup_size, &dxbc);
             LOOKUP_NANOSECONDS.fetch_add(t_start.elapsed().as_nanos() as u64, Ordering::Relaxed);
             return module;
         }
@@ -881,9 +886,10 @@ mod win_fxc {
             let v1_path = cache_file_path_v1(dir, &stage.cache_key);
             if let Ok(bytes) = std::fs::read(&v1_path) {
                 if bytes.starts_with(crate::dxbc_libraries::DXBC_MAGIC) {
-                    if let (Some(dest), Some(encoded)) =
-                        (v2_path.as_ref(), encode_disk_v2(stage.workgroup_size, &bytes))
-                    {
+                    if let (Some(dest), Some(encoded)) = (
+                        v2_path.as_ref(),
+                        encode_disk_v2(stage.workgroup_size, &bytes),
+                    ) {
                         write_atomic(dest, &encoded);
                     }
                     DISK_HITS.fetch_add(1, Ordering::Relaxed);
@@ -918,18 +924,14 @@ mod win_fxc {
         };
         FXC_NANOSECONDS.fetch_add(t_fxc.elapsed().as_nanos() as u64, Ordering::Relaxed);
         FXC_COMPILES.fetch_add(1, Ordering::Relaxed);
-        if let (Some(dest), Some(encoded)) =
-            (v2_path.as_ref(), encode_disk_v2(stage.workgroup_size, &bytes))
-        {
+        if let (Some(dest), Some(encoded)) = (
+            v2_path.as_ref(),
+            encode_disk_v2(stage.workgroup_size, &bytes),
+        ) {
             write_atomic(dest, &encoded);
         }
-        let module = create_passthrough_module(
-            device,
-            label,
-            entry_point,
-            stage.workgroup_size,
-            &bytes,
-        );
+        let module =
+            create_passthrough_module(device, label, entry_point, stage.workgroup_size, &bytes);
         LOOKUP_NANOSECONDS.fetch_add(t_start.elapsed().as_nanos() as u64, Ordering::Relaxed);
         module
     }
@@ -963,11 +965,8 @@ mod win_fxc {
         }
         // SAFETY: clears the per-device factory entry prior to releasing `device`.
         unsafe {
-            let _ = progpu_native_device_set_stage_shader_factory(
-                device.cast(),
-                None,
-                ptr::null_mut(),
-            );
+            let _ =
+                progpu_native_device_set_stage_shader_factory(device.cast(), None, ptr::null_mut());
         }
     }
 }
@@ -1120,6 +1119,13 @@ mod tests {
         use progpu_native_sys::webgpu::WGPUBackendType_D3D12;
         use std::rc::Rc;
 
+        if std::env::var_os("PROGPU_WGPU_BACKEND").is_none() {
+            // SAFETY: test-local opt-in before any device creation so Windows verifies DX12
+            // passthrough rather than defaulting to Vulkan.
+            unsafe {
+                std::env::set_var("PROGPU_WGPU_BACKEND", "dx12");
+            }
+        }
         const W: u32 = 256;
         const H: u32 = 256;
 
@@ -1215,31 +1221,33 @@ mod tests {
             (scene.scene_id(), scene.generation(), stream)
         };
 
-        let run_once = |disable_passthrough: bool| -> (f64, f64, f64, f64, Vec<u8>, WGPUBackendType) {
-            let t0 = std::time::Instant::now();
-            let device = Rc::new(ProGpuDevice::new().expect("ProGpuDevice::new"));
-            let dev_ms = t0.elapsed().as_secs_f64() * 1000.0;
-            let backend = device.backend_type();
-            if disable_passthrough {
-                uninstall(device.device());
-            }
-            let t_eng = std::time::Instant::now();
-            let engine = ProGpuEngine::new(&device, TargetFormat::Rgba8).expect("ProGpuEngine::new");
-            let eng_ms = t_eng.elapsed().as_secs_f64() * 1000.0;
-            let (scene_id, gen_id, stream) = build_scene();
-            engine.update_scene(&stream).expect("update_scene");
-            let (tex, view) = device.create_target(W, H);
-            let t_ren = std::time::Instant::now();
-            engine
-                .render_scene(scene_id, gen_id, view, W, H, false)
-                .expect("render_scene");
-            let ren_ms = t_ren.elapsed().as_secs_f64() * 1000.0;
-            let total_ms = t0.elapsed().as_secs_f64() * 1000.0;
-            let pixels = device.read_rgba8(tex, W, H);
-            // SAFETY: `tex` and `view` were created by `device.create_target` above.
-            unsafe { device.destroy_and_release_texture(tex, view) };
-            (total_ms, dev_ms, eng_ms, ren_ms, pixels, backend)
-        };
+        let run_once =
+            |disable_passthrough: bool| -> (f64, f64, f64, f64, Vec<u8>, WGPUBackendType) {
+                let t0 = std::time::Instant::now();
+                let device = Rc::new(ProGpuDevice::new().expect("ProGpuDevice::new"));
+                let dev_ms = t0.elapsed().as_secs_f64() * 1000.0;
+                let backend = device.backend_type();
+                if disable_passthrough {
+                    uninstall(device.device());
+                }
+                let t_eng = std::time::Instant::now();
+                let engine =
+                    ProGpuEngine::new(&device, TargetFormat::Rgba8).expect("ProGpuEngine::new");
+                let eng_ms = t_eng.elapsed().as_secs_f64() * 1000.0;
+                let (scene_id, gen_id, stream) = build_scene();
+                engine.update_scene(&stream).expect("update_scene");
+                let (tex, view) = device.create_target(W, H);
+                let t_ren = std::time::Instant::now();
+                engine
+                    .render_scene(scene_id, gen_id, view, W, H, false)
+                    .expect("render_scene");
+                let ren_ms = t_ren.elapsed().as_secs_f64() * 1000.0;
+                let total_ms = t0.elapsed().as_secs_f64() * 1000.0;
+                let pixels = device.read_rgba8(tex, W, H);
+                // SAFETY: `tex` and `view` were created by `device.create_target` above.
+                unsafe { device.destroy_and_release_texture(tex, view) };
+                (total_ms, dev_ms, eng_ms, ren_ms, pixels, backend)
+            };
 
         reset_dxbc_cache_stats();
         let (passthrough_ms, pt_dev, pt_eng, pt_ren, passthrough_pixels, backend) = run_once(false);
@@ -1292,7 +1300,12 @@ mod tests {
         let assert_expected_scene_pixels = |tag: &str, pixels: &[u8]| {
             let px = |x: u32, y: u32| -> [u8; 4] {
                 let idx = ((y * W + x) * 4) as usize;
-                [pixels[idx], pixels[idx + 1], pixels[idx + 2], pixels[idx + 3]]
+                [
+                    pixels[idx],
+                    pixels[idx + 1],
+                    pixels[idx + 2],
+                    pixels[idx + 3],
+                ]
             };
             let bg = px(4, 4);
             assert!(
@@ -1310,20 +1323,20 @@ mod tests {
                     && blue[3] == 255,
                 "{tag}: unexpected solid blue rect pixel at (60,48): {blue:?}"
             );
-            let lin_left = px(142, 48);
+            let lin_tl = px(144, 24);
             assert!(
-                lin_left[0] > 180 && lin_left[1] < 160 && lin_left[2] < 110 && lin_left[3] == 255,
-                "{tag}: linear gradient left (142,48) expected red-orange, got {lin_left:?} (ProGPU #688)"
+                lin_tl[0] > 180 && lin_tl[1] < 160 && lin_tl[2] < 110 && lin_tl[3] == 255,
+                "{tag}: linear gradient top-left (144,24) expected red-orange, got {lin_tl:?} (ProGPU #688)"
             );
             let lin_mid = px(188, 48);
             assert!(
                 lin_mid[0] > 190 && lin_mid[1] > 150 && lin_mid[2] < 110 && lin_mid[3] == 255,
                 "{tag}: linear gradient mid (188,48) expected warm yellow, got {lin_mid:?} (ProGPU #688)"
             );
-            let lin_right = px(234, 48);
+            let lin_br = px(232, 72);
             assert!(
-                lin_right[0] < 120 && lin_right[1] > 140 && lin_right[2] > 80 && lin_right[3] == 255,
-                "{tag}: linear gradient right (234,48) expected teal-green, got {lin_right:?} (ProGPU #688)"
+                lin_br[0] < 120 && lin_br[1] > 140 && lin_br[2] > 80 && lin_br[3] == 255,
+                "{tag}: linear gradient bottom-right (232,72) expected teal-green, got {lin_br:?} (ProGPU #688)"
             );
             let rad_center = px(58, 152);
             assert!(

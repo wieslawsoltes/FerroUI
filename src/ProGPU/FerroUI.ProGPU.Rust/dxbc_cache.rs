@@ -19,9 +19,9 @@
 //!    transparently to standard WGSL compilation on any error.
 
 use naga31 as naga;
-use progpu::native_scene::engine::{
-    EnginePipelineLayoutKind, ShaderStageKind, StageShaderRequest,
-};
+use progpu::native_scene::engine::{ShaderStageKind, StageShaderRequest};
+#[cfg(test)]
+use progpu::native_scene::engine::EnginePipelineLayoutKind;
 use std::sync::atomic::{AtomicU64, Ordering};
 
 #[cfg(windows)]
@@ -202,18 +202,24 @@ pub(crate) fn stage_cache_key(hlsl_source: &str, entry_point: &str, target_profi
 /// `FerroUI.ProGPU` (C++) produce identical keys and share one bundled `ordinary-dx12-sm51.fdz`
 /// table and `.fdx2` disk cache.
 #[cfg_attr(not(windows), allow(dead_code))]
-pub(crate) fn stage_source_key(req: &StageShaderRequest<'_>) -> [u8; 16] {
+pub(crate) fn stage_source_key_with_groups(
+    groups: &[Vec<wgpu::BindGroupLayoutEntry>],
+    stage: ShaderStageKind,
+    zero_initialize_workgroup_memory: bool,
+    entry_point: &str,
+    fragment_entry_point: Option<&str>,
+    wgsl_source: &str,
+) -> [u8; 16] {
     let mut state = fnv1a_dual_new();
     fnv1a_dual_mix(&mut state, b"ferroui-dx12-sm51-stage-v2");
-    let stage_byte = match req.stage {
+    let stage_byte = match stage {
         ShaderStageKind::Vertex => 0u8,
         ShaderStageKind::Fragment => 1u8,
         ShaderStageKind::Compute => 2u8,
     };
-    fnv1a_dual_mix(&mut state, &[stage_byte, u8::from(req.zero_initialize_workgroup_memory)]);
+    fnv1a_dual_mix(&mut state, &[stage_byte, u8::from(zero_initialize_workgroup_memory)]);
 
     // Hash the canonical bind-group entry signature shared between ProGPU.Rust and ProGPU.Native.
-    let groups = req.layout_kind.bind_group_entries();
     fnv1a_dual_mix(&mut state, &(groups.len() as u32).to_le_bytes());
     for entries in groups {
         fnv1a_dual_mix(&mut state, &(entries.len() as u32).to_le_bytes());
@@ -266,10 +272,23 @@ pub(crate) fn stage_source_key(req: &StageShaderRequest<'_>) -> [u8; 16] {
         }
     }
 
-    fnv1a_dual_mix(&mut state, req.entry_point.as_bytes());
-    fnv1a_dual_mix(&mut state, req.fragment_entry_point.unwrap_or("").as_bytes());
-    fnv1a_dual_mix_normalized_wgsl(&mut state, req.wgsl_source);
+    fnv1a_dual_mix(&mut state, entry_point.as_bytes());
+    fnv1a_dual_mix(&mut state, fragment_entry_point.unwrap_or("").as_bytes());
+    fnv1a_dual_mix_normalized_wgsl(&mut state, wgsl_source);
     fnv1a_dual_finish(state)
+}
+
+#[cfg_attr(not(windows), allow(dead_code))]
+pub(crate) fn stage_source_key(req: &StageShaderRequest<'_>) -> [u8; 16] {
+    let groups = req.layout_kind.bind_group_entries();
+    stage_source_key_with_groups(
+        &groups,
+        req.stage,
+        req.zero_initialize_workgroup_memory,
+        req.entry_point,
+        req.fragment_entry_point,
+        req.wgsl_source,
+    )
 }
 
 /// Encodes a v2 persistent disk cache payload (`FDX2` + workgroup size + validated DXBC bytes).
@@ -314,10 +333,10 @@ pub(crate) fn decode_disk_v2(raw: &[u8]) -> Option<DecodedDiskV2<'_>> {
 }
 
 /// Reproduces `wgpu-hal 31`'s exact DX12 `naga::back::hlsl::Options` register layout for a
-/// [`EnginePipelineLayoutKind`] (`wgpu-hal-31.0.1/src/dx12/device.rs:1098-1582`).
+/// bind-group layout entry matrix (`wgpu-hal-31.0.1/src/dx12/device.rs:1098-1582`).
 #[cfg_attr(not(windows), allow(dead_code))]
-pub(crate) fn hlsl_options_for_layout(
-    layout_kind: EnginePipelineLayoutKind,
+pub(crate) fn hlsl_options_for_groups(
+    groups: &[Vec<wgpu::BindGroupLayoutEntry>],
     zero_initialize_workgroup_memory: bool,
 ) -> naga::back::hlsl::Options {
     use naga::back::hlsl;
@@ -336,7 +355,7 @@ pub(crate) fn hlsl_options_for_layout(
     let mut sampler_buffer_binding_map = hlsl::SamplerIndexBufferBindingMap::default();
     let mut dynamic_storage_buffer_offsets_targets = std::collections::BTreeMap::new();
 
-    for (group_index, entries) in layout_kind.bind_group_entries().iter().enumerate() {
+    for (group_index, entries) in groups.iter().enumerate() {
         let mut dynamic_storage_buffers = 0u32;
 
         // Pass 1: static SRV/CBV/UAV bindings (skipping Samplers and Dynamic Uniforms).
@@ -505,24 +524,30 @@ pub(crate) fn hlsl_options_for_layout(
     }
 }
 
-/// Translates one [`StageShaderRequest`] from WGSL to HLSL SM 5.1 matching `wgpu-hal 31`.
+/// Translates one WGSL stage to HLSL SM 5.1 using an explicit bind-group entry matrix.
 #[cfg_attr(not(windows), allow(dead_code))]
-pub(crate) fn translate_stage_to_hlsl_sm51(
-    req: &StageShaderRequest<'_>,
+pub(crate) fn translate_stage_to_hlsl_sm51_with_groups(
+    label: &str,
+    wgsl_source: &str,
+    stage: ShaderStageKind,
+    entry_point: &str,
+    fragment_entry_point: Option<&str>,
+    groups: &[Vec<wgpu::BindGroupLayoutEntry>],
+    zero_initialize_workgroup_memory: bool,
 ) -> Result<TranslatedStageHlsl, String> {
     use naga::back::hlsl;
 
-    let module = naga::front::wgsl::parse_str(req.wgsl_source)
-        .map_err(|e| format!("WGSL parse failed for {}: {e}", req.label))?;
+    let module = naga::front::wgsl::parse_str(wgsl_source)
+        .map_err(|e| format!("WGSL parse failed for {label}: {e}"))?;
     let mut validator = naga::valid::Validator::new(
         naga::valid::ValidationFlags::all(),
         naga::valid::Capabilities::all(),
     );
     let info = validator
         .validate(&module)
-        .map_err(|e| format!("WGSL validate failed for {}: {e}", req.label))?;
+        .map_err(|e| format!("WGSL validate failed for {label}: {e}"))?;
 
-    let (naga_stage, target_profile) = match req.stage {
+    let (naga_stage, target_profile) = match stage {
         ShaderStageKind::Vertex => (naga::ShaderStage::Vertex, "vs_5_1"),
         ShaderStageKind::Fragment => (naga::ShaderStage::Fragment, "ps_5_1"),
         ShaderStageKind::Compute => (naga::ShaderStage::Compute, "cs_5_1"),
@@ -531,21 +556,21 @@ pub(crate) fn translate_stage_to_hlsl_sm51(
     let workgroup_size = module
         .entry_points
         .iter()
-        .find(|ep| ep.stage == naga_stage && ep.name == req.entry_point)
+        .find(|ep| ep.stage == naga_stage && ep.name == entry_point)
         .map(|ep| (ep.workgroup_size[0], ep.workgroup_size[1], ep.workgroup_size[2]))
         .unwrap_or((0, 0, 0));
 
-    let frag_ep = match (req.stage, req.fragment_entry_point) {
+    let frag_ep = match (stage, fragment_entry_point) {
         (ShaderStageKind::Vertex, Some(frag_name)) => Some(
             hlsl::FragmentEntryPoint::new(&module, frag_name)
-                .ok_or_else(|| format!("missing fragment entry point {frag_name} in {}", req.label))?,
+                .ok_or_else(|| format!("missing fragment entry point {frag_name} in {label}"))?,
         ),
         _ => None,
     };
 
-    let options = hlsl_options_for_layout(req.layout_kind, req.zero_initialize_workgroup_memory);
+    let options = hlsl_options_for_groups(groups, zero_initialize_workgroup_memory);
     let pipeline_options = hlsl::PipelineOptions {
-        entry_point: Some((naga_stage, req.entry_point.to_string())),
+        entry_point: Some((naga_stage, entry_point.to_string())),
         multisampled: false,
     };
 
@@ -553,12 +578,12 @@ pub(crate) fn translate_stage_to_hlsl_sm51(
     let mut writer = hlsl::Writer::new(&mut hlsl_source, &options, &pipeline_options);
     let mut reflection = writer
         .write(&module, &info, frag_ep.as_ref())
-        .map_err(|e| format!("HLSL write failed for {}::{}: {e}", req.label, req.entry_point))?;
+        .map_err(|e| format!("HLSL write failed for {label}::{entry_point}: {e}"))?;
     let hlsl_entry_point = reflection
         .entry_point_names
         .pop()
-        .ok_or_else(|| format!("no HLSL entry point emitted for {}", req.label))?
-        .map_err(|e| format!("HLSL entry point error for {}: {e}", req.label))?;
+        .ok_or_else(|| format!("no HLSL entry point emitted for {label}"))?
+        .map_err(|e| format!("HLSL entry point error for {label}: {e}"))?;
     let cache_key = stage_cache_key(&hlsl_source, &hlsl_entry_point, target_profile);
 
     Ok(TranslatedStageHlsl {
@@ -568,6 +593,23 @@ pub(crate) fn translate_stage_to_hlsl_sm51(
         workgroup_size,
         cache_key,
     })
+}
+
+/// Translates one [`StageShaderRequest`] from WGSL to HLSL SM 5.1 matching `wgpu-hal 31`.
+#[cfg_attr(not(windows), allow(dead_code))]
+pub(crate) fn translate_stage_to_hlsl_sm51(
+    req: &StageShaderRequest<'_>,
+) -> Result<TranslatedStageHlsl, String> {
+    let groups = req.layout_kind.bind_group_entries();
+    translate_stage_to_hlsl_sm51_with_groups(
+        req.label,
+        req.wgsl_source,
+        req.stage,
+        req.entry_point,
+        req.fragment_entry_point,
+        &groups,
+        req.zero_initialize_workgroup_memory,
+    )
 }
 
 #[cfg(windows)]
@@ -1033,77 +1075,226 @@ mod tests {
         assert_ne!(stage_source_key(&req_min), stage_source_key(&req_other_marker));
     }
 
-    #[cfg(windows)]
-    #[test]
-    #[ignore = "generates dxbc_libraries/ordinary-dx12-sm51.fdz (v2 zero-Naga, shared by Rust and C++) on a Windows machine with d3dcompiler_47.dll"]
-    fn generate_ordinary_dx12_sm51_aot_table() {
-        let mut requests = SharedPipelineCache::enumerate_ordinary_stage_requests();
-        let mut push_extra_render = |label: &'static str,
-                                     wgsl_source: &'static str,
-                                     layout_kind: EnginePipelineLayoutKind,
-                                     vs: &'static str,
-                                     fs: &'static str| {
-            requests.push(StageShaderRequest {
+    struct OwnedAotStage {
+        label: &'static str,
+        wgsl_source: std::borrow::Cow<'static, str>,
+        stage: ShaderStageKind,
+        entry_point: &'static str,
+        fragment_entry_point: Option<&'static str>,
+        groups: Vec<Vec<wgpu::BindGroupLayoutEntry>>,
+        zero_initialize_workgroup_memory: bool,
+    }
+
+    /// Converts a Rust masked / mask-chain bind-group layout (which uses dynamic offsets on group 2
+    /// mask uniforms) into C++ `ProGPU.Native`'s non-dynamic group 2 mask layout.
+    fn cpp_non_dynamic_mask_groups(
+        layout_kind: EnginePipelineLayoutKind,
+    ) -> Vec<Vec<wgpu::BindGroupLayoutEntry>> {
+        let mut groups = layout_kind.bind_group_entries();
+        if let Some(mask_group) = groups.get_mut(2) {
+            for entry in mask_group.iter_mut() {
+                if let wgpu::BindingType::Buffer {
+                    ty: wgpu::BufferBindingType::Uniform,
+                    ref mut has_dynamic_offset,
+                    ..
+                } = entry.ty
+                {
+                    *has_dynamic_offset = false;
+                }
+            }
+        }
+        groups
+    }
+
+    fn build_all_ordinary_aot_stages() -> Vec<OwnedAotStage> {
+        let mut stages: Vec<OwnedAotStage> = SharedPipelineCache::enumerate_ordinary_stage_requests()
+            .into_iter()
+            .map(|r| OwnedAotStage {
+                label: r.label,
+                wgsl_source: std::borrow::Cow::Borrowed(r.wgsl_source),
+                stage: r.stage,
+                entry_point: r.entry_point,
+                fragment_entry_point: r.fragment_entry_point,
+                groups: r.layout_kind.bind_group_entries(),
+                zero_initialize_workgroup_memory: r.zero_initialize_workgroup_memory,
+            })
+            .collect();
+
+        let mut push_render = |label: &'static str,
+                               wgsl_source: std::borrow::Cow<'static, str>,
+                               groups: Vec<Vec<wgpu::BindGroupLayoutEntry>>,
+                               vs: &'static str,
+                               fs: &'static str| {
+            stages.push(OwnedAotStage {
                 label,
-                wgsl_source,
+                wgsl_source: wgsl_source.clone(),
                 stage: ShaderStageKind::Vertex,
                 entry_point: vs,
                 fragment_entry_point: Some(fs),
-                layout_kind,
+                groups: groups.clone(),
                 zero_initialize_workgroup_memory: true,
             });
-            requests.push(StageShaderRequest {
+            stages.push(OwnedAotStage {
                 label,
                 wgsl_source,
                 stage: ShaderStageKind::Fragment,
                 entry_point: fs,
                 fragment_entry_point: None,
-                layout_kind,
+                groups,
                 zero_initialize_workgroup_memory: true,
             });
         };
+
         // C++ ProGPU.Native binds the 2-group `VectorUnmasked` layout (`analytic_uniform_layout`,
         // `analytic_atlas_layout`) for its unmasked solid-box family & gradient-box pipelines, and
-        // uses `fs_main_premultiplied` / `fs_main_premultiplied_unmasked` on `Vector.wgsl`.
-        push_extra_render(
+        // uses `fs_main_premultiplied_unmasked` on `Vector.wgsl`.
+        let vec_unmasked = EnginePipelineLayoutKind::VectorUnmasked.bind_group_entries();
+        push_render(
             "ProGPU NativeVectorSolidBoxFamily.wgsl (C++ 2-group)",
-            progpu::shaders::NATIVE_VECTOR_SOLID_BOX_FAMILY,
-            EnginePipelineLayoutKind::VectorUnmasked,
+            std::borrow::Cow::Borrowed(progpu::shaders::NATIVE_VECTOR_SOLID_BOX_FAMILY),
+            vec_unmasked.clone(),
             "vs_solid_box_family",
             "fs_solid_box_unmasked",
         );
-        push_extra_render(
+        push_render(
             "ProGPU NativeVectorSolidBoxFamily.wgsl (C++ 2-group)",
-            progpu::shaders::NATIVE_VECTOR_SOLID_BOX_FAMILY,
-            EnginePipelineLayoutKind::VectorUnmasked,
+            std::borrow::Cow::Borrowed(progpu::shaders::NATIVE_VECTOR_SOLID_BOX_FAMILY),
+            vec_unmasked.clone(),
             "vs_solid_box_family",
             "fs_opaque_fill",
         );
-        push_extra_render(
+        push_render(
             "ProGPU NativeVectorGradientBox.wgsl (C++ 2-group)",
-            progpu::shaders::NATIVE_VECTOR_GRADIENT_BOX,
-            EnginePipelineLayoutKind::VectorUnmasked,
+            std::borrow::Cow::Borrowed(progpu::shaders::NATIVE_VECTOR_GRADIENT_BOX),
+            vec_unmasked.clone(),
             "vs_gradient_box",
             "fs_gradient_box_unmasked",
         );
-        push_extra_render(
-            "ProGPU Vector.wgsl (C++ premultiplied masked)",
-            progpu::shaders::VECTOR,
-            EnginePipelineLayoutKind::VectorMasked,
-            "vs_main",
-            "fs_main_premultiplied",
-        );
-        push_extra_render(
+        push_render(
             "ProGPU Vector.wgsl (C++ premultiplied unmasked)",
-            progpu::shaders::VECTOR,
-            EnginePipelineLayoutKind::VectorUnmasked,
+            std::borrow::Cow::Borrowed(progpu::shaders::VECTOR),
+            vec_unmasked,
             "vs_main",
             "fs_main_premultiplied_unmasked",
         );
 
-        // Also include C++ ProGPU.Native's `NativeUiBatch.wgsl` (TextClip layout) when present in
-        // `third_party/ProGPU/src`.
-        let progpu_src = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        // C++ ProGPU.Native uses non-dynamic group 2 uniforms for `layer_mask_layout` and
+        // `semantic_mask_chain_layout` across vector, text, and texture masked/chained pipelines.
+        let cpp_vec_masked = cpp_non_dynamic_mask_groups(EnginePipelineLayoutKind::VectorMasked);
+        let cpp_vec_chain = cpp_non_dynamic_mask_groups(EnginePipelineLayoutKind::VectorChain);
+        for (label, wgsl, vs, fs) in [
+            (
+                "ProGPU NativeVectorGradientBox.wgsl (C++ masked premultiplied)",
+                progpu::shaders::NATIVE_VECTOR_GRADIENT_BOX,
+                "vs_gradient_box",
+                "fs_gradient_box_masked_premultiplied",
+            ),
+            (
+                "ProGPU NativeVectorSolidPath.wgsl (C++ masked premultiplied)",
+                progpu::shaders::NATIVE_VECTOR_SOLID_PATH,
+                "vs_solid_path",
+                "fs_solid_path_masked_premultiplied",
+            ),
+            (
+                "ProGPU Vector.wgsl (C++ premultiplied masked)",
+                progpu::shaders::VECTOR,
+                "vs_main",
+                "fs_main_premultiplied",
+            ),
+            (
+                "ProGPU Vector.wgsl (C++ masked)",
+                progpu::shaders::VECTOR,
+                "vs_main",
+                "fs_main",
+            ),
+            (
+                "ProGPU Vector.wgsl (C++ mask)",
+                progpu::shaders::VECTOR,
+                "vs_main",
+                "fs_mask",
+            ),
+        ] {
+            push_render(
+                label,
+                std::borrow::Cow::Borrowed(wgsl),
+                cpp_vec_masked.clone(),
+                vs,
+                fs,
+            );
+        }
+        for (label, wgsl, vs, fs) in [
+            (
+                "ProGPU NativeVectorGradientBox.wgsl (C++ chain)",
+                progpu::shaders::NATIVE_VECTOR_GRADIENT_BOX,
+                "vs_gradient_box",
+                "fs_gradient_box_chain",
+            ),
+            (
+                "ProGPU NativeVectorSolidPath.wgsl (C++ chain)",
+                progpu::shaders::NATIVE_VECTOR_SOLID_PATH,
+                "vs_solid_path",
+                "fs_solid_path_chain",
+            ),
+            (
+                "ProGPU Vector.wgsl (C++ chain)",
+                progpu::shaders::VECTOR,
+                "vs_main",
+                "fs_main_chain",
+            ),
+        ] {
+            push_render(
+                label,
+                std::borrow::Cow::Borrowed(wgsl),
+                cpp_vec_chain.clone(),
+                vs,
+                fs,
+            );
+        }
+
+        let cpp_text_masked = cpp_non_dynamic_mask_groups(EnginePipelineLayoutKind::TextMasked);
+        let cpp_text_chain = cpp_non_dynamic_mask_groups(EnginePipelineLayoutKind::TextChain);
+        for fs in ["fs_main", "fs_main_premultiplied", "fs_mask"] {
+            push_render(
+                "ProGPU Text.wgsl (C++ masked)",
+                std::borrow::Cow::Borrowed(progpu::shaders::TEXT),
+                cpp_text_masked.clone(),
+                "vs_main",
+                fs,
+            );
+        }
+        push_render(
+            "ProGPU Text.wgsl (C++ chain)",
+            std::borrow::Cow::Borrowed(progpu::shaders::TEXT),
+            cpp_text_chain,
+            "vs_main",
+            "fs_main_chain",
+        );
+
+        let cpp_tex_masked = cpp_non_dynamic_mask_groups(EnginePipelineLayoutKind::TextureMasked);
+        let cpp_tex_chain = cpp_non_dynamic_mask_groups(EnginePipelineLayoutKind::TextureChain);
+        for fs in ["fs_main", "fs_retained_image", "fs_main_premultiplied", "fs_mask"] {
+            push_render(
+                "ProGPU Texture.wgsl (C++ masked)",
+                std::borrow::Cow::Borrowed(progpu::shaders::TEXTURE),
+                cpp_tex_masked.clone(),
+                "vs_main",
+                fs,
+            );
+        }
+        for fs in ["fs_main_chain", "fs_retained_image_chain"] {
+            push_render(
+                "ProGPU Texture.wgsl (C++ chain)",
+                std::borrow::Cow::Borrowed(progpu::shaders::TEXTURE),
+                cpp_tex_chain.clone(),
+                "vs_main",
+                fs,
+            );
+        }
+
+        // Also include C++ ProGPU.Native's `NativeUiBatch.wgsl` (TextClip layout) and
+        // `ClipCompose.wgsl` (C++ embeds SampledMaskCommon before PathAtlasSampling with a single
+        // bind group `[sampler, tex, tex, dynamic uniform]`).
+        let progpu_src = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
             .join("..")
             .join("..")
             .join("..")
@@ -1121,40 +1312,153 @@ mod tests {
         .collect::<Result<Vec<_>, _>>()
         .ok()
         .map(|parts| parts.join("\n"));
-        let mut all_requests: Vec<StageShaderRequest<'_>> = requests;
-        if let Some(ui_batch_wgsl) = native_ui_batch_source.as_deref() {
-            all_requests.push(StageShaderRequest {
-                label: "ProGPU NativeUiBatch.wgsl (C++)",
-                wgsl_source: ui_batch_wgsl,
-                stage: ShaderStageKind::Vertex,
-                entry_point: "vs_main",
-                fragment_entry_point: Some("fs_main"),
-                layout_kind: EnginePipelineLayoutKind::TextClip,
-                zero_initialize_workgroup_memory: true,
-            });
-            all_requests.push(StageShaderRequest {
-                label: "ProGPU NativeUiBatch.wgsl (C++)",
-                wgsl_source: ui_batch_wgsl,
-                stage: ShaderStageKind::Fragment,
-                entry_point: "fs_main",
-                fragment_entry_point: None,
-                layout_kind: EnginePipelineLayoutKind::TextClip,
-                zero_initialize_workgroup_memory: true,
-            });
+        if let Some(ui_batch_wgsl) = native_ui_batch_source {
+            push_render(
+                "ProGPU NativeUiBatch.wgsl (C++)",
+                std::borrow::Cow::Owned(ui_batch_wgsl),
+                EnginePipelineLayoutKind::TextClip.bind_group_entries(),
+                "vs_main",
+                "fs_main",
+            );
         }
+        let cpp_clip_compose_source: Option<String> = [
+            progpu_src.join("ProGPU.Backend/Shaders/SampledMaskCommon.wgsl"),
+            progpu_src.join("ProGPU.Backend/Shaders/PathAtlasSampling.wgsl"),
+            progpu_src.join("ProGPU.Backend/Shaders/ClipCompose.wgsl"),
+        ]
+        .into_iter()
+        .map(std::fs::read_to_string)
+        .collect::<Result<Vec<_>, _>>()
+        .ok()
+        .map(|parts| parts.join("\n"));
+        if let Some(clip_wgsl) = cpp_clip_compose_source {
+            let clip_groups = vec![vec![
+                wgpu::BindGroupLayoutEntry {
+                    binding: 0,
+                    visibility: wgpu::ShaderStages::FRAGMENT,
+                    ty: wgpu::BindingType::Sampler(wgpu::SamplerBindingType::Filtering),
+                    count: None,
+                },
+                wgpu::BindGroupLayoutEntry {
+                    binding: 1,
+                    visibility: wgpu::ShaderStages::FRAGMENT,
+                    ty: wgpu::BindingType::Texture {
+                        sample_type: wgpu::TextureSampleType::Float { filterable: true },
+                        view_dimension: wgpu::TextureViewDimension::D2,
+                        multisampled: false,
+                    },
+                    count: None,
+                },
+                wgpu::BindGroupLayoutEntry {
+                    binding: 2,
+                    visibility: wgpu::ShaderStages::FRAGMENT,
+                    ty: wgpu::BindingType::Texture {
+                        sample_type: wgpu::TextureSampleType::Float { filterable: true },
+                        view_dimension: wgpu::TextureViewDimension::D2,
+                        multisampled: false,
+                    },
+                    count: None,
+                },
+                wgpu::BindGroupLayoutEntry {
+                    binding: 3,
+                    visibility: wgpu::ShaderStages::VERTEX_FRAGMENT,
+                    ty: wgpu::BindingType::Buffer {
+                        ty: wgpu::BufferBindingType::Uniform,
+                        has_dynamic_offset: true,
+                        min_binding_size: None,
+                    },
+                    count: None,
+                },
+            ]];
+            for (vs, fs) in [
+                ("vs_path", "fs_path"),
+                ("vs_compose", "fs_compose"),
+            ] {
+                push_render(
+                    "ProGPU ClipCompose.wgsl (C++)",
+                    std::borrow::Cow::Owned(clip_wgsl.clone()),
+                    clip_groups.clone(),
+                    vs,
+                    fs,
+                );
+            }
+            let mut sampled_clip_groups = clip_groups;
+            sampled_clip_groups.push(cpp_vec_masked[2].clone());
+            push_render(
+                "ProGPU ClipCompose.wgsl (C++ sampled)",
+                std::borrow::Cow::Owned(clip_wgsl),
+                sampled_clip_groups,
+                "vs_compose",
+                "fs_compose_sampled",
+            );
+        }
+        stages
+    }
 
+    #[test]
+    fn all_cpp_ordinary_stages_translate_to_hlsl_sm51() {
+        let stages = build_all_ordinary_aot_stages();
+        assert!(stages.len() >= 130, "expected >= 130 combined Rust+C++ stages, got {}", stages.len());
+        let mut seen = std::collections::HashSet::new();
+        for s in &stages {
+            let sk = stage_source_key_with_groups(
+                &s.groups,
+                s.stage,
+                s.zero_initialize_workgroup_memory,
+                s.entry_point,
+                s.fragment_entry_point,
+                &s.wgsl_source,
+            );
+            if !seen.insert(sk) {
+                continue;
+            }
+            let translated = translate_stage_to_hlsl_sm51_with_groups(
+                s.label,
+                &s.wgsl_source,
+                s.stage,
+                s.entry_point,
+                s.fragment_entry_point,
+                &s.groups,
+                s.zero_initialize_workgroup_memory,
+            )
+            .unwrap_or_else(|e| panic!("HLSL SM 5.1 translation failed for {}::{}: {e}", s.label, s.entry_point));
+            assert!(!translated.hlsl_source.is_empty());
+        }
+    }
+
+    #[cfg(windows)]
+    #[test]
+    #[ignore = "generates dxbc_libraries/ordinary-dx12-sm51.fdz (v2 zero-Naga, shared by Rust and C++) on a Windows machine with d3dcompiler_47.dll"]
+    fn generate_ordinary_dx12_sm51_aot_table() {
+        let all_stages = build_all_ordinary_aot_stages();
         let mut compiled: Vec<([u8; 16], [u8; 16], (u32, u32, u32), Vec<u8>)> =
-            Vec::with_capacity(all_requests.len());
+            Vec::with_capacity(all_stages.len());
         let mut seen_stage_keys = std::collections::HashSet::new();
         let mut dxbc_by_hlsl_key: std::collections::HashMap<[u8; 16], Vec<u8>> =
             std::collections::HashMap::new();
         let mut fxc_count = 0usize;
-        for req in &all_requests {
-            let stage_key = stage_source_key(req);
+        for req in &all_stages {
+            let stage_key = stage_source_key_with_groups(
+                &req.groups,
+                req.stage,
+                req.zero_initialize_workgroup_memory,
+                req.entry_point,
+                req.fragment_entry_point,
+                &req.wgsl_source,
+            );
             if !seen_stage_keys.insert(stage_key) {
                 continue;
             }
-            let translated = translate_stage_to_hlsl_sm51(req).unwrap_or_else(|e| {
+            let translated = translate_stage_to_hlsl_sm51_with_groups(
+                req.label,
+                &req.wgsl_source,
+                req.stage,
+                req.entry_point,
+                req.fragment_entry_point,
+                &req.groups,
+                req.zero_initialize_workgroup_memory,
+            )
+            .unwrap_or_else(|e| {
                 panic!(
                     "HLSL translation failed for {}::{}: {e}",
                     req.label, req.entry_point
@@ -1236,6 +1540,13 @@ mod tests {
         use ferroui_base::{Point, Rect, RelativePoint, RelativeUnit, RoundedRect, Vector};
         use std::rc::Rc;
 
+        if std::env::var_os("PROGPU_WGPU_BACKEND").is_none() {
+            // SAFETY: test-local opt-in before any device creation so Windows verifies DX12
+            // passthrough rather than defaulting to Vulkan.
+            unsafe {
+                std::env::set_var("PROGPU_WGPU_BACKEND", "dx12");
+            }
+        }
         const W: u32 = 256;
         const H: u32 = 256;
 
@@ -1412,21 +1723,21 @@ mod tests {
                 "{tag}: unexpected solid blue rect pixel at (60,48): {blue:?}"
             );
             // Linear gradient rectangle (ProGPU #688 regression check: must render actual
-            // red-orange -> yellow -> teal-green stops, never vanish to background!).
-            let lin_left = px(142, 48);
+            // red-orange -> yellow -> teal-green diagonal stops, never vanish to background!).
+            let lin_tl = px(144, 24);
             assert!(
-                lin_left[0] > 180 && lin_left[1] < 160 && lin_left[2] < 110 && lin_left[3] == 255,
-                "{tag}: linear gradient left (142,48) expected red-orange, got {lin_left:?} (ProGPU #688)"
+                lin_tl[0] > 180 && lin_tl[1] < 160 && lin_tl[2] < 110 && lin_tl[3] == 255,
+                "{tag}: linear gradient top-left (144,24) expected red-orange, got {lin_tl:?} (ProGPU #688)"
             );
             let lin_mid = px(188, 48);
             assert!(
                 lin_mid[0] > 190 && lin_mid[1] > 150 && lin_mid[2] < 110 && lin_mid[3] == 255,
                 "{tag}: linear gradient mid (188,48) expected warm yellow, got {lin_mid:?} (ProGPU #688)"
             );
-            let lin_right = px(234, 48);
+            let lin_br = px(232, 72);
             assert!(
-                lin_right[0] < 120 && lin_right[1] > 140 && lin_right[2] > 80 && lin_right[3] == 255,
-                "{tag}: linear gradient right (234,48) expected teal-green, got {lin_right:?} (ProGPU #688)"
+                lin_br[0] < 120 && lin_br[1] > 140 && lin_br[2] > 80 && lin_br[3] == 255,
+                "{tag}: linear gradient bottom-right (232,72) expected teal-green, got {lin_br:?} (ProGPU #688)"
             );
             // Radial gradient rectangle: bright near focal (58, 152), bluer toward outer rim (108, 208).
             let rad_center = px(58, 152);
