@@ -817,9 +817,15 @@ is left out:
 
 - rustc already leaves the `uwtable` attribute off every function of the workspace with
   `panic = "abort"`, unless the target sets `default-uwtable` or `requires-uwtable`
-  (`rustc --print target-spec-json`). Without either: `aarch64-apple-darwin`,
-  `x86_64-apple-darwin`, `x86_64-unknown-linux-gnu`, `aarch64-unknown-linux-gnu`. The flag gives
-  these targets nothing they do not have already.
+  (`rustc --print target-spec-json`). On Rust 1.90, `aarch64-apple-darwin`, `x86_64-apple-darwin`,
+  `x86_64-unknown-linux-gnu` and `aarch64-unknown-linux-gnu` set neither. On Rust 1.100/1.101,
+  `x86_64-unknown-linux-gnu` emits `uwtable` (`!{i32 7, !"uwtable", i32 2}`) even under
+  `panic = "abort"`. Passing `-C force-unwind-tables=no` removes `.eh_frame` from workspace
+  objects when `lto = "off"`, but under `lto = "fat"` (`dist`), LLVM's `IRMover` merges precompiled
+  `libstd`/`libcore` bitcode (which carries `uwtable = 2` with `Max` merge behavior) into the
+  single LTO module, preserving all 44,711 FDEs (2.05 MB `.eh_frame`, **0 bytes saved** on
+  `hello-world` `dist`, 2026-12-30). Eliminating Rust `.eh_frame` under fat LTO on Linux therefore
+  still requires rebuilding `std`/`core` with `-Zbuild-std` (nightly).
 - On macOS the code generator still writes the call frame information of every function. The
   linker builds `__unwind_info` from it, and the system unwinder and the crash reporter read it.
   A test program built for `aarch64-apple-darwin` with `panic = "abort"` had the same number of
@@ -2864,6 +2870,38 @@ the cache. `scripts/convert-unicode-tries.py` writes the tables and compares all
 code and 140,080 constants. No operation of the .NET benchmarks needs more instructions (0.9996 in the middle of 120). The hello world of Rust without Skia went
 from 9,276,672 to 8,996,432 bytes with the same changes: most of them are in FerroUI and not in the binding.
 
+### 4.45 Rust 1.101.0 upgrade and binary-size features (2026-12-30)
+
+Upgrading the workspace MSRV from Rust 1.89 to **Rust 1.101.0** (LLVM 23.1.8, Cargo 1.101.0) enabled four targeted binary-size optimizations measured on Linux x86_64 across HelloWorld samples and `control-catalog-desktop` (baseline Rust `1.100.0` vs unmodified Rust `1.101.0` vs final Rust `1.101.0`):
+
+1. **`trim-paths = "object"` (Cargo 1.101, RFC 3127) in `[profile.release]`:** Inherited by `dist`, `dist-pgo`, `browser`, and `-unwind` profiles and synced to downstream apps via `scripts/apps/sync-workspace.py`. Strips all host workspace, Cargo registry (`137 -> 0` in `hello-world`), and `OUT_DIR` absolute paths from `.rodata` location/panic tables while keeping compiler diagnostics un-remapped for IDE navigation and `warnings_gate.py` (`-7.6 kB` stripped in `release`, `-3.3 kB` in `dist` on `hello-world`, scaling with CI/developer prefix depth).
+2. **`#[optimize(size)]`, `#[optimize(speed)]` (RFC 2412), `core::hint::cold_path()` (Rust 1.95), and `#[inline(never)]` on `async fn` `poll` (Rust 1.101):**
+   - Added `core::hint::cold_path()` to the first-use initialization branches of `ferro_property!`, `ferro_routed_event!`, and `ferro_class!`.
+   - Added `#[optimize(size)]` to out-of-line cold setup/adapter/registration functions (`__property_first_use`, `first_use`, `routed_event::register`, `nullable_operation` `-30.5%`, `TypedConvert::conversion::adapter` `-16.8%`, `BuiltInExpressionFfi::new`, `register_types`, 117 existing `#[cold]` functions, and 4 cold D-Bus portal `async fn`s in `ferroui-freedesktop` with `#[inline(never)] #[optimize(size)]`).
+   - Added `#[optimize(speed)]` to `spectrum_pixels` and `place_in_ring` inside `ferroui-controls-color-picker` (`opt-level = "z"` in `dist`), restoring full optimization on the per-pixel HSV spectrum fill.
+   - **Empirical rule ("Goldilocks Law"):** Because `#[optimize(size)]` attaches LLVM `minsize`, placing it on thin dispatchers that repeatedly call `LocalKey::with`-backed property accessors (`ferro_properties!::__register_properties`, `ferro_class!::init`) or on tiny 1–3 line inlineable wrappers prevents `LocalKey::with` from inlining (`278x -> 692x`, adding `+52 kB` `.eh_frame` and `+385 kB` unstripped symtab). Restrict `#[optimize(size)]` to out-of-line (`#[inline(never)]`), function-pointer/table targets, cold `async fn` state machines, compiled XAML builders, and medium-to-large cold bodies.
+   - Measured impact on `hello-world` alone: `-68.9 kB` stripped (`-98.7 kB` `.text`) in `release`, and `-83.9 kB` (`-105.2 kB` `.text`) in `dist`.
+3. **Emitting `#[optimize(size)]` in compiled XAML codegen (`rust_emitter`):** Emits `#[optimize(size)]` on generated compiled XAML builders (`populate_*`, `build_*`, `*_deferred_*`, `*_content_*`, `*_part_*`, `*_unit_*`, `*_value_*`, `*_selector_value_*`, `try_load`, `register_compiled_xaml`) and regenerates the four checked-in theme `compiled_xaml.rs` files (`WinUI`, `MacOS`, `Fluent`, `Simple`; `+5,404` attribute lines). Unlike Cargo profile overrides, `#[optimize(size)]` travels in the generated code itself so application crates (such as `control_catalog`, where 219+ compiled XAML pages dropped `9.057 -> 6.650 MB`, `-26.6%`) and downstream apps automatically get `-Oz` on compiled markup in both `release` and `dist` (`ferroui_themes_winui` dropped `2.319 -> 1.615 MB`, `-30.4%`, in `release`).
+4. **Profile-driven cold-crate `opt-level = "z"` in `[profile.dist]` and `[profile.dist-pgo]`:** Added documented `opt-level = "z"` overrides for cold Linux D-Bus/portal/dynamic-loader crates (`zbus`, `zbus_utils`, `zruntime`, `ferroui-freedesktop`, `x11-dl`, `sysinfo`, `wayland-cursor`, `wayland-protocols`, `wayland-protocols-wlr`, `wayland-protocols-misc` — keeping `ferroui-x11`, `ferroui-wayland`, `wayland-client`, `wayland-backend` at `opt-level = 3`) and cold on-demand auxiliary UI crates (`ferroui-controls-{context-help,wizard,keytips,webview,pdf,markdown,inking,map}`, `ferroui-printing`, `ferroboard-core`, `ferroboard-controls`, `ferroui-linuxframebuffer`). Saved `-567.7 kB` (`-658.1 kB` `.text`) on `hello-world` `dist` alone.
+
+**Measured Linux x86_64 results (`dist` fat LTO, stripped, `panic = "abort"`):**
+
+| Target | Rust `1.100.0` | Rust `1.101.0` unmodified | Rust `1.101.0` final | Delta vs `1.101.0` base | Delta vs `1.100.0` | `.text` vs `1.100.0` |
+|---|---:|---:|---:|---:|---:|---:|
+| `hello_window` (Skia, no theme) | 20,013,800 B | — | **19,376,904 B** | — | **-636,896 B (-3.18%)** | **-754,896 B (-4.99%)** |
+| `hello-world` (XAML, WinUI, Skia) | 21,767,720 B | 21,765,992 B | **21,110,728 B** | **-655,264 B (-3.01%)** | **-656,992 B (-3.02%)** | **-780,832 B (-4.84%)** |
+| `hello-world-builders` (Skia) | 22,122,120 B | 22,122,024 B | **21,466,184 B** | **-655,840 B (-2.96%)** | **-655,936 B (-2.97%)** | **-780,192 B (-4.76%)** |
+| `hello-world-component-host` (Skia) | 22,187,944 B | 22,185,832 B | **21,529,512 B** | **-656,320 B (-2.96%)** | **-658,432 B (-2.97%)** | **-782,768 B (-4.76%)** |
+| **`control-catalog-desktop` (Skia)** | **86,507,264 B** | **86,424,832 B** | **82,171,904 B** | **-4,252,928 B (-4.92%)** | **-4,335,360 B (-5.01%)** | **-4,956,192 B (-9.08%)** |
+
+In `release` (thin LTO, 16 CGU, stripped), `hello-world` (`vello-gpu`, pure Rust) dropped `29,774,896 -> 29,185,040 B` (`-589,856 B`, `-1.98%`, `.text` `-2.85%`), Skia HelloWorld variants dropped `-170` to `-251 kB` (`-0.73%` to `-0.96%`), and `control-catalog-desktop` dropped `103,756,536 -> 100,219,000 B` (`-3,537,536 B`, `-3.41%`, `.text` `-4.05 MB` / `-6.33%`).
+
+**Opt-in Rust `1.93–1.101` flags evaluated (not enabled globally):**
+- **`-C embed-metadata=no` (Rust 1.101.0):** Shrinks `.rlib` files by **-73.8%** (`ferroui-geometry`: `977,018 -> 255,586 B`; combined `.rlib`+`.rmeta` `-42.5%` target-dir disk savings), with `0 B` impact on final executables (Cargo integration remains nightly `-Zembed-metadata`).
+- **LLD `--icf=safe` / `--icf=all` on `hello-world` `dist`:** `-155,200 B` (`-0.74%`) for `--icf=safe` and `-494,496 B` (`-2.34%`, `20.62 MB`, smoke-tested clean under Xvfb) for `--icf=all`; left opt-in pending C++/Skia address-identity review (section 5.6).
+- **`-C jump-tables=false` (Rust 1.93.0):** Reduced `.rodata` by `-82.1 kB` on `hello-world` `release`, but grew `.text` by `+99.0 kB` for a net **`+15.1 kB` regression** — not recommended.
+- **`-C force-unwind-tables=no` on Linux `x86_64` `dist`:** `0 B` saved under fat LTO because `libstd` bitcode carries `uwtable = 2` (section 4.7).
+
 ## 5. What an executable is made of
 
 ### 5.1 Sections (macOS, release, unstripped)
@@ -3133,6 +3171,7 @@ This section is for applications in Rust. For one in .NET on the packages of Fer
   [profile.release]
   lto = "thin"
   panic = "abort"
+  trim-paths = "object"
 
   [profile.dist]
   inherits = "release"
@@ -3142,6 +3181,8 @@ This section is for applications in Rust. For one in .NET on the packages of Fer
   panic = "abort"
 
   # Compiled theme markup runs once: the theme crates it uses at "z" (section 4.14, #581).
+  # Cold Linux D-Bus/loader crates (`zbus`, `ferroui-freedesktop`, `x11-dl`, etc.) and cold
+  # on-demand framework crates follow the same pattern (section 4.45).
   [profile.dist.package.ferroui-themes-winui]
   opt-level = "z"
 

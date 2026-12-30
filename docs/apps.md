@@ -53,7 +53,7 @@ exclude = ["FerroUI"]
 [workspace.package]
 version = "0.1.0"
 edition = "2021"
-rust-version = "1.89"
+rust-version = "1.101"
 license = "MIT"
 repository = "https://github.com/FerroUI/MyApp"
 
@@ -82,9 +82,10 @@ python3 FerroUI/scripts/apps/sync-workspace.py --check   # what CI runs
   browser toolchain installs at that exact version) from the same block. Samples-only helper crates
   of this repository (`FerroUI/samples/SampleSupport`, `SampleBuild`, `SampleTesting`) are path
   dependencies.
-- **Profiles.** `release` (thin LTO), `fast-release` (for running locally), `dist` (what is shipped
-  and measured, with the theme crates at `opt-level = "z"`; docs/binary-size.md, section 4.14),
-  `dist-pgo` (hybrid thin-LTO + LLVM IRPGO profile with cold theme/dialog crates at `opt-level = "z"`
+- **Profiles.** `release` (thin LTO, `trim-paths = "object"`), `fast-release` (for running locally),
+  `dist` (what is shipped and measured, with the theme crates, cold Linux D-Bus/loader crates, and
+  cold on-demand framework crates at `opt-level = "z"`; docs/binary-size.md, sections 4.14 and 4.45),
+  `dist-pgo` (hybrid thin-LTO + LLVM IRPGO profile with the same cold crates at `opt-level = "z"`
   and parallel codegen; docs/binary-size.md, section 4.37) and
   `browser` (size-optimised, with the per-package optimisation levels of the framework's hot
   crates; docs/porting/browser-platform.md, section 18), with `release-unwind`, `dist-unwind` and
@@ -93,6 +94,9 @@ python3 FerroUI/scripts/apps/sync-workspace.py --check   # what CI runs
   Cargo reads profiles only from the root manifest of the workspace it builds, so these settings
   reach the application through the block alone: without it a `dist` build of the application is
   its own profile (or none), with every crate at the level it states and unwinding on panic.
+  (Compiled XAML functions and regenerated theme crates carry `#[optimize(size)]` directly in the
+  generated Rust source, so applications get `-Oz` on compiled markup even outside FerroUI's
+  profiles.)
   Cargo warns about a per-package override whose package the application does not use (for
   example the Vello crates); the warning is harmless. An application outside such a repository
   (from crates.io or a git dependency) copies the sections by hand (docs/binary-size.md,

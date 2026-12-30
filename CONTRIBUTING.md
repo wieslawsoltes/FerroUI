@@ -73,7 +73,13 @@ The rules, with their reasons and the measured cases, are in
    (system fonts, fontconfig, file mapping) on `wasm32`.
 5. Do not add a second version of a crate to the browser or desktop graph without recording why.
 6. Give a generic function that is instantiated per call site a non-generic core, and outline cold
-   first-use registration (`#[cold] #[inline(never)]`) so hot accessors do not duplicate setup code.
+   first-use registration (`#[cold] #[inline(never)] #[optimize(size)]`, with `core::hint::cold_path()`
+   on cold branches) so hot accessors do not duplicate setup code. Apply `#[optimize(size)]` to
+   out-of-line (`#[inline(never)]`), function-pointer/table targets, cold `async fn` state machines,
+   compiled XAML builders, and medium-to-large cold bodies — not to tiny 1–3 line inlineable wrappers
+   or thin dispatchers whose body is mostly `LocalKey::with` property-accessor calls (LLVM's `minsize`
+   suppresses inlining `LocalKey::with` and adds `.eh_frame` overhead; docs/binary-size.md, section 4.45).
+   Inside crates compiled at `opt-level = "z"` in `dist`, mark hot inner loops `#[optimize(speed)]`.
 7. Share per-type descriptors and per-owner accessors instead of instantiating vtables per type
    (use typed `unsafe fn(&FerroObject)` function pointers or `#[repr(transparent)]` shared storage
    with trusted property-store reads such as `StoredRef`/`StoredWeakRef`); keep no single function
@@ -86,11 +92,12 @@ The rules, with their reasons and the measured cases, are in
 10. Do not add a rarely called member to a start-up platform vtable; expose it through an extension
     trait and lazy state (docs/binary-size.md, section 10, rule 10).
 11. Use compiler and toolchain features for OOP trimming and profile-guided layout before adding
-    invasive manual boilerplate: constant-fold type checks with `TypeId::of::<T>()`, keep optional
-    dialog/subsystem metadata lazy, support `--cfg ferroui_no_reflection` for compiled-only builds,
-    and validate shipping builds with `-C llvm-args=-enable-machine-outliner=always` (ARM64),
-    `tools/ferroui-llvm-pass` (`scripts/ferroui-llvm-trim.py`, optionally with `--pgo-profile`),
-    LLVM IRPGO (`--profile dist-pgo`, `scripts/perf/pgo_build.py`), and startup symbol ordering
+    invasive manual boilerplate: constant-fold type checks with `TypeId::of::<T>()`, keep
+    `trim-paths = "object"` in release/dist profiles, keep optional dialog/subsystem metadata lazy,
+    support `--cfg ferroui_no_reflection` for compiled-only builds, and validate shipping builds
+    with `-C llvm-args=-enable-machine-outliner=always` (ARM64), `tools/ferroui-llvm-pass`
+    (`scripts/ferroui-llvm-trim.py`, optionally with `--pgo-profile`), LLVM IRPGO
+    (`--profile dist-pgo`, `scripts/perf/pgo_build.py`), and startup symbol ordering
     (`scripts/perf/gen_order_file.py`).
 
 `python3 scripts/conventions/size-rules.py --check --duplicates` checks rules 1 and 5 (the

@@ -71,7 +71,7 @@ The state per subsystem is tracked in [docs/porting/CRITICAL-PATH.md](docs/porti
 
 ## Requirements
 
-- Rust 1.89 or later (the browser needs 1.93 or later).
+- Rust 1.101 or later.
 - Python 3 for the maintenance scripts (not needed to build).
 - The first build downloads a prebuilt Skia for the target, or builds it from source where no prebuilt binary matches (Vulkan on Windows), and builds HarfBuzz from source with a C++ compiler; it can take a while.
 
