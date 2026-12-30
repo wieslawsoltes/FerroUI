@@ -10,31 +10,33 @@ use ferroui_controls::Control;
 use ferroui_base::collections::NotifyCollectionChangedAction;
 use ferroui_base::reactive::Subscription;
 use ferroui_base::{Rect, Ref};
+use rustc_hash::{FxHashMap, FxHashSet};
 use std::cell::{Cell, RefCell};
-use std::collections::{HashMap, HashSet};
 use std::rc::{Rc, Weak};
 
 /// Derives animation triggers from collection and layout changes during the
 /// current layout cycle and returns removed elements when their transition ends.
 pub struct TransitionManager {
     provider: RefCell<Option<Ref<ItemCollectionTransitionProvider>>>,
+    has_provider: Cell<bool>,
     subscription: RefCell<Option<Subscription>>,
     recycle: Rc<dyn Fn(Ref<Control>)>,
     triggers: Cell<Triggers>,
     provider_change: Cell<u64>,
-    transitions: RefCell<HashMap<Ref<Control>, Vec<Weak<ItemCollectionTransition>>>>,
-    removals: RefCell<HashMap<Ref<Control>, Weak<ItemCollectionTransition>>>,
+    transitions: RefCell<FxHashMap<Ref<Control>, Vec<Weak<ItemCollectionTransition>>>>,
+    removals: RefCell<FxHashMap<Ref<Control>, Weak<ItemCollectionTransition>>>,
 }
 impl TransitionManager {
     pub fn new(recycle: Rc<dyn Fn(Ref<Control>)>) -> Rc<Self> {
         Rc::new(Self {
             provider: RefCell::new(None),
+            has_provider: Cell::new(false),
             subscription: RefCell::new(None),
             recycle,
             triggers: Cell::new(Triggers::empty()),
             provider_change: Cell::new(0),
-            transitions: RefCell::new(HashMap::new()),
-            removals: RefCell::new(HashMap::new()),
+            transitions: RefCell::new(FxHashMap::default()),
+            removals: RefCell::new(FxHashMap::default()),
         })
     }
     pub fn on_transition_provider_changed(
@@ -50,6 +52,7 @@ impl TransitionManager {
             return;
         }
         drop(self.subscription.take());
+        self.has_provider.set(provider.is_some());
         *self.provider.borrow_mut() = provider.clone();
         if let Some(provider) = provider {
             let weak = Rc::downgrade(self);
@@ -61,13 +64,17 @@ impl TransitionManager {
             *self.subscription.borrow_mut() = Some(Subscription::new(subscription));
         }
     }
+    #[inline]
+    pub fn has_provider(&self) -> bool {
+        self.has_provider.get()
+    }
     fn clear_previous_provider_transitions(&self, change: u64) -> bool {
         loop {
             if self.provider_change.get() != change {
                 // A completion or factory callback installed a newer provider.
                 return false;
             }
-            let elements: HashSet<_> = self
+            let elements: FxHashSet<_> = self
                 .transitions
                 .borrow()
                 .keys()
@@ -114,12 +121,18 @@ impl TransitionManager {
         self.triggers.set(self.triggers.get() | added);
     }
     pub fn on_element_prepared(&self, element: &Ref<Control>) {
-        let provider = self.provider.borrow().clone();
+        if !self.has_provider.get() {
+            return;
+        }
         let triggers = self.triggers.get()
             & (Triggers::COLLECTION_CHANGE_ADD
                 | Triggers::COLLECTION_CHANGE_RESET
                 | Triggers::LAYOUT_TRANSITION);
-        if let Some(provider) = provider.filter(|_| !triggers.is_empty()) {
+        if triggers.is_empty() {
+            return;
+        }
+        let provider = self.provider.borrow().clone();
+        if let Some(provider) = provider {
             let transition = ItemCollectionTransition::new(
                 provider.clone(),
                 element.clone(),
@@ -131,10 +144,15 @@ impl TransitionManager {
         }
     }
     pub fn clear_element(&self, element: &Ref<Control>) -> bool {
-        let provider = self.provider.borrow().clone();
+        if !self.has_provider.get() {
+            return false;
+        }
         let triggers = self.triggers.get()
             & (Triggers::COLLECTION_CHANGE_REMOVE | Triggers::COLLECTION_CHANGE_RESET);
-        let Some(provider) = provider.filter(|_| !triggers.is_empty()) else {
+        if triggers.is_empty() {
+            return false;
+        }
+        let Some(provider) = self.provider.borrow().clone() else {
             return false;
         };
         let transition = ItemCollectionTransition::new(
@@ -159,6 +177,9 @@ impl TransitionManager {
         old_bounds: Rect,
         new_bounds: Rect,
     ) {
+        if !self.has_provider.get() {
+            return;
+        }
         let provider = self.provider.borrow().clone();
         if let Some(provider) = provider {
             let recorded = self.triggers.get();
@@ -181,9 +202,22 @@ impl TransitionManager {
     /// Invalidate the removal identity and cancel native animation values before
     /// ElementClearing or the old factory can observe and reuse this control.
     pub fn on_element_clearing(&self, element: &Ref<Control>) {
-        self.removals.borrow_mut().remove(element);
-        let transitions = self.transitions.borrow_mut().remove(element);
-        let mut providers: Vec<_> = self.provider.borrow().clone().into_iter().collect();
+        if !self.has_provider.get()
+            && self.transitions.borrow().is_empty()
+            && self.removals.borrow().is_empty()
+        {
+            return;
+        }
+        if !self.removals.borrow().is_empty() {
+            self.removals.borrow_mut().remove(element);
+        }
+        let transitions = if self.transitions.borrow().is_empty() {
+            None
+        } else {
+            self.transitions.borrow_mut().remove(element)
+        };
+        let current_provider = self.provider.borrow().clone();
+        let mut extra_providers: Vec<Ref<ItemCollectionTransitionProvider>> = Vec::new();
         for transition in transitions
             .into_iter()
             .flatten()
@@ -191,12 +225,17 @@ impl TransitionManager {
         {
             transition.cancel();
             if let Some(provider) = transition.owning_provider() {
-                if !providers.contains(&provider) {
-                    providers.push(provider);
+                if current_provider.as_ref() != Some(&provider)
+                    && !extra_providers.contains(&provider)
+                {
+                    extra_providers.push(provider);
                 }
             }
         }
-        for provider in providers {
+        if let Some(provider) = current_provider {
+            provider.cancel_transitions_for_element(element);
+        }
+        for provider in extra_providers {
             provider.cancel_transitions_for_element(element);
         }
     }
