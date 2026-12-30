@@ -22,7 +22,7 @@ use ferroui_base::styling::ThemeVariant;
 use ferroui_base::threading::{Dispatcher, DispatcherPriority};
 use ferroui_base::{BoxedValue, Ref, Thickness};
 use ferroui_controls::automation::AutomationProperties;
-use ferroui_controls::primitives::RangeBase;
+use ferroui_controls::primitives::{RangeBase, ToggleButton};
 use ferroui_controls::{
     AppBuilder, Application, Button, CheckBox, ComboBox, Control, ProgressBar, RadioButton,
     ScrollViewer, Slider, StackPanel, TabControl, TabItem, TextBlock, TextBox, ToggleSwitch,
@@ -57,6 +57,7 @@ fn tag_control(control: &Control, id: &str, accessible_name: Option<&str>) {
 
 struct ShowcaseHandles {
     counter: Rc<Cell<u32>>,
+    log_count: Rc<Cell<u32>>,
     counter_text: Ref<TextBlock>,
     name_input: Ref<TextBox>,
     greeting_text: Ref<TextBlock>,
@@ -72,6 +73,9 @@ struct ShowcaseHandles {
     volume_text: Ref<TextBlock>,
     role_combo: Ref<ComboBox>,
     role_text: Ref<TextBlock>,
+    pin_toggle: Ref<ToggleButton>,
+    tri_check: Ref<CheckBox>,
+    readonly_input: Ref<TextBox>,
     shortcut_text: Ref<TextBlock>,
     log_status: Ref<TextBlock>,
     scroll_status: Ref<TextBlock>,
@@ -81,6 +85,7 @@ struct ShowcaseHandles {
 impl ShowcaseHandles {
     fn reset(&self) {
         self.counter.set(0);
+        self.log_count.set(0);
         self.counter_text.set_text(Some("Count: 0"));
         self.name_input.set_text(Some(""));
         self.greeting_text.set_text(Some("Hello, Guest!"));
@@ -99,6 +104,9 @@ impl ShowcaseHandles {
         self.volume_text.set_text(Some("Volume: 25"));
         self.role_combo.set_selected_index(0);
         self.role_text.set_text(Some("Role: Engineer"));
+        self.pin_toggle.set_is_checked(Some(false));
+        self.tri_check.set_is_checked(None);
+        self.readonly_input.set_text(Some("Locked value"));
         self.shortcut_text.set_text(Some("Shortcut: none"));
         self.log_status.set_text(Some("Logs: 0"));
         self.scroll_status.set_text(Some("Scroll action: idle"));
@@ -113,6 +121,10 @@ impl ShowcaseHandles {
             .or_else(|| lower.strip_prefix("ferroui://"))
             .unwrap_or(&lower)
             .trim_matches('/');
+        let tab = tab
+            .strip_prefix("tab/")
+            .or_else(|| tab.strip_prefix("page/"))
+            .unwrap_or(tab);
         match tab {
             "" | "overview" | "home" | "0" => {
                 self.tabs.set_selected_index(0);
@@ -421,6 +433,33 @@ fn build_showcase_window() -> (Ref<Window>, Rc<ShowcaseHandles>) {
     diag_row.children().add(shortcut_text.clone());
     overview.children().add(diag_row);
 
+    // Extra states row: ToggleButton (aria-pressed), tri-state CheckBox (mixed), read-only TextBox
+    let extra_row = StackPanel::new();
+    extra_row.set_orientation(Orientation::Horizontal);
+    extra_row.set_spacing(12.0);
+
+    let pin_toggle = ToggleButton::new();
+    tag_control(&pin_toggle, "PinToggleBtn", Some("Pin"));
+    pin_toggle.set_content(Some(boxed_str("Pin")));
+    pin_toggle.set_is_checked(Some(false));
+
+    let tri_check = CheckBox::new();
+    tag_control(&tri_check, "TriStateCheck", Some("Tri-state"));
+    tri_check.set_content(Some(boxed_str("Tri-state")));
+    tri_check.set_is_three_state(true);
+    tri_check.set_is_checked(None);
+
+    let readonly_input = TextBox::new();
+    tag_control(&readonly_input, "ReadOnlyInput", Some("Read-only Note"));
+    readonly_input.set_text(Some("Locked value"));
+    readonly_input.set_is_read_only(true);
+    readonly_input.set_width(180.0);
+
+    extra_row.children().add(pin_toggle.clone());
+    extra_row.children().add(tri_check.clone());
+    extra_row.children().add(readonly_input.clone());
+    overview.children().add(extra_row);
+
     // --- Tab 1: Scroll ---
     let scroll_panel = StackPanel::new();
     scroll_panel.set_spacing(8.0);
@@ -441,7 +480,7 @@ fn build_showcase_window() -> (Ref<Window>, Rc<ShowcaseHandles>) {
     long_list.set_spacing(10.0);
     for idx in 1..=16 {
         let item = TextBlock::new();
-        item.set_name(Some(format!("ScrollItem{idx}")));
+        tag_control(&item, &format!("ScrollItem{idx}"), None);
         item.set_text(Some(&format!("Scrollable Row {idx}")));
         item.set_height(28.0);
         long_list.children().add(item);
@@ -502,6 +541,7 @@ fn build_showcase_window() -> (Ref<Window>, Rc<ShowcaseHandles>) {
 
     let handles = Rc::new(ShowcaseHandles {
         counter,
+        log_count,
         counter_text,
         name_input,
         greeting_text,
@@ -517,6 +557,9 @@ fn build_showcase_window() -> (Ref<Window>, Rc<ShowcaseHandles>) {
         volume_text,
         role_combo,
         role_text,
+        pin_toggle,
+        tri_check,
+        readonly_input,
         shortcut_text,
         log_status,
         scroll_status,
@@ -559,10 +602,13 @@ fn register_showcase_actions(handles: &Rc<ShowcaseHandles>) {
             let target = args
                 .get("url")
                 .and_then(Value::as_str)
+                .or_else(|| args.get("header").and_then(Value::as_str))
                 .or_else(|| args.get("page").and_then(Value::as_str))
                 .or_else(|| args.get("target").and_then(Value::as_str))
                 .or_else(|| args.as_str())
-                .ok_or_else(|| format!("{action_name} expects `url`, `page`, or `target` string"))?;
+                .ok_or_else(|| {
+                    format!("{action_name} expects `url`, `header`, `page`, or `target` string")
+                })?;
             handles.navigate_to(target)
         });
     }

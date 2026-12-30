@@ -24,12 +24,13 @@ sys.path.insert(0, str(REPO_ROOT / "tools" / "testing" / "python"))
 from selenium import webdriver  # noqa: E402
 from selenium.webdriver.common.by import By  # noqa: E402
 from selenium.webdriver.common.options import ArgOptions  # noqa: E402
-from ferroui_testing import FerroWebDriver  # noqa: E402
+from ferroui_testing import FerroWebDriver, resolve_app_bin  # noqa: E402
 
 APP_BIN = Path(
-    os.environ.get(
-        "FERROUI_SHOWCASE_BIN",
-        str(REPO_ROOT / "target" / "debug" / "testing-showcase"),
+    resolve_app_bin(
+        "testing-showcase",
+        os.environ.get("FERROUI_SHOWCASE_BIN"),
+        cwd=REPO_ROOT,
     )
 )
 
@@ -38,7 +39,7 @@ class _FerroAppiumOptions(ArgOptions):
     @property
     def default_capabilities(self) -> dict[str, object]:
         return {
-            "platformName": "Linux",
+            "platformName": "macOS" if sys.platform == "darwin" else ("Windows" if sys.platform == "win32" else "Linux"),
             "appium:automationName": "FerroUI",
         }
 
@@ -72,10 +73,10 @@ def test_showcase_appium_python() -> None:
             counter = driver.find_element(By.XPATH, "//TextBlock[@id='CounterText']")
             assert counter.text == "Count: 2", f"expected 'Count: 2', got {counter.text!r}"
 
-            # 3. Native XML `page_source` inspection
+            # 3. Native XML `page_source` inspection (strict AppiumAUT root check)
             xml_source = driver.page_source
             root = ET.fromstring(xml_source)
-            assert root.tag in ("Window", "Application", "FerroUI", "ShowcaseWindow") or xml_source.startswith("<")
+            assert root.tag == "AppiumAUT", f"expected <AppiumAUT> root, got <{root.tag}>"
             assert "IncrementBtn" in xml_source
             assert "RoleCombo" in xml_source
 

@@ -5,6 +5,73 @@ export * from "./puppeteer.mjs";
 export * from "./webdriverio.mjs";
 export * from "./browser.mjs";
 
+export interface FerroBounds {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+export interface FerroSemanticNode {
+  nodeId: number;
+  parentId: number | null;
+  children: number[];
+  controlType: string;
+  testId?: string;
+  role?: string;
+  accessibleName?: string;
+  text?: string;
+  value?: string;
+  placeholder?: string;
+  description?: string;
+  classes?: string[];
+  bounds: FerroBounds;
+  visible: boolean;
+  enabled: boolean;
+  focusable: boolean;
+  focused: boolean;
+  checked?: "true" | "false" | "mixed";
+  pressed?: "true" | "false" | "mixed";
+  expanded?: boolean;
+  selected?: boolean;
+  readOnly?: boolean;
+  required?: boolean;
+  multiline?: boolean;
+  isPassword?: boolean;
+  isDialog?: boolean;
+  headingLevel?: number;
+  rangeMin?: number;
+  rangeMax?: number;
+  rangeValue?: number;
+  rangeStep?: number;
+}
+
+export interface FerroSnapshot {
+  revision?: number;
+  title?: string;
+  width: number;
+  height: number;
+  scale: number;
+  themeVariant?: string;
+  focusedNodeId?: number | null;
+  nodes: FerroSemanticNode[];
+}
+
+export interface FerroVisualAudit {
+  issueCount?: number;
+  issues?: Array<Record<string, unknown>>;
+  [key: string]: unknown;
+}
+
+export interface FerroFrameStats {
+  frames?: number;
+  [key: string]: unknown;
+}
+
+export interface ResolveBinaryOptions {
+  cwd?: string;
+}
+
 export interface BridgeOptions {
   app?: string;
   upstream?: string;
@@ -15,7 +82,7 @@ export interface BridgeOptions {
   syncIntervalMs?: number;
   ferrouiAutoBin?: string;
   cwd?: string;
-  env?: Record<string, string>;
+  env?: Record<string, string | undefined>;
   timeoutMs?: number;
 }
 
@@ -37,7 +104,7 @@ export interface WebDriverOptions {
   port?: number;
   ferrouiAutoBin?: string;
   cwd?: string;
-  env?: Record<string, string>;
+  env?: Record<string, string | undefined>;
   timeoutMs?: number;
 }
 
@@ -48,6 +115,31 @@ export interface WebDriverHandle {
   close(): Promise<void>;
 }
 
-export function resolveFerroAutoBin(explicitBin?: string): string;
+export interface AppLaunchOptions {
+  headless?: boolean;
+  appArgs?: string[];
+  cdp?: boolean;
+  cdpPort?: number;
+  automation?: boolean;
+  automationPort?: number;
+  cwd?: string;
+  env?: Record<string, string | undefined>;
+  timeoutMs?: number;
+}
+
+export interface AppHandle {
+  cdpUrl?: string;
+  automationAddr?: string;
+  process: ChildProcess;
+  close(): Promise<void>;
+}
+
+export function resolveFerroAutoBin(explicitBin?: string, options?: ResolveBinaryOptions): string;
+export function resolveAppBin(appName: string, explicitBin?: string, options?: ResolveBinaryOptions): string;
+export function waitForReady(
+  url: string,
+  options?: { timeoutMs?: number; intervalMs?: number }
+): Promise<Response>;
+export function launchApp(appPath: string, options?: AppLaunchOptions): Promise<AppHandle>;
 export function startBridge(options?: BridgeOptions): Promise<BridgeHandle>;
 export function startWebDriver(options?: WebDriverOptions): Promise<WebDriverHandle>;

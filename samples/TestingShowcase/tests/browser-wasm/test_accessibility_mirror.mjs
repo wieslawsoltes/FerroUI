@@ -5,8 +5,9 @@
  * Compiles the real TypeScript module (`src/Browser/FerroUI.Browser/webapp/modules/ferroui/accessibility.ts`),
  * mounts it on an HTTP localhost page inside real headless Chromium, and verifies:
  * 1. Default page load stays on-demand (only `.ferroui-enable-accessibility` is present).
- * 2. `?ferroui-a11y=1` (`withAccessibilityQuery`) auto-activates the mirror without manual clicks.
- * 3. `enableBrowserAccessibility(page)` activates an on-demand page cleanly.
+ * 2. `?ferroui-a11y=1` (`withAccessibilityQuery`) auto-activates the mirror without mounting the enable button.
+ * 3. `enableBrowserAccessibility(page)` / `disableBrowserAccessibility(page)` / `isBrowserAccessibilityEnabled(page)`
+ *    exercise the real `window.ferroui.*` API installed by `FerroAccessibility.attach`.
  * 4. Standard unmodified Playwright locators (`getByRole`, `getByTestId`, `toBeVisible`, `click`,
  *    `toHaveAttribute`) interact with mirrored heading, button, textbox, and switch peers.
  */
@@ -18,7 +19,9 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { createRequire } from "node:module";
 import {
+  disableBrowserAccessibility,
   enableBrowserAccessibility,
+  isBrowserAccessibilityEnabled,
   withAccessibilityQuery,
 } from "../../../../tools/testing/js/browser.mjs";
 
@@ -91,13 +94,16 @@ const HARNESS_HTML = `<!doctype html>
   }
 
   // Attach simulated WASM runtime exports through FerroExports.attach().
+  // Do NOT override window.ferroui manually so FerroAccessibility.attach() is tested directly.
   window.FerroA11yBundle.FerroExports.attach({
     AccessibilityHelper_OnAction(topLevelId, peerId, action) {
       window.__ferrouiActions.push({ topLevelId, peerId, action });
       if (action === "enable") {
-        const enableBtn = host.querySelector(":scope > .ferroui-enable-accessibility");
-        if (enableBtn) enableBtn.remove();
+        FerroAccessibility.setEnableButton(host, false);
         pushFullTree();
+      } else if (action === "disable") {
+        FerroAccessibility.clear(host);
+        FerroAccessibility.setEnableButton(host, true);
       } else if (action === "click" && peerId === 2) {
         clicks += 1;
         FerroAccessibility.apply(host, JSON.stringify({
@@ -112,12 +118,6 @@ const HARNESS_HTML = `<!doctype html>
     },
     AccessibilityHelper_OnFrame() {}
   });
-
-  window.ferroui = {
-    enableAccessibility() {
-      return FerroAccessibility.enableAll();
-    }
-  };
 
   FerroAccessibility.attach(host, container, 1);
   FerroAccessibility.setEnableButton(host, true);
@@ -157,27 +157,42 @@ function resolveChromeExecutable() {
   return undefined;
 }
 
-const executablePath = resolveChromeExecutable();
-const browser = await chromium.launch({
-  headless: true,
-  ...(executablePath ? { executablePath } : {}),
-});
+let browser;
 try {
+  const executablePath = resolveChromeExecutable();
+  browser = await chromium.launch({
+    headless: true,
+    ...(executablePath ? { executablePath } : {}),
+  });
+
   // 1. Default page load MUST remain on-demand (only `.ferroui-enable-accessibility` present).
   const pageDefault = await browser.newPage();
   await pageDefault.goto(baseUrl);
   await pageDefault.waitForTimeout(100);
   assert.equal(await pageDefault.locator(".ferroui-enable-accessibility").count(), 1);
   assert.equal(await pageDefault.locator(".ferroui-accessibility-host [role]").count(), 0);
+  assert.equal(await isBrowserAccessibilityEnabled(pageDefault), false);
 
-  // 2. `enableBrowserAccessibility(page)` activates the mirror cleanly on an on-demand page.
+  // 2. `enableBrowserAccessibility(page)` activates the mirror via real `window.ferroui.enableAccessibility()`.
   await enableBrowserAccessibility(pageDefault);
+  assert.equal(await isBrowserAccessibilityEnabled(pageDefault), true);
   assert.equal(
     await pageDefault.getByRole("heading", { name: "Browser Mirror Showcase" }).isVisible(),
     true
   );
   assert.equal(await pageDefault.getByTestId("NameInput").getAttribute("data-ferroui-value"), "Ada");
   assert.equal(await pageDefault.getByTestId("NameInput").getAttribute("data-ferroui-type"), "TextBox");
+  // Verify shared stylesheet rule is injected once instead of per-node inline cssText
+  assert.equal(await pageDefault.locator("#ferroui-a11y-style").count(), 1);
+  assert.equal(
+    await pageDefault.getByTestId("IncrementBtn").evaluate((el) => el.classList.contains("ferroui-a11y-node")),
+    true
+  );
+
+  // 2b. `disableBrowserAccessibility(page)` disables cleanly and restores on-demand button.
+  await disableBrowserAccessibility(pageDefault);
+  assert.equal(await isBrowserAccessibilityEnabled(pageDefault), false);
+  assert.equal(await pageDefault.locator(".ferroui-accessibility-host [role]").count(), 0);
   await pageDefault.close();
 
   // 3. `?ferroui-a11y=1` (`withAccessibilityQuery`) auto-activates immediately on load.
@@ -198,6 +213,8 @@ try {
 
   console.log("PASS: test_browser_wasm_accessibility_mirror_chromium");
 } finally {
-  await browser.close();
+  if (browser) {
+    await browser.close();
+  }
   server.close();
 }

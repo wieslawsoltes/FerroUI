@@ -69,13 +69,13 @@ if let Some(server) = ferroui_devtools::DevToolsServer::start_from_env() {
 }
 ```
 
-Set `FERROUI_CDP_PORT=9222` (or `0` for an ephemeral port). Register custom test helpers once via `ferroui_inspect::register_action(...)` — both CDP (`FerroUI.invokeAction`) and WebDriver (`ferroui: action` / `ferroui.invokeAction`) share the same registry.
+Set `FERROUI_CDP_PORT=9222` (or `0` for an ephemeral port). Register custom test helpers once via `ferroui_inspect::register_action(...)` — both CDP (`FerroUI.invokeAction`) and WebDriver (`ferroui: invokeAction` / `ferroui.invokeAction`) share the same registry.
 
 ### W3C WebDriver / Appium Automation Server (`ferroui-automation`)
 
 ```rust,ignore
 if let Ok(port_str) = std::env::var("FERROUI_AUTOMATION_PORT") {
-    let port: u16 = port_str.parse().expect("valid u16 port");
+    let port: u16 = port_str.trim().parse().expect("valid u16 port");
     let server = ferroui_automation::server::AutomationServer::start(port)
         .expect("start FerroUI automation server");
     println!("FERROUI_AUTOMATION_ADDR={}", server.local_addr());
@@ -191,14 +191,14 @@ Playwright and Puppeteer (CDP mode) execute locator engines, visibility checks, 
 `ferroui-auto bridge` solves this cleanly with zero hacks:
 
 1. Connects upstream to FerroUI's native `DevToolsServer` (`--launch <app> --headless` or `--upstream <url>` / `--cdp <url>`, with configurable `--sync-ms <ms>`) and manages a lightweight headless Chromium projection host.
-2. Periodically fetches `FerroUI.getSnapshot` (visual + automation tree + open `PopupRoot`s + DIP geometry + WAI-ARIA roles/states/values) and projects it into semantic HTML elements (`<button>`, `<input type="text|password|checkbox|radio|range">`, `<textarea>`, `<h1..h6>`, ARIA roles) at exact `position: fixed` DIP coordinates, while mirroring FerroUI `Logger` entries into the Chromium page console (`page.on("console", ...)`).
+2. Incrementally fetches `FerroUI.getSnapshot` (visual + automation tree + open `PopupRoot`s + DIP geometry + WAI-ARIA roles/states/values) and applies per-node diffs (`window.__ferrouiApplyDelta`) onto semantic HTML elements (`<button>`, `<input type="text|password|checkbox|radio|range">`, `<textarea>`, `<h1..h6>`, ARIA roles) at exact `position: fixed` DIP coordinates, while batch-mirroring FerroUI `Logger` entries into the Chromium page console (`page.on("console", ...)`).
 3. Routes CDP domains to their true owner:
    - **`Input.*`** -> FerroUI native input router (real clicks, drags, wheel, touch, keyboard shortcuts, text insertion — including automatic `PopupRoot` hit-testing for open `ComboBox` dropdowns, menus, and flyouts).
-   - **`Page.captureScreenshot`** -> FerroUI native compositor (real pixel-accurate window & element-clipped PNGs).
+   - **`Page.captureScreenshot`** -> FerroUI native compositor (real pixel-accurate window & element-clipped PNGs/JPEGs with open `PopupRoot` compositing).
    - **`Emulation.*`** -> both FerroUI (`ThemeVariant` dark/light + window size) and the projection viewport.
    - **`FerroUI.*`** -> directly to FerroUI (`getSnapshot`, `invokeAction`, `listActions`, `visualAudit`, `getFrameStats`).
    - **`Page.navigate("ferroui://...")` & `Page.reload`** -> FerroUI's `ferroui.navigate` / `ferroui.reload` hooks + immediate snapshot re-projection with standard CDP navigation lifecycle events (never wiping `#ferroui-root`).
-   - **`Runtime.*`, `DOM.*`, `Accessibility.*`, `CSS.*`** -> Chromium's real DOM/JS engine operating on the live semantic projection, with DOM-initiated mutations (`fill()`, `input`, `focus`, `scrollIntoViewIfNeeded`) synced straight back to FerroUI before returning.
+   - **`Runtime.*`, `DOM.*`, `Accessibility.*`, `CSS.*`** -> Chromium's real DOM/JS engine operating on the live semantic projection, with DOM-initiated mutations (`fill()`, `input`, `focus`, `scrollIntoViewIfNeeded`, synthetic `click()`) pushed straight back to FerroUI over `Runtime.addBinding` (`__ferrouiAction`) before returning.
 
 ---
 
@@ -208,7 +208,7 @@ Run completely displayless on Linux, macOS, and Windows CI runners without Xvfb:
 
 - **`TestingShowcase`**: headless + Vello by default.
 - **`ControlCatalog.Desktop`**: pass `--headless` or `FERROUI_HEADLESS=1` when built with `--features cdp` or `--features automation` (or `--features headless`).
-- **Chrome discovery for `ferroui-auto bridge`**: pass `--chrome /path/to/chrome`, set `FERROUI_CHROME` / `CHROME_PATH`, or let `ferroui-auto` auto-discover system Chrome/Chromium or Playwright's cached Chromium binary.
+- **Chrome discovery for `ferroui-auto bridge`**: pass `--chrome /path/to/chrome`, set `FERROUI_CHROME` / `CHROME_PATH` / `CHROME`, or let `ferroui-auto` auto-discover system Chrome/Chromium or Playwright's cached Chromium binary (including `PLAYWRIGHT_BROWSERS_PATH`).
 
 ---
 

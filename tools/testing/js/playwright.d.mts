@@ -1,7 +1,13 @@
-import type { BridgeHandle, BridgeOptions } from "./index.mjs";
+import type {
+  BridgeHandle,
+  BridgeOptions,
+  FerroFrameStats,
+  FerroSnapshot,
+  FerroVisualAudit,
+} from "./index.mjs";
 
 export interface PlaywrightCdpSessionLike {
-  send(method: string, params?: Record<string, unknown>): Promise<Record<string, unknown>>;
+  send(method: any, params?: any): Promise<any>;
   detach(): Promise<void>;
 }
 
@@ -17,7 +23,7 @@ export interface PlaywrightBrowserLike<TContext = PlaywrightContextLike> {
 
 export interface PlaywrightLike<TBrowser extends PlaywrightBrowserLike = PlaywrightBrowserLike> {
   chromium: {
-    connectOverCDP(endpointURL: string): Promise<TBrowser>;
+    connectOverCDP(endpointURL: string, options?: any): Promise<TBrowser>;
   };
 }
 
@@ -39,9 +45,9 @@ export interface PlaywrightSession<
   cdp: TCdp;
   bridge: BridgeHandle | null;
   invokeAction(name: string, args?: Record<string, unknown>): Promise<unknown>;
-  getSnapshot(): Promise<Record<string, unknown>>;
-  visualAudit(): Promise<Record<string, unknown>>;
-  getFrameStats(): Promise<Record<string, unknown>>;
+  getSnapshot(): Promise<FerroSnapshot>;
+  visualAudit(): Promise<FerroVisualAudit>;
+  getFrameStats(): Promise<FerroFrameStats>;
   close(): Promise<void>;
 }
 

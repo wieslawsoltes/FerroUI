@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import { resolve } from "node:path";
 import puppeteer from "puppeteer-core";
-import { connectPuppeteerCdp } from "../../../../tools/testing/js/puppeteer.mjs";
+import { connectPuppeteerCdp, resolveAppBin } from "../../../../tools/testing/js/index.mjs";
 
 const REPO_ROOT = resolve(import.meta.dirname, "../../../..");
-const APP_BIN =
-  process.env.FERROUI_SHOWCASE_BIN ??
-  resolve(REPO_ROOT, "target/debug/testing-showcase");
+const APP_BIN = resolveAppBin("testing-showcase", process.env.FERROUI_SHOWCASE_BIN, {
+  cwd: REPO_ROOT,
+});
 
 async function waitForText(page, selector, expected, timeoutMs = 5000) {
   const deadline = Date.now() + timeoutMs;
@@ -26,7 +26,7 @@ const session = await connectPuppeteerCdp(puppeteer, {
 });
 
 try {
-  const { page, cdp } = session;
+  const { page } = session;
   await page.waitForSelector('[data-testid="IncrementBtn"]');
   await page.click('[data-testid="IncrementBtn"]');
   await waitForText(page, '[data-testid="CounterText"]', "Count: 1");
@@ -38,7 +38,14 @@ try {
   const png = await page.screenshot({ type: "png" });
   assert.ok(png.length > 100 && png[0] === 0x89 && png[1] === 0x50, "valid PNG screenshot");
 
-  await cdp.send("FerroUI.invokeAction", { name: "showcase.reset", args: {} });
+  const snap = await session.getSnapshot();
+  assert.ok(Array.isArray(snap.nodes) && snap.nodes.length > 0, "FerroUI.getSnapshot returns nodes");
+  const audit = await session.visualAudit();
+  assert.ok(audit && typeof audit === "object", "FerroUI.visualAudit returns report");
+  const stats = await session.getFrameStats();
+  assert.ok(stats && typeof stats === "object", "FerroUI.getFrameStats returns stats");
+
+  await session.invokeAction("showcase.reset");
   await waitForText(page, '[data-testid="CounterText"]', "Count: 0");
   console.log("PASS: puppeteer CDP showcase test");
 } finally {

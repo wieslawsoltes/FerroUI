@@ -1,4 +1,12 @@
-import type { BridgeHandle, BridgeOptions, WebDriverHandle, WebDriverOptions } from "./index.mjs";
+import type {
+  BridgeHandle,
+  BridgeOptions,
+  FerroFrameStats,
+  FerroSnapshot,
+  FerroVisualAudit,
+  WebDriverHandle,
+  WebDriverOptions,
+} from "./index.mjs";
 
 export interface PuppeteerPageLike<TCdp = unknown> {
   createCDPSession(): Promise<TCdp>;
@@ -11,7 +19,7 @@ export interface PuppeteerBrowserLike<TPage = PuppeteerPageLike> {
 }
 
 export interface PuppeteerLike<TBrowser extends PuppeteerBrowserLike = PuppeteerBrowserLike> {
-  connect(options: Record<string, unknown>): Promise<TBrowser>;
+  connect(options: any): Promise<TBrowser>;
 }
 
 type PuppeteerPageOf<TBrowser> = TBrowser extends PuppeteerBrowserLike<infer TPage> ? TPage : unknown;
@@ -26,6 +34,10 @@ export interface PuppeteerCdpSession<
   page: TPage;
   cdp: TCdp;
   bridge: BridgeHandle | null;
+  invokeAction(name: string, args?: Record<string, unknown>): Promise<unknown>;
+  getSnapshot(): Promise<FerroSnapshot>;
+  visualAudit(): Promise<FerroVisualAudit>;
+  getFrameStats(): Promise<FerroFrameStats>;
   close(): Promise<void>;
 }
 

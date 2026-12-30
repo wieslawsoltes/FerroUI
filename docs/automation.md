@@ -46,10 +46,15 @@ In your app's `after_setup` hook:
 
 ```rust
 #[cfg(feature = "automation")]
-if let Some(server) = ferroui_automation::server::AutomationServer::start_from_env() {
+if let Ok(port_str) = std::env::var("FERROUI_AUTOMATION_PORT") {
+    let port: u16 = port_str.trim().parse().expect("valid u16 port");
+    let server = ferroui_automation::server::AutomationServer::start(port)
+        .expect("start FerroUI automation server");
     ferroui_automation::host::register_action("app.navigate", |args| {
         Ok(serde_json::json!({ "ok": true, "args": args }))
     });
+    println!("FERROUI_AUTOMATION_ADDR={}", server.local_addr());
+    // Store `server` for the lifetime of the application (drop on exit).
     std::mem::forget(server);
 }
 ```

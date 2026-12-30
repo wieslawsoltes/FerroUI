@@ -13,12 +13,13 @@ sys.path.insert(0, str(REPO_ROOT / "tools" / "testing" / "python"))
 from selenium import webdriver  # noqa: E402
 from selenium.webdriver.common.by import By  # noqa: E402
 from selenium.webdriver.common.bidi.browsing_context import CssLocator  # noqa: E402
-from ferroui_testing import FerroWebDriver  # noqa: E402
+from ferroui_testing import FerroWebDriver, resolve_app_bin  # noqa: E402
 
 APP_BIN = Path(
-    os.environ.get(
-        "FERROUI_SHOWCASE_BIN",
-        str(REPO_ROOT / "target" / "debug" / "testing-showcase"),
+    resolve_app_bin(
+        "testing-showcase",
+        os.environ.get("FERROUI_SHOWCASE_BIN"),
+        cwd=REPO_ROOT,
     )
 )
 
@@ -36,7 +37,7 @@ def test_showcase_selenium_bidi() -> None:
 
             # Locate nodes through W3C WebDriver BiDi browsingContext.locateNodes
             located = driver.browsing_context.locate_nodes(
-                ctx_id, CssLocator('[data-testid="IncrementBtn"]')
+                ctx_id, CssLocator('StackPanel > Button[data-testid="IncrementBtn"]')
             )
             assert len(located) >= 1
 
@@ -56,6 +57,7 @@ def test_showcase_selenium_bidi() -> None:
                     ctx_id, CssLocator('[data-testid="FarActionBtn"]')
                 )
             ) >= 1
+            driver.browsing_context.navigate(ctx_id, "ferroui://tab/overview")
         finally:
             driver.quit()
 

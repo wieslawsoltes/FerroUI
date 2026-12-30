@@ -1,6 +1,6 @@
-import { spawn } from "node:child_process";
-import { existsSync } from "node:fs";
-import { resolve } from "node:path";
+import { spawn, spawnSync } from "node:child_process";
+import { statSync } from "node:fs";
+import { dirname, resolve } from "node:path";
 import { createInterface } from "node:readline";
 
 export * from "./playwright.mjs";
@@ -8,24 +8,136 @@ export * from "./puppeteer.mjs";
 export * from "./webdriverio.mjs";
 export * from "./browser.mjs";
 
+const MAX_LOG_LINES = 200;
+const MAX_STDERR_CHARS = 32 * 1024;
+const liveChildren = new Set();
+let exitHookRegistered = false;
+
+function isExistingFile(filePath) {
+  try {
+    return statSync(filePath).isFile();
+  } catch {
+    return false;
+  }
+}
+
+function killProcessTree(child, signal = "SIGTERM") {
+  if (!child || child.exitCode !== null || child.signalCode !== null) return;
+  if (process.platform === "win32") {
+    if (signal === "SIGKILL" && child.pid) {
+      try {
+        spawnSync("taskkill", ["/PID", String(child.pid), "/T", "/F"], { stdio: "ignore" });
+        return;
+      } catch {
+        // fall through to child.kill
+      }
+    }
+    try {
+      child.kill(signal === "SIGKILL" ? "SIGKILL" : undefined);
+    } catch {
+      // ignore
+    }
+    return;
+  }
+  if (child.pid) {
+    try {
+      process.kill(-child.pid, signal);
+      return;
+    } catch {
+      // fall through to direct child signal
+    }
+  }
+  try {
+    child.kill(signal);
+  } catch {
+    // ignore
+  }
+}
+
+function registerExitCleanup() {
+  if (exitHookRegistered) return;
+  exitHookRegistered = true;
+  process.once("exit", () => {
+    for (const child of liveChildren) {
+      killProcessTree(child, "SIGKILL");
+    }
+    liveChildren.clear();
+  });
+}
+
+function resolveCargoBinary(name, explicitBin, options = {}) {
+  if (explicitBin) return explicitBin;
+  const ext = process.platform === "win32" ? ".exe" : "";
+  const fileName = name.endsWith(ext) ? name : `${name}${ext}`;
+  const candidates = [];
+
+  if (process.env.CARGO_TARGET_DIR) {
+    candidates.push(resolve(process.env.CARGO_TARGET_DIR, "debug", fileName));
+    candidates.push(resolve(process.env.CARGO_TARGET_DIR, "release", fileName));
+  }
+
+  const roots = [];
+  if (options.cwd) roots.push(resolve(options.cwd));
+  roots.push(process.cwd());
+
+  const seenDirs = new Set();
+  for (const start of roots) {
+    let dir = start;
+    for (let depth = 0; depth <= 6; depth += 1) {
+      if (!seenDirs.has(dir)) {
+        seenDirs.add(dir);
+        candidates.push(resolve(dir, "target", "debug", fileName));
+        candidates.push(resolve(dir, "target", "release", fileName));
+      }
+      const parent = dirname(dir);
+      if (parent === dir) break;
+      dir = parent;
+    }
+  }
+
+  for (const candidate of candidates) {
+    if (isExistingFile(candidate)) return candidate;
+  }
+  return fileName;
+}
+
 /**
  * Resolves the `ferroui-auto` binary path from `explicitBin`, `FERROUI_AUTO_BIN`,
- * local workspace Cargo build output, or `PATH`.
+ * `CARGO_TARGET_DIR`, ancestor Cargo `target/{debug,release}` directories, or `PATH`.
  */
-export function resolveFerroAutoBin(explicitBin) {
+export function resolveFerroAutoBin(explicitBin, options = {}) {
   if (explicitBin) return explicitBin;
   if (process.env.FERROUI_AUTO_BIN) return process.env.FERROUI_AUTO_BIN;
-  const ext = process.platform === "win32" ? ".exe" : "";
-  const candidates = [
-    resolve(process.cwd(), `target/debug/ferroui-auto${ext}`),
-    resolve(process.cwd(), `target/release/ferroui-auto${ext}`),
-    resolve(process.cwd(), `../../target/debug/ferroui-auto${ext}`),
-    resolve(process.cwd(), `../../../target/debug/ferroui-auto${ext}`),
-  ];
-  for (const candidate of candidates) {
-    if (existsSync(candidate)) return candidate;
+  return resolveCargoBinary("ferroui-auto", undefined, options);
+}
+
+/**
+ * Resolves a Cargo-built FerroUI application binary (adding `.exe` on Windows) from
+ * `explicitBin`, `CARGO_TARGET_DIR`, ancestor `target/{debug,release}` directories, or `PATH`.
+ */
+export function resolveAppBin(appName, explicitBin, options = {}) {
+  return resolveCargoBinary(appName, explicitBin, options);
+}
+
+/**
+ * Polls an HTTP endpoint until it returns a 2xx status or `timeoutMs` elapses.
+ */
+export async function waitForReady(url, options = {}) {
+  const timeoutMs = options.timeoutMs ?? 15_000;
+  const intervalMs = options.intervalMs ?? 100;
+  const deadline = Date.now() + timeoutMs;
+  let lastError = null;
+  while (Date.now() < deadline) {
+    try {
+      const res = await fetch(url, { signal: AbortSignal.timeout(Math.min(2_000, timeoutMs)) });
+      if (res.ok) return res;
+      lastError = new Error(`HTTP ${res.status} from ${url}`);
+    } catch (err) {
+      lastError = err;
+    }
+    await new Promise((r) => setTimeout(r, intervalMs));
   }
-  return `ferroui-auto${ext}`;
+  throw new Error(`Timed out after ${timeoutMs}ms waiting for ${url}: ${lastError?.message ?? lastError}`);
 }
 
 function spawnAndWaitForLines(bin, args, options, matchers) {
@@ -34,31 +146,37 @@ function spawnAndWaitForLines(bin, args, options, matchers) {
   const child = spawn(bin, args, {
     cwd: options.cwd,
     env,
+    detached: process.platform !== "win32",
     stdio: ["ignore", "pipe", "pipe"],
   });
+  registerExitCleanup();
+  liveChildren.add(child);
+  child.once("close", () => liveChildren.delete(child));
 
-  const stderrChunks = [];
   const stdoutLines = [];
+  let stderrTail = "";
   const found = {};
 
   return new Promise((resolvePromise, rejectPromise) => {
     let settled = false;
+    const rl = createInterface({ input: child.stdout });
     const finish = (err) => {
       if (settled) return;
       settled = true;
       clearTimeout(timer);
       if (err) {
-        try {
-          child.kill("SIGTERM");
-        } catch {
-          // ignore
-        }
+        rl.close();
+        killProcessTree(child, "SIGTERM");
         rejectPromise(err);
       } else {
+        // Keep draining stdout/stderr without unbounded memory growth after startup.
         resolvePromise({
           ...found,
           process: child,
-          close: () => stopProcess(child),
+          close: () => {
+            rl.close();
+            return stopProcess(child);
+          },
         });
       }
     };
@@ -66,34 +184,43 @@ function spawnAndWaitForLines(bin, args, options, matchers) {
     const timer = setTimeout(() => {
       finish(
         new Error(
-          `Timed out after ${timeoutMs}ms waiting for ${bin} ${args.join(" ")}.\nstdout:\n${stdoutLines.join("\n")}\nstderr:\n${stderrChunks.join("")}`
+          `Timed out after ${timeoutMs}ms waiting for ${bin} ${args.join(" ")}.\nstdout:\n${stdoutLines.join("\n")}\nstderr:\n${stderrTail}`
         )
       );
     }, timeoutMs);
 
     child.stderr.on("data", (chunk) => {
-      stderrChunks.push(chunk.toString("utf8"));
+      if (settled) return;
+      stderrTail += chunk.toString("utf8");
+      if (stderrTail.length > MAX_STDERR_CHARS) {
+        stderrTail = stderrTail.slice(-MAX_STDERR_CHARS);
+      }
     });
 
-    const rl = createInterface({ input: child.stdout });
     rl.on("line", (line) => {
-      stdoutLines.push(line);
-      for (const [key, prefix] of Object.entries(matchers)) {
-        if (!found[key] && line.startsWith(prefix)) {
-          found[key] = line.slice(prefix.length).trim();
+      if (!settled) {
+        stdoutLines.push(line);
+        if (stdoutLines.length > MAX_LOG_LINES) {
+          stdoutLines.shift();
         }
-      }
-      if (Object.keys(matchers).every((k) => Boolean(found[k]))) {
-        finish(null);
+        for (const [key, prefix] of Object.entries(matchers)) {
+          if (!found[key] && line.startsWith(prefix)) {
+            found[key] = line.slice(prefix.length).trim();
+          }
+        }
+        if (Object.keys(matchers).every((k) => Boolean(found[k]))) {
+          finish(null);
+        }
       }
     });
 
     child.on("error", (err) => finish(err));
-    child.on("exit", (code, signal) => {
+    child.on("close", (code, signal) => {
+      rl.close();
       if (!settled) {
         finish(
           new Error(
-            `${bin} exited early (code=${code}, signal=${signal}).\nstdout:\n${stdoutLines.join("\n")}\nstderr:\n${stderrChunks.join("")}`
+            `${bin} exited early (code=${code}, signal=${signal}).\nstdout:\n${stdoutLines.join("\n")}\nstderr:\n${stderrTail}`
           )
         );
       }
@@ -102,27 +229,53 @@ function spawnAndWaitForLines(bin, args, options, matchers) {
 }
 
 async function stopProcess(child) {
-  if (!child || child.exitCode !== null || child.killed) return;
+  if (!child || child.exitCode !== null || child.signalCode !== null) {
+    liveChildren.delete(child);
+    return;
+  }
   await new Promise((resolveStop) => {
+    let done = false;
+    const finish = () => {
+      if (done) return;
+      done = true;
+      clearTimeout(forceTimer);
+      liveChildren.delete(child);
+      resolveStop();
+    };
     const forceTimer = setTimeout(() => {
-      try {
-        child.kill("SIGKILL");
-      } catch {
-        // ignore
-      }
-      resolveStop();
+      killProcessTree(child, "SIGKILL");
+      finish();
     }, 5_000);
-    child.once("exit", () => {
-      clearTimeout(forceTimer);
-      resolveStop();
-    });
-    try {
-      child.kill("SIGTERM");
-    } catch {
-      clearTimeout(forceTimer);
-      resolveStop();
-    }
+    child.once("close", finish);
+    killProcessTree(child, "SIGTERM");
   });
+}
+
+/**
+ * Launches a FerroUI application directly with `FERROUI_CDP_PORT=0` (and optionally
+ * `FERROUI_AUTOMATION_PORT=0`), returning its discovered endpoint URL(s) and `close()`.
+ */
+export async function launchApp(appPath, options = {}) {
+  const args = [];
+  if (options.headless !== false) {
+    args.push("--headless");
+  }
+  for (const arg of options.appArgs ?? []) {
+    args.push(arg);
+  }
+  const enableCdp = options.cdp !== false;
+  const enableAutomation = Boolean(options.automation);
+  const env = { ...(options.env ?? {}) };
+  const matchers = {};
+  if (enableCdp) {
+    env.FERROUI_CDP_PORT = String(options.cdpPort ?? 0);
+    matchers.cdpUrl = "FERROUI_CDP_URL=";
+  }
+  if (enableAutomation) {
+    env.FERROUI_AUTOMATION_PORT = String(options.automationPort ?? 0);
+    matchers.automationAddr = "FERROUI_AUTOMATION_ADDR=";
+  }
+  return spawnAndWaitForLines(appPath, args, { ...options, env }, matchers);
 }
 
 /**
@@ -132,7 +285,7 @@ async function stopProcess(child) {
  * or `{ upstream }` (attaches to an already-running FerroUI CDP endpoint).
  */
 export async function startBridge(options = {}) {
-  const bin = resolveFerroAutoBin(options.ferrouiAutoBin);
+  const bin = resolveFerroAutoBin(options.ferrouiAutoBin, options);
   const args = ["bridge", "--port", String(options.port ?? 0)];
   if (options.upstream) {
     args.push("--upstream", options.upstream);
@@ -163,11 +316,11 @@ export async function startBridge(options = {}) {
  * Starts the FerroUI W3C WebDriver Classic + BiDi + Appium server (`ferroui-auto serve`).
  */
 export async function startWebDriver(options = {}) {
-  const bin = resolveFerroAutoBin(options.ferrouiAutoBin);
+  const bin = resolveFerroAutoBin(options.ferrouiAutoBin, options);
   const args = ["serve", "--port", String(options.port ?? 0)];
   if (options.app) {
     args.push("--app", options.app);
-    if (options.headless) {
+    if (options.headless !== false) {
       args.push("--headless");
     }
     for (const arg of options.appArgs ?? []) {

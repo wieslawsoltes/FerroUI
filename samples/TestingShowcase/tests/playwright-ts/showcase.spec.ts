@@ -1,11 +1,16 @@
 import { test, expect, chromium } from "@playwright/test";
 import { resolve } from "node:path";
-import { connectPlaywright } from "../../../../tools/testing/js/playwright.mjs";
+import { connectPlaywright, resolveAppBin } from "../../../../tools/testing/js/index.mjs";
 
 const REPO_ROOT = resolve(import.meta.dirname, "../../../..");
-const APP_BIN =
-  process.env.FERROUI_SHOWCASE_BIN ??
-  resolve(REPO_ROOT, "target/debug/testing-showcase");
+const APP_BIN = resolveAppBin("testing-showcase", process.env.FERROUI_SHOWCASE_BIN, {
+  cwd: REPO_ROOT,
+});
+
+function pngSize(buf: Buffer): { width: number; height: number } {
+  expect(buf.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]))).toBe(true);
+  return { width: buf.readUInt32BE(16), height: buf.readUInt32BE(20) };
+}
 
 test("drives TestingShowcase end-to-end with unmodified Playwright", async () => {
   const session = await connectPlaywright(
@@ -29,7 +34,7 @@ test("drives TestingShowcase end-to-end with unmodified Playwright", async () =>
     await page.getByRole("button", { name: "Increment" }).click();
     await expect(page.getByTestId("CounterText")).toHaveText("Count: 2");
 
-    // Text input & password input via placeholder
+    // Text input & password input via placeholder (plus snapshot password redaction)
     const nameInput = page.getByPlaceholder("Enter your name...");
     await nameInput.fill("Ada");
     await expect(page.getByTestId("GreetingText")).toHaveText("Hello, Ada!");
@@ -38,11 +43,22 @@ test("drives TestingShowcase end-to-end with unmodified Playwright", async () =>
     await expect(secretInput).toHaveAttribute("type", "password");
     await secretInput.fill("top-secret");
     await expect(secretInput).toHaveValue("top-secret");
+    const secretSnap = await session.getSnapshot();
+    const secretNode = secretSnap.nodes.find((n) => n.testId === "SecretInput");
+    expect(secretNode?.isPassword).toBe(true);
+    expect(secretNode?.value).not.toBe("top-secret");
 
-    // CheckBox and RadioButton
+    // CheckBox, tri-state CheckBox, ToggleButton, ReadOnly TextBox, and RadioButton
     const agree = page.getByRole("checkbox", { name: "I agree to terms" });
     await agree.check();
     await expect(agree).toBeChecked();
+
+    await expect(page.getByTestId("TriStateCheck")).toHaveAttribute("aria-checked", "mixed");
+    const pinBtn = page.getByRole("button", { name: "Pin" });
+    await expect(pinBtn).toHaveAttribute("aria-pressed", "false");
+    await pinBtn.click();
+    await expect(pinBtn).toHaveAttribute("aria-pressed", "true");
+    await expect(page.getByTestId("ReadOnlyInput")).toHaveAttribute("aria-readonly", "true");
 
     await page.getByRole("radio", { name: "Pro" }).click();
     await expect(page.getByTestId("PlanText")).toHaveText("Plan: Pro");
@@ -70,24 +86,31 @@ test("drives TestingShowcase end-to-end with unmodified Playwright", async () =>
     await page.keyboard.press("Control+k");
     await expect(page.getByTestId("ShortcutText")).toHaveText("Shortcut: Ctrl+K");
 
-    // Emulation (color scheme + viewport resize)
+    // Emulation (color scheme + viewport resize verified in FerroUI snapshot)
     await page.emulateMedia({ colorScheme: "dark" });
     const darkSnap = await session.getSnapshot();
     expect(String(darkSnap.themeVariant ?? "").toLowerCase()).toContain("dark");
     await page.emulateMedia({ colorScheme: "light" });
     await page.setViewportSize({ width: 960, height: 720 });
+    const resizedSnap = await session.getSnapshot();
+    expect(Math.abs(resizedSnap.width - 960)).toBeLessThanOrEqual(2);
+    expect(Math.abs(resizedSnap.height - 720)).toBeLessThanOrEqual(2);
 
     // Page.reload() resilience
     await page.reload();
     await expect(page.getByTestId("CounterText")).toHaveText("Count: 2");
 
-    // Real FerroUI screenshots (full window & element clip)
-    const fullPng = await page.screenshot();
-    expect(fullPng.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]))).toBe(true);
-    const btnPng = await page.getByRole("button", { name: "Increment" }).screenshot();
-    expect(btnPng.length).toBeGreaterThan(64);
+    // Real FerroUI screenshots (full window & element clip with real dimension assertions)
+    const fullSize = pngSize(await page.screenshot());
+    expect(fullSize.width).toBeGreaterThanOrEqual(900);
+    expect(fullSize.height).toBeGreaterThanOrEqual(680);
+    const btnSize = pngSize(await page.getByRole("button", { name: "Increment" }).screenshot());
+    expect(btnSize.width).toBeGreaterThan(0);
+    expect(btnSize.width).toBeLessThan(fullSize.width);
+    expect(btnSize.height).toBeGreaterThan(0);
+    expect(btnSize.height).toBeLessThan(fullSize.height);
 
-    // Custom FerroUI CDP actions, navigation, and visual audit
+    // Custom FerroUI CDP actions, navigation, visual audit, and frame stats
     await session.invokeAction("showcase.set_counter", { value: 42 });
     await expect(page.getByTestId("CounterText")).toHaveText("Count: 42");
 
@@ -99,10 +122,13 @@ test("drives TestingShowcase end-to-end with unmodified Playwright", async () =>
 
     const audit = await session.visualAudit();
     expect(audit).toBeTruthy();
+    const stats = await session.getFrameStats();
+    expect(Object.keys(stats).length).toBeGreaterThan(0);
 
     await page.goto("ferroui://tab/overview");
     await page.getByRole("button", { name: "Reset" }).click();
     await expect(page.getByTestId("CounterText")).toHaveText("Count: 0");
+    await expect(page.getByTestId("LogStatusText")).toHaveText("Logs: 0");
   } finally {
     await session.close();
   }

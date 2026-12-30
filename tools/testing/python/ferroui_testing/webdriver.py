@@ -36,7 +36,7 @@ class FerroWebDriver:
         self.headless = headless
         self.app_args = list(app_args)
         self.port = port
-        self.ferroui_auto_bin = resolve_ferroui_auto_bin(ferroui_auto_bin)
+        self.ferroui_auto_bin = resolve_ferroui_auto_bin(ferroui_auto_bin, cwd=cwd)
         self.cwd = cwd
         self.env = env
         self.timeout = timeout
@@ -45,6 +45,8 @@ class FerroWebDriver:
         self.bidi_ws_url: str = ""
 
     def start(self) -> "FerroWebDriver":
+        if self.process is not None and self.process.poll() is None:
+            return self
         cmd = [self.ferroui_auto_bin, "serve", "--port", str(self.port)]
         if self.app:
             cmd.extend(["--app", self.app])

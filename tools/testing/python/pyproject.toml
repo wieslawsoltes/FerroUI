@@ -13,3 +13,6 @@ dependencies = []
 [tool.setuptools.packages.find]
 where = ["."]
 include = ["ferroui_testing*"]
+
+[tool.setuptools.package-data]
+ferroui_testing = ["py.typed"]

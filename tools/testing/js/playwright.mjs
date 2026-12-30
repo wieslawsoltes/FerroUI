@@ -12,10 +12,31 @@ export async function connectPlaywright(playwright, options = {}) {
     endpoint = bridge.httpUrl;
   }
 
-  const browser = await playwright.chromium.connectOverCDP(endpoint);
-  const context = browser.contexts()[0];
-  const page = context.pages()[0];
-  const cdp = await context.newCDPSession(page);
+  let browser;
+  let context;
+  let page;
+  let cdp;
+  try {
+    browser = await playwright.chromium.connectOverCDP(endpoint);
+    context = browser.contexts()[0];
+    page = context.pages()[0];
+    cdp = await context.newCDPSession(page);
+  } catch (err) {
+    try {
+      await cdp?.detach();
+    } catch {
+      // ignore
+    }
+    try {
+      await browser?.close();
+    } catch {
+      // ignore
+    }
+    if (bridge) {
+      await bridge.close();
+    }
+    throw err;
+  }
 
   async function invokeAction(name, args = {}) {
     const res = await cdp.send("FerroUI.invokeAction", { name, args });
@@ -34,7 +55,10 @@ export async function connectPlaywright(playwright, options = {}) {
     return cdp.send("FerroUI.getFrameStats");
   }
 
+  let closed = false;
   async function close() {
+    if (closed) return;
+    closed = true;
     try {
       await cdp.detach();
     } catch {
