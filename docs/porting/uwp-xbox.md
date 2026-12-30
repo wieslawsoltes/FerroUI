@@ -14,10 +14,10 @@ ProGPU), see [docs/gaming/xbox-gdk-and-consoles.md](../gaming/xbox-gdk-and-conso
 
 | Module | Path | Responsibility |
 | :--- | :--- | :--- |
-| Activation & view lifecycle | `framework_view.rs` | Initializes WinRT (`RoInitialize`), runs `CoreApplication.Run` with a Rust `IFrameworkViewSource` / `IFrameworkView`, sets `FERROUI_SHADER_CACHE_DIR` to `LocalCacheFolder` when unset, selects a `UwpSurfaceKind` (`AngleCoreWindow`, `CompositionSwapChainPanel`, `DirectCoreWindow`), manages `SetWindow`, `Load`, `Run`, `Suspending` (drop-safe `SuspensionDeferral`), `Resuming`, `Exiting`, and clean event unsubscription. |
+| Activation & view lifecycle | `framework_view.rs` | Initializes WinRT (`RoInitialize`), runs `CoreApplication.Run` with a Rust `IFrameworkViewSource` / `IFrameworkView`, sets `FERROUI_SHADER_CACHE_DIR` to `LocalCacheFolder` and defaults `PROGPU_WGPU_BACKEND=dx12` for `CompositionSwapChainPanel` when unset, selects a `UwpSurfaceKind` (`AngleCoreWindow`, `CompositionSwapChainPanel`, `DirectCoreWindow`), manages `SetWindow`, `Load`, `Run`, `Suspending` (drop-safe `SuspensionDeferral`, `Compositor::trim_all_on_current_thread(Background)` + `IDXGIDevice3::Trim`), `Resuming`, `MemoryManager.AppMemoryUsageIncreased` (`Critical` trim on High/OverLimit pressure), `Exiting`, and clean event unsubscription. |
 | UI dispatcher | `uwp_dispatcher_impl.rs` | `IDispatcherImpl` / `IControlledDispatcherImpl` / `IDispatcherImplWithPendingInput` over `CoreDispatcher.RunAsync` and `CreateThreadpoolTimer`, driving `ProcessEvents(ProcessOneAndAllPending)`. |
-| Platform & lifetime | `uwp_platform.rs` | Binds UWP services (`D3D11AngleWin32PlatformGraphics`, `UiThreadRenderTimer`, `KeyboardDevice`, `DefaultPlatformSettings`, hotkeys) and implements `UwpLifetime` (`ISingleViewApplicationLifetime`, `ISingleTopLevelApplicationLifetime`, `IControlledApplicationLifetime`). |
-| `CoreWindow` & Composition surfaces | `core_window_surface.rs`, `composition_surface.rs` | Provides three XAML-free surface hosts: (1) `SwapChainGlSurface` over `CreateSwapChainForCoreWindow` for ANGLE/Skia, (2) `CompositionSwapChainPanelSurface` (`"SwapChainPanel"`) over `Windows.UI.Composition` (`Compositor` + `CreateTargetForCurrentView` + `SpriteVisual` + `ICompositorInterop::CreateCompositionSurfaceForSwapChain` + `ISwapChainPanelNative`) for ProGPU (`ferroui-progpu-rust` / `ferroui-progpu`), and (3) `CoreWindowNativeSurface` (`"CoreWindow"`) for Direct2D (`ferroui-direct2d`), plus `IDXGIDevice3::Trim` on suspend. |
+| Platform & lifetime | `uwp_platform.rs` | Binds UWP services (initializing `D3D11AngleWin32PlatformGraphics` strictly for `AngleCoreWindow`, matching `UiThreadRenderTimer` to live HDMI refresh rate clamped to `30..=240` FPS so 120 Hz Xbox displays render at 120 FPS, `KeyboardDevice`, `DefaultPlatformSettings`, hotkeys) and implements `UwpLifetime` (`ISingleViewApplicationLifetime`, `ISingleTopLevelApplicationLifetime`, `IControlledApplicationLifetime`). |
+| `CoreWindow` & Composition surfaces | `core_window_surface.rs`, `composition_surface.rs` | Provides three XAML-free surface hosts: (1) `SwapChainGlSurface` over `CreateSwapChainForCoreWindow` for ANGLE/Skia, (2) `CompositionSwapChainPanelSurface` (`"SwapChainPanel"`) over `Windows.UI.Composition` (`Compositor` + `CreateTargetForCurrentView` + `SpriteVisual` + `ICompositorInterop::CreateCompositionSurfaceForSwapChain` + `ISwapChainPanelNative`, closing superseded surface brushes and swapchain surfaces via `IClosable::Close`) for ProGPU (`ferroui-progpu-rust` / `ferroui-progpu`), and (3) `CoreWindowNativeSurface` (`"CoreWindow"`) for Direct2D (`ferroui-direct2d`), plus `IDXGIDevice3::Trim` on suspend and memory pressure. |
 | Controller & keyboard input | `uwp_input.rs` | Routes `CoreWindow.KeyDown`/`KeyUp`, `CoreDispatcher.AcceleratorKeyActivated` (Alt/F10), and `CoreWindow.CharacterReceived` into FerroUI (`KeyDeviceType::Gamepad` / `KeyDeviceType::Keyboard`), drops `GamepadA` auto-repeats, and maps `GamepadView` to clean shutdown. |
 | Analog gamepad & vibration | `uwp_gamepad.rs`, `gamepad_state.rs` | Opt-in `Windows.Gaming.Input.Gamepad` polling (12.5 Hz resting idle timer, frame-rate while active), hotplug handling, and 4-channel vibration (grip + Xbox Impulse Triggers) with panic-safe motor stop. |
 | WinRT text input & OSK | `uwp_text_input.rs` | Bridges `ITextInputMethodImpl` to `Windows.UI.Text.Core.CoreTextEditContext` and exposes `Windows.UI.ViewManagement.InputPane` (`IInputPane`, `TryShow`/`TryHide`, `OccludedRect`) on `SwapChainTopLevelImpl`. |
@@ -36,7 +36,7 @@ features):
 | Renderer | `ControlCatalog.Xbox` feature | Surface Kind & Descriptor | Presentation Path | Notes |
 | :--- | :--- | :--- | :--- | :--- |
 | **Skia + ANGLE (D3D11)** *(default)* | `angle` *(default)* | `UwpSurfaceKind::AngleCoreWindow` | `IDXGIFactory2::CreateSwapChainForCoreWindow` wrapped by ANGLE `SwapChainGlSurface` | Default production path; zero cold shader compile stall (~60 fps, ~140 MB on Home). |
-| **ProGPU Rust (`ferroui-progpu-rust`, DX12)** | `--no-default-features --features progpu-rust` | `UwpSurfaceKind::CompositionSwapChainPanel` (`"SwapChainPanel"`) | `wgpu::SurfaceTargetUnsafe::SwapChainPanel` → `Windows.UI.Composition` `SpriteVisual` (`ISwapChainPanelNative`) | Ships a bundled SM 5.1 DXBC AOT table (`ordinary-dx12-sm51.fdz`) + atomic disk cache in `ApplicationData.LocalCacheFolder` (`FERROUI_SHADER_CACHE_DIR`) using `wgpu::Features::PASSTHROUGH_SHADERS`, plus split `NativeVectorGradientBox.wgsl` and FXC-optimized WGSL shaders so first-frame startup avoids multi-second `d3dcompiler_47.dll` FXC stalls. |
+| **ProGPU Rust (`ferroui-progpu-rust`, DX12)** | `--no-default-features --features progpu-rust` | `UwpSurfaceKind::CompositionSwapChainPanel` (`"SwapChainPanel"`) | `wgpu::SurfaceTargetUnsafe::SwapChainPanel` → `Windows.UI.Composition` `SpriteVisual` (`ISwapChainPanelNative`) | Ships a v2 zero-Naga SM 5.1 DXBC AOT table (`ordinary-dx12-sm51.fdz`, covering split `NativeVectorSolidPath.wgsl`, masked/chained `NativeVectorGradientBox.wgsl`, all 6 split `NativeLayerEffects`, and all 6 auxiliary render engines) + `.fdx2` atomic disk cache in `LocalCacheFolder` (`FERROUI_SHADER_CACHE_DIR`), bounded multi-worker pipeline prewarming (`FERROUI_PROGPU_PREWARM_WORKERS`), opt-in HDR10/scRGB (`FERROUI_PROGPU_HDR=hdr10\|scrgb`) and present-mode selection (`FERROUI_PROGPU_PRESENT_MODE`), and live `dxbc_cache_stats()` telemetry. |
 | **ProGPU C++ (`ferroui-progpu`, Dawn DX12)** | `--no-default-features --features progpu` | `UwpSurfaceKind::CompositionSwapChainPanel` (`"SwapChainPanel"`) | `WGPUSurfaceSourceSwapChainPanel` → `Windows.UI.Composition` `SpriteVisual` | Uses the same XAML-free `CompositionSwapChainPanel` host and split `NativeVectorGradientBox.wgsl` pipeline. |
 | **Direct2D (`ferroui-direct2d`, D3D11)** | `--no-default-features --features direct2d` | `UwpSurfaceKind::DirectCoreWindow` (`"CoreWindow"`) | `IDXGIFactory2::CreateSwapChainForCoreWindow` (`DXGI_ALPHA_MODE_IGNORE`, `DXGI_SCALING_STRETCH`) | Loads `dcomp.dll` dynamically (no hard `dcomp.dll` import in AppContainer), omits `IDCompositionTarget::SetRoot(nullptr)` on teardown (avoiding UWP/Xbox `0xC0000409` `STOWED_EXCEPTION` crashes), and falls back cleanly if `D3D11_CREATE_DEVICE_VIDEO_SUPPORT` is unavailable. |
 
@@ -51,20 +51,36 @@ via `api-ms-win-core-winrt-l1-1-0!RoActivateInstance` (zero `combase.dll` import
 + `CreateSurfaceBrushWithSurface(Stretch::Fill)`. On drop it closes the target, sprite, and
 compositor via `IClosable::Close` **without** calling `target.SetRoot(nullptr)`.
 
-### DX12 SM 5.1 DXBC cache & AOT table (`LocalCacheFolder`)
+### DX12 SM 5.1 DXBC v2 cache, AOT table (`LocalCacheFolder`), HDR & Prewarm
 
 Xbox Dev Mode and Windows UWP run `wgpu` on DX12 via `d3dcompiler_47.dll` (FXC SM 5.1), where
 cold compilation of large shaders can otherwise take seconds per pipeline.
 `ferroui-uwp` sets `FERROUI_SHADER_CACHE_DIR` to `ApplicationData.Current.LocalCacheFolder`
-(`IApplicationData2::LocalCacheFolder`, falling back to `LocalFolder`) when unset, and
-`ferroui-progpu-rust` installs a `PASSTHROUGH_SHADERS` DXBC module factory (`dxbc_cache.rs`):
+(`IApplicationData2::LocalCacheFolder`, falling back to `LocalFolder`) and defaults
+`PROGPU_WGPU_BACKEND=dx12` for `CompositionSwapChainPanel` when unset. Both `ferroui-progpu-rust`
+and `ferroui-progpu` (C++ `ProGPU.Native`, via `progpu_native_device_set_stage_shader_factory` +
+`wgpuDeviceCreateShaderModuleDxbcPassthrough`) install a `PASSTHROUGH_SHADERS` DXBC module
+factory (`dxbc_cache.rs`):
 
-1. Looks up the stage key `(shader_source_hash, entry_point, bind_group_layout_kind, sm51_options)`
-   in the bundled zlib-compressed AOT table `ordinary-dx12-sm51.fdz` (instant hit, zero FXC work).
-2. Falls back to an atomic disk cache in `FERROUI_SHADER_CACHE_DIR`.
-3. On a miss (e.g., custom shaders), compiles HLSL SM 5.1 via dynamic `d3dcompiler_47.dll!D3DCompile`,
-   caches the DXBC bytes atomically on disk, and hands them to `create_shader_module_passthrough`.
-   Set `FERROUI_SHADER_CACHE=off` to bypass both AOT and disk caching for diagnostics.
+1. Hashes the WGSL stage request directly (`stage_source_key`: normalized WGSL source, stage,
+   entry points, canonical bind-group layout signature, and workgroup zero-init flag) and checks
+   the shared bundled zlib-compressed v2 AOT table `ordinary-dx12-sm51.fdz` (`FDZ2`) — **zero
+   `naga` parsing, zero disk I/O, and zero FXC compiles on hit** across both Rust and C++ ProGPU.
+2. Falls back to the shared zero-Naga atomic `.fdx2` disk cache in `FERROUI_SHADER_CACHE_DIR`
+   (also supporting legacy v1 `.fdz` / `.dxbc` tables and promoting v1 disk hits to `.fdx2`).
+3. On a miss (e.g., custom shaders), translates WGSL to HLSL SM 5.1 via `naga 31`, compiles via
+   dynamic `d3dcompiler_47.dll!D3DCompile`, persists `.fdx2` atomically, and hands the DXBC to
+   `create_shader_module_passthrough` / `wgpuDeviceCreateShaderModuleDxbcPassthrough`. Live
+   counters are exposed via `ferroui_progpu_rust::dxbc_cache_stats()` and
+   `ferroui_progpu::dxbc_cache_stats()`, and surfaced in `ControlCatalog.Xbox`'s `/state`
+   debug endpoint alongside active `renderer`, `surface_kind`, `hdmi`, and `memory` telemetry.
+4. Background pipeline prewarming runs asynchronously after Frame 1 (bounded parallel workers
+   `clamp(available_parallelism / 2, 1, 4)` in Rust, overridable via
+   `FERROUI_PROGPU_PREWARM_WORKERS`, and hot-first lean prewarm in C++).
+   Optional swapchain HDR output (`FERROUI_PROGPU_HDR=hdr10` for `Rgb10a2Unorm` or `scrgb` for
+   `Rgba16Float`, with automatic SDR fallback) and present mode (`FERROUI_PROGPU_PRESENT_MODE`)
+   work identically in both `ferroui-progpu-rust` and `ferroui-progpu`. Set
+   `FERROUI_SHADER_CACHE=off` to bypass caching for diagnostics.
 
 ### Public ANGLE Swap-Chain Surface (`AngleCoreWindow`)
 
@@ -145,9 +161,14 @@ On `CoreApplication.Suspending`:
    even a panic or dropped dispatch still completes the deferral before the OS deadline.
 2. On the UI thread, the host pauses rendering (`stop_rendering()`), pauses gamepad polling and
    zeros vibration motors, leaves CoreText focus and hides the `InputPane`, notifies
-   `UwpLifetime::active_changed(false)` / `input_active_changed(false)`, and calls
-   `IDXGIDevice3::Trim()` on ANGLE's DXGI device.
-3. On `CoreApplication.Resuming`, rendering resumes, the root visual invalidates, and gamepads
+   `UwpLifetime::active_changed(false)` / `input_active_changed(false)`, trims FerroUI compositor
+   and active renderer caches via `Compositor::trim_all_on_current_thread(MemoryTrimLevel::Background)`
+   (releasing GPU scratch resources and flushing pipeline caches asynchronously), and calls
+   `IDXGIDevice3::Trim()`.
+3. Under live memory pressure (`MemoryManager.AppMemoryUsageIncreased` reaching `High` (`2`) or
+   `OverLimit` (`3`)), the host dispatches `Compositor::trim_all_on_current_thread(MemoryTrimLevel::Critical)`
+   and `IDXGIDevice3::Trim()` onto the UI thread to prevent container termination.
+4. On `CoreApplication.Resuming`, rendering resumes, the root visual invalidates, and gamepads
    refresh.
 
 ---

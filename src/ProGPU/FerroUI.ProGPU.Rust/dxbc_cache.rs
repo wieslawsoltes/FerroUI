@@ -8,12 +8,13 @@
 //!
 //! This module installs a [`progpu::native_scene::engine::StageShaderModuleFactory`] on DX12
 //! devices that advertise `wgpu::Features::PASSTHROUGH_SHADERS`:
-//! 1. Translates the requested WGSL stage to HLSL SM 5.1 via `naga 31` using the exact register
-//!    assignment `wgpu-hal 31` generates for [`EnginePipelineLayoutKind`].
-//! 2. Looks up the compiled SM 5.1 DXBC container by 128-bit content hash in:
-//!    - bundled / registered AOT tables (`dxbc_libraries.rs`, zero disk/FXC cost),
-//!    - persistent disk cache (`FERROUI_SHADER_CACHE_DIR` / `%LOCALAPPDATA%/ferroui/dxbc-cache/`),
-//!    - runtime `d3dcompiler_47.dll!D3DCompile` (saving atomically to disk cache on success).
+//! 1. Computes a 128-bit WGSL-stage source hash (`stage_source_key`) and checks:
+//!    - bundled / registered v2 AOT tables (`dxbc_libraries.rs`, **zero Naga, zero disk I/O, zero FXC**),
+//!    - persistent v2 disk cache (`.fdx2`, **zero Naga, zero FXC**).
+//! 2. On miss only, translates the requested WGSL stage to HLSL SM 5.1 via `naga 31` using the
+//!    exact register assignment `wgpu-hal 31` generates for [`EnginePipelineLayoutKind`], checks
+//!    legacy v1 AOT/disk caches, and if DXC is absent runs `d3dcompiler_47.dll!D3DCompile` and
+//!    persists a `.fdx2` entry atomically for zero-Naga warm launches.
 //! 3. Submits the DXBC bytes via `wgpu::Device::create_shader_module_passthrough`, falling back
 //!    transparently to standard WGSL compilation on any error.
 
@@ -21,6 +22,7 @@ use naga31 as naga;
 use progpu::native_scene::engine::{
     EnginePipelineLayoutKind, ShaderStageKind, StageShaderRequest,
 };
+use std::sync::atomic::{AtomicU64, Ordering};
 
 #[cfg(windows)]
 use progpu::native_scene::engine::SharedPipelineCache;
@@ -30,6 +32,69 @@ use std::borrow::Cow;
 use std::path::{Path, PathBuf};
 #[cfg(windows)]
 use std::sync::{Arc, OnceLock};
+
+/// Magic prefix for persistent v2 disk cache files (`"FDX2"` + 12-byte workgroup size + DXBC).
+#[cfg_attr(not(windows), allow(dead_code))]
+pub(crate) const DISK_V2_MAGIC: &[u8; 4] = b"FDX2";
+
+static AOT_HITS: AtomicU64 = AtomicU64::new(0);
+static DISK_HITS: AtomicU64 = AtomicU64::new(0);
+static FXC_COMPILES: AtomicU64 = AtomicU64::new(0);
+static NAGA_TRANSLATIONS: AtomicU64 = AtomicU64::new(0);
+static WGSL_FALLBACKS: AtomicU64 = AtomicU64::new(0);
+static LOOKUP_NANOSECONDS: AtomicU64 = AtomicU64::new(0);
+static FXC_NANOSECONDS: AtomicU64 = AtomicU64::new(0);
+static DXBC_BYTES_SERVED: AtomicU64 = AtomicU64::new(0);
+
+/// Live DX12 SM 5.1 DXBC shader cache telemetry for startup and runtime diagnostics.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct DxbcCacheStats {
+    /// Shader stage creations served directly from bundled/registered AOT `.fdz` tables.
+    pub aot_hits: u64,
+    /// Shader stage creations served from persistent disk cache (`.fdx2` / legacy `.dxbc`).
+    pub disk_hits: u64,
+    /// Shader stages compiled at runtime via `d3dcompiler_47.dll!D3DCompile`.
+    pub fxc_compiles: u64,
+    /// WGSL-to-HLSL `naga 31` translations executed (0 on v2 AOT/disk hits).
+    pub naga_translations: u64,
+    /// Stage requests that fell back to `wgpu`'s standard WGSL path (e.g. DXC active on miss).
+    pub wgsl_fallbacks: u64,
+    /// Total entries loaded in the in-memory AOT `.fdz` registry.
+    pub aot_table_entries: usize,
+    /// Cumulative wall-clock nanoseconds spent inside the DXBC stage shader factory.
+    pub lookup_nanoseconds: u64,
+    /// Cumulative wall-clock nanoseconds spent inside `d3dcompiler_47.dll!D3DCompile`.
+    pub fxc_nanoseconds: u64,
+    /// Cumulative DXBC bytecode bytes supplied to `create_shader_module_passthrough`.
+    pub dxbc_bytes_served: u64,
+}
+
+/// Returns live process-wide DX12 SM 5.1 DXBC passthrough cache statistics.
+pub fn dxbc_cache_stats() -> DxbcCacheStats {
+    DxbcCacheStats {
+        aot_hits: AOT_HITS.load(Ordering::Relaxed),
+        disk_hits: DISK_HITS.load(Ordering::Relaxed),
+        fxc_compiles: FXC_COMPILES.load(Ordering::Relaxed),
+        naga_translations: NAGA_TRANSLATIONS.load(Ordering::Relaxed),
+        wgsl_fallbacks: WGSL_FALLBACKS.load(Ordering::Relaxed),
+        aot_table_entries: crate::dxbc_libraries::aot_entry_count(),
+        lookup_nanoseconds: LOOKUP_NANOSECONDS.load(Ordering::Relaxed),
+        fxc_nanoseconds: FXC_NANOSECONDS.load(Ordering::Relaxed),
+        dxbc_bytes_served: DXBC_BYTES_SERVED.load(Ordering::Relaxed),
+    }
+}
+
+#[cfg(all(test, windows))]
+fn reset_dxbc_cache_stats() {
+    AOT_HITS.store(0, Ordering::Relaxed);
+    DISK_HITS.store(0, Ordering::Relaxed);
+    FXC_COMPILES.store(0, Ordering::Relaxed);
+    NAGA_TRANSLATIONS.store(0, Ordering::Relaxed);
+    WGSL_FALLBACKS.store(0, Ordering::Relaxed);
+    LOOKUP_NANOSECONDS.store(0, Ordering::Relaxed);
+    FXC_NANOSECONDS.store(0, Ordering::Relaxed);
+    DXBC_BYTES_SERVED.store(0, Ordering::Relaxed);
+}
 
 /// Result of translating one WGSL shader stage into HLSL SM 5.1 with `wgpu-hal 31` DX12 bindings.
 #[cfg_attr(not(windows), allow(dead_code))]
@@ -42,32 +107,210 @@ pub(crate) struct TranslatedStageHlsl {
     pub cache_key: [u8; 16],
 }
 
-/// Computes a deterministic 128-bit cache key for a translated HLSL stage using two independent
-/// 64-bit FNV-1a lanes (matching `wgpu-hal` SM 5.1 FXC compilation inputs).
 #[cfg_attr(not(windows), allow(dead_code))]
-pub(crate) fn stage_cache_key(hlsl_source: &str, entry_point: &str, target_profile: &str) -> [u8; 16] {
-    let mut h0: u64 = 0xcbf2_9ce4_8422_2325;
-    let mut h1: u64 = 0x8422_2325_cbf2_9ce4;
-    let mut mix = |bytes: &[u8]| {
-        for &b in bytes {
-            h0 ^= u64::from(b);
-            h0 = h0.wrapping_mul(0x0000_0100_0000_01b3);
-            h1 = h1.wrapping_mul(0x0000_0100_0000_01b3);
-            h1 ^= u64::from(b).wrapping_add(0x9e);
+fn fnv1a_dual_new() -> (u64, u64) {
+    (0xcbf2_9ce4_8422_2325, 0x8422_2325_cbf2_9ce4)
+}
+
+#[cfg_attr(not(windows), allow(dead_code))]
+fn strip_wgsl_line_comment(line: &str) -> &str {
+    let bytes = line.as_bytes();
+    let mut i = 0usize;
+    while i + 1 < bytes.len() {
+        if bytes[i] == b'/' && bytes[i + 1] == b'/' {
+            if bytes[i..].starts_with(b"// PROGPU_") {
+                i += b"// PROGPU_".len();
+                continue;
+            }
+            return &line[..i];
         }
-        h0 ^= 0xff;
-        h0 = h0.wrapping_mul(0x0000_0100_0000_01b3);
-        h1 ^= 0x55;
-        h1 = h1.wrapping_mul(0x0000_0100_0000_01b3);
-    };
-    mix(b"ferroui-dx12-sm51-v1");
-    mix(target_profile.as_bytes());
-    mix(entry_point.as_bytes());
-    mix(hlsl_source.as_bytes());
+        i += 1;
+    }
+    line
+}
+
+#[cfg_attr(not(windows), allow(dead_code))]
+fn fnv1a_dual_feed((h0, h1): &mut (u64, u64), bytes: &[u8]) {
+    for &b in bytes {
+        *h0 ^= u64::from(b);
+        *h0 = h0.wrapping_mul(0x0000_0100_0000_01b3);
+        *h1 = h1.wrapping_mul(0x0000_0100_0000_01b3);
+        *h1 ^= u64::from(b).wrapping_add(0x9e);
+    }
+}
+
+#[cfg_attr(not(windows), allow(dead_code))]
+fn fnv1a_dual_sep((h0, h1): &mut (u64, u64)) {
+    *h0 ^= 0xff;
+    *h0 = h0.wrapping_mul(0x0000_0100_0000_01b3);
+    *h1 ^= 0x55;
+    *h1 = h1.wrapping_mul(0x0000_0100_0000_01b3);
+}
+
+#[cfg_attr(not(windows), allow(dead_code))]
+fn fnv1a_dual_mix(state: &mut (u64, u64), bytes: &[u8]) {
+    fnv1a_dual_feed(state, bytes);
+    fnv1a_dual_sep(state);
+}
+
+/// Streams WGSL source into the dual FNV-1a state after applying the exact idempotent
+/// normalization performed by `ProGPU.Native/cmake/EmbedShader.cmake` (stripping `//` comments
+/// except `// PROGPU_` template markers, normalizing CRLF, trimming line whitespace, dropping
+/// blank lines). Raw `include_str!` WGSL in `ProGPU.Rust` and build-time minified WGSL in
+/// `ProGPU.Native` therefore produce identical 128-bit keys and share one bundled `.fdz` table.
+#[cfg_attr(not(windows), allow(dead_code))]
+fn fnv1a_dual_mix_normalized_wgsl(state: &mut (u64, u64), wgsl: &str) {
+    for raw_line in wgsl.split('\n') {
+        let line = strip_wgsl_line_comment(raw_line.trim_end_matches('\r'))
+            .trim_matches(|c| matches!(c, ' ' | '\t' | '\r'));
+        if line.is_empty() {
+            continue;
+        }
+        fnv1a_dual_feed(state, line.as_bytes());
+        fnv1a_dual_feed(state, b"\n");
+    }
+    fnv1a_dual_sep(state);
+}
+
+#[cfg_attr(not(windows), allow(dead_code))]
+fn fnv1a_dual_finish((h0, h1): (u64, u64)) -> [u8; 16] {
     let mut out = [0u8; 16];
     out[..8].copy_from_slice(&h0.to_le_bytes());
     out[8..].copy_from_slice(&h1.to_le_bytes());
     out
+}
+
+/// Computes a deterministic 128-bit cache key for a translated HLSL stage using two independent
+/// 64-bit FNV-1a lanes (matching `wgpu-hal` SM 5.1 FXC compilation inputs).
+#[cfg_attr(not(windows), allow(dead_code))]
+pub(crate) fn stage_cache_key(hlsl_source: &str, entry_point: &str, target_profile: &str) -> [u8; 16] {
+    let mut state = fnv1a_dual_new();
+    fnv1a_dual_mix(&mut state, b"ferroui-dx12-sm51-v1");
+    fnv1a_dual_mix(&mut state, target_profile.as_bytes());
+    fnv1a_dual_mix(&mut state, entry_point.as_bytes());
+    fnv1a_dual_mix(&mut state, hlsl_source.as_bytes());
+    fnv1a_dual_finish(state)
+}
+
+/// Computes a deterministic 128-bit WGSL-stage source key directly from a [`StageShaderRequest`],
+/// capturing every semantic input to `translate_stage_to_hlsl_sm51` (normalized WGSL source,
+/// stage kind, entry points, bind-group layout entry signature, and workgroup zero-initialization
+/// flag).
+///
+/// The key intentionally depends only on the canonical bind-group layout signature and normalized
+/// WGSL text (not engine-specific enum IDs or comment whitespace), so `FerroUI.ProGPU.Rust` and
+/// `FerroUI.ProGPU` (C++) produce identical keys and share one bundled `ordinary-dx12-sm51.fdz`
+/// table and `.fdx2` disk cache.
+#[cfg_attr(not(windows), allow(dead_code))]
+pub(crate) fn stage_source_key(req: &StageShaderRequest<'_>) -> [u8; 16] {
+    let mut state = fnv1a_dual_new();
+    fnv1a_dual_mix(&mut state, b"ferroui-dx12-sm51-stage-v2");
+    let stage_byte = match req.stage {
+        ShaderStageKind::Vertex => 0u8,
+        ShaderStageKind::Fragment => 1u8,
+        ShaderStageKind::Compute => 2u8,
+    };
+    fnv1a_dual_mix(&mut state, &[stage_byte, u8::from(req.zero_initialize_workgroup_memory)]);
+
+    // Hash the canonical bind-group entry signature shared between ProGPU.Rust and ProGPU.Native.
+    let groups = req.layout_kind.bind_group_entries();
+    fnv1a_dual_mix(&mut state, &(groups.len() as u32).to_le_bytes());
+    for entries in groups {
+        fnv1a_dual_mix(&mut state, &(entries.len() as u32).to_le_bytes());
+        for entry in entries {
+            let ty_tag: u8 = match entry.ty {
+                wgpu::BindingType::Buffer {
+                    ty: wgpu::BufferBindingType::Uniform,
+                    has_dynamic_offset: false,
+                    ..
+                } => 1,
+                wgpu::BindingType::Buffer {
+                    ty: wgpu::BufferBindingType::Uniform,
+                    has_dynamic_offset: true,
+                    ..
+                } => 2,
+                wgpu::BindingType::Buffer {
+                    ty: wgpu::BufferBindingType::Storage { read_only: true },
+                    has_dynamic_offset: false,
+                    ..
+                } => 3,
+                wgpu::BindingType::Buffer {
+                    ty: wgpu::BufferBindingType::Storage { read_only: true },
+                    has_dynamic_offset: true,
+                    ..
+                } => 4,
+                wgpu::BindingType::Buffer {
+                    ty: wgpu::BufferBindingType::Storage { read_only: false },
+                    has_dynamic_offset: false,
+                    ..
+                } => 5,
+                wgpu::BindingType::Buffer {
+                    ty: wgpu::BufferBindingType::Storage { read_only: false },
+                    has_dynamic_offset: true,
+                    ..
+                } => 6,
+                wgpu::BindingType::Texture { .. } => 7,
+                wgpu::BindingType::StorageTexture {
+                    access: wgpu::StorageTextureAccess::ReadOnly,
+                    ..
+                } => 8,
+                wgpu::BindingType::StorageTexture { .. } => 9,
+                wgpu::BindingType::Sampler(_) => 10,
+                wgpu::BindingType::AccelerationStructure { .. } => 11,
+                wgpu::BindingType::ExternalTexture => 12,
+            };
+            let count = entry.count.map_or(0u32, std::num::NonZeroU32::get);
+            fnv1a_dual_mix(&mut state, &entry.binding.to_le_bytes());
+            fnv1a_dual_mix(&mut state, &count.to_le_bytes());
+            fnv1a_dual_mix(&mut state, &[ty_tag]);
+        }
+    }
+
+    fnv1a_dual_mix(&mut state, req.entry_point.as_bytes());
+    fnv1a_dual_mix(&mut state, req.fragment_entry_point.unwrap_or("").as_bytes());
+    fnv1a_dual_mix_normalized_wgsl(&mut state, req.wgsl_source);
+    fnv1a_dual_finish(state)
+}
+
+/// Encodes a v2 persistent disk cache payload (`FDX2` + workgroup size + validated DXBC bytes).
+#[cfg_attr(not(windows), allow(dead_code))]
+pub(crate) fn encode_disk_v2(workgroup_size: (u32, u32, u32), dxbc: &[u8]) -> Option<Vec<u8>> {
+    if !dxbc.starts_with(crate::dxbc_libraries::DXBC_MAGIC) {
+        return None;
+    }
+    let mut out = Vec::with_capacity(16 + dxbc.len());
+    out.extend_from_slice(DISK_V2_MAGIC);
+    out.extend_from_slice(&workgroup_size.0.to_le_bytes());
+    out.extend_from_slice(&workgroup_size.1.to_le_bytes());
+    out.extend_from_slice(&workgroup_size.2.to_le_bytes());
+    out.extend_from_slice(dxbc);
+    Some(out)
+}
+
+/// Decoded persistent v2 disk cache payload (`FDX2`).
+#[cfg_attr(not(windows), allow(dead_code))]
+pub(crate) struct DecodedDiskV2<'a> {
+    pub workgroup_size: crate::dxbc_libraries::WorkgroupSize,
+    pub dxbc: &'a [u8],
+}
+
+/// Decodes a v2 persistent disk cache payload into a [`DecodedDiskV2`] slice.
+#[cfg_attr(not(windows), allow(dead_code))]
+pub(crate) fn decode_disk_v2(raw: &[u8]) -> Option<DecodedDiskV2<'_>> {
+    if raw.len() < 20 || !raw.starts_with(DISK_V2_MAGIC) {
+        return None;
+    }
+    let wg_x = u32::from_le_bytes(raw[4..8].try_into().ok()?);
+    let wg_y = u32::from_le_bytes(raw[8..12].try_into().ok()?);
+    let wg_z = u32::from_le_bytes(raw[12..16].try_into().ok()?);
+    let dxbc = &raw[16..];
+    if !dxbc.starts_with(crate::dxbc_libraries::DXBC_MAGIC) {
+        return None;
+    }
+    Some(DecodedDiskV2 {
+        workgroup_size: (wg_x, wg_y, wg_z),
+        dxbc,
+    })
 }
 
 /// Reproduces `wgpu-hal 31`'s exact DX12 `naga::back::hlsl::Options` register layout for a
@@ -264,7 +507,9 @@ pub(crate) fn hlsl_options_for_layout(
 
 /// Translates one [`StageShaderRequest`] from WGSL to HLSL SM 5.1 matching `wgpu-hal 31`.
 #[cfg_attr(not(windows), allow(dead_code))]
-pub(crate) fn translate_stage_to_hlsl_sm51(req: &StageShaderRequest) -> Result<TranslatedStageHlsl, String> {
+pub(crate) fn translate_stage_to_hlsl_sm51(
+    req: &StageShaderRequest<'_>,
+) -> Result<TranslatedStageHlsl, String> {
     use naga::back::hlsl;
 
     let module = naga::front::wgsl::parse_str(req.wgsl_source)
@@ -329,12 +574,8 @@ pub(crate) fn translate_stage_to_hlsl_sm51(req: &StageShaderRequest) -> Result<T
 mod win_fxc {
     use super::*;
     use std::ffi::{c_void, CString};
-    use std::sync::atomic::{AtomicUsize, Ordering};
+    use std::time::Instant;
     use windows_sys::Win32::System::LibraryLoader::{GetModuleHandleW, GetProcAddress, LoadLibraryW};
-
-    pub(crate) static AOT_HITS: AtomicUsize = AtomicUsize::new(0);
-    pub(crate) static DISK_HITS: AtomicUsize = AtomicUsize::new(0);
-    pub(crate) static FXC_COMPILES: AtomicUsize = AtomicUsize::new(0);
 
     fn dxc_module_loaded() -> bool {
         let dll_name: Vec<u16> = "dxcompiler.dll\0".encode_utf16().collect();
@@ -474,13 +715,21 @@ mod win_fxc {
         Some(root.join("ferroui").join("dxbc-cache"))
     }
 
-    fn cache_file_path(dir: &Path, key: &[u8; 16]) -> PathBuf {
+    fn hex_key(key: &[u8; 16]) -> String {
         let mut hex = String::with_capacity(32);
         for b in key {
             use std::fmt::Write as _;
             let _ = write!(&mut hex, "{b:02x}");
         }
-        dir.join(format!("{hex}.dxbc"))
+        hex
+    }
+
+    fn cache_file_path_v1(dir: &Path, hlsl_key: &[u8; 16]) -> PathBuf {
+        dir.join(format!("{}.dxbc", hex_key(hlsl_key)))
+    }
+
+    fn cache_file_path_v2(dir: &Path, stage_key: &[u8; 16]) -> PathBuf {
+        dir.join(format!("{}.fdx2", hex_key(stage_key)))
     }
 
     fn write_atomic(path: &Path, bytes: &[u8]) {
@@ -494,37 +743,121 @@ mod win_fxc {
         }
     }
 
-    pub(crate) fn load_or_compile_dxbc(
-        stage: &TranslatedStageHlsl,
-        disk_dir: Option<&Path>,
-    ) -> Option<Vec<u8>> {
-        // 1. Zero-I/O AOT table hit (bundled ordinary-dx12-sm51.fdz or app-registered table).
-        if let Some(bytes) = crate::dxbc_libraries::lookup(&stage.cache_key) {
-            AOT_HITS.fetch_add(1, Ordering::Relaxed);
-            return Some(bytes);
+    fn create_passthrough_module(
+        dev: &wgpu::Device,
+        req: &StageShaderRequest<'_>,
+        workgroup_size: (u32, u32, u32),
+        dxbc: &[u8],
+    ) -> wgpu::ShaderModule {
+        DXBC_BYTES_SERVED.fetch_add(dxbc.len() as u64, Ordering::Relaxed);
+        let entry_points = [wgpu::PassthroughShaderEntryPoint {
+            name: Cow::Borrowed(req.entry_point),
+            workgroup_size,
+        }];
+        // SAFETY: `dxbc` is a validated SM 5.1 DXBC container compiled from the exact WGSL module
+        // and `wgpu-hal 31` DX12 bind-group layout for `req.layout_kind`.
+        unsafe {
+            dev.create_shader_module_passthrough(wgpu::ShaderModuleDescriptorPassthrough {
+                entry_points: Cow::Borrowed(&entry_points),
+                label: Some(req.label),
+                dxil: Some(Cow::Borrowed(dxbc)),
+                ..Default::default()
+            })
         }
-        // 2. Persistent disk cache hit (UWP LocalCacheFolder / LOCALAPPDATA).
-        let file_path = disk_dir.map(|dir| cache_file_path(dir, &stage.cache_key));
-        if let Some(path) = file_path.as_ref() {
-            if let Ok(bytes) = std::fs::read(path) {
-                if bytes.starts_with(crate::dxbc_libraries::DXBC_MAGIC) {
+    }
+
+    fn resolve_stage_shader_module(
+        dev: &wgpu::Device,
+        req: &StageShaderRequest<'_>,
+        disk_dir: Option<&Path>,
+    ) -> Option<wgpu::ShaderModule> {
+        let t_start = Instant::now();
+        let stage_key = stage_source_key(req);
+
+        // 1. Zero-Naga, zero-I/O v2 AOT table hit (bundled ordinary-dx12-sm51.fdz or app table).
+        if let Some(cached) = crate::dxbc_libraries::lookup_stage_v2(&stage_key) {
+            AOT_HITS.fetch_add(1, Ordering::Relaxed);
+            let module =
+                create_passthrough_module(dev, req, cached.workgroup_size, &cached.bytes);
+            LOOKUP_NANOSECONDS.fetch_add(t_start.elapsed().as_nanos() as u64, Ordering::Relaxed);
+            return Some(module);
+        }
+
+        // 2. Zero-Naga persistent v2 disk cache hit (.fdx2 in UWP LocalCacheFolder / LOCALAPPDATA).
+        let v2_path = disk_dir.map(|dir| cache_file_path_v2(dir, &stage_key));
+        if let Some(path) = v2_path.as_ref() {
+            if let Ok(raw) = std::fs::read(path) {
+                if let Some(decoded) = decode_disk_v2(&raw) {
                     DISK_HITS.fetch_add(1, Ordering::Relaxed);
-                    return Some(bytes);
+                    let module =
+                        create_passthrough_module(dev, req, decoded.workgroup_size, decoded.dxbc);
+                    LOOKUP_NANOSECONDS
+                        .fetch_add(t_start.elapsed().as_nanos() as u64, Ordering::Relaxed);
+                    return Some(module);
                 }
             }
         }
+
+        // 3. Cache miss: translate WGSL -> HLSL SM 5.1 via naga 31.
+        NAGA_TRANSLATIONS.fetch_add(1, Ordering::Relaxed);
+        let Ok(stage) = translate_stage_to_hlsl_sm51(req) else {
+            WGSL_FALLBACKS.fetch_add(1, Ordering::Relaxed);
+            LOOKUP_NANOSECONDS.fetch_add(t_start.elapsed().as_nanos() as u64, Ordering::Relaxed);
+            return None;
+        };
+
+        // 4. Backward-compatible v1 AOT table hit (HLSL content hash).
+        if let Some(dxbc) = crate::dxbc_libraries::lookup(&stage.cache_key) {
+            AOT_HITS.fetch_add(1, Ordering::Relaxed);
+            let module = create_passthrough_module(dev, req, stage.workgroup_size, &dxbc);
+            LOOKUP_NANOSECONDS.fetch_add(t_start.elapsed().as_nanos() as u64, Ordering::Relaxed);
+            return Some(module);
+        }
+
+        // 5. Legacy v1 disk cache hit (.dxbc), promoted atomically to .fdx2 for zero-Naga warm runs.
+        if let Some(dir) = disk_dir {
+            let v1_path = cache_file_path_v1(dir, &stage.cache_key);
+            if let Ok(bytes) = std::fs::read(&v1_path) {
+                if bytes.starts_with(crate::dxbc_libraries::DXBC_MAGIC) {
+                    if let (Some(dest), Some(encoded)) =
+                        (v2_path.as_ref(), encode_disk_v2(stage.workgroup_size, &bytes))
+                    {
+                        write_atomic(dest, &encoded);
+                    }
+                    DISK_HITS.fetch_add(1, Ordering::Relaxed);
+                    let module = create_passthrough_module(dev, req, stage.workgroup_size, &bytes);
+                    LOOKUP_NANOSECONDS
+                        .fetch_add(t_start.elapsed().as_nanos() as u64, Ordering::Relaxed);
+                    return Some(module);
+                }
+            }
+        }
+
         // If `wgpu-hal` loaded `dxcompiler.dll` (DXC active on desktop), let DXC compile cache
         // misses instead of falling back to slower FXC (`d3dcompiler_47.dll`).
         if dxc_module_loaded() {
+            WGSL_FALLBACKS.fetch_add(1, Ordering::Relaxed);
+            LOOKUP_NANOSECONDS.fetch_add(t_start.elapsed().as_nanos() as u64, Ordering::Relaxed);
             return None;
         }
-        // 3. Runtime FXC compile via d3dcompiler_47.dll, persisted atomically for warm launches.
-        let bytes = compile_hlsl_to_dxbc(stage).ok()?;
+
+        // 6. Runtime FXC compile via d3dcompiler_47.dll, persisted atomically as .fdx2.
+        let t_fxc = Instant::now();
+        let Ok(bytes) = compile_hlsl_to_dxbc(&stage) else {
+            WGSL_FALLBACKS.fetch_add(1, Ordering::Relaxed);
+            LOOKUP_NANOSECONDS.fetch_add(t_start.elapsed().as_nanos() as u64, Ordering::Relaxed);
+            return None;
+        };
+        FXC_NANOSECONDS.fetch_add(t_fxc.elapsed().as_nanos() as u64, Ordering::Relaxed);
         FXC_COMPILES.fetch_add(1, Ordering::Relaxed);
-        if let Some(path) = file_path.as_ref() {
-            write_atomic(path, &bytes);
+        if let (Some(dest), Some(encoded)) =
+            (v2_path.as_ref(), encode_disk_v2(stage.workgroup_size, &bytes))
+        {
+            write_atomic(dest, &encoded);
         }
-        Some(bytes)
+        let module = create_passthrough_module(dev, req, stage.workgroup_size, &bytes);
+        LOOKUP_NANOSECONDS.fetch_add(t_start.elapsed().as_nanos() as u64, Ordering::Relaxed);
+        Some(module)
     }
 
     pub(crate) fn install_on_cache(
@@ -543,24 +876,8 @@ mod win_fxc {
         }
         let disk_dir = cache_dir();
         pipelines.set_stage_shader_module_factory(Some(Arc::new(
-            move |dev: &wgpu::Device, req: &StageShaderRequest| {
-                let stage = translate_stage_to_hlsl_sm51(req).ok()?;
-                let dxbc = load_or_compile_dxbc(&stage, disk_dir.as_deref())?;
-                // SAFETY: `dxbc` is a validated SM 5.1 DXBC container compiled from the exact
-                // WGSL module and `wgpu-hal 31` DX12 bind-group layout for `req.layout_kind`.
-                let entry_points = [wgpu::PassthroughShaderEntryPoint {
-                    name: Cow::Borrowed(req.entry_point),
-                    workgroup_size: stage.workgroup_size,
-                }];
-                let module = unsafe {
-                    dev.create_shader_module_passthrough(wgpu::ShaderModuleDescriptorPassthrough {
-                        entry_points: Cow::Borrowed(&entry_points),
-                        label: Some(req.label),
-                        dxil: Some(Cow::Borrowed(&dxbc)),
-                        ..Default::default()
-                    })
-                };
-                Some(module)
+            move |dev: &wgpu::Device, req: &StageShaderRequest<'_>| {
+                resolve_stage_shader_module(dev, req, disk_dir.as_deref())
             },
         )));
     }
@@ -591,11 +908,20 @@ mod tests {
     fn all_ordinary_progpu_stages_translate_to_hlsl_sm51() {
         let requests = SharedPipelineCache::enumerate_ordinary_stage_requests();
         assert!(
-            requests.len() >= 30,
-            "expected >= 30 ordinary stage requests, got {}",
+            requests.len() >= 80,
+            "expected >= 80 ordinary stage requests (including split paths, layer effects & aux engines), got {}",
             requests.len()
         );
+        let mut stage_keys = std::collections::HashSet::new();
         for req in &requests {
+            let sk = stage_source_key(req);
+            assert!(
+                stage_keys.insert(sk),
+                "duplicate stage_source_key for {}::{} ({:?})",
+                req.label,
+                req.entry_point,
+                req.layout_kind
+            );
             let translated = translate_stage_to_hlsl_sm51(req).unwrap_or_else(|e| {
                 panic!("failed to translate {}::{}: {e}", req.label, req.entry_point)
             });
@@ -614,36 +940,262 @@ mod tests {
         }
     }
 
+    #[test]
+    fn disk_v2_round_trip_and_validation() {
+        let dxbc = b"DXBC\x01\x02\x03\x04test-shader";
+        let encoded = encode_disk_v2((16, 16, 1), dxbc).expect("encode_disk_v2");
+        assert!(encoded.starts_with(DISK_V2_MAGIC));
+        let decoded = decode_disk_v2(&encoded).expect("decode_disk_v2");
+        assert_eq!(decoded.workgroup_size, (16, 16, 1));
+        assert_eq!(decoded.dxbc, dxbc);
+
+        assert!(encode_disk_v2((0, 0, 0), b"INVALID").is_none());
+        assert!(decode_disk_v2(b"BAD!000000000000DXBC").is_none());
+        assert!(decode_disk_v2(&encoded[..16]).is_none());
+    }
+
+    #[test]
+    fn stage_source_key_changes_with_every_semantic_dimension() {
+        let base = StageShaderRequest {
+            label: "a",
+            wgsl_source: "@vertex fn vs() -> @builtin(position) vec4<f32> { return vec4(0.0); }",
+            stage: ShaderStageKind::Vertex,
+            entry_point: "vs",
+            fragment_entry_point: None,
+            layout_kind: EnginePipelineLayoutKind::VectorUnmasked,
+            zero_initialize_workgroup_memory: true,
+        };
+        let k_base = stage_source_key(&base);
+        // Label alone must NOT change the cache key.
+        assert_eq!(
+            k_base,
+            stage_source_key(&StageShaderRequest {
+                label: "different_label",
+                ..base
+            })
+        );
+        // Layout, entry point, fragment entry point, stage, zero_init, and source MUST change it.
+        assert_ne!(
+            k_base,
+            stage_source_key(&StageShaderRequest {
+                layout_kind: EnginePipelineLayoutKind::VectorSolidBoxFamily,
+                ..base
+            })
+        );
+        assert_ne!(
+            k_base,
+            stage_source_key(&StageShaderRequest {
+                fragment_entry_point: Some("fs_main"),
+                ..base
+            })
+        );
+        assert_ne!(
+            k_base,
+            stage_source_key(&StageShaderRequest {
+                zero_initialize_workgroup_memory: false,
+                ..base
+            })
+        );
+        assert_ne!(
+            k_base,
+            stage_source_key(&StageShaderRequest {
+                stage: ShaderStageKind::Fragment,
+                ..base
+            })
+        );
+    }
+
+    #[test]
+    fn stage_source_key_matches_minified_and_raw_wgsl() {
+        let raw = "\r\n  // leading comment\r\n  @vertex\r\n  fn vs() -> @builtin(position) vec4<f32> { // inline\r\n\t\t// PROGPU_MARKER keep // strip\r\n\r\n      return vec4<f32>(0.0);\r\n  }\r\n";
+        let minified = "@vertex\nfn vs() -> @builtin(position) vec4<f32> {\n// PROGPU_MARKER keep\nreturn vec4<f32>(0.0);\n}\n";
+        let req_raw = StageShaderRequest {
+            label: "raw",
+            wgsl_source: raw,
+            stage: ShaderStageKind::Vertex,
+            entry_point: "vs",
+            fragment_entry_point: Some("fs"),
+            layout_kind: EnginePipelineLayoutKind::VectorUnmasked,
+            zero_initialize_workgroup_memory: true,
+        };
+        let req_min = StageShaderRequest {
+            label: "min",
+            wgsl_source: minified,
+            ..req_raw
+        };
+        assert_eq!(stage_source_key(&req_raw), stage_source_key(&req_min));
+
+        // Changing a preserved `// PROGPU_` template marker must change the key.
+        let req_other_marker = StageShaderRequest {
+            wgsl_source: "@vertex\nfn vs() -> @builtin(position) vec4<f32> {\n// PROGPU_OTHER keep\nreturn vec4<f32>(0.0);\n}\n",
+            ..req_min
+        };
+        assert_ne!(stage_source_key(&req_min), stage_source_key(&req_other_marker));
+    }
+
     #[cfg(windows)]
     #[test]
-    #[ignore = "generates dxbc_libraries/ordinary-dx12-sm51.fdz on a Windows machine with d3dcompiler_47.dll"]
+    #[ignore = "generates dxbc_libraries/ordinary-dx12-sm51.fdz (v2 zero-Naga, shared by Rust and C++) on a Windows machine with d3dcompiler_47.dll"]
     fn generate_ordinary_dx12_sm51_aot_table() {
-        let requests = SharedPipelineCache::enumerate_ordinary_stage_requests();
-        let mut compiled: Vec<([u8; 16], Vec<u8>)> = Vec::with_capacity(requests.len());
-        let mut seen = std::collections::HashSet::new();
-        for req in &requests {
-            let translated = translate_stage_to_hlsl_sm51(req)
-                .unwrap_or_else(|e| panic!("HLSL translation failed for {}::{}: {e}", req.label, req.entry_point));
-            if !seen.insert(translated.cache_key) {
+        let mut requests = SharedPipelineCache::enumerate_ordinary_stage_requests();
+        let mut push_extra_render = |label: &'static str,
+                                     wgsl_source: &'static str,
+                                     layout_kind: EnginePipelineLayoutKind,
+                                     vs: &'static str,
+                                     fs: &'static str| {
+            requests.push(StageShaderRequest {
+                label,
+                wgsl_source,
+                stage: ShaderStageKind::Vertex,
+                entry_point: vs,
+                fragment_entry_point: Some(fs),
+                layout_kind,
+                zero_initialize_workgroup_memory: true,
+            });
+            requests.push(StageShaderRequest {
+                label,
+                wgsl_source,
+                stage: ShaderStageKind::Fragment,
+                entry_point: fs,
+                fragment_entry_point: None,
+                layout_kind,
+                zero_initialize_workgroup_memory: true,
+            });
+        };
+        // C++ ProGPU.Native binds the 2-group `VectorUnmasked` layout (`analytic_uniform_layout`,
+        // `analytic_atlas_layout`) for its unmasked solid-box family & gradient-box pipelines, and
+        // uses `fs_main_premultiplied` / `fs_main_premultiplied_unmasked` on `Vector.wgsl`.
+        push_extra_render(
+            "ProGPU NativeVectorSolidBoxFamily.wgsl (C++ 2-group)",
+            progpu::shaders::NATIVE_VECTOR_SOLID_BOX_FAMILY,
+            EnginePipelineLayoutKind::VectorUnmasked,
+            "vs_solid_box_family",
+            "fs_solid_box_unmasked",
+        );
+        push_extra_render(
+            "ProGPU NativeVectorSolidBoxFamily.wgsl (C++ 2-group)",
+            progpu::shaders::NATIVE_VECTOR_SOLID_BOX_FAMILY,
+            EnginePipelineLayoutKind::VectorUnmasked,
+            "vs_solid_box_family",
+            "fs_opaque_fill",
+        );
+        push_extra_render(
+            "ProGPU NativeVectorGradientBox.wgsl (C++ 2-group)",
+            progpu::shaders::NATIVE_VECTOR_GRADIENT_BOX,
+            EnginePipelineLayoutKind::VectorUnmasked,
+            "vs_gradient_box",
+            "fs_gradient_box_unmasked",
+        );
+        push_extra_render(
+            "ProGPU Vector.wgsl (C++ premultiplied masked)",
+            progpu::shaders::VECTOR,
+            EnginePipelineLayoutKind::VectorMasked,
+            "vs_main",
+            "fs_main_premultiplied",
+        );
+        push_extra_render(
+            "ProGPU Vector.wgsl (C++ premultiplied unmasked)",
+            progpu::shaders::VECTOR,
+            EnginePipelineLayoutKind::VectorUnmasked,
+            "vs_main",
+            "fs_main_premultiplied_unmasked",
+        );
+
+        // Also include C++ ProGPU.Native's `NativeUiBatch.wgsl` (TextClip layout) when present in
+        // `third_party/ProGPU/src`.
+        let progpu_src = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("..")
+            .join("..")
+            .join("..")
+            .join("third_party")
+            .join("ProGPU")
+            .join("src");
+        let native_ui_batch_source: Option<String> = [
+            progpu_src.join("ProGPU.Backend/Shaders/GlyphCoverageTransfer.wgsl"),
+            progpu_src.join("ProGPU.Native/Shaders/NativeAnalyticClipCommon.wgsl"),
+            progpu_src.join("ProGPU.Backend/Shaders/TextGlyphCoverageCommon.wgsl"),
+            progpu_src.join("ProGPU.Native/Shaders/NativeUiBatch.wgsl"),
+        ]
+        .into_iter()
+        .map(std::fs::read_to_string)
+        .collect::<Result<Vec<_>, _>>()
+        .ok()
+        .map(|parts| parts.join("\n"));
+        let mut all_requests: Vec<StageShaderRequest<'_>> = requests;
+        if let Some(ui_batch_wgsl) = native_ui_batch_source.as_deref() {
+            all_requests.push(StageShaderRequest {
+                label: "ProGPU NativeUiBatch.wgsl (C++)",
+                wgsl_source: ui_batch_wgsl,
+                stage: ShaderStageKind::Vertex,
+                entry_point: "vs_main",
+                fragment_entry_point: Some("fs_main"),
+                layout_kind: EnginePipelineLayoutKind::TextClip,
+                zero_initialize_workgroup_memory: true,
+            });
+            all_requests.push(StageShaderRequest {
+                label: "ProGPU NativeUiBatch.wgsl (C++)",
+                wgsl_source: ui_batch_wgsl,
+                stage: ShaderStageKind::Fragment,
+                entry_point: "fs_main",
+                fragment_entry_point: None,
+                layout_kind: EnginePipelineLayoutKind::TextClip,
+                zero_initialize_workgroup_memory: true,
+            });
+        }
+
+        let mut compiled: Vec<([u8; 16], [u8; 16], (u32, u32, u32), Vec<u8>)> =
+            Vec::with_capacity(all_requests.len());
+        let mut seen_stage_keys = std::collections::HashSet::new();
+        let mut dxbc_by_hlsl_key: std::collections::HashMap<[u8; 16], Vec<u8>> =
+            std::collections::HashMap::new();
+        let mut fxc_count = 0usize;
+        for req in &all_requests {
+            let stage_key = stage_source_key(req);
+            if !seen_stage_keys.insert(stage_key) {
                 continue;
             }
-            let t0 = std::time::Instant::now();
-            let dxbc = win_fxc::compile_hlsl_to_dxbc(&translated).unwrap_or_else(|e| {
-                panic!("FXC compile failed for {}::{}: {e}", req.label, req.entry_point)
+            let translated = translate_stage_to_hlsl_sm51(req).unwrap_or_else(|e| {
+                panic!(
+                    "HLSL translation failed for {}::{}: {e}",
+                    req.label, req.entry_point
+                )
             });
+            let (dxbc, ms, reused) = if let Some(cached) = dxbc_by_hlsl_key.get(&translated.cache_key)
+            {
+                (cached.clone(), 0.0, true)
+            } else {
+                let t0 = std::time::Instant::now();
+                let dxbc = win_fxc::compile_hlsl_to_dxbc(&translated).unwrap_or_else(|e| {
+                    panic!("FXC compile failed for {}::{}: {e}", req.label, req.entry_point)
+                });
+                let ms = t0.elapsed().as_secs_f64() * 1000.0;
+                fxc_count += 1;
+                dxbc_by_hlsl_key.insert(translated.cache_key, dxbc.clone());
+                (dxbc, ms, false)
+            };
             eprintln!(
-                "AOT_DXBC {:44} {:30} {:6} -> {:7} bytes ({:7.1} ms)",
+                "AOT_DXBC {:44} {:30} {:6} wg={:?} -> {:7} bytes ({:7.1} ms{})",
                 req.label,
                 req.entry_point,
                 translated.target_profile,
+                translated.workgroup_size,
                 dxbc.len(),
-                t0.elapsed().as_secs_f64() * 1000.0
+                ms,
+                if reused { " reused" } else { "" }
             );
-            compiled.push((translated.cache_key, dxbc));
+            compiled.push((stage_key, translated.cache_key, translated.workgroup_size, dxbc));
         }
-        let refs: Vec<([u8; 16], &[u8])> = compiled.iter().map(|(k, v)| (*k, v.as_slice())).collect();
-        let table = crate::dxbc_libraries::encode_compressed_table(&refs)
-            .expect("encode compressed DXBC table");
+        let refs: Vec<crate::dxbc_libraries::DxbcV2Input<'_>> = compiled
+            .iter()
+            .map(|(sk, hk, wg, v)| crate::dxbc_libraries::DxbcV2Input {
+                stage_key: *sk,
+                hlsl_key: *hk,
+                workgroup_size: *wg,
+                bytes: v.as_slice(),
+            })
+            .collect();
+        let table = crate::dxbc_libraries::encode_compressed_table_v2(&refs)
+            .expect("encode compressed DXBC v2 table");
         let out_path = std::env::var_os("FERROUI_DXBC_TABLE_OUT")
             .map(PathBuf::from)
             .unwrap_or_else(|| {
@@ -655,11 +1207,13 @@ mod tests {
             std::fs::create_dir_all(parent).expect("create dxbc_libraries dir");
         }
         std::fs::write(&out_path, &table).expect("write ordinary-dx12-sm51.fdz");
-        let verified = crate::dxbc_libraries::decode_table(&table).expect("verify round-trip");
+        let verified =
+            crate::dxbc_libraries::decode_table_v2(&table).expect("verify v2 round-trip");
         assert_eq!(verified.len(), compiled.len());
         eprintln!(
-            "Wrote {} entries ({} bytes compressed) to {}",
+            "Wrote {} v2 stage entries ({} unique FXC compiles, {} bytes compressed) to {}",
             verified.len(),
+            fxc_count,
             table.len(),
             out_path.display()
         );
@@ -667,7 +1221,7 @@ mod tests {
 
     #[cfg(windows)]
     #[test]
-    #[ignore = "benchmarks cold WGSL/FXC vs DXBC passthrough (AOT + warm disk) and verifies pixel identity on Windows D3D12"]
+    #[ignore = "benchmarks cold WGSL/FXC vs zero-Naga DXBC passthrough (AOT v2) and verifies pixel identity on Windows D3D12"]
     fn verify_dx12_passthrough_pixels_and_speed() {
         use crate::geometry::{PathBuilder, ProGpuGeometry};
         use crate::{ProGpuDevice, ProGpuDrawingContext, ProGpuEngine, SceneBuilder, TargetFormat};
@@ -762,36 +1316,38 @@ mod tests {
             (scene.scene_id(), scene.generation(), stream)
         };
 
-        let run_once = |disable_passthrough: bool| -> (f64, Vec<u8>, String, wgpu::Backend) {
+        let run_once = |disable_passthrough: bool| -> (f64, f64, f64, f64, Vec<u8>, String, wgpu::Backend) {
             let t0 = std::time::Instant::now();
             let device = Rc::new(ProGpuDevice::new().expect("ProGpuDevice::new"));
+            let dev_ms = t0.elapsed().as_secs_f64() * 1000.0;
             let info = device.adapter().get_info();
             let backend = info.backend;
             let summary = format!("{} ({:?})", info.name, info.backend);
             if disable_passthrough {
                 device.shared_pipelines().set_stage_shader_module_factory(None);
             }
+            let t_eng = std::time::Instant::now();
             let engine = ProGpuEngine::new(&device, TargetFormat::Rgba8).expect("ProGpuEngine::new");
+            let eng_ms = t_eng.elapsed().as_secs_f64() * 1000.0;
             let (scene_id, gen_id, stream) = build_scene();
             engine.update_scene(&stream).expect("update_scene");
             let (tex, view) = device.create_target(W, H);
+            let t_ren = std::time::Instant::now();
             engine
                 .render_scene(scene_id, gen_id, &view, Some(&tex), W, H, false)
                 .expect("render_scene");
-            let ms = t0.elapsed().as_secs_f64() * 1000.0;
+            let ren_ms = t_ren.elapsed().as_secs_f64() * 1000.0;
+            let total_ms = t0.elapsed().as_secs_f64() * 1000.0;
             let pixels = device.read_rgba8(&tex, W, H);
-            (ms, pixels, summary, backend)
+            (total_ms, dev_ms, eng_ms, ren_ms, pixels, summary, backend)
         };
 
-        win_fxc::AOT_HITS.store(0, std::sync::atomic::Ordering::Relaxed);
-        win_fxc::DISK_HITS.store(0, std::sync::atomic::Ordering::Relaxed);
-        win_fxc::FXC_COMPILES.store(0, std::sync::atomic::Ordering::Relaxed);
-        let (passthrough_ms, passthrough_pixels, summary, backend) = run_once(false);
-        let aot_hits = win_fxc::AOT_HITS.load(std::sync::atomic::Ordering::Relaxed);
-        let disk_hits = win_fxc::DISK_HITS.load(std::sync::atomic::Ordering::Relaxed);
-        let fxc_compiles = win_fxc::FXC_COMPILES.load(std::sync::atomic::Ordering::Relaxed);
+        reset_dxbc_cache_stats();
+        let (passthrough_ms, pt_dev, pt_eng, pt_ren, passthrough_pixels, summary, backend) =
+            run_once(false);
+        let stats = dxbc_cache_stats();
 
-        let (wgsl_ms, wgsl_pixels, _, _) = run_once(true);
+        let (wgsl_ms, wg_dev, wg_eng, wg_ren, wgsl_pixels, _, _) = run_once(true);
         let mut diff_pixels = 0usize;
         let mut max_channel_diff = 0u8;
         for (a, b) in passthrough_pixels.chunks_exact(4).zip(wgsl_pixels.chunks_exact(4)) {
@@ -802,15 +1358,99 @@ mod tests {
             }
         }
         eprintln!(
-            "DX12_PASSTHROUGH_BENCH: adapter=\"{summary}\" backend={backend:?} | passthrough={passthrough_ms:.1} ms (aot_hits={aot_hits}, disk_hits={disk_hits}, fxc_compiles={fxc_compiles}) | cold_wgsl={wgsl_ms:.1} ms | speedup={:.2}x | diff_pixels={diff_pixels} max_channel_diff={max_channel_diff}",
-            wgsl_ms / passthrough_ms.max(0.01)
+            "DX12_PASSTHROUGH_BENCH: adapter=\"{summary}\" backend={backend:?} | \
+             passthrough={passthrough_ms:.1} ms (dev={pt_dev:.1}, eng={pt_eng:.1}, render={pt_ren:.1}, \
+             aot_hits={}, disk_hits={}, naga={}, fxc={}, fallback={}, lookup={:.2} ms, entries={}) | \
+             cold_wgsl={wgsl_ms:.1} ms (dev={wg_dev:.1}, eng={wg_eng:.1}, render={wg_ren:.1}) | \
+             speedup={:.2}x | diff_pixels={diff_pixels} max_channel_diff={max_channel_diff}",
+            stats.aot_hits,
+            stats.disk_hits,
+            stats.naga_translations,
+            stats.fxc_compiles,
+            stats.wgsl_fallbacks,
+            stats.lookup_nanoseconds as f64 / 1_000_000.0,
+            stats.aot_table_entries,
+            wgsl_ms / passthrough_ms.max(0.01),
         );
         if backend == wgpu::Backend::Dx12 {
             assert!(
-                aot_hits > 0,
+                stats.aot_hits > 0,
                 "expected bundled ordinary-dx12-sm51.fdz AOT hits on DX12, got 0"
             );
+            assert_eq!(
+                stats.naga_translations, 0,
+                "expected zero Naga translations on v2 AOT-covered ordinary UI scene, got {}",
+                stats.naga_translations
+            );
+            assert_eq!(
+                stats.fxc_compiles, 0,
+                "expected zero runtime FXC compiles on AOT-covered ordinary UI scene, got {}",
+                stats.fxc_compiles
+            );
         }
+        let assert_expected_scene_pixels = |tag: &str, pixels: &[u8]| {
+            let px = |x: u32, y: u32| -> [u8; 4] {
+                let idx = ((y * W + x) * 4) as usize;
+                [pixels[idx], pixels[idx + 1], pixels[idx + 2], pixels[idx + 3]]
+            };
+            // Background clear (18, 22, 32, 255).
+            let bg = px(4, 4);
+            assert!(
+                bg[0].abs_diff(18) <= 3
+                    && bg[1].abs_diff(22) <= 3
+                    && bg[2].abs_diff(32) <= 3
+                    && bg[3] == 255,
+                "{tag}: unexpected background pixel at (4,4): {bg:?}"
+            );
+            // Solid rounded blue rectangle (36, 98, 210, 255) at (60, 48).
+            let blue = px(60, 48);
+            assert!(
+                blue[0].abs_diff(36) <= 6
+                    && blue[1].abs_diff(98) <= 6
+                    && blue[2].abs_diff(210) <= 6
+                    && blue[3] == 255,
+                "{tag}: unexpected solid blue rect pixel at (60,48): {blue:?}"
+            );
+            // Linear gradient rectangle (ProGPU #688 regression check: must render actual
+            // red-orange -> yellow -> teal-green stops, never vanish to background!).
+            let lin_left = px(142, 48);
+            assert!(
+                lin_left[0] > 180 && lin_left[1] < 160 && lin_left[2] < 110 && lin_left[3] == 255,
+                "{tag}: linear gradient left (142,48) expected red-orange, got {lin_left:?} (ProGPU #688)"
+            );
+            let lin_mid = px(188, 48);
+            assert!(
+                lin_mid[0] > 190 && lin_mid[1] > 150 && lin_mid[2] < 110 && lin_mid[3] == 255,
+                "{tag}: linear gradient mid (188,48) expected warm yellow, got {lin_mid:?} (ProGPU #688)"
+            );
+            let lin_right = px(234, 48);
+            assert!(
+                lin_right[0] < 120 && lin_right[1] > 140 && lin_right[2] > 80 && lin_right[3] == 255,
+                "{tag}: linear gradient right (234,48) expected teal-green, got {lin_right:?} (ProGPU #688)"
+            );
+            // Radial gradient rectangle: bright near focal (58, 152), bluer toward outer rim (108, 208).
+            let rad_center = px(58, 152);
+            assert!(
+                rad_center[0] > 160
+                    && rad_center[1] > 170
+                    && rad_center[2] > 200
+                    && rad_center[3] == 255,
+                "{tag}: radial gradient focal (58,152) expected bright, got {rad_center:?}"
+            );
+            let rad_edge = px(108, 208);
+            assert!(
+                rad_edge[2] > rad_edge[0].saturating_add(40) && rad_edge[3] == 255,
+                "{tag}: radial gradient edge (108,208) expected blue rim, got {rad_edge:?}"
+            );
+            // Clipped gold filled triangle interior (190, 185).
+            let tri = px(190, 185);
+            assert!(
+                tri[0] > 200 && tri[1] > 135 && tri[2] < 85 && tri[3] == 255,
+                "{tag}: clipped gold triangle (190,185) expected gold fill, got {tri:?}"
+            );
+        };
+        assert_expected_scene_pixels("passthrough", &passthrough_pixels);
+        assert_expected_scene_pixels("wgsl", &wgsl_pixels);
         assert_eq!(
             diff_pixels, 0,
             "DX12 SM 5.1 passthrough output differed from standard WGSL on {diff_pixels} pixels (max diff {max_channel_diff})"

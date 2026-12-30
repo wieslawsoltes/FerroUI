@@ -228,6 +228,79 @@ fn groups_on() -> bool {
     *ON.get_or_init(|| std::env::var("FERROUI_PROGPU_GROUPS").is_ok_and(|value| value.trim() == "1"))
 }
 
+/// Opt-in HDR swapchain format request controlled by `FERROUI_PROGPU_HDR`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum RequestedHdrMode {
+    /// Standard 8-bit SDR (`BGRA8Unorm` / `RGBA8Unorm`).
+    Sdr,
+    /// 10-bit HDR10 BT.2100 PQ (`RGB10A2Unorm`) when exposed by the surface, else SDR fallback.
+    Hdr10,
+    /// 16-bit linear extended-range scRGB (`RGBA16Float`) when exposed by the surface, else SDR fallback.
+    ScRgb,
+}
+
+fn parse_hdr_mode(raw: Option<&str>) -> RequestedHdrMode {
+    match raw.map(|s| s.trim().to_ascii_lowercase()).as_deref() {
+        Some("hdr10" | "pq" | "bt2100" | "rgb10a2") => RequestedHdrMode::Hdr10,
+        Some("scrgb" | "fp16" | "rgba16f" | "rgba16float" | "extended") => RequestedHdrMode::ScRgb,
+        _ => RequestedHdrMode::Sdr,
+    }
+}
+
+fn requested_hdr_mode() -> RequestedHdrMode {
+    static MODE: std::sync::OnceLock<RequestedHdrMode> = std::sync::OnceLock::new();
+    *MODE.get_or_init(|| parse_hdr_mode(std::env::var("FERROUI_PROGPU_HDR").ok().as_deref()))
+}
+
+fn select_surface_format(
+    available: &[wgpu::TextureFormat],
+    hdr: RequestedHdrMode,
+) -> Option<(wgpu::TextureFormat, TargetFormat)> {
+    match hdr {
+        RequestedHdrMode::Hdr10 if available.contains(&wgpu::TextureFormat::Rgb10a2Unorm) => {
+            return Some((wgpu::TextureFormat::Rgb10a2Unorm, TargetFormat::Rgb10A2Unorm));
+        }
+        RequestedHdrMode::ScRgb if available.contains(&wgpu::TextureFormat::Rgba16Float) => {
+            return Some((wgpu::TextureFormat::Rgba16Float, TargetFormat::Rgba16Float));
+        }
+        _ => {}
+    }
+    if available.contains(&wgpu::TextureFormat::Bgra8Unorm) {
+        Some((wgpu::TextureFormat::Bgra8Unorm, TargetFormat::Bgra8))
+    } else if available.contains(&wgpu::TextureFormat::Rgba8Unorm) {
+        Some((wgpu::TextureFormat::Rgba8Unorm, TargetFormat::Rgba8))
+    } else {
+        None
+    }
+}
+
+fn select_present_mode(
+    available: &[wgpu::PresentMode],
+    override_raw: Option<&str>,
+) -> wgpu::PresentMode {
+    if let Some(requested) = override_raw
+        .map(|s| s.trim().to_ascii_lowercase())
+        .and_then(|s| match s.as_str() {
+            "fifo" | "vsync" => Some(wgpu::PresentMode::Fifo),
+            "fifo_relaxed" | "fiforelaxed" | "adaptive" => Some(wgpu::PresentMode::FifoRelaxed),
+            "mailbox" | "triple" => Some(wgpu::PresentMode::Mailbox),
+            "immediate" | "tearing" => Some(wgpu::PresentMode::Immediate),
+            _ => None,
+        })
+    {
+        if available.contains(&requested) {
+            return requested;
+        }
+    }
+    if available.contains(&wgpu::PresentMode::Mailbox) {
+        wgpu::PresentMode::Mailbox
+    } else if available.contains(&wgpu::PresentMode::FifoRelaxed) {
+        wgpu::PresentMode::FifoRelaxed
+    } else {
+        wgpu::PresentMode::Fifo
+    }
+}
+
 #[derive(Clone)]
 struct SurfaceCaps {
     base_config: wgpu::SurfaceConfiguration,
@@ -240,21 +313,11 @@ fn query_surface_caps(
     adapter: &wgpu::Adapter,
 ) -> Option<SurfaceCaps> {
     let capabilities = surface.get_capabilities(adapter);
-    let format = [wgpu::TextureFormat::Bgra8Unorm, wgpu::TextureFormat::Rgba8Unorm]
-        .into_iter()
-        .find(|format| capabilities.formats.contains(format))?;
-    let target_format = if format == wgpu::TextureFormat::Bgra8Unorm {
-        TargetFormat::Bgra8
-    } else {
-        TargetFormat::Rgba8
-    };
-    let present_mode = if capabilities.present_modes.contains(&wgpu::PresentMode::Mailbox) {
-        wgpu::PresentMode::Mailbox
-    } else if capabilities.present_modes.contains(&wgpu::PresentMode::FifoRelaxed) {
-        wgpu::PresentMode::FifoRelaxed
-    } else {
-        wgpu::PresentMode::Fifo
-    };
+    let (format, target_format) = select_surface_format(&capabilities.formats, requested_hdr_mode())?;
+    let present_mode = select_present_mode(
+        &capabilities.present_modes,
+        std::env::var("FERROUI_PROGPU_PRESENT_MODE").ok().as_deref(),
+    );
     let alpha_mode = if capabilities
         .alpha_modes
         .contains(&wgpu::CompositeAlphaMode::Opaque)
@@ -395,16 +458,24 @@ impl WindowState {
             .as_ref()
             .is_none_or(|(fmt, _)| *fmt != config.format)
         {
-            let engine = if target_format == TargetFormat::Bgra8 {
-                if groups_on() {
-                    self.gpu.engine(TargetFormat::Bgra8)
-                } else {
-                    self.gpu.bgra_layer().cloned()
+            let engine = match target_format {
+                TargetFormat::Bgra8 => {
+                    if groups_on() {
+                        self.gpu.engine(TargetFormat::Bgra8)
+                    } else {
+                        self.gpu.bgra_layer().cloned()
+                    }
                 }
-            } else if groups_on() {
-                self.gpu.engine(TargetFormat::Rgba8)
-            } else {
-                self.gpu.offscreen().cloned()
+                TargetFormat::Rgba8 => {
+                    if groups_on() {
+                        self.gpu.engine(TargetFormat::Rgba8)
+                    } else {
+                        self.gpu.offscreen().cloned()
+                    }
+                }
+                TargetFormat::Rgb10A2Unorm | TargetFormat::Rgba16Float => {
+                    self.gpu.engine(target_format)
+                }
             };
             let Some(engine) = engine else {
                 return false;
@@ -751,5 +822,73 @@ impl IRenderTarget for WindowRenderTarget {
         self.state.disposed.set(true);
         *self.scene.borrow_mut() = None;
         *self.state.swap_chain.borrow_mut() = None;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn hdr_mode_parsing_and_surface_format_fallback() {
+        assert_eq!(parse_hdr_mode(None), RequestedHdrMode::Sdr);
+        assert_eq!(parse_hdr_mode(Some("sdr")), RequestedHdrMode::Sdr);
+        assert_eq!(parse_hdr_mode(Some("HDR10")), RequestedHdrMode::Hdr10);
+        assert_eq!(parse_hdr_mode(Some("pq")), RequestedHdrMode::Hdr10);
+        assert_eq!(parse_hdr_mode(Some("scRGB")), RequestedHdrMode::ScRgb);
+        assert_eq!(parse_hdr_mode(Some("fp16")), RequestedHdrMode::ScRgb);
+
+        let all = [
+            wgpu::TextureFormat::Bgra8Unorm,
+            wgpu::TextureFormat::Rgba8Unorm,
+            wgpu::TextureFormat::Rgb10a2Unorm,
+            wgpu::TextureFormat::Rgba16Float,
+        ];
+        assert_eq!(
+            select_surface_format(&all, RequestedHdrMode::Sdr),
+            Some((wgpu::TextureFormat::Bgra8Unorm, TargetFormat::Bgra8))
+        );
+        assert_eq!(
+            select_surface_format(&all, RequestedHdrMode::Hdr10),
+            Some((wgpu::TextureFormat::Rgb10a2Unorm, TargetFormat::Rgb10A2Unorm))
+        );
+        assert_eq!(
+            select_surface_format(&all, RequestedHdrMode::ScRgb),
+            Some((wgpu::TextureFormat::Rgba16Float, TargetFormat::Rgba16Float))
+        );
+
+        // Safe SDR fallback when HDR format is absent from surface capabilities.
+        let sdr_only = [wgpu::TextureFormat::Rgba8Unorm];
+        assert_eq!(
+            select_surface_format(&sdr_only, RequestedHdrMode::Hdr10),
+            Some((wgpu::TextureFormat::Rgba8Unorm, TargetFormat::Rgba8))
+        );
+        assert_eq!(
+            select_surface_format(&sdr_only, RequestedHdrMode::ScRgb),
+            Some((wgpu::TextureFormat::Rgba8Unorm, TargetFormat::Rgba8))
+        );
+    }
+
+    #[test]
+    fn present_mode_selection_honors_supported_override_and_defaults() {
+        let modes = [
+            wgpu::PresentMode::Fifo,
+            wgpu::PresentMode::FifoRelaxed,
+            wgpu::PresentMode::Mailbox,
+        ];
+        assert_eq!(select_present_mode(&modes, None), wgpu::PresentMode::Mailbox);
+        assert_eq!(
+            select_present_mode(&modes, Some("fifo")),
+            wgpu::PresentMode::Fifo
+        );
+        assert_eq!(
+            select_present_mode(&modes, Some("fifo_relaxed")),
+            wgpu::PresentMode::FifoRelaxed
+        );
+        // Unsupported override falls back cleanly to default preference.
+        assert_eq!(
+            select_present_mode(&modes, Some("immediate")),
+            wgpu::PresentMode::Mailbox
+        );
     }
 }

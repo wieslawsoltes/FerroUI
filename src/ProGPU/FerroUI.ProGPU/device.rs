@@ -176,10 +176,15 @@ pub struct ProGpuEngine {
 }
 
 #[cfg(not(target_os = "emscripten"))]
-fn pipeline_record_cache_path(format: TargetFormat) -> Option<std::path::PathBuf> {
-    if std::env::var("FERROUI_SHADER_CACHE").is_ok_and(|value| {
+fn shader_cache_disabled() -> bool {
+    std::env::var("FERROUI_SHADER_CACHE").is_ok_and(|value| {
         matches!(value.trim().to_ascii_lowercase().as_str(), "off" | "0" | "false" | "no" | "none")
-    }) {
+    })
+}
+
+#[cfg(not(target_os = "emscripten"))]
+fn pipeline_record_cache_path(format: TargetFormat) -> Option<std::path::PathBuf> {
+    if shader_cache_disabled() {
         return None;
     }
     if let Some(raw) = std::env::var_os("FERROUI_PROGPU_PIPELINE_CACHE") {
@@ -607,6 +612,18 @@ impl ProGpuDevice {
             }
             let mut dev_desc: WGPUDeviceDescriptor = std::mem::zeroed();
             dev_desc.requiredLimits = &limits;
+            #[cfg(windows)]
+            let passthrough_features = [WGPUNativeFeature_PassthroughShaders as WGPUFeatureName];
+            #[cfg(windows)]
+            let has_passthrough = wgpuAdapterHasFeature(
+                adapter,
+                WGPUNativeFeature_PassthroughShaders as WGPUFeatureName,
+            ) != 0;
+            #[cfg(windows)]
+            if has_passthrough {
+                dev_desc.requiredFeatureCount = passthrough_features.len();
+                dev_desc.requiredFeatures = passthrough_features.as_ptr();
+            }
             // Linux DRM DMA-BUF Vulkan device helper is Linux-only (Android uses AHardwareBuffer).
             #[cfg(target_os = "linux")]
             let mut device: WGPUDevice = wgpuAdapterCreateDeviceWithVulkanDmaBuf(adapter, &dev_desc);
@@ -626,6 +643,26 @@ impl ProGpuDevice {
                 );
                 wgpuInstanceProcessEvents(instance);
             }
+            #[cfg(windows)]
+            let mut passthrough_enabled = has_passthrough && !device.is_null();
+            #[cfg(windows)]
+            if device.is_null() && dev_desc.requiredFeatureCount > 0 {
+                dev_desc.requiredFeatureCount = 0;
+                dev_desc.requiredFeatures = ptr::null();
+                wgpuAdapterRequestDevice(
+                    adapter,
+                    &dev_desc,
+                    WGPURequestDeviceCallbackInfo {
+                        nextInChain: ptr::null_mut(),
+                        mode: WGPUCallbackMode_AllowSpontaneous,
+                        callback: Some(on_device),
+                        userdata1: &mut device as *mut _ as *mut c_void,
+                        userdata2: ptr::null_mut(),
+                    },
+                );
+                wgpuInstanceProcessEvents(instance);
+                passthrough_enabled = false;
+            }
             if device.is_null() {
                 wgpuAdapterRelease(adapter);
                 wgpuInstanceRelease(instance);
@@ -634,6 +671,13 @@ impl ProGpuDevice {
             let queue = wgpuDeviceGetQueue(device);
             let device = Self::from_handles(instance, adapter, device, queue);
             device.enter();
+            #[cfg(windows)]
+            crate::dxbc_cache::install(
+                device.device,
+                device.backend_type(),
+                passthrough_enabled,
+                shader_cache_disabled(),
+            );
             Ok(device)
         }
     }
@@ -1592,6 +1636,8 @@ impl Drop for ProGpuDevice {
         }
         drop(reads);
         self.trim_readback_staging();
+        #[cfg(windows)]
+        crate::dxbc_cache::uninstall(self.device);
         // SAFETY: the handles are owned here.
         unsafe {
             wgpuQueueRelease(self.queue);
@@ -2166,7 +2212,19 @@ impl ProGpuEngine {
 
     /// Releases retained scene snapshots, compiled staging vectors, upload mirrors, and
     /// per-scene GPU buffers while keeping the device, pipelines, and atlases ready for reuse.
+    /// Also persists any newly observed pipeline record entries before suspension.
     pub fn trim_memory(&self) {
+        #[cfg(not(target_os = "emscripten"))]
+        if let Some(path) = self.pipeline_record_path.as_ref() {
+            let used = self.pipeline_record_used_keys();
+            if used > self.saved_pipeline_keys.get() {
+                let record = self.write_pipeline_record();
+                if !record.is_empty() {
+                    self.saved_pipeline_keys.set(used);
+                    write_bytes_atomic(path, &record);
+                }
+            }
+        }
         // SAFETY: the engine is alive and owner-thread affine.
         unsafe {
             let _ = progpu_native_engine_trim_memory(self.enter());

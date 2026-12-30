@@ -786,6 +786,7 @@ dependencies = [
  "ferroui-fonts-inter",
  "ferroui-platform-integration",
  "ferroui-progpu-integration",
+ "ferroui-progpu-rust",
  "ferroui-skia",
  "ferroui-uwp",
  "serde_json",

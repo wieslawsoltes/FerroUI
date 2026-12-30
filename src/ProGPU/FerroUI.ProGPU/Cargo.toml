@@ -32,6 +32,7 @@ required-features = ["text-quality-example"]
 ferroui-rendering-contracts.workspace = true
 # The shader, the uniforms and the brushes of 3D scenes (no wgpu: the executor here is on the C ABI).
 ferroui-render3d.workspace = true
+flate2.workspace = true
 progpu-native-sys.workspace = true
 
 # The Metal device and the Metal surfaces of the platform, which the engine draws windows into.
@@ -50,6 +51,11 @@ x11-dl.workspace = true
 # Linux/Windows GLES fallback).
 [target.'cfg(any(target_os = "linux", target_os = "android", windows))'.dependencies]
 ferroui-opengl.workspace = true
+
+# Windows DX12 SM 5.1 DXBC passthrough cache and runtime FXC compilation via d3dcompiler_47.dll.
+[target.'cfg(windows)'.dependencies]
+naga31 = { workspace = true, features = ["wgsl-in", "hlsl-out"] }
+windows-sys = { workspace = true, features = ["Win32_Foundation", "Win32_System_LibraryLoader"] }
 
 # On wasm32-unknown-emscripten, bridge JS-WebGPU packet submission via wasm-bindgen instead of
 # Emscripten EM_JS so both single-threaded and threaded (--threads) WASM modules link cleanly.
