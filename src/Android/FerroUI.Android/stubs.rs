@@ -14,6 +14,10 @@ use std::sync::Arc;
 pub struct WindowingPlatformStub;
 
 impl IWindowingPlatform for WindowingPlatformStub {
+    fn supports_windows(&self) -> bool {
+        false
+    }
+
     fn create_window(&self) -> Rc<dyn IWindowImpl> {
         panic!("Specified method is not supported.");
     }
@@ -87,6 +91,11 @@ mod tests {
     #[test]
     fn there_is_no_tray_icon() {
         assert!(WindowingPlatformStub.create_tray_icon().is_none());
+    }
+
+    #[test]
+    fn windows_are_reported_as_unsupported() {
+        assert!(!WindowingPlatformStub.supports_windows());
     }
 
     #[test]

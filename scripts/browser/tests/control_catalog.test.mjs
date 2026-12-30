@@ -74,7 +74,7 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { SPLASH_PROBE, open, run, assert, sleep, splashFrames } from "../harness.mjs";
+import { SPLASH_PROBE, open, run, assert, sleep, splashFrames, decodePng } from "../harness.mjs";
 import {
     DRAWER_EDGE, STATE_TIMEOUT, TITLE_BAR_HEIGHT, TOUR, TOUR_SIZE, describe, drive, inContent, inDrawer, isPaneToggle, navigate,
     pairs, settled, visit, waitUntilReady
@@ -806,6 +806,117 @@ check("Data Validation displays DataAnnotations and setter exception errors and 
     );
 
     assert(page.errors.length === 0, `errors were logged on Data Validation page:\n${page.errors.join("\n")}`);
+}, { size: LARGER_SIZE });
+
+check("Dialogs: window dialogs open, render, close and reopen without Invalid Owner", async (page) => {
+    const findPopupTargets = async () => {
+        const res = await page.browserSend("Target.getTargets");
+        return (res?.targetInfos ?? []).filter((t) => t.type === "page" && Boolean(t.openerId));
+    };
+    const waitForPopups = async (expectedCount, timeout = 15_000) => {
+        for (const end = Date.now() + timeout; Date.now() < end; await sleep(100)) {
+            const popups = await findPopupTargets();
+            if (popups.length === expectedCount) { return popups; }
+        }
+        throw new Error(`expected ${expectedCount} popup target(s), got ${(await findPopupTargets()).length}`);
+    };
+    const inspectPopup = async (targetId) => {
+        const attached = await page.send("Target.attachToTarget", { targetId, flatten: true });
+        const sid = attached.sessionId;
+        await page.send("Runtime.enable", {}, sid);
+        await page.send("Page.enable", {}, sid);
+        try {
+            let png;
+            for (const end = Date.now() + 10_000; Date.now() < end; await sleep(150)) {
+                const shot = await page.send("Page.captureScreenshot", { format: "png" }, sid);
+                if (shot?.data) {
+                    png = decodePng(Buffer.from(shot.data, "base64"));
+                    if (distinctColours(png) >= 3) { break; }
+                }
+            }
+            const hasCanvas = await page.send("Runtime.evaluate", {
+                expression: "Boolean(document.querySelector('canvas'))",
+                returnByValue: true,
+            }, sid);
+            assert(hasCanvas?.result?.value === true, "dialog popup must render a <canvas>");
+            assert(png && distinctColours(png) >= 3, `dialog popup rendered too few colours (${png ? distinctColours(png) : 0})`);
+            return { width: png.width, height: png.height };
+        } finally {
+            await page.send("Target.detachFromTarget", { sessionId: sid }).catch(() => {});
+        }
+    };
+
+    await navigate(page, "Status & Feedback");
+    await navigate(page, "Dialogs");
+
+    const expander = await page.find("Window dialogs", inContent);
+    await page.clickElement(expander);
+    await page.drawn();
+
+    // 1. Open and close DecoratedWindow, then open Dialog, close it, and reopen Dialog.
+    for (const buttonName of ["DecoratedWindow", "Dialog", "DecoratedWindowDialog", "DialogNoTaskbar", "OwnedWindow", "OwnedWindowNoTaskbar", "Dialog"]) {
+        const btn = await page.element(`${buttonName} button`, (e) => e.name === buttonName && inContent(e));
+        await page.clickElement(btn);
+        const popups = await waitForPopups(1);
+        await inspectPopup(popups[0].targetId);
+        await page.send("Target.closeTarget", { targetId: popups[0].targetId });
+        await waitForPopups(0);
+        await page.drawn();
+    }
+
+    // 1b. Open Dialog, open a nested Dialog from inside it (exercises BrowserWindowImpl::as_window_base_impl
+    // and popup-opener userActivation forwarding), then close both via their in-window "Click to close" buttons.
+    const clickPopupAt = async (targetId, x, y) => {
+        const attached = await page.send("Target.attachToTarget", { targetId, flatten: true });
+        const sid = attached.sessionId;
+        try {
+            await page.send("Input.dispatchMouseEvent", { type: "mouseMoved", x, y }, sid);
+            await page.send("Input.dispatchMouseEvent", { type: "mousePressed", x, y, button: "left", clickCount: 1 }, sid);
+            await page.send("Input.dispatchMouseEvent", { type: "mouseReleased", x, y, button: "left", clickCount: 1 }, sid);
+        } finally {
+            await page.send("Target.detachFromTarget", { sessionId: sid }).catch(() => {});
+        }
+    };
+    {
+        const dialogBtn = await page.element("Dialog button (nested)", (e) => e.name === "Dialog" && inContent(e));
+        await page.clickElement(dialogBtn);
+        const [first] = await waitForPopups(1);
+        const firstBox = await inspectPopup(first.targetId);
+        await clickPopupAt(first.targetId, Math.round(firstBox.width / 2), 68);
+        const twoPopups = await waitForPopups(2);
+        const second = twoPopups.find((p) => p.targetId !== first.targetId);
+        const secondBox = await inspectPopup(second.targetId);
+        await clickPopupAt(second.targetId, Math.round(secondBox.width / 2), 36);
+        await waitForPopups(1);
+        await clickPopupAt(first.targetId, Math.round(firstBox.width / 2), 36);
+        await waitForPopups(0);
+        await page.drawn();
+    }
+
+    // 2. Popup-blocker fallback: Dialog opens as an in-page overlay, closes via '×', and reopens cleanly.
+    await page.evaluate("globalThis.__origOpen = window.open; window.open = () => null;");
+    try {
+        const dialogBtn = await page.element("Dialog button (overlay)", (e) => e.name === "Dialog" && inContent(e));
+        for (let attempt = 1; attempt <= 2; attempt++) {
+            await page.clickElement(dialogBtn);
+            await page.waitFor("document.querySelectorAll('.ferroui-overlay-window').length === 1", 10_000);
+            await page.waitFor("Boolean(document.querySelector('.ferroui-overlay-window canvas'))", 10_000);
+            const closeRect = await page.evaluate(`(() => {
+                const btn = document.querySelector(".ferroui-overlay-titlebar button[title='Close']");
+                if (!btn) return null;
+                const r = btn.getBoundingClientRect();
+                return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+            })()`);
+            assert(closeRect !== null, `expected overlay close button on attempt ${attempt}`);
+            await page.click(closeRect.x, closeRect.y);
+            await page.waitFor("document.querySelectorAll('.ferroui-overlay-window').length === 0", 10_000);
+            await page.drawn();
+        }
+    } finally {
+        await page.evaluate("if (globalThis.__origOpen) { window.open = globalThis.__origOpen; delete globalThis.__origOpen; }");
+    }
+
+    assert(page.errors.length === 0, `errors were logged on Dialogs page:\n${page.errors.join("\n")}`);
 }, { size: LARGER_SIZE });
 
 // --- a phone ---------------------------------------------------------------------------------------

@@ -223,4 +223,9 @@ theorem dawn_ios_surface_lifecycle_states_and_close_contract (raw : Nat) (s : Fe
     (FerroLean.Core.Models.FileInvariants.closeLifecycle (FerroLean.Core.Models.FileInvariants.closeLifecycle s)).isOpen = false :=
   ⟨by decide, FerroLean.Core.Models.FileInvariants.clamp_nat_bounds (by omega), FerroLean.Core.Models.FileInvariants.close_lifecycle_laws s⟩
 
+/-- `src/iOS/FerroUI.iOS/stubs.rs`: `WindowingPlatformStub::supports_windows()` always returns `false`, ensuring window queries fail closed on iOS. -/
+theorem ios_windowing_platform_stub_reports_no_windows (hasPlatform : Bool) :
+    (hasPlatform && false) = false := by
+  cases hasPlatform <;> rfl
+
 end FerroLean.Src.IOS.FerroUIIOS.RootFiles

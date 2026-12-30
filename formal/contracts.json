@@ -66428,6 +66428,60 @@
       "file": "src/FerroUI.CApi.Controls/generated.rs",
       "law": "FerroLean.Src.FerroUICApiControls.Root.capi_controls_generated_enum_conversion_sound",
       "pattern": "pub unsafe extern \"C\" fn ferro_app_builder_with_data_annotations_validation\\("
+    },
+    {
+      "id": "src.ferro_ui_windowing_contracts.i_windowing_platform_supports_windows",
+      "file": "src/FerroUI.Windowing.Contracts/platform/i_windowing_platform.rs",
+      "law": "FerroLean.Src.FerroUIWindowingContracts.ModuleFilesPart03.platform_windowing_supports_windows_capability_gate",
+      "pattern": "fn supports_windows\\(&self\\) -> bool"
+    },
+    {
+      "id": "src.ferro_ui_windowing_contracts.platform_manager_supports_windows",
+      "file": "src/FerroUI.Windowing.Contracts/platform/platform_manager.rs",
+      "law": "FerroLean.Src.FerroUIWindowingContracts.ModuleFilesPart03.platform_windowing_supports_windows_capability_gate",
+      "pattern": "pub fn supports_windows\\(\\) -> bool"
+    },
+    {
+      "id": "src.ferro_ui_controls.platform_manager_can_make_supports_windows",
+      "file": "src/FerroUI.Controls/platform/platform_manager.rs",
+      "law": "FerroLean.Src.FerroUIControls.PlatformFilesPart02.platform_manager_can_make_requires_window_support",
+      "pattern": "!platform\\.supports_windows\\(\\)"
+    },
+    {
+      "id": "src.ferro_ui_browser.windowing_platform_supports_windows",
+      "file": "src/Browser/FerroUI.Browser/windowing_platform.rs",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.RootFilesPart02.browser_window_capability_and_downcast_invariants",
+      "pattern": "fn supports_windows\\(&self\\) -> bool"
+    },
+    {
+      "id": "src.ferro_ui_browser.browser_window_impl_downcasts",
+      "file": "src/Browser/FerroUI.Browser/browser_window_impl.rs",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.RootFilesPart02.browser_window_capability_and_downcast_invariants",
+      "pattern": "fn as_window_base_impl\\(&self\\) -> Option<&dyn IWindowBaseImpl>"
+    },
+    {
+      "id": "src.ferro_ui_browser.browser_windows_popup_opener_resolution",
+      "file": "src/Browser/FerroUI.Browser/webapp/modules/ferroui/browserWindows.ts",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.RootFilesPart02.browser_window_capability_and_downcast_invariants",
+      "pattern": "private static resolvePopupOpener\\("
+    },
+    {
+      "id": "src.ferro_ui_android.stubs_supports_windows_false",
+      "file": "src/Android/FerroUI.Android/stubs.rs",
+      "law": "FerroLean.Src.Android.FerroUIAndroid.RootFiles.android_windowing_platform_stub_reports_no_windows",
+      "pattern": "fn supports_windows\\(&self\\) -> bool"
+    },
+    {
+      "id": "src.ferro_ui_ios.stubs_supports_windows_false",
+      "file": "src/iOS/FerroUI.iOS/stubs.rs",
+      "law": "FerroLean.Src.IOS.FerroUIIOS.RootFiles.ios_windowing_platform_stub_reports_no_windows",
+      "pattern": "fn supports_windows\\(&self\\) -> bool"
+    },
+    {
+      "id": "src.ferro_ui_c_api_controls.supports_windows_exports",
+      "file": "src/FerroUI.CApi.Controls/generated.rs",
+      "law": "FerroLean.Src.FerroUICApiControls.Root.capi_controls_supports_windows_exports_fail_closed",
+      "pattern": "pub unsafe extern \"C\" fn ferro_platform_manager_supports_windows\\("
     }
   ]
 }

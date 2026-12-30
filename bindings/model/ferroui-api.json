@@ -72264,7 +72264,7 @@
    "doc": "Whether the user can zoom the content of a scroll viewer (WinUI `Microsoft.UI.Xaml.Controls.ZoomMode`; not upstream, see docs/porting/winui-composition.md, phase 7)."
   }
  ],
- "model_fingerprint": 6244725835730758834,
+ "model_fingerprint": -5370841090229933181,
  "generated_areas": [
   {
    "name": "base",
@@ -90301,6 +90301,7 @@
     "ferro_i_window_impl_set_extend_client_area_title_bar_height_hint",
     "ferro_i_window_impl_allowed_window_actions",
     "ferro_i_window_impl_set_shadow_extents",
+    "ferro_i_windowing_platform_supports_windows",
     "ferro_i_windowing_platform_create_window",
     "ferro_i_windowing_platform_create_embeddable_top_level",
     "ferro_i_windowing_platform_create_embeddable_window",
@@ -90364,6 +90365,7 @@
     "ferro_platform_manager_designer_mode",
     "ferro_platform_manager_set_designer_scaling_factor",
     "ferro_platform_manager_create_tray_icon",
+    "ferro_platform_manager_supports_windows",
     "ferro_platform_manager_create_window",
     "ferro_platform_manager_create_embeddable_window",
     "ferro_platform_manager_create_embeddable_top_level",
