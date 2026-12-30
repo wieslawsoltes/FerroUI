@@ -267,7 +267,7 @@
     {
       "path": "src/FerroUI.Automation",
       "domain": "designerAndDevTools",
-      "fileCount": 31,
+      "fileCount": 32,
       "primaryLaw": "FerroLean.Src.FerroUIAutomation.W3cWebDriverErrors.w3c_error_code_count_exact",
       "lawRefs": [
         "FerroLean.Src.FerroUIAutomation.W3cWebDriverErrors.w3c_error_code_count_exact",
@@ -1418,6 +1418,6 @@
   ],
   "totalUnits": 219,
   "unitCount": 219,
-  "totalSourceFiles": 13110,
-  "totalFiles": 13110
+  "totalSourceFiles": 13111,
+  "totalFiles": 13111
 }

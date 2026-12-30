@@ -419,11 +419,64 @@ impl Target {
             .as_ref()
             .map(|el| inspector.node_id(&el.clone().upcast::<FerroObject>()));
 
+        let root_node_id = inspector.node_id(&root_obj);
+        let root_screen = root_top.point_to_screen(ferroui_base::Point::new(0.0, 0.0));
+        let mut popup_roots: Vec<(Ref<FerroObject>, Ref<Visual>, f64, f64)> = Vec::new();
+        for popup in root_top.opened_popups() {
+            if let Some(popup_top) = popup
+                .host()
+                .and_then(|h| h.as_popup_root())
+                .map(|r| r.upcast::<TopLevel>())
+            {
+                let p_screen = popup_top.point_to_screen(ferroui_base::Point::new(0.0, 0.0));
+                let ox = f64::from(p_screen.x - root_screen.x) / scale;
+                let oy = f64::from(p_screen.y - root_screen.y) / scale;
+                let p_vis = popup_top.clone().upcast::<Visual>();
+                let p_obj = popup_top.upcast::<FerroObject>();
+                popup_roots.push((p_obj, p_vis, ox, oy));
+            }
+        }
+
+        struct WalkItem {
+            object: Ref<FerroObject>,
+            parent_id: Option<NodeId>,
+            ref_visual: Ref<Visual>,
+            offset_x: f64,
+            offset_y: f64,
+            z_boost: i32,
+        }
+
         let mut nodes = Vec::new();
-        let mut pending = vec![(root_obj, None)];
+        let mut pending: Vec<WalkItem> = Vec::new();
+        for (p_obj, p_vis, ox, oy) in popup_roots.iter().rev() {
+            pending.push(WalkItem {
+                object: p_obj.clone(),
+                parent_id: Some(root_node_id),
+                ref_visual: p_vis.clone(),
+                offset_x: *ox,
+                offset_y: *oy,
+                z_boost: 10_000,
+            });
+        }
+        pending.push(WalkItem {
+            object: root_obj,
+            parent_id: None,
+            ref_visual: root_visual.clone(),
+            offset_x: 0.0,
+            offset_y: 0.0,
+            z_boost: 0,
+        });
         let mut seen = HashSet::new();
 
-        while let Some((object, parent_id)) = pending.pop() {
+        while let Some(WalkItem {
+            object,
+            parent_id,
+            ref_visual,
+            offset_x,
+            offset_y,
+            z_boost,
+        }) = pending.pop()
+        {
             let Some(element) = object.cast::<StyledElement>() else {
                 continue;
             };
@@ -436,10 +489,18 @@ impl Target {
                 .into_iter()
                 .filter(|c| c.cast::<StyledElement>().is_some())
                 .collect();
-            let children: Vec<NodeId> = children_objs
+            let mut children: Vec<NodeId> = children_objs
                 .iter()
                 .map(|c| inspector.node_id(c))
                 .collect();
+            if parent_id.is_none() {
+                for (p_obj, _, _, _) in &popup_roots {
+                    let pid = inspector.node_id(p_obj);
+                    if !children.contains(&pid) {
+                        children.push(pid);
+                    }
+                }
+            }
 
             let control_type = element.get_type().name().to_owned();
             let name = element.name().filter(|s| !s.is_empty());
@@ -458,22 +519,22 @@ impl Target {
                 if let Some(visual) = element.cast::<Visual>() {
                     let local = Rect::from_size(visual.bounds().size());
                     let mapped = visual
-                        .transform_to_visual(&root_visual)
+                        .transform_to_visual(&ref_visual)
                         .map(|m| local.transform_to_aabb(m))
                         .unwrap_or(local);
                     (
                         SemanticBounds {
-                            x: mapped.x,
-                            y: mapped.y,
+                            x: mapped.x + offset_x,
+                            y: mapped.y + offset_y,
                             width: mapped.width,
                             height: mapped.height,
                         },
                         visual.is_effectively_visible(),
                         visual.opacity(),
-                        visual.z_index(),
+                        visual.z_index().saturating_add(z_boost),
                     )
                 } else {
-                    (SemanticBounds::default(), true, 1.0, 0)
+                    (SemanticBounds::default(), true, 1.0, z_boost)
                 };
 
             let (enabled, focusable, is_hit_test_visible) =
@@ -627,12 +688,14 @@ impl Target {
                 opacity,
                 z_index,
             });
-            pending.extend(
-                children_objs
-                    .into_iter()
-                    .rev()
-                    .map(|c| (c, Some(node_id))),
-            );
+            pending.extend(children_objs.into_iter().rev().map(|c| WalkItem {
+                object: c,
+                parent_id: Some(node_id),
+                ref_visual: ref_visual.clone(),
+                offset_x,
+                offset_y,
+                z_boost,
+            }));
         }
 
         self.members = seen;

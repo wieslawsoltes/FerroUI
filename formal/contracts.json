@@ -66513,6 +66513,18 @@
       "file": "src/FerroUI.Automation/selector.rs",
       "law": "FerroLean.Src.FerroUIAutomation.AppiumLocatorsAndXml.selector_algebra_and_negation_sound",
       "pattern": "fn parse_css_attribute_predicate\\(inner: &str\\) -> crate::Result<Selector>"
+    },
+    {
+      "id": "src.ferro_ui_automation.cdp_bridge_route_classifier",
+      "file": "src/FerroUI.Automation/cdp_bridge.rs",
+      "law": "FerroLean.Src.FerroUIAutomation.CdpSemanticBridge.cdp_bridge_routing_sound",
+      "pattern": "pub fn classify_cdp_method\\(method: &str, params: &Value\\) -> CdpRoute"
+    },
+    {
+      "id": "src.ferro_ui_automation.cdp_bridge_semantic_element_classifier",
+      "file": "src/FerroUI.Automation/cdp_bridge.rs",
+      "law": "FerroLean.Src.FerroUIAutomation.CdpSemanticBridge.projected_inputs_always_atomic",
+      "pattern": "pub fn classify_semantic_element\\(node: &Value\\) -> ProjectedElement"
     }
   ]
 }

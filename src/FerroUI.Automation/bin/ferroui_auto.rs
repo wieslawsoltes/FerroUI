@@ -30,6 +30,7 @@ fn print_usage() {
            ferroui-auto screenshot <out.png> [TARGET]\n\
            ferroui-auto audit [TARGET]\n\
            ferroui-auto serve [--port <4723>] [--app <exe> [--arg <arg>]... [--headless]] [--connect <host:port> [--token <hex>]] [--browser-site <dir>] [--cdp <url>]\n\
+           ferroui-auto bridge (--launch <exe> [--arg <arg>]... [--headless] | --cdp <url>) [--port <9222>] [--chrome <path>]\n\
            ferroui-auto golden compare <expected.png> <actual.png> [--diff <out.png>] [--sbs <out.png>] [--threshold <0.002>] [--color-threshold <0.10>] [--min-ssim <0.985>] [--mask x,y,w,h] [--no-aa]\n\
            ferroui-auto golden approve --results <golden_results.json> --baselines <dir> [--filter <substr>]\n\
            ferroui-auto golden report --results <golden_results.json> --out <golden_report.html>\n\
@@ -59,6 +60,7 @@ fn main() -> ExitCode {
 
     match args[0].as_str() {
         "serve" => return run_serve(&args[1..]),
+        "bridge" => return run_bridge(&args[1..]),
         "golden" => return run_golden(&args[1..]),
         _ => {}
     }
@@ -372,6 +374,98 @@ fn run_serve(args: &[String]) -> ExitCode {
         server.base_url(),
         server.bidi_ws_url()
     );
+    eprintln!("Press Ctrl+C to stop.");
+    loop {
+        thread::sleep(Duration::from_secs(60));
+    }
+}
+
+fn run_bridge(args: &[String]) -> ExitCode {
+    use ferroui_automation::cdp_bridge::{CdpBridgeConfig, CdpBridgeServer};
+
+    let mut port: u16 = 9222;
+    let mut cdp_url: Option<String> = None;
+    let mut launch_exe: Option<PathBuf> = None;
+    let mut launch_args: Vec<String> = Vec::new();
+    let mut headless = false;
+    let mut chrome_path: Option<PathBuf> = None;
+    let mut i = 0;
+    while i < args.len() {
+        match args[i].as_str() {
+            "--port" => {
+                i += 1;
+                if let Some(p) = args.get(i).and_then(|v| v.parse().ok()) {
+                    port = p;
+                }
+            }
+            "--cdp" => {
+                i += 1;
+                cdp_url = args.get(i).cloned();
+            }
+            "--launch" | "--app" => {
+                i += 1;
+                launch_exe = args.get(i).map(PathBuf::from);
+            }
+            "--arg" => {
+                i += 1;
+                if let Some(a) = args.get(i) {
+                    launch_args.push(a.clone());
+                }
+            }
+            "--headless" => {
+                headless = true;
+            }
+            "--chrome" => {
+                i += 1;
+                chrome_path = args.get(i).map(PathBuf::from);
+            }
+            _ => {}
+        }
+        i += 1;
+    }
+
+    let mut config = if let Some(exe) = launch_exe {
+        let mut launch = LaunchConfig::new(exe);
+        let mut has_headless = false;
+        for a in launch_args {
+            if a == "--headless" {
+                has_headless = true;
+            }
+            launch = launch.arg(a);
+        }
+        if headless {
+            if !has_headless {
+                launch = launch.arg("--headless");
+            }
+            launch = launch.env("FERROUI_HEADLESS", "1");
+        }
+        CdpBridgeConfig::launch(launch)
+    } else if let Some(url) = cdp_url {
+        CdpBridgeConfig::connect(url)
+    } else {
+        eprintln!("error: `ferroui-auto bridge` requires `--launch <executable>` or `--cdp <url>`");
+        return ExitCode::from(2);
+    };
+    config = config.listen_port(port);
+    if let Some(chrome) = chrome_path {
+        config = config.chrome_executable(chrome);
+    }
+
+    let server = match CdpBridgeServer::start(config) {
+        Ok(s) => s,
+        Err(e) => {
+            eprintln!("failed to start FerroUI Semantic CDP Projection Bridge: {e}");
+            return ExitCode::FAILURE;
+        }
+    };
+    println!("FERROUI_CDP_BRIDGE_URL={}", server.http_url());
+    println!("FERROUI_CDP_BRIDGE_WS={}", server.browser_ws_url());
+    eprintln!(
+        "FerroUI Semantic CDP Projection Bridge ready at {} (backing FerroUI CDP: {})",
+        server.http_url(),
+        server.ferroui_cdp_url()
+    );
+    eprintln!("Connect Playwright with chromium.connectOverCDP(\"{}\") or Puppeteer with puppeteer.connect({{ browserURL: \"{}\" }})", server.http_url(), server.http_url());
     eprintln!("Press Ctrl+C to stop.");
     loop {
         thread::sleep(Duration::from_secs(60));

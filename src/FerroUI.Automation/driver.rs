@@ -690,12 +690,12 @@ impl AutomationDriver for BrowserCdpDriver {
     }
 }
 
-fn pick_free_port() -> Result<u16> {
+pub(crate) fn pick_free_port() -> Result<u16> {
     let listener = TcpListener::bind("127.0.0.1:0")?;
     Ok(listener.local_addr()?.port())
 }
 
-fn find_chrome_executable() -> Option<PathBuf> {
+pub(crate) fn find_chrome_executable() -> Option<PathBuf> {
     if let Ok(env_path) = std::env::var("CHROME") {
         let p = PathBuf::from(env_path);
         if p.is_file() {
@@ -713,10 +713,35 @@ fn find_chrome_executable() -> Option<PathBuf> {
         r"C:\Program Files (x86)\Google\Chrome\Application\chrome.exe",
         r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
     ];
-    candidates.iter().map(PathBuf::from).find(|p| p.is_file())
+    if let Some(found) = candidates.iter().map(PathBuf::from).find(|p| p.is_file()) {
+        return Some(found);
+    }
+    // Fallback: Playwright's downloaded Chromium cache (`~/.cache/ms-playwright/chromium-*/...`).
+    if let Ok(home) = std::env::var("HOME") {
+        let cache = PathBuf::from(home).join(".cache/ms-playwright");
+        if let Ok(entries) = std::fs::read_dir(cache) {
+            for entry in entries.flatten() {
+                let name = entry.file_name();
+                if name.to_string_lossy().starts_with("chromium") {
+                    for rel in [
+                        "chrome-linux/chrome",
+                        "chrome-linux64/chrome",
+                        "chrome-mac/Chromium.app/Contents/MacOS/Chromium",
+                        "chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing",
+                    ] {
+                        let candidate = entry.path().join(rel);
+                        if candidate.is_file() {
+                            return Some(candidate);
+                        }
+                    }
+                }
+            }
+        }
+    }
+    None
 }
 
-fn wait_for_cdp_page_ws(port: u16, timeout: Duration) -> Result<String> {
+pub(crate) fn wait_for_cdp_page_ws(port: u16, timeout: Duration) -> Result<String> {
     let started = Instant::now();
     loop {
         if let Ok(body) = http_get_localhost(port, "/json/list") {
@@ -739,7 +764,7 @@ fn wait_for_cdp_page_ws(port: u16, timeout: Duration) -> Result<String> {
     }
 }
 
-fn http_get_localhost(port: u16, path: &str) -> Result<String> {
+pub(crate) fn http_get_localhost(port: u16, path: &str) -> Result<String> {
     let mut stream = TcpStream::connect(("127.0.0.1", port))?;
     let _ = stream.set_nonblocking(false);
     let _ = stream.set_read_timeout(Some(Duration::from_secs(2)));
