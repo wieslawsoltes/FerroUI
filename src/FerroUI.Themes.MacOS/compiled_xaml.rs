@@ -21,6 +21,7 @@ const XML_NAMESPACES_1: rt::XmlNamespaceTable = &[
 
 /// Populates `root` from the document of the class (`populate_macostheme_xaml`) with every unit of the theme
 /// (`populate_with_parts` with the table of all units).
+#[optimize(size)]
 pub fn populate(
     service_provider: ::core::option::Option<::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>>,
     root: &::ferroui_base::Ref<crate::MacOSTheme>,
@@ -32,6 +33,7 @@ pub fn populate(
 /// theme, in canonical order (#568, step 3): the builds of its dictionaries apply those units
 /// and leave the others out. With a root service provider over `service_provider`
 /// (`XamlIlRuntimeHelpers.CreateRootServiceProviderV3`), as the run-time loader populates it.
+#[optimize(size)]
 pub fn populate_with_parts(
     service_provider: ::core::option::Option<::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>>,
     root: &::ferroui_base::Ref<crate::MacOSTheme>,
@@ -71,6 +73,7 @@ const POPULATE_MACOSTHEME_XAML_XML_NAMESPACES_2: rt::XmlNamespaceTable = &[
 static POPULATE_MACOSTHEME_XAML_DOCUMENT: rt::DocumentInfo = rt::DocumentInfo { base_uri: ::core::option::Option::Some("ferres://ferroui.themes.macos/MacOSTheme.xaml"), namespaces: XML_NAMESPACES_0 };
 
 /// Generated from `MacOSTheme.xaml`.
+#[optimize(size)]
 pub fn populate_macostheme_xaml(
     service_provider: ::core::option::Option<::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>>,
     root: &::ferroui_base::Ref<crate::MacOSTheme>,
@@ -203,6 +206,7 @@ pub fn populate_macostheme_xaml(
 }
 
 /// Run 0 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/RichEditBox_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_0(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -214,6 +218,7 @@ fn populate_macostheme_xaml_unit_0(
 }
 
 /// Run 1 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/Common_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_1(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -225,6 +230,7 @@ fn populate_macostheme_xaml_unit_1(
 }
 
 /// Run 2 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/Hyperlink_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_2(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -236,6 +242,7 @@ fn populate_macostheme_xaml_unit_2(
 }
 
 /// Run 3 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/ListBox_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_3(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -247,6 +254,7 @@ fn populate_macostheme_xaml_unit_3(
 }
 
 /// Run 4 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/FlyoutPresenter_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_4(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -258,6 +266,7 @@ fn populate_macostheme_xaml_unit_4(
 }
 
 /// Run 5 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/Button_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_5(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -269,6 +278,7 @@ fn populate_macostheme_xaml_unit_5(
 }
 
 /// Run 6 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/CalendarDatePicker_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_6(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -280,6 +290,7 @@ fn populate_macostheme_xaml_unit_6(
 }
 
 /// Run 7 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/CalendarView_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_7(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -291,6 +302,7 @@ fn populate_macostheme_xaml_unit_7(
 }
 
 /// Run 8 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/ProgressRing_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_8(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -302,6 +314,7 @@ fn populate_macostheme_xaml_unit_8(
 }
 
 /// Run 9 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/PagerControl_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_9(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -313,6 +326,7 @@ fn populate_macostheme_xaml_unit_9(
 }
 
 /// Run 10 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/Pivot_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_10(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -324,6 +338,7 @@ fn populate_macostheme_xaml_unit_10(
 }
 
 /// Run 11 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/SystemResources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_11(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -335,6 +350,7 @@ fn populate_macostheme_xaml_unit_11(
 }
 
 /// Run 12 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/Generic.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_12(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -421,6 +437,7 @@ fn populate_macostheme_xaml_unit_12(
 }
 
 /// Run 13 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/Common_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_13(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -446,6 +463,7 @@ fn populate_macostheme_xaml_unit_13(
 }
 
 /// Run 14 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/Common_themeresources_any.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_14(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -474,6 +492,7 @@ fn populate_macostheme_xaml_unit_14(
 }
 
 /// Run 15 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/Deprecated_themeresources_any.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_15(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -490,6 +509,7 @@ fn populate_macostheme_xaml_unit_15(
 }
 
 /// Run 16 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/TextBox_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_16(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -511,6 +531,7 @@ fn populate_macostheme_xaml_unit_16(
 }
 
 /// Run 17 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/MenuFlyout_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_17(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -529,6 +550,7 @@ fn populate_macostheme_xaml_unit_17(
 }
 
 /// Run 18 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/AcrylicBrush_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_18(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -551,6 +573,7 @@ fn populate_macostheme_xaml_unit_18(
 }
 
 /// Run 19 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/RevealBrush_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_19(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -567,6 +590,7 @@ fn populate_macostheme_xaml_unit_19(
 }
 
 /// Run 20 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/Deprecated_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_20(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -612,6 +636,7 @@ fn populate_macostheme_xaml_unit_20(
 }
 
 /// Run 21 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/Hyperlink_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_21(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -624,6 +649,7 @@ fn populate_macostheme_xaml_unit_21(
 }
 
 /// Run 22 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/HyperlinkButton_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_22(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -638,6 +664,7 @@ fn populate_macostheme_xaml_unit_22(
 }
 
 /// Run 23 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/RadioButton_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_23(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -656,6 +683,7 @@ fn populate_macostheme_xaml_unit_23(
 }
 
 /// Run 24 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/AppBarButton_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_24(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -676,6 +704,7 @@ fn populate_macostheme_xaml_unit_24(
 }
 
 /// Run 25 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/AppBarSeparator_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_25(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -688,6 +717,7 @@ fn populate_macostheme_xaml_unit_25(
 }
 
 /// Run 26 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/AppBarToggleButton_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_26(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -704,6 +734,7 @@ fn populate_macostheme_xaml_unit_26(
 }
 
 /// Run 27 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/ListBox_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_27(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -724,6 +755,7 @@ fn populate_macostheme_xaml_unit_27(
 }
 
 /// Run 28 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/ToggleSwitch_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_28(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -744,6 +776,7 @@ fn populate_macostheme_xaml_unit_28(
 }
 
 /// Run 29 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/CommandBar_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_29(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -764,6 +797,7 @@ fn populate_macostheme_xaml_unit_29(
 }
 
 /// Run 30 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/ListViewItem_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_30(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -786,6 +820,7 @@ fn populate_macostheme_xaml_unit_30(
 }
 
 /// Run 31 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/FlyoutPresenter_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_31(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -800,6 +835,7 @@ fn populate_macostheme_xaml_unit_31(
 }
 
 /// Run 32 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/Button_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_32(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -818,6 +854,7 @@ fn populate_macostheme_xaml_unit_32(
 }
 
 /// Run 33 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/ToggleButton_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_33(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -836,6 +873,7 @@ fn populate_macostheme_xaml_unit_33(
 }
 
 /// Run 34 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/CornerRadius_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_34(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -847,6 +885,7 @@ fn populate_macostheme_xaml_unit_34(
 }
 
 /// Run 35 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/RepeatButton_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_35(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -863,6 +902,7 @@ fn populate_macostheme_xaml_unit_35(
 }
 
 /// Run 36 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/CalendarDatePicker_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_36(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -877,6 +917,7 @@ fn populate_macostheme_xaml_unit_36(
 }
 
 /// Run 37 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/CalendarView_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_37(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -902,6 +943,7 @@ fn populate_macostheme_xaml_unit_37(
 }
 
 /// Run 38 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/CheckBox_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_38(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -916,6 +958,7 @@ fn populate_macostheme_xaml_unit_38(
 }
 
 /// Run 39 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/ContentDialog_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_39(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -936,6 +979,7 @@ fn populate_macostheme_xaml_unit_39(
 }
 
 /// Run 40 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/DatePicker_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_40(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -959,6 +1003,7 @@ fn populate_macostheme_xaml_unit_40(
 }
 
 /// Run 41 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/DateTimePickerFlyout_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_41(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -971,6 +1016,7 @@ fn populate_macostheme_xaml_unit_41(
 }
 
 /// Run 42 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/FlipView_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_42(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -987,6 +1033,7 @@ fn populate_macostheme_xaml_unit_42(
 }
 
 /// Run 43 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/FlipViewItem_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_43(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -999,6 +1046,7 @@ fn populate_macostheme_xaml_unit_43(
 }
 
 /// Run 44 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/ScrollBar_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_44(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -1019,6 +1067,7 @@ fn populate_macostheme_xaml_unit_44(
 }
 
 /// Run 45 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/ScrollViewer_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_45(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -1031,6 +1080,7 @@ fn populate_macostheme_xaml_unit_45(
 }
 
 /// Run 46 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/Slider_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_46(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -1056,6 +1106,7 @@ fn populate_macostheme_xaml_unit_46(
 }
 
 /// Run 47 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/TimePicker_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_47(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -1077,6 +1128,7 @@ fn populate_macostheme_xaml_unit_47(
 }
 
 /// Run 48 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/ToolTip_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_48(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -1097,6 +1149,7 @@ fn populate_macostheme_xaml_unit_48(
 }
 
 /// Run 49 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/NavigationView_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_49(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -1109,6 +1162,7 @@ fn populate_macostheme_xaml_unit_49(
 }
 
 /// Run 50 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/NavigationBackButton_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_50(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -1121,6 +1175,7 @@ fn populate_macostheme_xaml_unit_50(
 }
 
 /// Run 51 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/RefreshContainer_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_51(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -1133,6 +1188,7 @@ fn populate_macostheme_xaml_unit_51(
 }
 
 /// Run 52 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/RefreshVisualizer_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_52(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -1145,6 +1201,7 @@ fn populate_macostheme_xaml_unit_52(
 }
 
 /// Run 53 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/MenuBar_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_53(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -1161,6 +1218,7 @@ fn populate_macostheme_xaml_unit_53(
 }
 
 /// Run 54 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/TreeView_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_54(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -1177,6 +1235,7 @@ fn populate_macostheme_xaml_unit_54(
 }
 
 /// Run 55 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/SplitButton_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_55(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -1193,6 +1252,7 @@ fn populate_macostheme_xaml_unit_55(
 }
 
 /// Run 56 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/DropDownButton_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_56(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -1205,6 +1265,7 @@ fn populate_macostheme_xaml_unit_56(
 }
 
 /// Run 57 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/TabView_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_57(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -1221,6 +1282,7 @@ fn populate_macostheme_xaml_unit_57(
 }
 
 /// Run 58 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/AutoSuggestBox_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_58(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -1235,6 +1297,7 @@ fn populate_macostheme_xaml_unit_58(
 }
 
 /// Run 59 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/ComboBox_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_59(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -1253,6 +1316,7 @@ fn populate_macostheme_xaml_unit_59(
 }
 
 /// Run 60 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/SplitView_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_60(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -1273,6 +1337,7 @@ fn populate_macostheme_xaml_unit_60(
 }
 
 /// Run 61 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/ProgressBar_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_61(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -1287,6 +1352,7 @@ fn populate_macostheme_xaml_unit_61(
 }
 
 /// Run 62 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/NumberBox_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_62(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -1305,6 +1371,7 @@ fn populate_macostheme_xaml_unit_62(
 }
 
 /// Run 63 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/Expander_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_63(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -1325,6 +1392,7 @@ fn populate_macostheme_xaml_unit_63(
 }
 
 /// Run 64 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/InfoBar_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_64(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -1339,6 +1407,7 @@ fn populate_macostheme_xaml_unit_64(
 }
 
 /// Run 65 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/PipsPager_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_65(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -1351,6 +1420,7 @@ fn populate_macostheme_xaml_unit_65(
 }
 
 /// Run 66 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/SelectorBar_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_66(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -1365,6 +1435,7 @@ fn populate_macostheme_xaml_unit_66(
 }
 
 /// Run 67 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/TitleBar_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_67(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -1377,6 +1448,7 @@ fn populate_macostheme_xaml_unit_67(
 }
 
 /// Run 68 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/TabularSurfaces_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_68(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -1401,6 +1473,7 @@ fn populate_macostheme_xaml_unit_68(
 }
 
 /// Run 69 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/TableView_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_69(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -1423,6 +1496,7 @@ fn populate_macostheme_xaml_unit_69(
 }
 
 /// Run 70 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/ResizeGripper_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_70(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -1435,6 +1509,7 @@ fn populate_macostheme_xaml_unit_70(
 }
 
 /// Run 71 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/ThemeShadows.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_71(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -1453,6 +1528,7 @@ fn populate_macostheme_xaml_unit_71(
 }
 
 /// Run 72 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/MacOSMaterials.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_72(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -1471,6 +1547,7 @@ fn populate_macostheme_xaml_unit_72(
 }
 
 /// Run 73 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/InfoBadge_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_73(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -1487,6 +1564,7 @@ fn populate_macostheme_xaml_unit_73(
 }
 
 /// Run 74 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/ProgressRing_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_74(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -1499,6 +1577,7 @@ fn populate_macostheme_xaml_unit_74(
 }
 
 /// Run 75 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/RadioButtons_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_75(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -1511,6 +1590,7 @@ fn populate_macostheme_xaml_unit_75(
 }
 
 /// Run 76 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/RatingControl_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_76(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -1523,6 +1603,7 @@ fn populate_macostheme_xaml_unit_76(
 }
 
 /// Run 77 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/PersonPicture_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_77(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -1539,6 +1620,7 @@ fn populate_macostheme_xaml_unit_77(
 }
 
 /// Run 78 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/PagerControl_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_78(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -1551,6 +1633,7 @@ fn populate_macostheme_xaml_unit_78(
 }
 
 /// Run 79 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/GridViewItem_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_79(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -1569,6 +1652,7 @@ fn populate_macostheme_xaml_unit_79(
 }
 
 /// Run 80 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/Pivot_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_80(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -1599,6 +1683,7 @@ fn populate_macostheme_xaml_unit_80(
 }
 
 /// Run 81 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/SwipeControl_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_81(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -1611,6 +1696,7 @@ fn populate_macostheme_xaml_unit_81(
 }
 
 /// Run 82 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/ScrollView_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_82(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -1623,6 +1709,7 @@ fn populate_macostheme_xaml_unit_82(
 }
 
 /// Run 83 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/AnnotatedScrollBar_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_83(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -1637,6 +1724,7 @@ fn populate_macostheme_xaml_unit_83(
 }
 
 /// Run 84 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/BreadcrumbBar_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_84(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -1666,6 +1754,7 @@ fn populate_macostheme_xaml_unit_84(
 }
 
 /// Run 85 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/SystemResources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_85(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -1677,6 +1766,7 @@ fn populate_macostheme_xaml_unit_85(
 }
 
 /// Run 86 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/Generic.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_86(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -1763,6 +1853,7 @@ fn populate_macostheme_xaml_unit_86(
 }
 
 /// Run 87 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/Common_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_87(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -1788,6 +1879,7 @@ fn populate_macostheme_xaml_unit_87(
 }
 
 /// Run 88 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/Common_themeresources_any.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_88(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -1816,6 +1908,7 @@ fn populate_macostheme_xaml_unit_88(
 }
 
 /// Run 89 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/Deprecated_themeresources_any.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_89(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -1832,6 +1925,7 @@ fn populate_macostheme_xaml_unit_89(
 }
 
 /// Run 90 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/TextBox_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_90(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -1853,6 +1947,7 @@ fn populate_macostheme_xaml_unit_90(
 }
 
 /// Run 91 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/MenuFlyout_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_91(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -1871,6 +1966,7 @@ fn populate_macostheme_xaml_unit_91(
 }
 
 /// Run 92 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/AcrylicBrush_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_92(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -1893,6 +1989,7 @@ fn populate_macostheme_xaml_unit_92(
 }
 
 /// Run 93 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/RevealBrush_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_93(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -1909,6 +2006,7 @@ fn populate_macostheme_xaml_unit_93(
 }
 
 /// Run 94 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/Deprecated_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_94(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -1956,6 +2054,7 @@ fn populate_macostheme_xaml_unit_94(
 }
 
 /// Run 95 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/Hyperlink_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_95(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -1968,6 +2067,7 @@ fn populate_macostheme_xaml_unit_95(
 }
 
 /// Run 96 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/HyperlinkButton_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_96(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -1982,6 +2082,7 @@ fn populate_macostheme_xaml_unit_96(
 }
 
 /// Run 97 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/RadioButton_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_97(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -2000,6 +2101,7 @@ fn populate_macostheme_xaml_unit_97(
 }
 
 /// Run 98 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/AppBarButton_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_98(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -2020,6 +2122,7 @@ fn populate_macostheme_xaml_unit_98(
 }
 
 /// Run 99 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/AppBarSeparator_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_99(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -2032,6 +2135,7 @@ fn populate_macostheme_xaml_unit_99(
 }
 
 /// Run 100 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/AppBarToggleButton_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_100(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -2048,6 +2152,7 @@ fn populate_macostheme_xaml_unit_100(
 }
 
 /// Run 101 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/ListBox_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_101(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -2068,6 +2173,7 @@ fn populate_macostheme_xaml_unit_101(
 }
 
 /// Run 102 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/ToggleSwitch_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_102(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -2088,6 +2194,7 @@ fn populate_macostheme_xaml_unit_102(
 }
 
 /// Run 103 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/CommandBar_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_103(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -2108,6 +2215,7 @@ fn populate_macostheme_xaml_unit_103(
 }
 
 /// Run 104 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/ListViewItem_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_104(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -2130,6 +2238,7 @@ fn populate_macostheme_xaml_unit_104(
 }
 
 /// Run 105 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/FlyoutPresenter_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_105(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -2144,6 +2253,7 @@ fn populate_macostheme_xaml_unit_105(
 }
 
 /// Run 106 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/Button_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_106(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -2162,6 +2272,7 @@ fn populate_macostheme_xaml_unit_106(
 }
 
 /// Run 107 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/ToggleButton_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_107(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -2180,6 +2291,7 @@ fn populate_macostheme_xaml_unit_107(
 }
 
 /// Run 108 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/CornerRadius_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_108(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -2191,6 +2303,7 @@ fn populate_macostheme_xaml_unit_108(
 }
 
 /// Run 109 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/RepeatButton_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_109(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -2207,6 +2320,7 @@ fn populate_macostheme_xaml_unit_109(
 }
 
 /// Run 110 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/CalendarDatePicker_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_110(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -2221,6 +2335,7 @@ fn populate_macostheme_xaml_unit_110(
 }
 
 /// Run 111 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/CalendarView_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_111(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -2246,6 +2361,7 @@ fn populate_macostheme_xaml_unit_111(
 }
 
 /// Run 112 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/CheckBox_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_112(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -2260,6 +2376,7 @@ fn populate_macostheme_xaml_unit_112(
 }
 
 /// Run 113 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/ContentDialog_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_113(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -2280,6 +2397,7 @@ fn populate_macostheme_xaml_unit_113(
 }
 
 /// Run 114 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/DatePicker_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_114(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -2305,6 +2423,7 @@ fn populate_macostheme_xaml_unit_114(
 }
 
 /// Run 115 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/DateTimePickerFlyout_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_115(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -2317,6 +2436,7 @@ fn populate_macostheme_xaml_unit_115(
 }
 
 /// Run 116 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/FlipView_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_116(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -2333,6 +2453,7 @@ fn populate_macostheme_xaml_unit_116(
 }
 
 /// Run 117 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/FlipViewItem_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_117(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -2345,6 +2466,7 @@ fn populate_macostheme_xaml_unit_117(
 }
 
 /// Run 118 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/ScrollBar_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_118(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -2365,6 +2487,7 @@ fn populate_macostheme_xaml_unit_118(
 }
 
 /// Run 119 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/ScrollViewer_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_119(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -2377,6 +2500,7 @@ fn populate_macostheme_xaml_unit_119(
 }
 
 /// Run 120 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/Slider_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_120(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -2402,6 +2526,7 @@ fn populate_macostheme_xaml_unit_120(
 }
 
 /// Run 121 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/TimePicker_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_121(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -2423,6 +2548,7 @@ fn populate_macostheme_xaml_unit_121(
 }
 
 /// Run 122 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/ToolTip_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_122(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -2443,6 +2569,7 @@ fn populate_macostheme_xaml_unit_122(
 }
 
 /// Run 123 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/NavigationView_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_123(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -2455,6 +2582,7 @@ fn populate_macostheme_xaml_unit_123(
 }
 
 /// Run 124 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/NavigationBackButton_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_124(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -2467,6 +2595,7 @@ fn populate_macostheme_xaml_unit_124(
 }
 
 /// Run 125 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/RefreshContainer_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_125(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -2479,6 +2608,7 @@ fn populate_macostheme_xaml_unit_125(
 }
 
 /// Run 126 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/RefreshVisualizer_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_126(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -2491,6 +2621,7 @@ fn populate_macostheme_xaml_unit_126(
 }
 
 /// Run 127 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/MenuBar_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_127(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -2507,6 +2638,7 @@ fn populate_macostheme_xaml_unit_127(
 }
 
 /// Run 128 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/TreeView_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_128(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -2523,6 +2655,7 @@ fn populate_macostheme_xaml_unit_128(
 }
 
 /// Run 129 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/SplitButton_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_129(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -2539,6 +2672,7 @@ fn populate_macostheme_xaml_unit_129(
 }
 
 /// Run 130 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/DropDownButton_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_130(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -2551,6 +2685,7 @@ fn populate_macostheme_xaml_unit_130(
 }
 
 /// Run 131 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/TabView_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_131(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -2567,6 +2702,7 @@ fn populate_macostheme_xaml_unit_131(
 }
 
 /// Run 132 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/AutoSuggestBox_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_132(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -2581,6 +2717,7 @@ fn populate_macostheme_xaml_unit_132(
 }
 
 /// Run 133 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/ComboBox_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_133(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -2599,6 +2736,7 @@ fn populate_macostheme_xaml_unit_133(
 }
 
 /// Run 134 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/SplitView_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_134(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -2619,6 +2757,7 @@ fn populate_macostheme_xaml_unit_134(
 }
 
 /// Run 135 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/ProgressBar_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_135(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -2633,6 +2772,7 @@ fn populate_macostheme_xaml_unit_135(
 }
 
 /// Run 136 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/NumberBox_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_136(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -2651,6 +2791,7 @@ fn populate_macostheme_xaml_unit_136(
 }
 
 /// Run 137 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/Expander_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_137(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -2671,6 +2812,7 @@ fn populate_macostheme_xaml_unit_137(
 }
 
 /// Run 138 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/InfoBar_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_138(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -2685,6 +2827,7 @@ fn populate_macostheme_xaml_unit_138(
 }
 
 /// Run 139 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/PipsPager_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_139(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -2697,6 +2840,7 @@ fn populate_macostheme_xaml_unit_139(
 }
 
 /// Run 140 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/SelectorBar_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_140(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -2711,6 +2855,7 @@ fn populate_macostheme_xaml_unit_140(
 }
 
 /// Run 141 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/TitleBar_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_141(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -2723,6 +2868,7 @@ fn populate_macostheme_xaml_unit_141(
 }
 
 /// Run 142 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/TabularSurfaces_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_142(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -2747,6 +2893,7 @@ fn populate_macostheme_xaml_unit_142(
 }
 
 /// Run 143 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/TableView_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_143(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -2769,6 +2916,7 @@ fn populate_macostheme_xaml_unit_143(
 }
 
 /// Run 144 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/ResizeGripper_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_144(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -2781,6 +2929,7 @@ fn populate_macostheme_xaml_unit_144(
 }
 
 /// Run 145 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/ThemeShadows.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_145(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -2799,6 +2948,7 @@ fn populate_macostheme_xaml_unit_145(
 }
 
 /// Run 146 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/MacOSMaterials.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_146(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -2817,6 +2967,7 @@ fn populate_macostheme_xaml_unit_146(
 }
 
 /// Run 147 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/InfoBadge_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_147(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -2833,6 +2984,7 @@ fn populate_macostheme_xaml_unit_147(
 }
 
 /// Run 148 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/ProgressRing_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_148(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -2845,6 +2997,7 @@ fn populate_macostheme_xaml_unit_148(
 }
 
 /// Run 149 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/RadioButtons_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_149(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -2857,6 +3010,7 @@ fn populate_macostheme_xaml_unit_149(
 }
 
 /// Run 150 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/RatingControl_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_150(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -2869,6 +3023,7 @@ fn populate_macostheme_xaml_unit_150(
 }
 
 /// Run 151 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/PersonPicture_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_151(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -2885,6 +3040,7 @@ fn populate_macostheme_xaml_unit_151(
 }
 
 /// Run 152 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/PagerControl_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_152(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -2897,6 +3053,7 @@ fn populate_macostheme_xaml_unit_152(
 }
 
 /// Run 153 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/GridViewItem_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_153(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -2915,6 +3072,7 @@ fn populate_macostheme_xaml_unit_153(
 }
 
 /// Run 154 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/Pivot_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_154(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -2945,6 +3103,7 @@ fn populate_macostheme_xaml_unit_154(
 }
 
 /// Run 155 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/SwipeControl_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_155(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -2957,6 +3116,7 @@ fn populate_macostheme_xaml_unit_155(
 }
 
 /// Run 156 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/ScrollView_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_156(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -2969,6 +3129,7 @@ fn populate_macostheme_xaml_unit_156(
 }
 
 /// Run 157 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/AnnotatedScrollBar_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_157(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -2983,6 +3144,7 @@ fn populate_macostheme_xaml_unit_157(
 }
 
 /// Run 158 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/BreadcrumbBar_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_158(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -3012,6 +3174,7 @@ fn populate_macostheme_xaml_unit_158(
 }
 
 /// Run 159 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/SystemResources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_159(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -3023,6 +3186,7 @@ fn populate_macostheme_xaml_unit_159(
 }
 
 /// Run 160 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/Generic.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_160(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -3109,6 +3273,7 @@ fn populate_macostheme_xaml_unit_160(
 }
 
 /// Run 161 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/Common_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_161(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -3134,6 +3299,7 @@ fn populate_macostheme_xaml_unit_161(
 }
 
 /// Run 162 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/Common_themeresources_any.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_162(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -3162,6 +3328,7 @@ fn populate_macostheme_xaml_unit_162(
 }
 
 /// Run 163 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/Deprecated_themeresources_any.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_163(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -3178,6 +3345,7 @@ fn populate_macostheme_xaml_unit_163(
 }
 
 /// Run 164 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/TextBox_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_164(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -3199,6 +3367,7 @@ fn populate_macostheme_xaml_unit_164(
 }
 
 /// Run 165 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/MenuFlyout_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_165(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -3217,6 +3386,7 @@ fn populate_macostheme_xaml_unit_165(
 }
 
 /// Run 166 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/AcrylicBrush_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_166(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -3239,6 +3409,7 @@ fn populate_macostheme_xaml_unit_166(
 }
 
 /// Run 167 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/RevealBrush_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_167(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -3255,6 +3426,7 @@ fn populate_macostheme_xaml_unit_167(
 }
 
 /// Run 168 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/Deprecated_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_168(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -3300,6 +3472,7 @@ fn populate_macostheme_xaml_unit_168(
 }
 
 /// Run 169 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/Hyperlink_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_169(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -3312,6 +3485,7 @@ fn populate_macostheme_xaml_unit_169(
 }
 
 /// Run 170 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/HyperlinkButton_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_170(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -3326,6 +3500,7 @@ fn populate_macostheme_xaml_unit_170(
 }
 
 /// Run 171 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/RadioButton_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_171(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -3344,6 +3519,7 @@ fn populate_macostheme_xaml_unit_171(
 }
 
 /// Run 172 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/AppBarButton_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_172(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -3364,6 +3540,7 @@ fn populate_macostheme_xaml_unit_172(
 }
 
 /// Run 173 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/AppBarSeparator_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_173(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -3376,6 +3553,7 @@ fn populate_macostheme_xaml_unit_173(
 }
 
 /// Run 174 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/AppBarToggleButton_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_174(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -3392,6 +3570,7 @@ fn populate_macostheme_xaml_unit_174(
 }
 
 /// Run 175 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/ListBox_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_175(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -3412,6 +3591,7 @@ fn populate_macostheme_xaml_unit_175(
 }
 
 /// Run 176 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/ToggleSwitch_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_176(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -3432,6 +3612,7 @@ fn populate_macostheme_xaml_unit_176(
 }
 
 /// Run 177 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/CommandBar_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_177(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -3452,6 +3633,7 @@ fn populate_macostheme_xaml_unit_177(
 }
 
 /// Run 178 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/ListViewItem_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_178(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -3474,6 +3656,7 @@ fn populate_macostheme_xaml_unit_178(
 }
 
 /// Run 179 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/FlyoutPresenter_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_179(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -3488,6 +3671,7 @@ fn populate_macostheme_xaml_unit_179(
 }
 
 /// Run 180 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/Button_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_180(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -3506,6 +3690,7 @@ fn populate_macostheme_xaml_unit_180(
 }
 
 /// Run 181 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/ToggleButton_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_181(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -3524,6 +3709,7 @@ fn populate_macostheme_xaml_unit_181(
 }
 
 /// Run 182 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/CornerRadius_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_182(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -3535,6 +3721,7 @@ fn populate_macostheme_xaml_unit_182(
 }
 
 /// Run 183 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/RepeatButton_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_183(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -3551,6 +3738,7 @@ fn populate_macostheme_xaml_unit_183(
 }
 
 /// Run 184 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/CalendarDatePicker_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_184(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -3565,6 +3753,7 @@ fn populate_macostheme_xaml_unit_184(
 }
 
 /// Run 185 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/CalendarView_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_185(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -3590,6 +3779,7 @@ fn populate_macostheme_xaml_unit_185(
 }
 
 /// Run 186 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/CheckBox_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_186(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -3604,6 +3794,7 @@ fn populate_macostheme_xaml_unit_186(
 }
 
 /// Run 187 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/ContentDialog_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_187(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -3624,6 +3815,7 @@ fn populate_macostheme_xaml_unit_187(
 }
 
 /// Run 188 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/DatePicker_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_188(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -3647,6 +3839,7 @@ fn populate_macostheme_xaml_unit_188(
 }
 
 /// Run 189 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/DateTimePickerFlyout_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_189(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -3659,6 +3852,7 @@ fn populate_macostheme_xaml_unit_189(
 }
 
 /// Run 190 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/FlipView_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_190(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -3675,6 +3869,7 @@ fn populate_macostheme_xaml_unit_190(
 }
 
 /// Run 191 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/FlipViewItem_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_191(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -3687,6 +3882,7 @@ fn populate_macostheme_xaml_unit_191(
 }
 
 /// Run 192 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/ScrollBar_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_192(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -3707,6 +3903,7 @@ fn populate_macostheme_xaml_unit_192(
 }
 
 /// Run 193 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/ScrollViewer_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_193(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -3719,6 +3916,7 @@ fn populate_macostheme_xaml_unit_193(
 }
 
 /// Run 194 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/Slider_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_194(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -3744,6 +3942,7 @@ fn populate_macostheme_xaml_unit_194(
 }
 
 /// Run 195 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/TimePicker_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_195(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -3765,6 +3964,7 @@ fn populate_macostheme_xaml_unit_195(
 }
 
 /// Run 196 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/ToolTip_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_196(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -3785,6 +3985,7 @@ fn populate_macostheme_xaml_unit_196(
 }
 
 /// Run 197 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/NavigationView_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_197(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -3797,6 +3998,7 @@ fn populate_macostheme_xaml_unit_197(
 }
 
 /// Run 198 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/NavigationBackButton_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_198(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -3809,6 +4011,7 @@ fn populate_macostheme_xaml_unit_198(
 }
 
 /// Run 199 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/RefreshContainer_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_199(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -3821,6 +4024,7 @@ fn populate_macostheme_xaml_unit_199(
 }
 
 /// Run 200 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/RefreshVisualizer_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_200(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -3833,6 +4037,7 @@ fn populate_macostheme_xaml_unit_200(
 }
 
 /// Run 201 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/MenuBar_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_201(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -3849,6 +4054,7 @@ fn populate_macostheme_xaml_unit_201(
 }
 
 /// Run 202 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/TreeView_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_202(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -3865,6 +4071,7 @@ fn populate_macostheme_xaml_unit_202(
 }
 
 /// Run 203 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/SplitButton_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_203(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -3881,6 +4088,7 @@ fn populate_macostheme_xaml_unit_203(
 }
 
 /// Run 204 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/DropDownButton_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_204(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -3893,6 +4101,7 @@ fn populate_macostheme_xaml_unit_204(
 }
 
 /// Run 205 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/TabView_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_205(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -3909,6 +4118,7 @@ fn populate_macostheme_xaml_unit_205(
 }
 
 /// Run 206 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/AutoSuggestBox_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_206(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -3923,6 +4133,7 @@ fn populate_macostheme_xaml_unit_206(
 }
 
 /// Run 207 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/ComboBox_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_207(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -3941,6 +4152,7 @@ fn populate_macostheme_xaml_unit_207(
 }
 
 /// Run 208 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/SplitView_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_208(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -3961,6 +4173,7 @@ fn populate_macostheme_xaml_unit_208(
 }
 
 /// Run 209 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/ProgressBar_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_209(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -3975,6 +4188,7 @@ fn populate_macostheme_xaml_unit_209(
 }
 
 /// Run 210 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/NumberBox_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_210(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -3993,6 +4207,7 @@ fn populate_macostheme_xaml_unit_210(
 }
 
 /// Run 211 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/Expander_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_211(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -4013,6 +4228,7 @@ fn populate_macostheme_xaml_unit_211(
 }
 
 /// Run 212 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/InfoBar_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_212(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -4027,6 +4243,7 @@ fn populate_macostheme_xaml_unit_212(
 }
 
 /// Run 213 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/PipsPager_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_213(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -4039,6 +4256,7 @@ fn populate_macostheme_xaml_unit_213(
 }
 
 /// Run 214 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/SelectorBar_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_214(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -4053,6 +4271,7 @@ fn populate_macostheme_xaml_unit_214(
 }
 
 /// Run 215 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/TitleBar_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_215(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -4065,6 +4284,7 @@ fn populate_macostheme_xaml_unit_215(
 }
 
 /// Run 216 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/TabularSurfaces_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_216(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -4089,6 +4309,7 @@ fn populate_macostheme_xaml_unit_216(
 }
 
 /// Run 217 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/TableView_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_217(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -4111,6 +4332,7 @@ fn populate_macostheme_xaml_unit_217(
 }
 
 /// Run 218 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/ResizeGripper_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_218(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -4123,6 +4345,7 @@ fn populate_macostheme_xaml_unit_218(
 }
 
 /// Run 219 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/ThemeShadows.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_219(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -4141,6 +4364,7 @@ fn populate_macostheme_xaml_unit_219(
 }
 
 /// Run 220 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/MacOSMaterials.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_220(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -4153,6 +4377,7 @@ fn populate_macostheme_xaml_unit_220(
 }
 
 /// Run 221 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/InfoBadge_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_221(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -4169,6 +4394,7 @@ fn populate_macostheme_xaml_unit_221(
 }
 
 /// Run 222 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/ProgressRing_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_222(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -4181,6 +4407,7 @@ fn populate_macostheme_xaml_unit_222(
 }
 
 /// Run 223 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/RadioButtons_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_223(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -4193,6 +4420,7 @@ fn populate_macostheme_xaml_unit_223(
 }
 
 /// Run 224 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/RatingControl_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_224(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -4205,6 +4433,7 @@ fn populate_macostheme_xaml_unit_224(
 }
 
 /// Run 225 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/PersonPicture_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_225(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -4225,6 +4454,7 @@ fn populate_macostheme_xaml_unit_225(
 }
 
 /// Run 226 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/PagerControl_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_226(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -4237,6 +4467,7 @@ fn populate_macostheme_xaml_unit_226(
 }
 
 /// Run 227 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/GridViewItem_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_227(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -4261,6 +4492,7 @@ fn populate_macostheme_xaml_unit_227(
 }
 
 /// Run 228 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/Pivot_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_228(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -4291,6 +4523,7 @@ fn populate_macostheme_xaml_unit_228(
 }
 
 /// Run 229 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/SwipeControl_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_229(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -4303,6 +4536,7 @@ fn populate_macostheme_xaml_unit_229(
 }
 
 /// Run 230 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/ScrollView_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_230(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -4315,6 +4549,7 @@ fn populate_macostheme_xaml_unit_230(
 }
 
 /// Run 231 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/AnnotatedScrollBar_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_231(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -4329,6 +4564,7 @@ fn populate_macostheme_xaml_unit_231(
 }
 
 /// Run 232 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/BreadcrumbBar_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_232(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -4354,6 +4590,7 @@ fn populate_macostheme_xaml_unit_232(
 }
 
 /// Run 233 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/Generic.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_233(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -4383,6 +4620,7 @@ fn populate_macostheme_xaml_unit_233(
 }
 
 /// Run 234 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/Common_themeresources_any.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_234(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -4394,6 +4632,7 @@ fn populate_macostheme_xaml_unit_234(
 }
 
 /// Run 235 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/PasswordBox_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_235(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -4407,6 +4646,7 @@ fn populate_macostheme_xaml_unit_235(
 }
 
 /// Run 236 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/TextBox_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_236(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -4420,6 +4660,7 @@ fn populate_macostheme_xaml_unit_236(
 }
 
 /// Run 237 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/MenuFlyout_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_237(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -4439,6 +4680,7 @@ fn populate_macostheme_xaml_unit_237(
 }
 
 /// Run 238 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/RevealBrush_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_238(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -4452,6 +4694,7 @@ fn populate_macostheme_xaml_unit_238(
 }
 
 /// Run 239 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/Deprecated_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_239(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -4481,6 +4724,7 @@ fn populate_macostheme_xaml_unit_239(
 }
 
 /// Run 240 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/RadioButton_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_240(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -4492,6 +4736,7 @@ fn populate_macostheme_xaml_unit_240(
 }
 
 /// Run 241 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/AppBarButton_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_241(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -4503,6 +4748,7 @@ fn populate_macostheme_xaml_unit_241(
 }
 
 /// Run 242 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/AppBarSeparator_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_242(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -4516,6 +4762,7 @@ fn populate_macostheme_xaml_unit_242(
 }
 
 /// Run 243 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/AppBarToggleButton_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_243(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -4527,6 +4774,7 @@ fn populate_macostheme_xaml_unit_243(
 }
 
 /// Run 244 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/ToggleSwitch_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_244(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -4540,6 +4788,7 @@ fn populate_macostheme_xaml_unit_244(
 }
 
 /// Run 245 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/CommandBar_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_245(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -4557,6 +4806,7 @@ fn populate_macostheme_xaml_unit_245(
 }
 
 /// Run 246 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/TextBlock_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_246(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -4568,6 +4818,7 @@ fn populate_macostheme_xaml_unit_246(
 }
 
 /// Run 247 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/TextBlock_themeresources_v2.5.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_247(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -4579,6 +4830,7 @@ fn populate_macostheme_xaml_unit_247(
 }
 
 /// Run 248 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/CornerRadius_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_248(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -4613,6 +4865,7 @@ fn populate_macostheme_xaml_unit_248(
 }
 
 /// Run 249 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/CheckBox_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_249(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -4628,6 +4881,7 @@ fn populate_macostheme_xaml_unit_249(
 }
 
 /// Run 250 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/DatePicker_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_250(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -4643,6 +4897,7 @@ fn populate_macostheme_xaml_unit_250(
 }
 
 /// Run 251 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/DateTimePickerFlyout_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_251(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -4656,6 +4911,7 @@ fn populate_macostheme_xaml_unit_251(
 }
 
 /// Run 252 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/FlipView_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_252(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -4667,6 +4923,7 @@ fn populate_macostheme_xaml_unit_252(
 }
 
 /// Run 253 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/ScrollBar_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_253(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -4690,6 +4947,7 @@ fn populate_macostheme_xaml_unit_253(
 }
 
 /// Run 254 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/ScrollViewer_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_254(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -4703,6 +4961,7 @@ fn populate_macostheme_xaml_unit_254(
 }
 
 /// Run 255 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/Slider_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_255(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -4718,6 +4977,7 @@ fn populate_macostheme_xaml_unit_255(
 }
 
 /// Run 256 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/TimePicker_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_256(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -4733,6 +4993,7 @@ fn populate_macostheme_xaml_unit_256(
 }
 
 /// Run 257 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/ToolTip_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_257(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -4746,6 +5007,7 @@ fn populate_macostheme_xaml_unit_257(
 }
 
 /// Run 258 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/NavigationView_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_258(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -4769,6 +5031,7 @@ fn populate_macostheme_xaml_unit_258(
 }
 
 /// Run 259 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/NavigationBackButton_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_259(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -4780,6 +5043,7 @@ fn populate_macostheme_xaml_unit_259(
 }
 
 /// Run 260 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/MenuBar_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_260(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -4793,6 +5057,7 @@ fn populate_macostheme_xaml_unit_260(
 }
 
 /// Run 261 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/SplitButton_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_261(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -4806,6 +5071,7 @@ fn populate_macostheme_xaml_unit_261(
 }
 
 /// Run 262 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/TabView_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_262(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -4837,6 +5103,7 @@ fn populate_macostheme_xaml_unit_262(
 }
 
 /// Run 263 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/AutoSuggestBox_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_263(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -4850,6 +5117,7 @@ fn populate_macostheme_xaml_unit_263(
 }
 
 /// Run 264 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/ComboBox_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_264(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -4877,6 +5145,7 @@ fn populate_macostheme_xaml_unit_264(
 }
 
 /// Run 265 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/ProgressBar_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_265(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -4890,6 +5159,7 @@ fn populate_macostheme_xaml_unit_265(
 }
 
 /// Run 266 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/NumberBox_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_266(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -4905,6 +5175,7 @@ fn populate_macostheme_xaml_unit_266(
 }
 
 /// Run 267 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/Expander_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_267(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -4928,6 +5199,7 @@ fn populate_macostheme_xaml_unit_267(
 }
 
 /// Run 268 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/InfoBar_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_268(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -4961,6 +5233,7 @@ fn populate_macostheme_xaml_unit_268(
 }
 
 /// Run 269 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/PipsPager_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_269(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -4982,6 +5255,7 @@ fn populate_macostheme_xaml_unit_269(
 }
 
 /// Run 270 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/SelectorBar_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_270(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -4993,6 +5267,7 @@ fn populate_macostheme_xaml_unit_270(
 }
 
 /// Run 271 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/TitleBar_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_271(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -5022,6 +5297,7 @@ fn populate_macostheme_xaml_unit_271(
 }
 
 /// Run 272 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/ResizeGripper_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_272(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -5033,6 +5309,7 @@ fn populate_macostheme_xaml_unit_272(
 }
 
 /// Run 273 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/ThemeShadows.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_273(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -5044,6 +5321,7 @@ fn populate_macostheme_xaml_unit_273(
 }
 
 /// Run 274 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/Glyphs.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_274(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -5146,6 +5424,7 @@ fn populate_macostheme_xaml_unit_274(
 }
 
 /// Run 275 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/MacOSMaterials.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_275(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -5196,6 +5475,7 @@ fn populate_macostheme_xaml_unit_275(
 }
 
 /// Run 276 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/RadioButtons_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_276(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -5209,6 +5489,7 @@ fn populate_macostheme_xaml_unit_276(
 }
 
 /// Run 277 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/RatingControl_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_277(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -5220,6 +5501,7 @@ fn populate_macostheme_xaml_unit_277(
 }
 
 /// Run 278 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/ScrollView_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_278(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -5233,6 +5515,7 @@ fn populate_macostheme_xaml_unit_278(
 }
 
 /// Run 279 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Resources/AnnotatedScrollBar_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_279(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -5246,6 +5529,7 @@ fn populate_macostheme_xaml_unit_279(
 }
 
 /// Run 280 of `populate_macostheme_xaml` (`MacOSTheme.xaml`): entries of the unit `Strings/InvariantResources.xaml` (#568).
+#[optimize(size)]
 fn populate_macostheme_xaml_unit_280(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -18306,6 +18590,7 @@ static POPULATE_MACOSTHEME_XAML_ROWS_718: rt::PackedValueRows = rt::PackedValueR
 };
 
 /// Builds the deferred content at `MacOSTheme.xaml(109,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_macostheme_xaml_deferred_0(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -18316,6 +18601,7 @@ fn populate_macostheme_xaml_deferred_0(
 }
 
 /// Builds the deferred content at `MacOSTheme.xaml(14,57)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_macostheme_xaml_deferred_1(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -18324,6 +18610,7 @@ fn populate_macostheme_xaml_deferred_1(
 }
 
 /// Builds the deferred content at `MacOSTheme.xaml(15,49)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_macostheme_xaml_deferred_2(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -18332,6 +18619,7 @@ fn populate_macostheme_xaml_deferred_2(
 }
 
 /// Builds the deferred content at `MacOSTheme.xaml(153,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_macostheme_xaml_deferred_61(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -18348,6 +18636,7 @@ fn populate_macostheme_xaml_deferred_61(
 }
 
 /// Builds the deferred content at `MacOSTheme.xaml(154,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_macostheme_xaml_deferred_62(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -18364,6 +18653,7 @@ fn populate_macostheme_xaml_deferred_62(
 }
 
 /// Builds the deferred content at `MacOSTheme.xaml(155,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_macostheme_xaml_deferred_63(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -18380,6 +18670,7 @@ fn populate_macostheme_xaml_deferred_63(
 }
 
 /// Builds the deferred content at `MacOSTheme.xaml(165,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_macostheme_xaml_deferred_73(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -18396,6 +18687,7 @@ fn populate_macostheme_xaml_deferred_73(
 }
 
 /// Builds the deferred content at `MacOSTheme.xaml(166,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_macostheme_xaml_deferred_74(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -18412,6 +18704,7 @@ fn populate_macostheme_xaml_deferred_74(
 }
 
 /// Builds the deferred content at `MacOSTheme.xaml(167,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_macostheme_xaml_deferred_75(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -18428,6 +18721,7 @@ fn populate_macostheme_xaml_deferred_75(
 }
 
 /// Builds the deferred content at `MacOSTheme.xaml(16,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_macostheme_xaml_deferred_215(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -18444,6 +18738,7 @@ fn populate_macostheme_xaml_deferred_215(
 }
 
 /// Builds the deferred content at `MacOSTheme.xaml(17,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_macostheme_xaml_deferred_216(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -18460,6 +18755,7 @@ fn populate_macostheme_xaml_deferred_216(
 }
 
 /// Builds the deferred content at `MacOSTheme.xaml(135,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_macostheme_xaml_deferred_259(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -18476,6 +18772,7 @@ fn populate_macostheme_xaml_deferred_259(
 }
 
 /// Builds the deferred content at `MacOSTheme.xaml(136,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_macostheme_xaml_deferred_260(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -18492,6 +18789,7 @@ fn populate_macostheme_xaml_deferred_260(
 }
 
 /// Builds the deferred content at `MacOSTheme.xaml(195,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_macostheme_xaml_deferred_319(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -18530,6 +18828,7 @@ fn populate_macostheme_xaml_deferred_319(
 }
 
 /// Builds the deferred content at `MacOSTheme.xaml(201,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_macostheme_xaml_deferred_320(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -18568,6 +18867,7 @@ fn populate_macostheme_xaml_deferred_320(
 }
 
 /// Builds the deferred content at `MacOSTheme.xaml(207,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_macostheme_xaml_deferred_321(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -18614,6 +18914,7 @@ fn populate_macostheme_xaml_deferred_321(
 }
 
 /// Builds the deferred content at `MacOSTheme.xaml(57,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_macostheme_xaml_deferred_378(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -18660,6 +18961,7 @@ fn populate_macostheme_xaml_deferred_378(
 }
 
 /// Builds the deferred content at `MacOSTheme.xaml(66,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_macostheme_xaml_deferred_379(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -18706,6 +19008,7 @@ fn populate_macostheme_xaml_deferred_379(
 }
 
 /// Builds the deferred content at `MacOSTheme.xaml(51,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_macostheme_xaml_deferred_486(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -18721,6 +19024,7 @@ fn populate_macostheme_xaml_deferred_486(
 }
 
 /// Builds the deferred content at `MacOSTheme.xaml(81,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_macostheme_xaml_deferred_1537(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -18766,6 +19070,7 @@ fn populate_macostheme_xaml_deferred_1537(
 }
 
 /// Builds the deferred content at `MacOSTheme.xaml(16,53)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_macostheme_xaml_deferred_1855(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -18774,6 +19079,7 @@ fn populate_macostheme_xaml_deferred_1855(
 }
 
 /// Builds the deferred content at `MacOSTheme.xaml(17,48)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_macostheme_xaml_deferred_1856(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -18782,6 +19088,7 @@ fn populate_macostheme_xaml_deferred_1856(
 }
 
 /// Builds the deferred content at `MacOSTheme.xaml(311,57)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_macostheme_xaml_deferred_1946(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -18790,6 +19097,7 @@ fn populate_macostheme_xaml_deferred_1946(
 }
 
 /// Builds the deferred content at `MacOSTheme.xaml(312,49)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_macostheme_xaml_deferred_1947(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -18798,6 +19106,7 @@ fn populate_macostheme_xaml_deferred_1947(
 }
 
 /// Builds the deferred content at `MacOSTheme.xaml(450,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_macostheme_xaml_deferred_2006(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -18814,6 +19123,7 @@ fn populate_macostheme_xaml_deferred_2006(
 }
 
 /// Builds the deferred content at `MacOSTheme.xaml(451,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_macostheme_xaml_deferred_2007(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -18830,6 +19140,7 @@ fn populate_macostheme_xaml_deferred_2007(
 }
 
 /// Builds the deferred content at `MacOSTheme.xaml(452,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_macostheme_xaml_deferred_2008(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -18846,6 +19157,7 @@ fn populate_macostheme_xaml_deferred_2008(
 }
 
 /// Builds the deferred content at `MacOSTheme.xaml(462,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_macostheme_xaml_deferred_2018(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -18862,6 +19174,7 @@ fn populate_macostheme_xaml_deferred_2018(
 }
 
 /// Builds the deferred content at `MacOSTheme.xaml(463,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_macostheme_xaml_deferred_2019(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -18878,6 +19191,7 @@ fn populate_macostheme_xaml_deferred_2019(
 }
 
 /// Builds the deferred content at `MacOSTheme.xaml(464,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_macostheme_xaml_deferred_2020(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -18894,6 +19208,7 @@ fn populate_macostheme_xaml_deferred_2020(
 }
 
 /// Builds the deferred content at `MacOSTheme.xaml(29,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_macostheme_xaml_deferred_2159(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -18910,6 +19225,7 @@ fn populate_macostheme_xaml_deferred_2159(
 }
 
 /// Builds the deferred content at `MacOSTheme.xaml(30,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_macostheme_xaml_deferred_2160(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -18926,6 +19242,7 @@ fn populate_macostheme_xaml_deferred_2160(
 }
 
 /// Builds the deferred content at `MacOSTheme.xaml(339,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_macostheme_xaml_deferred_2203(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -18942,6 +19259,7 @@ fn populate_macostheme_xaml_deferred_2203(
 }
 
 /// Builds the deferred content at `MacOSTheme.xaml(340,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_macostheme_xaml_deferred_2204(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -18958,6 +19276,7 @@ fn populate_macostheme_xaml_deferred_2204(
 }
 
 /// Builds the deferred content at `MacOSTheme.xaml(391,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_macostheme_xaml_deferred_2255(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -19004,6 +19323,7 @@ fn populate_macostheme_xaml_deferred_2255(
 }
 
 /// Builds the deferred content at `MacOSTheme.xaml(400,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_macostheme_xaml_deferred_2256(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -19042,6 +19362,7 @@ fn populate_macostheme_xaml_deferred_2256(
 }
 
 /// Builds the deferred content at `MacOSTheme.xaml(406,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_macostheme_xaml_deferred_2257(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -19088,6 +19409,7 @@ fn populate_macostheme_xaml_deferred_2257(
 }
 
 /// Builds the deferred content at `MacOSTheme.xaml(120,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_macostheme_xaml_deferred_2322(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -19134,6 +19456,7 @@ fn populate_macostheme_xaml_deferred_2322(
 }
 
 /// Builds the deferred content at `MacOSTheme.xaml(129,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_macostheme_xaml_deferred_2323(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -19180,6 +19503,7 @@ fn populate_macostheme_xaml_deferred_2323(
 }
 
 /// Builds the deferred content at `MacOSTheme.xaml(102,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_macostheme_xaml_deferred_2430(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -19195,6 +19519,7 @@ fn populate_macostheme_xaml_deferred_2430(
 }
 
 /// Builds the deferred content at `MacOSTheme.xaml(159,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_macostheme_xaml_deferred_3482(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -19240,6 +19565,7 @@ fn populate_macostheme_xaml_deferred_3482(
 }
 
 /// Builds the deferred content at `MacOSTheme.xaml(83,53)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_macostheme_xaml_deferred_3800(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -19248,6 +19574,7 @@ fn populate_macostheme_xaml_deferred_3800(
 }
 
 /// Builds the deferred content at `MacOSTheme.xaml(84,48)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_macostheme_xaml_deferred_3801(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -19256,6 +19583,7 @@ fn populate_macostheme_xaml_deferred_3801(
 }
 
 /// Builds the deferred content at `MacOSTheme.xaml(607,57)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_macostheme_xaml_deferred_3891(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -19264,6 +19592,7 @@ fn populate_macostheme_xaml_deferred_3891(
 }
 
 /// Builds the deferred content at `MacOSTheme.xaml(608,49)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_macostheme_xaml_deferred_3892(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -19272,6 +19601,7 @@ fn populate_macostheme_xaml_deferred_3892(
 }
 
 /// Builds the deferred content at `MacOSTheme.xaml(746,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_macostheme_xaml_deferred_3951(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -19288,6 +19618,7 @@ fn populate_macostheme_xaml_deferred_3951(
 }
 
 /// Builds the deferred content at `MacOSTheme.xaml(747,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_macostheme_xaml_deferred_3952(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -19304,6 +19635,7 @@ fn populate_macostheme_xaml_deferred_3952(
 }
 
 /// Builds the deferred content at `MacOSTheme.xaml(748,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_macostheme_xaml_deferred_3953(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -19320,6 +19652,7 @@ fn populate_macostheme_xaml_deferred_3953(
 }
 
 /// Builds the deferred content at `MacOSTheme.xaml(758,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_macostheme_xaml_deferred_3963(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -19336,6 +19669,7 @@ fn populate_macostheme_xaml_deferred_3963(
 }
 
 /// Builds the deferred content at `MacOSTheme.xaml(759,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_macostheme_xaml_deferred_3964(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -19352,6 +19686,7 @@ fn populate_macostheme_xaml_deferred_3964(
 }
 
 /// Builds the deferred content at `MacOSTheme.xaml(760,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_macostheme_xaml_deferred_3965(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -19368,6 +19703,7 @@ fn populate_macostheme_xaml_deferred_3965(
 }
 
 /// Builds the deferred content at `MacOSTheme.xaml(42,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_macostheme_xaml_deferred_4105(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -19384,6 +19720,7 @@ fn populate_macostheme_xaml_deferred_4105(
 }
 
 /// Builds the deferred content at `MacOSTheme.xaml(43,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_macostheme_xaml_deferred_4106(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -19400,6 +19737,7 @@ fn populate_macostheme_xaml_deferred_4106(
 }
 
 /// Builds the deferred content at `MacOSTheme.xaml(546,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_macostheme_xaml_deferred_4149(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -19416,6 +19754,7 @@ fn populate_macostheme_xaml_deferred_4149(
 }
 
 /// Builds the deferred content at `MacOSTheme.xaml(547,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_macostheme_xaml_deferred_4150(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -19432,6 +19771,7 @@ fn populate_macostheme_xaml_deferred_4150(
 }
 
 /// Builds the deferred content at `MacOSTheme.xaml(606,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_macostheme_xaml_deferred_4209(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -19470,6 +19810,7 @@ fn populate_macostheme_xaml_deferred_4209(
 }
 
 /// Builds the deferred content at `MacOSTheme.xaml(612,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_macostheme_xaml_deferred_4210(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -19508,6 +19849,7 @@ fn populate_macostheme_xaml_deferred_4210(
 }
 
 /// Builds the deferred content at `MacOSTheme.xaml(618,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_macostheme_xaml_deferred_4211(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -19554,6 +19896,7 @@ fn populate_macostheme_xaml_deferred_4211(
 }
 
 /// Builds the deferred content at `MacOSTheme.xaml(183,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_macostheme_xaml_deferred_4268(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -19600,6 +19943,7 @@ fn populate_macostheme_xaml_deferred_4268(
 }
 
 /// Builds the deferred content at `MacOSTheme.xaml(192,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_macostheme_xaml_deferred_4269(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -19646,6 +19990,7 @@ fn populate_macostheme_xaml_deferred_4269(
 }
 
 /// Builds the deferred content at `MacOSTheme.xaml(153,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_macostheme_xaml_deferred_4376(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -19661,6 +20006,7 @@ fn populate_macostheme_xaml_deferred_4376(
 }
 
 /// Builds the deferred content at `MacOSTheme.xaml(237,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_macostheme_xaml_deferred_5427(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -19706,6 +20052,7 @@ fn populate_macostheme_xaml_deferred_5427(
 }
 
 /// Builds the deferred content at `MacOSTheme.xaml(187,53)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_macostheme_xaml_deferred_5782(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -19714,6 +20061,7 @@ fn populate_macostheme_xaml_deferred_5782(
 }
 
 /// Builds the deferred content at `MacOSTheme.xaml(188,48)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_macostheme_xaml_deferred_5783(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -19722,6 +20070,7 @@ fn populate_macostheme_xaml_deferred_5783(
 }
 
 /// Builds the deferred content at `MacOSTheme.xaml(27,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_macostheme_xaml_deferred_5836(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -19733,6 +20082,7 @@ fn populate_macostheme_xaml_deferred_5836(
 }
 
 /// Builds the deferred content at `MacOSTheme.xaml(28,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_macostheme_xaml_deferred_5837(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -19744,6 +20094,7 @@ fn populate_macostheme_xaml_deferred_5837(
 }
 
 /// Builds the deferred content at `MacOSTheme.xaml(29,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_macostheme_xaml_deferred_5838(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -19755,6 +20106,7 @@ fn populate_macostheme_xaml_deferred_5838(
 }
 
 /// Builds the deferred content at `MacOSTheme.xaml(30,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_macostheme_xaml_deferred_5839(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -19766,6 +20118,7 @@ fn populate_macostheme_xaml_deferred_5839(
 }
 
 /// Builds the deferred content at `MacOSTheme.xaml(31,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_macostheme_xaml_deferred_5840(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -19777,6 +20130,7 @@ fn populate_macostheme_xaml_deferred_5840(
 }
 
 /// Builds the deferred content at `MacOSTheme.xaml(32,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_macostheme_xaml_deferred_5841(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -19788,6 +20142,7 @@ fn populate_macostheme_xaml_deferred_5841(
 }
 
 /// Builds the deferred content at `MacOSTheme.xaml(33,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_macostheme_xaml_deferred_5842(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -19799,6 +20154,7 @@ fn populate_macostheme_xaml_deferred_5842(
 }
 
 /// Builds the deferred content at `MacOSTheme.xaml(34,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_macostheme_xaml_deferred_5843(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -19810,6 +20166,7 @@ fn populate_macostheme_xaml_deferred_5843(
 }
 
 /// Builds the deferred content at `MacOSTheme.xaml(35,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_macostheme_xaml_deferred_5844(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -19821,6 +20178,7 @@ fn populate_macostheme_xaml_deferred_5844(
 }
 
 /// Builds the deferred content at `MacOSTheme.xaml(36,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_macostheme_xaml_deferred_5845(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -19832,6 +20190,7 @@ fn populate_macostheme_xaml_deferred_5845(
 }
 
 /// Builds the deferred content at `MacOSTheme.xaml(37,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_macostheme_xaml_deferred_5846(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -19845,6 +20204,7 @@ fn populate_macostheme_xaml_deferred_5846(
 }
 
 /// Builds the deferred content at `MacOSTheme.xaml(38,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_macostheme_xaml_deferred_5847(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -19858,6 +20218,7 @@ fn populate_macostheme_xaml_deferred_5847(
 }
 
 /// Builds the deferred content at `MacOSTheme.xaml(23,45)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_macostheme_xaml_deferred_5848(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -19867,6 +20228,7 @@ fn populate_macostheme_xaml_deferred_5848(
 }
 
 /// Builds the deferred content at `MacOSTheme.xaml(25,45)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_macostheme_xaml_deferred_5849(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -19876,6 +20238,7 @@ fn populate_macostheme_xaml_deferred_5849(
 }
 
 /// Builds the deferred content at `MacOSTheme.xaml(27,45)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_macostheme_xaml_deferred_5850(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -19885,6 +20248,7 @@ fn populate_macostheme_xaml_deferred_5850(
 }
 
 /// Builds the deferred content at `MacOSTheme.xaml(34,45)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_macostheme_xaml_deferred_5851(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -19894,6 +20258,7 @@ fn populate_macostheme_xaml_deferred_5851(
 }
 
 /// Builds the deferred content at `MacOSTheme.xaml(35,45)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_macostheme_xaml_deferred_5852(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -19903,6 +20268,7 @@ fn populate_macostheme_xaml_deferred_5852(
 }
 
 /// Builds the deferred content at `MacOSTheme.xaml(36,45)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_macostheme_xaml_deferred_5853(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -19912,6 +20278,7 @@ fn populate_macostheme_xaml_deferred_5853(
 }
 
 /// Builds the deferred content at `MacOSTheme.xaml(37,45)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_macostheme_xaml_deferred_5854(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -19921,6 +20288,7 @@ fn populate_macostheme_xaml_deferred_5854(
 }
 
 /// Builds the deferred content at `MacOSTheme.xaml(42,45)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_macostheme_xaml_deferred_5855(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -19930,6 +20298,7 @@ fn populate_macostheme_xaml_deferred_5855(
 }
 
 /// Builds the deferred content at `MacOSTheme.xaml(43,45)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_macostheme_xaml_deferred_5856(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -19939,6 +20308,7 @@ fn populate_macostheme_xaml_deferred_5856(
 }
 
 /// Builds the deferred content at `MacOSTheme.xaml(46,45)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_macostheme_xaml_deferred_5857(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -19948,6 +20318,7 @@ fn populate_macostheme_xaml_deferred_5857(
 }
 
 /// Builds the deferred content at `MacOSTheme.xaml(49,45)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_macostheme_xaml_deferred_5858(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -19957,6 +20328,7 @@ fn populate_macostheme_xaml_deferred_5858(
 }
 
 /// Builds the deferred content at `MacOSTheme.xaml(55,45)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_macostheme_xaml_deferred_5859(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -19966,6 +20338,7 @@ fn populate_macostheme_xaml_deferred_5859(
 }
 
 /// Builds the deferred content at `MacOSTheme.xaml(57,45)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_macostheme_xaml_deferred_5860(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -19975,6 +20348,7 @@ fn populate_macostheme_xaml_deferred_5860(
 }
 
 /// Builds the deferred content at `MacOSTheme.xaml(64,45)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_macostheme_xaml_deferred_5861(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -19984,6 +20358,7 @@ fn populate_macostheme_xaml_deferred_5861(
 }
 
 /// Builds the deferred content at `MacOSTheme.xaml(65,45)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_macostheme_xaml_deferred_5862(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -19993,6 +20368,7 @@ fn populate_macostheme_xaml_deferred_5862(
 }
 
 /// Builds the deferred content at `MacOSTheme.xaml(66,45)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_macostheme_xaml_deferred_5863(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -20002,6 +20378,7 @@ fn populate_macostheme_xaml_deferred_5863(
 }
 
 /// Builds the deferred content at `MacOSTheme.xaml(67,45)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_macostheme_xaml_deferred_5864(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -20011,6 +20388,7 @@ fn populate_macostheme_xaml_deferred_5864(
 }
 
 /// Builds the deferred content at `MacOSTheme.xaml(68,45)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_macostheme_xaml_deferred_5865(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -20020,6 +20398,7 @@ fn populate_macostheme_xaml_deferred_5865(
 }
 
 /// Builds the deferred content at `MacOSTheme.xaml(69,45)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_macostheme_xaml_deferred_5866(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -20029,6 +20408,7 @@ fn populate_macostheme_xaml_deferred_5866(
 }
 
 /// Builds the deferred content at `MacOSTheme.xaml(72,45)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_macostheme_xaml_deferred_5867(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -20038,6 +20418,7 @@ fn populate_macostheme_xaml_deferred_5867(
 }
 
 /// Builds the deferred content at `MacOSTheme.xaml(75,45)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_macostheme_xaml_deferred_5868(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -20047,6 +20428,7 @@ fn populate_macostheme_xaml_deferred_5868(
 }
 
 /// Builds the deferred content at `MacOSTheme.xaml(82,45)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_macostheme_xaml_deferred_5869(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -20056,6 +20438,7 @@ fn populate_macostheme_xaml_deferred_5869(
 }
 
 /// Builds the deferred content at `MacOSTheme.xaml(83,45)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_macostheme_xaml_deferred_5870(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -20065,6 +20448,7 @@ fn populate_macostheme_xaml_deferred_5870(
 }
 
 /// Builds the deferred content at `MacOSTheme.xaml(84,45)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_macostheme_xaml_deferred_5871(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -20074,6 +20458,7 @@ fn populate_macostheme_xaml_deferred_5871(
 }
 
 /// Builds the deferred content at `MacOSTheme.xaml(87,45)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_macostheme_xaml_deferred_5872(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -20083,6 +20468,7 @@ fn populate_macostheme_xaml_deferred_5872(
 }
 
 /// Builds the deferred content at `MacOSTheme.xaml(88,45)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_macostheme_xaml_deferred_5873(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -20092,6 +20478,7 @@ fn populate_macostheme_xaml_deferred_5873(
 }
 
 /// Builds the deferred content at `MacOSTheme.xaml(89,45)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_macostheme_xaml_deferred_5874(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -20101,6 +20488,7 @@ fn populate_macostheme_xaml_deferred_5874(
 }
 
 /// Builds the deferred content at `MacOSTheme.xaml(92,45)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_macostheme_xaml_deferred_5875(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -20110,6 +20498,7 @@ fn populate_macostheme_xaml_deferred_5875(
 }
 
 /// Builds the deferred content at `MacOSTheme.xaml(95,45)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_macostheme_xaml_deferred_5876(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -20119,6 +20508,7 @@ fn populate_macostheme_xaml_deferred_5876(
 }
 
 /// Builds the deferred content at `MacOSTheme.xaml(97,45)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_macostheme_xaml_deferred_5877(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -20128,6 +20518,7 @@ fn populate_macostheme_xaml_deferred_5877(
 }
 
 /// Builds the deferred content at `MacOSTheme.xaml(100,50)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_macostheme_xaml_deferred_5878(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -20137,6 +20528,7 @@ fn populate_macostheme_xaml_deferred_5878(
 }
 
 /// Builds the deferred content at `MacOSTheme.xaml(106,45)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_macostheme_xaml_deferred_5879(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -20146,6 +20538,7 @@ fn populate_macostheme_xaml_deferred_5879(
 }
 
 /// Builds the deferred content at `MacOSTheme.xaml(108,45)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_macostheme_xaml_deferred_5880(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -20155,6 +20548,7 @@ fn populate_macostheme_xaml_deferred_5880(
 }
 
 /// Builds the deferred content at `MacOSTheme.xaml(111,45)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_macostheme_xaml_deferred_5881(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -20164,6 +20558,7 @@ fn populate_macostheme_xaml_deferred_5881(
 }
 
 /// Builds the deferred content at `MacOSTheme.xaml(113,45)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_macostheme_xaml_deferred_5882(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -20173,6 +20568,7 @@ fn populate_macostheme_xaml_deferred_5882(
 }
 
 /// Builds the deferred content at `MacOSTheme.xaml(115,45)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_macostheme_xaml_deferred_5883(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -20182,6 +20578,7 @@ fn populate_macostheme_xaml_deferred_5883(
 }
 
 /// Builds the deferred content at `MacOSTheme.xaml(117,45)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_macostheme_xaml_deferred_5884(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -20191,6 +20588,7 @@ fn populate_macostheme_xaml_deferred_5884(
 }
 
 /// Builds the deferred content at `MacOSTheme.xaml(125,45)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_macostheme_xaml_deferred_5885(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -20200,6 +20598,7 @@ fn populate_macostheme_xaml_deferred_5885(
 }
 
 /// Builds the deferred content at `MacOSTheme.xaml(127,45)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_macostheme_xaml_deferred_5886(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -20209,6 +20608,7 @@ fn populate_macostheme_xaml_deferred_5886(
 }
 
 /// Builds the deferred content at `MacOSTheme.xaml(129,45)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_macostheme_xaml_deferred_5887(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -20218,6 +20618,7 @@ fn populate_macostheme_xaml_deferred_5887(
 }
 
 /// Builds the deferred content at `MacOSTheme.xaml(134,45)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_macostheme_xaml_deferred_5888(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -20227,6 +20628,7 @@ fn populate_macostheme_xaml_deferred_5888(
 }
 
 /// Builds the deferred content at `MacOSTheme.xaml(136,45)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_macostheme_xaml_deferred_5889(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -20236,6 +20638,7 @@ fn populate_macostheme_xaml_deferred_5889(
 }
 
 /// Builds the deferred content at `MacOSTheme.xaml(138,45)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_macostheme_xaml_deferred_5890(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -20245,6 +20648,7 @@ fn populate_macostheme_xaml_deferred_5890(
 }
 
 /// Builds the deferred content at `MacOSTheme.xaml(140,45)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_macostheme_xaml_deferred_5891(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -20254,6 +20658,7 @@ fn populate_macostheme_xaml_deferred_5891(
 }
 
 /// Builds the deferred content at `MacOSTheme.xaml(142,45)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_macostheme_xaml_deferred_5892(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -20263,6 +20668,7 @@ fn populate_macostheme_xaml_deferred_5892(
 }
 
 /// Builds the deferred content at `MacOSTheme.xaml(146,45)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_macostheme_xaml_deferred_5893(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -20272,6 +20678,7 @@ fn populate_macostheme_xaml_deferred_5893(
 }
 
 /// Builds the deferred content at `MacOSTheme.xaml(65,45)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_macostheme_xaml_deferred_5896(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -20280,6 +20687,7 @@ fn populate_macostheme_xaml_deferred_5896(
 }
 
 /// Builds the deferred content at `MacOSTheme.xaml(66,46)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_macostheme_xaml_deferred_5897(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -20288,6 +20696,7 @@ fn populate_macostheme_xaml_deferred_5897(
 }
 
 /// Builds the deferred content at `MacOSTheme.xaml(67,48)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_macostheme_xaml_deferred_5898(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -20334,6 +20743,7 @@ const BUILD_CONTROLS_MACOSCONTROLS_XAML_XML_NAMESPACES_4: rt::XmlNamespaceTable 
 static BUILD_CONTROLS_MACOSCONTROLS_XAML_DOCUMENT: rt::DocumentInfo = rt::DocumentInfo { base_uri: ::core::option::Option::Some("ferres://ferroui.themes.macos/Controls/MacOSControls.xaml"), namespaces: XML_NAMESPACES_1 };
 
 /// Generated from `Controls/MacOSControls.xaml`.
+#[optimize(size)]
 pub fn build_controls_macoscontrols_xaml(
     service_provider: ::core::option::Option<::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>>,
 ) -> ::core::result::Result<::ferroui_base::Ref<::ferroui_base::styling::Styles>, ::ferroui_markup_xaml::XamlLoadError> {
@@ -20404,6 +20814,7 @@ pub fn build_controls_macoscontrols_xaml(
 }
 
 /// Run 0 of `build_controls_macoscontrols_xaml` (`Controls/MacOSControls.xaml`): entries of the unit `ambient` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_unit_0(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -20420,6 +20831,7 @@ fn build_controls_macoscontrols_xaml_unit_0(
 }
 
 /// Run 1 of `build_controls_macoscontrols_xaml` (`Controls/MacOSControls.xaml`): entries of the unit `Controls/OverlayPopupHost.xaml` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_unit_1(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -20433,6 +20845,7 @@ fn build_controls_macoscontrols_xaml_unit_1(
 }
 
 /// Run 2 of `build_controls_macoscontrols_xaml` (`Controls/MacOSControls.xaml`): entries of the unit `Controls/PopupRoot.xaml` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_unit_2(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -20446,6 +20859,7 @@ fn build_controls_macoscontrols_xaml_unit_2(
 }
 
 /// Run 3 of `build_controls_macoscontrols_xaml` (`Controls/MacOSControls.xaml`): entries of the unit `ambient` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_unit_3(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -20462,6 +20876,7 @@ fn build_controls_macoscontrols_xaml_unit_3(
 }
 
 /// Run 4 of `build_controls_macoscontrols_xaml` (`Controls/MacOSControls.xaml`): entries of the unit `Controls/Thumb.xaml` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_unit_4(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -20475,6 +20890,7 @@ fn build_controls_macoscontrols_xaml_unit_4(
 }
 
 /// Run 5 of `build_controls_macoscontrols_xaml` (`Controls/MacOSControls.xaml`): entries of the unit `Controls/Separator.xaml` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_unit_5(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -20488,6 +20904,7 @@ fn build_controls_macoscontrols_xaml_unit_5(
 }
 
 /// Run 6 of `build_controls_macoscontrols_xaml` (`Controls/MacOSControls.xaml`): entries of the unit `Controls/FontIcon.xaml` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_unit_6(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -20501,6 +20918,7 @@ fn build_controls_macoscontrols_xaml_unit_6(
 }
 
 /// Run 7 of `build_controls_macoscontrols_xaml` (`Controls/MacOSControls.xaml`): entries of the unit `Controls/SymbolIcon.xaml` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_unit_7(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -20514,6 +20932,7 @@ fn build_controls_macoscontrols_xaml_unit_7(
 }
 
 /// Run 8 of `build_controls_macoscontrols_xaml` (`Controls/MacOSControls.xaml`): entries of the unit `Controls/Label.xaml` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_unit_8(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -20527,6 +20946,7 @@ fn build_controls_macoscontrols_xaml_unit_8(
 }
 
 /// Run 9 of `build_controls_macoscontrols_xaml` (`Controls/MacOSControls.xaml`): entries of the unit `Controls/ItemsControl.xaml` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_unit_9(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -20540,6 +20960,7 @@ fn build_controls_macoscontrols_xaml_unit_9(
 }
 
 /// Run 10 of `build_controls_macoscontrols_xaml` (`Controls/MacOSControls.xaml`): entries of the unit `Controls/HeaderedContentControl.xaml` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_unit_10(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -20553,6 +20974,7 @@ fn build_controls_macoscontrols_xaml_unit_10(
 }
 
 /// Run 11 of `build_controls_macoscontrols_xaml` (`Controls/MacOSControls.xaml`): entries of the unit `Controls/GroupBox.xaml` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_unit_11(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -20566,6 +20988,7 @@ fn build_controls_macoscontrols_xaml_unit_11(
 }
 
 /// Run 12 of `build_controls_macoscontrols_xaml` (`Controls/MacOSControls.xaml`): entries of the unit `Controls/SelectableTextBlock.xaml` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_unit_12(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -20579,6 +21002,7 @@ fn build_controls_macoscontrols_xaml_unit_12(
 }
 
 /// Run 13 of `build_controls_macoscontrols_xaml` (`Controls/MacOSControls.xaml`): entries of the unit `Controls/TransitioningContentControl.xaml` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_unit_13(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -20592,6 +21016,7 @@ fn build_controls_macoscontrols_xaml_unit_13(
 }
 
 /// Run 14 of `build_controls_macoscontrols_xaml` (`Controls/MacOSControls.xaml`): entries of the unit `Controls/TextSelectionHandle.xaml` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_unit_14(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -20605,6 +21030,7 @@ fn build_controls_macoscontrols_xaml_unit_14(
 }
 
 /// Run 15 of `build_controls_macoscontrols_xaml` (`Controls/MacOSControls.xaml`): entries of the unit `Controls/GridSplitter.xaml` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_unit_15(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -20618,6 +21044,7 @@ fn build_controls_macoscontrols_xaml_unit_15(
 }
 
 /// Run 16 of `build_controls_macoscontrols_xaml` (`Controls/MacOSControls.xaml`): entries of the unit `Controls/CalendarDayButton.xaml` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_unit_16(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -20631,6 +21058,7 @@ fn build_controls_macoscontrols_xaml_unit_16(
 }
 
 /// Run 17 of `build_controls_macoscontrols_xaml` (`Controls/MacOSControls.xaml`): entries of the unit `Controls/CalendarButton.xaml` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_unit_17(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -20644,6 +21072,7 @@ fn build_controls_macoscontrols_xaml_unit_17(
 }
 
 /// Run 18 of `build_controls_macoscontrols_xaml` (`Controls/MacOSControls.xaml`): entries of the unit `Controls/WindowNotificationManager.xaml` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_unit_18(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -20657,6 +21086,7 @@ fn build_controls_macoscontrols_xaml_unit_18(
 }
 
 /// Run 19 of `build_controls_macoscontrols_xaml` (`Controls/MacOSControls.xaml`): entries of the unit `Controls/TableViewCell.xaml` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_unit_19(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -20670,6 +21100,7 @@ fn build_controls_macoscontrols_xaml_unit_19(
 }
 
 /// Run 20 of `build_controls_macoscontrols_xaml` (`Controls/MacOSControls.xaml`): entries of the unit `Controls/TableViewRow.xaml` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_unit_20(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -20683,6 +21114,7 @@ fn build_controls_macoscontrols_xaml_unit_20(
 }
 
 /// Run 21 of `build_controls_macoscontrols_xaml` (`Controls/MacOSControls.xaml`): entries of the unit `Controls/TabItem.xaml` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_unit_21(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -20696,6 +21128,7 @@ fn build_controls_macoscontrols_xaml_unit_21(
 }
 
 /// Run 22 of `build_controls_macoscontrols_xaml` (`Controls/MacOSControls.xaml`): entries of the unit `Controls/ContentPage.xaml` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_unit_22(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -20709,6 +21142,7 @@ fn build_controls_macoscontrols_xaml_unit_22(
 }
 
 /// Run 23 of `build_controls_macoscontrols_xaml` (`Controls/MacOSControls.xaml`): entries of the unit `Controls/CarouselPage.xaml` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_unit_23(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -20722,6 +21156,7 @@ fn build_controls_macoscontrols_xaml_unit_23(
 }
 
 /// Run 24 of `build_controls_macoscontrols_xaml` (`Controls/MacOSControls.xaml`): entries of the unit `Controls/MediaTransportControls.xaml` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_unit_24(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -20735,6 +21170,7 @@ fn build_controls_macoscontrols_xaml_unit_24(
 }
 
 /// Run 25 of `build_controls_macoscontrols_xaml` (`Controls/MacOSControls.xaml`): entries of the unit `Controls/CameraCaptureUI.xaml` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_unit_25(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -20748,6 +21184,7 @@ fn build_controls_macoscontrols_xaml_unit_25(
 }
 
 /// Run 26 of `build_controls_macoscontrols_xaml` (`Controls/MacOSControls.xaml`): entries of the unit `Controls/ButtonSpinner.xaml` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_unit_26(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -20761,6 +21198,7 @@ fn build_controls_macoscontrols_xaml_unit_26(
 }
 
 /// Run 27 of `build_controls_macoscontrols_xaml` (`Controls/MacOSControls.xaml`): entries of the unit `Controls/SemanticZoom.xaml` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_unit_27(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -20774,6 +21212,7 @@ fn build_controls_macoscontrols_xaml_unit_27(
 }
 
 /// Run 28 of `build_controls_macoscontrols_xaml` (`Controls/MacOSControls.xaml`): entries of the unit `Controls/RefreshVisualizer.xaml` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_unit_28(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -20787,6 +21226,7 @@ fn build_controls_macoscontrols_xaml_unit_28(
 }
 
 /// Run 29 of `build_controls_macoscontrols_xaml` (`Controls/MacOSControls.xaml`): entries of the unit `Controls/MenuScrollViewer.xaml` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_unit_29(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -20799,6 +21239,7 @@ fn build_controls_macoscontrols_xaml_unit_29(
 }
 
 /// Run 30 of `build_controls_macoscontrols_xaml` (`Controls/MacOSControls.xaml`): entries of the unit `Controls/ContextMenu.xaml` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_unit_30(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -20812,6 +21253,7 @@ fn build_controls_macoscontrols_xaml_unit_30(
 }
 
 /// Run 31 of `build_controls_macoscontrols_xaml` (`Controls/MacOSControls.xaml`): entries of the unit `Controls/InfoBar.xaml` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_unit_31(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -20825,6 +21267,7 @@ fn build_controls_macoscontrols_xaml_unit_31(
 }
 
 /// Run 32 of `build_controls_macoscontrols_xaml` (`Controls/MacOSControls.xaml`): entries of the unit `Controls/ProgressRing.xaml` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_unit_32(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -20838,6 +21281,7 @@ fn build_controls_macoscontrols_xaml_unit_32(
 }
 
 /// Run 33 of `build_controls_macoscontrols_xaml` (`Controls/MacOSControls.xaml`): entries of the unit `Controls/RatingControl.xaml` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_unit_33(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -20851,6 +21295,7 @@ fn build_controls_macoscontrols_xaml_unit_33(
 }
 
 /// Run 34 of `build_controls_macoscontrols_xaml` (`Controls/MacOSControls.xaml`): entries of the unit `Controls/Frame.xaml` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_unit_34(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -20864,6 +21309,7 @@ fn build_controls_macoscontrols_xaml_unit_34(
 }
 
 /// Run 35 of `build_controls_macoscontrols_xaml` (`Controls/MacOSControls.xaml`): entries of the unit `Controls/TextBlock.xaml` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_unit_35(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -20898,6 +21344,7 @@ fn build_controls_macoscontrols_xaml_unit_35(
 }
 
 /// Run 36 of `build_controls_macoscontrols_xaml` (`Controls/MacOSControls.xaml`): entries of the unit `Controls/Button.xaml` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_unit_36(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -20923,6 +21370,7 @@ fn build_controls_macoscontrols_xaml_unit_36(
 }
 
 /// Run 37 of `build_controls_macoscontrols_xaml` (`Controls/MacOSControls.xaml`): entries of the unit `Controls/RepeatButton.xaml` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_unit_37(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -20938,6 +21386,7 @@ fn build_controls_macoscontrols_xaml_unit_37(
 }
 
 /// Run 38 of `build_controls_macoscontrols_xaml` (`Controls/MacOSControls.xaml`): entries of the unit `Controls/ToggleButton.xaml` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_unit_38(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -20953,6 +21402,7 @@ fn build_controls_macoscontrols_xaml_unit_38(
 }
 
 /// Run 39 of `build_controls_macoscontrols_xaml` (`Controls/MacOSControls.xaml`): entries of the unit `Controls/HyperlinkButton.xaml` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_unit_39(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -20968,6 +21418,7 @@ fn build_controls_macoscontrols_xaml_unit_39(
 }
 
 /// Run 40 of `build_controls_macoscontrols_xaml` (`Controls/MacOSControls.xaml`): entries of the unit `Controls/CheckBox.xaml` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_unit_40(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -20983,6 +21434,7 @@ fn build_controls_macoscontrols_xaml_unit_40(
 }
 
 /// Run 41 of `build_controls_macoscontrols_xaml` (`Controls/MacOSControls.xaml`): entries of the unit `Controls/RadioButton.xaml` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_unit_41(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -20998,6 +21450,7 @@ fn build_controls_macoscontrols_xaml_unit_41(
 }
 
 /// Run 42 of `build_controls_macoscontrols_xaml` (`Controls/MacOSControls.xaml`): entries of the unit `Controls/ScrollBar.xaml` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_unit_42(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -21029,6 +21482,7 @@ fn build_controls_macoscontrols_xaml_unit_42(
 }
 
 /// Run 43 of `build_controls_macoscontrols_xaml` (`Controls/MacOSControls.xaml`): entries of the unit `Controls/ScrollViewer.xaml` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_unit_43(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -21046,6 +21500,7 @@ fn build_controls_macoscontrols_xaml_unit_43(
 }
 
 /// Run 44 of `build_controls_macoscontrols_xaml` (`Controls/MacOSControls.xaml`): entries of the unit `Controls/TextBox.xaml` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_unit_44(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -21075,6 +21530,7 @@ fn build_controls_macoscontrols_xaml_unit_44(
 }
 
 /// Run 45 of `build_controls_macoscontrols_xaml` (`Controls/MacOSControls.xaml`): entries of the unit `Controls/ToolTip.xaml` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_unit_45(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -21090,6 +21546,7 @@ fn build_controls_macoscontrols_xaml_unit_45(
 }
 
 /// Run 46 of `build_controls_macoscontrols_xaml` (`Controls/MacOSControls.xaml`): entries of the unit `Controls/ProgressBar.xaml` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_unit_46(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -21107,6 +21564,7 @@ fn build_controls_macoscontrols_xaml_unit_46(
 }
 
 /// Run 47 of `build_controls_macoscontrols_xaml` (`Controls/MacOSControls.xaml`): entries of the unit `Controls/PathIcon.xaml` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_unit_47(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -21122,6 +21580,7 @@ fn build_controls_macoscontrols_xaml_unit_47(
 }
 
 /// Run 48 of `build_controls_macoscontrols_xaml` (`Controls/MacOSControls.xaml`): entries of the unit `Controls/DataValidationErrors.xaml` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_unit_48(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -21137,6 +21596,7 @@ fn build_controls_macoscontrols_xaml_unit_48(
 }
 
 /// Run 49 of `build_controls_macoscontrols_xaml` (`Controls/MacOSControls.xaml`): entries of the unit `Controls/DateTimePickerShared.xaml` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_unit_49(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -21157,6 +21617,7 @@ fn build_controls_macoscontrols_xaml_unit_49(
 }
 
 /// Run 50 of `build_controls_macoscontrols_xaml` (`Controls/MacOSControls.xaml`): entries of the unit `Controls/CalendarItem.xaml` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_unit_50(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -21176,6 +21637,7 @@ fn build_controls_macoscontrols_xaml_unit_50(
 }
 
 /// Run 51 of `build_controls_macoscontrols_xaml` (`Controls/MacOSControls.xaml`): entries of the unit `Controls/Calendar.xaml` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_unit_51(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -21191,6 +21653,7 @@ fn build_controls_macoscontrols_xaml_unit_51(
 }
 
 /// Run 52 of `build_controls_macoscontrols_xaml` (`Controls/MacOSControls.xaml`): entries of the unit `Controls/CalendarDatePicker.xaml` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_unit_52(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -21210,6 +21673,7 @@ fn build_controls_macoscontrols_xaml_unit_52(
 }
 
 /// Run 53 of `build_controls_macoscontrols_xaml` (`Controls/MacOSControls.xaml`): entries of the unit `Controls/DatePicker.xaml` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_unit_53(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -21232,6 +21696,7 @@ fn build_controls_macoscontrols_xaml_unit_53(
 }
 
 /// Run 54 of `build_controls_macoscontrols_xaml` (`Controls/MacOSControls.xaml`): entries of the unit `Controls/TimePicker.xaml` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_unit_54(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -21250,6 +21715,7 @@ fn build_controls_macoscontrols_xaml_unit_54(
 }
 
 /// Run 55 of `build_controls_macoscontrols_xaml` (`Controls/MacOSControls.xaml`): entries of the unit `Controls/WindowDrawnDecorations.xaml` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_unit_55(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -21290,6 +21756,7 @@ fn build_controls_macoscontrols_xaml_unit_55(
 }
 
 /// Run 56 of `build_controls_macoscontrols_xaml` (`Controls/MacOSControls.xaml`): entries of the unit `Controls/NotificationCard.xaml` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_unit_56(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -21305,6 +21772,7 @@ fn build_controls_macoscontrols_xaml_unit_56(
 }
 
 /// Run 57 of `build_controls_macoscontrols_xaml` (`Controls/MacOSControls.xaml`): entries of the unit `Controls/TableView.xaml` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_unit_57(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -21323,6 +21791,7 @@ fn build_controls_macoscontrols_xaml_unit_57(
 }
 
 /// Run 58 of `build_controls_macoscontrols_xaml` (`Controls/MacOSControls.xaml`): entries of the unit `Controls/TableViewColumnHeader.xaml` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_unit_58(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -21338,6 +21807,7 @@ fn build_controls_macoscontrols_xaml_unit_58(
 }
 
 /// Run 59 of `build_controls_macoscontrols_xaml` (`Controls/MacOSControls.xaml`): entries of the unit `Controls/ContentDialog.xaml` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_unit_59(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -21353,6 +21823,7 @@ fn build_controls_macoscontrols_xaml_unit_59(
 }
 
 /// Run 60 of `build_controls_macoscontrols_xaml` (`Controls/MacOSControls.xaml`): entries of the unit `Controls/ManagedFileChooser.xaml` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_unit_60(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -21379,6 +21850,7 @@ fn build_controls_macoscontrols_xaml_unit_60(
 }
 
 /// Run 61 of `build_controls_macoscontrols_xaml` (`Controls/MacOSControls.xaml`): entries of the unit `Controls/TabStrip.xaml` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_unit_61(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -21394,6 +21866,7 @@ fn build_controls_macoscontrols_xaml_unit_61(
 }
 
 /// Run 62 of `build_controls_macoscontrols_xaml` (`Controls/MacOSControls.xaml`): entries of the unit `Controls/TabStripItem.xaml` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_unit_62(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -21409,6 +21882,7 @@ fn build_controls_macoscontrols_xaml_unit_62(
 }
 
 /// Run 63 of `build_controls_macoscontrols_xaml` (`Controls/MacOSControls.xaml`): entries of the unit `Controls/TabControl.xaml` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_unit_63(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -21432,6 +21906,7 @@ fn build_controls_macoscontrols_xaml_unit_63(
 }
 
 /// Run 64 of `build_controls_macoscontrols_xaml` (`Controls/MacOSControls.xaml`): entries of the unit `Controls/SplitView.xaml` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_unit_64(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -21447,6 +21922,7 @@ fn build_controls_macoscontrols_xaml_unit_64(
 }
 
 /// Run 65 of `build_controls_macoscontrols_xaml` (`Controls/MacOSControls.xaml`): entries of the unit `Controls/TabbedPage.xaml` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_unit_65(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -21464,6 +21940,7 @@ fn build_controls_macoscontrols_xaml_unit_65(
 }
 
 /// Run 66 of `build_controls_macoscontrols_xaml` (`Controls/MacOSControls.xaml`): entries of the unit `Controls/NavigationPage.xaml` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_unit_66(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -21481,6 +21958,7 @@ fn build_controls_macoscontrols_xaml_unit_66(
 }
 
 /// Run 67 of `build_controls_macoscontrols_xaml` (`Controls/MacOSControls.xaml`): entries of the unit `Controls/DrawerPage.xaml` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_unit_67(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -21506,6 +21984,7 @@ fn build_controls_macoscontrols_xaml_unit_67(
 }
 
 /// Run 68 of `build_controls_macoscontrols_xaml` (`Controls/MacOSControls.xaml`): entries of the unit `Controls/Carousel.xaml` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_unit_68(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -21523,6 +22002,7 @@ fn build_controls_macoscontrols_xaml_unit_68(
 }
 
 /// Run 69 of `build_controls_macoscontrols_xaml` (`Controls/MacOSControls.xaml`): entries of the unit `Controls/CommandBar.xaml` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_unit_69(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -21564,6 +22044,7 @@ fn build_controls_macoscontrols_xaml_unit_69(
 }
 
 /// Run 70 of `build_controls_macoscontrols_xaml` (`Controls/MacOSControls.xaml`): entries of the unit `Controls/DropDownButton.xaml` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_unit_70(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -21579,6 +22060,7 @@ fn build_controls_macoscontrols_xaml_unit_70(
 }
 
 /// Run 71 of `build_controls_macoscontrols_xaml` (`Controls/MacOSControls.xaml`): entries of the unit `Controls/SplitButton.xaml` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_unit_71(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -21600,6 +22082,7 @@ fn build_controls_macoscontrols_xaml_unit_71(
 }
 
 /// Run 72 of `build_controls_macoscontrols_xaml` (`Controls/MacOSControls.xaml`): entries of the unit `Controls/ToggleSwitch.xaml` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_unit_72(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -21615,6 +22098,7 @@ fn build_controls_macoscontrols_xaml_unit_72(
 }
 
 /// Run 73 of `build_controls_macoscontrols_xaml` (`Controls/MacOSControls.xaml`): entries of the unit `Controls/Slider.xaml` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_unit_73(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -21638,6 +22122,7 @@ fn build_controls_macoscontrols_xaml_unit_73(
 }
 
 /// Run 74 of `build_controls_macoscontrols_xaml` (`Controls/MacOSControls.xaml`): entries of the unit `Controls/NumericUpDown.xaml` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_unit_74(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -21661,6 +22146,7 @@ fn build_controls_macoscontrols_xaml_unit_74(
 }
 
 /// Run 75 of `build_controls_macoscontrols_xaml` (`Controls/MacOSControls.xaml`): entries of the unit `Controls/Expander.xaml` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_unit_75(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -21684,6 +22170,7 @@ fn build_controls_macoscontrols_xaml_unit_75(
 }
 
 /// Run 76 of `build_controls_macoscontrols_xaml` (`Controls/MacOSControls.xaml`): entries of the unit `Controls/PipsPager.xaml` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_unit_76(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -21713,6 +22200,7 @@ fn build_controls_macoscontrols_xaml_unit_76(
 }
 
 /// Run 77 of `build_controls_macoscontrols_xaml` (`Controls/MacOSControls.xaml`): entries of the unit `Controls/RefreshContainer.xaml` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_unit_77(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -21728,6 +22216,7 @@ fn build_controls_macoscontrols_xaml_unit_77(
 }
 
 /// Run 78 of `build_controls_macoscontrols_xaml` (`Controls/MacOSControls.xaml`): entries of the unit `Controls/FlyoutPresenter.xaml` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_unit_78(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -21743,6 +22232,7 @@ fn build_controls_macoscontrols_xaml_unit_78(
 }
 
 /// Run 79 of `build_controls_macoscontrols_xaml` (`Controls/MacOSControls.xaml`): entries of the unit `Controls/MenuFlyoutPresenter.xaml` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_unit_79(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -21760,6 +22250,7 @@ fn build_controls_macoscontrols_xaml_unit_79(
 }
 
 /// Run 80 of `build_controls_macoscontrols_xaml` (`Controls/MacOSControls.xaml`): entries of the unit `Controls/MenuItem.xaml` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_unit_80(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -21787,6 +22278,7 @@ fn build_controls_macoscontrols_xaml_unit_80(
 }
 
 /// Run 81 of `build_controls_macoscontrols_xaml` (`Controls/MacOSControls.xaml`): entries of the unit `Controls/Menu.xaml` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_unit_81(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -21804,6 +22296,7 @@ fn build_controls_macoscontrols_xaml_unit_81(
 }
 
 /// Run 82 of `build_controls_macoscontrols_xaml` (`Controls/MacOSControls.xaml`): entries of the unit `Controls/ListBoxItem.xaml` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_unit_82(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -21823,6 +22316,7 @@ fn build_controls_macoscontrols_xaml_unit_82(
 }
 
 /// Run 83 of `build_controls_macoscontrols_xaml` (`Controls/MacOSControls.xaml`): entries of the unit `Controls/ListBox.xaml` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_unit_83(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -21838,6 +22332,7 @@ fn build_controls_macoscontrols_xaml_unit_83(
 }
 
 /// Run 84 of `build_controls_macoscontrols_xaml` (`Controls/MacOSControls.xaml`): entries of the unit `Controls/ComboBoxItem.xaml` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_unit_84(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -21855,6 +22350,7 @@ fn build_controls_macoscontrols_xaml_unit_84(
 }
 
 /// Run 85 of `build_controls_macoscontrols_xaml` (`Controls/MacOSControls.xaml`): entries of the unit `Controls/ComboBox.xaml` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_unit_85(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -21872,6 +22368,7 @@ fn build_controls_macoscontrols_xaml_unit_85(
 }
 
 /// Run 86 of `build_controls_macoscontrols_xaml` (`Controls/MacOSControls.xaml`): entries of the unit `Controls/TreeViewItem.xaml` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_unit_86(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -21891,6 +22388,7 @@ fn build_controls_macoscontrols_xaml_unit_86(
 }
 
 /// Run 87 of `build_controls_macoscontrols_xaml` (`Controls/MacOSControls.xaml`): entries of the unit `Controls/TreeView.xaml` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_unit_87(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -21906,6 +22404,7 @@ fn build_controls_macoscontrols_xaml_unit_87(
 }
 
 /// Run 88 of `build_controls_macoscontrols_xaml` (`Controls/MacOSControls.xaml`): entries of the unit `Controls/AutoCompleteBox.xaml` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_unit_88(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -21925,6 +22424,7 @@ fn build_controls_macoscontrols_xaml_unit_88(
 }
 
 /// Run 89 of `build_controls_macoscontrols_xaml` (`Controls/MacOSControls.xaml`): entries of the unit `Controls/InfoBadge.xaml` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_unit_89(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -21970,6 +22470,7 @@ fn build_controls_macoscontrols_xaml_unit_89(
 }
 
 /// Run 90 of `build_controls_macoscontrols_xaml` (`Controls/MacOSControls.xaml`): entries of the unit `Controls/NumberBox.xaml` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_unit_90(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -21985,6 +22486,7 @@ fn build_controls_macoscontrols_xaml_unit_90(
 }
 
 /// Run 91 of `build_controls_macoscontrols_xaml` (`Controls/MacOSControls.xaml`): entries of the unit `Controls/AutoSuggestBox.xaml` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_unit_91(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -22002,6 +22504,7 @@ fn build_controls_macoscontrols_xaml_unit_91(
 }
 
 /// Run 92 of `build_controls_macoscontrols_xaml` (`Controls/MacOSControls.xaml`): entries of the unit `Controls/RadioButtons.xaml` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_unit_92(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -22017,6 +22520,7 @@ fn build_controls_macoscontrols_xaml_unit_92(
 }
 
 /// Run 93 of `build_controls_macoscontrols_xaml` (`Controls/MacOSControls.xaml`): entries of the unit `Controls/PersonPicture.xaml` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_unit_93(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -22032,6 +22536,7 @@ fn build_controls_macoscontrols_xaml_unit_93(
 }
 
 /// Run 94 of `build_controls_macoscontrols_xaml` (`Controls/MacOSControls.xaml`): entries of the unit `Controls/PagerControl.xaml` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_unit_94(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -22049,6 +22554,7 @@ fn build_controls_macoscontrols_xaml_unit_94(
 }
 
 /// Run 95 of `build_controls_macoscontrols_xaml` (`Controls/MacOSControls.xaml`): entries of the unit `Controls/RichEditBox.xaml` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_unit_95(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -22068,6 +22574,7 @@ fn build_controls_macoscontrols_xaml_unit_95(
 }
 
 /// Run 96 of `build_controls_macoscontrols_xaml` (`Controls/MacOSControls.xaml`): entries of the unit `Controls/NavigationView.xaml` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_unit_96(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -22094,6 +22601,7 @@ fn build_controls_macoscontrols_xaml_unit_96(
 }
 
 /// Run 97 of `build_controls_macoscontrols_xaml` (`Controls/MacOSControls.xaml`): entries of the unit `Controls/TitleBar.xaml` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_unit_97(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -22109,6 +22617,7 @@ fn build_controls_macoscontrols_xaml_unit_97(
 }
 
 /// Run 98 of `build_controls_macoscontrols_xaml` (`Controls/MacOSControls.xaml`): entries of the unit `Controls/ListView.xaml` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_unit_98(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -22130,6 +22639,7 @@ fn build_controls_macoscontrols_xaml_unit_98(
 }
 
 /// Run 99 of `build_controls_macoscontrols_xaml` (`Controls/MacOSControls.xaml`): entries of the unit `Controls/GridView.xaml` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_unit_99(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -22153,6 +22663,7 @@ fn build_controls_macoscontrols_xaml_unit_99(
 }
 
 /// Run 100 of `build_controls_macoscontrols_xaml` (`Controls/MacOSControls.xaml`): entries of the unit `Controls/Pivot.xaml` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_unit_100(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -22190,6 +22701,7 @@ fn build_controls_macoscontrols_xaml_unit_100(
 }
 
 /// Run 101 of `build_controls_macoscontrols_xaml` (`Controls/MacOSControls.xaml`): entries of the unit `Controls/SwipeControl.xaml` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_unit_101(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -22207,6 +22719,7 @@ fn build_controls_macoscontrols_xaml_unit_101(
 }
 
 /// Run 102 of `build_controls_macoscontrols_xaml` (`Controls/MacOSControls.xaml`): entries of the unit `Controls/ScrollView.xaml` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_unit_102(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -22222,6 +22735,7 @@ fn build_controls_macoscontrols_xaml_unit_102(
 }
 
 /// Run 103 of `build_controls_macoscontrols_xaml` (`Controls/MacOSControls.xaml`): entries of the unit `Controls/AnnotatedScrollBar.xaml` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_unit_103(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -22239,6 +22753,7 @@ fn build_controls_macoscontrols_xaml_unit_103(
 }
 
 /// Run 104 of `build_controls_macoscontrols_xaml` (`Controls/MacOSControls.xaml`): entries of the unit `Controls/TabView.xaml` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_unit_104(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -22260,6 +22775,7 @@ fn build_controls_macoscontrols_xaml_unit_104(
 }
 
 /// Run 105 of `build_controls_macoscontrols_xaml` (`Controls/MacOSControls.xaml`): entries of the unit `Controls/BreadcrumbBar.xaml` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_unit_105(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -22338,6 +22854,7 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_0_THEME: rt::ControlThemeTable
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_0` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_0_value_0(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -22437,6 +22954,7 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_2_THEME: rt::ControlThemeTable
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_2` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_2_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_controls::TextLayoutRoundingPlacement::Above)
 }
@@ -22491,11 +23009,13 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_4_THEME: rt::ControlThemeTable
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_4` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_4_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_controls::TextLayoutRoundingPlacement::Above)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_4` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_4_value_1(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -22504,6 +23024,7 @@ fn build_controls_macoscontrols_xaml_deferred_4_value_1(
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_4` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_4_value_2() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::FontStyle::Normal)
 }
@@ -22540,6 +23061,7 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_6_THEME: rt::ControlThemeTable
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_6` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_6_value_0(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -22548,11 +23070,13 @@ fn build_controls_macoscontrols_xaml_deferred_6_value_0(
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_6` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_6_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_controls::TextLayoutRoundingPlacement::Above)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_6` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_6_value_2(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -22561,6 +23085,7 @@ fn build_controls_macoscontrols_xaml_deferred_6_value_2(
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_6` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_6_value_3() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::FontStyle::Normal)
 }
@@ -22632,6 +23157,7 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_9_THEME: rt::ControlThemeTable
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_9` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_9_value_0(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -22640,6 +23166,7 @@ fn build_controls_macoscontrols_xaml_deferred_9_value_0(
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_9` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_9_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_controls::TextLayoutRoundingPlacement::Above)
 }
@@ -22897,11 +23424,13 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_19_THEME: rt::ControlThemeTabl
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_19` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_19_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Left)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_19` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_19_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Top)
 }
@@ -23090,6 +23619,7 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_25_THEME: rt::ControlThemeTabl
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_25` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_25_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::BackgroundSizing::InnerBorderEdge)
 }
@@ -23110,6 +23640,7 @@ fn build_controls_macoscontrols_xaml_property_49() -> &'static ::ferroui_base::F
 }
 
 /// The value of a property selector of `Controls/MacOSControls.xaml` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_selector_value_0() -> ::ferroui_base::BoxedValue {
     ::std::rc::Rc::new(::core::clone::Clone::clone(&true))
 }
@@ -23142,6 +23673,7 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_27_THEME: rt::ControlThemeTabl
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_27` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_27_value_0(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -23211,6 +23743,7 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_30_THEME: rt::ControlThemeTabl
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_30` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_30_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Center)
 }
@@ -23266,6 +23799,7 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_32_THEME: rt::ControlThemeTabl
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_32` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_32_value_0(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -23892,11 +24426,13 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_35_THEME: rt::ControlThemeTabl
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_35` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_35_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_controls::ClickMode::Release)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_35` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_35_value_1(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -23905,11 +24441,13 @@ fn build_controls_macoscontrols_xaml_deferred_35_value_1(
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_35` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_35_value_2() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_35` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_35_value_3() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
@@ -24206,11 +24744,13 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_38_THEME: rt::ControlThemeTabl
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_38` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_38_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_controls::ClickMode::Release)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_38` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_38_value_1(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -24219,21 +24759,25 @@ fn build_controls_macoscontrols_xaml_deferred_38_value_1(
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_38` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_38_value_2() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Stretch)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_38` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_38_value_3() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Stretch)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_38` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_38_value_4() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_38` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_38_value_5() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
@@ -24351,61 +24895,73 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_40_THEME: rt::ControlThemeTabl
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_40` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_40_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Top)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_40` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_40_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Left)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_40` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_40_value_2() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Top)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_40` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_40_value_3() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Right)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_40` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_40_value_4() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Top)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_40` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_40_value_5() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_40` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_40_value_6() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Bottom)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_40` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_40_value_7() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Left)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_40` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_40_value_8() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Bottom)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_40` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_40_value_9() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Right)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_40` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_40_value_10() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Bottom)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_40` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_40_value_11() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Center)
 }
@@ -24496,11 +25052,13 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_44_THEME: rt::ControlThemeTabl
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_44` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_44_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_44` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_44_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(16777215_u32))
 }
@@ -24760,11 +25318,13 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_46_THEME: rt::ControlThemeTabl
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_46` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_46_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Stretch)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_46` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_46_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Stretch)
 }
@@ -24823,11 +25383,13 @@ fn build_controls_macoscontrols_xaml_property_67() -> &'static ::ferroui_base::F
 }
 
 /// The value of a property selector of `Controls/MacOSControls.xaml` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_selector_value_1() -> ::ferroui_base::BoxedValue {
     ::std::rc::Rc::new(::core::option::Option::Some(::ferroui_controls::Dock::Left))
 }
 
 /// The value of a property selector of `Controls/MacOSControls.xaml` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_selector_value_2() -> ::ferroui_base::BoxedValue {
     ::std::rc::Rc::new(::core::option::Option::Some(::ferroui_controls::Dock::Right))
 }
@@ -24914,26 +25476,31 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_48_THEME: rt::ControlThemeTabl
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_48` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_48_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_48` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_48_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_48` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_48_value_2() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(16777215_u32))
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_48` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_48_value_3() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Stretch)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_48` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_48_value_4(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -24942,6 +25509,7 @@ fn build_controls_macoscontrols_xaml_deferred_48_value_4(
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_48` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_48_value_5(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -25214,16 +25782,19 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_59_THEME: rt::ControlThemeTabl
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_59` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_59_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Stretch)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_59` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_59_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_59` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_59_value_2(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -25236,6 +25807,7 @@ fn build_controls_macoscontrols_xaml_deferred_59_value_2(
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_59` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_59_value_3() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_controls::Dock::Left)
 }
@@ -25291,11 +25863,13 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_62_THEME: rt::ControlThemeTabl
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_62` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_62_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(16777215_u32))
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_62` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_62_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::input::KeyboardNavigationMode::Once)
 }
@@ -25321,6 +25895,7 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_64_THEME: rt::ControlThemeTabl
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_64` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_64_value_0(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -25354,11 +25929,13 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_67_THEME: rt::ControlThemeTabl
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_67` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_67_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_controls::primitives::ScrollBarVisibility::Disabled)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_67` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_67_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_controls::primitives::ScrollBarVisibility::Auto)
 }
@@ -25406,16 +25983,19 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_68_THEME: rt::ControlThemeTabl
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_68` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_68_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(16777215_u32))
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_68` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_68_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_controls::primitives::ScrollBarVisibility::Disabled)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_68` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_68_value_2() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_controls::primitives::ScrollBarVisibility::Auto)
 }
@@ -25759,11 +26339,13 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_70_THEME: rt::ControlThemeTabl
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_70` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_70_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(16777215_u32))
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_70` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_70_value_1(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -25781,6 +26363,7 @@ fn build_controls_macoscontrols_xaml_deferred_70_value_1(
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_70` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_70_value_2(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -25835,11 +26418,13 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_72_THEME: rt::ControlThemeTabl
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_72` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_72_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_72` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_72_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
@@ -25942,6 +26527,7 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_74_THEME: rt::ControlThemeTabl
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_74` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_74_value_0(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -25979,11 +26565,13 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_77_THEME: rt::ControlThemeTabl
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_77` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_77_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Stretch)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_77` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_77_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Stretch)
 }
@@ -26028,6 +26616,7 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_79_THEME: rt::ControlThemeTabl
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_79` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_79_value_0(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -26036,6 +26625,7 @@ fn build_controls_macoscontrols_xaml_deferred_79_value_0(
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_79` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_79_value_1(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -26044,11 +26634,13 @@ fn build_controls_macoscontrols_xaml_deferred_79_value_1(
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_79` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_79_value_2() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::TextWrapping::Wrap)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_79` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_79_value_3() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::TextLineBounds::Full)
 }
@@ -26065,6 +26657,7 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_80_THEME: rt::ControlThemeTabl
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_80` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_80_value_0(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -26083,6 +26676,7 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_81_THEME: rt::ControlThemeTabl
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_81` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_81_value_0(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -26112,6 +26706,7 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_83_THEME: rt::ControlThemeTabl
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_83` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_83_value_0(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -26181,6 +26776,7 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_89_THEME: rt::ControlThemeTabl
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_89` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_89_value_0(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -26200,6 +26796,7 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_90_THEME: rt::ControlThemeTabl
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_90` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_90_value_0(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -26477,31 +27074,37 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_91_THEME: rt::ControlThemeTabl
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_91` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_91_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_91` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_91_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_91` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_91_value_2() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::BackgroundSizing::InnerBorderEdge)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_91` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_91_value_3() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Left)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_91` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_91_value_4() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_91` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_91_value_5(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -26510,6 +27113,7 @@ fn build_controls_macoscontrols_xaml_deferred_91_value_5(
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_91` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_91_value_6(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -26522,16 +27126,19 @@ fn build_controls_macoscontrols_xaml_deferred_91_value_6(
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_91` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_91_value_7() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::BackgroundSizing::OuterBorderEdge)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_91` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_91_value_8() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::BackgroundSizing::OuterBorderEdge)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_91` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_91_value_9(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -26544,6 +27151,7 @@ fn build_controls_macoscontrols_xaml_deferred_91_value_9(
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_91` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_91_value_10(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -26556,6 +27164,7 @@ fn build_controls_macoscontrols_xaml_deferred_91_value_10(
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_91` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_91_value_11(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -26568,6 +27177,7 @@ fn build_controls_macoscontrols_xaml_deferred_91_value_11(
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_91` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_91_value_12(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -26643,6 +27253,7 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_98_THEME: rt::ControlThemeTabl
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_98` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_98_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::BackgroundSizing::OuterBorderEdge)
 }
@@ -26702,21 +27313,25 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_100_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_100` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_100_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::BackgroundSizing::InnerBorderEdge)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_100` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_100_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Left)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_100` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_100_value_2() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_100` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_100_value_3(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -26949,31 +27564,37 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_106_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_106` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_106_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_106` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_106_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_106` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_106_value_2() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::BackgroundSizing::InnerBorderEdge)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_106` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_106_value_3() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Left)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_106` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_106_value_4() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_106` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_106_value_5(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -26982,6 +27603,7 @@ fn build_controls_macoscontrols_xaml_deferred_106_value_5(
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_106` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_106_value_6(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -26994,6 +27616,7 @@ fn build_controls_macoscontrols_xaml_deferred_106_value_6(
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_106` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_106_value_7(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -27006,6 +27629,7 @@ fn build_controls_macoscontrols_xaml_deferred_106_value_7(
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_106` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_106_value_8(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -27018,6 +27642,7 @@ fn build_controls_macoscontrols_xaml_deferred_106_value_8(
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_106` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_106_value_9(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -27030,6 +27655,7 @@ fn build_controls_macoscontrols_xaml_deferred_106_value_9(
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_106` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_106_value_10(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -27386,31 +28012,37 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_114_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_114` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_114_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_114` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_114_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_114` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_114_value_2() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::BackgroundSizing::InnerBorderEdge)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_114` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_114_value_3() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Left)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_114` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_114_value_4() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_114` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_114_value_5(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -27419,6 +28051,7 @@ fn build_controls_macoscontrols_xaml_deferred_114_value_5(
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_114` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_114_value_6(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -27431,6 +28064,7 @@ fn build_controls_macoscontrols_xaml_deferred_114_value_6(
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_114` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_114_value_7(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -27440,6 +28074,7 @@ fn build_controls_macoscontrols_xaml_deferred_114_value_7(
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_114` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_114_value_8(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -27452,6 +28087,7 @@ fn build_controls_macoscontrols_xaml_deferred_114_value_8(
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_114` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_114_value_9(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -27464,6 +28100,7 @@ fn build_controls_macoscontrols_xaml_deferred_114_value_9(
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_114` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_114_value_10(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -27476,6 +28113,7 @@ fn build_controls_macoscontrols_xaml_deferred_114_value_10(
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_114` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_114_value_11(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -27574,36 +28212,43 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_122_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_122` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_122_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_122` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_122_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_122` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_122_value_2() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::input::Cursor::__markup_new_0(::ferroui_base::input::StandardCursorType::Hand))
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_122` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_122_value_3() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::BackgroundSizing::OuterBorderEdge)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_122` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_122_value_4() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Left)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_122` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_122_value_5() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_122` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_122_value_6(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -28239,26 +28884,31 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_126_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_126` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_126_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Left)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_126` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_126_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_126` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_126_value_2() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Left)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_126` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_126_value_3() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_126` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_126_value_4(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -28621,26 +29271,31 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_130_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_130` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_130_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Left)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_130` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_130_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_130` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_130_value_2() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Left)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_130` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_130_value_3() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_130` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_130_value_4(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -28728,6 +29383,7 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_137_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_137` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_137_value_0(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -28779,6 +29435,7 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_139_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_139` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_139_value_0(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -28830,6 +29487,7 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_141_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_141` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_141_value_0(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -28881,6 +29539,7 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_143_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_143` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_143_value_0(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -29195,6 +29854,7 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_149_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_149` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_149_value_0(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -29203,6 +29863,7 @@ fn build_controls_macoscontrols_xaml_deferred_149_value_0(
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_149` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_149_value_1(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -29211,6 +29872,7 @@ fn build_controls_macoscontrols_xaml_deferred_149_value_1(
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_149` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_149_value_2(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -29219,6 +29881,7 @@ fn build_controls_macoscontrols_xaml_deferred_149_value_2(
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_149` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_149_value_3(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -29356,21 +30019,25 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_153_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_153` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_153_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Left)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_153` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_153_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Top)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_153` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_153_value_2() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(16777215_u32))
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_153` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_153_value_3() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(16777215_u32))
 }
@@ -29839,6 +30506,7 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_SELECTOR_143: &[rt::SelectorStep] = &[r
 static BUILD_CONTROLS_MACOSCONTROLS_XAML_SELECTOR_144: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":focus")];
 
 /// The value of a property selector of `Controls/MacOSControls.xaml` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_selector_value_3() -> ::ferroui_base::BoxedValue {
     ::std::rc::Rc::new(::core::clone::Clone::clone(&false))
 }
@@ -29849,6 +30517,7 @@ fn build_controls_macoscontrols_xaml_property_168() -> &'static ::ferroui_base::
 }
 
 /// The value of a property selector of `Controls/MacOSControls.xaml` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_selector_value_4() -> ::ferroui_base::BoxedValue {
     ::std::rc::Rc::new(::ferroui_base::media::TextWrapping::NoWrap)
 }
@@ -30034,21 +30703,25 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_166_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_166` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_166_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_166` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_166_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_controls::primitives::ScrollBarVisibility::Hidden)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_166` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_166_value_2() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_controls::primitives::ScrollBarVisibility::Hidden)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_166` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_166_value_3(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -30061,11 +30734,13 @@ fn build_controls_macoscontrols_xaml_deferred_166_value_3(
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_166` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_166_value_4() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::BackgroundSizing::InnerBorderEdge)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_166` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_166_value_5(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -30087,6 +30762,7 @@ fn build_controls_macoscontrols_xaml_deferred_166_value_5(
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_166` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_166_value_6() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Top)
 }
@@ -30124,11 +30800,13 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_169_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_169` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_169_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object('●')
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_169` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_169_value_1(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -30211,6 +30889,7 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_171_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_171` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_171_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::BackgroundSizing::InnerBorderEdge)
 }
@@ -30340,6 +31019,7 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_182_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_182` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_182_value_0(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -30383,6 +31063,7 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_185_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_185` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_185_value_0(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -30481,21 +31162,25 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_188_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_188` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_188_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_188` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_188_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_188` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_188_value_2() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::BackgroundSizing::InnerBorderEdge)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_188` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_188_value_3(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -30593,16 +31278,19 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_191_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_191` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_191_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_191` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_191_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_191` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_191_value_2(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -30632,26 +31320,31 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_193_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_193` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_193_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Stretch)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_193` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_193_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Top)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_193` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_193_value_2() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_193` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_193_value_3() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_193` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_193_value_4(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -30685,26 +31378,31 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_195_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_195` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_195_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Stretch)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_195` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_195_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Bottom)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_195` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_195_value_2() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_195` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_195_value_3() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_195` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_195_value_4(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -30852,31 +31550,37 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_197_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_197` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_197_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Stretch)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_197` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_197_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Stretch)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_197` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_197_value_2() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_197` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_197_value_3() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_197` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_197_value_4() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Left)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_197` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_197_value_5() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(16777215_u32))
 }
@@ -30896,11 +31600,13 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_199_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_199` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_199_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_199` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_199_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
@@ -30989,31 +31695,37 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_200_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_200` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_200_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_200` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_200_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_200` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_200_value_2() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Stretch)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_200` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_200_value_3() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Stretch)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_200` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_200_value_4() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::BackgroundSizing::InnerBorderEdge)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_200` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_200_value_5(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -31132,31 +31844,37 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_203_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_203` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_203_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_203` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_203_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_203` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_203_value_2() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Stretch)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_203` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_203_value_3() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Stretch)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_203` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_203_value_4() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::BackgroundSizing::InnerBorderEdge)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_203` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_203_value_5(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -31237,6 +31955,7 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_206_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_206` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_206_value_0(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -31249,11 +31968,13 @@ fn build_controls_macoscontrols_xaml_deferred_206_value_0(
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_206` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_206_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_206` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_206_value_2() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
@@ -31296,11 +32017,13 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_209_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_209` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_209_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Left)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_209` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_209_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
@@ -31394,26 +32117,31 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_212_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_212` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_212_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_212` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_212_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(16777215_u32))
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_212` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_212_value_2() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(16777215_u32))
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_212` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_212_value_3() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_controls::primitives::ScrollBarVisibility::Hidden)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_212` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_212_value_4() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_controls::primitives::ScrollBarVisibility::Hidden)
 }
@@ -31444,26 +32172,31 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_214_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_214` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_214_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(16777215_u32))
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_214` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_214_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Stretch)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_214` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_214_value_2() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Stretch)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_214` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_214_value_3() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_214` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_214_value_4() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
@@ -31776,21 +32509,25 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_216_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_216` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_216_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Left)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_216` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_216_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_216` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_216_value_2() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Left)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_216` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_216_value_3() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
@@ -31867,6 +32604,7 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_219_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_219` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_219_value_0(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -32014,21 +32752,25 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_222_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_222` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_222_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_222` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_222_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Left)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_222` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_222_value_2() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_222` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_222_value_3(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -32041,6 +32783,7 @@ fn build_controls_macoscontrols_xaml_deferred_222_value_3(
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_222` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_222_value_4(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -32124,6 +32867,7 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_226_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_226` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_226_value_0(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -32203,6 +32947,7 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_229_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_229` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_229_value_0(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -32357,16 +33102,19 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_232_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_232` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_232_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Left)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_232` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_232_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_232` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_232_value_2(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -32379,6 +33127,7 @@ fn build_controls_macoscontrols_xaml_deferred_232_value_2(
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_232` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_232_value_3(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -32464,6 +33213,7 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_235_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_235` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_235_value_0(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -32542,11 +33292,13 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_241_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_241` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_241_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_241` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_241_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::input::WindowDecorationsElementRole::DecorationsElement)
 }
@@ -32684,16 +33436,19 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_246_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_246` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_246_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Stretch)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_246` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_246_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_246` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_246_value_2() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
@@ -32783,16 +33538,19 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_248_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_248` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_248_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Stretch)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_248` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_248_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_248` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_248_value_2() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
@@ -33154,6 +33912,7 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_252_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_252` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_252_value_0(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -33166,6 +33925,7 @@ fn build_controls_macoscontrols_xaml_deferred_252_value_0(
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_252` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_252_value_1(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -33175,6 +33935,7 @@ fn build_controls_macoscontrols_xaml_deferred_252_value_1(
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_252` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_252_value_2(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -33269,6 +34030,7 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_255_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_255` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_255_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Top)
 }
@@ -33412,16 +34174,19 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_260_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_260` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_260_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_controls::primitives::ScrollBarVisibility::Auto)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_260` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_260_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_controls::primitives::ScrollBarVisibility::Auto)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_260` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_260_value_2(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -33497,6 +34262,7 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_262_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_262` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_262_value_0(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -33505,16 +34271,19 @@ fn build_controls_macoscontrols_xaml_deferred_262_value_0(
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_262` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_262_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Left)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_262` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_262_value_2() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_262` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_262_value_3(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -33558,6 +34327,7 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_264_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_264` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_264_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(16777215_u32))
 }
@@ -33691,26 +34461,31 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_266_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_266` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_266_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(16777215_u32))
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_266` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_266_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Stretch)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_266` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_266_value_2() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_266` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_266_value_3() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(16777215_u32))
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_266` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_266_value_4(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -33719,6 +34494,7 @@ fn build_controls_macoscontrols_xaml_deferred_266_value_4(
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_266` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_266_value_5(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -34100,6 +34876,7 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_268_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_268` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_268_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Stretch)
 }
@@ -34161,16 +34938,19 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_272_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_272` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_272_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(16777215_u32))
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_272` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_272_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_controls::primitives::ScrollBarVisibility::Disabled)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_272` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_272_value_2() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_controls::primitives::ScrollBarVisibility::Auto)
 }
@@ -34411,16 +35191,19 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_274_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_274` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_274_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Stretch)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_274` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_274_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_274` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_274_value_2(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -34524,21 +35307,25 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_285_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_285` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_285_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Left)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_285` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_285_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Top)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_285` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_285_value_2() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::input::KeyboardNavigationMode::Once)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_285` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_285_value_3(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -34669,36 +35456,43 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_289_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_289` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_289_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(16777215_u32))
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_289` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_289_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_289` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_289_value_2() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_289` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_289_value_3() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::BackgroundSizing::OuterBorderEdge)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_289` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_289_value_4() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Stretch)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_289` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_289_value_5() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_289` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_289_value_6(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -34707,6 +35501,7 @@ fn build_controls_macoscontrols_xaml_deferred_289_value_6(
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_289` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_289_value_7(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -34827,11 +35622,13 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_293_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_293` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_293_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_293` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_293_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
@@ -34909,11 +35706,13 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_295_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_295` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_295_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_295` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_295_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
@@ -34988,16 +35787,19 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_297_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_297` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_297_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_297` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_297_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_297` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_297_value_2(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -35007,6 +35809,7 @@ fn build_controls_macoscontrols_xaml_deferred_297_value_2(
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_297` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_297_value_3(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -35016,6 +35819,7 @@ fn build_controls_macoscontrols_xaml_deferred_297_value_3(
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_297` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_297_value_4(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -35091,6 +35895,7 @@ fn build_controls_macoscontrols_xaml_property_225() -> &'static ::ferroui_base::
 }
 
 /// The value of a property selector of `Controls/MacOSControls.xaml` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_selector_value_5() -> ::ferroui_base::BoxedValue {
     ::std::rc::Rc::new(::ferroui_controls::Dock::Left)
 }
@@ -35119,6 +35924,7 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_SELECTOR_257: &[rt::SelectorStep] = &[r
 static BUILD_CONTROLS_MACOSCONTROLS_XAML_SELECTOR_258: &[rt::SelectorStep] = &[rt::SelectorStep::Or { alternatives: &[&[rt::SelectorStep::Nesting, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Border as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("LeftBottomBorderLine")], &[rt::SelectorStep::Nesting, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Panel as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("TabsItemsPresenterHeader")], &[rt::SelectorStep::Nesting, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Panel as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("TabsItemsPresenterFooter")]] }];
 
 /// The value of a property selector of `Controls/MacOSControls.xaml` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_selector_value_6() -> ::ferroui_base::BoxedValue {
     ::std::rc::Rc::new(::ferroui_controls::Dock::Right)
 }
@@ -35272,16 +36078,19 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_301_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_301` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_301_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Top)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_301` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_301_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(16777215_u32))
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_301` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_301_value_2(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -35294,6 +36103,7 @@ fn build_controls_macoscontrols_xaml_deferred_301_value_2(
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_301` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_301_value_3(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -35304,26 +36114,31 @@ fn build_controls_macoscontrols_xaml_deferred_301_value_3(
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_301` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_301_value_4() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::Orientation::Vertical)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_301` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_301_value_5() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_controls::primitives::ScrollBarVisibility::Disabled)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_301` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_301_value_6() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_controls::primitives::ScrollBarVisibility::Auto)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_301` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_301_value_7() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Stretch)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_301` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_301_value_8(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -35334,21 +36149,25 @@ fn build_controls_macoscontrols_xaml_deferred_301_value_8(
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_301` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_301_value_9() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::Orientation::Vertical)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_301` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_301_value_10() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_controls::primitives::ScrollBarVisibility::Disabled)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_301` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_301_value_11() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_controls::primitives::ScrollBarVisibility::Auto)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_301` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_301_value_12() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Stretch)
 }
@@ -35871,21 +36690,25 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_307_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_307` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_307_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Stretch)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_307` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_307_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Stretch)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_307` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_307_value_2() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(16777215_u32))
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_307` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_307_value_3(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -35901,6 +36724,7 @@ fn build_controls_macoscontrols_xaml_deferred_307_value_3(
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_307` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_307_value_4(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -35916,6 +36740,7 @@ fn build_controls_macoscontrols_xaml_deferred_307_value_4(
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_307` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_307_value_5(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -35931,6 +36756,7 @@ fn build_controls_macoscontrols_xaml_deferred_307_value_5(
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_307` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_307_value_6(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -35946,6 +36772,7 @@ fn build_controls_macoscontrols_xaml_deferred_307_value_6(
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_307` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_307_value_7(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -35972,6 +36799,7 @@ fn build_controls_macoscontrols_xaml_deferred_307_value_7(
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_307` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_307_value_8(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -35998,6 +36826,7 @@ fn build_controls_macoscontrols_xaml_deferred_307_value_8(
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_307` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_307_value_9(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -36024,6 +36853,7 @@ fn build_controls_macoscontrols_xaml_deferred_307_value_9(
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_307` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_307_value_10(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -36079,6 +36909,7 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_RESOURCES_262: &[rt::DynamicResourceRow
 ];
 
 /// The value of a property selector of `Controls/MacOSControls.xaml` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_selector_value_7() -> ::ferroui_base::BoxedValue {
     ::std::rc::Rc::new(::ferroui_controls::Dock::Bottom)
 }
@@ -36174,11 +37005,13 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_313_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_313` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_313_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Stretch)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_313` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_313_value_1(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -36233,6 +37066,7 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_SELECTOR_284: &[rt::SelectorStep] = &[r
 static BUILD_CONTROLS_MACOSCONTROLS_XAML_SELECTOR_285: &[rt::SelectorStep] = &[rt::SelectorStep::Or { alternatives: &[&[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":disabled"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::presenters::ContentPresenter as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("Icon")], &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":disabled"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::presenters::ContentPresenter as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_ContentPresenter")]] }];
 
 /// The value of a property selector of `Controls/MacOSControls.xaml` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_selector_value_8() -> ::ferroui_base::BoxedValue {
     ::std::rc::Rc::new(::core::option::Option::Some(::ferroui_controls::Dock::Bottom))
 }
@@ -36416,6 +37250,7 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_316_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_316` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_316_value_0(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -36424,6 +37259,7 @@ fn build_controls_macoscontrols_xaml_deferred_316_value_0(
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_316` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_316_value_1(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -36436,6 +37272,7 @@ fn build_controls_macoscontrols_xaml_deferred_316_value_1(
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_316` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_316_value_2() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Top)
 }
@@ -36624,16 +37461,19 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_321_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_321` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_321_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_321` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_321_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_321` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_321_value_2(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -36646,26 +37486,31 @@ fn build_controls_macoscontrols_xaml_deferred_321_value_2(
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_321` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_321_value_3() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(16777215_u32))
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_321` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_321_value_4() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(16777215_u32))
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_321` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_321_value_5() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(16777215_u32))
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_321` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_321_value_6() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(16777215_u32))
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_321` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_321_value_7(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -36675,11 +37520,13 @@ fn build_controls_macoscontrols_xaml_deferred_321_value_7(
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_321` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_321_value_8() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(16777215_u32))
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_321` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_321_value_9() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(16777215_u32))
 }
@@ -36758,11 +37605,13 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_325_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_325` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_325_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(16777215_u32))
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_325` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_325_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_controls::CommandBarDefaultLabelPosition::Collapsed)
 }
@@ -36780,6 +37629,7 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_327_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_327` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_327_value_0(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -36788,6 +37638,7 @@ fn build_controls_macoscontrols_xaml_deferred_327_value_0(
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_327` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_327_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::TextWrapping::NoWrap)
 }
@@ -36806,6 +37657,7 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_328_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_328` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_328_value_0(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -36814,6 +37666,7 @@ fn build_controls_macoscontrols_xaml_deferred_328_value_0(
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_328` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_328_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Stretch)
 }
@@ -36962,51 +37815,61 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_329_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_329` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_329_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_329` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_329_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Top)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_329` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_329_value_2() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_329` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_329_value_3() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_329` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_329_value_4() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(16777215_u32))
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_329` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_329_value_5() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(16777215_u32))
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_329` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_329_value_6() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(16777215_u32))
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_329` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_329_value_7() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(16777215_u32))
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_329` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_329_value_8() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(16777215_u32))
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_329` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_329_value_9() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(16777215_u32))
 }
@@ -37230,6 +38093,7 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_333_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_333` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_333_value_0(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -37238,16 +38102,19 @@ fn build_controls_macoscontrols_xaml_deferred_333_value_0(
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_333` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_333_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Stretch)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_333` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_333_value_2() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_333` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_333_value_3() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::input::KeyboardNavigationMode::Local)
 }
@@ -37297,26 +38164,31 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_335_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_335` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_335_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(16777215_u32))
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_335` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_335_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_controls::primitives::ScrollBarVisibility::Disabled)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_335` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_335_value_2() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_controls::primitives::ScrollBarVisibility::Auto)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_335` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_335_value_3() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::input::KeyboardNavigationMode::Once)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_335` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_335_value_4(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -37515,11 +38387,13 @@ fn build_controls_macoscontrols_xaml_property_260() -> &'static ::ferroui_base::
 }
 
 /// The value of a property selector of `Controls/MacOSControls.xaml` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_selector_value_9() -> ::ferroui_base::BoxedValue {
     ::std::rc::Rc::new(::ferroui_controls::SplitViewDisplayMode::Inline)
 }
 
 /// The value of a property selector of `Controls/MacOSControls.xaml` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_selector_value_10() -> ::ferroui_base::BoxedValue {
     ::std::rc::Rc::new(::ferroui_controls::SplitViewDisplayMode::CompactInline)
 }
@@ -37528,6 +38402,7 @@ fn build_controls_macoscontrols_xaml_selector_value_10() -> ::ferroui_base::Boxe
 static BUILD_CONTROLS_MACOSCONTROLS_XAML_SELECTOR_294: &[rt::SelectorStep] = &[rt::SelectorStep::Or { alternatives: &[&[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: build_controls_macoscontrols_xaml_property_260, value: build_controls_macoscontrols_xaml_selector_value_3 }, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::SplitView as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_SplitView")], &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: build_controls_macoscontrols_xaml_property_241, value: build_controls_macoscontrols_xaml_selector_value_9 }, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::SplitView as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_SplitView")], &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: build_controls_macoscontrols_xaml_property_241, value: build_controls_macoscontrols_xaml_selector_value_10 }, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::SplitView as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_SplitView")]] }];
 
 /// The value of a property selector of `Controls/MacOSControls.xaml` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_selector_value_11() -> ::ferroui_base::BoxedValue {
     ::std::rc::Rc::new(::ferroui_controls::SplitViewDisplayMode::Overlay)
 }
@@ -37554,6 +38429,7 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_SELECTOR_300: &[rt::SelectorStep] = &[r
 static BUILD_CONTROLS_MACOSCONTROLS_XAML_SELECTOR_301: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":placement-bottom"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Border as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_BottomBar")];
 
 /// The value of a property selector of `Controls/MacOSControls.xaml` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_selector_value_12() -> ::ferroui_base::BoxedValue {
     ::std::rc::Rc::new(::ferroui_controls::SplitViewDisplayMode::CompactOverlay)
 }
@@ -37576,6 +38452,7 @@ fn build_controls_macoscontrols_xaml_property_261() -> &'static ::ferroui_base::
 }
 
 /// The value of a property selector of `Controls/MacOSControls.xaml` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_selector_value_13() -> ::ferroui_base::BoxedValue {
     ::std::rc::Rc::new(::ferroui_controls::DrawerBehavior::Locked)
 }
@@ -37584,6 +38461,7 @@ fn build_controls_macoscontrols_xaml_selector_value_13() -> ::ferroui_base::Boxe
 static BUILD_CONTROLS_MACOSCONTROLS_XAML_SELECTOR_306: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: build_controls_macoscontrols_xaml_property_261, value: build_controls_macoscontrols_xaml_selector_value_13 }, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Border as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_TopBar")];
 
 /// The value of a property selector of `Controls/MacOSControls.xaml` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_selector_value_14() -> ::ferroui_base::BoxedValue {
     ::std::rc::Rc::new(::ferroui_controls::DrawerBehavior::Disabled)
 }
@@ -37833,21 +38711,25 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_338_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_338` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_338_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(16777215_u32))
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_338` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_338_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_controls::Dock::Right)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_338` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_338_value_2() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_controls::Dock::Left)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_338` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_338_value_3() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_controls::Dock::Left)
 }
@@ -37865,16 +38747,19 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_340_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_340` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_340_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Stretch)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_340` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_340_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Stretch)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_340` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_340_value_2() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::input::KeyboardNavigationMode::Local)
 }
@@ -37921,16 +38806,19 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_341_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_341` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_341_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::input::KeyboardNavigationMode::Once)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_341` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_341_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_controls::primitives::ScrollBarVisibility::Hidden)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_341` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_341_value_2() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_controls::primitives::ScrollBarVisibility::Hidden)
 }
@@ -38019,6 +38907,7 @@ fn build_controls_macoscontrols_xaml_property_266() -> &'static ::ferroui_base::
 }
 
 /// The value of a property selector of `Controls/MacOSControls.xaml` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_selector_value_15() -> ::ferroui_base::BoxedValue {
     ::std::rc::Rc::new(::ferroui_controls::CommandBarDefaultLabelPosition::Collapsed)
 }
@@ -38030,6 +38919,7 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_SELECTOR_318: &[rt::SelectorStep] = &[r
 static BUILD_CONTROLS_MACOSCONTROLS_XAML_SELECTOR_319: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Grid as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("ContentRoot")];
 
 /// The value of a property selector of `Controls/MacOSControls.xaml` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_selector_value_16() -> ::ferroui_base::BoxedValue {
     ::std::rc::Rc::new(::ferroui_controls::CommandBarDefaultLabelPosition::Right)
 }
@@ -38361,16 +39251,19 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_344_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_344` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_344_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Left)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_344` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_344_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Top)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_344` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_344_value_2(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -38379,11 +39272,13 @@ fn build_controls_macoscontrols_xaml_deferred_344_value_2(
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_344` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_344_value_3() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::BackgroundSizing::InnerBorderEdge)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_344` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_344_value_4(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -38396,31 +39291,37 @@ fn build_controls_macoscontrols_xaml_deferred_344_value_4(
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_344` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_344_value_5() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_344` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_344_value_6() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_344` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_344_value_7() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::TextAlignment::Left)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_344` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_344_value_8() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_344` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_344_value_9() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::TextLineBounds::Tight)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_344` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_344_value_10() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Stretch)
 }
@@ -38437,6 +39338,7 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_347_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_347` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_347_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Stretch)
 }
@@ -39374,16 +40276,19 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_349_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_349` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_349_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Left)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_349` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_349_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Top)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_349` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_349_value_2(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -39392,11 +40297,13 @@ fn build_controls_macoscontrols_xaml_deferred_349_value_2(
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_349` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_349_value_3() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::BackgroundSizing::InnerBorderEdge)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_349` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_349_value_4(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -39409,41 +40316,49 @@ fn build_controls_macoscontrols_xaml_deferred_349_value_4(
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_349` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_349_value_5() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_349` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_349_value_6() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_349` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_349_value_7() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::TextAlignment::Left)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_349` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_349_value_8() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_349` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_349_value_9() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::TextLineBounds::Tight)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_349` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_349_value_10() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Stretch)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_349` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_349_value_11() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::BackgroundSizing::OuterBorderEdge)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_349` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_349_value_12(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -39453,6 +40368,7 @@ fn build_controls_macoscontrols_xaml_deferred_349_value_12(
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_349` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_349_value_13(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -39473,6 +40389,7 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_352_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_352` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_352_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Stretch)
 }
@@ -39556,16 +40473,19 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_354_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_354` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_354_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Top)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_354` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_354_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Stretch)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_354` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_354_value_2() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Stretch)
 }
@@ -39685,26 +40605,31 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_357_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_357` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_357_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Stretch)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_357` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_357_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_357` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_357_value_2() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Stretch)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_357` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_357_value_3() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_357` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_357_value_4(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -39742,16 +40667,19 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_359_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_359` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_359_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_controls::primitives::ScrollBarVisibility::Disabled)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_359` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_359_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_controls::primitives::ScrollBarVisibility::Auto)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_359` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_359_value_2() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::input::KeyboardNavigationMode::Once)
 }
@@ -39874,21 +40802,25 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_361_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_361` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_361_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(16777215_u32))
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_361` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_361_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Top)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_361` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_361_value_2() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Stretch)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_361` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_361_value_3(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -39898,6 +40830,7 @@ fn build_controls_macoscontrols_xaml_deferred_361_value_3(
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_361` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_361_value_4() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Stretch)
 }
@@ -39935,16 +40868,19 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_366_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_366` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_366_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Top)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_366` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_366_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Left)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_366` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_366_value_2() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_controls::CommandBarDefaultLabelPosition::Collapsed)
 }
@@ -40163,26 +41099,31 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_367_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_367` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_367_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_367` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_367_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_367` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_367_value_2() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Left)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_367` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_367_value_3() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_367` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_367_value_4(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -40191,11 +41132,13 @@ fn build_controls_macoscontrols_xaml_deferred_367_value_4(
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_367` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_367_value_5() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::BackgroundSizing::InnerBorderEdge)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_367` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_367_value_6(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -40208,6 +41151,7 @@ fn build_controls_macoscontrols_xaml_deferred_367_value_6(
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_367` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_367_value_7(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -40220,6 +41164,7 @@ fn build_controls_macoscontrols_xaml_deferred_367_value_7(
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_367` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_367_value_8(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -40232,6 +41177,7 @@ fn build_controls_macoscontrols_xaml_deferred_367_value_8(
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_367` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_367_value_9(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -40244,6 +41190,7 @@ fn build_controls_macoscontrols_xaml_deferred_367_value_9(
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_367` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_367_value_10(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -40333,31 +41280,37 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_375_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_375` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_375_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_375` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_375_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_375` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_375_value_2() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(16777215_u32))
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_375` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_375_value_3() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Left)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_375` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_375_value_4() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_375` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_375_value_5(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -40366,6 +41319,7 @@ fn build_controls_macoscontrols_xaml_deferred_375_value_5(
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_375` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_375_value_6(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -40378,6 +41332,7 @@ fn build_controls_macoscontrols_xaml_deferred_375_value_6(
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_375` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_375_value_7() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(16777215_u32))
 }
@@ -40806,26 +41761,31 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_378_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_378` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_378_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_378` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_378_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_378` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_378_value_2() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Left)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_378` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_378_value_3() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_378` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_378_value_4(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -40834,6 +41794,7 @@ fn build_controls_macoscontrols_xaml_deferred_378_value_4(
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_378` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_378_value_5(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -40846,16 +41807,19 @@ fn build_controls_macoscontrols_xaml_deferred_378_value_5(
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_378` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_378_value_6() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(16777215_u32))
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_378` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_378_value_7() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(16777215_u32))
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_378` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_378_value_8() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(16777215_u32))
 }
@@ -40933,21 +41897,25 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_382_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_382` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_382_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(16777215_u32))
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_382` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_382_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Left)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_382` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_382_value_2() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_382` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_382_value_3(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -40956,6 +41924,7 @@ fn build_controls_macoscontrols_xaml_deferred_382_value_3(
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_382` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_382_value_4(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -41371,26 +42340,31 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_385_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_385` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_385_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_385` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_385_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Left)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_385` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_385_value_2() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Top)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_385` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_385_value_3() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Right)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_385` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_385_value_4(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -41399,6 +42373,7 @@ fn build_controls_macoscontrols_xaml_deferred_385_value_4(
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_385` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_385_value_5(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -41411,6 +42386,7 @@ fn build_controls_macoscontrols_xaml_deferred_385_value_5(
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_385` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_385_value_6(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -41420,6 +42396,7 @@ fn build_controls_macoscontrols_xaml_deferred_385_value_6(
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_385` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_385_value_7(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -41693,26 +42670,31 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_388_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_388` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_388_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Left)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_388` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_388_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_388` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_388_value_2() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Left)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_388` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_388_value_3() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_388` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_388_value_4(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -41725,6 +42707,7 @@ fn build_controls_macoscontrols_xaml_deferred_388_value_4(
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_388` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_388_value_5(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -41801,6 +42784,7 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_392_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_392` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_392_value_0(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -41809,6 +42793,7 @@ fn build_controls_macoscontrols_xaml_deferred_392_value_0(
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_392` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_392_value_1(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -41817,6 +42802,7 @@ fn build_controls_macoscontrols_xaml_deferred_392_value_1(
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_392` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_392_value_2(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -42018,11 +43004,13 @@ fn build_controls_macoscontrols_xaml_property_298() -> &'static ::ferroui_base::
 }
 
 /// The value of a property selector of `Controls/MacOSControls.xaml` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_selector_value_17() -> ::ferroui_base::BoxedValue {
     ::std::rc::Rc::new(::ferroui_controls::TickPlacement::TopLeft)
 }
 
 /// The value of a property selector of `Controls/MacOSControls.xaml` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_selector_value_18() -> ::ferroui_base::BoxedValue {
     ::std::rc::Rc::new(::ferroui_controls::TickPlacement::Outside)
 }
@@ -42031,6 +43019,7 @@ fn build_controls_macoscontrols_xaml_selector_value_18() -> ::ferroui_base::Boxe
 static BUILD_CONTROLS_MACOSCONTROLS_XAML_SELECTOR_376: &[rt::SelectorStep] = &[rt::SelectorStep::Or { alternatives: &[&[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: build_controls_macoscontrols_xaml_property_298, value: build_controls_macoscontrols_xaml_selector_value_17 }, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::TickBar as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("TopTickBar")], &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: build_controls_macoscontrols_xaml_property_298, value: build_controls_macoscontrols_xaml_selector_value_18 }, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::TickBar as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("TopTickBar")]] }];
 
 /// The value of a property selector of `Controls/MacOSControls.xaml` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_selector_value_19() -> ::ferroui_base::BoxedValue {
     ::std::rc::Rc::new(::ferroui_controls::TickPlacement::BottomRight)
 }
@@ -42295,6 +43284,7 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_400_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_400` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_400_value_0(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -42335,6 +43325,7 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_405_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_405` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_405_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Stretch)
 }
@@ -42505,6 +43496,7 @@ fn build_controls_macoscontrols_xaml_property_299() -> &'static ::ferroui_base::
 }
 
 /// The value of a property selector of `Controls/MacOSControls.xaml` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_selector_value_20() -> ::ferroui_base::BoxedValue {
     ::std::rc::Rc::new(rt::string_object("SpinButtonsVisible"))
 }
@@ -42513,6 +43505,7 @@ fn build_controls_macoscontrols_xaml_selector_value_20() -> ::ferroui_base::Boxe
 static BUILD_CONTROLS_MACOSCONTROLS_XAML_SELECTOR_387: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: build_controls_macoscontrols_xaml_property_299, value: build_controls_macoscontrols_xaml_selector_value_20 }, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Border as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("SpinButtonsSpace")];
 
 /// The value of a property selector of `Controls/MacOSControls.xaml` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_selector_value_21() -> ::ferroui_base::BoxedValue {
     ::std::rc::Rc::new(rt::string_object("SpinButtonsVisibleLeft"))
 }
@@ -42521,6 +43514,7 @@ fn build_controls_macoscontrols_xaml_selector_value_21() -> ::ferroui_base::Boxe
 static BUILD_CONTROLS_MACOSCONTROLS_XAML_SELECTOR_388: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: build_controls_macoscontrols_xaml_property_299, value: build_controls_macoscontrols_xaml_selector_value_21 }, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Border as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("SpinButtonsSpaceLeft")];
 
 /// The value of a property selector of `Controls/MacOSControls.xaml` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_selector_value_22() -> ::ferroui_base::BoxedValue {
     ::std::rc::Rc::new(rt::string_object("SpinButtonsPopup"))
 }
@@ -42603,6 +43597,7 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_410_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_410` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_410_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Left)
 }
@@ -42710,6 +43705,7 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_BINDINGS_371: &[rt::TemplateBindingRow]
 static BUILD_CONTROLS_MACOSCONTROLS_XAML_SELECTOR_390: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: build_controls_macoscontrols_xaml_property_303, value: build_controls_macoscontrols_xaml_selector_value_0 }, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::TextBox as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_TextBox")];
 
 /// The value of a property selector of `Controls/MacOSControls.xaml` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_selector_value_23() -> ::ferroui_base::BoxedValue {
     ::std::rc::Rc::new(::ferroui_controls::Location::Left)
 }
@@ -42977,16 +43973,19 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_414_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_414` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_414_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_414` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_414_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_414` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_414_value_2(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -42995,6 +43994,7 @@ fn build_controls_macoscontrols_xaml_deferred_414_value_2(
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_414` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_414_value_3(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -43007,16 +44007,19 @@ fn build_controls_macoscontrols_xaml_deferred_414_value_3(
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_414` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_414_value_4() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Left)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_414` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_414_value_5() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::BackgroundSizing::InnerBorderEdge)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_414` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_414_value_6(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -43078,16 +44081,19 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_417_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_417` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_417_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Left)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_417` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_417_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::BackgroundSizing::InnerBorderEdge)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_417` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_417_value_2(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -43123,6 +44129,7 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_419_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_419` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_419_value_0(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -43131,6 +44138,7 @@ fn build_controls_macoscontrols_xaml_deferred_419_value_0(
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_419` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_419_value_1(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -43166,6 +44174,7 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_420_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_420` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_420_value_0(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -43174,6 +44183,7 @@ fn build_controls_macoscontrols_xaml_deferred_420_value_0(
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_420` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_420_value_1(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -43386,41 +44396,49 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_421_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_421` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_421_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(16777215_u32))
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_421` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_421_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::BackgroundSizing::InnerBorderEdge)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_421` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_421_value_2() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Left)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_421` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_421_value_3() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_421` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_421_value_4() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_421` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_421_value_5() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_421` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_421_value_6() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_controls::Dock::Bottom)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_421` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_421_value_7(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -43435,16 +44453,19 @@ fn build_controls_macoscontrols_xaml_deferred_421_value_7(
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_421` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_421_value_8() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_controls::Dock::Right)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_421` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_421_value_9() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Stretch)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_421` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_421_value_10(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -43459,16 +44480,19 @@ fn build_controls_macoscontrols_xaml_deferred_421_value_10(
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_421` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_421_value_11() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_controls::Dock::Left)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_421` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_421_value_12() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Stretch)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_421` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_421_value_13(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -43483,6 +44507,7 @@ fn build_controls_macoscontrols_xaml_deferred_421_value_13(
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_421` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_421_value_14(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -43497,6 +44522,7 @@ fn build_controls_macoscontrols_xaml_deferred_421_value_14(
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_421` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_421_value_15(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -43511,6 +44537,7 @@ fn build_controls_macoscontrols_xaml_deferred_421_value_15(
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_421` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_421_value_16(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -43525,6 +44552,7 @@ fn build_controls_macoscontrols_xaml_deferred_421_value_16(
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_421` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_421_value_17(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -43694,6 +44722,7 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_424_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_424` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_424_value_0(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -43706,21 +44735,25 @@ fn build_controls_macoscontrols_xaml_deferred_424_value_0(
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_424` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_424_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_424` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_424_value_2() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_424` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_424_value_3() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_424` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_424_value_4(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -43895,16 +44928,19 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_429_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_429` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_429_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_429` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_429_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_429` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_429_value_2(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -44092,16 +45128,19 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_434_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_434` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_434_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_434` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_434_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_434` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_434_value_2(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -44126,6 +45165,7 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_437_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_437` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_437_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(16777215_u32))
 }
@@ -44258,26 +45298,31 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_439_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_439` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_439_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(16777215_u32))
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_439` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_439_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Left)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_439` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_439_value_2() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Top)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_439` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_439_value_3() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::Orientation::Horizontal)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_439` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_439_value_4(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -44371,26 +45416,31 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_445_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_445` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_445_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Stretch)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_445` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_445_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Stretch)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_445` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_445_value_2() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(16777215_u32))
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_445` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_445_value_3() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_controls::primitives::ScrollBarVisibility::Auto)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_445` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_445_value_4() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_controls::primitives::ScrollBarVisibility::Auto)
 }
@@ -44440,16 +45490,19 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_448_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_448` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_448_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(16777215_u32))
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_448` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_448_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_controls::primitives::ScrollBarVisibility::Disabled)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_448` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_448_value_2() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_controls::primitives::ScrollBarVisibility::Auto)
 }
@@ -44476,6 +45529,7 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_451_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_451` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_451_value_0(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -45162,6 +46216,7 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_454_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_454` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_454_value_0(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -45171,6 +46226,7 @@ fn build_controls_macoscontrols_xaml_deferred_454_value_0(
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_454` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_454_value_1(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -45196,11 +46252,13 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_457_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_457` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_457_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_controls::MenuItemToggleType::CheckBox)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_457` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_457_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(16777215_u32))
 }
@@ -45216,6 +46274,7 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_458_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_458` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_458_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_controls::MenuItemToggleType::Radio)
 }
@@ -45358,6 +46417,7 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_462_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_462` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_462_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(16777215_u32))
 }
@@ -45503,6 +46563,7 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_464_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_464` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_464_value_0(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -45542,6 +46603,7 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_467_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_467` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_467_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::input::KeyboardNavigationMode::Once)
 }
@@ -45558,6 +46620,7 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_469_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_469` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_469_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(16777215_u32))
 }
@@ -45769,26 +46832,31 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_470_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_470` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_470_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_470` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_470_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(16777215_u32))
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_470` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_470_value_2() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::input::KeyboardNavigationMode::Local)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_470` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_470_value_3() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Left)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_470` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_470_value_4() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(16777215_u32))
 }
@@ -46009,21 +47077,25 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_473_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_473` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_473_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::input::KeyboardNavigationMode::Local)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_473` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_473_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Stretch)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_473` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_473_value_2() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_473` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_473_value_3(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -46228,21 +47300,25 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_476_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_476` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_476_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(16777215_u32))
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_476` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_476_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::input::KeyboardNavigationMode::Local)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_476` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_476_value_2() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Left)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_476` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_476_value_3() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
@@ -46297,21 +47373,25 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_478_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_478` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_478_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_controls::primitives::ScrollBarVisibility::Disabled)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_478` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_478_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_controls::primitives::ScrollBarVisibility::Auto)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_478` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_478_value_2() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::input::KeyboardNavigationMode::Once)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_478` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_478_value_3(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -46350,11 +47430,13 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_482_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_482` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_482_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Left)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_482` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_482_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::RelativePoint::__markup_new_1(0.5_f64, 0.5_f64, ::ferroui_base::RelativeUnit::Relative))
 }
@@ -46611,21 +47693,25 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_483_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_483` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_483_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_483` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_483_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::input::KeyboardNavigationMode::Local)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_483` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_483_value_2() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Stretch)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_483` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_483_value_3(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -47211,41 +48297,49 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_489_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_489` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_489_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_489` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_489_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::input::KeyboardNavigationMode::Once)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_489` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_489_value_2() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_controls::primitives::ScrollBarVisibility::Disabled)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_489` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_489_value_3() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_controls::primitives::ScrollBarVisibility::Auto)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_489` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_489_value_4() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Stretch)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_489` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_489_value_5() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Left)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_489` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_489_value_6() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_489` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_489_value_7(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -47258,6 +48352,7 @@ fn build_controls_macoscontrols_xaml_deferred_489_value_7(
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_489` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_489_value_8() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::input::KeyboardNavigationMode::Local)
 }
@@ -47325,11 +48420,13 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_494_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_494` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_494_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(16777215_u32))
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_494` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_494_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Stretch)
 }
@@ -47640,11 +48737,13 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_496_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_496` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_496_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::input::KeyboardNavigationMode::Local)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_496` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_496_value_1(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -47704,16 +48803,19 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_500_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_500` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_500_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::input::KeyboardNavigationMode::Once)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_500` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_500_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_controls::primitives::ScrollBarVisibility::Disabled)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_500` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_500_value_2() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_controls::primitives::ScrollBarVisibility::Auto)
 }
@@ -47994,11 +49096,13 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_505_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_505` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_505_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_controls::primitives::ScrollBarVisibility::Hidden)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_505` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_505_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_controls::primitives::ScrollBarVisibility::Hidden)
 }
@@ -48126,6 +49230,7 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_507_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_507` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_507_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Stretch)
 }
@@ -48239,6 +49344,7 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_515_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_515` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_515_value_0(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -48278,6 +49384,7 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_518_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_518` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_518_value_0(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -48316,6 +49423,7 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_521_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_521` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_521_value_0(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -48354,6 +49462,7 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_524_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_524` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_524_value_0(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -48392,6 +49501,7 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_527_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_527` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_527_value_0(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -48864,6 +49974,7 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_535_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_535` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_535_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Stretch)
 }
@@ -48918,11 +50029,13 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_537_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_537` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_537_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::input::KeyboardNavigationMode::Once)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_537` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_537_value_1(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -49108,6 +50221,7 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_541_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_541` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_541_value_0(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -49116,11 +50230,13 @@ fn build_controls_macoscontrols_xaml_deferred_541_value_0(
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_541` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_541_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_controls::automation::AccessibilityView::Raw)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_541` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_541_value_2(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -49138,6 +50254,7 @@ fn build_controls_macoscontrols_xaml_deferred_541_value_2(
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_541` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_541_value_3(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -49156,6 +50273,7 @@ fn build_controls_macoscontrols_xaml_deferred_541_value_3(
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_541` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_541_value_4(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -49306,21 +50424,25 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_544_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_544` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_544_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(16777215_u32))
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_544` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_544_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_544` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_544_value_2() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_544` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_544_value_3(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -49399,6 +50521,7 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_547_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_547` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_547_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(16777215_u32))
 }
@@ -49750,6 +50873,7 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_549_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_549` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_549_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_controls::automation::peers::AutomationLandmarkType::Navigation)
 }
@@ -49966,16 +51090,19 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_553_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_553` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_553_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::TextWrapping::Wrap)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_553` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_553_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_controls::primitives::ScrollBarVisibility::Auto)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_553` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_553_value_2() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_controls::primitives::ScrollBarVisibility::Auto)
 }
@@ -50053,11 +51180,13 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_556_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_556` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_556_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_556` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_556_value_1(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -50151,11 +51280,13 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_558_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_558` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_558_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Left)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_558` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_558_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Stretch)
 }
@@ -50589,16 +51720,19 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_560_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_560` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_560_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_560` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_560_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Left)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_560` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_560_value_2(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -50616,11 +51750,13 @@ fn build_controls_macoscontrols_xaml_deferred_560_value_2(
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_560` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_560_value_3() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Left)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_560` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_560_value_4(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -50638,16 +51774,19 @@ fn build_controls_macoscontrols_xaml_deferred_560_value_4(
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_560` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_560_value_5() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Left)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_560` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_560_value_6() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Left)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_560` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_560_value_7() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(16777215_u32))
 }
@@ -51596,11 +52735,13 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_562_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_562` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_562_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_562` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_562_value_1(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -51609,16 +52750,19 @@ fn build_controls_macoscontrols_xaml_deferred_562_value_1(
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_562` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_562_value_2() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Stretch)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_562` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_562_value_3() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::input::KeyboardNavigationMode::Once)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_562` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_562_value_4(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -51627,56 +52771,67 @@ fn build_controls_macoscontrols_xaml_deferred_562_value_4(
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_562` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_562_value_5() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Top)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_562` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_562_value_6() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Right)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_562` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_562_value_7() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Bottom)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_562` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_562_value_8() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_562` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_562_value_9() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_562` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_562_value_10() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::TextWrapping::NoWrap)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_562` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_562_value_11() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_562` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_562_value_12() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_562` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_562_value_13() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_controls::PlacementMode::BottomEdgeAlignedLeft)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_562` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_562_value_14() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_562` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_562_value_15() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::TextWrapping::NoWrap)
 }
@@ -51750,11 +52905,13 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_564_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_564` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_564_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Stretch)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_564` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_564_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_controls::automation::AccessibilityView::Raw)
 }
@@ -51808,11 +52965,13 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_566_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_566` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_566_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_controls::automation::AccessibilityView::Raw)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_566` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_566_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
@@ -52114,16 +53273,19 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_568_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_568` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_568_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Stretch)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_568` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_568_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(16777215_u32))
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_568` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_568_value_2() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Left)
 }
@@ -52209,21 +53371,25 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_571_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_571` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_571_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::input::KeyboardNavigationMode::Once)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_571` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_571_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_controls::primitives::ScrollBarVisibility::Disabled)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_571` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_571_value_2() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_controls::primitives::ScrollBarVisibility::Auto)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_571` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_571_value_3(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -52457,11 +53623,13 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_577_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_577` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_577_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Left)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_577` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_577_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Top)
 }
@@ -52514,21 +53682,25 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_579_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_579` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_579_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::input::KeyboardNavigationMode::Once)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_579` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_579_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_controls::primitives::ScrollBarVisibility::Disabled)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_579` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_579_value_2() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_controls::primitives::ScrollBarVisibility::Auto)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_579` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_579_value_3(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -52701,21 +53873,25 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_583_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_583` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_583_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::input::KeyboardNavigationMode::Local)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_583` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_583_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_583` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_583_value_2() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_583` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_583_value_3(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -52913,11 +54089,13 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_588_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_588` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_588_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Left)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_588` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_588_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Top)
 }
@@ -53075,6 +54253,7 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_598_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_598` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_598_value_0(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -53178,6 +54357,7 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_599_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_599` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_599_value_0(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -53228,11 +54408,13 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_603_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_603` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_603_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Stretch)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_603` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_603_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Stretch)
 }
@@ -53372,11 +54554,13 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_606_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_606` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_606_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_606` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_606_value_1(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -53441,16 +54625,19 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_609_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_609` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_609_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_609` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_609_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_609` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_609_value_2(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -53483,6 +54670,7 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_611_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_611` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_611_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(16777215_u32))
 }
@@ -53706,56 +54894,67 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_614_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_614` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_614_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(16777215_u32))
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_614` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_614_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_controls::ScrollingContentOrientation::Vertical)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_614` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_614_value_2() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_controls::ScrollingChainMode::Auto)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_614` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_614_value_3() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_controls::ScrollingScrollMode::Auto)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_614` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_614_value_4() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_controls::ScrollingRailMode::Enabled)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_614` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_614_value_5() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_controls::ScrollingChainMode::Auto)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_614` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_614_value_6() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_controls::ScrollingScrollMode::Auto)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_614` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_614_value_7() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_controls::ScrollingRailMode::Enabled)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_614` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_614_value_8() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_controls::ScrollingChainMode::Auto)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_614` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_614_value_9() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_controls::ScrollingZoomMode::Disabled)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_614` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_614_value_10() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_controls::ScrollingInputKinds::__markup_flags(0_i64))
 }
@@ -53848,6 +55047,7 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_619_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_619` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_619_value_0(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -53978,6 +55178,7 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_626_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_626` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_626_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Top)
 }
@@ -54041,26 +55242,31 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_628_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_628` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_628_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Top)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_628` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_628_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::input::KeyboardNavigationMode::Once)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_628` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_628_value_2() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_controls::primitives::ScrollBarVisibility::Auto)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_628` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_628_value_3() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_controls::primitives::ScrollBarVisibility::Disabled)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_628` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_628_value_4(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -54498,16 +55704,19 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_631_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_631` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_631_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Left)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_631` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_631_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_631` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_631_value_2(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -54516,6 +55725,7 @@ fn build_controls_macoscontrols_xaml_deferred_631_value_2(
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_631` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_631_value_3(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -54593,16 +55803,19 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_633_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_633` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_633_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Left)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_633` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_633_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_633` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_633_value_2(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -54978,26 +56191,31 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_635_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_635` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_635_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Stretch)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_635` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_635_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Stretch)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_635` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_635_value_2() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_635` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_635_value_3() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_635` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_635_value_4(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -55021,11 +56239,13 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_638_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_638` (#568).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_638_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_controls::automation::peers::AutomationLandmarkType::Navigation)
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(8,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_0(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -55035,6 +56255,7 @@ fn build_controls_macoscontrols_xaml_deferred_0(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(11,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_1(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -55057,6 +56278,7 @@ fn build_controls_macoscontrols_xaml_deferred_1(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(13,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_2(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -55066,6 +56288,7 @@ fn build_controls_macoscontrols_xaml_deferred_2(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(22,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_3(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -55118,6 +56341,7 @@ fn build_controls_macoscontrols_xaml_deferred_3(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(12,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_4(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -55127,6 +56351,7 @@ fn build_controls_macoscontrols_xaml_deferred_4(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(22,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_5(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -55161,6 +56386,7 @@ fn build_controls_macoscontrols_xaml_deferred_5(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(14,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_6(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -55170,6 +56396,7 @@ fn build_controls_macoscontrols_xaml_deferred_6(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(26,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_7(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -55222,6 +56449,7 @@ fn build_controls_macoscontrols_xaml_deferred_7(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(11,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_8(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -55231,6 +56459,7 @@ fn build_controls_macoscontrols_xaml_deferred_8(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(7,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_9(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -55240,6 +56469,7 @@ fn build_controls_macoscontrols_xaml_deferred_9(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(19,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_10(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -55306,6 +56536,7 @@ fn build_controls_macoscontrols_xaml_deferred_10(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(15,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_11(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -55315,6 +56546,7 @@ fn build_controls_macoscontrols_xaml_deferred_11(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(22,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_12(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -55381,6 +56613,7 @@ fn build_controls_macoscontrols_xaml_deferred_12(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(16,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_13(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -55390,6 +56623,7 @@ fn build_controls_macoscontrols_xaml_deferred_13(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(21,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_14(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -55410,6 +56644,7 @@ fn build_controls_macoscontrols_xaml_deferred_14(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(31,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_15(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -55419,6 +56654,7 @@ fn build_controls_macoscontrols_xaml_deferred_15(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(39,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_16(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -55443,6 +56679,7 @@ fn build_controls_macoscontrols_xaml_deferred_16(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(31,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_17(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -55452,6 +56689,7 @@ fn build_controls_macoscontrols_xaml_deferred_17(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(34,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_18(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -55486,6 +56724,7 @@ fn build_controls_macoscontrols_xaml_deferred_18(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(38,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_19(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -55495,6 +56734,7 @@ fn build_controls_macoscontrols_xaml_deferred_19(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(43,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_20(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -55515,6 +56755,7 @@ fn build_controls_macoscontrols_xaml_deferred_20(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(24,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_21(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -55524,6 +56765,7 @@ fn build_controls_macoscontrols_xaml_deferred_21(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(27,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_22(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -55554,6 +56796,7 @@ fn build_controls_macoscontrols_xaml_deferred_22(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(32,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_23(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -55563,6 +56806,7 @@ fn build_controls_macoscontrols_xaml_deferred_23(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(35,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_24(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -55648,6 +56892,7 @@ fn build_controls_macoscontrols_xaml_deferred_24(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(19,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_25(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -55657,6 +56902,7 @@ fn build_controls_macoscontrols_xaml_deferred_25(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(29,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_26(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -55767,6 +57013,7 @@ fn build_controls_macoscontrols_xaml_deferred_26(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(30,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_27(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -55776,6 +57023,7 @@ fn build_controls_macoscontrols_xaml_deferred_27(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(32,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_28(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -55785,6 +57033,7 @@ fn build_controls_macoscontrols_xaml_deferred_28(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(35,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_29(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -55821,6 +57070,7 @@ fn build_controls_macoscontrols_xaml_deferred_29(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(30,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_30(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -55830,6 +57080,7 @@ fn build_controls_macoscontrols_xaml_deferred_30(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(34,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_31(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -55914,6 +57165,7 @@ fn build_controls_macoscontrols_xaml_deferred_31(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(24,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_32(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -55923,6 +57175,7 @@ fn build_controls_macoscontrols_xaml_deferred_32(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(31,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_33(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -55939,6 +57192,7 @@ fn build_controls_macoscontrols_xaml_deferred_33(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(36,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_34(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -55961,6 +57215,7 @@ fn build_controls_macoscontrols_xaml_deferred_34(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(51,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_35(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -55970,6 +57225,7 @@ fn build_controls_macoscontrols_xaml_deferred_35(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(74,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_36(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -56105,6 +57361,7 @@ fn build_controls_macoscontrols_xaml_deferred_36(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(132,12)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_37(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -56269,6 +57526,7 @@ fn build_controls_macoscontrols_xaml_deferred_37(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(40,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_38(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -56278,6 +57536,7 @@ fn build_controls_macoscontrols_xaml_deferred_38(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(61,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_39(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -56371,6 +57630,7 @@ fn build_controls_macoscontrols_xaml_deferred_39(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(27,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_40(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -56380,6 +57640,7 @@ fn build_controls_macoscontrols_xaml_deferred_40(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(30,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_41(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -56423,6 +57684,7 @@ fn build_controls_macoscontrols_xaml_deferred_41(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(35,16)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_42(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -56539,6 +57801,7 @@ fn build_controls_macoscontrols_xaml_deferred_42(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(56,16)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_43(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -56573,6 +57836,7 @@ fn build_controls_macoscontrols_xaml_deferred_43(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(21,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_44(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -56582,6 +57846,7 @@ fn build_controls_macoscontrols_xaml_deferred_44(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(31,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_45(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -56614,6 +57879,7 @@ fn build_controls_macoscontrols_xaml_deferred_45(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(31,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_46(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -56623,6 +57889,7 @@ fn build_controls_macoscontrols_xaml_deferred_46(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(42,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_47(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -56735,6 +58002,7 @@ fn build_controls_macoscontrols_xaml_deferred_47(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(16,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_48(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -56744,6 +58012,7 @@ fn build_controls_macoscontrols_xaml_deferred_48(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(28,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_49(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -56842,6 +58111,7 @@ fn build_controls_macoscontrols_xaml_deferred_49(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(63,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_50(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -56866,6 +58136,7 @@ fn build_controls_macoscontrols_xaml_deferred_50(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(22,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_51(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -56875,6 +58146,7 @@ fn build_controls_macoscontrols_xaml_deferred_51(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(27,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_52(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -56934,6 +58206,7 @@ fn build_controls_macoscontrols_xaml_deferred_52(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(29,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_53(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -56943,6 +58216,7 @@ fn build_controls_macoscontrols_xaml_deferred_53(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(33,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_54(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -56965,6 +58239,7 @@ fn build_controls_macoscontrols_xaml_deferred_54(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(23,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_55(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -56974,6 +58249,7 @@ fn build_controls_macoscontrols_xaml_deferred_55(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(29,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_56(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -57246,6 +58522,7 @@ fn build_controls_macoscontrols_xaml_deferred_56(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(12,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_57(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -57255,6 +58532,7 @@ fn build_controls_macoscontrols_xaml_deferred_57(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(15,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_58(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -57375,6 +58653,7 @@ fn build_controls_macoscontrols_xaml_deferred_58(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(22,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_59(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -57384,6 +58663,7 @@ fn build_controls_macoscontrols_xaml_deferred_59(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(37,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_60(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -57406,6 +58686,7 @@ fn build_controls_macoscontrols_xaml_deferred_60(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(45,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_61(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -57576,6 +58857,7 @@ fn build_controls_macoscontrols_xaml_deferred_61(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(31,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_62(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -57585,6 +58867,7 @@ fn build_controls_macoscontrols_xaml_deferred_62(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(39,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_63(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -57675,6 +58958,7 @@ fn build_controls_macoscontrols_xaml_deferred_63(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(24,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_64(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -57684,6 +58968,7 @@ fn build_controls_macoscontrols_xaml_deferred_64(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(33,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_65(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -57732,6 +59017,7 @@ fn build_controls_macoscontrols_xaml_deferred_65(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(46,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_66(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -57752,6 +59038,7 @@ fn build_controls_macoscontrols_xaml_deferred_66(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(38,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_67(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -57761,6 +59048,7 @@ fn build_controls_macoscontrols_xaml_deferred_67(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(19,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_68(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -57770,6 +59058,7 @@ fn build_controls_macoscontrols_xaml_deferred_68(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(35,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_69(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -57853,6 +59142,7 @@ fn build_controls_macoscontrols_xaml_deferred_69(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(46,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_70(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -57862,6 +59152,7 @@ fn build_controls_macoscontrols_xaml_deferred_70(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(55,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_71(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -58213,6 +59504,7 @@ fn build_controls_macoscontrols_xaml_deferred_71(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(42,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_72(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -58222,6 +59514,7 @@ fn build_controls_macoscontrols_xaml_deferred_72(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(56,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_73(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -58307,6 +59600,7 @@ fn build_controls_macoscontrols_xaml_deferred_73(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(62,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_74(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -58316,6 +59610,7 @@ fn build_controls_macoscontrols_xaml_deferred_74(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(68,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_75(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -58347,6 +59642,7 @@ fn build_controls_macoscontrols_xaml_deferred_75(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(80,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_76(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -58481,6 +59777,7 @@ fn build_controls_macoscontrols_xaml_deferred_76(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(29,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_77(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -58490,6 +59787,7 @@ fn build_controls_macoscontrols_xaml_deferred_77(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(35,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_78(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -58508,6 +59806,7 @@ fn build_controls_macoscontrols_xaml_deferred_78(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(39,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_79(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -58517,6 +59816,7 @@ fn build_controls_macoscontrols_xaml_deferred_79(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(47,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_80(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -58526,6 +59826,7 @@ fn build_controls_macoscontrols_xaml_deferred_80(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(51,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_81(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -58535,6 +59836,7 @@ fn build_controls_macoscontrols_xaml_deferred_81(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(55,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_82(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -58544,6 +59846,7 @@ fn build_controls_macoscontrols_xaml_deferred_82(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(58,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_83(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -58553,6 +59856,7 @@ fn build_controls_macoscontrols_xaml_deferred_83(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(62,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_84(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -58562,6 +59866,7 @@ fn build_controls_macoscontrols_xaml_deferred_84(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(65,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_85(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -58571,6 +59876,7 @@ fn build_controls_macoscontrols_xaml_deferred_85(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(68,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_86(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -58580,6 +59886,7 @@ fn build_controls_macoscontrols_xaml_deferred_86(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(72,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_87(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -58589,6 +59896,7 @@ fn build_controls_macoscontrols_xaml_deferred_87(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(76,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_88(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -58598,6 +59906,7 @@ fn build_controls_macoscontrols_xaml_deferred_88(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(81,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_89(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -58607,6 +59916,7 @@ fn build_controls_macoscontrols_xaml_deferred_89(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(85,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_90(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -58616,6 +59926,7 @@ fn build_controls_macoscontrols_xaml_deferred_90(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(23,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_91(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -58625,6 +59936,7 @@ fn build_controls_macoscontrols_xaml_deferred_91(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(43,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_92(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -58647,6 +59959,7 @@ fn build_controls_macoscontrols_xaml_deferred_92(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(50,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_93(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -58693,6 +60006,7 @@ fn build_controls_macoscontrols_xaml_deferred_93(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(149,12)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_94(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -58717,6 +60031,7 @@ fn build_controls_macoscontrols_xaml_deferred_94(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(161,12)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_95(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -58741,6 +60056,7 @@ fn build_controls_macoscontrols_xaml_deferred_95(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(173,12)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_96(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -58765,6 +60081,7 @@ fn build_controls_macoscontrols_xaml_deferred_96(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(185,12)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_97(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -58789,6 +60106,7 @@ fn build_controls_macoscontrols_xaml_deferred_97(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(194,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_98(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -58798,6 +60116,7 @@ fn build_controls_macoscontrols_xaml_deferred_98(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(202,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_99(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -58844,6 +60163,7 @@ fn build_controls_macoscontrols_xaml_deferred_99(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(245,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_100(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -58853,6 +60173,7 @@ fn build_controls_macoscontrols_xaml_deferred_100(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(282,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_101(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -58862,6 +60183,7 @@ fn build_controls_macoscontrols_xaml_deferred_101(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(289,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_102(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -58891,6 +60213,7 @@ fn build_controls_macoscontrols_xaml_deferred_102(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(320,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_103(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -58900,6 +60223,7 @@ fn build_controls_macoscontrols_xaml_deferred_103(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(321,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_104(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -58909,6 +60233,7 @@ fn build_controls_macoscontrols_xaml_deferred_104(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(323,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_105(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -58918,6 +60243,7 @@ fn build_controls_macoscontrols_xaml_deferred_105(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(21,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_106(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -58927,6 +60253,7 @@ fn build_controls_macoscontrols_xaml_deferred_106(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(41,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_107(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -58949,6 +60276,7 @@ fn build_controls_macoscontrols_xaml_deferred_107(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(48,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_108(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -58985,6 +60313,7 @@ fn build_controls_macoscontrols_xaml_deferred_108(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(97,12)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_109(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -59009,6 +60338,7 @@ fn build_controls_macoscontrols_xaml_deferred_109(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(109,12)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_110(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -59033,6 +60363,7 @@ fn build_controls_macoscontrols_xaml_deferred_110(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(121,12)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_111(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -59057,6 +60388,7 @@ fn build_controls_macoscontrols_xaml_deferred_111(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(133,12)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_112(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -59081,6 +60413,7 @@ fn build_controls_macoscontrols_xaml_deferred_112(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(140,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_113(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -59090,6 +60423,7 @@ fn build_controls_macoscontrols_xaml_deferred_113(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(23,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_114(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -59099,6 +60433,7 @@ fn build_controls_macoscontrols_xaml_deferred_114(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(43,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_115(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -59121,6 +60456,7 @@ fn build_controls_macoscontrols_xaml_deferred_115(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(50,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_116(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -59157,6 +60493,7 @@ fn build_controls_macoscontrols_xaml_deferred_116(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(174,12)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_117(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -59181,6 +60518,7 @@ fn build_controls_macoscontrols_xaml_deferred_117(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(186,12)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_118(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -59205,6 +60543,7 @@ fn build_controls_macoscontrols_xaml_deferred_118(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(198,12)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_119(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -59229,6 +60568,7 @@ fn build_controls_macoscontrols_xaml_deferred_119(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(210,12)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_120(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -59253,6 +60593,7 @@ fn build_controls_macoscontrols_xaml_deferred_120(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(217,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_121(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -59262,6 +60603,7 @@ fn build_controls_macoscontrols_xaml_deferred_121(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(20,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_122(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -59271,6 +60613,7 @@ fn build_controls_macoscontrols_xaml_deferred_122(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(40,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_123(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -59293,6 +60636,7 @@ fn build_controls_macoscontrols_xaml_deferred_123(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(47,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_124(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -59339,6 +60683,7 @@ fn build_controls_macoscontrols_xaml_deferred_124(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(89,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_125(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -59348,6 +60693,7 @@ fn build_controls_macoscontrols_xaml_deferred_125(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(23,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_126(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -59357,6 +60703,7 @@ fn build_controls_macoscontrols_xaml_deferred_126(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(40,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_127(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -59381,6 +60728,7 @@ fn build_controls_macoscontrols_xaml_deferred_127(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(47,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_128(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -59564,6 +60912,7 @@ fn build_controls_macoscontrols_xaml_deferred_128(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(312,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_129(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -59573,6 +60922,7 @@ fn build_controls_macoscontrols_xaml_deferred_129(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(22,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_130(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -59582,6 +60932,7 @@ fn build_controls_macoscontrols_xaml_deferred_130(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(38,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_131(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -59606,6 +60957,7 @@ fn build_controls_macoscontrols_xaml_deferred_131(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(45,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_132(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -59823,6 +61175,7 @@ fn build_controls_macoscontrols_xaml_deferred_132(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(218,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_133(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -59832,6 +61185,7 @@ fn build_controls_macoscontrols_xaml_deferred_133(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(15,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_134(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -59845,6 +61199,7 @@ fn build_controls_macoscontrols_xaml_deferred_134(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(16,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_135(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -59854,6 +61209,7 @@ fn build_controls_macoscontrols_xaml_deferred_135(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(19,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_136(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -59872,6 +61228,7 @@ fn build_controls_macoscontrols_xaml_deferred_136(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(23,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_137(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -59881,6 +61238,7 @@ fn build_controls_macoscontrols_xaml_deferred_137(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(26,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_138(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -59931,6 +61289,7 @@ fn build_controls_macoscontrols_xaml_deferred_138(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(42,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_139(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -59940,6 +61299,7 @@ fn build_controls_macoscontrols_xaml_deferred_139(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(45,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_140(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -59990,6 +61350,7 @@ fn build_controls_macoscontrols_xaml_deferred_140(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(61,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_141(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -59999,6 +61360,7 @@ fn build_controls_macoscontrols_xaml_deferred_141(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(64,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_142(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -60049,6 +61411,7 @@ fn build_controls_macoscontrols_xaml_deferred_142(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(80,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_143(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -60058,6 +61421,7 @@ fn build_controls_macoscontrols_xaml_deferred_143(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(83,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_144(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -60108,6 +61472,7 @@ fn build_controls_macoscontrols_xaml_deferred_144(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(99,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_145(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -60117,6 +61482,7 @@ fn build_controls_macoscontrols_xaml_deferred_145(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(102,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_146(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -60157,6 +61523,7 @@ fn build_controls_macoscontrols_xaml_deferred_146(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(116,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_147(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -60166,6 +61533,7 @@ fn build_controls_macoscontrols_xaml_deferred_147(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(119,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_148(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -60206,6 +61574,7 @@ fn build_controls_macoscontrols_xaml_deferred_148(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(133,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_149(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -60215,6 +61584,7 @@ fn build_controls_macoscontrols_xaml_deferred_149(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(146,12)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_150(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -60533,6 +61903,7 @@ fn build_controls_macoscontrols_xaml_deferred_150(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(195,12)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_151(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -60851,6 +62222,7 @@ fn build_controls_macoscontrols_xaml_deferred_151(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(274,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_152(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -60860,6 +62232,7 @@ fn build_controls_macoscontrols_xaml_deferred_152(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(66,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_153(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -60869,6 +62242,7 @@ fn build_controls_macoscontrols_xaml_deferred_153(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(76,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_154(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -61107,6 +62481,7 @@ fn build_controls_macoscontrols_xaml_deferred_154(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(161,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_155(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -61116,6 +62491,7 @@ fn build_controls_macoscontrols_xaml_deferred_155(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(163,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_156(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -61132,6 +62508,7 @@ fn build_controls_macoscontrols_xaml_deferred_156(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(164,6)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_157(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -61219,6 +62596,7 @@ fn build_controls_macoscontrols_xaml_deferred_157(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(25,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_158(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -61238,6 +62616,7 @@ fn build_controls_macoscontrols_xaml_deferred_158(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(45,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_159(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -61257,6 +62636,7 @@ fn build_controls_macoscontrols_xaml_deferred_159(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(57,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_160(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -61266,6 +62646,7 @@ fn build_controls_macoscontrols_xaml_deferred_160(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(60,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_161(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -61315,6 +62696,7 @@ fn build_controls_macoscontrols_xaml_deferred_161(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(107,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_162(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -61324,6 +62706,7 @@ fn build_controls_macoscontrols_xaml_deferred_162(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(110,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_163(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -61374,6 +62757,7 @@ fn build_controls_macoscontrols_xaml_deferred_163(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(157,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_164(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -61387,6 +62771,7 @@ fn build_controls_macoscontrols_xaml_deferred_164(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(207,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_165(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -61400,6 +62785,7 @@ fn build_controls_macoscontrols_xaml_deferred_165(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(222,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_166(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -61409,6 +62795,7 @@ fn build_controls_macoscontrols_xaml_deferred_166(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(245,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_167(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -61431,6 +62818,7 @@ fn build_controls_macoscontrols_xaml_deferred_167(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(255,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_168(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -61771,6 +63159,7 @@ fn build_controls_macoscontrols_xaml_deferred_168(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(448,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_169(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -61780,6 +63169,7 @@ fn build_controls_macoscontrols_xaml_deferred_169(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(461,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_170(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -61789,6 +63179,7 @@ fn build_controls_macoscontrols_xaml_deferred_170(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(15,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_171(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -61798,6 +63189,7 @@ fn build_controls_macoscontrols_xaml_deferred_171(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(33,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_172(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -61833,6 +63225,7 @@ fn build_controls_macoscontrols_xaml_deferred_172(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(43,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_173(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -61842,6 +63235,7 @@ fn build_controls_macoscontrols_xaml_deferred_173(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(23,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_174(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -61851,6 +63245,7 @@ fn build_controls_macoscontrols_xaml_deferred_174(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(24,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_175(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -62175,6 +63570,7 @@ fn build_controls_macoscontrols_xaml_deferred_175(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(36,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_176(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -62385,6 +63781,7 @@ fn build_controls_macoscontrols_xaml_deferred_176(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(134,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_177(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -62394,6 +63791,7 @@ fn build_controls_macoscontrols_xaml_deferred_177(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(36,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_178(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -62408,6 +63806,7 @@ fn build_controls_macoscontrols_xaml_deferred_178(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(37,6)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_179(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -62434,6 +63833,7 @@ fn build_controls_macoscontrols_xaml_deferred_179(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(44,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_180(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -62443,6 +63843,7 @@ fn build_controls_macoscontrols_xaml_deferred_180(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(51,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_181(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -62479,6 +63880,7 @@ fn build_controls_macoscontrols_xaml_deferred_181(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(26,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_182(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -62488,6 +63890,7 @@ fn build_controls_macoscontrols_xaml_deferred_182(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(29,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_183(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -62557,6 +63960,7 @@ fn build_controls_macoscontrols_xaml_deferred_183(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(51,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_184(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -62587,6 +63991,7 @@ fn build_controls_macoscontrols_xaml_deferred_184(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(64,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_185(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -62596,6 +64001,7 @@ fn build_controls_macoscontrols_xaml_deferred_185(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(67,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_186(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -62663,6 +64069,7 @@ fn build_controls_macoscontrols_xaml_deferred_186(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(88,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_187(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -62753,6 +64160,7 @@ fn build_controls_macoscontrols_xaml_deferred_187(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(24,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_188(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -62762,6 +64170,7 @@ fn build_controls_macoscontrols_xaml_deferred_188(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(38,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_189(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -62784,6 +64193,7 @@ fn build_controls_macoscontrols_xaml_deferred_189(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(45,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_190(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -62832,6 +64242,7 @@ fn build_controls_macoscontrols_xaml_deferred_190(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(88,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_191(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -62841,6 +64252,7 @@ fn build_controls_macoscontrols_xaml_deferred_191(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(98,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_192(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -62880,6 +64292,7 @@ fn build_controls_macoscontrols_xaml_deferred_192(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(137,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_193(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -62889,6 +64302,7 @@ fn build_controls_macoscontrols_xaml_deferred_193(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(152,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_194(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -62935,6 +64349,7 @@ fn build_controls_macoscontrols_xaml_deferred_194(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(165,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_195(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -62944,6 +64359,7 @@ fn build_controls_macoscontrols_xaml_deferred_195(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(180,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_196(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -62990,6 +64406,7 @@ fn build_controls_macoscontrols_xaml_deferred_196(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(193,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_197(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -62999,6 +64416,7 @@ fn build_controls_macoscontrols_xaml_deferred_197(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(206,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_198(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -63038,6 +64456,7 @@ fn build_controls_macoscontrols_xaml_deferred_198(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(50,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_199(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -63047,6 +64466,7 @@ fn build_controls_macoscontrols_xaml_deferred_199(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(68,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_200(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -63056,6 +64476,7 @@ fn build_controls_macoscontrols_xaml_deferred_200(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(87,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_201(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -63087,6 +64508,7 @@ fn build_controls_macoscontrols_xaml_deferred_201(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(99,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_202(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -63110,6 +64532,7 @@ fn build_controls_macoscontrols_xaml_deferred_202(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(132,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_203(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -63119,6 +64542,7 @@ fn build_controls_macoscontrols_xaml_deferred_203(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(148,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_204(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -63150,6 +64574,7 @@ fn build_controls_macoscontrols_xaml_deferred_204(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(160,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_205(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -63173,6 +64598,7 @@ fn build_controls_macoscontrols_xaml_deferred_205(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(203,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_206(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -63182,6 +64608,7 @@ fn build_controls_macoscontrols_xaml_deferred_206(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(207,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_207(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -63203,6 +64630,7 @@ fn build_controls_macoscontrols_xaml_deferred_207(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(212,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_208(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -63727,6 +65155,7 @@ fn build_controls_macoscontrols_xaml_deferred_208(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(37,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_209(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -63736,6 +65165,7 @@ fn build_controls_macoscontrols_xaml_deferred_209(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(48,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_210(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -63763,6 +65193,7 @@ fn build_controls_macoscontrols_xaml_deferred_210(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(61,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_211(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -63772,6 +65203,7 @@ fn build_controls_macoscontrols_xaml_deferred_211(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(21,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_212(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -63781,6 +65213,7 @@ fn build_controls_macoscontrols_xaml_deferred_212(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(37,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_213(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -63929,6 +65362,7 @@ fn build_controls_macoscontrols_xaml_deferred_213(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(101,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_214(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -63938,6 +65372,7 @@ fn build_controls_macoscontrols_xaml_deferred_214(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(111,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_215(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -63956,6 +65391,7 @@ fn build_controls_macoscontrols_xaml_deferred_215(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(121,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_216(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -63965,6 +65401,7 @@ fn build_controls_macoscontrols_xaml_deferred_216(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(143,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_217(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -64187,6 +65624,7 @@ fn build_controls_macoscontrols_xaml_deferred_217(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(266,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_218(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -64196,6 +65634,7 @@ fn build_controls_macoscontrols_xaml_deferred_218(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(21,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_219(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -64205,6 +65644,7 @@ fn build_controls_macoscontrols_xaml_deferred_219(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(24,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_220(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -64227,6 +65667,7 @@ fn build_controls_macoscontrols_xaml_deferred_220(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(31,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_221(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -64262,6 +65703,7 @@ fn build_controls_macoscontrols_xaml_deferred_221(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(66,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_222(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -64271,6 +65713,7 @@ fn build_controls_macoscontrols_xaml_deferred_222(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(85,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_223(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -64293,6 +65736,7 @@ fn build_controls_macoscontrols_xaml_deferred_223(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(94,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_224(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -64498,6 +65942,7 @@ fn build_controls_macoscontrols_xaml_deferred_224(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(181,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_225(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -64507,6 +65952,7 @@ fn build_controls_macoscontrols_xaml_deferred_225(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(183,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_226(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -64516,6 +65962,7 @@ fn build_controls_macoscontrols_xaml_deferred_226(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(200,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_227(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -65013,6 +66460,7 @@ fn build_controls_macoscontrols_xaml_deferred_227(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(333,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_228(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -65022,6 +66470,7 @@ fn build_controls_macoscontrols_xaml_deferred_228(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(21,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_229(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -65031,6 +66480,7 @@ fn build_controls_macoscontrols_xaml_deferred_229(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(24,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_230(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -65053,6 +66503,7 @@ fn build_controls_macoscontrols_xaml_deferred_230(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(31,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_231(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -65088,6 +66539,7 @@ fn build_controls_macoscontrols_xaml_deferred_231(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(66,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_232(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -65097,6 +66549,7 @@ fn build_controls_macoscontrols_xaml_deferred_232(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(82,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_233(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -65119,6 +66572,7 @@ fn build_controls_macoscontrols_xaml_deferred_233(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(91,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_234(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -65381,6 +66835,7 @@ fn build_controls_macoscontrols_xaml_deferred_234(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(200,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_235(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -65390,6 +66845,7 @@ fn build_controls_macoscontrols_xaml_deferred_235(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(216,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_236(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -65984,6 +67440,7 @@ fn build_controls_macoscontrols_xaml_deferred_236(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(8,55)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_237(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -65993,6 +67450,7 @@ fn build_controls_macoscontrols_xaml_deferred_237(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(9,52)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_238(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -66002,6 +67460,7 @@ fn build_controls_macoscontrols_xaml_deferred_238(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(10,56)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_239(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -66011,6 +67470,7 @@ fn build_controls_macoscontrols_xaml_deferred_239(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(11,53)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_240(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -66020,6 +67480,7 @@ fn build_controls_macoscontrols_xaml_deferred_240(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(12,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_241(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -66029,6 +67490,7 @@ fn build_controls_macoscontrols_xaml_deferred_241(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(29,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_242(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -66088,6 +67550,7 @@ fn build_controls_macoscontrols_xaml_deferred_242(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(46,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_243(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -66097,6 +67560,7 @@ fn build_controls_macoscontrols_xaml_deferred_243(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(49,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_244(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -66106,6 +67570,7 @@ fn build_controls_macoscontrols_xaml_deferred_244(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(52,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_245(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -66115,6 +67580,7 @@ fn build_controls_macoscontrols_xaml_deferred_245(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(55,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_246(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -66124,6 +67590,7 @@ fn build_controls_macoscontrols_xaml_deferred_246(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(66,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_247(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -66164,6 +67631,7 @@ fn build_controls_macoscontrols_xaml_deferred_247(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(90,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_248(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -66173,6 +67641,7 @@ fn build_controls_macoscontrols_xaml_deferred_248(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(101,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_249(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -66213,6 +67682,7 @@ fn build_controls_macoscontrols_xaml_deferred_249(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(125,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_250(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -66222,6 +67692,7 @@ fn build_controls_macoscontrols_xaml_deferred_250(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(128,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_251(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -66240,6 +67711,7 @@ fn build_controls_macoscontrols_xaml_deferred_251(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(132,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_252(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -66249,6 +67721,7 @@ fn build_controls_macoscontrols_xaml_deferred_252(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(138,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_253(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -66711,6 +68184,7 @@ fn build_controls_macoscontrols_xaml_deferred_253(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(251,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_254(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -66720,6 +68194,7 @@ fn build_controls_macoscontrols_xaml_deferred_254(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(58,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_255(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -66729,6 +68204,7 @@ fn build_controls_macoscontrols_xaml_deferred_255(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(96,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_256(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -66991,6 +68467,7 @@ fn build_controls_macoscontrols_xaml_deferred_256(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(107,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_257(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -67205,6 +68682,7 @@ fn build_controls_macoscontrols_xaml_deferred_257(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(54,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_258(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -67214,6 +68692,7 @@ fn build_controls_macoscontrols_xaml_deferred_258(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(57,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_259(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -67474,6 +68953,7 @@ fn build_controls_macoscontrols_xaml_deferred_259(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(138,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_260(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -67483,6 +68963,7 @@ fn build_controls_macoscontrols_xaml_deferred_260(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(156,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_261(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -67552,6 +69033,7 @@ fn build_controls_macoscontrols_xaml_deferred_261(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(196,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_262(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -67561,6 +69043,7 @@ fn build_controls_macoscontrols_xaml_deferred_262(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(208,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_263(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -67634,6 +69117,7 @@ fn build_controls_macoscontrols_xaml_deferred_263(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(43,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_264(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -67643,6 +69127,7 @@ fn build_controls_macoscontrols_xaml_deferred_264(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(48,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_265(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -67687,6 +69172,7 @@ fn build_controls_macoscontrols_xaml_deferred_265(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(73,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_266(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -67696,6 +69182,7 @@ fn build_controls_macoscontrols_xaml_deferred_266(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(87,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_267(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -67792,6 +69279,7 @@ fn build_controls_macoscontrols_xaml_deferred_267(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(21,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_268(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -67801,6 +69289,7 @@ fn build_controls_macoscontrols_xaml_deferred_268(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(30,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_269(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -68039,6 +69528,7 @@ fn build_controls_macoscontrols_xaml_deferred_269(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(175,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_270(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -68048,6 +69538,7 @@ fn build_controls_macoscontrols_xaml_deferred_270(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(47,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_271(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -68057,6 +69548,7 @@ fn build_controls_macoscontrols_xaml_deferred_271(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(69,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_272(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -68066,6 +69558,7 @@ fn build_controls_macoscontrols_xaml_deferred_272(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(78,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_273(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -68108,6 +69601,7 @@ fn build_controls_macoscontrols_xaml_deferred_273(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(108,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_274(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -68117,6 +69611,7 @@ fn build_controls_macoscontrols_xaml_deferred_274(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(122,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_275(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -68148,6 +69643,7 @@ fn build_controls_macoscontrols_xaml_deferred_275(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(134,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_276(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -68215,6 +69711,7 @@ fn build_controls_macoscontrols_xaml_deferred_276(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(220,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_277(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -68224,6 +69721,7 @@ fn build_controls_macoscontrols_xaml_deferred_277(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(226,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_278(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -68886,6 +70384,7 @@ fn build_controls_macoscontrols_xaml_deferred_278(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(243,20)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_279(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -69060,6 +70559,7 @@ fn build_controls_macoscontrols_xaml_deferred_279(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(352,26)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_280(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -69091,6 +70591,7 @@ fn build_controls_macoscontrols_xaml_deferred_280(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(377,22)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_281(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -69394,6 +70895,7 @@ fn build_controls_macoscontrols_xaml_deferred_281(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(434,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_282(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -69552,6 +71054,7 @@ fn build_controls_macoscontrols_xaml_deferred_282(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(443,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_283(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -69774,6 +71277,7 @@ fn build_controls_macoscontrols_xaml_deferred_283(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(541,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_284(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -69783,6 +71287,7 @@ fn build_controls_macoscontrols_xaml_deferred_284(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(16,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_285(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -69792,6 +71297,7 @@ fn build_controls_macoscontrols_xaml_deferred_285(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(26,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_286(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -69807,6 +71313,7 @@ fn build_controls_macoscontrols_xaml_deferred_286(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(31,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_287(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -69837,6 +71344,7 @@ fn build_controls_macoscontrols_xaml_deferred_287(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(37,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_288(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -69846,6 +71354,7 @@ fn build_controls_macoscontrols_xaml_deferred_288(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(16,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_289(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -69855,6 +71364,7 @@ fn build_controls_macoscontrols_xaml_deferred_289(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(35,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_290(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -69877,6 +71387,7 @@ fn build_controls_macoscontrols_xaml_deferred_290(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(40,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_291(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -69926,6 +71437,7 @@ fn build_controls_macoscontrols_xaml_deferred_291(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(67,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_292(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -69935,6 +71447,7 @@ fn build_controls_macoscontrols_xaml_deferred_292(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(18,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_293(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -69944,6 +71457,7 @@ fn build_controls_macoscontrols_xaml_deferred_293(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(33,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_294(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -69962,6 +71476,7 @@ fn build_controls_macoscontrols_xaml_deferred_294(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(61,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_295(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -69971,6 +71486,7 @@ fn build_controls_macoscontrols_xaml_deferred_295(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(76,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_296(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -69989,6 +71505,7 @@ fn build_controls_macoscontrols_xaml_deferred_296(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(95,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_297(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -69998,6 +71515,7 @@ fn build_controls_macoscontrols_xaml_deferred_297(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(110,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_298(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -70016,6 +71534,7 @@ fn build_controls_macoscontrols_xaml_deferred_298(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(129,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_299(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -70025,6 +71544,7 @@ fn build_controls_macoscontrols_xaml_deferred_299(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(132,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_300(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -70572,6 +72092,7 @@ fn build_controls_macoscontrols_xaml_deferred_300(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(193,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_301(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -70581,6 +72102,7 @@ fn build_controls_macoscontrols_xaml_deferred_301(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(200,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_302(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -70597,6 +72119,7 @@ fn build_controls_macoscontrols_xaml_deferred_302(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(205,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_303(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -70843,6 +72366,7 @@ fn build_controls_macoscontrols_xaml_deferred_303(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(240,12)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_304(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -70858,6 +72382,7 @@ fn build_controls_macoscontrols_xaml_deferred_304(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(267,12)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_305(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -70873,6 +72398,7 @@ fn build_controls_macoscontrols_xaml_deferred_305(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(296,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_306(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -70882,6 +72408,7 @@ fn build_controls_macoscontrols_xaml_deferred_306(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(17,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_307(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -70891,6 +72418,7 @@ fn build_controls_macoscontrols_xaml_deferred_307(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(28,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_308(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -71097,6 +72625,7 @@ fn build_controls_macoscontrols_xaml_deferred_308(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(79,12)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_309(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -71305,6 +72834,7 @@ fn build_controls_macoscontrols_xaml_deferred_309(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(129,12)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_310(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -71511,6 +73041,7 @@ fn build_controls_macoscontrols_xaml_deferred_310(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(179,12)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_311(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -71719,6 +73250,7 @@ fn build_controls_macoscontrols_xaml_deferred_311(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(281,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_312(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -71728,6 +73260,7 @@ fn build_controls_macoscontrols_xaml_deferred_312(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(59,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_313(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -71737,6 +73270,7 @@ fn build_controls_macoscontrols_xaml_deferred_313(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(68,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_314(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -71752,6 +73286,7 @@ fn build_controls_macoscontrols_xaml_deferred_314(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(73,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_315(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -71856,6 +73391,7 @@ fn build_controls_macoscontrols_xaml_deferred_315(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(140,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_316(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -71865,6 +73401,7 @@ fn build_controls_macoscontrols_xaml_deferred_316(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(149,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_317(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -71889,6 +73426,7 @@ fn build_controls_macoscontrols_xaml_deferred_317(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(158,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_318(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -72063,6 +73601,7 @@ fn build_controls_macoscontrols_xaml_deferred_318(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(271,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_319(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -72072,6 +73611,7 @@ fn build_controls_macoscontrols_xaml_deferred_319(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(275,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_320(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -72111,6 +73651,7 @@ fn build_controls_macoscontrols_xaml_deferred_320(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(51,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_321(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -72120,6 +73661,7 @@ fn build_controls_macoscontrols_xaml_deferred_321(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(67,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_322(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -72149,6 +73691,7 @@ fn build_controls_macoscontrols_xaml_deferred_322(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(78,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_323(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -72219,6 +73762,7 @@ fn build_controls_macoscontrols_xaml_deferred_323(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(151,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_324(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -72228,6 +73772,7 @@ fn build_controls_macoscontrols_xaml_deferred_324(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(155,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_325(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -72237,6 +73782,7 @@ fn build_controls_macoscontrols_xaml_deferred_325(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(163,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_326(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -72622,6 +74168,7 @@ fn build_controls_macoscontrols_xaml_deferred_326(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(85,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_327(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -72631,6 +74178,7 @@ fn build_controls_macoscontrols_xaml_deferred_327(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(91,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_328(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -72640,6 +74188,7 @@ fn build_controls_macoscontrols_xaml_deferred_328(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(99,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_329(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -72649,6 +74198,7 @@ fn build_controls_macoscontrols_xaml_deferred_329(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(115,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_330(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -72743,6 +74293,7 @@ fn build_controls_macoscontrols_xaml_deferred_330(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(189,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_331(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -72752,6 +74303,7 @@ fn build_controls_macoscontrols_xaml_deferred_331(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(192,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_332(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -72846,6 +74398,7 @@ fn build_controls_macoscontrols_xaml_deferred_332(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(229,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_333(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -72855,6 +74408,7 @@ fn build_controls_macoscontrols_xaml_deferred_333(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(243,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_334(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -72965,6 +74519,7 @@ fn build_controls_macoscontrols_xaml_deferred_334(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(338,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_335(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -72974,6 +74529,7 @@ fn build_controls_macoscontrols_xaml_deferred_335(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(351,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_336(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -72987,6 +74543,7 @@ fn build_controls_macoscontrols_xaml_deferred_336(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(356,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_337(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -73027,6 +74584,7 @@ fn build_controls_macoscontrols_xaml_deferred_337(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(374,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_338(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -73036,6 +74594,7 @@ fn build_controls_macoscontrols_xaml_deferred_338(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(378,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_339(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -73442,6 +75001,7 @@ fn build_controls_macoscontrols_xaml_deferred_339(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(45,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_340(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -73451,6 +75011,7 @@ fn build_controls_macoscontrols_xaml_deferred_340(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(52,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_341(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -73460,6 +75021,7 @@ fn build_controls_macoscontrols_xaml_deferred_341(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(63,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_342(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -73504,6 +75066,7 @@ fn build_controls_macoscontrols_xaml_deferred_342(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(82,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_343(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -73513,6 +75076,7 @@ fn build_controls_macoscontrols_xaml_deferred_343(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(29,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_344(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -73522,6 +75086,7 @@ fn build_controls_macoscontrols_xaml_deferred_344(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(42,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_345(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -73553,6 +75118,7 @@ fn build_controls_macoscontrols_xaml_deferred_345(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(49,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_346(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -73734,6 +75300,7 @@ fn build_controls_macoscontrols_xaml_deferred_346(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(173,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_347(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -73743,6 +75310,7 @@ fn build_controls_macoscontrols_xaml_deferred_347(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(177,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_348(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -73752,6 +75320,7 @@ fn build_controls_macoscontrols_xaml_deferred_348(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(178,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_349(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -73761,6 +75330,7 @@ fn build_controls_macoscontrols_xaml_deferred_349(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(192,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_350(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -73792,6 +75362,7 @@ fn build_controls_macoscontrols_xaml_deferred_350(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(199,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_351(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -74003,6 +75574,7 @@ fn build_controls_macoscontrols_xaml_deferred_351(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(501,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_352(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -74012,6 +75584,7 @@ fn build_controls_macoscontrols_xaml_deferred_352(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(505,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_353(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -74021,6 +75594,7 @@ fn build_controls_macoscontrols_xaml_deferred_353(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(506,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_354(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -74030,6 +75604,7 @@ fn build_controls_macoscontrols_xaml_deferred_354(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(512,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_355(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -74073,6 +75648,7 @@ fn build_controls_macoscontrols_xaml_deferred_355(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(532,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_356(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -74082,6 +75658,7 @@ fn build_controls_macoscontrols_xaml_deferred_356(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(533,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_357(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -74091,6 +75668,7 @@ fn build_controls_macoscontrols_xaml_deferred_357(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(550,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_358(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -74132,6 +75710,7 @@ fn build_controls_macoscontrols_xaml_deferred_358(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(580,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_359(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -74141,6 +75720,7 @@ fn build_controls_macoscontrols_xaml_deferred_359(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(591,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_360(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -74190,6 +75770,7 @@ fn build_controls_macoscontrols_xaml_deferred_360(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(599,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_361(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -74199,6 +75780,7 @@ fn build_controls_macoscontrols_xaml_deferred_361(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(611,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_362(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -74520,6 +76102,7 @@ fn build_controls_macoscontrols_xaml_deferred_362(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(625,26)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_363(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -74537,6 +76120,7 @@ fn build_controls_macoscontrols_xaml_deferred_363(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(643,22)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_364(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -74550,6 +76134,7 @@ fn build_controls_macoscontrols_xaml_deferred_364(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(668,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_365(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -74559,6 +76144,7 @@ fn build_controls_macoscontrols_xaml_deferred_365(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(675,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_366(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -74568,6 +76154,7 @@ fn build_controls_macoscontrols_xaml_deferred_366(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(21,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_367(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -74577,6 +76164,7 @@ fn build_controls_macoscontrols_xaml_deferred_367(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(41,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_368(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -74599,6 +76187,7 @@ fn build_controls_macoscontrols_xaml_deferred_368(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(48,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_369(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -74703,6 +76292,7 @@ fn build_controls_macoscontrols_xaml_deferred_369(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(134,12)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_370(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -74727,6 +76317,7 @@ fn build_controls_macoscontrols_xaml_deferred_370(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(146,12)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_371(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -74751,6 +76342,7 @@ fn build_controls_macoscontrols_xaml_deferred_371(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(158,12)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_372(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -74775,6 +76367,7 @@ fn build_controls_macoscontrols_xaml_deferred_372(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(170,12)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_373(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -74799,6 +76392,7 @@ fn build_controls_macoscontrols_xaml_deferred_373(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(177,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_374(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -74808,6 +76402,7 @@ fn build_controls_macoscontrols_xaml_deferred_374(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(25,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_375(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -74817,6 +76412,7 @@ fn build_controls_macoscontrols_xaml_deferred_375(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(40,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_376(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -74839,6 +76435,7 @@ fn build_controls_macoscontrols_xaml_deferred_376(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(47,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_377(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -74870,6 +76467,7 @@ fn build_controls_macoscontrols_xaml_deferred_377(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(75,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_378(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -74879,6 +76477,7 @@ fn build_controls_macoscontrols_xaml_deferred_378(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(91,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_379(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -74901,6 +76500,7 @@ fn build_controls_macoscontrols_xaml_deferred_379(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(103,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_380(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -75187,6 +76787,7 @@ fn build_controls_macoscontrols_xaml_deferred_380(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(332,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_381(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -75196,6 +76797,7 @@ fn build_controls_macoscontrols_xaml_deferred_381(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(336,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_382(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -75205,6 +76807,7 @@ fn build_controls_macoscontrols_xaml_deferred_382(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(347,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_383(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -75227,6 +76830,7 @@ fn build_controls_macoscontrols_xaml_deferred_383(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(354,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_384(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -75258,6 +76862,7 @@ fn build_controls_macoscontrols_xaml_deferred_384(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(384,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_385(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -75267,6 +76872,7 @@ fn build_controls_macoscontrols_xaml_deferred_385(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(400,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_386(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -75289,6 +76895,7 @@ fn build_controls_macoscontrols_xaml_deferred_386(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(412,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_387(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -75495,6 +77102,7 @@ fn build_controls_macoscontrols_xaml_deferred_387(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(13,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_388(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -75504,6 +77112,7 @@ fn build_controls_macoscontrols_xaml_deferred_388(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(27,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_389(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -75528,6 +77137,7 @@ fn build_controls_macoscontrols_xaml_deferred_389(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(36,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_390(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -75819,6 +77429,7 @@ fn build_controls_macoscontrols_xaml_deferred_390(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(156,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_391(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -75828,6 +77439,7 @@ fn build_controls_macoscontrols_xaml_deferred_391(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(24,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_392(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -75837,6 +77449,7 @@ fn build_controls_macoscontrols_xaml_deferred_392(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(29,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_393(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -75898,6 +77511,7 @@ fn build_controls_macoscontrols_xaml_deferred_393(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(66,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_394(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -75907,6 +77521,7 @@ fn build_controls_macoscontrols_xaml_deferred_394(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(69,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_395(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -75960,6 +77575,7 @@ fn build_controls_macoscontrols_xaml_deferred_395(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(82,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_396(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -75969,6 +77585,7 @@ fn build_controls_macoscontrols_xaml_deferred_396(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(85,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_397(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -76022,6 +77639,7 @@ fn build_controls_macoscontrols_xaml_deferred_397(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(99,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_398(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -76031,6 +77649,7 @@ fn build_controls_macoscontrols_xaml_deferred_398(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(102,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_399(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -76046,6 +77665,7 @@ fn build_controls_macoscontrols_xaml_deferred_399(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(107,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_400(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -76055,6 +77675,7 @@ fn build_controls_macoscontrols_xaml_deferred_400(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(116,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_401(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -76077,6 +77698,7 @@ fn build_controls_macoscontrols_xaml_deferred_401(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(128,12)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_402(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -76363,6 +77985,7 @@ fn build_controls_macoscontrols_xaml_deferred_402(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(225,12)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_403(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -76649,6 +78272,7 @@ fn build_controls_macoscontrols_xaml_deferred_403(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(391,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_404(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -76658,6 +78282,7 @@ fn build_controls_macoscontrols_xaml_deferred_404(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(23,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_405(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -76667,6 +78292,7 @@ fn build_controls_macoscontrols_xaml_deferred_405(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(38,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_406(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -76676,6 +78302,7 @@ fn build_controls_macoscontrols_xaml_deferred_406(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(52,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_407(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -76685,6 +78312,7 @@ fn build_controls_macoscontrols_xaml_deferred_407(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(83,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_408(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -76694,6 +78322,7 @@ fn build_controls_macoscontrols_xaml_deferred_408(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(88,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_409(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -77036,6 +78665,7 @@ fn build_controls_macoscontrols_xaml_deferred_409(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(228,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_410(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -77045,6 +78675,7 @@ fn build_controls_macoscontrols_xaml_deferred_410(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(233,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_411(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -77181,6 +78812,7 @@ fn build_controls_macoscontrols_xaml_deferred_411(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(278,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_412(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -77190,6 +78822,7 @@ fn build_controls_macoscontrols_xaml_deferred_412(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(295,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_413(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -77273,6 +78906,7 @@ fn build_controls_macoscontrols_xaml_deferred_413(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(30,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_414(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -77282,6 +78916,7 @@ fn build_controls_macoscontrols_xaml_deferred_414(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(41,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_415(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -77304,6 +78939,7 @@ fn build_controls_macoscontrols_xaml_deferred_415(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(52,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_416(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -77451,6 +79087,7 @@ fn build_controls_macoscontrols_xaml_deferred_416(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(166,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_417(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -77460,6 +79097,7 @@ fn build_controls_macoscontrols_xaml_deferred_417(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(174,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_418(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -77607,6 +79245,7 @@ fn build_controls_macoscontrols_xaml_deferred_418(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(240,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_419(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -77616,6 +79255,7 @@ fn build_controls_macoscontrols_xaml_deferred_419(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(250,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_420(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -77625,6 +79265,7 @@ fn build_controls_macoscontrols_xaml_deferred_420(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(259,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_421(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -77634,6 +79275,7 @@ fn build_controls_macoscontrols_xaml_deferred_421(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(278,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_422(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -77752,6 +79394,7 @@ fn build_controls_macoscontrols_xaml_deferred_422(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(373,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_423(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -77761,6 +79404,7 @@ fn build_controls_macoscontrols_xaml_deferred_423(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(59,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_424(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -77770,6 +79414,7 @@ fn build_controls_macoscontrols_xaml_deferred_424(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(67,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_425(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -77801,6 +79446,7 @@ fn build_controls_macoscontrols_xaml_deferred_425(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(85,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_426(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -77847,6 +79493,7 @@ fn build_controls_macoscontrols_xaml_deferred_426(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(140,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_427(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -77856,6 +79503,7 @@ fn build_controls_macoscontrols_xaml_deferred_427(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(147,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_428(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -77865,6 +79513,7 @@ fn build_controls_macoscontrols_xaml_deferred_428(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(153,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_429(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -77874,6 +79523,7 @@ fn build_controls_macoscontrols_xaml_deferred_429(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(162,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_430(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -77905,6 +79555,7 @@ fn build_controls_macoscontrols_xaml_deferred_430(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(177,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_431(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -77957,6 +79608,7 @@ fn build_controls_macoscontrols_xaml_deferred_431(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(234,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_432(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -77966,6 +79618,7 @@ fn build_controls_macoscontrols_xaml_deferred_432(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(242,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_433(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -77975,6 +79628,7 @@ fn build_controls_macoscontrols_xaml_deferred_433(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(251,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_434(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -77984,6 +79638,7 @@ fn build_controls_macoscontrols_xaml_deferred_434(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(260,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_435(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -78015,6 +79670,7 @@ fn build_controls_macoscontrols_xaml_deferred_435(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(280,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_436(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -78057,6 +79713,7 @@ fn build_controls_macoscontrols_xaml_deferred_436(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(342,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_437(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -78066,6 +79723,7 @@ fn build_controls_macoscontrols_xaml_deferred_437(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(348,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_438(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -78098,6 +79756,7 @@ fn build_controls_macoscontrols_xaml_deferred_438(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(358,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_439(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -78107,6 +79766,7 @@ fn build_controls_macoscontrols_xaml_deferred_439(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(367,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_440(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -78213,6 +79873,7 @@ fn build_controls_macoscontrols_xaml_deferred_440(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(387,18)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_441(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -78235,6 +79896,7 @@ fn build_controls_macoscontrols_xaml_deferred_441(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(18,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_442(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -78244,6 +79906,7 @@ fn build_controls_macoscontrols_xaml_deferred_442(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(24,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_443(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -78288,6 +79951,7 @@ fn build_controls_macoscontrols_xaml_deferred_443(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(42,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_444(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -78297,6 +79961,7 @@ fn build_controls_macoscontrols_xaml_deferred_444(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(18,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_445(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -78306,6 +79971,7 @@ fn build_controls_macoscontrols_xaml_deferred_445(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(37,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_446(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -78380,6 +80046,7 @@ fn build_controls_macoscontrols_xaml_deferred_446(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(50,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_447(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -78389,6 +80056,7 @@ fn build_controls_macoscontrols_xaml_deferred_447(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(17,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_448(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -78398,6 +80066,7 @@ fn build_controls_macoscontrols_xaml_deferred_448(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(31,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_449(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -78481,6 +80150,7 @@ fn build_controls_macoscontrols_xaml_deferred_449(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(44,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_450(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -78490,6 +80160,7 @@ fn build_controls_macoscontrols_xaml_deferred_450(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(48,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_451(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -78499,6 +80170,7 @@ fn build_controls_macoscontrols_xaml_deferred_451(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(53,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_452(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -78514,6 +80186,7 @@ fn build_controls_macoscontrols_xaml_deferred_452(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(23,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_453(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -78523,6 +80196,7 @@ fn build_controls_macoscontrols_xaml_deferred_453(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(24,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_454(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -78532,6 +80206,7 @@ fn build_controls_macoscontrols_xaml_deferred_454(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(35,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_455(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -78886,6 +80561,7 @@ fn build_controls_macoscontrols_xaml_deferred_455(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(241,12)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_456(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -78913,6 +80589,7 @@ fn build_controls_macoscontrols_xaml_deferred_456(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(246,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_457(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -78922,6 +80599,7 @@ fn build_controls_macoscontrols_xaml_deferred_457(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(250,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_458(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -78931,6 +80609,7 @@ fn build_controls_macoscontrols_xaml_deferred_458(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(253,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_459(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -78940,6 +80619,7 @@ fn build_controls_macoscontrols_xaml_deferred_459(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(259,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_460(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -78949,6 +80629,7 @@ fn build_controls_macoscontrols_xaml_deferred_460(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(285,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_461(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -78958,6 +80639,7 @@ fn build_controls_macoscontrols_xaml_deferred_461(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(289,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_462(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -78967,6 +80649,7 @@ fn build_controls_macoscontrols_xaml_deferred_462(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(296,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_463(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -79003,6 +80686,7 @@ fn build_controls_macoscontrols_xaml_deferred_463(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(18,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_464(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -79012,6 +80696,7 @@ fn build_controls_macoscontrols_xaml_deferred_464(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(29,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_465(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -79034,6 +80719,7 @@ fn build_controls_macoscontrols_xaml_deferred_465(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(34,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_466(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -79226,6 +80912,7 @@ fn build_controls_macoscontrols_xaml_deferred_466(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(80,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_467(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -79235,6 +80922,7 @@ fn build_controls_macoscontrols_xaml_deferred_467(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(88,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_468(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -79275,6 +80963,7 @@ fn build_controls_macoscontrols_xaml_deferred_468(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(94,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_469(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -79284,6 +80973,7 @@ fn build_controls_macoscontrols_xaml_deferred_469(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(23,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_470(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -79293,6 +80983,7 @@ fn build_controls_macoscontrols_xaml_deferred_470(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(33,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_471(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -79367,6 +81058,7 @@ fn build_controls_macoscontrols_xaml_deferred_471(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(90,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_472(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -79376,6 +81068,7 @@ fn build_controls_macoscontrols_xaml_deferred_472(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(91,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_473(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -79385,6 +81078,7 @@ fn build_controls_macoscontrols_xaml_deferred_473(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(105,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_474(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -79407,6 +81101,7 @@ fn build_controls_macoscontrols_xaml_deferred_474(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(110,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_475(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -79461,6 +81156,7 @@ fn build_controls_macoscontrols_xaml_deferred_475(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(165,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_476(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -79470,6 +81166,7 @@ fn build_controls_macoscontrols_xaml_deferred_476(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(181,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_477(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -79546,6 +81243,7 @@ fn build_controls_macoscontrols_xaml_deferred_477(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(31,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_478(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -79555,6 +81253,7 @@ fn build_controls_macoscontrols_xaml_deferred_478(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(46,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_479(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -79568,6 +81267,7 @@ fn build_controls_macoscontrols_xaml_deferred_479(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(51,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_480(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -79610,6 +81310,7 @@ fn build_controls_macoscontrols_xaml_deferred_480(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(77,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_481(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -79619,6 +81320,7 @@ fn build_controls_macoscontrols_xaml_deferred_481(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(16,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_482(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -79628,6 +81330,7 @@ fn build_controls_macoscontrols_xaml_deferred_482(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(24,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_483(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -79637,6 +81340,7 @@ fn build_controls_macoscontrols_xaml_deferred_483(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(35,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_484(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -79659,6 +81363,7 @@ fn build_controls_macoscontrols_xaml_deferred_484(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(40,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_485(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -79738,6 +81443,7 @@ fn build_controls_macoscontrols_xaml_deferred_485(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(116,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_486(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -79747,6 +81453,7 @@ fn build_controls_macoscontrols_xaml_deferred_486(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(30,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_487(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -79756,6 +81463,7 @@ fn build_controls_macoscontrols_xaml_deferred_487(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(33,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_488(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -79922,6 +81630,7 @@ fn build_controls_macoscontrols_xaml_deferred_488(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(142,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_489(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -79931,6 +81640,7 @@ fn build_controls_macoscontrols_xaml_deferred_489(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(165,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_490(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -79953,6 +81663,7 @@ fn build_controls_macoscontrols_xaml_deferred_490(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(173,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_491(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -80312,6 +82023,7 @@ fn build_controls_macoscontrols_xaml_deferred_491(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(393,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_492(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -80321,6 +82033,7 @@ fn build_controls_macoscontrols_xaml_deferred_492(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(19,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_493(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -80334,6 +82047,7 @@ fn build_controls_macoscontrols_xaml_deferred_493(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(20,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_494(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -80343,6 +82057,7 @@ fn build_controls_macoscontrols_xaml_deferred_494(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(29,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_495(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -80427,6 +82142,7 @@ fn build_controls_macoscontrols_xaml_deferred_495(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(46,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_496(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -80436,6 +82152,7 @@ fn build_controls_macoscontrols_xaml_deferred_496(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(60,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_497(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -80458,6 +82175,7 @@ fn build_controls_macoscontrols_xaml_deferred_497(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(65,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_498(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -80603,6 +82321,7 @@ fn build_controls_macoscontrols_xaml_deferred_498(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(154,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_499(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -80612,6 +82331,7 @@ fn build_controls_macoscontrols_xaml_deferred_499(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(38,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_500(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -80621,6 +82341,7 @@ fn build_controls_macoscontrols_xaml_deferred_500(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(47,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_501(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -80661,6 +82382,7 @@ fn build_controls_macoscontrols_xaml_deferred_501(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(67,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_502(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -80670,6 +82392,7 @@ fn build_controls_macoscontrols_xaml_deferred_502(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(21,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_503(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -80679,6 +82402,7 @@ fn build_controls_macoscontrols_xaml_deferred_503(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(24,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_504(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -80734,6 +82458,7 @@ fn build_controls_macoscontrols_xaml_deferred_504(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(72,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_505(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -80743,6 +82468,7 @@ fn build_controls_macoscontrols_xaml_deferred_505(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(88,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_506(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -81025,6 +82751,7 @@ fn build_controls_macoscontrols_xaml_deferred_506(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(230,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_507(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -81034,6 +82761,7 @@ fn build_controls_macoscontrols_xaml_deferred_507(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(246,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_508(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -81154,6 +82882,7 @@ fn build_controls_macoscontrols_xaml_deferred_508(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(301,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_509(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -81163,6 +82892,7 @@ fn build_controls_macoscontrols_xaml_deferred_509(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(37,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_510(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -81172,6 +82902,7 @@ fn build_controls_macoscontrols_xaml_deferred_510(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(47,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_511(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -81274,6 +83005,7 @@ fn build_controls_macoscontrols_xaml_deferred_511(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(86,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_512(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -81283,6 +83015,7 @@ fn build_controls_macoscontrols_xaml_deferred_512(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(88,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_513(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -81292,6 +83025,7 @@ fn build_controls_macoscontrols_xaml_deferred_513(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(91,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_514(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -81301,6 +83035,7 @@ fn build_controls_macoscontrols_xaml_deferred_514(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(92,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_515(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -81310,6 +83045,7 @@ fn build_controls_macoscontrols_xaml_deferred_515(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(99,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_516(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -81319,6 +83055,7 @@ fn build_controls_macoscontrols_xaml_deferred_516(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(102,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_517(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -81328,6 +83065,7 @@ fn build_controls_macoscontrols_xaml_deferred_517(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(103,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_518(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -81337,6 +83075,7 @@ fn build_controls_macoscontrols_xaml_deferred_518(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(110,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_519(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -81346,6 +83085,7 @@ fn build_controls_macoscontrols_xaml_deferred_519(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(113,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_520(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -81355,6 +83095,7 @@ fn build_controls_macoscontrols_xaml_deferred_520(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(114,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_521(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -81364,6 +83105,7 @@ fn build_controls_macoscontrols_xaml_deferred_521(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(120,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_522(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -81373,6 +83115,7 @@ fn build_controls_macoscontrols_xaml_deferred_522(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(123,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_523(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -81382,6 +83125,7 @@ fn build_controls_macoscontrols_xaml_deferred_523(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(124,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_524(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -81391,6 +83135,7 @@ fn build_controls_macoscontrols_xaml_deferred_524(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(130,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_525(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -81400,6 +83145,7 @@ fn build_controls_macoscontrols_xaml_deferred_525(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(133,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_526(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -81409,6 +83155,7 @@ fn build_controls_macoscontrols_xaml_deferred_526(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(134,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_527(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -81418,6 +83165,7 @@ fn build_controls_macoscontrols_xaml_deferred_527(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(70,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_528(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -81427,6 +83175,7 @@ fn build_controls_macoscontrols_xaml_deferred_528(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(99,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_529(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -81436,6 +83185,7 @@ fn build_controls_macoscontrols_xaml_deferred_529(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(109,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_530(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -81835,6 +83585,7 @@ fn build_controls_macoscontrols_xaml_deferred_530(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(69,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_531(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -81844,6 +83595,7 @@ fn build_controls_macoscontrols_xaml_deferred_531(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(72,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_532(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -81873,6 +83625,7 @@ fn build_controls_macoscontrols_xaml_deferred_532(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(109,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_533(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -81889,6 +83642,7 @@ fn build_controls_macoscontrols_xaml_deferred_533(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(110,6)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_534(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -81921,6 +83675,7 @@ fn build_controls_macoscontrols_xaml_deferred_534(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(123,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_535(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -81930,6 +83685,7 @@ fn build_controls_macoscontrols_xaml_deferred_535(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(139,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_536(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -82133,6 +83889,7 @@ fn build_controls_macoscontrols_xaml_deferred_536(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(49,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_537(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -82142,6 +83899,7 @@ fn build_controls_macoscontrols_xaml_deferred_537(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(54,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_538(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -82158,6 +83916,7 @@ fn build_controls_macoscontrols_xaml_deferred_538(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(60,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_539(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -82198,6 +83957,7 @@ fn build_controls_macoscontrols_xaml_deferred_539(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(78,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_540(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -82207,6 +83967,7 @@ fn build_controls_macoscontrols_xaml_deferred_540(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(43,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_541(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -82216,6 +83977,7 @@ fn build_controls_macoscontrols_xaml_deferred_541(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(54,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_542(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -82360,6 +84122,7 @@ fn build_controls_macoscontrols_xaml_deferred_542(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(136,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_543(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -82369,6 +84132,7 @@ fn build_controls_macoscontrols_xaml_deferred_543(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(52,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_544(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -82378,6 +84142,7 @@ fn build_controls_macoscontrols_xaml_deferred_544(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(61,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_545(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -82407,6 +84172,7 @@ fn build_controls_macoscontrols_xaml_deferred_545(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(72,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_546(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -82435,6 +84201,7 @@ fn build_controls_macoscontrols_xaml_deferred_546(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(115,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_547(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -82444,6 +84211,7 @@ fn build_controls_macoscontrols_xaml_deferred_547(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(121,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_548(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -82462,6 +84230,7 @@ fn build_controls_macoscontrols_xaml_deferred_548(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(153,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_549(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -82471,6 +84240,7 @@ fn build_controls_macoscontrols_xaml_deferred_549(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(161,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_550(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -82767,6 +84537,7 @@ fn build_controls_macoscontrols_xaml_deferred_550(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(203,18)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_551(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -82784,6 +84555,7 @@ fn build_controls_macoscontrols_xaml_deferred_551(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(28,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_552(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -82797,6 +84569,7 @@ fn build_controls_macoscontrols_xaml_deferred_552(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(52,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_553(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -82806,6 +84579,7 @@ fn build_controls_macoscontrols_xaml_deferred_553(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(73,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_554(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -82941,6 +84715,7 @@ fn build_controls_macoscontrols_xaml_deferred_554(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(161,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_555(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -82950,6 +84725,7 @@ fn build_controls_macoscontrols_xaml_deferred_555(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(116,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_556(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -82959,6 +84735,7 @@ fn build_controls_macoscontrols_xaml_deferred_556(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(128,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_557(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -82990,6 +84767,7 @@ fn build_controls_macoscontrols_xaml_deferred_557(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(159,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_558(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -82999,6 +84777,7 @@ fn build_controls_macoscontrols_xaml_deferred_558(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(170,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_559(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -83046,6 +84825,7 @@ fn build_controls_macoscontrols_xaml_deferred_559(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(204,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_560(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -83055,6 +84835,7 @@ fn build_controls_macoscontrols_xaml_deferred_560(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(211,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_561(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -84157,6 +85938,7 @@ fn build_controls_macoscontrols_xaml_deferred_561(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(583,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_562(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -84166,6 +85948,7 @@ fn build_controls_macoscontrols_xaml_deferred_562(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(600,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_563(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -84536,6 +86319,7 @@ fn build_controls_macoscontrols_xaml_deferred_563(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(1013,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_564(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -84545,6 +86329,7 @@ fn build_controls_macoscontrols_xaml_deferred_564(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(1022,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_565(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -84602,6 +86387,7 @@ fn build_controls_macoscontrols_xaml_deferred_565(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(1057,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_566(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -84611,6 +86397,7 @@ fn build_controls_macoscontrols_xaml_deferred_566(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(1064,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_567(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -84640,6 +86427,7 @@ fn build_controls_macoscontrols_xaml_deferred_567(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(43,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_568(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -84649,6 +86437,7 @@ fn build_controls_macoscontrols_xaml_deferred_568(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(49,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_569(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -84995,6 +86784,7 @@ fn build_controls_macoscontrols_xaml_deferred_569(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(231,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_570(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -85004,6 +86794,7 @@ fn build_controls_macoscontrols_xaml_deferred_570(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(40,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_571(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -85013,6 +86804,7 @@ fn build_controls_macoscontrols_xaml_deferred_571(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(50,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_572(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -85028,6 +86820,7 @@ fn build_controls_macoscontrols_xaml_deferred_572(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(55,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_573(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -85093,6 +86886,7 @@ fn build_controls_macoscontrols_xaml_deferred_573(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(80,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_574(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -85102,6 +86896,7 @@ fn build_controls_macoscontrols_xaml_deferred_574(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(83,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_575(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -85111,6 +86906,7 @@ fn build_controls_macoscontrols_xaml_deferred_575(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(96,12)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_576(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -85222,6 +87018,7 @@ fn build_controls_macoscontrols_xaml_deferred_576(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(186,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_577(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -85231,6 +87028,7 @@ fn build_controls_macoscontrols_xaml_deferred_577(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(197,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_578(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -85279,6 +87077,7 @@ fn build_controls_macoscontrols_xaml_deferred_578(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(54,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_579(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -85288,6 +87087,7 @@ fn build_controls_macoscontrols_xaml_deferred_579(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(65,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_580(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -85303,6 +87103,7 @@ fn build_controls_macoscontrols_xaml_deferred_580(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(70,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_581(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -85368,6 +87169,7 @@ fn build_controls_macoscontrols_xaml_deferred_581(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(95,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_582(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -85377,6 +87179,7 @@ fn build_controls_macoscontrols_xaml_deferred_582(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(97,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_583(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -85386,6 +87189,7 @@ fn build_controls_macoscontrols_xaml_deferred_583(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(110,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_584(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -85417,6 +87221,7 @@ fn build_controls_macoscontrols_xaml_deferred_584(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(122,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_585(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -85479,6 +87284,7 @@ fn build_controls_macoscontrols_xaml_deferred_585(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(183,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_586(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -85488,6 +87294,7 @@ fn build_controls_macoscontrols_xaml_deferred_586(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(195,12)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_587(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -85607,6 +87414,7 @@ fn build_controls_macoscontrols_xaml_deferred_587(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(286,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_588(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -85616,6 +87424,7 @@ fn build_controls_macoscontrols_xaml_deferred_588(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(297,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_589(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -85664,6 +87473,7 @@ fn build_controls_macoscontrols_xaml_deferred_589(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(57,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_590(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -85680,6 +87490,7 @@ fn build_controls_macoscontrols_xaml_deferred_590(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(58,6)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_591(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -85724,6 +87535,7 @@ fn build_controls_macoscontrols_xaml_deferred_591(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(74,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_592(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -85740,6 +87552,7 @@ fn build_controls_macoscontrols_xaml_deferred_592(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(75,6)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_593(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -85784,6 +87597,7 @@ fn build_controls_macoscontrols_xaml_deferred_593(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(93,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_594(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -85793,6 +87607,7 @@ fn build_controls_macoscontrols_xaml_deferred_594(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(113,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_595(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -85802,6 +87617,7 @@ fn build_controls_macoscontrols_xaml_deferred_595(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(131,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_596(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -85811,6 +87627,7 @@ fn build_controls_macoscontrols_xaml_deferred_596(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(137,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_597(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -85826,6 +87643,7 @@ fn build_controls_macoscontrols_xaml_deferred_597(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(148,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_598(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -85835,6 +87653,7 @@ fn build_controls_macoscontrols_xaml_deferred_598(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(154,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_599(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -85844,6 +87663,7 @@ fn build_controls_macoscontrols_xaml_deferred_599(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(161,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_600(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -85857,6 +87677,7 @@ fn build_controls_macoscontrols_xaml_deferred_600(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(166,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_601(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -86175,6 +87996,7 @@ fn build_controls_macoscontrols_xaml_deferred_601(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(266,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_602(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -86184,6 +88006,7 @@ fn build_controls_macoscontrols_xaml_deferred_602(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(268,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_603(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -86193,6 +88016,7 @@ fn build_controls_macoscontrols_xaml_deferred_603(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(277,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_604(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -86217,6 +88041,7 @@ fn build_controls_macoscontrols_xaml_deferred_604(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(290,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_605(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -86226,6 +88051,7 @@ fn build_controls_macoscontrols_xaml_deferred_605(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(292,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_606(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -86235,6 +88061,7 @@ fn build_controls_macoscontrols_xaml_deferred_606(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(305,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_607(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -86323,6 +88150,7 @@ fn build_controls_macoscontrols_xaml_deferred_607(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(376,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_608(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -86332,6 +88160,7 @@ fn build_controls_macoscontrols_xaml_deferred_608(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(40,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_609(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -86341,6 +88170,7 @@ fn build_controls_macoscontrols_xaml_deferred_609(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(50,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_610(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -86427,6 +88257,7 @@ fn build_controls_macoscontrols_xaml_deferred_610(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(84,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_611(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -86436,6 +88267,7 @@ fn build_controls_macoscontrols_xaml_deferred_611(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(91,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_612(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -86505,6 +88337,7 @@ fn build_controls_macoscontrols_xaml_deferred_612(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(114,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_613(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -86514,6 +88347,7 @@ fn build_controls_macoscontrols_xaml_deferred_613(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(36,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_614(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -86523,6 +88357,7 @@ fn build_controls_macoscontrols_xaml_deferred_614(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(56,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_615(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -86656,6 +88491,7 @@ fn build_controls_macoscontrols_xaml_deferred_615(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(103,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_616(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -86665,6 +88501,7 @@ fn build_controls_macoscontrols_xaml_deferred_616(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(33,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_617(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -86674,6 +88511,7 @@ fn build_controls_macoscontrols_xaml_deferred_617(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(45,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_618(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -86694,6 +88532,7 @@ fn build_controls_macoscontrols_xaml_deferred_618(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(71,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_619(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -86703,6 +88542,7 @@ fn build_controls_macoscontrols_xaml_deferred_619(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(76,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_620(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -86747,6 +88587,7 @@ fn build_controls_macoscontrols_xaml_deferred_620(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(89,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_621(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -87019,6 +88860,7 @@ fn build_controls_macoscontrols_xaml_deferred_621(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(121,26)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_622(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -87058,6 +88900,7 @@ fn build_controls_macoscontrols_xaml_deferred_622(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(169,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_623(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -87067,6 +88910,7 @@ fn build_controls_macoscontrols_xaml_deferred_623(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(74,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_624(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -87076,6 +88920,7 @@ fn build_controls_macoscontrols_xaml_deferred_624(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(77,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_625(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -87469,6 +89314,7 @@ fn build_controls_macoscontrols_xaml_deferred_625(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(160,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_626(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -87478,6 +89324,7 @@ fn build_controls_macoscontrols_xaml_deferred_626(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(167,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_627(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -87695,6 +89542,7 @@ fn build_controls_macoscontrols_xaml_deferred_627(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(236,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_628(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -87704,6 +89552,7 @@ fn build_controls_macoscontrols_xaml_deferred_628(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(247,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_629(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -87719,6 +89568,7 @@ fn build_controls_macoscontrols_xaml_deferred_629(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(252,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_630(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -87843,6 +89693,7 @@ fn build_controls_macoscontrols_xaml_deferred_630(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(297,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_631(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -87852,6 +89703,7 @@ fn build_controls_macoscontrols_xaml_deferred_631(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(308,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_632(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -88175,6 +90027,7 @@ fn build_controls_macoscontrols_xaml_deferred_632(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(57,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_633(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -88184,6 +90037,7 @@ fn build_controls_macoscontrols_xaml_deferred_633(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(69,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_634(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -88211,6 +90065,7 @@ fn build_controls_macoscontrols_xaml_deferred_634(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(102,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_635(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -88220,6 +90075,7 @@ fn build_controls_macoscontrols_xaml_deferred_635(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(117,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_636(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -88249,6 +90105,7 @@ fn build_controls_macoscontrols_xaml_deferred_636(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(128,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_637(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -88480,6 +90337,7 @@ fn build_controls_macoscontrols_xaml_deferred_637(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(310,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_638(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -88489,6 +90347,7 @@ fn build_controls_macoscontrols_xaml_deferred_638(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(315,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_deferred_639(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -88505,6 +90364,7 @@ fn build_controls_macoscontrols_xaml_deferred_639(
 }
 
 /// Adds the content of the object at `Controls/MacOSControls.xaml(25,4)` when somebody first reads it.
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_content_0(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
     _resources: &rt::HeldResources,
@@ -88649,6 +90509,7 @@ fn build_controls_macoscontrols_xaml_content_0(
 }
 
 /// Adds the content of the object at `Controls/MacOSControls.xaml(45,4)` when somebody first reads it.
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_content_1(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
     _resources: &rt::HeldResources,
@@ -88725,6 +90586,7 @@ fn build_controls_macoscontrols_xaml_content_1(
 }
 
 /// Adds the content of the object at `Controls/MacOSControls.xaml(157,4)` when somebody first reads it.
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_content_2(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
     resources: &rt::HeldResources,
@@ -88996,6 +90858,7 @@ fn build_controls_macoscontrols_xaml_content_2(
 }
 
 /// Adds the content of the object at `Controls/MacOSControls.xaml(207,4)` when somebody first reads it.
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_content_3(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
     resources: &rt::HeldResources,
@@ -89085,6 +90948,7 @@ fn build_controls_macoscontrols_xaml_content_3(
 }
 
 /// Adds the content of the object at `Controls/MacOSControls.xaml(28,4)` when somebody first reads it.
+#[optimize(size)]
 fn build_controls_macoscontrols_xaml_content_4(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
     _resources: &rt::HeldResources,
@@ -89429,6 +91293,7 @@ fn build_controls_macoscontrols_xaml_content_4(
 static BUILD_DENSITYSTYLES_COMPACT_XAML_DOCUMENT: rt::DocumentInfo = rt::DocumentInfo { base_uri: ::core::option::Option::Some("ferres://ferroui.themes.macos/DensityStyles/Compact.xaml"), namespaces: XML_NAMESPACES_1 };
 
 /// Generated from `DensityStyles/Compact.xaml`.
+#[optimize(size)]
 pub fn build_densitystyles_compact_xaml(
     service_provider: ::core::option::Option<::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>>,
 ) -> ::core::result::Result<::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>, ::ferroui_markup_xaml::XamlLoadError> {
@@ -89552,6 +91417,7 @@ static BUILD_DENSITYSTYLES_COMPACT_XAML_DEFERRED_0_THEME: rt::ControlThemeTable 
 };
 
 /// Builds the deferred content at `DensityStyles/Compact.xaml(14,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_densitystyles_compact_xaml_deferred_0(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -90157,6 +92023,7 @@ pub static THEME_UNIT_TYPE_KEYS: &[&[&str]] = &[&["AdornerLayer", "EmbeddableCon
 /// public document with the URI `uri` (compared as upstream's `OrdinalIgnoreCase`,
 /// `rt::uri_equals`); `Ok(None)` if this file has no such document, the load error of the build
 /// if it fails.
+#[optimize(size)]
 pub fn try_load(
     service_provider: ::core::option::Option<&::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>>,
     uri: &str,
