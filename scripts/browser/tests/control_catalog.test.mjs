@@ -696,6 +696,118 @@ check("ProgressRing animates inside its bounds and starts determinate arcs at 12
         `renderer error logged on ProgressRing page:\n${page.log.slice(-12).join("\n")}`);
 }, { size: LARGER_SIZE });
 
+check("Data Validation displays DataAnnotations and setter exception errors and clears them when valid", async (page) => {
+    await visit(page, { section: "Status & Feedback", name: "Data Validation" }, LARGER_SIZE.height);
+    await page.until(
+        "Data Validation text boxes are shown",
+        (s) => !s.navigating
+            && s.elements.some((e) => e.name === "Email1" && inContent(e))
+            && s.elements.some((e) => e.name === "Email2" && inContent(e))
+            && s.elements.some((e) => e.name === "SetterException" && inContent(e)),
+    );
+
+    const byName = (s, name) => s.elements.find((e) => e.name === name && inContent(e));
+    const expectedEmailErr = "The DataAnnotationsSample field is not a valid e-mail address.";
+    const expectedEmail2Err = `Error: ${expectedEmailErr}`;
+    const expectedSetterErrSub = "Give me 5 or more letter please :-) (Parameter 'value')";
+
+    const isErrorRed = ([r, g, b]) => r > 150 && r > g + 70 && r > b + 70;
+    const countRedPixels = (picture, dpr, rect) => {
+        const x0 = Math.max(0, Math.floor((rect.x - 2) * dpr));
+        const y0 = Math.max(0, Math.floor((rect.y - 2) * dpr));
+        const x1 = Math.min(picture.width, Math.ceil((rect.x + rect.width + 2) * dpr));
+        const y1 = Math.min(picture.height, Math.ceil((rect.y + rect.height + 2) * dpr));
+        let n = 0;
+        for (let y = y0; y < y1; y++) {
+            for (let x = x0; x < x1; x++) {
+                if (isErrorRed(picture.pixel(x, y))) { n++; }
+            }
+        }
+        return n;
+    };
+
+    // 1. Typing an invalid email into Email1 marks both Email1 and Email2 with DataAnnotations errors.
+    const email1 = await page.element("Email1 is hittable", (e) => e.name === "Email1" && inContent(e));
+    await page.clickElement(email1);
+    await page.until("Email1 has focus", (s) => s.focus?.type === "TextBox");
+    await page.type("dfg");
+    let state = await page.until(
+        "Email1 and Email2 both show DataAnnotations validation errors",
+        (s) => {
+            const e1 = byName(s, "Email1");
+            const e2 = byName(s, "Email2");
+            return e1?.text === "dfg" && e2?.text === "dfg"
+                && e1.hasError && e2.hasError
+                && s.elements.some((e) => e.text === expectedEmailErr && inContent(e))
+                && s.elements.some((e) => e.text === expectedEmail2Err && inContent(e));
+        },
+    );
+    assert(byName(state, "Email1").errors.includes(expectedEmailErr),
+        `Email1 errors mismatch: ${JSON.stringify(byName(state, "Email1").errors)}`);
+    assert(byName(state, "Email2").errors.includes(expectedEmail2Err),
+        `Email2 errors mismatch: ${JSON.stringify(byName(state, "Email2").errors)}`);
+
+    // 2. Typing < 5 chars into SetterException triggers ExceptionValidationPlugin + TooltipDataValidationErrors.
+    const setter = await page.element("SetterException is hittable", (e) => e.name === "SetterException" && inContent(e));
+    await page.clickElement(setter);
+    await page.until("SetterException has focus", (s) => s.focus?.type === "TextBox" && (s.focus?.text === null || s.focus?.text === ""));
+    await page.type("abc");
+    state = await page.until(
+        "SetterException shows error icon and converted exception error",
+        (s) => {
+            const sx = byName(s, "SetterException");
+            return sx?.text === "abc"
+                && sx.hasError
+                && s.elements.some((e) => e.name === "InlineErrorIcon" && inContent(e));
+        },
+    );
+    assert(byName(state, "SetterException").errors.some((e) => e.startsWith("Huh, there was an Exception:") && e.includes(expectedSetterErrSub)),
+        `SetterException errors mismatch: ${JSON.stringify(byName(state, "SetterException").errors)}`);
+
+    // Verify rendered red error pixels on all 3 controls (and optionally capture visual verification PNG).
+    await page.drawn();
+    const { dpr } = await page.canvasSize();
+    const errShot = await page.screenshot(process.env.DATA_VALIDATION_SCREENSHOT || undefined, { x: 0, y: 0, ...LARGER_SIZE });
+    for (const name of ["Email1", "Email2", "SetterException"]) {
+        const box = byName(state, name);
+        const red = countRedPixels(errShot, dpr, box);
+        assert(red > 15, `${name} should render critical red error visuals (got ${red} red px in ${JSON.stringify(box)})`);
+    }
+
+    // 3. Completing SetterException to >= 5 chars clears its error and hides InlineErrorIcon.
+    await page.type("de");
+    await page.until(
+        "SetterException clears its error when length reaches 5",
+        (s) => {
+            const sx = byName(s, "SetterException");
+            return sx?.text === "abcde"
+                && !sx.hasError
+                && !s.elements.some((e) => e.name === "InlineErrorIcon" && inContent(e));
+        },
+    );
+
+    // 4. Making Email1 a valid e-mail clears errors on both Email1 and Email2.
+    // Click the text input region at the top of Email1 (its full bounds also include the inline error message below).
+    const email1Again = await page.element("Email1 is hittable", (e) => e.name === "Email1" && inContent(e));
+    await page.click(Math.round(email1Again.x + 20), Math.round(email1Again.y + 16));
+    await page.until("Email1 has focus again", (s) => s.focus?.type === "TextBox" && s.focus?.text === "dfg");
+    await page.press("End");
+    await page.type("@example.com");
+    await page.until(
+        "Email1 and Email2 clear errors when email is valid",
+        (s) => {
+            const e1 = byName(s, "Email1");
+            const e2 = byName(s, "Email2");
+            return e1?.text === "dfg@example.com" && e2?.text === "dfg@example.com"
+                && !e1.hasError && !e2.hasError
+                && !s.elements.some((e) => e.text === expectedEmailErr && inContent(e))
+                && !s.elements.some((e) => e.text === expectedEmail2Err && inContent(e));
+        },
+    );
+
+    assert(page.errors.length === 0, `errors were logged on Data Validation page:\n${page.errors.join("\n")}`);
+}, { size: LARGER_SIZE });
+
 // --- a phone ---------------------------------------------------------------------------------------
 
 /**

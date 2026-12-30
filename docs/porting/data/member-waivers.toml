@@ -1540,12 +1540,6 @@ reason = "the internal overload takes the application type as a `Type` for refle
 
 [[waive]]
 project = "Avalonia.Controls"
-type = "*.AppBuilder"
-member = "WithDataAnnotationsValidation"
-reason = "registers `DataAnnotationsValidationPlugin`, which validates against attributes read by reflection and is not ported (no attributes on members)"
-
-[[waive]]
-project = "Avalonia.Controls"
 type = "*.AppBuilder.AppMainDelegate"
 reason = "a delegate type: `AppBuilder::start` takes `impl FnOnce(&Ref<Application>, &[String])`"
 

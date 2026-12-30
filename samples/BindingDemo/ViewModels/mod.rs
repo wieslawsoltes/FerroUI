@@ -2,10 +2,8 @@
 
 use crate::markup::XamlClass;
 use ferroui_base::data::core::ValueTypes;
-use ferroui_base::data::model::ModelTypes;
 use ferroui_base::metadata::{MarkupType, MarkupTyped};
 use ferroui_base::TypeInfo;
-use std::any::TypeId;
 
 mod data_annotations_error_view_model;
 mod exception_error_view_model;
@@ -48,12 +46,6 @@ pub(crate) fn register_value_types() {
     ValueTypes::register_reference::<MainWindowViewModel>();
     ValueTypes::register_reference::<NestedCommandViewModel>();
     ValueTypes::register_reference::<TestItem<String>>();
-    // `IndeiErrorViewModel : INotifyDataErrorInfo`: the validation of a binding finds the
-    // contract of a model object in the binding metadata of its type; the members of the
-    // type are the ones of its markup metadata.
-    if !ModelTypes::is_registered(TypeId::of::<IndeiErrorViewModel>()) {
-        ModelTypes::register::<IndeiErrorViewModel>(|builder| builder.notify_data_error_info());
-    }
 }
 
 /// Makes the typed lists of the view models known to markup (`ferro_markup_list!`).

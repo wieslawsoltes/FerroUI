@@ -13091,6 +13091,21 @@ pub unsafe extern "C" fn ferro_i_data_validation_plugin_start(this: FerroHandle,
     })
 }
 
+/// Calls `ferroui_base::data::core::plugins::IDataValidationPlugin::is_data_annotations_validation` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_i_data_validation_plugin_is_data_annotations_validation(this: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        crate::opaque::with_dyn::<dyn ::ferroui_base::data::core::plugins::IDataValidationPlugin, _>(this, |receiver| {
+            let result = ::ferroui_base::data::core::plugins::IDataValidationPlugin::is_data_annotations_validation(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_base::data::core::plugins::IStreamPlugin::match_` (generated; see `include/ferroui_base.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_i_stream_plugin_match(this: FerroHandle, reference: FerroHandle, out: *mut bool) -> FerroStatus {
@@ -17889,6 +17904,105 @@ pub unsafe extern "C" fn ferro_base_constructor_argument(buffer: *mut c_char, ca
     shim::run(|| {
         let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
         let result = ::ferroui_base::metadata::attributes::CONSTRUCTOR_ARGUMENT;
+        buffer.set(result)?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::metadata::attributes::REQUIRED` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_base_required(buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let result = ::ferroui_base::metadata::attributes::REQUIRED;
+        buffer.set(result)?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::metadata::attributes::RANGE` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_base_range(buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let result = ::ferroui_base::metadata::attributes::RANGE;
+        buffer.set(result)?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::metadata::attributes::MAX_LENGTH` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_base_max_length(buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let result = ::ferroui_base::metadata::attributes::MAX_LENGTH;
+        buffer.set(result)?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::metadata::attributes::MIN_LENGTH` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_base_min_length(buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let result = ::ferroui_base::metadata::attributes::MIN_LENGTH;
+        buffer.set(result)?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::metadata::attributes::STRING_LENGTH` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_base_string_length(buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let result = ::ferroui_base::metadata::attributes::STRING_LENGTH;
+        buffer.set(result)?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::metadata::attributes::EMAIL_ADDRESS` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_base_email_address(buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let result = ::ferroui_base::metadata::attributes::EMAIL_ADDRESS;
+        buffer.set(result)?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::metadata::attributes::PHONE` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_base_phone(buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let result = ::ferroui_base::metadata::attributes::PHONE;
+        buffer.set(result)?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::metadata::attributes::URL` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_base_url(buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let result = ::ferroui_base::metadata::attributes::URL;
+        buffer.set(result)?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::metadata::attributes::CREDIT_CARD` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_base_credit_card(buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let result = ::ferroui_base::metadata::attributes::CREDIT_CARD;
         buffer.set(result)?;
         Ok(())
     })

@@ -26,6 +26,7 @@ pub(crate) fn create_app_builder() -> AppBuilder {
     }
 
     AppBuilder::configure::<App>()
+        .with_data_annotations_validation()
         .use_skia()
         .use_harfbuzz()
         .with(Rc::new(skia))

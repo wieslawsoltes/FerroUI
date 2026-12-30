@@ -1,12 +1,12 @@
 use super::{AccessorListener, DataValidationBase, IDataValidationPlugin, IPropertyAccessor};
 use crate::data::core::{ValueType, WeakValue};
-use crate::data::model::ModelTypes;
+use crate::data::model::{INotifyDataErrorInfo, ModelTypes};
 use crate::data::{
     AggregateException, BindingError, BindingErrorType, BindingNotification, BindingPriority,
     DataValidationError,
 };
 use crate::reactive::IDisposable;
-use crate::BoxedValue;
+use crate::{AnyValue, BoxedValue};
 use std::cell::Cell;
 use std::rc::{Rc, Weak};
 
@@ -14,9 +14,26 @@ use std::rc::{Rc, Weak};
 /// [`INotifyDataErrorInfo`](crate::data::model::INotifyDataErrorInfo).
 pub struct IndeiValidationPlugin;
 
+impl IndeiValidationPlugin {
+    /// Looks up the `INotifyDataErrorInfo` implementation of an untyped value,
+    /// checking markup metadata (`notify_data_error_info:`) first and then
+    /// `ModelTypes`.
+    fn find_notifier(value: &dyn AnyValue) -> Option<&dyn INotifyDataErrorInfo> {
+        let markup = crate::metadata::MarkupType::find_by_handle(value.value_type_id());
+        if let Some(notifier) = markup
+            .and_then(|m| m.notify_data_error_info)
+            .and_then(|view| view(value))
+        {
+            return Some(notifier);
+        }
+        let model = ModelTypes::find(value)?;
+        model.as_notify_data_error_info(value)
+    }
+}
+
 impl IDataValidationPlugin for IndeiValidationPlugin {
     fn match_(&self, reference: &WeakValue, _member_name: &str) -> bool {
-        instance(reference).is_some_and(|t| ModelTypes::find(&*t).is_some_and(|m| m.as_notify_data_error_info(&*t).is_some()))
+        instance(reference).is_some_and(|t| Self::find_notifier(&*t).is_some())
     }
 
     fn start(
@@ -53,29 +70,29 @@ struct Validator {
 impl Validator {
     fn create_binding_notification(&self, value: Option<BoxedValue>) -> BoxedValue {
         if let Some(target) = instance(&self.reference) {
-            if let Some(model) = ModelTypes::find(&*target) {
-                if let Some(indei) = model.as_notify_data_error_info(&*target) {
-                    let errors = indei.get_errors(Some(&self.name));
-                    if !errors.is_empty() {
-                        return Rc::new(BindingNotification::with_error_and_fallback(
-                            generate_exception(errors),
-                            BindingErrorType::DataValidationError,
-                            value,
-                        ));
-                    }
+            if let Some(indei) = IndeiValidationPlugin::find_notifier(&*target) {
+                let errors = indei.get_errors(Some(&self.name));
+                if !errors.is_empty() {
+                    let fallback = match value.as_ref().and_then(|v| v.downcast_ref::<BindingNotification>()) {
+                        Some(n) if n.error_type() == BindingErrorType::None => n.value(),
+                        _ => value,
+                    };
+                    return Rc::new(BindingNotification::with_error_and_fallback(
+                        generate_exception(errors),
+                        BindingErrorType::DataValidationError,
+                        fallback,
+                    ));
                 }
             }
         }
-        Rc::new(BindingNotification::new(value))
+        super::data_validation_base::wrap_notification(value)
     }
 
     fn remove_handler(&self) {
         if let Some(token) = self.token.take() {
             if let Some(target) = instance(&self.reference) {
-                if let Some(model) = ModelTypes::find(&*target) {
-                    if let Some(indei) = model.as_notify_data_error_info(&*target) {
-                        indei.errors_changed().remove(token);
-                    }
+                if let Some(indei) = IndeiValidationPlugin::find_notifier(&*target) {
+                    indei.errors_changed().remove(token);
                 }
             }
         }
@@ -116,20 +133,18 @@ impl IPropertyAccessor for Validator {
     fn subscribe(&self, listener: AccessorListener) {
         self.validation.base.set_listener(listener);
         if let Some(target) = instance(&self.reference) {
-            if let Some(model) = ModelTypes::find(&*target) {
-                if let Some(indei) = model.as_notify_data_error_info(&*target) {
-                    let weak = self.this.clone();
-                    let token = indei.errors_changed().add(Rc::new(move |name: &str| {
-                        if let Some(this) = weak.upgrade() {
-                            if name.is_empty() || name == &*this.name {
-                                let value = this.value();
-                                let notification = this.create_binding_notification(value);
-                                this.validation.base.publish_value(Some(notification));
-                            }
+            if let Some(indei) = IndeiValidationPlugin::find_notifier(&*target) {
+                let weak = self.this.clone();
+                let token = indei.errors_changed().add(Rc::new(move |name: &str| {
+                    if let Some(this) = weak.upgrade() {
+                        if name.is_empty() || name == &*this.name {
+                            let value = this.value();
+                            let notification = this.create_binding_notification(value);
+                            this.validation.base.publish_value(Some(notification));
                         }
-                    }));
-                    self.token.set(Some(token));
-                }
+                    }
+                }));
+                self.token.set(Some(token));
             }
         }
         let weak = self.this.clone();

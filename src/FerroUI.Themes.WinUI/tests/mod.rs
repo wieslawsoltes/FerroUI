@@ -3,6 +3,7 @@ mod compiled_xaml_tests;
 mod control_templates;
 mod control_theme_tests;
 mod converter_tests;
+mod data_validation_tests;
 mod documents;
 mod high_contrast_tests;
 mod load_time;

@@ -47610,6 +47610,20 @@ pub unsafe extern "C" fn ferro_app_builder_use_standard_runtime_platform_subsyst
     })
 }
 
+/// Calls `ferroui_controls::AppBuilder::with_data_annotations_validation` (generated; see `include/ferroui_controls.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_app_builder_with_data_annotations_validation(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_controls::AppBuilder, _>(this, |receiver| {
+            let result = ::ferroui_controls::AppBuilder::with_data_annotations_validation(receiver);
+            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_controls::AppBuilder>(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_controls::AppBuilder::with_back_navigation` (generated; see `include/ferroui_controls.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_app_builder_with_back_navigation(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {

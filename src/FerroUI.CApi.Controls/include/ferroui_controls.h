@@ -15798,6 +15798,10 @@ FerroStatus ferro_app_builder_use_runtime_platform_subsystem(FerroHandle this, v
 // ferro_last_error(). Any thread.
 FerroStatus ferro_app_builder_use_standard_runtime_platform_subsystem(FerroHandle this, FerroHandle* out);
 
+// Calls `ferroui_controls::AppBuilder::with_data_annotations_validation`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_app_builder_with_data_annotations_validation(FerroHandle this, FerroHandle* out);
+
 // Calls `ferroui_controls::AppBuilder::with_back_navigation`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_app_builder_with_back_navigation(FerroHandle this, FerroHandle* out);
