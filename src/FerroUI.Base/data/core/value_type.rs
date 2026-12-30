@@ -191,6 +191,7 @@ impl TypedConvert {
     fn cast<TFrom: 'static, TTo: PropertyValue>(cast: fn(&TFrom) -> TTo) -> Self {
         /// # Safety
         /// `typed` is a `fn(&TFrom) -> TTo`.
+        #[optimize(size)]
         unsafe fn adapter<TFrom: 'static, TTo: PropertyValue>(typed: *const (), value: &dyn std::any::Any) -> Option<BoxedValue> {
             // SAFETY: the constructor stored a function of this type.
             let cast = unsafe { std::mem::transmute::<*const (), fn(&TFrom) -> TTo>(typed) };
@@ -203,6 +204,7 @@ impl TypedConvert {
     fn conversion<TFrom: 'static, TTo: PropertyValue>(convert: fn(&TFrom) -> Option<TTo>) -> Self {
         /// # Safety
         /// `typed` is a `fn(&TFrom) -> Option<TTo>`.
+        #[optimize(size)]
         unsafe fn adapter<TFrom: 'static, TTo: PropertyValue>(typed: *const (), value: &dyn std::any::Any) -> Option<BoxedValue> {
             // SAFETY: the constructor stored a function of this type.
             let convert = unsafe { std::mem::transmute::<*const (), fn(&TFrom) -> Option<TTo>>(typed) };
@@ -215,6 +217,7 @@ impl TypedConvert {
     fn try_cast<TFrom: 'static, TTo: PropertyValue>(cast: fn(&TFrom) -> Result<TTo, String>) -> Self {
         /// # Safety
         /// `typed` is a `fn(&TFrom) -> Result<TTo, String>`.
+        #[optimize(size)]
         unsafe fn adapter<TFrom: 'static, TTo: PropertyValue>(typed: *const (), value: &dyn std::any::Any) -> Option<BoxedValue> {
             // SAFETY: the constructor stored a function of this type.
             let cast = unsafe { std::mem::transmute::<*const (), fn(&TFrom) -> Result<TTo, String>>(typed) };
@@ -227,6 +230,7 @@ impl TypedConvert {
     fn parse<T: PropertyValue>(parse: fn(&str) -> Option<T>) -> Self {
         /// # Safety
         /// `typed` is a `fn(&str) -> Option<T>`.
+        #[optimize(size)]
         unsafe fn adapter<T: PropertyValue>(typed: *const (), value: &dyn std::any::Any) -> Option<BoxedValue> {
             // SAFETY: the constructor stored a function of this type.
             let parse = unsafe { std::mem::transmute::<*const (), fn(&str) -> Option<T>>(typed) };
@@ -255,6 +259,7 @@ impl TypedCastError {
     fn new<TFrom: 'static, TTo: 'static>(cast: fn(&TFrom) -> Result<TTo, String>) -> Self {
         /// # Safety
         /// `typed` is a `fn(&TFrom) -> Result<TTo, String>`.
+        #[optimize(size)]
         unsafe fn adapter<TFrom: 'static, TTo: 'static>(typed: *const (), value: &dyn AnyValue) -> Option<String> {
             // SAFETY: the constructor stored a function of this type.
             let cast = unsafe { std::mem::transmute::<*const (), fn(&TFrom) -> Result<TTo, String>>(typed) };
@@ -287,11 +292,13 @@ type NullableOperation = for<'a> fn(NullableRequest<'a>) -> Option<BoxedValue>;
 /// Out-of-line type check for [`nullable_operation`] so each of its ~1,300
 /// monomorphizations avoids duplicating `TypeId` comparison and vtable dispatch.
 #[inline(never)]
+#[optimize(size)]
 fn downcast_any_data(value: &dyn std::any::Any, expected: TypeId) -> Option<std::ptr::NonNull<()>> {
     (value.type_id() == expected).then(|| std::ptr::NonNull::from(value).cast())
 }
 
 /// The typed leaf of `Option<T>`: the only nullable code compiled per type.
+#[optimize(size)]
 fn nullable_operation<T: PropertyValue>(request: NullableRequest<'_>) -> Option<BoxedValue> {
     match request {
         NullableRequest::Unwrap(value) => {
@@ -328,17 +335,21 @@ struct HandleForm {
 
 impl HandleForm {
     const fn of<T: ObjectType>() -> Self {
+        #[optimize(size)]
         fn boxed<T: ObjectType>(value: Rc<Ref<FerroObject>>) -> BoxedValue {
             // SAFETY: `Ref` is transparent over a pointer whose type does not name the class, and who boxes has a handle of a `T`.
             unsafe { Rc::from_raw(Rc::into_raw(value).cast::<Ref<T>>()) }
         }
+        #[optimize(size)]
         fn boxed_nullable<T: ObjectType>(value: Rc<Option<Ref<FerroObject>>>) -> BoxedValue {
             // SAFETY: as above; so have the nullable forms one layout.
             unsafe { Rc::from_raw(Rc::into_raw(value).cast::<Option<Ref<T>>>()) }
         }
+        #[optimize(size)]
         fn from_object<T: ObjectType>(value: Ref<FerroObject>) -> Option<BoxedValue> {
             handle_from_object(const { &HandleForm::of::<T>() }, value)
         }
+        #[optimize(size)]
         fn nullable<T: ObjectType>(request: NullableRequest<'_>) -> Option<BoxedValue> {
             handle_nullable_operation(const { &HandleForm::of::<T>() }, request)
         }
@@ -370,12 +381,14 @@ fn handle_as_object(value: &dyn AnyValue) -> Option<Ref<FerroObject>> {
 }
 
 #[inline(never)]
+#[optimize(size)]
 fn handle_from_object(form: &'static HandleForm, value: Ref<FerroObject>) -> Option<BoxedValue> {
     (*value).get_type().derives_from(form.identity).then(|| (form.boxed)(Rc::new(value)))
 }
 
 /// [`nullable_operation`] of the handles of a class. Who has the operation found it by the type of the value it gives.
 #[inline(never)]
+#[optimize(size)]
 fn handle_nullable_operation(form: &'static HandleForm, request: NullableRequest<'_>) -> Option<BoxedValue> {
     match request {
         NullableRequest::Unwrap(value) => {
@@ -394,6 +407,7 @@ fn handle_nullable_operation(form: &'static HandleForm, request: NullableRequest
 /// The operation of the nullable form of an enumeration with tables
 /// ([`ValueTypes::register_nullable_enum`]): its two tables, and the code that every enumeration
 /// shares.
+#[optimize(size)]
 fn enum_nullable_operation<T: crate::StyledValue>(request: NullableRequest<'_>) -> Option<BoxedValue> {
     nullable_enum_member(T::members()?, T::nullable_members()?, request)
 }
@@ -402,6 +416,7 @@ fn enum_nullable_operation<T: crate::StyledValue>(request: NullableRequest<'_>) 
 /// its nullable form (`None` first, then `Some` of each member in order): the contents of a nullable
 /// member is the member, a null and a wrapped member are the static values of the nullable form.
 #[inline(never)]
+#[optimize(size)]
 fn nullable_enum_member(
     members: &'static crate::EnumMembers,
     nullable: &'static crate::EnumMembers,
@@ -440,6 +455,7 @@ impl InterfaceFn {
     fn of<T: ObjectType, I: PropertyValue>(cast: fn(Ref<T>) -> I) -> Self {
         /// # Safety
         /// `typed` is a `fn(Ref<T>) -> I`.
+        #[optimize(size)]
         unsafe fn adapter<T: ObjectType, I: PropertyValue>(typed: *const (), object: &Ref<FerroObject>) -> Option<BoxedValue> {
             // SAFETY: the constructor stored a function of this type.
             let cast = unsafe { std::mem::transmute::<*const (), fn(Ref<T>) -> I>(typed) };
@@ -619,6 +635,7 @@ crate::ferro_thread_local! {
 
 /// Runs the process-wide registrations the thread has not run yet.
 #[cold]
+#[optimize(size)]
 fn apply_global(applied: usize) {
     let pending: Vec<fn()> = {
         let global = GLOBAL.lock().unwrap_or_else(|e| e.into_inner());
@@ -633,6 +650,7 @@ fn apply_global(applied: usize) {
 }
 
 #[cold]
+#[optimize(size)]
 #[inline(never)]
 fn init_registry_and_apply_globals() {
     let initialized = REGISTRY.with(|r| r.borrow().is_some());
@@ -911,6 +929,7 @@ impl ValueTypes {
     /// ([`register_reference_view`](Self::register_reference_view)) too: the hundreds of
     /// reference, nullable and handle types the framework registers get no boxer, so an
     /// application that never recovers values from `Rc<dyn Any>` pays nothing for it.
+    #[optimize(size)]
     pub fn register_erased_value<T: AnyValue>() {
         fn box_value<T: AnyValue>(
             value: Rc<dyn std::any::Any>,
@@ -941,6 +960,7 @@ impl ValueTypes {
     /// thread that never converts untyped values does not build the table.
     // Not copied into the initialisation of each class, which calls it once for each thread (docs/binary-size.md, section 4.44).
     #[inline(never)]
+    #[optimize(size)]
     pub fn register_deferred(register: fn()) {
         if REGISTRY.with(|r| r.borrow().is_some()) {
             register();
@@ -958,6 +978,7 @@ impl ValueTypes {
     /// for (from its `register_types()`): the per-thread table then knows
     /// them on whatever thread untyped values are converted, with no
     /// per-thread call.
+    #[optimize(size)]
     pub fn register_global(register: fn()) {
         let mut global = GLOBAL.lock().unwrap_or_else(|e| e.into_inner());
         let global = &mut *global;
@@ -1018,6 +1039,7 @@ impl ValueTypes {
 
     /// Registers `T` as convertible to text through its [`fmt::Display`]
     /// implementation (the `ToString()` of the value), and to `String`.
+    #[optimize(size)]
     pub fn register_display<T: fmt::Display + 'static>() {
         fn display<T: fmt::Display + 'static>(value: &dyn AnyValue) -> String {
             value.downcast_ref::<T>().map(T::to_string).unwrap_or_default()
@@ -1064,6 +1086,7 @@ impl ValueTypes {
 
     /// Registers an assignability cast as [`register_cast`](Self::register_cast) does, with a
     /// cast that captures state: a closure stored for the pair of types.
+    #[optimize(size)]
     pub fn register_cast_with<TFrom: 'static, TTo: PropertyValue>(cast: impl Fn(&TFrom) -> TTo + 'static) {
         let convert: AnyClosure =
             Rc::new(move |v: &dyn std::any::Any| v.downcast_ref::<TFrom>().map(|v| Rc::new(cast(v)) as BoxedValue));
@@ -1156,6 +1179,7 @@ impl ValueTypes {
     /// way.
     // Deviation (DEVIATIONS.md, Bindings): the conversion of a value converts text to an
     // enumeration by its member names only once this is registered for the enumeration.
+    #[optimize(size)]
     pub fn register_enum_text_conversion<T: crate::metadata::MarkupTyped + PropertyValue + Clone>()
     where
         Option<T>: PropertyValue,
@@ -1171,6 +1195,7 @@ impl ValueTypes {
 
     /// Registers a conversion as [`register_conversion`](Self::register_conversion) does, with
     /// a conversion that captures state: a closure stored for the pair of types.
+    #[optimize(size)]
     pub fn register_conversion_with<TFrom: 'static, TTo: PropertyValue>(
         convert: impl Fn(&TFrom) -> Option<TTo> + 'static,
     ) {
@@ -1201,15 +1226,18 @@ impl ValueTypes {
     /// `Option<Ref<T>>`, object handles) convert to it and it converts back
     /// to handles, in bindings and in untyped property access, so that
     /// such a property behaves like one of type `Ref<T>`.
+    #[optimize(size)]
     pub fn register_element_ref<T: ObjectType>() {
         use crate::ElementRef;
 
         Self::register_nullable::<ElementRef<T>>();
+        #[optimize(size)]
         fn element<T: ObjectType>(value: &dyn AnyValue) -> Option<Ref<FerroObject>> {
             let element = value.downcast_ref::<ElementRef<T>>()?.get()?;
             let object: &FerroObject = (*element).upcast();
             Some(object.to_ref())
         }
+        #[optimize(size)]
         fn reference<T: ObjectType>(object: Ref<FerroObject>) -> Option<BoxedValue> {
             object.cast::<T>().map(|element| Rc::new(ElementRef::of(&element)) as BoxedValue)
         }
@@ -1516,6 +1544,7 @@ impl ValueTypes {
     /// A declared view returning an unregistered concrete model is an invalid
     /// registration. It fails explicitly rather than turning a binding source
     /// into a strongly held plain value.
+    #[optimize(size)]
     pub fn register_reference_view<I: PropertyValue>(object: fn(&I) -> Rc<dyn std::any::Any>) {
         Self::register_nullable::<I>();
         let view = Rc::new(move |value: &BoxedValue| {
@@ -1540,6 +1569,7 @@ impl ValueTypes {
     /// unregistered custom implementations usable through their existing view,
     /// without inferring a concrete class or creating an owning payload cache.
     /// A `Some` unregistered model is a registration error, as in the strict API.
+    #[optimize(size)]
     pub fn register_reference_view_if<I: PropertyValue>(object: fn(&I) -> Option<Rc<dyn std::any::Any>>) {
         Self::register_nullable::<I>();
         let view = Rc::new(move |value: &BoxedValue| {
@@ -1556,6 +1586,7 @@ impl ValueTypes {
     /// returns the address of the shared object which the view keeps alive,
     /// never a temporary adapter or a value-derived hash. The address is only
     /// compared, never dereferenced. Registration does not change conversions.
+    #[optimize(size)]
     pub fn register_reference_identity<T: 'static>(identity: fn(&T) -> *const ()) {
         let identity: ReferenceIdentityFn = Rc::new(move |value: &dyn AnyValue| value.downcast_ref::<T>().map(identity));
         with_registry(|r| { r.reference_identities.insert(TypeId::of::<T>(), identity); });
@@ -1661,6 +1692,7 @@ impl ValueTypes {
     ///
     /// The class states which handles it converts to (`ferro_class_info!`,
     /// `interfaces:`); this is the reverse, stated once by the contract.
+    #[optimize(size)]
     pub fn register_interface_object<I: PropertyValue>(as_object: fn(&I) -> Option<Ref<FerroObject>>) {
         let f: InterfaceObjectFn = Rc::new(move |value: &dyn AnyValue| value.downcast_ref::<I>().and_then(as_object));
         with_registry(|r| {
@@ -1695,6 +1727,7 @@ impl ValueTypes {
         // The object, its handle and its nullable handle are the same
         // reference: these conversions are assignability casts. One typed
         // function performs the four, the registry adapts it to each.
+        #[optimize(size)]
         fn cast<T: PartialEq + 'static>(kind: ReferenceCastKind, v: &BoxedValue) -> Option<BoxedValue> {
             match kind {
                 ReferenceCastKind::ObjectToNullable => to_rc::<T>(v).map(|v| Rc::new(Some(v)) as BoxedValue),
@@ -1706,6 +1739,7 @@ impl ValueTypes {
             }
         }
         // The identity of a handle is the object it shares.
+        #[optimize(size)]
         fn identity<T: 'static>(value: &dyn AnyValue) -> Option<*const ()> {
             value.downcast_ref::<Rc<T>>().map(|value| Rc::as_ptr(value) as *const ())
         }
@@ -2155,6 +2189,7 @@ impl ValueTypes {
     /// [`register_global`](Self::register_global) for every thread. The
     /// numbers, booleans, characters, text, the decimal, dates and time
     /// spans are registered by default.
+    #[optimize(size)]
     pub fn register_ordering<T: PartialOrd + 'static>() {
         Self::register_ordering_by::<T>(|a, b| a.partial_cmp(b));
     }
@@ -2162,6 +2197,7 @@ impl ValueTypes {
     /// Registers the order of the values of `T` as `compare` (the
     /// `CompareTo` of the managed original), for [`compare`](Self::compare).
     /// `None` from `compare` means the two values are not comparable.
+    #[optimize(size)]
     pub fn register_ordering_by<T: 'static>(compare: impl Fn(&T, &T) -> Option<std::cmp::Ordering> + 'static) {
         let compare: OrderingFn = Rc::new(move |a: &dyn AnyValue, b: &dyn AnyValue| {
             compare(a.downcast_ref::<T>()?, b.downcast_ref::<T>()?)
@@ -2630,6 +2666,7 @@ fn parse_bool(s: &str) -> Option<bool> {
     }
 }
 
+#[optimize(size)]
 fn register_defaults() {
     primitive!(i8, i16, i32, i64, u8, u16, u32, u64, isize, usize, f32, f64, char);
     numeric_conversions!(i8, i16, i32, i64, u8, u16, u32, u64, isize, usize, f32, f64
@@ -2808,11 +2845,13 @@ impl ValueTypes {
     /// types, whose box is the object (for example the cast of a reference
     /// object to the handle of a contract it implements). A cast is also a
     /// conversion.
+    #[optimize(size)]
     pub fn register_boxed_cast<TFrom: 'static, TTo: PropertyValue>(cast: impl Fn(&BoxedValue) -> Option<TTo> + 'static) {
         let cast: BoxedClosure = Rc::new(move |v: &BoxedValue| cast(v).map(|v| Rc::new(v) as BoxedValue));
         insert_cast((TypeId::of::<TFrom>(), TypeId::of::<TTo>()), ErasedConversion::BoxedClosure(cast));
     }
 
+    #[optimize(size)]
     pub fn register_boxed_conversion<TFrom: 'static, TTo: PropertyValue>(
         convert: impl Fn(&BoxedValue) -> Option<TTo> + 'static,
     ) {

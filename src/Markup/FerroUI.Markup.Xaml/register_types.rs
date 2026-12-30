@@ -160,6 +160,7 @@ pub(crate) const MARKUP_TYPES: &[&MarkupType] = markup_types![
 /// it is built on) with the tables of known types
 /// ([`TypeInfo::find`], [`MarkupType::find`]) and its assembly. Cheap and
 /// idempotent; nothing is initialised until a type is used or looked into.
+#[optimize(size)]
 pub fn register_types() {
     static ONCE: std::sync::Once = std::sync::Once::new();
     ONCE.call_once(|| {
@@ -244,6 +245,8 @@ macro_rules! for_each_assignability {
 /// implement a contract are assignable to the handle of the contract.
 ///
 /// Registered once, for every thread, by [`register_types`].
+#[cold]
+#[optimize(size)]
 fn register_value_types() {
     // A list of markup (`RuntimeList`, for a `List<T>` or an `ArrayList`) that an untyped
     // property holds stays the list (`RuntimeList::to_declared` leaves an untyped target the

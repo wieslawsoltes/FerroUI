@@ -463,6 +463,7 @@ where
 /// The panic of a handler whose args type the event does not have, compiled once for every
 /// handler type.
 #[cold]
+#[optimize(size)]
 #[inline(never)]
 fn handler_cannot_be_attached(handler_args: &'static str, routed_event: RoutedEvent) -> ! {
     panic!(
@@ -475,6 +476,7 @@ fn handler_cannot_be_attached(handler_args: &'static str, routed_event: RoutedEv
 
 /// The panic of args of another type on a route, compiled once for every handler type.
 #[cold]
+#[optimize(size)]
 #[inline(never)]
 fn wrong_args_raised(expected: &'static str) {
     crate::refuse!(Argument, (), "Event args of the wrong type were raised: expected {expected}.")

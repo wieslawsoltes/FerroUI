@@ -378,6 +378,7 @@ pub fn invoked<T, E: Display>(result: Result<T, E>, line: i32, position: i32) ->
 }
 
 #[cold]
+#[optimize(size)]
 #[inline(never)]
 fn invocation_error(error: &dyn Display, line: i32, position: i32) -> XamlLoadError {
     at(TARGET_INVOCATION_EXCEPTION, error, line, position)
@@ -1047,6 +1048,7 @@ type RawGetShim = fn(*const (), &MarkupValue, &'static str) -> Result<MarkupValu
 type RawSetShim = fn(*const (), &MarkupValue, MarkupValue, &'static str) -> Result<(), BindingError>;
 
 #[cold]
+#[optimize(size)]
 #[inline(never)]
 fn typed_owner_error(name: &str, expected: &str, owner: &MarkupValue) -> BindingError {
     BindingError::message(format!(
@@ -1056,12 +1058,14 @@ fn typed_owner_error(name: &str, expected: &str, owner: &MarkupValue) -> Binding
 }
 
 #[cold]
+#[optimize(size)]
 #[inline(never)]
 fn typed_value_error(name: &str, expected: &str) -> BindingError {
     BindingError::message(format!("{name}: the value is not a {expected}"))
 }
 
 #[cold]
+#[optimize(size)]
 #[inline(never)]
 fn fn_ptr_no_setter(name: &str) -> BindingError {
     BindingError::message(format!("Property {name} doesn't have a setter"))
@@ -2034,6 +2038,7 @@ fn named_scope(scope: Option<&Rc<dyn INameScope>>, line: i32, position: i32) -> 
 }
 
 #[cold]
+#[optimize(size)]
 fn name_error(error: NameScopeValueError, line: i32, position: i32) -> XamlLoadError {
     let type_name = match error {
         NameScopeValueError::Completed => "InvalidOperationException",
@@ -2429,6 +2434,7 @@ impl DelegateArguments<'_> {
     }
 
     #[cold]
+    #[optimize(size)]
     #[inline(never)]
     fn error(index: usize, expected: &'static str, value: &MarkupValue) -> MarkupInvokeError {
         MarkupInvokeError::Argument {

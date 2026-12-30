@@ -1951,6 +1951,7 @@ impl FerroObject {
     /// A selector asks what the property is: those who hear of the change later than others are not up to date before it is told
     /// ([`is_tested_property_told`]).
     #[cold]
+    #[optimize(size)]
     #[inline(never)]
     fn tell_tested_change(&self, e: &FerroPropertyChangedEventArgs<'_>) {
         let _told = TestedTold::begin();

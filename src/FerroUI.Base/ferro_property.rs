@@ -563,6 +563,7 @@ impl Hearing {
     }
 
     #[cold]
+    #[optimize(size)]
     #[inline(never)]
     fn past_recent(&self, place: usize, class: &'static TypeInfo, property: &'static FerroProperty) -> Heard {
         if !self.spilled.get() {
@@ -623,6 +624,7 @@ impl Hearing {
     /// class known, the one that found both of its places taken included. `false` where there are
     /// more classes than `PLACED` or none of the multipliers tried does.
     #[cold]
+    #[optimize(size)]
     #[inline(never)]
     fn place_anew(&self) -> bool {
         let by_class = self.by_class.borrow();
@@ -659,6 +661,7 @@ impl Hearing {
     }
 
     #[cold]
+    #[optimize(size)]
     #[inline(never)]
     fn ask(&self, questions: u16, object: &FerroObject, property: &'static FerroProperty) -> bool {
         let [first, second, third] = self.asked.borrow()[usize::from(questions)];
@@ -928,6 +931,7 @@ impl PropertyChangedObservable {
 
     #[cfg(feature = "language-binding")]
     #[cold]
+    #[optimize(size)]
     fn find_settled_on(&self, class: &'static crate::TypeInfo, property: &'static FerroProperty, is_own: fn(&crate::TypeInfo) -> bool) -> Option<Settled> {
         let found = crate::language_binding::find_settled(class, property, is_own);
         self.settled.keep(class, found);
@@ -1013,6 +1017,7 @@ impl PropertyHandlers {
 
     /// The handlers of the property for objects of `class`, in their order, kept as its route.
     #[cold]
+    #[optimize(size)]
     fn route_of(&self, class: &'static crate::TypeInfo) -> Rc<[Rc<ChangedHandler>]> {
         #[cfg(test)]
         ROUTES_MADE.with(|made| made.set(made.get() + 1));
@@ -1338,12 +1343,14 @@ impl FerroProperty {
 
     /// The message of a value that is not of the value type of the property.
     #[cold]
+    #[optimize(size)]
     pub(crate) fn invalid_value_message(&self) -> String {
         format!("Invalid value for property '{}': expected {}.", self.name(), self.property_type_name())
     }
 
     /// Refuses a value that is not of the value type of the property.
     #[cold]
+    #[optimize(size)]
     #[track_caller]
     pub(crate) fn invalid_value_type(&self) {
         crate::refuse!(Argument, (), "Invalid value for property '{}': expected {}.", self.name(), self.property_type_name())
@@ -1351,6 +1358,7 @@ impl FerroProperty {
 
     /// Refuses a value that the validation of the property rejects.
     #[cold]
+    #[optimize(size)]
     #[track_caller]
     pub(crate) fn value_not_valid(&self) {
         crate::refuse!(Argument, (), "the value is not valid for property '{}'", self.name())
@@ -2393,15 +2401,18 @@ macro_rules! ferro_property {
             CELL.with(|cell| match cell.get() {
                 ::std::option::Option::Some(property) => property,
                 // The first call on the thread, out of line (`__property_first_use`).
-                ::std::option::Option::None => $crate::__property_first_use(cell, || $crate::__FirstUse::<$ty> {
-                    owner: ::std::option::Option::Some(<$owner as $crate::StaticType>::TYPE),
-                    register: || {
-                        let property: &'static $ty = $body;
-                        $crate::__record_property_accessor!($owner, $vis, $name, property);
-                        property
-                    },
-                    value_type: $crate::__used_value_type!($ty),
-                }),
+                ::std::option::Option::None => {
+                    ::core::hint::cold_path();
+                    $crate::__property_first_use(cell, || $crate::__FirstUse::<$ty> {
+                        owner: ::std::option::Option::Some(<$owner as $crate::StaticType>::TYPE),
+                        register: || {
+                            let property: &'static $ty = $body;
+                            $crate::__record_property_accessor!($owner, $vis, $name, property);
+                            property
+                        },
+                        value_type: $crate::__used_value_type!($ty),
+                    })
+                }
             })
         }
     };
@@ -2417,14 +2428,17 @@ macro_rules! ferro_property {
             CELL.with(|cell| match cell.get() {
                 ::std::option::Option::Some(property) => property,
                 // The first call on the thread, out of line (`__property_first_use`).
-                ::std::option::Option::None => $crate::__property_first_use(cell, || $crate::__FirstUse::<$ty> {
-                    owner: ::std::option::Option::None,
-                    register: || {
-                        let property: &'static $ty = $body;
-                        property
-                    },
-                    value_type: $crate::__used_value_type!($ty),
-                }),
+                ::std::option::Option::None => {
+                    ::core::hint::cold_path();
+                    $crate::__property_first_use(cell, || $crate::__FirstUse::<$ty> {
+                        owner: ::std::option::Option::None,
+                        register: || {
+                            let property: &'static $ty = $body;
+                            property
+                        },
+                        value_type: $crate::__used_value_type!($ty),
+                    })
+                }
             })
         }
     };
@@ -2461,6 +2475,7 @@ pub struct __UsedValueType {
 #[doc(hidden)]
 #[cold]
 #[inline(never)]
+#[optimize(size)]
 pub fn __property_first_use<T: 'static>(
     cell: &Cell<Option<&'static T>>,
     parts: impl FnOnce() -> __FirstUse<T>,
@@ -2478,7 +2493,9 @@ pub fn __property_first_use<T: 'static>(
     unsafe { &*first_use(cell, owner, register, value_type.markup, value_type.conversions).cast::<T>() }
 }
 
+#[cold]
 #[inline(never)]
+#[optimize(size)]
 fn first_use(
     cell: &Cell<*const ()>,
     owner: Option<&'static TypeInfo>,

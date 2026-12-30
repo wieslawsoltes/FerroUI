@@ -681,6 +681,7 @@ pub fn into_markup_value<T: PartialEq + 'static>(value: T) -> MarkupValue {
 // Cold, as `MarkupArguments::next_place` is.
 #[cold]
 #[inline(never)]
+#[optimize(size)]
 fn untyped_markup_value(boxed: BoxedValue) -> MarkupValue {
     ValueTypes::unwrapped(boxed)
 }
@@ -796,6 +797,7 @@ impl<'a> MarkupArguments<'a> {
     }
 
     #[cold]
+    #[optimize(size)]
     #[inline(never)]
     fn count_error(expected: usize, actual: usize) -> MarkupInvokeError {
         MarkupInvokeError::ArgumentCount { expected, actual }
@@ -806,6 +808,7 @@ impl<'a> MarkupArguments<'a> {
     // the member itself. There are 4,000 such functions, and the compiler finds each that always calls one of these to be cold, too: a library that is
     // linked with `-hot-cold-split` has it made for size (docs/binary-size.md, section 4.44).
     #[cold]
+    #[optimize(size)]
     #[inline(never)]
     fn next_place(&mut self, target: TypeOf) -> Result<ArgumentPlace<'a>, MarkupInvokeError> {
         let index = self.next;
@@ -833,6 +836,7 @@ impl<'a> MarkupArguments<'a> {
     }
 
     #[cold]
+    #[optimize(size)]
     #[inline(never)]
     fn one_place(arguments: &'a [MarkupValue], target: TypeOf) -> Result<ArgumentPlace<'a>, MarkupInvokeError> {
         Self::new(arguments, 1)?.next_place(target)
@@ -848,6 +852,7 @@ impl<'a> MarkupArguments<'a> {
     }
 
     #[cold]
+    #[optimize(size)]
     #[inline(never)]
     fn two_places(arguments: &'a [MarkupValue], first: TypeOf, second: TypeOf) -> Result<(ArgumentPlace<'a>, ArgumentPlace<'a>), MarkupInvokeError> {
         let mut arguments = Self::new(arguments, 2)?;
@@ -856,6 +861,7 @@ impl<'a> MarkupArguments<'a> {
 
     /// The error of an argument that is not assignable to the type asked for.
     #[cold]
+    #[optimize(size)]
     #[inline(never)]
     fn argument_error(index: usize, expected: &'static str, value: &MarkupValue) -> MarkupInvokeError {
         MarkupInvokeError::Argument {

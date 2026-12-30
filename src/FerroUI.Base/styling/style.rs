@@ -110,6 +110,7 @@ impl Style {
     }
 
     #[cold]
+    #[optimize(size)]
     #[inline(never)]
     fn make_selector(&self) {
         self.has_selector_in_source.set(false);

@@ -1105,6 +1105,7 @@ impl Layoutable {
     }
 
     #[cold]
+    #[optimize(size)]
     #[inline(never)]
     fn use_winui_measure_rounding_held(&self) -> bool {
         self.get_value(Self::use_winui_measure_rounding_property())
@@ -1341,6 +1342,7 @@ impl Layoutable {
 
     /// The same of a presentation source that does not lend its layout manager.
     #[cold]
+    #[optimize(size)]
     #[inline(never)]
     fn ask_layout_root(&self, source: &dyn crate::rendering::IPresentationSource, asked: Option<Asked>) {
         match asked {

@@ -1249,6 +1249,7 @@ pub fn __register_class<T: ObjectType>() {
     /// One function for all classes (docs/binary-size.md, section 4.40).
     #[cold]
     #[inline(never)]
+    #[optimize(size)]
     fn register(class: &'static TypeInfo, handle: fn()) {
         TypeInfo::register(class);
         crate::data::core::ValueTypes::register_deferred(handle);
@@ -1993,6 +1994,7 @@ macro_rules! ferro_class {
                 $crate::ferro_class!(@class_members $name);
             }
             if !REGISTERED.get() {
+                ::core::hint::cold_path();
                 // Set first: the initialisation may create instances of the
                 // class or call its property accessors.
                 REGISTERED.set(true);
@@ -2354,6 +2356,8 @@ macro_rules! ferro_class_info {
                 &[$($crate::data::core::ValueType::of::<$interface>),*];
 
             #[doc(hidden)]
+            #[cold]
+            #[optimize(size)]
             pub fn __register_interfaces() {
                 $(
                     $crate::data::core::ValueTypes::register_interface::<$name, $interface>(
@@ -2449,6 +2453,7 @@ macro_rules! ferro_static_type {
     ($name:ident) => {
         impl $crate::StaticType for $name {
             const TYPE: &'static $crate::TypeInfo = {
+                #[cold]
                 fn class_init() {
                     $crate::ferro_thread_local! {
                         static REGISTERED: ::std::cell::Cell<bool> = const { ::std::cell::Cell::new(false) };

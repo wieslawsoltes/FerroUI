@@ -900,6 +900,7 @@ impl ValueStore {
     /// an expression that goes on with the value and the subscription. Where a rule stands over it, the value of that becomes the effective value. Nobody is
     /// told, as no value changes.
     #[cold]
+    #[optimize(size)]
     #[inline(never)]
     pub(crate) fn write_out_template(&self, owner: &FerroObject) {
         if !self.has_template_part() {

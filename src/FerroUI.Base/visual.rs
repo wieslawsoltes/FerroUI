@@ -1287,6 +1287,7 @@ impl Visual {
     /// The values `composition_styled_inputs` keeps, read from the value store. Out of line: a
     /// reader finds the kept values, and carries only the comparison of the generations.
     #[cold]
+    #[optimize(size)]
     #[inline(never)]
     fn read_composition_styled_inputs(&self) -> CompositionStyledInputs {
         CompositionStyledInputs {
@@ -3490,6 +3491,7 @@ impl Visual {
     /// The visual has state of the composition API from here on: it has a composition visual
     /// while it is in a tree (section 9.41). What set the state need not tell the renderer.
     #[cold]
+    #[optimize(size)]
     fn composition_extras_created(&self) {
         if self.is_attached_to_visual_tree() && !self.has_composition_visual() {
             self.materialize_composition_visual();

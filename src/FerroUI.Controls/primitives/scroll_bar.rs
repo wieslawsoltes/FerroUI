@@ -866,6 +866,7 @@ fn platform_shows_scroll_bars() -> bool {
 /// ([`IPlatformAccessibilitySettings::current`]); a platform without them never asks for scroll
 /// bars that are always shown.
 #[cold]
+#[optimize(size)]
 #[inline(never)]
 fn read_platform_scroll_bars() -> bool {
     let settings = <dyn IPlatformAccessibilitySettings>::current();

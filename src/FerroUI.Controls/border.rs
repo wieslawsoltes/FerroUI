@@ -221,6 +221,7 @@ impl Border {
     /// The values `kept_values` keeps, read from the value store. Not part of the readers: they
     /// are asked on every measure, arrange and new size, and find the kept values there.
     #[cold]
+    #[optimize(size)]
     #[inline(never)]
     fn read_kept_values(&self) -> KeptBorderValues {
         KeptBorderValues {

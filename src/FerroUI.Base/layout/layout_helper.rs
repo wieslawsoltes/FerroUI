@@ -138,6 +138,7 @@ impl LayoutHelper {
     }
 
     #[cold]
+    #[optimize(size)]
     #[inline(never)]
     fn parent_uses_winui_rounding_held(child: Option<&Layoutable>) -> bool {
         child
@@ -211,6 +212,7 @@ impl LayoutHelper {
 
     /// The limits and the constraint of a measure under WinUI rounding.
     #[cold]
+    #[optimize(size)]
     #[inline(never)]
     pub(crate) fn winui_measure_inputs(min_max: crate::layout::MinMax, available: Size, scale: f64) -> (crate::layout::MinMax, Size) {
         (min_max.round_for_winui(scale), Self::round_winui_measure_constraint(available, scale))
@@ -218,6 +220,7 @@ impl LayoutHelper {
 
     /// The arranged size and the available size of an arrange under WinUI rounding.
     #[cold]
+    #[optimize(size)]
     #[inline(never)]
     pub(crate) fn winui_arrange_sizes(
         min_max: crate::layout::MinMax,
@@ -231,6 +234,7 @@ impl LayoutHelper {
 
     /// A measured size under WinUI rounding.
     #[cold]
+    #[optimize(size)]
     #[inline(never)]
     pub(crate) fn round_winui_size_cold(size: Size, scale: f64) -> Size {
         Self::round_winui_size(size, scale)
@@ -238,6 +242,7 @@ impl LayoutHelper {
 
     /// An arranged origin under WinUI rounding.
     #[cold]
+    #[optimize(size)]
     #[inline(never)]
     pub fn round_winui_point(origin: crate::Point, scale: f64) -> crate::Point {
         crate::Point::new(Self::round_winui_dimension(origin.x, scale), Self::round_winui_dimension(origin.y, scale))
