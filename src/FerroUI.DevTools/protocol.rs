@@ -9,16 +9,34 @@ use ferroui_controls::automation::provider::{
     IExpandCollapseProvider, IRangeValueProvider, ISelectionItemProvider, ITextProvider,
     IToggleProvider, IValueProvider, ToggleState,
 };
-use ferroui_controls::automation::ExpandCollapseState;
-use ferroui_controls::{Control, TopLevel, Window};
+use ferroui_controls::automation::{AutomationProperties, ExpandCollapseState};
+use ferroui_controls::{Control, ProgressBar, TextBox, TopLevel, Window};
 use ferroui_inspect::target::{aria_role_for_peer, Node, Target};
 use ferroui_inspect::{NodeId, TreeKind};
 use serde_json::{json, Value};
 use std::cell::RefCell;
-use std::collections::{HashMap, HashSet};
+use std::collections::{HashMap, HashSet, VecDeque};
 use std::rc::Rc;
+use std::sync::OnceLock;
+use std::time::{SystemTime, UNIX_EPOCH};
 
 const MAX_SEARCHES: usize = 16;
+const MAX_HISTORY: usize = 64;
+
+static SCHEMA_DOMAINS: OnceLock<Value> = OnceLock::new();
+
+fn epoch_seconds() -> f64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map_or(0.0, |d| d.as_secs_f64())
+}
+
+fn is_password_control(control: &Ref<Control>) -> bool {
+    control
+        .cast::<TextBox>()
+        .is_some_and(|tb| tb.password_char() != '\0')
+        || control.get_type().name() == "PasswordBox"
+}
 
 pub(crate) type Result<T> = std::result::Result<T, Error>;
 #[derive(Debug)]
@@ -79,14 +97,15 @@ fn node_id(p: &Value) -> Result<NodeId> {
 fn depth(p: &Value, default: i64) -> Result<i64> {
     let d = p
         .get("depth")
+        .filter(|v| !v.is_null())
         .map(|d| {
             d.as_i64()
                 .ok_or_else(|| Error::params("depth must be an integer"))
         })
         .transpose()?
         .unwrap_or(default);
-    if d < -1 || d == 0 || d > 256 {
-        Err(Error::params("depth must be -1 or 1..256"))
+    if !(-1..=256).contains(&d) {
+        Err(Error::params("depth must be -1 or 0..256"))
     } else {
         Ok(if d == -1 { 256 } else { d })
     }
@@ -109,21 +128,21 @@ fn rect(r: Rect) -> Value {
 fn style(properties: Vec<Value>) -> Value {
     json!({"cssProperties":properties,"shorthandEntries":[]})
 }
-fn dom_node(id: NodeId, nodes: &HashMap<NodeId, &Node>, depth: i64) -> Value {
-    let n = nodes[&id];
+fn dom_node(id: NodeId, nodes: &HashMap<NodeId, &Node>, depth: i64) -> Option<Value> {
+    let n = nodes.get(&id)?;
     let mut value = json!({"nodeId":id,"backendNodeId":id,"nodeType":1,"nodeName":n.name,"localName":n.name,"nodeValue":"","childNodeCount":n.children.len(),"attributes":n.attributes});
     if let Some(parent) = n.parent {
         value["parentId"] = json!(parent);
     }
     if depth > 0 {
-        value["children"] = n
+        let children: Vec<Value> = n
             .children
             .iter()
-            .filter(|id| nodes.contains_key(id))
-            .map(|id| dom_node(*id, nodes, depth - 1))
+            .filter_map(|child_id| dom_node(*child_id, nodes, depth - 1))
             .collect();
+        value["children"] = Value::Array(children);
     }
-    value
+    Some(value)
 }
 
 /// A transport-independent CDP connection to a single top-level. All calls run on its UI thread.
@@ -134,11 +153,15 @@ pub struct CdpSession {
     pub(crate) enabled: HashSet<String>,
     target_id: String,
     current_url: String,
+    history: Vec<(u64, String)>,
+    history_index: usize,
+    next_history_id: u64,
     inspect_subscriptions: Vec<Subscription>,
     picked: Rc<RefCell<Vec<(Point, bool)>>>,
     events: Vec<Value>,
     last_tree: Option<Vec<Node>>,
     searches: HashMap<String, Vec<NodeId>>,
+    search_order: VecDeque<String>,
     next_search: u64,
     pub(crate) log_cursor: u64,
 }
@@ -151,15 +174,23 @@ impl CdpSession {
             input: Input::default(),
             enabled: HashSet::new(),
             target_id,
+            history: vec![(1, current_url.clone())],
+            history_index: 0,
+            next_history_id: 2,
             current_url,
             inspect_subscriptions: Vec::new(),
             picked: Rc::new(RefCell::new(Vec::new())),
             events: Vec::new(),
             last_tree: None,
             searches: HashMap::new(),
+            search_order: VecDeque::new(),
             next_search: 1,
             log_cursor: 0,
         }
+    }
+    /// Drains protocol events queued synchronously by `command` without running a full tree poll.
+    pub(crate) fn take_events(&mut self) -> Vec<Value> {
+        std::mem::take(&mut self.events)
     }
     pub fn handle(&mut self, message: &str) -> Vec<Value> {
         let request: Value = match serde_json::from_str(message) {
@@ -169,6 +200,7 @@ impl CdpSession {
             }
         };
         let id = request["id"].clone();
+        let empty = json!({});
         let result = if !request["id"].is_u64() {
             Err(Error {
                 code: -32600,
@@ -176,7 +208,11 @@ impl CdpSession {
             })
         } else {
             string(&request, "method").and_then(|method| {
-                self.command(method, request.get("params").unwrap_or(&json!({})))
+                let params = match request.get("params") {
+                    None | Some(Value::Null) => &empty,
+                    Some(v) => v,
+                };
+                self.command(method, params)
             })
         };
         let response = response(id, result);
@@ -255,12 +291,27 @@ impl CdpSession {
                 let nodes = self.inspector.snapshot()?;
                 self.last_tree = Some(nodes.clone());
                 let map = nodes.iter().map(|n| (n.id, n)).collect();
-                let children: Vec<_> = nodes
-                    .first()
-                    .map(|n| dom_node(n.id, &map, depth - 1))
-                    .into_iter()
-                    .collect();
-                Ok(json!({"root":{"nodeId":1,"backendNodeId":1,"nodeType":9,"nodeName":"#document","localName":"","nodeValue":"","documentURL":self.url(),"baseURL":self.url(),"xmlVersion":"1.0","childNodeCount":children.len(),"children":children}}))
+                let mut root_obj = json!({
+                    "nodeId": 1,
+                    "backendNodeId": 1,
+                    "nodeType": 9,
+                    "nodeName": "#document",
+                    "localName": "",
+                    "nodeValue": "",
+                    "documentURL": self.url(),
+                    "baseURL": self.url(),
+                    "xmlVersion": "1.0",
+                    "childNodeCount": usize::from(!nodes.is_empty()),
+                });
+                if depth > 0 {
+                    let children: Vec<_> = nodes
+                        .first()
+                        .and_then(|n| dom_node(n.id, &map, depth - 1))
+                        .into_iter()
+                        .collect();
+                    root_obj["children"] = Value::Array(children);
+                }
+                Ok(json!({"root": root_obj}))
             }
             "DOM.getFlattenedDocument" => {
                 self.enabled.insert("DOM".into());
@@ -280,8 +331,10 @@ impl CdpSession {
                     "xmlVersion": "1.0",
                     "childNodeCount": usize::from(!nodes.is_empty()),
                 })];
-                if let Some(root) = nodes.first() {
-                    collect_flattened(root.id, &map, max_depth, &mut flat);
+                if max_depth > 0 {
+                    if let Some(root) = nodes.first() {
+                        collect_flattened(root.id, &map, max_depth - 1, &mut flat);
+                    }
                 }
                 Ok(json!({"nodes": flat}))
             }
@@ -292,27 +345,51 @@ impl CdpSession {
                 let map: HashMap<_, _> = nodes.iter().map(|n| (n.id, n)).collect();
                 if id == 1 {
                     if method == "DOM.describeNode" {
-                        return self
-                            .command("DOM.getDocument", p)
-                            .map(|v| json!({"node":v["root"]}));
+                        let mut root_obj = json!({
+                            "nodeId": 1,
+                            "backendNodeId": 1,
+                            "nodeType": 9,
+                            "nodeName": "#document",
+                            "localName": "",
+                            "nodeValue": "",
+                            "documentURL": self.url(),
+                            "baseURL": self.url(),
+                            "xmlVersion": "1.0",
+                            "childNodeCount": usize::from(!nodes.is_empty()),
+                        });
+                        if depth > 0 {
+                            let children: Vec<_> = nodes
+                                .first()
+                                .and_then(|n| dom_node(n.id, &map, depth - 1))
+                                .into_iter()
+                                .collect();
+                            root_obj["children"] = Value::Array(children);
+                        }
+                        return Ok(json!({"node": root_obj}));
                     }
                     let children: Vec<_> = nodes
                         .first()
-                        .map(|n| dom_node(n.id, &map, depth - 1))
+                        .and_then(|n| dom_node(n.id, &map, (depth - 1).max(0)))
                         .into_iter()
                         .collect();
                     self.events.push(
                         json!({"method":"DOM.setChildNodes","params":{"parentId":1,"nodes":children}}),
                     );
                 } else {
-                    self.inspector.element(id)?;
+                    let node = map
+                        .get(&id)
+                        .copied()
+                        .ok_or_else(|| Error::server("Unknown node"))?;
                     if method == "DOM.describeNode" {
-                        return Ok(json!({"node":dom_node(id,&map,depth)}));
+                        let described = dom_node(id, &map, depth)
+                            .ok_or_else(|| Error::server("Unknown node"))?;
+                        return Ok(json!({"node": described}));
                     }
-                    let children: Vec<_> = map[&id]
+                    let child_depth = (depth - 1).max(0);
+                    let children: Vec<_> = node
                         .children
                         .iter()
-                        .map(|id| dom_node(*id, &map, depth - 1))
+                        .filter_map(|cid| dom_node(*cid, &map, child_depth))
                         .collect();
                     self.events.push(
                         json!({"method":"DOM.setChildNodes","params":{"parentId":id,"nodes":children}}),
@@ -377,15 +454,18 @@ impl CdpSession {
                 if result.iter().any(|id| *id > 1) {
                     let roots: Vec<_> = nodes
                         .first()
-                        .map(|n| dom_node(n.id, &map, 0))
+                        .and_then(|n| dom_node(n.id, &map, 0))
                         .into_iter()
                         .collect();
                     self.events.push(
                         json!({"method":"DOM.setChildNodes","params":{"parentId":1,"nodes":roots}}),
                     );
                     for n in nodes.iter().filter(|n| parents.contains(&n.id)) {
-                        let children: Vec<_> =
-                            n.children.iter().map(|id| dom_node(*id, &map, 0)).collect();
+                        let children: Vec<_> = n
+                            .children
+                            .iter()
+                            .filter_map(|id| dom_node(*id, &map, 0))
+                            .collect();
                         self.events.push(json!({"method":"DOM.setChildNodes","params":{"parentId":n.id,"nodes":children}}));
                     }
                 }
@@ -444,14 +524,17 @@ impl CdpSession {
                 }
                 let matches = self.perform_search(query)?;
                 let count = matches.len();
-                if self.searches.len() >= MAX_SEARCHES {
-                    if let Some(oldest) = self.searches.keys().next().cloned() {
+                while self.searches.len() >= MAX_SEARCHES {
+                    if let Some(oldest) = self.search_order.pop_front() {
                         self.searches.remove(&oldest);
+                    } else {
+                        break;
                     }
                 }
                 let search_id = format!("search-{}", self.next_search);
                 self.next_search += 1;
                 self.searches.insert(search_id.clone(), matches);
+                self.search_order.push_back(search_id.clone());
                 Ok(json!({"searchId": search_id, "resultCount": count}))
             }
             "DOM.getSearchResults" => {
@@ -476,6 +559,7 @@ impl CdpSession {
             "DOM.discardSearchResults" => {
                 let search_id = string(p, "searchId")?;
                 self.searches.remove(search_id);
+                self.search_order.retain(|id| id != search_id);
                 Ok(json!({}))
             }
             "DOM.querySelector" | "DOM.querySelectorAll" => {
@@ -508,11 +592,9 @@ impl CdpSession {
                 Ok(json!({"quads":[quad(self.inspector.box_model(node_id(p)?)?.content)]}))
             }
             "DOM.getNodeForLocation" => {
-                let root = self.inspector.root()?;
-                let visual = root
-                    .get_visual_at(Point::new(number(p, "x")?, number(p, "y")?))
-                    .ok_or_else(|| Error::server("No node at point"))?;
-                let id = self.inspector.id_for(&visual.upcast::<StyledElement>());
+                let id = self
+                    .inspector
+                    .node_for_location(Point::new(number(p, "x")?, number(p, "y")?))?;
                 Ok(json!({"nodeId":id,"backendNodeId":id,"frameId":self.target_id}))
             }
             "DOM.focus" => {
@@ -552,10 +634,35 @@ impl CdpSession {
                 Ok(json!({}))
             }
             "Page.captureScreenshot" => {
-                if p["format"].as_str().is_some_and(|f| f != "png") {
-                    return Err(Error::params("Only PNG screenshots are supported"));
-                }
-                let (clip, scale) = if let Some(clip_val) = p.get("clip") {
+                let format = match p.get("format").filter(|v| !v.is_null()) {
+                    None => "png",
+                    Some(v) => match v.as_str() {
+                        Some("png") => "png",
+                        Some("jpeg") => "jpeg",
+                        _ => {
+                            return Err(Error::params(
+                                "format must be 'png' or 'jpeg'",
+                            ))
+                        }
+                    },
+                };
+                let quality = match p.get("quality").filter(|v| !v.is_null()) {
+                    None => None,
+                    Some(v) => {
+                        let q = v
+                            .as_i64()
+                            .filter(|n| (0..=100).contains(n))
+                            .ok_or_else(|| {
+                                Error::params("quality must be an integer in 0..=100")
+                            })?;
+                        Some(q as i32)
+                    }
+                };
+                let optimize_for_speed = p
+                    .get("optimizeForSpeed")
+                    .and_then(Value::as_bool)
+                    .unwrap_or(false);
+                let (clip, scale) = if let Some(clip_val) = p.get("clip").filter(|v| !v.is_null()) {
                     if !clip_val.is_object() {
                         return Err(Error::params("clip must be an object"));
                     }
@@ -565,6 +672,7 @@ impl CdpSession {
                     let h = number(clip_val, "height")?;
                     let s = clip_val
                         .get("scale")
+                        .filter(|v| !v.is_null())
                         .map(|v| {
                             v.as_f64()
                                 .filter(|n| n.is_finite() && *n > 0.0)
@@ -576,7 +684,13 @@ impl CdpSession {
                 } else {
                     (None, 1.0)
                 };
-                let bytes = self.inspector.screenshot_clipped(clip, scale)?;
+                let bytes = self.inspector.screenshot_encoded(
+                    clip,
+                    scale,
+                    format,
+                    quality,
+                    optimize_for_speed,
+                )?;
                 Ok(json!({"data":base64::engine::general_purpose::STANDARD.encode(bytes)}))
             }
             "Page.bringToFront" => {
@@ -593,16 +707,50 @@ impl CdpSession {
                     .cast::<Window>()
                     .and_then(|w| w.title())
                     .unwrap_or_else(|| root.get_type().name().to_owned());
+                let entries: Vec<Value> = self
+                    .history
+                    .iter()
+                    .map(|(entry_id, url)| {
+                        json!({
+                            "id": entry_id,
+                            "url": url,
+                            "userTypedURL": url,
+                            "title": title,
+                            "transitionType": "typed"
+                        })
+                    })
+                    .collect();
                 Ok(json!({
-                    "currentIndex": 0,
-                    "entries": [{
-                        "id": 1,
-                        "url": self.url(),
-                        "userTypedURL": self.url(),
-                        "title": title,
-                        "transitionType": "typed"
-                    }]
+                    "currentIndex": self.history_index,
+                    "entries": entries
                 }))
+            }
+            "Page.navigateToHistoryEntry" => {
+                let entry_id = p["entryId"]
+                    .as_u64()
+                    .ok_or_else(|| Error::params("entryId must be an integer"))?;
+                let idx = self
+                    .history
+                    .iter()
+                    .position(|(id, _)| *id == entry_id)
+                    .ok_or_else(|| Error::params("Unknown navigation history entryId"))?;
+                self.history_index = idx;
+                self.current_url = self.history[idx].1.clone();
+                let _ = ferroui_inspect::invoke_action(
+                    "ferroui.navigate",
+                    &json!({"url": self.current_url}),
+                );
+                if self.enabled.contains("Page") {
+                    self.events.push(json!({
+                        "method": "Page.frameNavigated",
+                        "params": { "frame": self.frame_info() }
+                    }));
+                    self.events.push(json!({
+                        "method": "Page.loadEventFired",
+                        "params": { "timestamp": epoch_seconds() }
+                    }));
+                }
+                Ok(json!({}))
             }
             "Page.navigate" => {
                 let url = string(p, "url")?;
@@ -612,6 +760,18 @@ impl CdpSession {
                     ));
                 }
                 self.current_url = url.to_owned();
+                if self.history_index + 1 < self.history.len() {
+                    self.history.truncate(self.history_index + 1);
+                }
+                if self.history.last().map(|(_, u)| u.as_str()) != Some(url) {
+                    let entry_id = self.next_history_id;
+                    self.next_history_id += 1;
+                    self.history.push((entry_id, url.to_owned()));
+                    if self.history.len() > MAX_HISTORY {
+                        self.history.remove(0);
+                    }
+                    self.history_index = self.history.len() - 1;
+                }
                 let _ = ferroui_inspect::invoke_action("ferroui.navigate", &json!({"url": url}));
                 if self.enabled.contains("Page") {
                     self.events.push(json!({
@@ -620,7 +780,7 @@ impl CdpSession {
                     }));
                     self.events.push(json!({
                         "method": "Page.loadEventFired",
-                        "params": { "timestamp": 0.0 }
+                        "params": { "timestamp": epoch_seconds() }
                     }));
                 }
                 Ok(json!({"frameId": self.target_id, "loaderId": self.target_id}))
@@ -637,18 +797,66 @@ impl CdpSession {
                     }));
                     self.events.push(json!({
                         "method": "Page.loadEventFired",
-                        "params": { "timestamp": 0.0 }
+                        "params": { "timestamp": epoch_seconds() }
                     }));
                 }
                 Ok(json!({}))
             }
             "Page.getLayoutMetrics" => {
+                let root = self.inspector.root()?;
                 let bounds = self.inspector.bounds()?;
-                let layout = json!({"pageX":0,"pageY":0,"clientWidth":bounds.width,"clientHeight":bounds.height});
-                let visual = json!({"offsetX":0,"offsetY":0,"pageX":0,"pageY":0,"clientWidth":bounds.width,"clientHeight":bounds.height,"scale":1,"zoom":1});
-                Ok(
-                    json!({"layoutViewport":layout,"visualViewport":visual,"contentSize":rect(bounds),"cssLayoutViewport":layout,"cssVisualViewport":visual,"cssContentSize":rect(bounds)}),
-                )
+                let raw_scale = root.render_scaling();
+                let dpr = if raw_scale.is_finite() && raw_scale > 0.0 {
+                    raw_scale
+                } else {
+                    1.0
+                };
+                let css_layout = json!({
+                    "pageX": 0,
+                    "pageY": 0,
+                    "clientWidth": bounds.width,
+                    "clientHeight": bounds.height
+                });
+                let css_visual = json!({
+                    "offsetX": 0,
+                    "offsetY": 0,
+                    "pageX": 0,
+                    "pageY": 0,
+                    "clientWidth": bounds.width,
+                    "clientHeight": bounds.height,
+                    "scale": 1,
+                    "zoom": 1
+                });
+                let phys_bounds = Rect::new(
+                    bounds.x * dpr,
+                    bounds.y * dpr,
+                    bounds.width * dpr,
+                    bounds.height * dpr,
+                );
+                let layout = json!({
+                    "pageX": 0,
+                    "pageY": 0,
+                    "clientWidth": phys_bounds.width,
+                    "clientHeight": phys_bounds.height
+                });
+                let visual = json!({
+                    "offsetX": 0,
+                    "offsetY": 0,
+                    "pageX": 0,
+                    "pageY": 0,
+                    "clientWidth": bounds.width,
+                    "clientHeight": bounds.height,
+                    "scale": 1,
+                    "zoom": dpr
+                });
+                Ok(json!({
+                    "layoutViewport": layout,
+                    "visualViewport": visual,
+                    "contentSize": rect(phys_bounds),
+                    "cssLayoutViewport": css_layout,
+                    "cssVisualViewport": css_visual,
+                    "cssContentSize": rect(bounds)
+                }))
             }
             "Page.getFrameTree" | "Page.getResourceTree" => Ok(
                 json!({"frameTree":{"resources":[],"frame":self.frame_info()}}),
@@ -659,7 +867,10 @@ impl CdpSession {
                 self.inspector.set_viewport_size(width, height)?;
                 Ok(json!({}))
             }
-            "Emulation.clearDeviceMetricsOverride" => Ok(json!({})),
+            "Emulation.clearDeviceMetricsOverride" => {
+                self.inspector.clear_viewport_override()?;
+                Ok(json!({}))
+            }
             "Emulation.setEmulatedMedia" => {
                 if let Some(features) = p.get("features").and_then(Value::as_array) {
                     for feature in features {
@@ -747,11 +958,19 @@ impl CdpSession {
                 "FerroUI has no JavaScript runtime. Use DOM, CSS and Input commands through a CDP session, or connect through `ferroui-auto bridge` for full Playwright/Puppeteer DOM projection.",
             )),
             "Schema.getDomains" => {
-                let schema: Value =
-                    serde_json::from_str(include_str!("protocol.json")).expect("embedded protocol");
-                Ok(
-                    json!({"domains":schema["domains"].as_array().unwrap().iter().map(|d|json!({"name":d["domain"],"version":"1.3"})).collect::<Vec<_>>()}),
-                )
+                let cached = SCHEMA_DOMAINS.get_or_init(|| {
+                    let schema: Value = serde_json::from_str(include_str!("protocol.json"))
+                        .expect("embedded protocol");
+                    json!({
+                        "domains": schema["domains"]
+                            .as_array()
+                            .unwrap()
+                            .iter()
+                            .map(|d| json!({"name": d["domain"], "version": "1.3"}))
+                            .collect::<Vec<_>>()
+                    })
+                });
+                Ok(cached.clone())
             }
             // Addition of the port (#1909): the labelled memory counters, with the visual tree of the
             // target, as the metrics of the Performance domain (`category.name`).
@@ -884,17 +1103,29 @@ impl CdpSession {
     /// Poll on the UI thread, typically every 100 ms. Tree changes invalidate the document.
     pub fn poll(&mut self) -> Vec<Value> {
         let points = std::mem::take(&mut *self.picked.borrow_mut());
+        let mut last_hover: Option<Point> = None;
+        let mut coalesced = Vec::new();
         for (point, pressed) in points {
-            if let Ok(root) = self.inspector.root() {
-                if let Some(visual) = root.get_visual_at(point) {
-                    let id = self.inspector.id_for(&visual.upcast::<StyledElement>());
-                    let _ = self.inspector.highlight(id);
-                    self.events.push(if pressed {
-                        json!({"method":"Overlay.inspectNodeRequested","params":{"backendNodeId":id}})
-                    } else {
-                        json!({"method":"Overlay.nodeHighlightRequested","params":{"nodeId":id}})
-                    });
+            if pressed {
+                if let Some(hover) = last_hover.take() {
+                    coalesced.push((hover, false));
                 }
+                coalesced.push((point, true));
+            } else {
+                last_hover = Some(point);
+            }
+        }
+        if let Some(hover) = last_hover {
+            coalesced.push((hover, false));
+        }
+        for (point, pressed) in coalesced {
+            if let Ok(id) = self.inspector.node_for_location(point) {
+                let _ = self.inspector.highlight(id);
+                self.events.push(if pressed {
+                    json!({"method":"Overlay.inspectNodeRequested","params":{"backendNodeId":id}})
+                } else {
+                    json!({"method":"Overlay.nodeHighlightRequested","params":{"nodeId":id}})
+                });
             }
         }
         if self.enabled.contains("DOM") {
@@ -912,6 +1143,9 @@ impl CdpSession {
                             .push(json!({"method":"DOM.documentUpdated","params":{}}));
                     } else {
                         for (before, after) in previous.iter().zip(&nodes) {
+                            if before.attributes == after.attributes {
+                                continue;
+                            }
                             let old: HashMap<_, _> = before
                                 .attributes
                                 .as_chunks::<2>()
@@ -948,10 +1182,15 @@ impl CdpSession {
                 || p.get("backendNodeId").is_some()
                 || p.get("objectId").is_some())
         {
-            self.inspector
-                .element(node_id(p)?)?
-                .cast::<Control>()
-                .ok_or_else(|| Error::server("Node has no automation peer"))?
+            let target_id = node_id(p)?;
+            if target_id == 1 {
+                self.inspector.root()?.upcast()
+            } else {
+                self.inspector
+                    .element(target_id)?
+                    .cast::<Control>()
+                    .ok_or_else(|| Error::server("Node has no automation peer"))?
+            }
         } else {
             self.inspector.root()?.upcast()
         };
@@ -971,7 +1210,8 @@ impl CdpSession {
             else {
                 continue;
             };
-            let id = self.inspector.id_for(&owner.upcast::<StyledElement>());
+            let owner_styled = owner.clone().upcast::<StyledElement>();
+            let id = self.inspector.id_for(&owner_styled);
             if !seen.insert(id) {
                 continue;
             }
@@ -1011,6 +1251,16 @@ impl CdpSession {
                     json!({"name":"focusable","value":{"type":"boolean","value":peer.is_keyboard_focusable()}}),
                     json!({"name":"focused","value":{"type":"boolean","value":peer.has_keyboard_focus()}}),
                 ];
+                if AutomationProperties::get_is_required_for_form(&owner_styled) {
+                    props.push(json!({"name":"required","value":{"type":"boolean","value":true}}));
+                }
+                let type_name = owner.get_type().name();
+                if role_value == "combobox" {
+                    props.push(json!({"name":"haspopup","value":{"type":"token","value":"listbox"}}));
+                } else if matches!(type_name, "SplitButton" | "DropDownButton" | "MenuItem") {
+                    props.push(json!({"name":"haspopup","value":{"type":"token","value":"menu"}}));
+                }
+                let mut has_checked = false;
                 if let Some(toggle) = peer.get_provider::<dyn IToggleProvider>() {
                     let s = match toggle.toggle_state() {
                         ToggleState::On => "true",
@@ -1020,6 +1270,7 @@ impl CdpSession {
                     let prop_name = if role_value == "button" {
                         "pressed"
                     } else {
+                        has_checked = true;
                         "checked"
                     };
                     props.push(json!({"name":prop_name,"value":{"type":"tristate","value":s}}));
@@ -1036,17 +1287,28 @@ impl CdpSession {
                     }
                 }
                 if let Some(sel) = peer.get_provider::<dyn ISelectionItemProvider>() {
-                    props.push(json!({"name":"selected","value":{"type":"boolean","value":sel.is_selected()}}));
+                    let selected = sel.is_selected();
+                    if role_value == "radio" && !has_checked {
+                        props.push(json!({"name":"checked","value":{"type":"tristate","value":if selected { "true" } else { "false" }}}));
+                    } else {
+                        props.push(json!({"name":"selected","value":{"type":"boolean","value":selected}}));
+                    }
                 }
-                if let Some(val) = peer.get_provider::<dyn IValueProvider>() {
+                let value_provider = peer.get_provider::<dyn IValueProvider>();
+                if let Some(val) = value_provider.as_ref() {
                     if val.is_read_only() {
                         props.push(json!({"name":"readonly","value":{"type":"boolean","value":true}}));
                     }
                 }
                 if let Some(range) = peer.get_provider::<dyn IRangeValueProvider>() {
+                    let is_indeterminate = owner
+                        .cast::<ProgressBar>()
+                        .is_some_and(|pb| pb.is_indeterminate());
                     props.push(json!({"name":"valuemin","value":{"type":"number","value":range.minimum()}}));
                     props.push(json!({"name":"valuemax","value":{"type":"number","value":range.maximum()}}));
-                    props.push(json!({"name":"valuenow","value":{"type":"number","value":range.value()}}));
+                    if !is_indeterminate {
+                        props.push(json!({"name":"valuenow","value":{"type":"number","value":range.value()}}));
+                    }
                 }
                 if let Some(tp) = peer.get_provider::<dyn ITextProvider>() {
                     if tp.is_multiline() {
@@ -1060,21 +1322,24 @@ impl CdpSession {
                 if let Some(aid) = peer.get_automation_id().filter(|s| !s.is_empty()) {
                     props.push(json!({"name":"automationId","value":{"type":"string","value":aid}}));
                 }
+                let description = peer
+                    .get_full_description()
+                    .filter(|s| !s.is_empty())
+                    .unwrap_or_else(|| peer.get_help_text());
                 let mut node = json!({
                     "nodeId": id.to_string(),
                     "backendDOMNodeId": id,
-                    "ignored": false,
+                    "ignored": !peer.is_control_element(),
                     "role": {"type": "role", "value": role_value},
                     "name": {"type": "computedString", "value": name},
-                    "description": {"type": "computedString", "value": peer.get_help_text()},
+                    "description": {"type": "computedString", "value": description},
                     "childIds": child_ids,
                     "properties": props
                 });
-                if let Some(val) = peer
-                    .get_provider::<dyn IValueProvider>()
-                    .and_then(|v| v.value())
-                {
-                    node["value"] = json!({"type": "string", "value": val});
+                if !is_password_control(&owner) {
+                    if let Some(val) = value_provider.and_then(|v| v.value()) {
+                        node["value"] = json!({"type": "string", "value": val});
+                    }
                 }
                 if let Some(parent) = parent {
                     node["parentId"] = json!(parent);

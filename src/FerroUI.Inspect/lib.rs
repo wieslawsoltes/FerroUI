@@ -26,7 +26,10 @@ use ferroui_base::data::core::{ValueType, ValueTypes};
 use ferroui_base::data::{BindingOperations, BindingPriority};
 use ferroui_base::diagnostics::FerroObjectDiagnosticExtensions;
 use ferroui_base::layout::Layoutable;
-use ferroui_base::media::imaging::{PngBitmapEncoderOptions, RenderTargetBitmap};
+use ferroui_base::media::imaging::{
+    BitmapEncoderOptions, CompressionLevel, JpegBitmapEncoderOptions, PngBitmapEncoderOptions,
+    RenderTargetBitmap,
+};
 use ferroui_base::media::{Colors, SolidColorBrush};
 use ferroui_base::reactive::{Disposable, IDisposable};
 use ferroui_base::rendering::ImmediateRenderer;
@@ -159,15 +162,18 @@ pub fn register_action(
     });
 }
 
-/// Removes a previously registered custom application action.
+/// Removes a previously registered custom application action. Must be called on the UI thread.
 pub fn unregister_action(name: &str) {
+    Dispatcher::ui_thread().verify_access();
     ACTIONS.with(|map| {
         map.borrow_mut().remove(name);
     });
 }
 
 /// Lists all registered custom application action names in deterministic sorted order.
+/// Must be called on the UI thread.
 pub fn list_actions() -> Vec<String> {
+    Dispatcher::ui_thread().verify_access();
     ACTIONS.with(|map| {
         let mut names: Vec<String> = map.borrow().keys().cloned().collect();
         names.sort();
@@ -189,6 +195,8 @@ pub struct Inspector {
     next_id: NodeId,
     nodes: HashMap<NodeId, WeakRef<FerroObject>>,
     addresses: HashMap<usize, NodeId>,
+    type_cache: HashMap<&'static str, &'static TypeInfo>,
+    prune_counter: u32,
     roots: Vec<WeakRef<TopLevel>>,
     frames: HashMap<NodeId, frames::FrameStats>,
     overlays: Vec<WeakRef<Visual>>,
@@ -208,6 +216,8 @@ impl Inspector {
             next_id: 2,
             nodes: HashMap::new(),
             addresses: HashMap::new(),
+            type_cache: HashMap::new(),
+            prune_counter: 0,
             roots: Vec::new(),
             frames: HashMap::new(),
             overlays: Vec::new(),
@@ -248,6 +258,13 @@ impl Inspector {
         self.next_id += 1;
         self.nodes.insert(id, object.to_ref().downgrade());
         self.addresses.insert(address, id);
+        let mut type_ = Some(object.get_type());
+        while let Some(t) = type_ {
+            if self.type_cache.insert(t.name(), t).is_some() {
+                break;
+            }
+            type_ = t.base_type();
+        }
         id
     }
 
@@ -262,6 +279,22 @@ impl Inspector {
         self.nodes.retain(|_, weak| weak.upgrade().is_some());
         self.addresses.retain(|_, id| self.nodes.contains_key(id));
         self.overlays.retain(|weak| weak.upgrade().is_some());
+        self.frames.retain(|id, _| self.nodes.contains_key(id));
+    }
+
+    pub(crate) fn prune_if_needed(&mut self) {
+        self.prune_counter = self.prune_counter.wrapping_add(1);
+        if self.prune_counter.is_multiple_of(128) && self.nodes.len() > 256 {
+            self.prune();
+        }
+    }
+
+    pub(crate) fn frame_stats_snapshot(&mut self, root: &Ref<TopLevel>) -> Value {
+        let id = self.node_id(root);
+        self.frames
+            .entry(id)
+            .or_insert_with(|| frames::FrameStats::new(root))
+            .snapshot()
     }
 
     /// The open top levels from the application lifetime and explicitly registered roots.
@@ -517,17 +550,10 @@ impl Inspector {
             }
         }
         validate_selector(&SelectorGrammar::parse(text).map_err(|e| e.to_string())?)?;
-        let mut live: HashMap<String, &'static TypeInfo> = HashMap::new();
-        for object in self.nodes.values().filter_map(WeakRef::upgrade) {
-            let mut type_ = Some(object.get_type());
-            while let Some(t) = type_ {
-                live.insert(t.name().into(), t);
-                type_ = t.base_type();
-            }
-        }
+        let type_cache = self.type_cache.clone();
         SelectorParser::new(move |namespace, name| {
             if namespace.is_empty() {
-                TypeInfo::find_by_name(name).or_else(|| live.get(name).copied())
+                TypeInfo::find_by_name(name).or_else(|| type_cache.get(name).copied())
             } else {
                 TypeInfo::find(namespace, name)
             }
@@ -579,6 +605,24 @@ impl Inspector {
         clip: Option<Rect>,
         scale: f64,
     ) -> Result<Png, String> {
+        Self::screenshot_with_options(
+            visual,
+            &[],
+            clip,
+            scale,
+            BitmapEncoderOptions::from(PngBitmapEncoderOptions::DEFAULT),
+        )
+    }
+
+    /// Renders `visual` (plus any positioned popup overlays `(popup_visual, offset_x, offset_y)` in
+    /// `visual`-relative logical DIPs), optionally clipped to `clip`, and encodes with `options`.
+    pub(crate) fn screenshot_with_options(
+        visual: &Ref<Visual>,
+        popups: &[(Ref<Visual>, f64, f64)],
+        clip: Option<Rect>,
+        scale: f64,
+        options: BitmapEncoderOptions,
+    ) -> Result<Png, String> {
         if !scale.is_finite() || !(0.1..=4.0).contains(&scale) {
             return Err("Screenshot scale must be between 0.1 and 4.0".into());
         }
@@ -610,27 +654,69 @@ impl Inspector {
         {
             return Err("Screenshot size is empty or exceeds 16 megapixels".into());
         }
-        let bitmap = RenderTargetBitmap::with_dpi(
+        struct BitmapGuard(RenderTargetBitmap);
+        impl Drop for BitmapGuard {
+            fn drop(&mut self) {
+                self.0.dispose();
+            }
+        }
+        let bitmap = BitmapGuard(RenderTargetBitmap::with_dpi(
             PixelSize::new(width as i32, height as i32),
             Vector::new(96.0 * scale, 96.0 * scale),
-        );
-        if clip.is_some() {
-            let mut context = bitmap.create_drawing_context();
-            let tx = context.push_transform(Matrix::create_translation(-origin_x, -origin_y));
-            ImmediateRenderer::render(&mut context, visual);
-            context.pop(tx);
-            context.dispose();
+        ));
+        if clip.is_some() || !popups.is_empty() {
+            struct ContextGuard<'a>(Option<ferroui_base::media::DrawingContext<'a>>);
+            impl Drop for ContextGuard<'_> {
+                fn drop(&mut self) {
+                    if let Some(ctx) = self.0.take() {
+                        ctx.dispose();
+                    }
+                }
+            }
+            let mut context = ContextGuard(Some(bitmap.0.create_drawing_context()));
+            let ctx = context.0.as_mut().expect("drawing context initialized");
+            if clip.is_some() {
+                let tx = ctx.push_transform(Matrix::create_translation(-origin_x, -origin_y));
+                ImmediateRenderer::render(ctx, visual);
+                for (popup_vis, ox, oy) in popups {
+                    let ptx = ctx.push_transform(Matrix::create_translation(*ox, *oy));
+                    ImmediateRenderer::render(ctx, popup_vis);
+                    ctx.pop(ptx);
+                }
+                ctx.pop(tx);
+            } else {
+                ImmediateRenderer::render(ctx, visual);
+                for (popup_vis, ox, oy) in popups {
+                    let ptx = ctx.push_transform(Matrix::create_translation(*ox, *oy));
+                    ImmediateRenderer::render(ctx, popup_vis);
+                    ctx.pop(ptx);
+                }
+            }
         } else {
-            bitmap.render(visual);
+            bitmap.0.render(visual);
         }
         let mut data = Vec::new();
-        let result = bitmap.save(&mut data, &PngBitmapEncoderOptions::DEFAULT.into());
-        bitmap.dispose();
-        result.map_err(|e| e.to_string())?;
+        bitmap.0.save(&mut data, &options).map_err(|e| e.to_string())?;
         Ok(Png {
             data,
             width,
             height,
+        })
+    }
+
+    pub(crate) fn png_options(optimize_for_speed: bool) -> BitmapEncoderOptions {
+        BitmapEncoderOptions::from(PngBitmapEncoderOptions {
+            compression_level: if optimize_for_speed {
+                CompressionLevel::Fastest
+            } else {
+                CompressionLevel::Optimal
+            },
+        })
+    }
+
+    pub(crate) fn jpeg_options(quality: i32) -> BitmapEncoderOptions {
+        BitmapEncoderOptions::from(JpegBitmapEncoderOptions {
+            quality: quality.clamp(0, 100),
         })
     }
 
