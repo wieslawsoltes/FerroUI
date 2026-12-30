@@ -160,7 +160,7 @@ def write_export_files(work_dir: Path, syms: list[str]) -> dict[str, Path]:
     return {"apple": apple_path, "elf": elf_path, "msvc": def_path}
 
 
-def detect_android_ndk_clang(target: str, api_level: int = 26) -> tuple[str | None, str | None]:
+def detect_android_ndk_clang(target: str, api_level: int = 26) -> tuple[str | None, str | None, str | None]:
     ndk_candidates = [
         os.environ.get("ANDROID_NDK_HOME"),
         os.environ.get("ANDROID_NDK_ROOT"),
@@ -178,17 +178,22 @@ def detect_android_ndk_clang(target: str, api_level: int = 26) -> tuple[str | No
             if versions:
                 ndk_root = versions[0]
     if ndk_root is None:
-        return None, None
+        return None, None, None
 
     prebuilt = ndk_root / "toolchains/llvm/prebuilt"
     host_dirs = sorted(prebuilt.iterdir()) if prebuilt.is_dir() else []
     if not host_dirs:
-        return None, None
+        return None, None, None
     bin_dir = host_dirs[0] / "bin"
     clang_prefix = "aarch64-linux-android" if "aarch64" in target else "x86_64-linux-android"
     clang = bin_dir / f"{clang_prefix}{api_level}-clang"
+    clangxx = bin_dir / f"{clang_prefix}{api_level}-clang++"
     ar = bin_dir / "llvm-ar"
-    return (str(clang) if clang.exists() else None, str(ar) if ar.exists() else None)
+    return (
+        str(clang) if clang.exists() else None,
+        str(clangxx) if clangxx.exists() else None,
+        str(ar) if ar.exists() else None,
+    )
 
 
 def sha256_file(path: Path) -> str:
@@ -242,13 +247,21 @@ def build_rid(
             env["FERROUI_HOST_CAPI_DEF_FILE"] = str(export_files["msvc"])
 
     if "android" in target:
-        clang, ar = detect_android_ndk_clang(target)
+        clang, clangxx, ar = detect_android_ndk_clang(target)
         env_key = target.upper().replace("-", "_")
+        target_under = target.replace("-", "_")
         if clang and f"CARGO_TARGET_{env_key}_LINKER" not in env:
             env[f"CARGO_TARGET_{env_key}_LINKER"] = clang
-            env[f"CC_{target.replace('-', '_')}"] = clang
-        if ar and f"AR_{target.replace('-', '_')}" not in env:
-            env[f"AR_{target.replace('-', '_')}"] = ar
+            env[f"CC_{target_under}"] = clang
+        if clangxx and f"CXX_{target_under}" not in env:
+            env[f"CXX_{target_under}"] = clangxx
+        if ar and f"AR_{target_under}" not in env:
+            env[f"AR_{target_under}"] = ar
+        # Link libc++ statically into libferroui_host_capi.so so consumer Android APKs
+        # (e.g. .NET Android) do not fail dlopen with missing libc++_shared.so when
+        # C++ dependencies such as harfbuzz-sys are enabled.
+        env.setdefault("CXXSTDLIB", "c++_static")
+        env.setdefault("CXXSTDLIB_STATIC", "1")
 
     if "emscripten" in target:
         # Ensure emcc / emar are on PATH for wasm32-unknown-emscripten staticlib builds.
@@ -284,6 +297,11 @@ def build_rid(
         # Prebuilt stable rustc std for wasm32-unknown-emscripten uses panic=unwind (Emscripten -fexceptions).
         cmd.extend(["--config", f'profile.{profile}.panic="unwind"'])
         cmd.extend(["--", "-C", "target-feature=+simd128"])
+    elif "android" in target and crate_type == "cdylib":
+        # When libc++ is linked statically (CXXSTDLIB=c++_static), NDK libc++_static.a requires
+        # libc++abi.a (for __gxx_personality_v0 / C++ ABI) and --no-undefined catches any missing
+        # symbol at link time instead of runtime dlopen.
+        cmd.extend(["--", "-C", "link-arg=-lc++abi", "-C", "link-arg=-Wl,--no-undefined"])
 
     print(f"[host_capi_package] RID={rid} tier={tier} profile={profile} crate_type={crate_type} exports={len(syms)}")
     print(f"  cmd: {' '.join(cmd)}")
