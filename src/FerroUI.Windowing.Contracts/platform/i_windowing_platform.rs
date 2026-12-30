@@ -4,6 +4,12 @@ use std::rc::Rc;
 /// The windowing platform: creates the windows and other top-levels of the
 /// backend. Registered as a service under `dyn IWindowingPlatform`.
 pub trait IWindowingPlatform {
+    /// Whether this windowing platform supports creating top-level windows via
+    /// [`create_window`](Self::create_window).
+    fn supports_windows(&self) -> bool {
+        true
+    }
+
     /// Creates a window.
     fn create_window(&self) -> Rc<dyn IWindowImpl>;
 

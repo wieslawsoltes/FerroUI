@@ -650,3 +650,47 @@ test("popup survives heartbeat polling after document.open() inherits opener URL
     assert.ok(f.events.some(e => e[0] === "closed" && e[1] === 31));
 });
 
+test("nested popup prefers child popup holding userActivation and overlay clamps within viewport", async t => {
+    const f = await createFixture(t);
+    const parentPopup = new FakeWindow({ opener: f.mainWin, width: 320, height: 240 });
+    f.mainWin.nextPopup = parentPopup;
+    const parentRes = f.BrowserWindowManager.openWindow(f.baseOpts({ windowId: 40, title: "Parent Dialog" }));
+    assert.equal(parentRes.hostKind, f.HOST_KIND_POPUP);
+
+    // Simulate click inside child popup: primary window has no active userActivation,
+    // while parentPopup does. Nested popup should open via parentPopup.
+    f.mainWin.navigator = { userActivation: { isActive: false } };
+    parentPopup.navigator = { userActivation: { isActive: true } };
+    const nestedPopup = new FakeWindow({ opener: parentPopup, width: 220, height: 220 });
+    parentPopup.nextPopup = nestedPopup;
+    f.mainWin.nextPopup = null;
+
+    const nestedRes = f.BrowserWindowManager.openWindow(f.baseOpts({ windowId: 41, title: "Nested Dialog", isDialog: true }));
+    assert.equal(nestedRes.hostKind, f.HOST_KIND_POPUP);
+    assert.equal(parentPopup.openCalls.length, 1);
+    assert.equal(f.BrowserWindowManager.isPopupWindowOpen(41), true);
+
+    f.BrowserWindowManager.closeWindow(41);
+    f.BrowserWindowManager.closeWindow(40);
+
+    // When popup is blocked and screen coordinates exceed the browser viewport, overlay stays fully inside viewport.
+    f.mainWin.nextPopup = null;
+    f.mainWin.innerWidth = 800;
+    f.mainWin.innerHeight = 600;
+    const overlayRes = f.BrowserWindowManager.openWindow(f.baseOpts({
+        windowId: 42,
+        title: "Clamped Dialog",
+        hasPosition: true,
+        x: 2000,
+        y: 1500,
+        width: 240,
+        height: 200,
+        decorations: f.WINDOW_DECORATIONS_FULL,
+    }));
+    assert.equal(overlayRes.hostKind, f.HOST_KIND_IN_PAGE_OVERLAY);
+    const shell = f.mainWin.document.getElementById("ferroui-overlay-windows-root").children[0];
+    assert.ok(shell.style.cssText.includes(`left:${800 - 240}px;`), `expected clamped left in ${shell.style.cssText}`);
+    assert.ok(shell.style.cssText.includes(`top:${600 - (200 + 30)}px;`), `expected clamped top in ${shell.style.cssText}`);
+});
+
+
