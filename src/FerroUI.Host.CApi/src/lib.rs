@@ -17,10 +17,10 @@ mod windowing;
 use crate::abi::*;
 use crate::compositor::{HostCompositor, HostTarget};
 use crate::renderer::HostRenderer;
-use crate::ring::submit_scene_ring;
+use crate::ring::{submit_and_render_scene_ring, submit_scene_ring};
 use crate::store::{
     clear_last_error, get_event_loop_proxy, read_last_error_utf8, register_event_loop_proxy,
-    release_any_handle, set_last_error, with_store_mut, HostObject,
+    release_any_handle, release_handle_batch, set_last_error, with_store_mut, HostObject,
 };
 use crate::windowing::{
     map_decorations, map_standard_cursor, map_window_state, HostEventLoop, HostUserEvent,
@@ -143,6 +143,9 @@ static HOST_API_TABLE: FerroHostApi = FerroHostApi {
     window_begin_move_drag: ferro_host_window_begin_move_drag,
     font_load_bytes: ferro_host_font_load_bytes,
     glyph_run_create_positioned: ferro_host_glyph_run_create_positioned,
+    compositor_submit_and_render_ring: ferro_host_compositor_submit_and_render_ring,
+    target_create_for_raw_handle: ferro_host_target_create_for_raw_handle,
+    destroy_batch: ferro_host_destroy_batch,
 };
 
 #[no_mangle]
@@ -184,6 +187,22 @@ pub extern "C" fn ferro_host_capabilities() -> u64 {
     {
         caps |= FERRO_HOST_CAP_WIN_VNC;
     }
+    #[cfg(all(feature = "linuxframebuffer", target_os = "linux"))]
+    {
+        caps |= FERRO_HOST_CAP_WIN_LINUXFB;
+    }
+    #[cfg(all(feature = "ios", target_os = "ios"))]
+    {
+        caps |= FERRO_HOST_CAP_WIN_IOS;
+    }
+    #[cfg(all(feature = "android", target_os = "android"))]
+    {
+        caps |= FERRO_HOST_CAP_WIN_ANDROID;
+    }
+    #[cfg(all(feature = "browser", target_arch = "wasm32"))]
+    {
+        caps |= FERRO_HOST_CAP_WIN_BROWSER;
+    }
     #[cfg(feature = "vello-cpu")]
     {
         caps |= FERRO_HOST_CAP_REN_VELLO_CPU;
@@ -199,6 +218,12 @@ pub extern "C" fn ferro_host_capabilities() -> u64 {
     #[cfg(feature = "skia")]
     {
         caps |= FERRO_HOST_CAP_REN_SKIA;
+    }
+    #[cfg(feature = "skia-graphite")]
+    {
+        if ferroui_render::skia::SkiaPlatform::is_graphite_available() {
+            caps |= FERRO_HOST_CAP_REN_SKIA_GRAPHITE;
+        }
     }
     #[cfg(all(feature = "direct2d", windows))]
     {
@@ -1800,5 +1825,96 @@ pub unsafe extern "C" fn ferro_host_glyph_run_create_positioned(
             unsafe { *out_glyph_run = handle };
             FERRO_HOST_OK
         })
+    })
+}
+
+// ============================================================================
+// 8. Additive Fused Submit+Render, External Raw Surface & Batch Destroy (62..64)
+// ============================================================================
+
+#[no_mangle]
+pub unsafe extern "C" fn ferro_host_compositor_submit_and_render_ring(
+    compositor: FerroHostHandle,
+    target: FerroHostHandle,
+    ring_ptr: *const u8,
+    ring_bytes: u32,
+    timestamp_sec: f64,
+    out_stats: *mut FerroHostFrameStats,
+) -> FerroHostStatus {
+    ffi_guard(|| {
+        clear_last_error();
+        let bytes = match unsafe { slice_from_raw_opt(ring_ptr, ring_bytes) } {
+            Ok(s) => s,
+            Err(code) => return code,
+        };
+        with_store_mut(|store| {
+            match submit_and_render_scene_ring(store, compositor, target, bytes, timestamp_sec) {
+                Ok(stats) => {
+                    if !out_stats.is_null() {
+                        unsafe { *out_stats = stats };
+                    }
+                    FERRO_HOST_OK
+                }
+                Err(code) => code,
+            }
+        })
+    })
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn ferro_host_target_create_for_raw_handle(
+    compositor: FerroHostHandle,
+    raw_handles: *const FerroHostRawHandles,
+    width: u32,
+    height: u32,
+    scale: f32,
+    out_target: *mut FerroHostHandle,
+) -> FerroHostStatus {
+    ffi_guard(|| {
+        clear_last_error();
+        if raw_handles.is_null() || out_target.is_null() {
+            set_last_error("raw_handles or out_target pointer is null");
+            return FERRO_HOST_ERR_INVALID_ARG;
+        }
+        let handles = unsafe { *raw_handles };
+        with_store_mut(|store| {
+            let renderer_clone = match store.compositor(compositor) {
+                Ok(c) => c.renderer.clone(),
+                Err(code) => return code,
+            };
+            let target = match HostTarget::create_for_raw_handle(
+                compositor,
+                renderer_clone,
+                handles,
+                width,
+                height,
+                scale,
+            ) {
+                Ok(t) => t,
+                Err(code) => return code,
+            };
+            let handle = store.insert(HostObject::Target(target));
+            unsafe { *out_target = handle };
+            FERRO_HOST_OK
+        })
+    })
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn ferro_host_destroy_batch(
+    handles: *const FerroHostHandle,
+    count: u32,
+) -> FerroHostStatus {
+    ffi_guard(|| {
+        if count == 0 {
+            return FERRO_HOST_OK;
+        }
+        if handles.is_null() {
+            set_last_error("handles pointer is null with non-zero count");
+            return FERRO_HOST_ERR_INVALID_ARG;
+        }
+        let slice = unsafe { std::slice::from_raw_parts(handles, count as usize) };
+        release_handle_batch(slice);
+        FERRO_HOST_OK
     })
 }

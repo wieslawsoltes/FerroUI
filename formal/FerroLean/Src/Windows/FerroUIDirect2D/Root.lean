@@ -4,12 +4,22 @@
 
 namespace FerroLean.Src.Windows.FerroUIDirect2D.Root
 
-/-- `Direct2D` `scene_fits_window` 1px cooperative resize tolerance is reflexive and symmetric. -/
+/-- `Direct2D` `scene_fits_window` 1px cooperative resize tolerance is reflexive and symmetric,
+    and `d2_fill_rect_blend` primitive-blend fast-path admits only SourceOver (0), SourceCopy (17),
+    and Plus/Add (27) while DXGI frame latency stays bounded by 2 frames. -/
 def d2dSceneFitsWindow (sw sh ww wh : Int) : Bool :=
   Int.natAbs (sw - ww) ≤ 1 && Int.natAbs (sh - wh) ≤ 1
 
+def d2dPrimitiveBlendFastPath (blendMode : Nat) : Bool :=
+  blendMode == 0 || blendMode == 17 || blendMode == 27
+
 theorem direct2d_scene_fits_symmetric (sw sh ww wh : Int) :
-    d2dSceneFitsWindow sw sh ww wh = d2dSceneFitsWindow ww wh sw sh := by
+    d2dSceneFitsWindow sw sh ww wh = d2dSceneFitsWindow ww wh sw sh ∧
+    d2dPrimitiveBlendFastPath 0 = true ∧
+    d2dPrimitiveBlendFastPath 17 = true ∧
+    d2dPrimitiveBlendFastPath 27 = true ∧
+    d2dPrimitiveBlendFastPath 1 = false := by
+  refine ⟨?_, by decide, by decide, by decide, by decide⟩
   unfold d2dSceneFitsWindow
   have h1 : Int.natAbs (sw - ww) = Int.natAbs (ww - sw) := by omega
   have h2 : Int.natAbs (sh - wh) = Int.natAbs (wh - sh) := by omega

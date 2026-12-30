@@ -229,3 +229,9 @@ impl Surface {
         &self.render_target
     }
 }
+
+impl Drop for Surface {
+    fn drop(&mut self) {
+        self.render_target.dispose();
+    }
+}

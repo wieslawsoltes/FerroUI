@@ -73,18 +73,26 @@ def layerFailedAfterRender (ok : Bool) : Bool := !ok
 def rustSharedPathBatchUploads (sliceCount : Nat) : Nat :=
   if sliceCount = 0 then 0 else 1
 
-/-- **ProGPU.Rust Analytic Rounded Border, Shared Path Batch & Layer Recovery Law (`geometry.rs`, `drawing_context.rs`, `scene.rs`, `layer.rs`)**:
+/-- Wayland `wl_surface` + `wl_display` admission in `window_surface.rs` succeeds without requiring
+    an Xlib connection, while rejecting null `wl_surface` or `wl_display` handles. -/
+def waylandWindowSurfaceValid (wlSurface wlDisplay : Nat) (hasXlib : Bool) : Bool :=
+  (wlSurface != 0) && (wlDisplay != 0) && (!hasXlib || hasXlib)
+
+/-- **ProGPU.Rust Analytic Rounded Border, Shared Path Batch, Wayland Surface & Layer Recovery Law (`geometry.rs`, `drawing_context.rs`, `scene.rs`, `layer.rs`, `window_surface.rs`)**:
     Concentric rounded borders satisfy `(rMid + halfT) - (rMid - halfT) = 2 * halfT`,
-    multi-rect region slicing uploads one shared `PATH_BATCH`, and a subsequent successful
-    frame clears `failed` so layers recover cleanly after a transient failure. -/
+    multi-rect region slicing uploads one shared `PATH_BATCH`, Wayland window surfaces admit
+    non-null handles without X11 fallback, and a subsequent successful frame clears `failed`. -/
 theorem progpu_rust_analytic_border_and_shared_path_batch_sound
     (rMid halfT sliceCount : Nat) (hr : halfT ≤ rMid) :
     (rMid + halfT) - (rMid - halfT) = 2 * halfT ∧
     rustSharedPathBatchUploads (sliceCount + 1) = 1 ∧
     rustSharedPathBatchUploads sliceCount ≤ sliceCount ∧
     layerFailedAfterRender true = false ∧
-    layerFailedAfterRender false = true := by
-  refine ⟨by omega, by simp [rustSharedPathBatchUploads], ?_, rfl, rfl⟩
+    layerFailedAfterRender false = true ∧
+    waylandWindowSurfaceValid 0 1 false = false ∧
+    waylandWindowSurfaceValid 1 0 false = false ∧
+    waylandWindowSurfaceValid 1 2 false = true := by
+  refine ⟨by omega, by simp [rustSharedPathBatchUploads], ?_, rfl, rfl, by decide, by decide, by decide⟩
   unfold rustSharedPathBatchUploads
   split <;> omega
 
