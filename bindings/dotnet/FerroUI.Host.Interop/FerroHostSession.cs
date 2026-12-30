@@ -142,6 +142,134 @@ public sealed unsafe class FerroEventLoop : FerroHostHandleBase
         FerroHostLibraryLoader.ThrowIfFailed(status, Api, "event_loop_post_user_event");
     }
 
+    /// <summary>Injects a batch of host-sourced events (mobile/browser lifecycle, touch, IME, insets) directly into the event queue.</summary>
+    public void InjectEvents(ReadOnlySpan<FerroHostEventRecord> events)
+    {
+        if (events.IsEmpty || !FerroHostLibraryLoader.HasV13Slots(Api) || Api->EventLoopInjectEvents == null)
+        {
+            return;
+        }
+        ulong h = Handle;
+        fixed (FerroHostEventRecord* ptr = events)
+        {
+            var status = (FerroHostStatus)Api->EventLoopInjectEvents(h, ptr, (uint)events.Length);
+            FerroHostLibraryLoader.ThrowIfFailed(status, Api, "event_loop_inject_events");
+        }
+    }
+
+    /// <summary>Queries the current system theme, accent colors, and accessibility preferences synchronously.</summary>
+    public FerroHostThemeInfo GetTheme()
+    {
+        if (!FerroHostLibraryLoader.HasV13Slots(Api) || Api->PlatformGetTheme == null)
+        {
+            return new FerroHostThemeInfo
+            {
+                StructSize = (uint)sizeof(FerroHostThemeInfo),
+                Flags = FerroHostThemeFlags.TransparencyEnabled | FerroHostThemeFlags.AutoHideScrollBars,
+                AccentRgba8 = FerroHostColor.FromRgba(0, 120, 215, 255),
+                Accent2Rgba8 = FerroHostColor.FromRgba(0, 120, 215, 255),
+                Accent3Rgba8 = FerroHostColor.FromRgba(0, 120, 215, 255),
+                TextScaleFactor = 1f,
+            };
+        }
+        FerroHostThemeInfo info = default;
+        var status = (FerroHostStatus)Api->PlatformGetTheme(Handle, &info);
+        FerroHostLibraryLoader.ThrowIfFailed(status, Api, "platform_get_theme");
+        return info;
+    }
+
+    /// <summary>Launches an external URI via the OS default handler. Returns false if unsupported.</summary>
+    public bool TryLaunchUri(ReadOnlySpan<char> uri)
+    {
+        if (uri.IsEmpty || !FerroHostLibraryLoader.HasV13Slots(Api) || Api->PlatformLaunchUriUtf8 == null)
+        {
+            return false;
+        }
+        int byteCount = Encoding.UTF8.GetByteCount(uri);
+        byte[]? rented = null;
+        Span<byte> buf = byteCount <= 256 ? stackalloc byte[256] : (rented = ArrayPool<byte>.Shared.Rent(byteCount));
+        try
+        {
+            Encoding.UTF8.GetBytes(uri, buf);
+            fixed (byte* ptr = buf)
+            {
+                var status = (FerroHostStatus)Api->PlatformLaunchUriUtf8(Handle, ptr, (uint)byteCount);
+                return status == FerroHostStatus.Ok;
+            }
+        }
+        finally
+        {
+            if (rented != null)
+            {
+                ArrayPool<byte>.Shared.Return(rented);
+            }
+        }
+    }
+
+    /// <summary>Starts a native file/folder picker request and returns its async request ID, or 0 if unsupported.</summary>
+    public ulong TryOpenFileDialogAsync(FerroWindow? owner, in FerroHostFileDialogDesc desc)
+    {
+        if (!FerroHostLibraryLoader.HasV13Slots(Api) || Api->PlatformOpenFileDialogAsync == null)
+        {
+            return 0;
+        }
+        FerroHostFileDialogDesc copy = desc;
+        if (copy.StructSize == 0)
+        {
+            copy.StructSize = (uint)sizeof(FerroHostFileDialogDesc);
+        }
+        ulong reqId = 0;
+        var status = (FerroHostStatus)Api->PlatformOpenFileDialogAsync(
+            Handle, owner?.Handle ?? FerroHostConstants.HandleNull, &copy, &reqId);
+        if (status == FerroHostStatus.Unsupported)
+        {
+            return 0;
+        }
+        FerroHostLibraryLoader.ThrowIfFailed(status, Api, "platform_open_file_dialog_async");
+        return reqId;
+    }
+
+    /// <summary>Reads and consumes the UTF-8 payload for a completed async request ID.</summary>
+    public string ReadAsyncResultUtf8(ulong requestId)
+    {
+        if (!FerroHostLibraryLoader.HasV13Slots(Api) || Api->AsyncResultRead == null)
+        {
+            return string.Empty;
+        }
+        ulong h = Handle;
+        Span<byte> stackBuf = stackalloc byte[512];
+        uint required = 0;
+        FerroHostStatus status;
+        fixed (byte* ptr = stackBuf)
+        {
+            status = (FerroHostStatus)Api->AsyncResultRead(h, requestId, ptr, (uint)stackBuf.Length, &required);
+        }
+        if (status == FerroHostStatus.Ok)
+        {
+            return required == 0 ? string.Empty : Encoding.UTF8.GetString(stackBuf[..(int)required]);
+        }
+        if (status == FerroHostStatus.BufferTooSmall && required > 0)
+        {
+            byte[] rented = ArrayPool<byte>.Shared.Rent((int)required);
+            try
+            {
+                uint actual = 0;
+                fixed (byte* ptr = rented)
+                {
+                    status = (FerroHostStatus)Api->AsyncResultRead(h, requestId, ptr, (uint)rented.Length, &actual);
+                }
+                FerroHostLibraryLoader.ThrowIfFailed(status, Api, "async_result_read");
+                return actual == 0 ? string.Empty : Encoding.UTF8.GetString(rented, 0, (int)actual);
+            }
+            finally
+            {
+                ArrayPool<byte>.Shared.Return(rented);
+            }
+        }
+        FerroHostLibraryLoader.ThrowIfFailed(status, Api, "async_result_read");
+        return string.Empty;
+    }
+
     public FerroWindow CreateWindow(in FerroHostWindowDesc descriptor)
     {
         ulong loopHandle = Handle;
@@ -594,6 +722,49 @@ public sealed unsafe class FerroWindow : FerroHostHandleBase
         }
         FerroHostLibraryLoader.ThrowIfFailed((FerroHostStatus)Api->WindowBeginMoveDrag(Handle), Api, "window_begin_move_drag");
     }
+
+    public FerroHostInsets GetInsets()
+    {
+        if (!FerroHostLibraryLoader.HasV13Slots(Api) || Api->WindowGetInsets == null)
+        {
+            return new FerroHostInsets { StructSize = (uint)sizeof(FerroHostInsets) };
+        }
+        FerroHostInsets insets = default;
+        FerroHostLibraryLoader.ThrowIfFailed((FerroHostStatus)Api->WindowGetInsets(Handle, &insets), Api, "window_get_insets");
+        return insets;
+    }
+
+    public void SetTextInputOptions(in FerroHostTextInputOptions options)
+    {
+        if (!FerroHostLibraryLoader.HasV13Slots(Api) || Api->WindowSetTextInputOptions == null)
+        {
+            return;
+        }
+        FerroHostTextInputOptions copy = options;
+        if (copy.StructSize == 0)
+        {
+            copy.StructSize = (uint)sizeof(FerroHostTextInputOptions);
+        }
+        FerroHostLibraryLoader.ThrowIfFailed((FerroHostStatus)Api->WindowSetTextInputOptions(Handle, &copy), Api, "window_set_text_input_options");
+    }
+
+    public void SetBackHandled(bool canGoBack)
+    {
+        if (!FerroHostLibraryLoader.HasV13Slots(Api) || Api->WindowSetBackHandled == null)
+        {
+            return;
+        }
+        FerroHostLibraryLoader.ThrowIfFailed((FerroHostStatus)Api->WindowSetBackHandled(Handle, canGoBack ? 1u : 0u), Api, "window_set_back_handled");
+    }
+
+    public void TriggerHapticFeedback(uint actionCode = 0u, uint feedbackType = 3u)
+    {
+        if (!FerroHostLibraryLoader.HasV13Slots(Api) || Api->WindowHapticFeedback == null)
+        {
+            return;
+        }
+        FerroHostLibraryLoader.ThrowIfFailed((FerroHostStatus)Api->WindowHapticFeedback(Handle, actionCode, feedbackType), Api, "window_haptic_feedback");
+    }
 }
 
 /// <summary>
@@ -929,6 +1100,39 @@ public sealed unsafe class FerroCompositor : FerroHostHandleBase
         return new FerroRenderTarget(Api, targetHandle);
     }
 
+    public FerroRenderTarget CreateRawHandleTarget(in FerroHostRawHandles rawHandles, uint width, uint height, float scale = 1f)
+    {
+        if (!FerroHostLibraryLoader.HasV12Slots(Api) || Api->TargetCreateForRawHandle == null)
+        {
+            throw new FerroHostException(FerroHostStatus.Unsupported, "target_create_for_raw_handle", "Loaded ferroui_host_capi predates target_create_for_raw_handle.");
+        }
+        FerroHostRawHandles copy = rawHandles;
+        ulong targetHandle = 0;
+        var status = (FerroHostStatus)Api->TargetCreateForRawHandle(Handle, &copy, width, height, scale, &targetHandle);
+        FerroHostLibraryLoader.ThrowIfFailed(status, Api, "target_create_for_raw_handle");
+        return new FerroRenderTarget(Api, targetHandle);
+    }
+
+    public FerroHostFrameStats SubmitAndRenderRing(FerroRenderTarget target, ReadOnlySpan<byte> ringBytes, double timestampSec)
+    {
+        ArgumentNullException.ThrowIfNull(target);
+        if (!FerroHostLibraryLoader.HasV12Slots(Api) || Api->CompositorSubmitAndRenderRing == null)
+        {
+            SubmitRing(target, ringBytes);
+            return RenderFrame(target, timestampSec);
+        }
+        ulong compHandle = Handle;
+        ulong targetHandle = target.Handle;
+        FerroHostFrameStats stats = default;
+        fixed (byte* ptr = ringBytes)
+        {
+            var status = (FerroHostStatus)Api->CompositorSubmitAndRenderRing(
+                compHandle, targetHandle, ptr, (uint)ringBytes.Length, timestampSec, &stats);
+            FerroHostLibraryLoader.ThrowIfFailed(status, Api, "compositor_submit_and_render_ring");
+        }
+        return stats;
+    }
+
     public void SubmitRing(FerroRenderTarget target, ReadOnlySpan<byte> ringBytes)
     {
         ArgumentNullException.ThrowIfNull(target);
@@ -1005,6 +1209,30 @@ public sealed unsafe class FerroRenderTarget : FerroHostHandleBase
 
     public void Resize(uint width, uint height, float scale = 1f)
         => FerroHostLibraryLoader.ThrowIfFailed((FerroHostStatus)Api->TargetResize(Handle, width, height, scale), Api, "target_resize");
+
+    /// <summary>Detaches (when <paramref name="rawHandles"/> is null) or rebinds the underlying native presentation surface without destroying the retained visual tree.</summary>
+    public void SetRawHandle(FerroHostRawHandles? rawHandles, uint width, uint height, float scale = 1f)
+    {
+        if (!FerroHostLibraryLoader.HasV13Slots(Api) || Api->TargetSetRawHandle == null)
+        {
+            return;
+        }
+        if (rawHandles.HasValue)
+        {
+            FerroHostRawHandles copy = rawHandles.Value;
+            FerroHostLibraryLoader.ThrowIfFailed(
+                (FerroHostStatus)Api->TargetSetRawHandle(Handle, &copy, width, height, scale),
+                Api,
+                "target_set_raw_handle");
+        }
+        else
+        {
+            FerroHostLibraryLoader.ThrowIfFailed(
+                (FerroHostStatus)Api->TargetSetRawHandle(Handle, null, width, height, scale),
+                Api,
+                "target_set_raw_handle");
+        }
+    }
 
     /// <summary>
     /// Reads tightly packed RGBA8 pixels into <paramref name="destination"/> with zero allocations.

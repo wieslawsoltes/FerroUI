@@ -11,7 +11,7 @@ use crate::interop::java::{
 use crate::interop::natives::MAIN_LOOPER_BRIDGE;
 use ferroui_platform_core::threading::{
     DispatcherImplEvent, IDispatcherImpl, IDispatcherImplWithExplicitBackgroundProcessing,
-    IDispatcherImplWithPendingInput, IDispatcherSignal,
+    IDispatcherImplWithPendingInput, IDispatcherSignal, IHostPumpedDispatcherImpl,
 };
 use std::cell::{Cell, RefCell};
 use std::rc::{Rc, Weak};
@@ -181,6 +181,21 @@ impl IDispatcherImpl for AndroidDispatcherImpl {
 
     fn as_explicit_background_processing(&self) -> Option<&dyn IDispatcherImplWithExplicitBackgroundProcessing> {
         Some(self)
+    }
+
+    fn as_host_pumped(&self) -> Option<&dyn IHostPumpedDispatcherImpl> {
+        Some(self)
+    }
+}
+
+impl IHostPumpedDispatcherImpl for AndroidDispatcherImpl {
+    fn pump(&self, _timeout_ms: i64) {
+        if self.signal.signaled.swap(false, Ordering::SeqCst) {
+            self.signaled.raise();
+        }
+        if self.background_processing_requested.replace(false) {
+            self.ready_for_background_processing.raise();
+        }
     }
 }
 

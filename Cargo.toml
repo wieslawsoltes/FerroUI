@@ -780,6 +780,9 @@ panic = "abort"
 [profile.release.package.ferroui-capi]
 strip = "none"
 
+[profile.release.package.ferroui-host-capi]
+strip = "none"
+
 # `release` with unwinding, for a program that catches panics to carry on (a plug-in host, a tool
 # that isolates the code it runs). Tests and benchmarks unwind in every profile.
 [profile.release-unwind]
@@ -883,6 +886,9 @@ opt-level = "z"
 [profile.dist.package.ferroui-capi]
 strip = "none"
 
+[profile.dist.package.ferroui-host-capi]
+strip = "none"
+
 # Hybrid thin-LTO + LLVM IRPGO release profile (#2235, docs/binary-size.md, section 4.37):
 # inherits `release` (opt-level = 3, panic = "abort"), uses parallel thin LTO (`codegen-units = 16`)
 # for 3x-8x faster builds than `dist` fat LTO, strips symbols, and keeps cold theme/dialog/tooling
@@ -937,6 +943,9 @@ opt-level = "z"
 [profile.dist-pgo.package.ferroui-capi]
 strip = "none"
 
+[profile.dist-pgo.package.ferroui-host-capi]
+strip = "none"
+
 # The Ribbon gallery in the browser: a debug build keeps within Chromium's limit of the size of a
 # WebAssembly module without its debug information.
 [profile.dev.package.ferroribbon-browser]
@@ -983,6 +992,9 @@ opt-level = "s"
 opt-level = "s"
 
 [profile.browser.package.ferroui-compositor]
+opt-level = "s"
+
+[profile.browser.package.ferroui-host-capi]
 opt-level = "s"
 
 [profile.browser.package.ferroui-browser]

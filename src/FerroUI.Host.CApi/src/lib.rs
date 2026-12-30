@@ -146,6 +146,17 @@ static HOST_API_TABLE: FerroHostApi = FerroHostApi {
     compositor_submit_and_render_ring: ferro_host_compositor_submit_and_render_ring,
     target_create_for_raw_handle: ferro_host_target_create_for_raw_handle,
     destroy_batch: ferro_host_destroy_batch,
+
+    target_set_raw_handle: ferro_host_target_set_raw_handle,
+    event_loop_inject_events: ferro_host_event_loop_inject_events,
+    window_get_insets: ferro_host_window_get_insets,
+    window_set_text_input_options: ferro_host_window_set_text_input_options,
+    platform_get_theme: ferro_host_platform_get_theme,
+    window_set_back_handled: ferro_host_window_set_back_handled,
+    platform_launch_uri_utf8: ferro_host_platform_launch_uri_utf8,
+    window_haptic_feedback: ferro_host_window_haptic_feedback,
+    platform_open_file_dialog_async: ferro_host_platform_open_file_dialog_async,
+    async_result_read: ferro_host_async_result_read,
 };
 
 #[no_mangle]
@@ -161,7 +172,11 @@ pub extern "C" fn ferro_host_get_api(abi_version: u32) -> *const FerroHostApi {
 
 #[no_mangle]
 pub extern "C" fn ferro_host_capabilities() -> u64 {
-    let mut caps = FERRO_HOST_CAP_COMPOSITOR_RETAINED;
+    let mut caps = FERRO_HOST_CAP_COMPOSITOR_RETAINED
+        | FERRO_HOST_CAP_MOBILE_NATIVE
+        | FERRO_HOST_CAP_ASYNC_DIALOGS
+        | FERRO_HOST_CAP_DRAG_DROP
+        | FERRO_HOST_CAP_RAW_SURFACE_REBIND;
 
     #[cfg(feature = "headless")]
     {
@@ -1916,5 +1931,264 @@ pub unsafe extern "C" fn ferro_host_destroy_batch(
         let slice = unsafe { std::slice::from_raw_parts(handles, count as usize) };
         release_handle_batch(slice);
         FERRO_HOST_OK
+    })
+}
+
+// ============================================================================
+// 9. Additive Mobile, Browser & Native Platform Integration Extensions (65..74)
+// ============================================================================
+
+#[no_mangle]
+pub unsafe extern "C" fn ferro_host_target_set_raw_handle(
+    target: FerroHostHandle,
+    raw_handles: *const FerroHostRawHandles,
+    width: u32,
+    height: u32,
+    scale: f32,
+) -> FerroHostStatus {
+    ffi_guard(|| {
+        clear_last_error();
+        let handles_opt = if raw_handles.is_null() {
+            None
+        } else {
+            // SAFETY: Caller provides valid readable `FerroHostRawHandles` pointer.
+            Some(unsafe { *raw_handles })
+        };
+        with_store_mut(|store| {
+            let t = match store.target_mut(target) {
+                Ok(v) => v,
+                Err(code) => return code,
+            };
+            t.set_raw_handle(handles_opt, width, height, scale)
+        })
+    })
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn ferro_host_event_loop_inject_events(
+    event_loop: FerroHostHandle,
+    events: *const FerroHostEventRecord,
+    count: u32,
+) -> FerroHostStatus {
+    ffi_guard(|| {
+        clear_last_error();
+        if count == 0 {
+            return FERRO_HOST_OK;
+        }
+        if events.is_null() {
+            set_last_error("events pointer is null with non-zero count");
+            return FERRO_HOST_ERR_INVALID_ARG;
+        }
+        let slice = unsafe { std::slice::from_raw_parts(events, count as usize) };
+        with_store_mut(|store| {
+            let el = match store.event_loop_mut(event_loop) {
+                Ok(v) => v,
+                Err(code) => return code,
+            };
+            el.inject_events(slice);
+            FERRO_HOST_OK
+        })
+    })
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn ferro_host_window_get_insets(
+    win: FerroHostHandle,
+    out_insets: *mut FerroHostInsets,
+) -> FerroHostStatus {
+    ffi_guard(|| {
+        clear_last_error();
+        if out_insets.is_null() {
+            set_last_error("out_insets pointer is null");
+            return FERRO_HOST_ERR_INVALID_ARG;
+        }
+        with_store_mut(|store| {
+            let w = match store.window(win) {
+                Ok(v) => v,
+                Err(code) => return code,
+            };
+            unsafe { *out_insets = w.get_insets() };
+            FERRO_HOST_OK
+        })
+    })
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn ferro_host_window_set_text_input_options(
+    win: FerroHostHandle,
+    options: *const FerroHostTextInputOptions,
+) -> FerroHostStatus {
+    ffi_guard(|| {
+        clear_last_error();
+        if options.is_null() {
+            set_last_error("options pointer is null");
+            return FERRO_HOST_ERR_INVALID_ARG;
+        }
+        let opts = unsafe { &*options };
+        if opts.struct_size != 0 && (opts.struct_size as usize) < size_of::<FerroHostTextInputOptions>() {
+            set_last_error("FerroHostTextInputOptions.struct_size too small");
+            return FERRO_HOST_ERR_ABI_MISMATCH;
+        }
+        with_store_mut(|store| {
+            let w = match store.window(win) {
+                Ok(v) => v,
+                Err(code) => return code,
+            };
+            w.set_text_input_options(opts);
+            FERRO_HOST_OK
+        })
+    })
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn ferro_host_platform_get_theme(
+    event_loop: FerroHostHandle,
+    out_theme: *mut FerroHostThemeInfo,
+) -> FerroHostStatus {
+    ffi_guard(|| {
+        clear_last_error();
+        if out_theme.is_null() {
+            set_last_error("out_theme pointer is null");
+            return FERRO_HOST_ERR_INVALID_ARG;
+        }
+        with_store_mut(|store| {
+            let el = match store.event_loop(event_loop) {
+                Ok(v) => v,
+                Err(code) => return code,
+            };
+            unsafe { *out_theme = el.get_theme() };
+            FERRO_HOST_OK
+        })
+    })
+}
+
+#[no_mangle]
+pub extern "C" fn ferro_host_window_set_back_handled(
+    win: FerroHostHandle,
+    can_go_back: u32,
+) -> FerroHostStatus {
+    ffi_guard(|| {
+        clear_last_error();
+        with_store_mut(|store| {
+            let w = match store.window(win) {
+                Ok(v) => v,
+                Err(code) => return code,
+            };
+            w.set_back_handled(can_go_back != 0)
+        })
+    })
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn ferro_host_platform_launch_uri_utf8(
+    event_loop: FerroHostHandle,
+    uri_utf8: *const u8,
+    uri_len: u32,
+) -> FerroHostStatus {
+    ffi_guard(|| {
+        clear_last_error();
+        let uri = match unsafe { utf8_from_raw_opt(uri_utf8, uri_len) } {
+            Ok(s) => s,
+            Err(code) => return code,
+        };
+        with_store_mut(|store| {
+            let el = match store.event_loop(event_loop) {
+                Ok(v) => v,
+                Err(code) => return code,
+            };
+            el.launch_uri_utf8(uri)
+        })
+    })
+}
+
+#[no_mangle]
+pub extern "C" fn ferro_host_window_haptic_feedback(
+    win: FerroHostHandle,
+    action_code: u32,
+    feedback_type: u32,
+) -> FerroHostStatus {
+    ffi_guard(|| {
+        clear_last_error();
+        with_store_mut(|store| {
+            let w = match store.window(win) {
+                Ok(v) => v,
+                Err(code) => return code,
+            };
+            w.haptic_feedback(action_code, feedback_type)
+        })
+    })
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn ferro_host_platform_open_file_dialog_async(
+    event_loop: FerroHostHandle,
+    owner_window: FerroHostHandle,
+    desc: *const FerroHostFileDialogDesc,
+    out_request_id: *mut u64,
+) -> FerroHostStatus {
+    ffi_guard(|| {
+        clear_last_error();
+        if out_request_id.is_null() {
+            set_last_error("out_request_id pointer is null");
+            return FERRO_HOST_ERR_INVALID_ARG;
+        }
+        let desc_ref = if desc.is_null() {
+            None
+        } else {
+            let d = unsafe { &*desc };
+            if d.struct_size != 0 && (d.struct_size as usize) < size_of::<FerroHostFileDialogDesc>() {
+                set_last_error("FerroHostFileDialogDesc.struct_size too small");
+                return FERRO_HOST_ERR_ABI_MISMATCH;
+            }
+            Some(d)
+        };
+        with_store_mut(|store| {
+            // Check owner handle validity before executing.
+            if owner_window != FERRO_HOST_HANDLE_NULL {
+                if let Err(code) = store.window(owner_window) {
+                    return code;
+                }
+            }
+            // Temporarily extract owner's `IStorageProvider` if present, then invoke on loop.
+            let owner_provider = if owner_window != FERRO_HOST_HANDLE_NULL {
+                store
+                    .window(owner_window)
+                    .ok()
+                    .and_then(|w| w.window.file_dialog().map(|d| d.raw().clone()))
+            } else {
+                None
+            };
+            let el = match store.event_loop_mut(event_loop) {
+                Ok(v) => v,
+                Err(code) => return code,
+            };
+            match el.open_file_dialog_async(owner_provider, desc_ref) {
+                Ok(id) => {
+                    unsafe { *out_request_id = id };
+                    FERRO_HOST_OK
+                }
+                Err(code) => code,
+            }
+        })
+    })
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn ferro_host_async_result_read(
+    event_loop: FerroHostHandle,
+    request_id: u64,
+    out_buf: *mut u8,
+    cap: u32,
+    out_len: *mut u32,
+) -> FerroHostStatus {
+    ffi_guard(|| {
+        clear_last_error();
+        with_store_mut(|store| {
+            let el = match store.event_loop_mut(event_loop) {
+                Ok(v) => v,
+                Err(code) => return code,
+            };
+            el.read_async_result(request_id, out_buf, cap, out_len)
+        })
     })
 }
