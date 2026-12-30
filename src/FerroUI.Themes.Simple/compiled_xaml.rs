@@ -21779,84 +21779,84 @@ fn populate_simpletheme_xaml_deferred_171(
     ::ferroui_markup_xaml::templates::ControlTemplate::__markup_set_Content(&control_template_0, rt::to_object(::core::clone::Clone::clone(&deferred_0)));
     context.pop_parent();
     rt::add_setter_value_with_parent(&context, control_theme_0.upcast_ref::<::ferroui_base::styling::StyleBase>(), &setter_2, rt::to_object(::core::clone::Clone::clone(&control_template_0)));
-    // SimpleTheme.xaml(59,6) Content
-    // SimpleTheme.xaml(59,6) Style
+    // SimpleTheme.xaml(60,6) Content
+    // SimpleTheme.xaml(60,6) Style
     let style_0 = ::ferroui_base::styling::Style::new();
-    // SimpleTheme.xaml(59,6) Selector
+    // SimpleTheme.xaml(60,6) Selector
     let selector_0 = ::ferroui_base::styling::Selectors::nesting(::core::option::Option::None);
     let selector_1 = ::ferroui_base::styling::Selectors::class(::core::option::Option::Some(selector_0), ":horizontal");
     let selector_2 = ::ferroui_base::styling::Selectors::template(::core::option::Option::Some(selector_1));
     let selector_3 = ::ferroui_base::styling::Selectors::of_type_identity(::core::option::Option::Some(selector_2), <::ferroui_controls::Border as ::ferroui_base::ObjectType>::IDENTITY);
     let selector_4 = ::ferroui_base::styling::Selectors::name(::core::option::Option::Some(selector_3), "PART_Indicator");
     ::ferroui_base::styling::Style::__markup_set_Selector(&style_0, ::core::option::Option::Some(selector_4.clone()));
-    // SimpleTheme.xaml(60,8) Content
-    rt::add_setter(style_0.upcast_ref::<::ferroui_base::styling::StyleBase>(), rt::property(::ferroui_base::layout::Layoutable::horizontal_alignment_property()), rt::to_object(::ferroui_base::layout::HorizontalAlignment::Left));
     // SimpleTheme.xaml(61,8) Content
+    rt::add_setter(style_0.upcast_ref::<::ferroui_base::styling::StyleBase>(), rt::property(::ferroui_base::layout::Layoutable::horizontal_alignment_property()), rt::to_object(::ferroui_base::layout::HorizontalAlignment::Left));
+    // SimpleTheme.xaml(62,8) Content
     rt::add_setter(style_0.upcast_ref::<::ferroui_base::styling::StyleBase>(), rt::property(::ferroui_base::layout::Layoutable::vertical_alignment_property()), rt::to_object(::ferroui_base::layout::VerticalAlignment::Stretch));
-    ::ferroui_base::styling::StyleBase::__markup_Add_1(control_theme_0.upcast_ref::<::ferroui_base::styling::StyleBase>(), rt::cast(style_0.clone(), 59, 6)?);
-    // SimpleTheme.xaml(63,6) Content
-    // SimpleTheme.xaml(63,6) Style
+    ::ferroui_base::styling::StyleBase::__markup_Add_1(control_theme_0.upcast_ref::<::ferroui_base::styling::StyleBase>(), rt::cast(style_0.clone(), 60, 6)?);
+    // SimpleTheme.xaml(64,6) Content
+    // SimpleTheme.xaml(64,6) Style
     let style_1 = ::ferroui_base::styling::Style::new();
-    // SimpleTheme.xaml(63,6) Selector
+    // SimpleTheme.xaml(64,6) Selector
     let selector_5 = ::ferroui_base::styling::Selectors::nesting(::core::option::Option::None);
     let selector_6 = ::ferroui_base::styling::Selectors::class(::core::option::Option::Some(selector_5), ":vertical");
     let selector_7 = ::ferroui_base::styling::Selectors::template(::core::option::Option::Some(selector_6));
     let selector_8 = ::ferroui_base::styling::Selectors::of_type_identity(::core::option::Option::Some(selector_7), <::ferroui_controls::Border as ::ferroui_base::ObjectType>::IDENTITY);
     let selector_9 = ::ferroui_base::styling::Selectors::name(::core::option::Option::Some(selector_8), "PART_Indicator");
     ::ferroui_base::styling::Style::__markup_set_Selector(&style_1, ::core::option::Option::Some(selector_9.clone()));
-    // SimpleTheme.xaml(64,8) Content
-    rt::add_setter(style_1.upcast_ref::<::ferroui_base::styling::StyleBase>(), rt::property(::ferroui_base::layout::Layoutable::horizontal_alignment_property()), rt::to_object(::ferroui_base::layout::HorizontalAlignment::Stretch));
     // SimpleTheme.xaml(65,8) Content
+    rt::add_setter(style_1.upcast_ref::<::ferroui_base::styling::StyleBase>(), rt::property(::ferroui_base::layout::Layoutable::horizontal_alignment_property()), rt::to_object(::ferroui_base::layout::HorizontalAlignment::Stretch));
+    // SimpleTheme.xaml(66,8) Content
     rt::add_setter(style_1.upcast_ref::<::ferroui_base::styling::StyleBase>(), rt::property(::ferroui_base::layout::Layoutable::vertical_alignment_property()), rt::to_object(::ferroui_base::layout::VerticalAlignment::Bottom));
-    ::ferroui_base::styling::StyleBase::__markup_Add_1(control_theme_0.upcast_ref::<::ferroui_base::styling::StyleBase>(), rt::cast(style_1.clone(), 63, 6)?);
-    // SimpleTheme.xaml(67,6) Content
-    // SimpleTheme.xaml(67,6) Style
+    ::ferroui_base::styling::StyleBase::__markup_Add_1(control_theme_0.upcast_ref::<::ferroui_base::styling::StyleBase>(), rt::cast(style_1.clone(), 64, 6)?);
+    // SimpleTheme.xaml(68,6) Content
+    // SimpleTheme.xaml(68,6) Style
     let style_2 = ::ferroui_base::styling::Style::new();
-    // SimpleTheme.xaml(67,6) Selector
+    // SimpleTheme.xaml(68,6) Selector
     let selector_10 = ::ferroui_base::styling::Selectors::nesting(::core::option::Option::None);
     let selector_11 = ::ferroui_base::styling::Selectors::class(::core::option::Option::Some(selector_10), ":horizontal");
     ::ferroui_base::styling::Style::__markup_set_Selector(&style_2, ::core::option::Option::Some(selector_11.clone()));
-    // SimpleTheme.xaml(68,8) Content
-    rt::add_setter(style_2.upcast_ref::<::ferroui_base::styling::StyleBase>(), rt::property(::ferroui_base::layout::Layoutable::min_width_property()), rt::to_object(200.0_f64));
     // SimpleTheme.xaml(69,8) Content
+    rt::add_setter(style_2.upcast_ref::<::ferroui_base::styling::StyleBase>(), rt::property(::ferroui_base::layout::Layoutable::min_width_property()), rt::to_object(200.0_f64));
+    // SimpleTheme.xaml(70,8) Content
     rt::add_setter(style_2.upcast_ref::<::ferroui_base::styling::StyleBase>(), rt::property(::ferroui_base::layout::Layoutable::min_height_property()), rt::to_object(16.0_f64));
-    ::ferroui_base::styling::StyleBase::__markup_Add_1(control_theme_0.upcast_ref::<::ferroui_base::styling::StyleBase>(), rt::cast(style_2.clone(), 67, 6)?);
-    // SimpleTheme.xaml(71,6) Content
-    // SimpleTheme.xaml(71,6) Style
+    ::ferroui_base::styling::StyleBase::__markup_Add_1(control_theme_0.upcast_ref::<::ferroui_base::styling::StyleBase>(), rt::cast(style_2.clone(), 68, 6)?);
+    // SimpleTheme.xaml(72,6) Content
+    // SimpleTheme.xaml(72,6) Style
     let style_3 = ::ferroui_base::styling::Style::new();
-    // SimpleTheme.xaml(71,6) Selector
+    // SimpleTheme.xaml(72,6) Selector
     let selector_12 = ::ferroui_base::styling::Selectors::nesting(::core::option::Option::None);
     let selector_13 = ::ferroui_base::styling::Selectors::class(::core::option::Option::Some(selector_12), ":vertical");
     ::ferroui_base::styling::Style::__markup_set_Selector(&style_3, ::core::option::Option::Some(selector_13.clone()));
-    // SimpleTheme.xaml(72,8) Content
-    rt::add_setter(style_3.upcast_ref::<::ferroui_base::styling::StyleBase>(), rt::property(::ferroui_base::layout::Layoutable::min_width_property()), rt::to_object(16.0_f64));
     // SimpleTheme.xaml(73,8) Content
+    rt::add_setter(style_3.upcast_ref::<::ferroui_base::styling::StyleBase>(), rt::property(::ferroui_base::layout::Layoutable::min_width_property()), rt::to_object(16.0_f64));
+    // SimpleTheme.xaml(74,8) Content
     rt::add_setter(style_3.upcast_ref::<::ferroui_base::styling::StyleBase>(), rt::property(::ferroui_base::layout::Layoutable::min_height_property()), rt::to_object(200.0_f64));
-    ::ferroui_base::styling::StyleBase::__markup_Add_1(control_theme_0.upcast_ref::<::ferroui_base::styling::StyleBase>(), rt::cast(style_3.clone(), 71, 6)?);
-    // SimpleTheme.xaml(75,6) Content
-    // SimpleTheme.xaml(75,6) Style
+    ::ferroui_base::styling::StyleBase::__markup_Add_1(control_theme_0.upcast_ref::<::ferroui_base::styling::StyleBase>(), rt::cast(style_3.clone(), 72, 6)?);
+    // SimpleTheme.xaml(76,6) Content
+    // SimpleTheme.xaml(76,6) Style
     let style_4 = ::ferroui_base::styling::Style::new();
-    // SimpleTheme.xaml(75,6) Selector
+    // SimpleTheme.xaml(76,6) Selector
     let selector_14 = ::ferroui_base::styling::Selectors::nesting(::core::option::Option::None);
     let selector_15 = ::ferroui_base::styling::Selectors::class(::core::option::Option::Some(selector_14), ":vertical");
     let selector_16 = ::ferroui_base::styling::Selectors::template(::core::option::Option::Some(selector_15));
     let selector_17 = ::ferroui_base::styling::Selectors::of_type_identity(::core::option::Option::Some(selector_16), <::ferroui_controls::LayoutTransformControl as ::ferroui_base::ObjectType>::IDENTITY);
     let selector_18 = ::ferroui_base::styling::Selectors::name(::core::option::Option::Some(selector_17), "PART_LayoutTransformControl");
     ::ferroui_base::styling::Style::__markup_set_Selector(&style_4, ::core::option::Option::Some(selector_18.clone()));
-    // SimpleTheme.xaml(76,8) Content
+    // SimpleTheme.xaml(77,8) Content
     let setter_11 = rt::new_setter(rt::property(::ferroui_controls::LayoutTransformControl::layout_transform_property()));
-    // SimpleTheme.xaml(78,12) Value
-    // SimpleTheme.xaml(78,12) RotateTransform
+    // SimpleTheme.xaml(79,12) Value
+    // SimpleTheme.xaml(79,12) RotateTransform
     let rotate_transform_0 = ::ferroui_base::media::RotateTransform::new();
-    // SimpleTheme.xaml(78,12) Angle
+    // SimpleTheme.xaml(79,12) Angle
     rotate_transform_0.set_template_value(::ferroui_base::media::RotateTransform::angle_property(), 90.0_f64);
     rt::add_setter_value(style_4.upcast_ref::<::ferroui_base::styling::StyleBase>(), &setter_11, rt::to_object(::core::clone::Clone::clone(&rotate_transform_0)));
-    ::ferroui_base::styling::StyleBase::__markup_Add_1(control_theme_0.upcast_ref::<::ferroui_base::styling::StyleBase>(), rt::cast(style_4.clone(), 75, 6)?);
-    // SimpleTheme.xaml(83,6) Content
-    // SimpleTheme.xaml(83,6) Style
+    ::ferroui_base::styling::StyleBase::__markup_Add_1(control_theme_0.upcast_ref::<::ferroui_base::styling::StyleBase>(), rt::cast(style_4.clone(), 76, 6)?);
+    // SimpleTheme.xaml(84,6) Content
+    // SimpleTheme.xaml(84,6) Style
     let style_5 = ::ferroui_base::styling::Style::new();
     context.push_parent(rt::to_value(style_5.clone()));
-    // SimpleTheme.xaml(83,6) Selector
+    // SimpleTheme.xaml(84,6) Selector
     let selector_19 = ::ferroui_base::styling::Selectors::nesting(::core::option::Option::None);
     let selector_20 = ::ferroui_base::styling::Selectors::class(::core::option::Option::Some(selector_19), ":horizontal");
     let selector_21 = ::ferroui_base::styling::Selectors::class(::core::option::Option::Some(selector_20), ":indeterminate");
@@ -21864,35 +21864,35 @@ fn populate_simpletheme_xaml_deferred_171(
     let selector_23 = ::ferroui_base::styling::Selectors::of_type_identity(::core::option::Option::Some(selector_22), <::ferroui_controls::Border as ::ferroui_base::ObjectType>::IDENTITY);
     let selector_24 = ::ferroui_base::styling::Selectors::name(::core::option::Option::Some(selector_23), "PART_IndeterminateIndicator");
     ::ferroui_base::styling::Style::__markup_set_Selector(&style_5, ::core::option::Option::Some(selector_24.clone()));
-    // SimpleTheme.xaml(85,10) Animations
+    // SimpleTheme.xaml(86,10) Animations
     let animations_collection_0 = ::ferroui_base::styling::StyleBase::__markup_get_Animations(style_5.upcast_ref::<::ferroui_base::styling::StyleBase>());
-    // SimpleTheme.xaml(85,10) Animation
+    // SimpleTheme.xaml(86,10) Animation
     let animation_0 = ::ferroui_base::animation::Animation::new();
     context.push_parent(rt::to_value(animation_0.clone()));
-    // SimpleTheme.xaml(85,10) Easing
-    let value_0 = rt::invoked(::ferroui_base::animation::easings::Easing::__markup_parse(::std::string::String::from("LinearEasing")), 85, 20)?;
+    // SimpleTheme.xaml(86,10) Easing
+    let value_0 = rt::invoked(::ferroui_base::animation::easings::Easing::__markup_parse(::std::string::String::from("LinearEasing")), 86, 20)?;
     animation_0.set_direct_value(::ferroui_base::animation::Animation::easing_property(), ::core::clone::Clone::clone(&value_0));
-    // SimpleTheme.xaml(85,10) IterationCount
-    let value_1 = rt::invoked(::ferroui_base::animation::IterationCount::__markup_parse(::std::string::String::from("Infinite")), 86, 20)?;
+    // SimpleTheme.xaml(86,10) IterationCount
+    let value_1 = rt::invoked(::ferroui_base::animation::IterationCount::__markup_parse(::std::string::String::from("Infinite")), 87, 20)?;
     animation_0.set_direct_value(::ferroui_base::animation::Animation::iteration_count_property(), ::core::clone::Clone::clone(&value_1));
-    // SimpleTheme.xaml(85,10) Duration
+    // SimpleTheme.xaml(86,10) Duration
     let value_2 = ::ferroui_base::animation::SignedDuration::__markup_FromTicks_0(30000000_i64);
     animation_0.set_direct_value(::ferroui_base::animation::Animation::duration_property(), ::core::clone::Clone::clone(&value_2));
-    // SimpleTheme.xaml(88,12) Children
+    // SimpleTheme.xaml(89,12) Children
     let children_collection_0 = ::ferroui_base::animation::Animation::__markup_get_Children(&animation_0);
-    // SimpleTheme.xaml(88,12) KeyFrame
+    // SimpleTheme.xaml(89,12) KeyFrame
     let key_frame_0 = ::ferroui_base::animation::KeyFrame::new();
     context.push_parent(rt::to_value(key_frame_0.clone()));
-    // SimpleTheme.xaml(88,12) Cue
-    let value_3 = rt::invoked(::ferroui_base::animation::Cue::__markup_parse(::std::string::String::from("0%")), 88, 21)?;
+    // SimpleTheme.xaml(89,12) Cue
+    let value_3 = rt::invoked(::ferroui_base::animation::Cue::__markup_parse(::std::string::String::from("0%")), 89, 21)?;
     ::ferroui_base::animation::KeyFrame::__markup_set_Cue(&key_frame_0, ::core::clone::Clone::clone(&value_3));
-    // SimpleTheme.xaml(89,14) Setters
+    // SimpleTheme.xaml(90,14) Setters
     let setters_collection_0 = ::ferroui_base::animation::KeyFrame::__markup_get_Setters(&key_frame_0);
     let setter_12 = ::ferroui_base::styling::Setter::__markup_new_0();
     context.push_parent(rt::to_value(setter_12.clone()));
-    // SimpleTheme.xaml(89,21) Property
+    // SimpleTheme.xaml(90,21) Property
     ::ferroui_base::styling::Setter::__markup_set_Property(&setter_12, ::core::option::Option::Some(rt::property(::ferroui_base::media::TranslateTransform::x_property())));
-    // SimpleTheme.xaml(89,53) Value
+    // SimpleTheme.xaml(90,53) Value
     let path_0 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::ProgressBar as ::ferroui_base::StaticType>::TYPE), 0);
@@ -21907,21 +21907,21 @@ fn populate_simpletheme_xaml_deferred_171(
     <::ferroui_base::collections::FerroList<::std::rc::Rc<dyn ::ferroui_base::animation::IAnimationSetter>>>::__markup_Add_0(&setters_collection_0, ::core::clone::Clone::clone(&setter_12) as ::std::rc::Rc<dyn ::ferroui_base::animation::IAnimationSetter>);
     context.pop_parent();
     ::ferroui_base::animation::KeyFrames::__markup_Add_0(&children_collection_0, ::core::clone::Clone::clone(&key_frame_0));
-    // SimpleTheme.xaml(91,12) Children
+    // SimpleTheme.xaml(92,12) Children
     let children_collection_1 = ::ferroui_base::animation::Animation::__markup_get_Children(&animation_0);
-    // SimpleTheme.xaml(91,12) KeyFrame
+    // SimpleTheme.xaml(92,12) KeyFrame
     let key_frame_1 = ::ferroui_base::animation::KeyFrame::new();
     context.push_parent(rt::to_value(key_frame_1.clone()));
-    // SimpleTheme.xaml(91,12) Cue
-    let value_4 = rt::invoked(::ferroui_base::animation::Cue::__markup_parse(::std::string::String::from("100%")), 91, 21)?;
+    // SimpleTheme.xaml(92,12) Cue
+    let value_4 = rt::invoked(::ferroui_base::animation::Cue::__markup_parse(::std::string::String::from("100%")), 92, 21)?;
     ::ferroui_base::animation::KeyFrame::__markup_set_Cue(&key_frame_1, ::core::clone::Clone::clone(&value_4));
-    // SimpleTheme.xaml(92,14) Setters
+    // SimpleTheme.xaml(93,14) Setters
     let setters_collection_1 = ::ferroui_base::animation::KeyFrame::__markup_get_Setters(&key_frame_1);
     let setter_13 = ::ferroui_base::styling::Setter::__markup_new_0();
     context.push_parent(rt::to_value(setter_13.clone()));
-    // SimpleTheme.xaml(92,21) Property
+    // SimpleTheme.xaml(93,21) Property
     ::ferroui_base::styling::Setter::__markup_set_Property(&setter_13, ::core::option::Option::Some(rt::property(::ferroui_base::media::TranslateTransform::x_property())));
-    // SimpleTheme.xaml(92,53) Value
+    // SimpleTheme.xaml(93,53) Value
     let path_1 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::ProgressBar as ::ferroui_base::StaticType>::TYPE), 0);
@@ -21937,10 +21937,10 @@ fn populate_simpletheme_xaml_deferred_171(
     context.pop_parent();
     ::ferroui_base::animation::KeyFrames::__markup_Add_0(&children_collection_1, ::core::clone::Clone::clone(&key_frame_1));
     context.pop_parent();
-    <::ferroui_base::collections::FerroList<::std::rc::Rc<dyn ::ferroui_base::animation::IAnimation>>>::__markup_Add_0(&animations_collection_0, rt::cast(animation_0.clone(), 85, 10)?);
-    // SimpleTheme.xaml(96,8) Content
+    <::ferroui_base::collections::FerroList<::std::rc::Rc<dyn ::ferroui_base::animation::IAnimation>>>::__markup_Add_0(&animations_collection_0, rt::cast(animation_0.clone(), 86, 10)?);
+    // SimpleTheme.xaml(97,8) Content
     let setter_14 = rt::new_setter_with_parent(&context, rt::property(::ferroui_base::layout::Layoutable::width_property()));
-    // SimpleTheme.xaml(96,32) Value
+    // SimpleTheme.xaml(97,32) Value
     let path_2 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = builder.templated_parent();
@@ -21952,12 +21952,12 @@ fn populate_simpletheme_xaml_deferred_171(
     let provided_4 = rt::provided_binding(&context, &compiled_binding_extension_2);
     rt::add_setter_value_with_parent(&context, style_5.upcast_ref::<::ferroui_base::styling::StyleBase>(), &setter_14, rt::to_object(::core::clone::Clone::clone(&provided_4)));
     context.pop_parent();
-    ::ferroui_base::styling::StyleBase::__markup_Add_1(control_theme_0.upcast_ref::<::ferroui_base::styling::StyleBase>(), rt::cast(style_5.clone(), 83, 6)?);
-    // SimpleTheme.xaml(98,6) Content
-    // SimpleTheme.xaml(98,6) Style
+    ::ferroui_base::styling::StyleBase::__markup_Add_1(control_theme_0.upcast_ref::<::ferroui_base::styling::StyleBase>(), rt::cast(style_5.clone(), 84, 6)?);
+    // SimpleTheme.xaml(99,6) Content
+    // SimpleTheme.xaml(99,6) Style
     let style_6 = ::ferroui_base::styling::Style::new();
     context.push_parent(rt::to_value(style_6.clone()));
-    // SimpleTheme.xaml(98,6) Selector
+    // SimpleTheme.xaml(99,6) Selector
     let selector_25 = ::ferroui_base::styling::Selectors::nesting(::core::option::Option::None);
     let selector_26 = ::ferroui_base::styling::Selectors::class(::core::option::Option::Some(selector_25), ":vertical");
     let selector_27 = ::ferroui_base::styling::Selectors::class(::core::option::Option::Some(selector_26), ":indeterminate");
@@ -21965,35 +21965,35 @@ fn populate_simpletheme_xaml_deferred_171(
     let selector_29 = ::ferroui_base::styling::Selectors::of_type_identity(::core::option::Option::Some(selector_28), <::ferroui_controls::Border as ::ferroui_base::ObjectType>::IDENTITY);
     let selector_30 = ::ferroui_base::styling::Selectors::name(::core::option::Option::Some(selector_29), "PART_IndeterminateIndicator");
     ::ferroui_base::styling::Style::__markup_set_Selector(&style_6, ::core::option::Option::Some(selector_30.clone()));
-    // SimpleTheme.xaml(100,10) Animations
+    // SimpleTheme.xaml(101,10) Animations
     let animations_collection_1 = ::ferroui_base::styling::StyleBase::__markup_get_Animations(style_6.upcast_ref::<::ferroui_base::styling::StyleBase>());
-    // SimpleTheme.xaml(100,10) Animation
+    // SimpleTheme.xaml(101,10) Animation
     let animation_1 = ::ferroui_base::animation::Animation::new();
     context.push_parent(rt::to_value(animation_1.clone()));
-    // SimpleTheme.xaml(100,10) Easing
-    let value_5 = rt::invoked(::ferroui_base::animation::easings::Easing::__markup_parse(::std::string::String::from("LinearEasing")), 100, 20)?;
+    // SimpleTheme.xaml(101,10) Easing
+    let value_5 = rt::invoked(::ferroui_base::animation::easings::Easing::__markup_parse(::std::string::String::from("LinearEasing")), 101, 20)?;
     animation_1.set_direct_value(::ferroui_base::animation::Animation::easing_property(), ::core::clone::Clone::clone(&value_5));
-    // SimpleTheme.xaml(100,10) IterationCount
-    let value_6 = rt::invoked(::ferroui_base::animation::IterationCount::__markup_parse(::std::string::String::from("Infinite")), 101, 20)?;
+    // SimpleTheme.xaml(101,10) IterationCount
+    let value_6 = rt::invoked(::ferroui_base::animation::IterationCount::__markup_parse(::std::string::String::from("Infinite")), 102, 20)?;
     animation_1.set_direct_value(::ferroui_base::animation::Animation::iteration_count_property(), ::core::clone::Clone::clone(&value_6));
-    // SimpleTheme.xaml(100,10) Duration
+    // SimpleTheme.xaml(101,10) Duration
     let value_7 = ::ferroui_base::animation::SignedDuration::__markup_FromTicks_0(30000000_i64);
     animation_1.set_direct_value(::ferroui_base::animation::Animation::duration_property(), ::core::clone::Clone::clone(&value_7));
-    // SimpleTheme.xaml(103,12) Children
+    // SimpleTheme.xaml(104,12) Children
     let children_collection_2 = ::ferroui_base::animation::Animation::__markup_get_Children(&animation_1);
-    // SimpleTheme.xaml(103,12) KeyFrame
+    // SimpleTheme.xaml(104,12) KeyFrame
     let key_frame_2 = ::ferroui_base::animation::KeyFrame::new();
     context.push_parent(rt::to_value(key_frame_2.clone()));
-    // SimpleTheme.xaml(103,12) Cue
-    let value_8 = rt::invoked(::ferroui_base::animation::Cue::__markup_parse(::std::string::String::from("0%")), 103, 21)?;
+    // SimpleTheme.xaml(104,12) Cue
+    let value_8 = rt::invoked(::ferroui_base::animation::Cue::__markup_parse(::std::string::String::from("0%")), 104, 21)?;
     ::ferroui_base::animation::KeyFrame::__markup_set_Cue(&key_frame_2, ::core::clone::Clone::clone(&value_8));
-    // SimpleTheme.xaml(104,14) Setters
+    // SimpleTheme.xaml(105,14) Setters
     let setters_collection_2 = ::ferroui_base::animation::KeyFrame::__markup_get_Setters(&key_frame_2);
     let setter_15 = ::ferroui_base::styling::Setter::__markup_new_0();
     context.push_parent(rt::to_value(setter_15.clone()));
-    // SimpleTheme.xaml(104,21) Property
+    // SimpleTheme.xaml(105,21) Property
     ::ferroui_base::styling::Setter::__markup_set_Property(&setter_15, ::core::option::Option::Some(rt::property(::ferroui_base::media::TranslateTransform::y_property())));
-    // SimpleTheme.xaml(104,53) Value
+    // SimpleTheme.xaml(105,53) Value
     let path_3 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::ProgressBar as ::ferroui_base::StaticType>::TYPE), 0);
@@ -22008,21 +22008,21 @@ fn populate_simpletheme_xaml_deferred_171(
     <::ferroui_base::collections::FerroList<::std::rc::Rc<dyn ::ferroui_base::animation::IAnimationSetter>>>::__markup_Add_0(&setters_collection_2, ::core::clone::Clone::clone(&setter_15) as ::std::rc::Rc<dyn ::ferroui_base::animation::IAnimationSetter>);
     context.pop_parent();
     ::ferroui_base::animation::KeyFrames::__markup_Add_0(&children_collection_2, ::core::clone::Clone::clone(&key_frame_2));
-    // SimpleTheme.xaml(106,12) Children
+    // SimpleTheme.xaml(107,12) Children
     let children_collection_3 = ::ferroui_base::animation::Animation::__markup_get_Children(&animation_1);
-    // SimpleTheme.xaml(106,12) KeyFrame
+    // SimpleTheme.xaml(107,12) KeyFrame
     let key_frame_3 = ::ferroui_base::animation::KeyFrame::new();
     context.push_parent(rt::to_value(key_frame_3.clone()));
-    // SimpleTheme.xaml(106,12) Cue
-    let value_9 = rt::invoked(::ferroui_base::animation::Cue::__markup_parse(::std::string::String::from("100%")), 106, 21)?;
+    // SimpleTheme.xaml(107,12) Cue
+    let value_9 = rt::invoked(::ferroui_base::animation::Cue::__markup_parse(::std::string::String::from("100%")), 107, 21)?;
     ::ferroui_base::animation::KeyFrame::__markup_set_Cue(&key_frame_3, ::core::clone::Clone::clone(&value_9));
-    // SimpleTheme.xaml(107,14) Setters
+    // SimpleTheme.xaml(108,14) Setters
     let setters_collection_3 = ::ferroui_base::animation::KeyFrame::__markup_get_Setters(&key_frame_3);
     let setter_16 = ::ferroui_base::styling::Setter::__markup_new_0();
     context.push_parent(rt::to_value(setter_16.clone()));
-    // SimpleTheme.xaml(107,21) Property
+    // SimpleTheme.xaml(108,21) Property
     ::ferroui_base::styling::Setter::__markup_set_Property(&setter_16, ::core::option::Option::Some(rt::property(::ferroui_base::media::TranslateTransform::y_property())));
-    // SimpleTheme.xaml(107,53) Value
+    // SimpleTheme.xaml(108,53) Value
     let path_4 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::ProgressBar as ::ferroui_base::StaticType>::TYPE), 0);
@@ -22038,10 +22038,10 @@ fn populate_simpletheme_xaml_deferred_171(
     context.pop_parent();
     ::ferroui_base::animation::KeyFrames::__markup_Add_0(&children_collection_3, ::core::clone::Clone::clone(&key_frame_3));
     context.pop_parent();
-    <::ferroui_base::collections::FerroList<::std::rc::Rc<dyn ::ferroui_base::animation::IAnimation>>>::__markup_Add_0(&animations_collection_1, rt::cast(animation_1.clone(), 100, 10)?);
-    // SimpleTheme.xaml(111,8) Content
+    <::ferroui_base::collections::FerroList<::std::rc::Rc<dyn ::ferroui_base::animation::IAnimation>>>::__markup_Add_0(&animations_collection_1, rt::cast(animation_1.clone(), 101, 10)?);
+    // SimpleTheme.xaml(112,8) Content
     let setter_17 = rt::new_setter_with_parent(&context, rt::property(::ferroui_base::layout::Layoutable::height_property()));
-    // SimpleTheme.xaml(111,33) Value
+    // SimpleTheme.xaml(112,33) Value
     let path_5 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = builder.templated_parent();
@@ -22053,7 +22053,7 @@ fn populate_simpletheme_xaml_deferred_171(
     let provided_7 = rt::provided_binding(&context, &compiled_binding_extension_5);
     rt::add_setter_value_with_parent(&context, style_6.upcast_ref::<::ferroui_base::styling::StyleBase>(), &setter_17, rt::to_object(::core::clone::Clone::clone(&provided_7)));
     context.pop_parent();
-    ::ferroui_base::styling::StyleBase::__markup_Add_1(control_theme_0.upcast_ref::<::ferroui_base::styling::StyleBase>(), rt::cast(style_6.clone(), 98, 6)?);
+    ::ferroui_base::styling::StyleBase::__markup_Add_1(control_theme_0.upcast_ref::<::ferroui_base::styling::StyleBase>(), rt::cast(style_6.clone(), 99, 6)?);
     context.pop_parent();
     ::core::result::Result::Ok(rt::to_value(control_theme_0.clone()))
 }
@@ -22078,24 +22078,26 @@ fn populate_simpletheme_xaml_deferred_172(
     rt::push_parent(&context, &border_0);
     // SimpleTheme.xaml(25,19) Background
     rt::bind_template_bindings(border_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_SIMPLETHEME_XAML_BINDINGS_120)?;
-    // SimpleTheme.xaml(29,14) Child
-    // SimpleTheme.xaml(29,14) Panel
+    // SimpleTheme.xaml(25,12) ClipToBounds
+    border_0.set_template_value(::ferroui_base::Visual::clip_to_bounds_property(), ::core::clone::Clone::clone(&true));
+    // SimpleTheme.xaml(30,14) Child
+    // SimpleTheme.xaml(30,14) Panel
     let panel_0 = ::ferroui_controls::Panel::new();
     panel_0.begin_init();
     border_0.set_value(::ferroui_controls::Decorator::child_property(), ::core::option::Option::Some(::core::clone::Clone::clone(&panel_0).upcast::<::ferroui_controls::Control>()));
     rt::push_parent(&context, &panel_0);
-    // SimpleTheme.xaml(30,16) Children
+    // SimpleTheme.xaml(31,16) Children
     let children_collection_1 = ::ferroui_controls::Panel::__markup_get_Children(&panel_0);
-    // SimpleTheme.xaml(30,16) Border
+    // SimpleTheme.xaml(31,16) Border
     let border_1 = ::ferroui_controls::Border::new();
     border_1.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_1, ::core::clone::Clone::clone(&border_1).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &border_1);
-    // SimpleTheme.xaml(30,23) Name
-    rt::name_element(name_scope.as_ref(), &border_1, &border_1, "PART_Indicator", 30, 23)?;
-    // SimpleTheme.xaml(31,23) Background
-    rt::bind_template_binding(border_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::Border::background_property(), rt::property(::ferroui_controls::primitives::TemplatedControl::foreground_property()), 31, 23)?;
-    // SimpleTheme.xaml(32,23) IsVisible
+    // SimpleTheme.xaml(31,23) Name
+    rt::name_element(name_scope.as_ref(), &border_1, &border_1, "PART_Indicator", 31, 23)?;
+    // SimpleTheme.xaml(32,23) Background
+    rt::bind_template_binding(border_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::Border::background_property(), rt::property(::ferroui_controls::primitives::TemplatedControl::foreground_property()), 32, 23)?;
+    // SimpleTheme.xaml(33,23) IsVisible
     let path_0 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = builder.not();
@@ -22103,77 +22105,77 @@ fn populate_simpletheme_xaml_deferred_172(
         let builder = builder.ferro_property(rt::property(::ferroui_controls::ProgressBar::is_indeterminate_property()));
         builder.build()
     };
-    rt::bind_compiled_binding(&context, border_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::Visual::is_visible_property(), path_0.clone(), 32, 23)?;
-    rt::pop_parent_end_init(&context, &border_1, 30, 16)?;
-    // SimpleTheme.xaml(33,16) Children
+    rt::bind_compiled_binding(&context, border_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::Visual::is_visible_property(), path_0.clone(), 33, 23)?;
+    rt::pop_parent_end_init(&context, &border_1, 31, 16)?;
+    // SimpleTheme.xaml(34,16) Children
     let children_collection_2 = ::ferroui_controls::Panel::__markup_get_Children(&panel_0);
-    // SimpleTheme.xaml(33,16) Border
+    // SimpleTheme.xaml(34,16) Border
     let border_2 = ::ferroui_controls::Border::new();
     border_2.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_2, ::core::clone::Clone::clone(&border_2).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &border_2);
-    // SimpleTheme.xaml(33,23) Name
-    rt::name_element(name_scope.as_ref(), &border_2, &border_2, "PART_IndeterminateIndicator", 33, 23)?;
-    // SimpleTheme.xaml(34,23) Background
-    rt::bind_template_binding(border_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::Border::background_property(), rt::property(::ferroui_controls::primitives::TemplatedControl::foreground_property()), 34, 23)?;
-    // SimpleTheme.xaml(35,23) IsVisible
+    // SimpleTheme.xaml(34,23) Name
+    rt::name_element(name_scope.as_ref(), &border_2, &border_2, "PART_IndeterminateIndicator", 34, 23)?;
+    // SimpleTheme.xaml(35,23) Background
+    rt::bind_template_binding(border_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::Border::background_property(), rt::property(::ferroui_controls::primitives::TemplatedControl::foreground_property()), 35, 23)?;
+    // SimpleTheme.xaml(36,23) IsVisible
     let path_1 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = builder.templated_parent();
         let builder = builder.ferro_property(rt::property(::ferroui_controls::ProgressBar::is_indeterminate_property()));
         builder.build()
     };
-    rt::bind_compiled_binding(&context, border_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::Visual::is_visible_property(), path_1.clone(), 35, 23)?;
-    rt::pop_parent_end_init(&context, &border_2, 33, 16)?;
-    rt::pop_parent_end_init(&context, &panel_0, 29, 14)?;
+    rt::bind_compiled_binding(&context, border_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::Visual::is_visible_property(), path_1.clone(), 36, 23)?;
+    rt::pop_parent_end_init(&context, &border_2, 34, 16)?;
+    rt::pop_parent_end_init(&context, &panel_0, 30, 14)?;
     rt::pop_parent_end_init(&context, &border_0, 25, 12)?;
-    // SimpleTheme.xaml(38,12) Children
+    // SimpleTheme.xaml(39,12) Children
     let children_collection_3 = ::ferroui_controls::Panel::__markup_get_Children(grid_0.upcast_ref::<::ferroui_controls::Panel>());
-    // SimpleTheme.xaml(38,12) LayoutTransformControl
+    // SimpleTheme.xaml(39,12) LayoutTransformControl
     let layout_transform_control_0 = ::ferroui_controls::LayoutTransformControl::new();
     layout_transform_control_0.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_3, ::core::clone::Clone::clone(&layout_transform_control_0).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &layout_transform_control_0);
-    // SimpleTheme.xaml(38,35) Name
-    rt::name_element(name_scope.as_ref(), &layout_transform_control_0, &layout_transform_control_0, "PART_LayoutTransformControl", 38, 35)?;
-    // SimpleTheme.xaml(38,12) HorizontalAlignment
+    // SimpleTheme.xaml(39,35) Name
+    rt::name_element(name_scope.as_ref(), &layout_transform_control_0, &layout_transform_control_0, "PART_LayoutTransformControl", 39, 35)?;
+    // SimpleTheme.xaml(39,12) HorizontalAlignment
     layout_transform_control_0.set_template_value(::ferroui_base::layout::Layoutable::horizontal_alignment_property(), ::ferroui_base::layout::HorizontalAlignment::Center);
-    // SimpleTheme.xaml(38,12) VerticalAlignment
+    // SimpleTheme.xaml(39,12) VerticalAlignment
     layout_transform_control_0.set_template_value(::ferroui_base::layout::Layoutable::vertical_alignment_property(), ::ferroui_base::layout::VerticalAlignment::Center);
-    // SimpleTheme.xaml(41,35) IsVisible
+    // SimpleTheme.xaml(42,35) IsVisible
     let path_2 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = builder.templated_parent();
         let builder = builder.ferro_property(rt::property(::ferroui_controls::ProgressBar::show_progress_text_property()));
         builder.build()
     };
-    rt::bind_compiled_binding(&context, layout_transform_control_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::Visual::is_visible_property(), path_2.clone(), 41, 35)?;
-    // SimpleTheme.xaml(42,14) Child
-    // SimpleTheme.xaml(42,14) TextBlock
+    rt::bind_compiled_binding(&context, layout_transform_control_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::Visual::is_visible_property(), path_2.clone(), 42, 35)?;
+    // SimpleTheme.xaml(43,14) Child
+    // SimpleTheme.xaml(43,14) TextBlock
     let text_block_0 = ::ferroui_controls::TextBlock::new();
     text_block_0.begin_init();
     layout_transform_control_0.set_value(::ferroui_controls::Decorator::child_property(), ::core::option::Option::Some(::core::clone::Clone::clone(&text_block_0).upcast::<::ferroui_controls::Control>()));
     rt::push_parent(&context, &text_block_0);
-    // SimpleTheme.xaml(42,24) Foreground
-    rt::bind_dynamic_resource(&context, text_block_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::TextBlock::foreground_property(), "ThemeForegroundBrush", 42, 24)?;
-    // SimpleTheme.xaml(44,18) Text
+    // SimpleTheme.xaml(43,24) Foreground
+    rt::bind_dynamic_resource(&context, text_block_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::TextBlock::foreground_property(), "ThemeForegroundBrush", 43, 24)?;
+    // SimpleTheme.xaml(45,18) Text
     let multi_binding_0 = ::ferroui_base::data::MultiBinding::__markup_new_0();
     context.push_parent(rt::to_value(multi_binding_0.clone()));
-    // SimpleTheme.xaml(44,31) Converter
+    // SimpleTheme.xaml(45,31) Converter
     let static_resource_extension_0 = ::ferroui_markup_xaml::markup_extensions::StaticResourceExtension::__markup_new_1(rt::string_object("StringFormatConverter"));
-    let provided_10 = rt::provide_value_invoked(&context, rt::multi_binding_converter_property(), &static_resource_extension_0, ::ferroui_markup_xaml::markup_extensions::StaticResourceExtension::__markup_ProvideValue_0, 44, 31)?;
-    ::ferroui_base::data::MultiBinding::__markup_set_Converter(&multi_binding_0, rt::exact(rt::cast_checked(provided_10, rt::markup_handle(<dyn ::ferroui_base::data::converters::IMultiValueConverter as ::ferroui_base::metadata::MarkupTyped>::MARKUP), "FerroUI.Data.Converters.IMultiValueConverter", 44, 31)?, "FerroUI.Data.MultiBinding.set_Converter", 0, 44, 31)?);
-    // SimpleTheme.xaml(45,20) Bindings
+    let provided_10 = rt::provide_value_invoked(&context, rt::multi_binding_converter_property(), &static_resource_extension_0, ::ferroui_markup_xaml::markup_extensions::StaticResourceExtension::__markup_ProvideValue_0, 45, 31)?;
+    ::ferroui_base::data::MultiBinding::__markup_set_Converter(&multi_binding_0, rt::exact(rt::cast_checked(provided_10, rt::markup_handle(<dyn ::ferroui_base::data::converters::IMultiValueConverter as ::ferroui_base::metadata::MarkupTyped>::MARKUP), "FerroUI.Data.Converters.IMultiValueConverter", 45, 31)?, "FerroUI.Data.MultiBinding.set_Converter", 0, 45, 31)?);
+    // SimpleTheme.xaml(46,20) Bindings
     let bindings_collection_0 = ::ferroui_base::data::MultiBinding::__markup_get_Bindings(&multi_binding_0);
     let template_binding_6 = ::ferroui_base::data::TemplateBinding::__markup_new_0();
-    // SimpleTheme.xaml(45,20) Property
+    // SimpleTheme.xaml(46,20) Property
     ::ferroui_base::data::TemplateBinding::__markup_set_Property(&template_binding_6, ::core::option::Option::Some(rt::property(::ferroui_controls::ProgressBar::progress_text_format_property())));
     let provided_11 = ::ferroui_base::data::TemplateBinding::__markup_ProvideValue_0(&template_binding_6);
     <::ferroui_base::collections::FerroList<::std::rc::Rc<dyn ::ferroui_base::data::BindingBase>>>::__markup_Add_0(&bindings_collection_0, ::core::clone::Clone::clone(&provided_11));
-    // SimpleTheme.xaml(46,20) Bindings
+    // SimpleTheme.xaml(47,20) Bindings
     let bindings_collection_1 = ::ferroui_base::data::MultiBinding::__markup_get_Bindings(&multi_binding_0);
     let compiled_binding_extension_3 = ::ferroui_base::data::CompiledBinding::__markup_new_0();
-    // SimpleTheme.xaml(46,28) Path
+    // SimpleTheme.xaml(47,28) Path
     let path_3 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = builder.templated_parent();
@@ -22183,31 +22185,31 @@ fn populate_simpletheme_xaml_deferred_172(
     ::ferroui_base::data::CompiledBinding::__markup_set_Path(&compiled_binding_extension_3, ::core::option::Option::Some(path_3.clone()));
     let provided_12 = rt::provided_binding(&context, &compiled_binding_extension_3);
     <::ferroui_base::collections::FerroList<::std::rc::Rc<dyn ::ferroui_base::data::BindingBase>>>::__markup_Add_0(&bindings_collection_1, ::core::clone::Clone::clone(&provided_12) as ::std::rc::Rc<dyn ::ferroui_base::data::BindingBase>);
-    // SimpleTheme.xaml(48,20) Bindings
+    // SimpleTheme.xaml(49,20) Bindings
     let bindings_collection_2 = ::ferroui_base::data::MultiBinding::__markup_get_Bindings(&multi_binding_0);
     let template_binding_7 = ::ferroui_base::data::TemplateBinding::__markup_new_0();
-    // SimpleTheme.xaml(48,20) Property
+    // SimpleTheme.xaml(49,20) Property
     ::ferroui_base::data::TemplateBinding::__markup_set_Property(&template_binding_7, ::core::option::Option::Some(rt::property(::ferroui_controls::ProgressBar::percentage_property())));
     let provided_13 = ::ferroui_base::data::TemplateBinding::__markup_ProvideValue_0(&template_binding_7);
     <::ferroui_base::collections::FerroList<::std::rc::Rc<dyn ::ferroui_base::data::BindingBase>>>::__markup_Add_0(&bindings_collection_2, ::core::clone::Clone::clone(&provided_13));
-    // SimpleTheme.xaml(49,20) Bindings
+    // SimpleTheme.xaml(50,20) Bindings
     let bindings_collection_3 = ::ferroui_base::data::MultiBinding::__markup_get_Bindings(&multi_binding_0);
     let template_binding_8 = ::ferroui_base::data::TemplateBinding::__markup_new_0();
-    // SimpleTheme.xaml(49,20) Property
+    // SimpleTheme.xaml(50,20) Property
     ::ferroui_base::data::TemplateBinding::__markup_set_Property(&template_binding_8, ::core::option::Option::Some(rt::property(::ferroui_controls::primitives::RangeBase::minimum_property())));
     let provided_14 = ::ferroui_base::data::TemplateBinding::__markup_ProvideValue_0(&template_binding_8);
     <::ferroui_base::collections::FerroList<::std::rc::Rc<dyn ::ferroui_base::data::BindingBase>>>::__markup_Add_0(&bindings_collection_3, ::core::clone::Clone::clone(&provided_14));
-    // SimpleTheme.xaml(50,20) Bindings
+    // SimpleTheme.xaml(51,20) Bindings
     let bindings_collection_4 = ::ferroui_base::data::MultiBinding::__markup_get_Bindings(&multi_binding_0);
     let template_binding_9 = ::ferroui_base::data::TemplateBinding::__markup_new_0();
-    // SimpleTheme.xaml(50,20) Property
+    // SimpleTheme.xaml(51,20) Property
     ::ferroui_base::data::TemplateBinding::__markup_set_Property(&template_binding_9, ::core::option::Option::Some(rt::property(::ferroui_controls::primitives::RangeBase::maximum_property())));
     let provided_15 = ::ferroui_base::data::TemplateBinding::__markup_ProvideValue_0(&template_binding_9);
     <::ferroui_base::collections::FerroList<::std::rc::Rc<dyn ::ferroui_base::data::BindingBase>>>::__markup_Add_0(&bindings_collection_4, ::core::clone::Clone::clone(&provided_15));
     context.pop_parent();
-    rt::bind(text_block_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::TextBlock::text_property(), multi_binding_0, 44, 18)?;
-    rt::pop_parent_end_init(&context, &text_block_0, 42, 14)?;
-    rt::pop_parent_end_init(&context, &layout_transform_control_0, 38, 12)?;
+    rt::bind(text_block_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::TextBlock::text_property(), multi_binding_0, 45, 18)?;
+    rt::pop_parent_end_init(&context, &text_block_0, 43, 14)?;
+    rt::pop_parent_end_init(&context, &layout_transform_control_0, 39, 12)?;
     rt::pop_parent_end_init(&context, &grid_0, 24, 10)?;
     ::core::result::Result::Ok(rt::to_value(grid_0.clone()))
 }

@@ -1106,7 +1106,7 @@
     {
       "path": "src/FerroUI.Themes.WinUI",
       "domain": "controlsAndThemes",
-      "fileCount": 36,
+      "fileCount": 37,
       "primaryLaw": "FerroLean.Src.FerroUIThemesWinUI.RootPart01.themes_winui_tab_width_min_wins"
     },
     {

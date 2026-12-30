@@ -4,7 +4,7 @@ use crate::{Border, ControlImpl};
 use ferroui_base::data::BindingMode;
 use ferroui_base::input::InputElementImpl;
 use ferroui_base::interactivity::InteractiveImpl;
-use ferroui_base::layout::{LayoutableImpl, LayoutableImplExt, Orientation};
+use ferroui_base::layout::{Layoutable, LayoutableImpl, LayoutableImplExt, MeasureHold, Orientation};
 use ferroui_base::reactive::Subscription;
 use ferroui_base::{
     ferro_class, ferro_impl_classes, ferro_property, instantiate, DirectProperty, FerroObject, FerroObjectExtensions,
@@ -18,6 +18,11 @@ const PC_HORIZONTAL: &str = ":horizontal";
 const PC_INDETERMINATE: &str = ":indeterminate";
 const PC_PAUSED: &str = ":paused";
 const PC_ERROR: &str = ":error";
+
+/// Preferred length along the bar's orientation when neither an explicit size
+/// nor a minimum size is set along that axis. Clamped to the available size so
+/// narrow containers and explicit dimensions are never exceeded.
+const DEFAULT_LENGTH: f64 = 200.0;
 
 /// Provides calculated values for use with the [`ProgressBar`]'s control
 /// theme or template.
@@ -351,6 +356,31 @@ ferroui_base::ferro_overrides! { impl FerroObjectImpl for ProgressBar {
 } }
 
 impl LayoutableImpl for ProgressBar {
+    fn measure_override(this: &Self, available_size: Size) -> Size {
+        let mut desired = Self::parent_measure_override(this, available_size);
+        if this.orientation() == Orientation::Horizontal {
+            if this.min_width() == 0.0 && this.width().is_nan() {
+                desired.width = desired.width.max(DEFAULT_LENGTH.min(available_size.width));
+            }
+        } else if this.min_height() == 0.0 && this.height().is_nan() {
+            desired.height = desired.height.max(DEFAULT_LENGTH.min(available_size.height));
+        }
+        desired
+    }
+
+    fn measure_hold_override(this: &Self, constraint: Size) -> Option<MeasureHold> {
+        let uses_default_length = if this.orientation() == Orientation::Horizontal {
+            this.min_width() == 0.0 && this.width().is_nan()
+        } else {
+            this.min_height() == 0.0 && this.height().is_nan()
+        };
+        if uses_default_length {
+            None
+        } else {
+            Self::parent_measure_hold_override(this, constraint)
+        }
+    }
+
     fn arrange_override(this: &Self, final_size: Size) -> Size {
         let result = Self::parent_arrange_override(this, final_size);
         this.update_indicator();
@@ -371,7 +401,11 @@ impl TemplatedControlImpl for ProgressBar {
 
         // Listen to size changes of the indicator's track (parent) and update
         // the indicator there.
-        let listener = indicator.parent().map(|parent| {
+        let track = indicator
+            .visual_parent()
+            .map(Ref::upcast::<FerroObject>)
+            .or_else(|| indicator.parent().map(Ref::upcast::<FerroObject>));
+        let listener = track.map(|parent| {
             let weak = this.to_ref().downgrade();
             parent.get_property_changed_observable(Visual::bounds_property().as_property()).subscribe(move |_| {
                 if let Some(this) = weak.upgrade() {
@@ -448,6 +482,7 @@ ferroui_base::ferro_properties! { impl ProgressBar {
 
 impl ProgressBar {
     fn static_constructor() {
+        Layoutable::affects_measure::<ProgressBar>(&[Self::orientation_property().as_property()]);
         RangeBase::value_property().override_metadata::<ProgressBar>(
             StyledPropertyMetadata::new(None).with_default_binding_mode(BindingMode::OneWay),
         );
