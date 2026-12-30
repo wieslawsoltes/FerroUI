@@ -26,7 +26,7 @@ vello = ["dep:ferroui-vello"]
 quartz = ["dep:ferroui-quartz"]
 direct2d = ["dep:ferroui-direct2d"]
 direct2d-media-controls = ["direct2d", "dep:ferroui-media", "dep:ferroui-media-controls"]
-freedesktop-printing = ["dep:ferroui-freedesktop", "dep:ferroui-printing", "dep:zbus", "dep:futures-util"]
+freedesktop-printing = ["dep:ferroui-freedesktop", "ferroui-freedesktop/zbus", "dep:ferroui-printing", "dep:zbus", "dep:futures-util"]
 linuxframebuffer = ["dep:ferroui-linuxframebuffer"]
 linuxframebuffer-vulkan = ["linuxframebuffer", "ferroui-linuxframebuffer/vulkan", "dep:ferroui-vulkan"]
 x11 = ["dep:ferroui-x11"]
@@ -122,10 +122,10 @@ ferroui-quartz = { workspace = true, optional = true }
 
 [target.'cfg(unix)'.dependencies]
 ferroui-linuxframebuffer = { workspace = true, optional = true }
-ferroui-x11 = { workspace = true, optional = true }
+ferroui-x11 = { path = "../FerroUI.X11", version = "=0.7.0-preview.1", default-features = false, optional = true }
 
 [target.'cfg(all(unix, not(target_os = "macos"), not(target_os = "ios")))'.dependencies]
-ferroui-freedesktop = { workspace = true, optional = true }
+ferroui-freedesktop = { path = "../FerroUI.FreeDesktop", version = "=0.7.0-preview.1", default-features = false, optional = true }
 zbus = { workspace = true, optional = true }
 futures-util = { workspace = true, optional = true }
 

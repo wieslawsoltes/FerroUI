@@ -1791,6 +1791,11 @@ impl MarkupType {
 
     // Synchronization and registry insertion do not depend on the Rust handle
     // representation. The public generic facade supplies only its identity.
+    #[cfg(all(ferroui_no_reflection, not(test)))]
+    #[inline(always)]
+    fn register_handle_id(_type_: &'static MarkupType, _handle: TypeId) {}
+
+    #[cfg(not(all(ferroui_no_reflection, not(test))))]
     #[inline(never)]
     fn register_handle_id(type_: &'static MarkupType, handle: TypeId) {
         let mut registry = registry().write().unwrap_or_else(|e| e.into_inner());
@@ -1800,25 +1805,49 @@ impl MarkupType {
 
     /// Finds a registered type by namespace and name.
     pub fn find(namespace: &str, name: &str) -> Option<&'static MarkupType> {
-        let candidates: Vec<&'static MarkupType> = {
-            let registry = registry().read().unwrap_or_else(|e| e.into_inner());
-            registry.by_name.get(name)?.clone()
-        };
-        candidates.into_iter().find(|t| t.namespace() == namespace)
+        #[cfg(all(ferroui_no_reflection, not(test)))]
+        {
+            let _ = (namespace, name);
+            return None;
+        }
+        #[cfg(not(all(ferroui_no_reflection, not(test))))]
+        {
+            let candidates: Vec<&'static MarkupType> = {
+                let registry = try_registry()?.read().unwrap_or_else(|e| e.into_inner());
+                registry.by_name.get(name)?.clone()
+            };
+            candidates.into_iter().find(|t| t.namespace() == namespace)
+        }
     }
 
     /// Finds the registered type that values of the Rust type `handle` are
     /// values of (any of its [`handles`](Self::handles)).
     pub fn find_by_handle(handle: TypeId) -> Option<&'static MarkupType> {
-        let registry = registry().read().unwrap_or_else(|e| e.into_inner());
-        registry.by_handle.get(&handle).copied()
+        #[cfg(all(ferroui_no_reflection, not(test)))]
+        {
+            let _ = handle;
+            return None;
+        }
+        #[cfg(not(all(ferroui_no_reflection, not(test))))]
+        {
+            let registry = try_registry()?.read().unwrap_or_else(|e| e.into_inner());
+            registry.by_handle.get(&handle).copied()
+        }
     }
 
     /// Finds the registered value type or enumeration whose nullable form
     /// ([`nullable`](Self::nullable)) is the Rust type `handle`.
     pub fn find_by_nullable_handle(handle: TypeId) -> Option<&'static MarkupType> {
-        let registry = registry().read().unwrap_or_else(|e| e.into_inner());
-        registry.by_nullable_handle.get(&handle).copied()
+        #[cfg(all(ferroui_no_reflection, not(test)))]
+        {
+            let _ = handle;
+            return None;
+        }
+        #[cfg(not(all(ferroui_no_reflection, not(test))))]
+        {
+            let registry = try_registry()?.read().unwrap_or_else(|e| e.into_inner());
+            registry.by_nullable_handle.get(&handle).copied()
+        }
     }
 
     /// Finds the registered metadata that belongs to the runtime type
@@ -1829,13 +1858,30 @@ impl MarkupType {
         if let Some(markup) = type_.markup() {
             return Some(markup);
         }
-        let registry = registry().read().unwrap_or_else(|e| e.into_inner());
-        registry.by_type_info.get(&(type_ as *const TypeInfo as usize)).copied()
+        #[cfg(all(ferroui_no_reflection, not(test)))]
+        {
+            return None;
+        }
+        #[cfg(not(all(ferroui_no_reflection, not(test))))]
+        {
+            let registry = try_registry()?.read().unwrap_or_else(|e| e.into_inner());
+            registry.by_type_info.get(&(type_ as *const TypeInfo as usize)).copied()
+        }
     }
 
     /// Every registered type, in registration order.
     pub fn registered_types() -> Vec<&'static MarkupType> {
-        registry().read().unwrap_or_else(|e| e.into_inner()).types.clone()
+        #[cfg(all(ferroui_no_reflection, not(test)))]
+        {
+            return Vec::new();
+        }
+        #[cfg(not(all(ferroui_no_reflection, not(test))))]
+        {
+            match try_registry() {
+                Some(registry) => registry.read().unwrap_or_else(|e| e.into_inner()).types.clone(),
+                None => Vec::new(),
+            }
+        }
     }
 }
 
@@ -1970,8 +2016,15 @@ fn rust_paths() -> &'static RwLock<HashMap<usize, (&'static MarkupType, &'static
     PATHS.get_or_init(Default::default)
 }
 
+static REGISTRY: OnceLock<RwLock<MarkupRegistry>> = OnceLock::new();
+
+#[cfg(not(all(ferroui_no_reflection, not(test))))]
+#[inline]
+fn try_registry() -> Option<&'static RwLock<MarkupRegistry>> {
+    REGISTRY.get()
+}
+
 fn registry() -> &'static RwLock<MarkupRegistry> {
-    static REGISTRY: OnceLock<RwLock<MarkupRegistry>> = OnceLock::new();
     REGISTRY.get_or_init(Default::default)
 }
 
