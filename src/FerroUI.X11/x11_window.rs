@@ -583,6 +583,7 @@ impl X11Window {
         Self::with_mode(platform, popup_parent, mode, override_redirect)
     }
 
+    #[optimize(size)]
     pub fn with_mode(
         platform: &Rc<FerroX11Platform>,
         popup_parent: Option<Rc<dyn IWindowImpl>>,

@@ -1041,6 +1041,7 @@ impl ValueTypes {
     /// implementation (the `ToString()` of the value), and to `String`.
     #[optimize(size)]
     pub fn register_display<T: fmt::Display + 'static>() {
+        #[optimize(size)]
         fn display<T: fmt::Display + 'static>(value: &dyn AnyValue) -> String {
             value.downcast_ref::<T>().map(T::to_string).unwrap_or_default()
         }
@@ -1184,6 +1185,7 @@ impl ValueTypes {
     where
         Option<T>: PropertyValue,
     {
+        #[optimize(size)]
         fn from_text<T: crate::metadata::MarkupTyped + Clone + 'static>(text: &String) -> Option<T> {
             let markup = T::MARKUP;
             let member = markup.enum_from_value(markup.find_enum_value(text)?)?;
@@ -1709,6 +1711,7 @@ impl ValueTypes {
     pub fn register_reference<T: PartialEq + 'static>() {
         // The nullable handle of a model unwraps to the model object itself,
         // cloning its Rc, never the object (the type need not be Clone).
+        #[optimize(size)]
         fn nullable<T: PartialEq + 'static>(request: NullableRequest<'_>) -> Option<BoxedValue> {
             match request {
                 NullableRequest::Unwrap(value) => match value.downcast_ref::<Option<Rc<T>>>() {
@@ -1720,6 +1723,7 @@ impl ValueTypes {
                 NullableRequest::Wrap(_) => None,
             }
         }
+        #[optimize(size)]
         fn to_rc<T: PartialEq + 'static>(value: &BoxedValue) -> Option<Rc<T>> {
             let any: Rc<dyn std::any::Any> = value.clone();
             any.downcast::<T>().ok()

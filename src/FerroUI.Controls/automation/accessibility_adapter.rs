@@ -93,6 +93,7 @@ fn node_id_of(peer: &AutomationPeer) -> AccessibilityNodeId {
     AccessibilityNodeId(peer as *const AutomationPeer as usize as u64)
 }
 
+#[optimize(size)]
 fn boxed_to_accessibility_value(value: Option<&BoxedValue>) -> AccessibilityPropertyValue {
     let Some(boxed) = value else {
         return AccessibilityPropertyValue::None;
@@ -149,6 +150,7 @@ fn boxed_to_accessibility_value(value: Option<&BoxedValue>) -> AccessibilityProp
     AccessibilityPropertyValue::None
 }
 
+#[optimize(size)]
 fn convert_property_changed(e: &AutomationPropertyChangedEventArgs) -> AccessibilityPropertyChangedEventArgs {
     AccessibilityPropertyChangedEventArgs::new(
         e.property(),
@@ -159,6 +161,7 @@ fn convert_property_changed(e: &AutomationPropertyChangedEventArgs) -> Accessibi
 
 impl AutomationPeerAccessibilityNode {
     #[inline(never)]
+    #[optimize(size)]
     fn owner_control(&self) -> Option<Ref<Control>> {
         self.0
             .downcast_ref::<ControlAutomationPeer>()
@@ -166,11 +169,13 @@ impl AutomationPeerAccessibilityNode {
     }
 
     #[inline(never)]
+    #[optimize(size)]
     fn is_interop(&self) -> bool {
         self.0.downcast_ref::<InteropAutomationPeer>().is_some()
     }
 
     #[inline(never)]
+    #[optimize(size)]
     fn get_provider_by_type_id(&self, type_id: std::any::TypeId) -> Option<BoxedValue> {
         if self.is_interop() || !self.0.is_element_available() {
             return None;
@@ -178,6 +183,7 @@ impl AutomationPeerAccessibilityNode {
         self.0.get_provider_core(ferroui_base::data::core::ValueType::new(type_id, ""))
     }
 
+    #[optimize(size)]
     fn get_provider<I: ?Sized + 'static>(&self) -> Option<Rc<I>> {
         let provider = self.get_provider_by_type_id(std::any::TypeId::of::<Rc<I>>())?;
         let provider: &dyn AnyValue = &*provider;
