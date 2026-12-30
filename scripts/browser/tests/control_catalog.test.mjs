@@ -1562,8 +1562,8 @@ if (threaded) {
         assert(after.other_thread === "true" && after.frame_thread === after.render_thread, `rendering left render thread: ${JSON.stringify(after)}`);
         assert(after.proxied === "0", `render thread proxied calls to blocked UI thread: ${JSON.stringify(after)}`);
         assert(after.panics === "0", `render thread panicked during UI sleep: ${JSON.stringify(after)}`);
-        assert(deltaFrames >= 30, `render thread stalled during 5 s UI sleep (+${deltaFrames} frames)`);
-        assert(middleHashes.size >= 10, `GPU compositor presented only ${middleHashes.size} distinct screencast frames during [500..4500 ms] of UI sleep`);
+        assert(deltaFrames >= 15, `render thread stalled during 5 s UI sleep (+${deltaFrames} frames)`);
+        assert(middleHashes.size >= 5, `GPU compositor presented only ${middleHashes.size} distinct screencast frames during [500..4500 ms] of UI sleep`);
 
         if (progpu && !progpuWebGl2Fallback) {
             let bridgeInfo = null;

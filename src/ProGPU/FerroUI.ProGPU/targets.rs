@@ -416,9 +416,7 @@ export function progpuCancelIdleTick(handle) {
     fn schedule_prewarm_token(token: u32) -> u32 {
         PREWARM_DISPATCHER.with(|slot| {
             let mut slot = slot.borrow_mut();
-            let closure = slot.get_or_insert_with(|| {
-                Closure::wrap(Box::new(run_prewarm_token) as Box<dyn FnMut(u32)>)
-            });
+            let closure = slot.get_or_insert_with(|| Closure::new(run_prewarm_token));
             js_schedule_idle_tick(closure.as_ref(), PREWARM_TICK_DELAY_MS, token)
         })
     }
