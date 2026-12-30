@@ -373,8 +373,35 @@ fn run_serve(args: &[String]) -> ExitCode {
         server.bidi_ws_url()
     );
     eprintln!("Press Ctrl+C to stop.");
-    loop {
-        thread::sleep(Duration::from_secs(60));
+    wait_for_shutdown_signal();
+    server.stop();
+    drop(server);
+    ExitCode::SUCCESS
+}
+
+static SHUTDOWN_REQUESTED: std::sync::atomic::AtomicBool =
+    std::sync::atomic::AtomicBool::new(false);
+
+#[cfg(unix)]
+extern "C" fn handle_termination_signal(_sig: libc::c_int) {
+    SHUTDOWN_REQUESTED.store(true, std::sync::atomic::Ordering::Relaxed);
+}
+
+fn wait_for_shutdown_signal() {
+    SHUTDOWN_REQUESTED.store(false, std::sync::atomic::Ordering::Relaxed);
+    #[cfg(unix)]
+    unsafe {
+        libc::signal(
+            libc::SIGINT,
+            handle_termination_signal as *const () as libc::sighandler_t,
+        );
+        libc::signal(
+            libc::SIGTERM,
+            handle_termination_signal as *const () as libc::sighandler_t,
+        );
+    }
+    while !SHUTDOWN_REQUESTED.load(std::sync::atomic::Ordering::Relaxed) {
+        thread::sleep(Duration::from_millis(100));
     }
 }
 
