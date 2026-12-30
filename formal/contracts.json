@@ -66545,6 +66545,18 @@
       "pattern": "pub fn start_from_env\\(\\) -> Option<io::Result<Self>>"
     },
     {
+      "id": "src.ferro_ui_c_api_frameworks.inspect_generated_screenshot_clipped_and_aria_role",
+      "file": "src/FerroUI.CApi.Frameworks/generated/inspect.rs",
+      "law": "FerroLean.Src.FerroUICApiFrameworks.Include.capi_frameworks_header_inspect_contract",
+      "pattern": "pub unsafe extern \"C\" fn ferro_inspector_screenshot_clipped\\("
+    },
+    {
+      "id": "src.ferro_ui_c_api_frameworks.inspect_header_semantic_bounds_and_clipped_screenshot",
+      "file": "src/FerroUI.CApi.Frameworks/include/ferroui_inspect.h",
+      "law": "FerroLean.Src.FerroUICApiFrameworks.Include.capi_frameworks_header_inspect_contract",
+      "pattern": "typedef struct FerroInspectSemanticBounds"
+    },
+    {
       "id": "src.ferro_ui_automation.bidi_modules_and_connection",
       "file": "src/FerroUI.Automation/appium/bidi.rs",
       "law": "FerroLean.Src.FerroUIAutomation.W3cWebDriverBiDi.bidi_modules_count_and_distinct",
