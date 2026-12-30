@@ -273,18 +273,14 @@ def build_rid(
         "--no-default-features",
         "--features",
         ",".join(features),
+        "--lib",
+        "--crate-type",
+        crate_type,
     ]
     if "emscripten" in target:
         # Prebuilt rustc std for wasm32-unknown-emscripten uses panic=unwind.
         cmd.extend(["--config", f'profile.{profile}.panic="unwind"'])
-    cmd.extend([
-        "--lib",
-        "--",
-        "--crate-type",
-        crate_type,
-    ])
-    if "emscripten" in target:
-        cmd.extend(["-C", "target-feature=+simd128"])
+        cmd.extend(["--", "-C", "target-feature=+simd128"])
 
     print(f"[host_capi_package] RID={rid} tier={tier} profile={profile} crate_type={crate_type} exports={len(syms)}")
     print(f"  cmd: {' '.join(cmd)}")
