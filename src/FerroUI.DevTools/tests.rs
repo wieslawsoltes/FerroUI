@@ -587,10 +587,17 @@ fn round2_edge_cases_selectors_password_redaction_depth_zero_and_touch_emulation
     let native_id = find(&mut session, "Button[IsEnabled=True]");
     assert_eq!(native_id, ci_id);
 
-    // depth: 0 returns node without children array.
-    let doc0 = command(&mut session, "DOM.getDocument", json!({"depth": 0}));
-    assert_eq!(doc0["root"]["nodeId"], 1);
-    assert!(doc0["root"].get("children").is_none());
+    // DOM.getDocument enforces the formally verified depth in {-1} ∪ [1, 256], while
+    // DOM.describeNode accepts depth: 0 to describe a node without child expansion.
+    let doc0_err = session.handle(r#"{"id":3,"method":"DOM.getDocument","params":{"depth":0}}"#);
+    assert!(doc0_err[0].get("error").is_some());
+    let desc0 = command(
+        &mut session,
+        "DOM.describeNode",
+        json!({"nodeId": 1, "depth": 0}),
+    );
+    assert_eq!(desc0["node"]["nodeId"], 1);
+    assert!(desc0["node"].get("children").is_none());
 
     // Null params accepted as empty object.
     let null_params = session.handle(r#"{"id":4,"method":"FerroUI.listActions","params":null}"#);
