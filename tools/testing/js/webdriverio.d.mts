@@ -1,6 +1,6 @@
 import type {
-  FerroFrameStats,
-  FerroVisualAudit,
+  FerroWebDriverFrameStats,
+  FerroWebDriverVisualAudit,
   WebDriverHandle,
   WebDriverOptions,
 } from "./index.mjs";
@@ -8,6 +8,7 @@ import type {
 export interface WebdriverIOBrowserLike {
   deleteSession(): Promise<void>;
   execute(script: any, ...args: any[]): Promise<any>;
+  executeScript?(script: string, args: unknown[]): Promise<any>;
 }
 
 export interface WebdriverIOLike<TBrowser extends WebdriverIOBrowserLike = WebdriverIOBrowserLike> {
@@ -18,8 +19,8 @@ export interface WebdriverIOSession<TBrowser = WebdriverIOBrowserLike> {
   browser: TBrowser;
   server: WebDriverHandle | null;
   invokeAction(name: string, args?: Record<string, unknown>): Promise<unknown>;
-  visualAudit(): Promise<FerroVisualAudit>;
-  getFrameStats(): Promise<FerroFrameStats>;
+  visualAudit(): Promise<FerroWebDriverVisualAudit>;
+  getFrameStats(): Promise<FerroWebDriverFrameStats>;
   close(): Promise<void>;
 }
 

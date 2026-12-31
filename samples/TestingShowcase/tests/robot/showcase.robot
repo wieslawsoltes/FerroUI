@@ -6,7 +6,7 @@ Documentation     Robot Framework E2E suite driving FerroUI's TestingShowcase
 ...                 ferroui-auto serve --port 4723 --app target/debug/testing-showcase --headless
 ...
 ...               Then run:
-...                 robot samples/TestingShowcase/tests/robot/showcase.robot
+...                 robot --outputdir target/robot-results samples/TestingShowcase/tests/robot/showcase.robot
 Library           SeleniumLibrary
 
 *** Variables ***

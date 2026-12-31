@@ -38,13 +38,38 @@ const bidiSession = await connectPuppeteerBidi(puppeteer, { app: "./target/debug
 await bidiSession.close();
 ```
 
-### WebdriverIO
+### WebdriverIO (Classic & BiDi)
 
 ```js
 import * as wdio from "webdriverio";
 import { connectWebdriverIO } from "@ferroui/testing/webdriverio";
 
-const { browser, close } = await connectWebdriverIO(wdio, { app: "./target/debug/testing-showcase", headless: true });
-await browser.$('[data-testid="IncrementBtn"]').click();
-await close();
+const session = await connectWebdriverIO(wdio, {
+  app: "./target/debug/testing-showcase",
+  headless: true,
+  webSocketUrl: true, // Optional: enable hybrid WebDriver BiDi
+});
+try {
+  await session.browser.$('[data-testid="IncrementBtn"]').click();
+  const audit = await session.visualAudit();
+  await session.invokeAction("showcase.reset");
+} finally {
+  await session.close();
+}
+```
+
+### Direct App Launch & Browser WASM Helpers
+
+```js
+import { launchApp, withAccessibilityQuery } from "@ferroui/testing";
+
+const app = await launchApp("./target/debug/testing-showcase", {
+  cdp: true,
+  automation: true,
+});
+// app.cdpUrl, app.automationAddr, app.automationToken
+await app.close();
+
+const url = withAccessibilityQuery("app/index.html#home");
+// => "app/index.html?ferroui-a11y=1#home"
 ```

@@ -633,28 +633,38 @@ fn start_servers_from_env() {
         CDP_SERVER.with(|slot| *slot.borrow_mut() = Some(server));
     }
     if let Ok(port_str) = std::env::var("FERROUI_AUTOMATION_PORT") {
-        let port: u16 = port_str
-            .trim()
-            .parse()
-            .expect("FERROUI_AUTOMATION_PORT must be a u16 port (0 for ephemeral)");
-        let require_auth = std::env::var("FERROUI_AUTOMATION_NO_AUTH").as_deref() != Ok("1");
-        let fixed_token = std::env::var("FERROUI_AUTOMATION_TOKEN")
-            .ok()
-            .filter(|t| !t.is_empty());
-        let server = ferroui_automation::server::AutomationServer::start_with_options(
-            ferroui_automation::server::ServerOptions {
-                port,
-                token: fixed_token,
-                require_auth,
-                ..Default::default()
-            },
-        )
-        .expect("failed to start FerroUI automation server");
-        println!("FERROUI_AUTOMATION_ADDR={}", server.local_addr());
-        if let Some(tok) = server.token() {
-            println!("FERROUI_AUTOMATION_TOKEN={tok}");
+        let trimmed = port_str.trim();
+        if !trimmed.is_empty() {
+            let port: u16 = trimmed
+                .parse()
+                .expect("FERROUI_AUTOMATION_PORT must be a u16 port (0 for ephemeral)");
+            let no_auth = std::env::var("FERROUI_AUTOMATION_NO_AUTH")
+                .map(|v| {
+                    matches!(
+                        v.trim().to_ascii_lowercase().as_str(),
+                        "1" | "true" | "yes" | "on"
+                    )
+                })
+                .unwrap_or(false);
+            let require_auth = !no_auth;
+            let fixed_token = std::env::var("FERROUI_AUTOMATION_TOKEN")
+                .ok()
+                .filter(|t| !t.is_empty());
+            let server = ferroui_automation::server::AutomationServer::start_with_options(
+                ferroui_automation::server::ServerOptions {
+                    port,
+                    token: fixed_token,
+                    require_auth,
+                    ..Default::default()
+                },
+            )
+            .expect("failed to start FerroUI automation server");
+            println!("FERROUI_AUTOMATION_ADDR={}", server.local_addr());
+            if let Some(tok) = server.token() {
+                println!("FERROUI_AUTOMATION_TOKEN={tok}");
+            }
+            AUTOMATION_SERVER.with(|slot| *slot.borrow_mut() = Some(server));
         }
-        AUTOMATION_SERVER.with(|slot| *slot.borrow_mut() = Some(server));
     }
     let _ = std::io::stdout().flush();
 }

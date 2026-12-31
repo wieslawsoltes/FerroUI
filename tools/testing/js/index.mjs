@@ -24,10 +24,12 @@ function isExistingFile(filePath) {
 function killProcessTree(child, signal = "SIGTERM") {
   if (!child || child.exitCode !== null || child.signalCode !== null) return;
   if (process.platform === "win32") {
-    if (signal === "SIGKILL" && child.pid) {
+    if (child.pid) {
       try {
-        spawnSync("taskkill", ["/PID", String(child.pid), "/T", "/F"], { stdio: "ignore" });
-        return;
+        const res = spawnSync("taskkill", ["/PID", String(child.pid), "/T", "/F"], {
+          stdio: "ignore",
+        });
+        if (res.status === 0) return;
       } catch {
         // fall through to child.kill
       }
@@ -140,7 +142,12 @@ export async function waitForReady(url, options = {}) {
   throw new Error(`Timed out after ${timeoutMs}ms waiting for ${url}: ${lastError?.message ?? lastError}`);
 }
 
-function spawnAndWaitForLines(bin, args, options, matchers) {
+function isTruthyEnvFlag(val) {
+  if (val === undefined || val === null) return false;
+  return ["1", "true", "yes", "on"].includes(String(val).trim().toLowerCase());
+}
+
+function spawnAndWaitForLines(bin, args, options, matchers, optionalMatchers = {}) {
   const timeoutMs = options.timeoutMs ?? 30_000;
   const env = { ...process.env, ...(options.env ?? {}) };
   const child = spawn(bin, args, {
@@ -156,6 +163,8 @@ function spawnAndWaitForLines(bin, args, options, matchers) {
   const stdoutLines = [];
   let stderrTail = "";
   const found = {};
+  const requiredKeys = Object.keys(matchers);
+  const allMatchers = { ...optionalMatchers, ...matchers };
 
   return new Promise((resolvePromise, rejectPromise) => {
     let settled = false;
@@ -203,16 +212,20 @@ function spawnAndWaitForLines(bin, args, options, matchers) {
         if (stdoutLines.length > MAX_LOG_LINES) {
           stdoutLines.shift();
         }
-        for (const [key, prefix] of Object.entries(matchers)) {
+        for (const [key, prefix] of Object.entries(allMatchers)) {
           if (!found[key] && line.startsWith(prefix)) {
             found[key] = line.slice(prefix.length).trim();
           }
         }
-        if (Object.keys(matchers).every((k) => Boolean(found[k]))) {
+        if (requiredKeys.length > 0 && requiredKeys.every((k) => Boolean(found[k]))) {
           finish(null);
         }
       }
     });
+
+    if (requiredKeys.length === 0) {
+      child.once("spawn", () => finish(null));
+    }
 
     child.on("error", (err) => finish(err));
     child.on("close", (code, signal) => {
@@ -267,6 +280,7 @@ export async function launchApp(appPath, options = {}) {
   const enableAutomation = Boolean(options.automation);
   const env = { ...(options.env ?? {}) };
   const matchers = {};
+  const optionalMatchers = {};
   if (enableCdp) {
     env.FERROUI_CDP_PORT = String(options.cdpPort ?? 0);
     matchers.cdpUrl = "FERROUI_CDP_URL=";
@@ -274,8 +288,19 @@ export async function launchApp(appPath, options = {}) {
   if (enableAutomation) {
     env.FERROUI_AUTOMATION_PORT = String(options.automationPort ?? 0);
     matchers.automationAddr = "FERROUI_AUTOMATION_ADDR=";
+    const effectiveNoAuth = Object.prototype.hasOwnProperty.call(
+      env,
+      "FERROUI_AUTOMATION_NO_AUTH"
+    )
+      ? env.FERROUI_AUTOMATION_NO_AUTH
+      : process.env.FERROUI_AUTOMATION_NO_AUTH;
+    if (isTruthyEnvFlag(effectiveNoAuth)) {
+      optionalMatchers.automationToken = "FERROUI_AUTOMATION_TOKEN=";
+    } else {
+      matchers.automationToken = "FERROUI_AUTOMATION_TOKEN=";
+    }
   }
-  return spawnAndWaitForLines(appPath, args, { ...options, env }, matchers);
+  return spawnAndWaitForLines(appPath, args, { ...options, env }, matchers, optionalMatchers);
 }
 
 /**

@@ -62,12 +62,21 @@ def test_showcase_playwright_python() -> None:
             inc_btn.dblclick()
             expect(page.get_by_test_id("CounterText")).to_have_text("Count: 4")
 
-            # 3. Filling text boxes and password input via placeholder (plus password redaction check)
-            page.get_by_placeholder("Enter your name...").fill("Grace")
+            # 3. Filling, replacing, and clearing text boxes and password input (plus redaction check)
+            name_input = page.get_by_placeholder("Enter your name...")
+            name_input.fill("Alice")
+            expect(page.get_by_test_id("GreetingText")).to_have_text("Hello, Alice!")
+            name_input.fill("Grace")
+            expect(page.get_by_test_id("GreetingText")).to_have_text("Hello, Grace!")
+            name_input.clear()
+            expect(name_input).to_have_value("")
+            name_input.fill("Grace")
             expect(page.get_by_test_id("GreetingText")).to_have_text("Hello, Grace!")
 
             secret = page.get_by_placeholder("Enter secret...")
             expect(secret).to_have_attribute("type", "password")
+            secret.fill("first-pass")
+            expect(secret).to_have_value("first-pass")
             secret.fill("hunter2")
             expect(secret).to_have_value("hunter2")
             # Plaintext password must never be disclosed in FerroUI.getSnapshot
@@ -78,6 +87,8 @@ def test_showcase_playwright_python() -> None:
             )
             assert secret_node is not None and secret_node.get("isPassword") is True
             assert secret_node.get("value") != "hunter2" and secret_node.get("text") != "hunter2"
+            secret.clear()
+            expect(secret).to_have_value("")
 
             # 4. Checkbox (check + uncheck), tri-state CheckBox, ToggleButton, ReadOnly TextBox & RadioButton
             agree = page.get_by_role("checkbox", name="I agree to terms")

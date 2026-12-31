@@ -17,43 +17,53 @@ export interface FerroSemanticNode {
   parentId: number | null;
   children: number[];
   controlType: string;
-  testId?: string;
-  role?: string;
-  accessibleName?: string;
-  text?: string;
-  value?: string;
-  placeholder?: string;
-  description?: string;
-  classes?: string[];
+  name?: string | null;
+  automationId?: string | null;
+  testId?: string | null;
+  role: string;
+  accessibleName: string;
+  description: string;
+  text?: string | null;
+  value?: string | null;
+  placeholder?: string | null;
+  classes: string[];
+  pseudoClasses: string[];
   bounds: FerroBounds;
   visible: boolean;
   enabled: boolean;
   focusable: boolean;
   focused: boolean;
-  checked?: "true" | "false" | "mixed";
-  pressed?: "true" | "false" | "mixed";
-  expanded?: boolean;
-  selected?: boolean;
-  readOnly?: boolean;
+  isPassword: boolean;
+  multiline: boolean;
+  readOnly: boolean;
+  checked?: "true" | "false" | "mixed" | null;
+  pressed?: "true" | "false" | "mixed" | null;
+  expanded?: boolean | null;
+  selected?: boolean | null;
+  rangeMin?: number | null;
+  rangeMax?: number | null;
+  rangeValue?: number | null;
+  headingLevel?: number | null;
+  isDialog: boolean;
+  isHitTestVisible: boolean;
+  opacity: number;
+  zIndex: number;
   required?: boolean;
-  multiline?: boolean;
-  isPassword?: boolean;
-  isDialog?: boolean;
-  headingLevel?: number;
-  rangeMin?: number;
-  rangeMax?: number;
-  rangeValue?: number;
-  rangeStep?: number;
+  hasPopup?: boolean;
+  multiselectable?: boolean;
+  isPopup?: boolean;
+  orientation?: string | null;
+  rangeStep?: number | null;
 }
 
 export interface FerroSnapshot {
-  revision?: number;
-  title?: string;
+  revision: number;
+  title: string;
   width: number;
   height: number;
   scale: number;
-  themeVariant?: string;
-  focusedNodeId?: number | null;
+  themeVariant: string;
+  focusedNodeId: number | null;
   nodes: FerroSemanticNode[];
 }
 
@@ -66,13 +76,39 @@ export interface FerroVisualAuditFinding {
 
 export interface FerroVisualAudit {
   findings: FerroVisualAuditFinding[];
-  [key: string]: unknown;
 }
 
 export interface FerroFrameStats {
-  nodeId?: number;
-  renderUpdates?: number;
-  [key: string]: unknown;
+  nodeId: number;
+  layoutPassCount: number;
+  layoutTimingAvailable: boolean;
+  layoutMs: number;
+  renderUpdates: number;
+  lastFrameIntervalMs?: number;
+  sinceLastFrameMs?: number;
+}
+
+export interface FerroWebDriverVisualFinding {
+  node_id: number;
+  type_name: string;
+  name: string | null;
+  code: string;
+  message: string;
+  bounds: FerroBounds;
+}
+
+export interface FerroWebDriverVisualAudit {
+  window_id: number;
+  inspected_nodes: number;
+  findings: FerroWebDriverVisualFinding[];
+}
+
+export interface FerroWebDriverFrameStats {
+  window_id: number;
+  scene_updates: number;
+  last_interval_ms: number | null;
+  layout_passes: number;
+  last_layout_ms: number | null;
 }
 
 export interface ResolveBinaryOptions {
@@ -137,6 +173,7 @@ export interface AppLaunchOptions {
 export interface AppHandle {
   cdpUrl?: string;
   automationAddr?: string;
+  automationToken?: string;
   process: ChildProcess;
   close(): Promise<void>;
 }

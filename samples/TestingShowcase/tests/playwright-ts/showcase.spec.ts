@@ -1,8 +1,10 @@
 import { test, expect, chromium } from "@playwright/test";
-import { resolve } from "node:path";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { connectPlaywright, resolveAppBin } from "../../../../tools/testing/js/index.mjs";
 
-const REPO_ROOT = resolve(import.meta.dirname, "../../../..");
+const HERE = dirname(fileURLToPath(import.meta.url));
+const REPO_ROOT = resolve(HERE, "../../../..");
 const APP_BIN = resolveAppBin("testing-showcase", process.env.FERROUI_SHOWCASE_BIN, {
   cwd: REPO_ROOT,
 });
@@ -34,19 +36,29 @@ test("drives TestingShowcase end-to-end with unmodified Playwright", async () =>
     await page.getByRole("button", { name: "Increment" }).click();
     await expect(page.getByTestId("CounterText")).toHaveText("Count: 2");
 
-    // Text input & password input via placeholder (plus snapshot password redaction)
+    // Text input & password input via placeholder (non-empty replace, clear, & password redaction)
     const nameInput = page.getByPlaceholder("Enter your name...");
+    await nameInput.fill("Alice");
+    await expect(page.getByTestId("GreetingText")).toHaveText("Hello, Alice!");
+    await nameInput.fill("Ada");
+    await expect(page.getByTestId("GreetingText")).toHaveText("Hello, Ada!");
+    await nameInput.clear();
+    await expect(nameInput).toHaveValue("");
     await nameInput.fill("Ada");
     await expect(page.getByTestId("GreetingText")).toHaveText("Hello, Ada!");
 
     const secretInput = page.getByPlaceholder("Enter secret...");
     await expect(secretInput).toHaveAttribute("type", "password");
+    await secretInput.fill("initial-secret");
+    await expect(secretInput).toHaveValue("initial-secret");
     await secretInput.fill("top-secret");
     await expect(secretInput).toHaveValue("top-secret");
     const secretSnap = await session.getSnapshot();
     const secretNode = secretSnap.nodes.find((n) => n.testId === "SecretInput");
     expect(secretNode?.isPassword).toBe(true);
     expect(secretNode?.value).not.toBe("top-secret");
+    await secretInput.clear();
+    await expect(secretInput).toHaveValue("");
 
     // CheckBox, tri-state CheckBox, ToggleButton, ReadOnly TextBox, and RadioButton
     const agree = page.getByRole("checkbox", { name: "I agree to terms" });

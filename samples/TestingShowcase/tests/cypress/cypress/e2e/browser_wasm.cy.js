@@ -12,7 +12,9 @@ describe("FerroUI Browser WASM Accessibility Mirror", () => {
     cy.get(".ferroui-accessibility-host [role]", { timeout: 15000 }).should("exist");
 
     // Standard Cypress selectors work against mirrored data-testid and ARIA roles.
-    cy.get('[role="button"]').first().should("be.visible").click();
-    cy.get('[role="textbox"]').first().should("have.attr", "data-ferroui-type");
+    cy.get('.ferroui-accessibility-host [role="button"]').first().should("be.visible").click();
+    cy.get('.ferroui-accessibility-host [role="textbox"]')
+      .first()
+      .should("have.attr", "data-ferroui-type");
   });
 });

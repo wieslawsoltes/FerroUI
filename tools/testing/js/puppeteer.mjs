@@ -98,21 +98,28 @@ export async function connectPuppeteerBidi(puppeteer, options = {}) {
     browserWSEndpoint = server.bidiWsUrl;
   }
 
+  const ferroOptions = {};
+  if (options.app !== undefined) {
+    ferroOptions.app = options.app;
+    ferroOptions.headless = options.headless !== false;
+  } else if (options.headless !== undefined) {
+    ferroOptions.headless = options.headless;
+  }
+  if (options.appArgs !== undefined) {
+    ferroOptions.args = options.appArgs;
+  }
+
   let browser;
   let page;
   try {
     browser = await puppeteer.connect({
       browserWSEndpoint,
       protocol: "webDriverBiDi",
-      capabilities: options.capabilities ?? {
-        alwaysMatch: {
-          "ferroui:options": {
-            app: options.app,
-            headless: options.headless !== false,
-            ...(options.appArgs ? { appArgs: options.appArgs } : {}),
-          },
-        },
-      },
+      capabilities:
+        options.capabilities ??
+        (Object.keys(ferroOptions).length > 0
+          ? { alwaysMatch: { "ferroui:options": ferroOptions } }
+          : { alwaysMatch: {} }),
     });
     const pages = await browser.pages();
     page = pages[0];

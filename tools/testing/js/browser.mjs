@@ -4,12 +4,20 @@
  * on-demand behavior.
  */
 export function withAccessibilityQuery(url) {
-  const isAbsolute = /^[a-zA-Z][a-zA-Z\d+\-.]*:\/\//.test(url);
-  const parsed = isAbsolute ? new URL(url) : new URL(url, "http://ferroui.invalid");
-  parsed.searchParams.set("ferroui-a11y", "1");
-  return isAbsolute
-    ? parsed.toString()
-    : `${parsed.pathname}${parsed.search}${parsed.hash}`;
+  if (/^[a-zA-Z][a-zA-Z\d+\-.]*:\/\//.test(url)) {
+    const parsed = new URL(url);
+    parsed.searchParams.set("ferroui-a11y", "1");
+    return parsed.toString();
+  }
+  const hashIdx = url.indexOf("#");
+  const beforeHash = hashIdx === -1 ? url : url.slice(0, hashIdx);
+  const hash = hashIdx === -1 ? "" : url.slice(hashIdx);
+  const queryIdx = beforeHash.indexOf("?");
+  const base = queryIdx === -1 ? beforeHash : beforeHash.slice(0, queryIdx);
+  const query = queryIdx === -1 ? "" : beforeHash.slice(queryIdx + 1);
+  const params = new URLSearchParams(query);
+  params.set("ferroui-a11y", "1");
+  return `${base}?${params.toString()}${hash}`;
 }
 
 /**

@@ -48,8 +48,8 @@ For **Browser WebAssembly** targets (`ferroui-browser`), FerroUI mirrors its liv
 | **Puppeteer** (WebDriver BiDi) | Full (`protocol: "webDriverBiDi"`, zero browser needed) | Full | W3C WebDriver BiDi via `ferroui-auto serve` |
 | **Selenium 4** (Classic & BiDi) | Full (CSS `[data-testid=...]`, `[role=...]`, `[aria-label=...]`, XPath, `browsingContext.*`, `input.*`, `script.*`, `log.entryAdded`) | Full | W3C WebDriver Classic + BiDi via `ferroui-auto serve` |
 | **WebdriverIO v9** | Full (`$`, `click`, `setValue`, `getText`, `takeScreenshot`, BiDi) | Full | W3C WebDriver Classic + BiDi via `ferroui-auto serve` |
-| **Appium 2/3** | Full (Desktop, Android, iOS, all 12 locator strategies, XML Page Source, APNG recording) | Full | W3C WebDriver + Appium extensions via `ferroui-auto serve` |
-| **Cypress** | Via Browser WASM target | Full (`cy.visit('/?ferroui-a11y=1')`, `[data-testid=...]`, `[role=...]`) | Native browser DOM mirror |
+| **Appium 2/3** | Full (Desktop, Android, iOS, all 13 locator strategies, XML Page Source, APNG recording) | Full | W3C WebDriver + Appium extensions via `ferroui-auto serve` |
+| **Cypress** | Via Browser WASM target | Full (`cy.visit('/?ferroui-a11y=1')`, `.ferroui-accessibility-host [data-testid=...]`, `[role=...]`) | Native browser DOM mirror |
 | **Robot Framework** (`SeleniumLibrary` / `Browser`) | Full | Full | W3C WebDriver (`ferroui-auto serve`) / Playwright (`ferroui-auto bridge`) |
 | **Nightwatch.js** | Full | Full | W3C WebDriver Classic + BiDi via `ferroui-auto serve` |
 
@@ -96,6 +96,11 @@ cargo build -p testing-showcase -p ferroui-automation --features cli \
   --bin testing-showcase --bin ferroui-auto
 ```
 
+### Install Prerequisites
+
+- **Node.js (>= 18)** for JS/TS suites: install dependencies inside any suite directory you want to run (for example `npm --prefix samples/TestingShowcase/tests/playwright-ts install`, `npm --prefix samples/TestingShowcase/tests/puppeteer install`, `npm --prefix samples/TestingShowcase/tests/webdriverio install`, `npm --prefix samples/TestingShowcase/tests/nightwatch install`, or `npm --prefix samples/TestingShowcase/tests/cypress install`).
+- **Python (>= 3.10)** for Python suites: `pip install playwright selenium Appium-Python-Client robotframework robotframework-seleniumlibrary` (and `python3 -m playwright install chromium` if system Chrome/Chromium is not installed).
+
 ### Playwright (TypeScript / JavaScript)
 
 ```js
@@ -115,6 +120,12 @@ try {
 } finally {
   await session.close();
 }
+```
+
+Run the Playwright TypeScript showcase suite:
+
+```sh
+npm --prefix samples/TestingShowcase/tests/playwright-ts test
 ```
 
 ### Playwright (Python)
@@ -155,26 +166,34 @@ python3 samples/TestingShowcase/tests/appium-python/test_showcase_appium.py
 ### Nightwatch.js
 
 ```sh
+# Terminal 1: start the W3C WebDriver server
 target/debug/ferroui-auto serve --port 4723 --app target/debug/testing-showcase --headless
-npx --prefix samples/TestingShowcase/tests/nightwatch nightwatch --config samples/TestingShowcase/tests/nightwatch/nightwatch.conf.cjs samples/TestingShowcase/tests/nightwatch/tests/showcase.js
+
+# Terminal 2: run the Nightwatch suite
+npm --prefix samples/TestingShowcase/tests/nightwatch test
 ```
 
 ### Robot Framework
 
 ```sh
+# Terminal 1: start the W3C WebDriver server
 target/debug/ferroui-auto serve --port 4723 --app target/debug/testing-showcase --headless
-robot samples/TestingShowcase/tests/robot/showcase.robot
+
+# Terminal 2: run Robot Framework (writes reports under target/robot-results)
+robot --outputdir target/robot-results samples/TestingShowcase/tests/robot/showcase.robot
 ```
 
 ### Cypress & Real Chromium Browser WASM Accessibility Mirror
 
-Open any FerroUI Browser WASM app with `?ferroui-a11y=1` (or set `window.__ferrouiEnableAccessibility = true` before load, or call `window.ferroui.enableAccessibility()`). Every mirrored control exposes WAI-ARIA roles, `aria-label`, `aria-checked`, `aria-valuenow`, `data-testid`, `data-ferroui-name`, `data-ferroui-type`, and `data-ferroui-value`:
+Open any FerroUI Browser WASM app with `?ferroui-a11y=1` (or set `window.__ferrouiEnableAccessibility = true` before load, or call `window.ferroui.enableAccessibility()`). Every mirrored control inside `.ferroui-accessibility-host` exposes WAI-ARIA roles, `aria-label`, `aria-checked`, `aria-valuenow`, `data-testid`, `data-ferroui-name`, `data-ferroui-type`, and `data-ferroui-value`:
 
 ```js
 cy.visit("/?ferroui-a11y=1");
-cy.get('[data-testid="IncrementBtn"]').click();
-cy.get('[data-testid="CounterText"]').should("contain.text", "Count: 1");
+cy.get('.ferroui-accessibility-host [role="button"]').first().should("be.visible").click();
+cy.get('.ferroui-accessibility-host [data-testid="CounterText"]').should("contain.text", "Count: 1");
 ```
+
+Configure the target Browser WASM server URL with `FERROUI_BROWSER_URL` (or `CYPRESS_BASE_URL`, default `http://127.0.0.1:8080`) and run `npm --prefix samples/TestingShowcase/tests/cypress test`.
 
 Run the real headless-Chromium accessibility mirror verification:
 
@@ -198,7 +217,7 @@ Playwright and Puppeteer (CDP mode) execute locator engines, visibility checks, 
    - **`Emulation.*`** -> both FerroUI (`ThemeVariant` dark/light + window size) and the projection viewport.
    - **`FerroUI.*`** -> directly to FerroUI (`getSnapshot`, `invokeAction`, `listActions`, `visualAudit`, `getFrameStats`).
    - **`Page.navigate("ferroui://...")` & `Page.reload`** -> FerroUI's `ferroui.navigate` / `ferroui.reload` hooks + immediate snapshot re-projection with standard CDP navigation lifecycle events (never wiping `#ferroui-root`).
-   - **`Runtime.*`, `DOM.*`, `Accessibility.*`, `CSS.*`** -> Chromium's real DOM/JS engine operating on the live semantic projection, with DOM-initiated mutations (`fill()`, `input`, `focus`, `scrollIntoViewIfNeeded`, synthetic `click()`) pushed straight back to FerroUI over `Runtime.addBinding` (`__ferrouiAction`) before returning.
+   - **`Runtime.*`, `DOM.*`, `Accessibility.*`, `CSS.*`** -> Chromium's real DOM/JS engine operating on the live semantic projection, with DOM-initiated mutations (`fill()`, `clear()`, `input`, `focus`, `scrollIntoViewIfNeeded`, synthetic `click()`) pushed straight back to FerroUI over `Runtime.addBinding` (`__ferrouiAction`, backed by a bounded fallback queue) before returning.
 
 ---
 
@@ -207,7 +226,7 @@ Playwright and Puppeteer (CDP mode) execute locator engines, visibility checks, 
 Run completely displayless on Linux, macOS, and Windows CI runners without Xvfb:
 
 - **`TestingShowcase`**: headless + Vello by default.
-- **`ControlCatalog.Desktop`**: pass `--headless` or `FERROUI_HEADLESS=1` when built with `--features cdp` or `--features automation` (or `--features headless`).
+- **`ControlCatalog.Desktop`**: pass `--headless` (or `FERROUI_HEADLESS=1`) together with `--cdp-port <port>` / `FERROUI_CDP_PORT` or `--automation-port <port>` / `FERROUI_AUTOMATION_PORT` when built with `--features cdp` or `--features automation` (or `--features headless`).
 - **Chrome discovery for `ferroui-auto bridge`**: pass `--chrome /path/to/chrome`, set `FERROUI_CHROME` / `CHROME_PATH` / `CHROME`, or let `ferroui-auto` auto-discover system Chrome/Chromium or Playwright's cached Chromium binary (including `PLAYWRIGHT_BROWSERS_PATH`).
 
 ---

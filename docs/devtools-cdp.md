@@ -14,7 +14,7 @@ FERROUI_CDP_PORT=9222 cargo run -p control-catalog-desktop --features cdp
 The feature alone does not open a listener. `FERROUI_CDP_PORT` opts in at runtime; `0` selects
 a free port and prints its address. `FERROUI_CDP_TRACE=1` prints connection errors for debugging.
 The listener is always on `127.0.0.1`. It accepts at most 16 clients, 16 KiB HTTP headers and
-1 MiB incoming WebSocket messages. It rejects other Host headers and ordinary web-page Origins.
+16 MiB incoming WebSocket messages. It rejects other Host headers and ordinary web-page Origins.
 Native clients without an Origin and the Chrome DevTools frontend are allowed. Local clients
 can inspect and operate the application; only start the endpoint in applications you intend to debug.
 
@@ -106,17 +106,17 @@ Closing a target detaches its sessions. Unknown methods return `-32601`; invalid
 
 | Domain | Commands and behavior |
 |---|---|
-| DOM | `getDocument`, `requestChildNodes`, `describeNode`, `getAttributes`, `pushNodesByBackendIdsToFrontend`, `pushNodeByPathToFrontend`, `querySelector`, `querySelectorAll`, `setAttributeValue`, `getBoxModel`, `getContentQuads`, `getNodeForLocation`, `focus`, `scrollIntoViewIfNeeded`, `getOuterHTML`, `resolveNode` |
-| CSS | `getComputedStyleForNode`, `getMatchedStylesForNode`, `getInlineStylesForNode`; property names and values use FerroUI semantics, not browser CSS. Styles are read-only; use `DOM.setAttributeValue` to set a local property value. |
-| Overlay | `highlightNode`, `hideHighlight`, `setInspectMode` (`none` or `searchForNode`); nodes need an adorner layer for highlights. |
-| Page | `captureScreenshot` (full-window or clipped PNG, 96 DPI), `getLayoutMetrics`, `getFrameTree`, `getResourceTree`, `bringToFront`, `navigate` (`ferroui://` URLs), `reload`, `close`; one frame per target. |
-| Emulation | `setDeviceMetricsOverride` (window resize), `setEmulatedMedia` (`prefers-color-scheme: dark\|light` mapped to `ThemeVariant`), `setFocusEmulationEnabled`, `setDefaultBackgroundColorOverride`, `setTouchEmulationEnabled`, `setLocaleOverride`, `setTimezoneOverride`. |
-| Input | `dispatchMouseEvent` (move, left/right/middle press/release, wheel), `dispatchKeyEvent`, `insertText`, `dispatchTouchEvent`; window-relative DIPs. Wheel pixels are converted to platform notches at 120 pixels per notch. |
-| Accessibility | `enable`, `disable`, `getFullAXTree`, `getRootAXNode`, `getPartialAXTree`, `queryAXTree`; names, roles, state and relationships from control automation peers. |
-| Log / Runtime | `Log.entryAdded` and `Runtime.consoleAPICalled` for information, warning and error logs. A virtual console context is announced; it has no scripting engine. |
-| Target / Browser | Discovery, flattened attachment/detachment, browser-session attachment, `activateTarget`, `closeTarget`, `Browser.getVersion`, `Browser.getWindowForTarget`, `Browser.getWindowBounds`, `Browser.setWindowBounds`, `Browser.close`. |
+| DOM | `enable`, `disable`, `getDocument`, `getFlattenedDocument`, `requestChildNodes`, `describeNode`, `getAttributes`, `pushNodesByBackendIdsToFrontend`, `pushNodeByPathToFrontend`, `querySelector`, `querySelectorAll`, `setAttributeValue`, `getBoxModel`, `getContentQuads`, `getNodeForLocation`, `focus`, `scrollIntoViewIfNeeded`, `getOuterHTML`, `resolveNode`, `requestNode`, `performSearch`, `getSearchResults`, `discardSearchResults`. |
+| CSS | `enable`, `disable`, `getComputedStyleForNode`, `getMatchedStylesForNode`, `getInlineStylesForNode`; property names and values use FerroUI semantics, not browser CSS. Styles are read-only; use `DOM.setAttributeValue` to set a local property value. |
+| Overlay | `enable`, `disable`, `highlightNode`, `hideHighlight`, `setInspectMode` (`none` or `searchForNode`); nodes need an adorner layer for highlights. |
+| Page | `enable`, `disable`, `captureScreenshot` (full-window or clipped PNG/JPEG, 96 DPI), `getLayoutMetrics`, `getFrameTree`, `getResourceTree`, `setLifecycleEventsEnabled`, `setInterceptFileChooserDialog`, `addScriptToEvaluateOnNewDocument` (empty script only), `getNavigationHistory`, `navigateToHistoryEntry`, `bringToFront`, `navigate` (`ferroui://` URLs), `reload`, `close`; one frame per target. |
+| Emulation | `enable`, `disable`, `setDeviceMetricsOverride` (window resize), `clearDeviceMetricsOverride`, `setEmulatedMedia` (`prefers-color-scheme: dark\|light` mapped to `ThemeVariant`), `setFocusEmulationEnabled`. |
+| Input | `dispatchMouseEvent` (move, left/right/middle press/release with `clickCount`, wheel), `dispatchKeyEvent`, `insertText`, `dispatchTouchEvent`, `emulateTouchFromMouseEvent`; window-relative DIPs. Wheel pixels are converted to platform notches at 120 pixels per notch. |
+| Accessibility | `enable`, `disable`, `getFullAXTree`, `getRootAXNode`, `getPartialAXTree`, `queryAXTree`; names, roles, state and relationships from control automation peers (including open `PopupRoot` peers). |
+| Log / Runtime / Network / Schema | `Log.{enable,disable}`, `Runtime.{enable,disable,runIfWaitingForDebugger}`, `Network.{enable,disable}`, `Schema.getDomains`; `Log.entryAdded` and `Runtime.consoleAPICalled` stream information, warning and error logs. A virtual console context is announced; direct connections have no JS engine. |
+| Target / Browser | `Target.{getTargets,getBrowserContexts,getTargetInfo,setDiscoverTargets,setAutoAttach,attachToTarget,detachFromTarget,attachToBrowserTarget,activateTarget,closeTarget}`, `Browser.{getVersion,setDownloadBehavior,getWindowForTarget,getWindowBounds,setWindowBounds,close}`. |
 | Performance | `enable`, `disable`, `getMetrics`: the labelled memory counters (`MemoryDiagnostics`, #1909) and the visual tree of the target, each named `category.name` (`Bitmaps.Live bitmaps`, `Bitmaps.Decoded bytes`, `Vello.Image texture bytes`, `Visual tree.Visuals`, `Visual tree.TextBlock`, ...). No timeline. |
-| FerroUI | `getSnapshot`, `invokeAction`, `listActions`, `invokePattern`, `visualAudit`, `getFrameStats` — structured semantic snapshots, custom UI-thread test actions, UIA pattern invocation, visual layout audit, and live frame telemetry. |
+| FerroUI | `enable`, `disable`, `getSnapshot`, `getProperties`, `setProperty`, `invokePattern`, `invokeAction`, `listActions`, `getFrameStats`, `visualAudit` — structured semantic snapshots, property read/write, UIA pattern invocation, custom UI-thread test actions, live frame telemetry, and visual layout audit. |
 
 `DOM.getDocument` has a FerroUI extension, `tree: "visual" | "logical"` (default `visual`).
 Queries use the framework selector parser, including type, `.class`, `#Name`, `:pseudo`, `>`, and

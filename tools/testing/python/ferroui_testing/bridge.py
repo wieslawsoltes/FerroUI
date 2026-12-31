@@ -141,26 +141,36 @@ def _close_pipes(proc: subprocess.Popen[str]) -> None:
                 pass
 
 
+def _is_truthy_env(val: str | None) -> bool:
+    return bool(val and val.strip().lower() in {"1", "true", "yes", "on"})
+
+
 def _terminate(proc: subprocess.Popen[str] | None) -> None:
     if proc is None:
         return
     _unregister_live_proc(proc)
     try:
         if proc.poll() is None:
+            if sys.platform == "win32":
+                try:
+                    res = subprocess.run(
+                        ["taskkill", "/PID", str(proc.pid), "/T", "/F"],
+                        stdout=subprocess.DEVNULL,
+                        stderr=subprocess.DEVNULL,
+                        check=False,
+                    )
+                    if res.returncode == 0:
+                        try:
+                            proc.wait(timeout=5.0)
+                        except subprocess.TimeoutExpired:
+                            pass
+                        return
+                except OSError:
+                    pass
             _signal_process_group(proc, signal.SIGTERM)
             try:
                 proc.wait(timeout=5.0)
             except subprocess.TimeoutExpired:
-                if sys.platform == "win32":
-                    try:
-                        subprocess.run(
-                            ["taskkill", "/PID", str(proc.pid), "/T", "/F"],
-                            stdout=subprocess.DEVNULL,
-                            stderr=subprocess.DEVNULL,
-                            check=False,
-                        )
-                    except OSError:
-                        pass
                 _signal_process_group(proc, getattr(signal, "SIGKILL", signal.SIGTERM))
                 try:
                     proc.wait(timeout=2.0)
@@ -174,6 +184,7 @@ def _spawn_and_wait(
     cmd: Sequence[str],
     matchers: Mapping[str, str],
     *,
+    optional_matchers: Mapping[str, str] | None = None,
     cwd: str | os.PathLike[str] | None = None,
     env: Mapping[str, str] | None = None,
     timeout: float = 30.0,
@@ -228,10 +239,12 @@ def _spawn_and_wait(
     stderr_thread.start()
 
     found: dict[str, str] = {}
+    all_matchers: dict[str, str] = dict(optional_matchers or {})
+    all_matchers.update(matchers)
     deadline = time.monotonic() + timeout
 
     try:
-        while len(found) < len(matchers):
+        while any(k not in found for k in matchers):
             remaining = deadline - time.monotonic()
             if remaining <= 0:
                 _terminate(proc)
@@ -262,7 +275,7 @@ def _spawn_and_wait(
                     f"stderr:\n{os.linesep.join(stderr_lines)}"
                 )
             stdout_lines.append(line)
-            for key, prefix in matchers.items():
+            for key, prefix in all_matchers.items():
                 if key not in found and line.startswith(prefix):
                     found[key] = line[len(prefix) :].strip()
     except BaseException:
@@ -304,6 +317,7 @@ class FerroApp:
         self.process: subprocess.Popen[str] | None = None
         self.cdp_url: str = ""
         self.automation_addr: str = ""
+        self.automation_token: str = ""
 
     def start(self) -> "FerroApp":
         if self.process is not None and self.process.poll() is None:
@@ -314,15 +328,26 @@ class FerroApp:
         cmd.extend(self.app_args)
         env = dict(self.env or {})
         matchers: dict[str, str] = {}
+        optional_matchers: dict[str, str] = {}
         if self.cdp:
             env["FERROUI_CDP_PORT"] = str(self.cdp_port)
             matchers["cdp_url"] = "FERROUI_CDP_URL="
         if self.automation:
             env["FERROUI_AUTOMATION_PORT"] = str(self.automation_port)
             matchers["automation_addr"] = "FERROUI_AUTOMATION_ADDR="
+            no_auth = (
+                env["FERROUI_AUTOMATION_NO_AUTH"]
+                if "FERROUI_AUTOMATION_NO_AUTH" in env
+                else os.environ.get("FERROUI_AUTOMATION_NO_AUTH")
+            )
+            if _is_truthy_env(no_auth):
+                optional_matchers["automation_token"] = "FERROUI_AUTOMATION_TOKEN="
+            else:
+                matchers["automation_token"] = "FERROUI_AUTOMATION_TOKEN="
         proc, found = _spawn_and_wait(
             cmd,
             matchers,
+            optional_matchers=optional_matchers,
             cwd=self.cwd,
             env=env,
             timeout=self.timeout,
@@ -330,6 +355,7 @@ class FerroApp:
         self.process = proc
         self.cdp_url = found.get("cdp_url", "")
         self.automation_addr = found.get("automation_addr", "")
+        self.automation_token = found.get("automation_token", "")
         return self
 
     def close(self) -> None:

@@ -22,12 +22,12 @@ cargo build -p testing-showcase -p ferroui-automation --features cli \
 ## Included Controls & Custom Actions
 
 - **Heading (`TitleHeading`)** — `HeadingLevel = 1` (`role="heading"`, `aria-level="1"`)
-- **Text & Password inputs (`NameInput`, `SecretInput`)** — watermark/placeholder + live `GreetingText`
-- **Buttons (`IncrementBtn`, `ResetBtn`, `DisabledBtn`, `EmitLogBtn`)** — counter, reset, disabled state, framework log emission
-- **CheckBox (`AgreeCheck`), RadioButton group (`PlanFreeRadio`, `PlanProRadio`), ToggleSwitch (`DarkModeToggle`)**
+- **Text, Read-Only & Password inputs (`NameInput`, `ReadOnlyInput`, `SecretInput`)** — watermark/placeholder, `aria-readonly`, masked password redaction, and live `GreetingText`
+- **Buttons (`IncrementBtn`, `ResetBtn`, `DisabledBtn`, `EmitLogBtn`, `PinToggleBtn`)** — counter, reset, disabled state, framework log emission, `aria-pressed` toggle button
+- **CheckBox (`AgreeCheck`, tri-state `TriStateCheck`), RadioButton group (`PlanFreeRadio`, `PlanProRadio`), ToggleSwitch (`DarkModeToggle`)**
 - **Slider (`VolumeSlider`) + ProgressBar (`VolumeProgress`) + ComboBox (`RoleCombo`)**
 - **TabControl (`MainTabs`: `Overview`, `Scroll`) + ScrollViewer (`ScrollArea`) + off-screen `FarActionBtn`**
 - **Global keyboard shortcut (`Ctrl+K`)** updating `ShortcutText`
 - **Custom actions**: `showcase.reset`, `showcase.set_counter`, `ferroui.navigate` (`ferroui://tab/overview`, `ferroui://tab/scroll`), `ferroui.reload`
 
-See [docs/testing-with-web-tools.md](../../docs/testing-with-web-tools.md) for full architecture and setup instructions.
+See [docs/testing-with-web-tools.md](../../docs/testing-with-web-tools.md) for prerequisites, full architecture, and per-tool run commands.

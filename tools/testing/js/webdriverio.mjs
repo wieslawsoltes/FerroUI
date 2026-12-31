@@ -20,6 +20,17 @@ export async function connectWebdriverIO(webdriverio, options = {}) {
       ? 443
       : 80;
 
+  const ferroOptions = {};
+  if (options.app !== undefined) {
+    ferroOptions.app = options.app;
+    ferroOptions.headless = options.headless !== false;
+  } else if (options.headless !== undefined) {
+    ferroOptions.headless = options.headless;
+  }
+  if (options.appArgs !== undefined) {
+    ferroOptions.args = options.appArgs;
+  }
+
   let browser;
   try {
     browser = await webdriverio.remote({
@@ -37,16 +48,8 @@ export async function connectWebdriverIO(webdriverio, options = {}) {
               : "Linux",
         "appium:automationName": "FerroUI",
         ...(options.webSocketUrl ? { webSocketUrl: true } : {}),
-        ...(options.app
-          ? {
-              "appium:app": options.app,
-              "ferroui:options": {
-                app: options.app,
-                headless: options.headless !== false,
-                ...(options.appArgs ? { appArgs: options.appArgs } : {}),
-              },
-            }
-          : {}),
+        ...(options.app !== undefined ? { "appium:app": options.app } : {}),
+        ...(Object.keys(ferroOptions).length > 0 ? { "ferroui:options": ferroOptions } : {}),
       },
     });
   } catch (err) {
@@ -56,16 +59,27 @@ export async function connectWebdriverIO(webdriverio, options = {}) {
     throw err;
   }
 
+  async function executeFerroCommand(command, payload = {}) {
+    // WebdriverIO v9 routes `browser.execute(...)` through BiDi `script.callFunction` when
+    // `webSocketUrl: true` is active, which cannot invoke Classic `"ferroui: ..."` commands.
+    // `browser.executeScript(script, args)` hits W3C Classic `POST /execute/sync` directly in
+    // both Classic and BiDi sessions.
+    if (typeof browser.executeScript === "function") {
+      return browser.executeScript(command, [payload]);
+    }
+    return browser.execute(command, payload);
+  }
+
   async function invokeAction(name, args = {}) {
-    return browser.execute("ferroui: invokeAction", { name, args });
+    return executeFerroCommand("ferroui: invokeAction", { name, args });
   }
 
   async function visualAudit() {
-    return browser.execute("ferroui: visualAudit", {});
+    return executeFerroCommand("ferroui: visualAudit", {});
   }
 
   async function getFrameStats() {
-    return browser.execute("ferroui: frameStats", {});
+    return executeFerroCommand("ferroui: frameStats", {});
   }
 
   let closed = false;
