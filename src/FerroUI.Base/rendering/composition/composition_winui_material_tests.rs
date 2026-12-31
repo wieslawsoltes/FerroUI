@@ -874,3 +874,56 @@ fn host_backdrop_acrylic_shows_what_is_behind_the_window_and_falls_back_while_in
     let backdrop = effect.get_source_parameter("Backdrop").expect("a backdrop");
     assert!(crate::rendering::composition::CompositionHostBackdropBrush::from_brush(&backdrop).is_none());
 }
+
+#[test]
+fn multiple_backdrops_flattened_under_one_visual_keep_their_union_region() {
+    use crate::Visual;
+
+    let s = CompositorCanvas::new();
+    let page = TestBorder::new();
+    page.set_bounds(crate::Rect::new(0.0, 0.0, 400.0, 400.0));
+    page.set_background(Some(Rc::new(crate::media::immutable::ImmutableSolidColorBrush::new(Colors::LIGHT_GRAY)) as Rc<dyn IBrush>));
+    s.canvas.add(&page);
+
+    // Give the popup its own composition visual (like DatePickerPresenter's Border#Background
+    // with ThemeShadow/Translation) and flatten a child backdrop (like PART_MonthDownButton)
+    // into it. Both draw through the same `painting_visual`; the child must union with the
+    // parent's recorded area in `BACKDROP_REGIONS` rather than overwriting it.
+    let popup = TestBorder::layer(50.0, 60.0, 200.0, 300.0);
+    let popup_acrylic = AcrylicBrush::new();
+    popup_acrylic.set_tint_color(Colors::WHITE);
+    popup_acrylic.set_tint_opacity(0.8);
+    popup.set_background(Some(popup_acrylic.into()));
+
+    let down_button = TestBorder::new();
+    down_button.set_bounds(crate::Rect::new(0.0, 266.0, 90.0, 34.0));
+    let btn_acrylic = AcrylicBrush::new();
+    btn_acrylic.set_tint_color(Colors::WHITE);
+    btn_acrylic.set_tint_opacity(0.8);
+    down_button.set_background(Some(btn_acrylic.into()));
+    popup.visual_children().add(down_button.clone().upcast::<Visual>());
+
+    s.canvas.add(&popup);
+    s.run_jobs();
+
+    assert!(popup.has_composition_visual(), "popup owns a composition visual");
+    assert!(!down_button.has_composition_visual(), "button backdrop is flattened into the popup visual");
+
+    let log = DrawingLog::new();
+    let mut context = MockDrawingContextImpl::new(log);
+    context.supports_effects = true;
+    context.supports_layer_effects = true;
+    let _ = crate::rendering::composition::server::take_backdrop_regions();
+    s.server_visual(&s.root).render(&mut context, LtrbRect::INFINITE, None, true, false, false);
+    let regions = crate::rendering::composition::server::take_backdrop_regions();
+    assert!(!regions.is_empty(), "acrylic popup must record at least one backdrop region");
+    let combined = regions
+        .into_iter()
+        .map(|(_, rect)| rect)
+        .reduce(|a, b| a.union(b))
+        .expect("combined backdrop region");
+    assert!(
+        combined.left <= 50.0 && combined.top <= 60.0 && combined.right >= 250.0 && combined.bottom >= 360.0,
+        "recorded backdrop region must cover the full popup (50,60)-(250,360), got {combined:?}"
+    );
+}

@@ -205,7 +205,8 @@
                 CornerRadius="{TemplateBinding CornerRadius}"
                 Padding="{DynamicResource DateTimeFlyoutBorderPadding}"
                 MaxHeight="398">
-          <Grid Name="ContentPanel" RowDefinitions="*,Auto">
+          <Border CornerRadius="{TemplateBinding CornerRadius}" ClipToBounds="True">
+            <Grid Name="ContentPanel" RowDefinitions="*,Auto">
             <Grid Name="PART_PickerContainer">
               <Grid.Styles>
                 <Style Selector="DateTimePickerPanel > ListBoxItem">
@@ -315,7 +316,8 @@
                       Data="M2,2 14,14 M2,14 14 2" />
               </Button>
             </Grid>
-          </Grid>
+            </Grid>
+          </Border>
         </Border>
       </ControlTemplate>
     </Setter>

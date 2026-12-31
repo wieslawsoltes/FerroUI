@@ -80,4 +80,24 @@ theorem compositor_corrupted_effect_layer_triggers_fallback_sound (corrupted : B
     (effectTryPaintOk corrupted = false ↔ xamlBrushUsesFallback corrupted = true) := by
   cases corrupted <;> simp [effectTryPaintOk, xamlBrushUsesFallback]
 
+/-- Union of two `LtrbRect` backdrop areas recorded for the same `painting_visual`
+    in `draw_backdrop` (`server/render_scope.rs`, #2619). -/
+def backdropRectUnion (l1 t1 r1 b1 l2 t2 r2 b2 : Int) : Int × Int × Int × Int :=
+  (min l1 l2, min t1 t2, max r1 r2, max b1 b2)
+
+/-- **Compositor Backdrop Region Union Law (`server/render_scope.rs`, #2619)**:
+    When a visual paints multiple backdrop brushes (e.g. a popup border and flattened
+    navigation buttons sharing the same `ServerDrawItems` visual), unioning their
+    device-pixel areas encloses both regions rather than letting the last child erase
+    the parent's backdrop region. -/
+theorem compositor_backdrop_region_union_preserves_both
+    (l1 t1 r1 b1 l2 t2 r2 b2 : Int) :
+    let u := backdropRectUnion l1 t1 r1 b1 l2 t2 r2 b2
+    u.1 ≤ l1 ∧ u.1 ≤ l2 ∧
+    u.2.1 ≤ t1 ∧ u.2.1 ≤ t2 ∧
+    r1 ≤ u.2.2.1 ∧ r2 ≤ u.2.2.1 ∧
+    b1 ≤ u.2.2.2 ∧ b2 ≤ u.2.2.2 := by
+  dsimp [backdropRectUnion]
+  omega
+
 end FerroLean.Src.FerroUICompositor.Root
