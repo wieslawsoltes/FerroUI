@@ -614,4 +614,84 @@ test("Round 3: multi-child permutation [1,2,3,4]->[3,2,4,1], ShadowRoot style, i
     });
 });
 
+test("Deleting a parent while reparenting a child in the same batch preserves the child subtree and attributes", () => {
+    withFakeDom(() => {
+        const container = new FakeElement("div");
+        container.setAttribute("data-containerId", "reparent-1");
+        const host = new FakeElement("div");
+        FerroAccessibility.attach(host, container, 401);
+
+        // Initial tree: host -> [P1(10) -> C(20) -> D(30), P2(11)]
+        FerroAccessibility.apply(host, JSON.stringify({
+            c: [
+                { i: 10, p: 0, x: 0, r: "group", n: "OldParent", b: [0, 0, 200, 100] },
+                { i: 11, p: 0, x: 1, r: "group", n: "NewParent", b: [0, 100, 200, 100] },
+                { i: 20, p: 10, x: 0, r: "button", n: "SurvivingBtn", ci: "KeepBtn", b: [10, 10, 80, 30] },
+                { i: 30, p: 20, x: 0, r: "", t: "InnerText", ci: "KeepLeaf", b: [0, 0, 80, 30] },
+            ],
+        }));
+
+        // Same-frame batch deletes P1(10) first and sends a placement-only update for C(20) -> P2(11).
+        FerroAccessibility.apply(host, JSON.stringify({
+            c: [
+                { i: 10, d: 1 },
+                { i: 20, p: 11, x: 0 },
+            ],
+        }));
+
+        assert.equal(host.children.length, 1);
+        const p2 = host.children[0];
+        assert.equal(Number(p2.dataset.ferrouiId), 11);
+        assert.equal(p2.children.length, 1);
+        const c = p2.children[0];
+        assert.equal(Number(c.dataset.ferrouiId), 20);
+        assert.equal(c.getAttribute("role"), "button");
+        assert.equal(c.getAttribute("aria-label"), "SurvivingBtn");
+        assert.equal(c.getAttribute("data-testid"), "KeepBtn");
+        assert.equal(c.children.length, 1);
+        const d = c.children[0];
+        assert.equal(Number(d.dataset.ferrouiId), 30);
+        assert.equal(d.getAttribute("data-testid"), "KeepLeaf");
+        assert.equal(d.firstChild.nodeValue, "InnerText");
+
+        FerroAccessibility.detach(host);
+    });
+});
+
+test("Detached host mounted later into a ShadowRoot injects shared styles on first apply", () => {
+    withFakeDom(() => {
+        const container = new FakeElement("div");
+        container.setAttribute("data-containerId", "shadow-late");
+        const host = new FakeElement("div");
+        let currentRoot = host;
+        host.getRootNode = () => currentRoot;
+
+        // Attach while host is still detached from the ShadowRoot.
+        FerroAccessibility.attach(host, container, 402);
+
+        // Now connect host inside a ShadowRoot and apply a batch.
+        const shadowStyles = [];
+        const shadowRoot = {
+            host: new FakeElement("div"),
+            appendChild(node) {
+                shadowStyles.push(node);
+                return node;
+            },
+            getElementById(id) {
+                return shadowStyles.find((s) => s.id === id) ?? null;
+            },
+        };
+        currentRoot = shadowRoot;
+
+        FerroAccessibility.apply(host, JSON.stringify({
+            c: [{ i: 1, p: 0, x: 0, r: "button", n: "Mounted", b: [0, 0, 50, 20] }],
+        }));
+
+        assert.equal(shadowStyles.length, 1);
+        assert.equal(shadowStyles[0].id, "ferroui-a11y-style");
+        assert.equal(host.children[0].className, "ferroui-a11y-node");
+        FerroAccessibility.detach(host);
+    });
+});
+
 
