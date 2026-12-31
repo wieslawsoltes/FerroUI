@@ -66,6 +66,14 @@ impl UniformGridLayoutState {
         if context.item_count() == 0 {
             return;
         }
+        // When both MinItemWidth and MinItemHeight are explicitly specified (non-NaN),
+        // `set_size` does not read item 0's desired size at all — compute the effective
+        // size directly without creating, measuring, and recycling item 0 every pass.
+        if !parameters.item_width.is_nan() && !parameters.item_height.is_nan() {
+            self.set_size(Size::default(), available, parameters);
+            self.effective_size_valid.set(true);
+            return;
+        }
         if let Some(element) = self.flow_algorithm.get_element_if_realized(0) {
             element.measure(Self::calculate_available_size(available, parameters));
             self.set_size(element.desired_size(), available, parameters);

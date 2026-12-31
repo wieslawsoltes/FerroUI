@@ -4,8 +4,8 @@ use crate::utils::TimeUtils;
 use crate::{Control, ControlImpl, Controls, HapticFeedback, HapticFeedbackType, ListBoxItem, Panel, PanelImpl};
 use ferroui_base::animation::SignedDuration;
 use ferroui_base::input::{
-    IScrollable, InputElement, InputElementImpl, InputElementImplExt, Key, KeyEventArgs, NavigationDirection, ScrollGestureEndedEventArgs,
-    TappedEventArgs,
+    IScrollable, InputElement, InputElementImpl, InputElementImplExt, Key, KeyEventArgs, KeyModifiers, NavigationDirection,
+    PointerWheelEventArgs, ScrollGestureEndedEventArgs, TappedEventArgs,
 };
 use ferroui_base::interactivity::{InteractiveImpl, RoutedEventHandlerToken, RoutingStrategies};
 use ferroui_base::layout::{Layoutable, LayoutableImpl, LayoutableImplExt, VerticalAlignment};
@@ -89,6 +89,9 @@ pub struct DateTimePickerPanel {
     /// The handler of the scroll gesture ended event of the parent scroller,
     /// while it is added.
     scroll_gesture_ended_handler: Cell<Option<RoutedEventHandlerToken>>,
+    /// Sub-item remainder accumulated across smooth/trackpad wheel events so
+    /// the wheel always steps onto snapped item boundaries.
+    wheel_delta: Cell<f64>,
 
     format_date: Cell<DateTime>,
     scroll_invalidated: Rc<HandlerList<dyn Fn()>>,
@@ -248,7 +251,12 @@ impl LayoutableImpl for DateTimePickerPanel {
 
         if this.should_loop() {
             let extent_one = this.extent_one.get();
-            let current_set = (offset_y / extent_one).trunc();
+            let total_items = this.total_items.get();
+            let current_set = if total_items > 0 && item_hgt > 0.0 {
+                ((offset_y / item_hgt).floor() as i64).div_euclid(i64::from(total_items)) as f64
+            } else {
+                (offset_y / extent_one).trunc()
+            };
             init_y += (extent_one * current_set)
                 + f64::from(this.selected_index.get() - this.num_items_above_below_selected.get()) * item_hgt;
 
@@ -292,6 +300,30 @@ impl InputElementImpl for DateTimePickerPanel {
             _ => {}
         }
         Self::parent_on_key_down(this, e);
+    }
+
+    fn on_pointer_wheel_changed(this: &Self, e: &PointerWheelEventArgs) {
+        if !e.handled() && !e.key_modifiers().contains(KeyModifiers::CONTROL) {
+            let dy = e.delta().y;
+            if dy != 0.0 && dy.is_finite() {
+                let mut acc = this.wheel_delta.get();
+                // Reverse direction immediately without fighting leftover sub-step credit.
+                if (acc > 0.0 && dy > 0.0) || (acc < 0.0 && dy < 0.0) {
+                    acc = 0.0;
+                }
+                acc -= dy;
+                let steps = acc.trunc() as i32;
+                this.wheel_delta.set(acc - f64::from(steps));
+                if steps > 0 {
+                    this.scroll_down(steps);
+                } else if steps < 0 {
+                    this.scroll_up(-steps);
+                }
+                e.set_handled(true);
+                return;
+            }
+        }
+        Self::parent_on_pointer_wheel_changed(this, e);
     }
 }
 
@@ -422,6 +454,7 @@ impl DateTimePickerPanel {
             suppress_update_offset: Cell::new(false),
             parent_scroller: RefCell::new(None),
             scroll_gesture_ended_handler: Cell::new(None),
+            wheel_delta: Cell::new(0.0),
             format_date: Cell::new(DateTime::now()),
             scroll_invalidated: Rc::new(HandlerList::new()),
             selection_changed: HandlerList::new(),
@@ -635,12 +668,21 @@ impl DateTimePickerPanel {
         }
 
         // Setting selection will handle all invalidation
-        let new_sel = (self.offset.get().y / self.item_height()) % f64::from(self.total_items.get());
-        let previous = self.selected_value();
-        self.suppress_update_offset.set(true);
-        self.set_selected_value(new_sel as i32 * self.increment() + self.minimum_value());
-        self.suppress_update_offset.set(false);
-        self.selection_moved(previous);
+        let total_items = self.total_items.get();
+        let item_height = self.item_height();
+        if total_items > 0 && item_height > 0.0 {
+            let slot = (self.offset.get().y / item_height).floor() as i64;
+            let new_index = if self.should_loop() {
+                slot.rem_euclid(i64::from(total_items)) as i32
+            } else {
+                slot.clamp(0, i64::from(total_items - 1)) as i32
+            };
+            let previous = self.selected_value();
+            self.suppress_update_offset.set(true);
+            self.set_selected_value(new_index * self.increment() + self.minimum_value());
+            self.suppress_update_offset.set(false);
+            self.selection_moved(previous);
+        }
     }
 
     /// Not upstream (#1835): the haptic feedback of the wheel moving to another item, scrolled
@@ -731,14 +773,26 @@ impl DateTimePickerPanel {
 
     /// Scrolls up the specified number of items.
     pub fn scroll_up(&self, num_items: i32) {
-        let new_y = (self.offset.get().y - (f64::from(num_items) * self.item_height())).max(0.0);
+        let item_height = self.item_height();
+        let snapped = if item_height > 0.0 {
+            (self.offset.get().y / item_height).round_ties_even() * item_height
+        } else {
+            self.offset.get().y
+        };
+        let new_y = (snapped - (f64::from(num_items) * item_height)).max(0.0);
         self.set_offset(Vector::new(0.0, new_y));
     }
 
     /// Scrolls down the specified number of items.
     pub fn scroll_down(&self, num_items: i32) {
-        let scroll_height = (self.extent.get().height - self.item_height()).max(0.0);
-        let new_y = (self.offset.get().y + (f64::from(num_items) * self.item_height())).min(scroll_height);
+        let item_height = self.item_height();
+        let snapped = if item_height > 0.0 {
+            (self.offset.get().y / item_height).round_ties_even() * item_height
+        } else {
+            self.offset.get().y
+        };
+        let scroll_height = (self.extent.get().height - item_height).max(0.0);
+        let new_y = (snapped + (f64::from(num_items) * item_height)).min(scroll_height);
         self.set_offset(Vector::new(0.0, new_y));
     }
 
@@ -819,9 +873,22 @@ impl DateTimePickerPanel {
         let max = self.maximum_value();
         let increment = self.increment();
 
+        let total_items = self.total_items.get();
+        let item_height = self.item_height();
+        let visual_selected = if self.has_init.get() && total_items > 0 && item_height > 0.0 {
+            let slot = (self.offset.get().y / item_height).round_ties_even() as i64;
+            let visual_index = if self.should_loop() {
+                slot.rem_euclid(i64::from(total_items)) as i32
+            } else {
+                slot.clamp(0, i64::from(total_items - 1)) as i32
+            };
+            self.coerce_selected(visual_index * increment + min)
+        } else {
+            selected
+        };
+
         let mut first;
         if self.should_loop() {
-            let total_items = self.total_items.get();
             first = (self.selected_index.get() - self.num_items_above_below_selected.get()) % total_items;
             first = if first < 0 { min + (first + total_items) * increment } else { min + first * increment };
         } else {
@@ -832,7 +899,7 @@ impl DateTimePickerPanel {
             let item = child.cast::<ListBoxItem>().expect("the children of the panel are list box items");
             item.set_content(Some(Rc::new(self.format_content(first, panel_type)) as BoxedValue));
             item.set_tag(Some(Rc::new(first) as BoxedValue));
-            item.set_is_selected(first == selected);
+            item.set_is_selected(first == visual_selected);
             first += increment;
             if first > max {
                 first = min;

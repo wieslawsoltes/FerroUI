@@ -9,9 +9,10 @@ use ferroui_base::reactive::{Disposable, IDisposable};
 use ferroui_base::threading::{DispatcherPriority, DispatcherTimer};
 use ferroui_base::utilities::HandlerList;
 use ferroui_base::{ferro_class, ferro_class_info, instantiate, FerroObject, FerroObjectImpl, Ref};
+use rustc_hash::FxHashMap;
 use std::cell::{Cell, RefCell};
 use std::collections::BTreeMap;
-use std::rc::Rc;
+use std::rc::{Rc, Weak};
 use std::time::Duration;
 
 #[derive(Default)]
@@ -39,6 +40,7 @@ pub struct ItemCollectionTransitionProvider {
     next_batch: Cell<u64>,
     queued_batch: Cell<Option<u64>>,
     batches: RefCell<BTreeMap<u64, TransitionBatch>>,
+    by_element: RefCell<FxHashMap<usize, Vec<Weak<ItemCollectionTransition>>>>,
     dispatching: RefCell<Vec<Vec<Rc<ItemCollectionTransition>>>>,
     completed: HandlerList<dyn Fn(&ItemCollectionTransitionCompletedEventArgs)>,
     animations_enabled: Cell<bool>,
@@ -98,6 +100,7 @@ impl ItemCollectionTransitionProvider {
             next_batch: Cell::new(0),
             queued_batch: Cell::new(None),
             batches: RefCell::new(BTreeMap::new()),
+            by_element: RefCell::new(FxHashMap::default()),
             dispatching: RefCell::new(Vec::new()),
             completed: HandlerList::new(),
             animations_enabled: Cell::new(true),
@@ -142,14 +145,18 @@ impl ItemCollectionTransitionProvider {
     /// Overrides of CancelTransitionsCore release any animation resources they
     /// own for this element. Other elements sharing the provider are untouched.
     pub(crate) fn cancel_transitions_for_element(&self, element: &Ref<Control>) {
-        {
-            let batches = self.batches.borrow();
+        let key = std::ptr::from_ref::<Control>(&**element) as usize;
+        let tracked = self.by_element.borrow_mut().remove(&key);
+        if let Some(tracked) = tracked {
+            for weak in tracked {
+                if let Some(transition) = weak.upgrade() {
+                    transition.cancel();
+                }
+            }
+        }
+        if !self.dispatching.borrow().is_empty() {
             let dispatching = self.dispatching.borrow();
-            for transition in batches
-                .values()
-                .flat_map(|batch| &batch.all)
-                .chain(dispatching.iter().flatten())
-            {
+            for transition in dispatching.iter().flatten() {
                 if transition.element() == *element {
                     transition.cancel();
                 }
@@ -158,6 +165,27 @@ impl ItemCollectionTransitionProvider {
         // Mark pending work before invoking subclass code: stopping an active
         // animation can synchronously raise TransitionCompleted and reenter us.
         self.cancel_transitions_core(element.clone());
+    }
+    fn prune_batch_index(&self, removed: TransitionBatch) {
+        let mut by_element = self.by_element.borrow_mut();
+        if by_element.is_empty() {
+            return;
+        }
+        // Collect element keys before dropping the batch so strong counts drop first.
+        let keys: Vec<usize> = removed
+            .all
+            .iter()
+            .map(|t| std::ptr::from_ref::<Control>(&*t.element()) as usize)
+            .collect();
+        drop(removed);
+        for key in keys {
+            if let Some(list) = by_element.get_mut(&key) {
+                list.retain(|weak| weak.strong_count() != 0);
+                if list.is_empty() {
+                    by_element.remove(&key);
+                }
+            }
+        }
     }
     pub fn queue_transition(&self, transition: Rc<ItemCollectionTransition>) {
         let (batch, schedule) = match self.queued_batch.get() {
@@ -183,6 +211,15 @@ impl ItemCollectionTransitionProvider {
                 })
                 .is_none_or(|settings| settings.animations_enabled())
             && self.should_animate(transition.clone());
+        let key = std::ptr::from_ref::<Control>(&*transition.element()) as usize;
+        {
+            let mut by_element = self.by_element.borrow_mut();
+            let list = by_element.entry(key).or_default();
+            if list.len() >= 8 {
+                list.retain(|weak| weak.strong_count() != 0);
+            }
+            list.push(Rc::downgrade(&transition));
+        }
         {
             let mut batches = self.batches.borrow_mut();
             let batch = batches.entry(batch).or_default();
@@ -252,8 +289,9 @@ impl ItemCollectionTransitionProvider {
                 move |timer| {
                     timer.stop();
                     if let Some(this) = weak.upgrade() {
-                        let removed = this.batches.borrow_mut().remove(&batch_id);
-                        drop(removed);
+                        if let Some(removed) = this.batches.borrow_mut().remove(&batch_id) {
+                            this.prune_batch_index(removed);
+                        }
                     }
                 },
             );
@@ -263,8 +301,9 @@ impl ItemCollectionTransitionProvider {
                 timer.stop();
             }
         } else {
-            let removed = self.batches.borrow_mut().remove(&batch_id);
-            drop(removed);
+            if let Some(removed) = self.batches.borrow_mut().remove(&batch_id) {
+                self.prune_batch_index(removed);
+            }
         }
     }
 }

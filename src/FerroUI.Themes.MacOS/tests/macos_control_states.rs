@@ -15,7 +15,7 @@ use ferroui_controls::presenters::ContentPresenter;
 use ferroui_controls::primitives::AdornerLayer;
 use ferroui_controls::testing::{TestServices, UnitTestApplication, UnitTestApplicationScope};
 use ferroui_controls::shapes::Path;
-use ferroui_controls::{Application, Border, Button, CalendarDatePicker, Canvas, ComboBox, ComboBoxItem, ContentControl, Control, Grid, StackPanel, TextBox, ToggleSwitch, Window};
+use ferroui_controls::{Application, Border, Button, CalendarDatePicker, Canvas, ComboBox, ComboBoxItem, ContentControl, Control, Grid, ProgressBar, StackPanel, TextBox, ToggleSwitch, Window};
 use std::cell::Cell;
 use std::rc::Rc;
 
@@ -355,5 +355,40 @@ fn increase_contrast_updates_and_restores_existing_window_backgrounds() {
         assert_eq!(normal, solid(window.background()));
         assert_eq!(normal, solid(window.transparency_background_fallback()));
     }
+    window.close();
+}
+
+#[test]
+fn macos_progress_bar_auto_sizes_and_pulses_indeterminate() {
+    use ferroui_base::layout::{HorizontalAlignment, Orientation};
+
+    let scene = Scene::new();
+    let hbar = ProgressBar::new();
+    hbar.set_is_indeterminate(true);
+    let vbar = ProgressBar::new();
+    vbar.set_orientation(Orientation::Vertical);
+    vbar.set_is_indeterminate(true);
+
+    let row = StackPanel::new();
+    row.set_orientation(Orientation::Horizontal);
+    row.set_horizontal_alignment(HorizontalAlignment::Center);
+    row.children().add(hbar.clone().upcast::<Control>());
+    row.children().add(vbar.clone().upcast::<Control>());
+    let outer = StackPanel::new();
+    outer.set_orientation(Orientation::Vertical);
+    outer.children().add(row.upcast::<Control>());
+
+    let window = scene.show(&outer);
+    assert_eq!(200.0, hbar.bounds().width, "macOS auto-sized horizontal ProgressBar collapsed: {:?}", hbar.bounds());
+    assert_eq!(4.0, hbar.bounds().height);
+    assert_eq!(4.0, vbar.bounds().width);
+    assert_eq!(200.0, vbar.bounds().height, "macOS auto-sized vertical ProgressBar collapsed: {:?}", vbar.bounds());
+
+    let fill = part(&hbar, "MacOSIndeterminateFill").cast::<Border>().unwrap();
+    scene.clock.advance(0.1);
+    let o0 = fill.opacity();
+    scene.clock.advance(0.6);
+    let o1 = fill.opacity();
+    assert!(o0 >= 0.44 && o1 >= 0.44 && (o1 - o0).abs() > 0.05, "macOS indeterminate pulse did not animate: o0={o0}, o1={o1}");
     window.close();
 }

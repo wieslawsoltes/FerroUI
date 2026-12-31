@@ -33,13 +33,13 @@ use raw_window_handle::{
     AndroidDisplayHandle, AndroidNdkWindowHandle, AppKitDisplayHandle, AppKitWindowHandle,
     RawDisplayHandle, RawWindowHandle, UiKitDisplayHandle, UiKitWindowHandle, WaylandDisplayHandle,
     WaylandWindowHandle, WebDisplayHandle, WebWindowHandle, Win32WindowHandle, WindowsDisplayHandle,
-    XlibDisplayHandle, XlibWindowHandle,
+    XcbDisplayHandle, XcbWindowHandle, XlibDisplayHandle, XlibWindowHandle,
 };
 use rustc_hash::{FxHashMap, FxHashSet};
 use smallvec::SmallVec;
 use std::any::{Any, TypeId};
 use std::ffi::c_void;
-use std::num::NonZeroIsize;
+use std::num::{NonZeroIsize, NonZeroU32};
 use std::ptr::NonNull;
 use std::rc::Rc;
 use std::sync::atomic::{AtomicU32, Ordering};
@@ -599,6 +599,28 @@ impl IPlatformHandle for ExternalRawSurface {
                 h.visual_id = self.handles.extra_ptr as _;
                 Some(RawWindowHandle::Xlib(h))
             }
+            FERRO_HOST_RAW_WIN_XCB => {
+                let win = NonZeroU32::new(self.handles.window_ptr as u32)?;
+                let mut h = XcbWindowHandle::new(win);
+                h.visual_id = NonZeroU32::new(self.handles.extra_ptr as u32);
+                Some(RawWindowHandle::Xcb(h))
+            }
+            FERRO_HOST_RAW_WIN_METAL_LAYER => {
+                // `window_ptr` holds CAMetalLayer* (exposed via `handle_descriptor() == "CAMetalLayer"`).
+                // When callers supply the hosting UIView*/NSView* in `extra_ptr` (or fall back to
+                // `window_ptr`), emit the matching Apple RawWindowHandle so wgpu/Metal/Skia surfaces
+                // bind cleanly without dropping to software offscreen.
+                let apple_ptr = if self.handles.extra_ptr != 0 {
+                    self.handles.extra_ptr as usize
+                } else {
+                    ptr
+                };
+                let view = NonNull::new(apple_ptr as *mut c_void)?;
+                match self.handles.display_kind {
+                    FERRO_HOST_RAW_DISP_APPKIT => Some(RawWindowHandle::AppKit(AppKitWindowHandle::new(view))),
+                    _ => Some(RawWindowHandle::UiKit(UiKitWindowHandle::new(view))),
+                }
+            }
             FERRO_HOST_RAW_WIN_ANDROID_NDK => {
                 let win = NonNull::new(ptr as *mut c_void)?;
                 Some(RawWindowHandle::AndroidNdk(AndroidNdkWindowHandle::new(win)))
@@ -622,6 +644,9 @@ impl IPlatformHandle for ExternalRawSurface {
             }
             FERRO_HOST_RAW_DISP_XLIB => {
                 Some(RawDisplayHandle::Xlib(XlibDisplayHandle::new(NonNull::new(ptr as *mut c_void), 0)))
+            }
+            FERRO_HOST_RAW_DISP_XCB => {
+                Some(RawDisplayHandle::Xcb(XcbDisplayHandle::new(NonNull::new(ptr as *mut c_void), 0)))
             }
             FERRO_HOST_RAW_DISP_ANDROID => Some(RawDisplayHandle::Android(AndroidDisplayHandle::new())),
             FERRO_HOST_RAW_DISP_WEB => Some(RawDisplayHandle::Web(WebDisplayHandle::new())),
@@ -647,8 +672,45 @@ impl IPlatformRenderSurface for ExternalRawSurface {
             });
             return Some(Rc::new(cloned));
         }
+        #[cfg(all(feature = "progpu", target_os = "emscripten"))]
+        if kind == TypeId::of::<dyn ferroui_progpu::IBrowserWebGpuPlatformSurface>()
+            && matches!(
+                self.handles.window_kind,
+                FERRO_HOST_RAW_WIN_WEB_CANVAS | FERRO_HOST_RAW_WIN_WEB_SELECTOR
+            )
+        {
+            let cloned: Rc<dyn ferroui_progpu::IBrowserWebGpuPlatformSurface> =
+                Rc::new(ExternalRawSurface {
+                    handles: self.handles,
+                    metrics: Arc::clone(&self.metrics),
+                });
+            return Some(Rc::new(cloned));
+        }
         None
     }
+}
+
+#[cfg(all(feature = "progpu", target_os = "emscripten"))]
+impl ferroui_progpu::IBrowserWebGpuPlatformSurface for ExternalRawSurface {
+    fn target_id(&self) -> u32 {
+        (self.handles.window_ptr as u32).max(1)
+    }
+
+    fn current_size(&self) -> (PixelSize, f64) {
+        let w = self.metrics.width.load(Ordering::Relaxed).max(1) as i32;
+        let h = self.metrics.height.load(Ordering::Relaxed).max(1) as i32;
+        let s = f32::from_bits(self.metrics.scale_bits.load(Ordering::Relaxed));
+        let s = if s.is_finite() && s > 0.0 { s as f64 } else { 1.0 };
+        (PixelSize::new(w, h), s)
+    }
+
+    fn is_webgpu_ready(&self) -> bool {
+        self.handles.window_ptr != 0
+    }
+
+    fn update_canvas_size(&self, _size: PixelSize) {}
+
+    fn on_frame_presented(&self, _size: PixelSize, _scaling: f64) {}
 }
 
 impl INativePlatformHandleSurface for ExternalRawSurface {
@@ -853,9 +915,32 @@ impl HostTarget {
         height: u32,
         scale: f32,
     ) -> Result<TargetBacking, FerroHostStatus> {
+        let phys = PixelSize::new(width as i32, height as i32);
+        let is_mobile_or_browser = matches!(
+            raw_handles.window_kind,
+            FERRO_HOST_RAW_WIN_WEB_CANVAS
+                | FERRO_HOST_RAW_WIN_WEB_SELECTOR
+                | FERRO_HOST_RAW_WIN_ANDROID_NDK
+                | FERRO_HOST_RAW_WIN_UIKIT
+                | FERRO_HOST_RAW_WIN_METAL_LAYER
+        );
+        if is_mobile_or_browser
+            && matches!(
+                renderer.backend_kind(),
+                ferroui_render::RenderBackendKind::VelloCpu
+                    | ferroui_render::RenderBackendKind::Headless
+            )
+        {
+            // Software/CPU renderers have no native GPU swapchain for external mobile/browser
+            // surfaces; route straight to retained offscreen compositing without triggering a
+            // panic that cannot be caught under `profile = dist` (`panic = "abort"`).
+            let dpi = Vector::new(96.0 * (scale as f64), 96.0 * (scale as f64));
+            let offscreen = renderer.create_offscreen_with_dpi(phys, dpi);
+            return Ok(TargetBacking::Offscreen(offscreen));
+        }
+
         let ext = Arc::new(ExternalRawSurface::new(raw_handles, width, height, scale));
         let surfaces: [Arc<dyn IPlatformRenderSurface>; 1] = [ext.clone()];
-        let phys = PixelSize::new(width as i32, height as i32);
         let surface_res = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
             renderer.create_surface(&surfaces, phys, scale as f64)
         }));
@@ -867,15 +952,7 @@ impl HostTarget {
                 retained_layer: None,
                 retained_layer_size: (0, 0),
             }),
-            Err(_)
-                if matches!(
-                    raw_handles.window_kind,
-                    FERRO_HOST_RAW_WIN_WEB_CANVAS
-                        | FERRO_HOST_RAW_WIN_WEB_SELECTOR
-                        | FERRO_HOST_RAW_WIN_ANDROID_NDK
-                        | FERRO_HOST_RAW_WIN_METAL_LAYER
-                ) =>
-            {
+            Err(_) if is_mobile_or_browser => {
                 // Hosted mobile/browser software fallback (e.g. VelloCpu in .NET WASM or Android
                 // emulator without Vulkan swapchain): keep full retained compositing backed by an
                 // offscreen surface that hosts can blit directly via `target_read_pixels_rgba`.
@@ -3029,20 +3106,34 @@ fn push_visual_group(
     if group.blur_radius > 0.0 {
         if let Some(eff_ctx) = ctx.as_drawing_context_impl_with_effects() {
             let blur = ImmutableBlurEffect::new(group.blur_radius as f64);
-            eff_ctx.push_effect(eff_bounds, &blur);
+            let pad = (group.blur_radius as f64).max(0.0) * 3.0;
+            let blur_bounds = eff_bounds.map(|r| {
+                Rect::new(r.x - pad, r.y - pad, r.width + pad * 2.0, r.height + pad * 2.0)
+            });
+            eff_ctx.push_effect(blur_bounds, &blur);
             pushed_effects += 1;
         }
     }
     if let Some(sh) = group.drop_shadow {
         if let Some(eff_ctx) = ctx.as_drawing_context_impl_with_effects() {
+            // `sh.color` already carries the requested shadow alpha; pass opacity = 1.0
+            // so Skia/Vello (`drop.color().a * drop.opacity()`) do not square the alpha.
             let drop = ImmutableDropShadowEffect::new(
                 sh.dx as f64,
                 sh.dy as f64,
                 sh.blur as f64,
                 sh.color,
-                sh.color.a as f64 / 255.0,
+                1.0,
             );
-            eff_ctx.push_effect(eff_bounds, &drop);
+            let pad = (sh.blur as f64).max(0.0) * 3.0;
+            let sh_bounds = eff_bounds.map(|r| {
+                let min_x = r.x.min(r.x + sh.dx as f64) - pad;
+                let min_y = r.y.min(r.y + sh.dy as f64) - pad;
+                let max_x = (r.x + r.width).max(r.x + r.width + sh.dx as f64) + pad;
+                let max_y = (r.y + r.height).max(r.y + r.height + sh.dy as f64) + pad;
+                Rect::new(min_x, min_y, (max_x - min_x).max(0.0), (max_y - min_y).max(0.0))
+            });
+            eff_ctx.push_effect(sh_bounds, &drop);
             pushed_effects += 1;
         }
     }
@@ -3172,7 +3263,15 @@ fn render_visual_node(
         if node.blur_radius > 0.0 {
             if let Some(eff_ctx) = ctx.as_drawing_context_impl_with_effects() {
                 let blur = ImmutableBlurEffect::new(node.blur_radius as f64);
-                let eff_clip = (local_rect.width > 0.0 && local_rect.height > 0.0).then_some(local_rect);
+                let pad = (node.blur_radius as f64).max(0.0) * 3.0;
+                let eff_clip = (local_rect.width > 0.0 && local_rect.height > 0.0).then(|| {
+                    Rect::new(
+                        local_rect.x - pad,
+                        local_rect.y - pad,
+                        local_rect.width + pad * 2.0,
+                        local_rect.height + pad * 2.0,
+                    )
+                });
                 eff_ctx.push_effect(eff_clip, &blur);
                 pushed_effects += 1;
             }
@@ -3184,9 +3283,15 @@ fn render_visual_node(
                     sh.dy as f64,
                     sh.blur as f64,
                     sh.color,
-                    sh.color.a as f64 / 255.0,
+                    1.0,
                 );
-                let eff_clip = (local_rect.width > 0.0 && local_rect.height > 0.0).then_some(local_rect);
+                let pad = (sh.blur as f64).max(0.0) * 3.0;
+                let min_x = local_rect.x.min(local_rect.x + sh.dx as f64) - pad;
+                let min_y = local_rect.y.min(local_rect.y + sh.dy as f64) - pad;
+                let max_x = (local_rect.x + local_rect.width).max(local_rect.x + local_rect.width + sh.dx as f64) + pad;
+                let max_y = (local_rect.y + local_rect.height).max(local_rect.y + local_rect.height + sh.dy as f64) + pad;
+                let eff_clip = (local_rect.width > 0.0 && local_rect.height > 0.0)
+                    .then(|| Rect::new(min_x, min_y, (max_x - min_x).max(0.0), (max_y - min_y).max(0.0)));
                 eff_ctx.push_effect(eff_clip, &drop);
                 pushed_effects += 1;
             } else {
@@ -3979,6 +4084,28 @@ pub fn map_blend_mode(code: u32) -> BitmapBlendingMode {
         26 => BitmapBlendingMode::Color,
         27 => BitmapBlendingMode::Luminosity,
         _ => BitmapBlendingMode::SourceOver,
+    }
+}
+
+#[cfg(all(test, feature = "vello-cpu"))]
+mod raw_handle_offscreen_tests {
+    use super::*;
+
+    #[test]
+    fn vello_cpu_android_ndk_raw_handle_routes_to_offscreen_without_panicking() {
+        let renderer = Renderer::vello_cpu();
+        let handles = FerroHostRawHandles {
+            window_kind: FERRO_HOST_RAW_WIN_ANDROID_NDK,
+            display_kind: FERRO_HOST_RAW_DISP_ANDROID,
+            window_ptr: 0x1000,
+            display_ptr: 0,
+            extra_ptr: 0,
+        };
+        let target = HostTarget::create_for_raw_handle(1, renderer, handles, 1080, 2400, 2.625)
+            .expect("VelloCpu AndroidNdk raw handle must fall back cleanly to offscreen");
+        assert!(matches!(target.backing, TargetBacking::Offscreen(_)));
+        assert_eq!(target.physical_width, 1080);
+        assert_eq!(target.physical_height, 2400);
     }
 }
 

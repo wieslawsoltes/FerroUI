@@ -304,4 +304,69 @@ check("when creating the threaded module fails with out-of-memory, the loader fa
     loads(page, 2);
 }, { isolated: true, initScript: REFUSE_THREADED_MEMORY });
 
+check("an active non-COI service worker upgrades cleanly to ferroui-sw.js?coi=1 without downgrading to single-threaded mode", async (page) => {
+    // 1. Simulate a returning user whose origin already has an active non-COI ./ferroui-sw.js.
+    await page.send("Page.navigate", { url: `${page.url}?Threads=false` });
+    await started(page);
+    await page.evaluate(`(async () => {
+        const reg = await navigator.serviceWorker.register("./ferroui-sw.js");
+        const sw = reg.installing || reg.waiting || reg.active;
+        if (sw && sw.state !== "activated") {
+            await new Promise((resolve) => {
+                sw.addEventListener("statechange", () => { if (sw.state === "activated") { resolve(); } });
+            });
+        }
+    })()`);
+    // Reload once with ?Threads=false so the non-COI worker actively controls this client.
+    await page.evaluate(`globalThis.${application.global} = undefined`);
+    await page.send("Page.reload");
+    await started(page);
+    const beforeCtrl = await page.evaluate("navigator.serviceWorker.controller?.scriptURL ?? null");
+    assert(beforeCtrl && beforeCtrl.endsWith("/ferroui-sw.js"), `expected active non-COI controller before upgrade, got: ${beforeCtrl}`);
+    assert(await page.evaluate("self.crossOriginIsolated") === false, "page should start non-isolated under plain ferroui-sw.js");
+
+    // 2. Now visit the normal URL (no ?Threads=false) in a fresh session.
+    await page.evaluate("sessionStorage.clear()");
+    page.navigations.length = 0;
+    page.requests.length = 0;
+    page.errors.length = 0;
+    await page.send("Page.navigate", { url: page.url });
+    const loaded = await expectModule(page, true);
+    assert(loaded.threads === true, `expected upgrade to threaded module, got ${JSON.stringify(loaded)}`);
+    assert(await page.evaluate("navigator.serviceWorker.controller?.scriptURL.endsWith('/ferroui-sw.js?coi=1')") === true,
+        `expected controller to upgrade to ferroui-sw.js?coi=1, got ${await page.evaluate("navigator.serviceWorker.controller?.scriptURL")}`);
+    // 3. Even if plain-mode code calls registerServiceWorker("./ferroui-sw.js") on a --both site,
+    //    it must preserve ?coi=1 and never downgrade the active COI service worker.
+    await page.evaluate(`(async () => {
+        const mod = await import("./ferroui.js");
+        if (typeof mod.registerServiceWorker === "function") {
+            await mod.registerServiceWorker("./ferroui-sw.js");
+        }
+    })()`);
+    await sleep(300);
+    const activeUrl = await page.evaluate(`(async () => {
+        const reg = await navigator.serviceWorker.getRegistration("./");
+        return reg?.installing?.scriptURL ?? reg?.waiting?.scriptURL ?? reg?.active?.scriptURL ?? null;
+    })()`);
+    assert(activeUrl && activeUrl.endsWith("/ferroui-sw.js?coi=1"),
+        `registerServiceWorker('./ferroui-sw.js') downgraded COI worker to: ${activeUrl}`);
+    assert(page.errors.length === 0, `errors were logged:\n${page.errors.join("\n")}`);
+}, { navigate: false });
+
+check("non-isolated startup emits zero SharedArrayBuffer DevTools issues and threaded startup creates no unused main-thread WebGPU device", async (page) => {
+    const auditIssues = [];
+    await page.send("Audits.enable");
+    page.on("Audits.issueAdded", (params) => {
+        const code = params?.issue?.code;
+        if (code) { auditIssues.push(code); }
+    });
+    await page.navigate();
+    await expectModule(page, true);
+    const sabIssues = auditIssues.filter((code) => code === "SharedArrayBufferIssue" || code === "DeprecationIssue");
+    assert(sabIssues.length === 0, `unexpected DevTools audit issues during non-isolated COI startup: ${JSON.stringify(auditIssues)}`);
+    const earlyMainWebGpu = await page.evaluate("globalThis.__ferrouiEarlyWebGpuDevice !== undefined");
+    assert(earlyMainWebGpu === false, "threaded page load should not waste a main-thread __ferrouiEarlyWebGpuDevice");
+    assert(page.errors.length === 0, `errors were logged:\n${page.errors.join("\n")}`);
+}, { navigate: false });
+
 await run(checks);

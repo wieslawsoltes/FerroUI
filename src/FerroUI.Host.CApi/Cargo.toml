@@ -69,7 +69,7 @@ rustc-hash.workspace = true
 smallvec.workspace = true
 futures-executor.workspace = true
 url.workspace = true
-ferroui-progpu = { workspace = true, optional = true }
+ferroui-progpu = { path = "../ProGPU/FerroUI.ProGPU", default-features = false, optional = true }
 ferroui-progpu-rust = { workspace = true, optional = true }
 
 [package.metadata.release]

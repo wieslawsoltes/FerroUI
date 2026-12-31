@@ -43,9 +43,42 @@ function resolveModuleUrl(name: string): string {
 }
 
 async function registerServiceWorker(path: string, scope: string | undefined) {
-    if ("serviceWorker" in navigator) {
-        await globalThis.navigator.serviceWorker.register(path, scope ? { scope } : undefined);
+    if (!("serviceWorker" in navigator)) {
+        return;
     }
+    let targetPath = path;
+    try {
+        const base = typeof globalThis.document?.baseURI === "string"
+            ? globalThis.document.baseURI
+            : globalThis.location?.href;
+        if (base) {
+            const targetUrl = new URL(path, base);
+            if (targetUrl.searchParams.get("coi") !== "1" && targetUrl.pathname.endsWith("/ferroui-sw.js")) {
+                const hasBothModules = typeof globalThis.document?.querySelector === "function" &&
+                    globalThis.document.querySelector("meta[name=\"ferroui-modules\"]") != null;
+                const existing = await globalThis.navigator.serviceWorker.getRegistration(scope);
+                const existingUrls = [
+                    existing?.active?.scriptURL,
+                    existing?.waiting?.scriptURL,
+                    existing?.installing?.scriptURL
+                ];
+                const existingHasCoi = existingUrls.some(url => {
+                    if (!url) { return false; }
+                    try { return new URL(url).searchParams.get("coi") === "1"; } catch { return false; }
+                });
+                // Never downgrade an already-isolated scope or a dual-module (`--both`) site
+                // back to the non-COI service worker, which would trap later visits out of
+                // cross-origin isolation.
+                if (existingHasCoi || hasBothModules) {
+                    targetUrl.searchParams.set("coi", "1");
+                    targetPath = targetUrl.href;
+                }
+            }
+        }
+    } catch {
+        // Fall back to registering the caller-supplied path verbatim.
+    }
+    await globalThis.navigator.serviceWorker.register(targetPath, scope ? { scope } : undefined);
 }
 
 // The storage bundle, imported on first use: it carries the file system polyfill. The framework

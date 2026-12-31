@@ -37,7 +37,7 @@ RID_CONFIG: dict[str, dict[str, object]] = {
         "output_name": "libferroui_host_capi.dylib",
         "artifact_path": "runtimes/osx-arm64/native/libferroui_host_capi.dylib",
         "lean_features": ["macos", "headless", "vello-cpu", "vello-hybrid", "harfbuzz"],
-        "full_features": ["macos", "headless", "vello-cpu", "vello-hybrid", "vello-gpu", "skia", "skia-graphite", "quartz", "progpu-rust", "harfbuzz"],
+        "full_features": ["macos", "headless", "vello-cpu", "vello-hybrid", "vello-gpu", "skia", "skia-graphite", "quartz", "progpu", "progpu-rust", "harfbuzz"],
     },
     "osx-x64": {
         "target": "x86_64-apple-darwin",
@@ -46,7 +46,7 @@ RID_CONFIG: dict[str, dict[str, object]] = {
         "output_name": "libferroui_host_capi.dylib",
         "artifact_path": "runtimes/osx-x64/native/libferroui_host_capi.dylib",
         "lean_features": ["macos", "headless", "vello-cpu", "vello-hybrid", "harfbuzz"],
-        "full_features": ["macos", "headless", "vello-cpu", "vello-hybrid", "vello-gpu", "skia", "skia-graphite", "quartz", "progpu-rust", "harfbuzz"],
+        "full_features": ["macos", "headless", "vello-cpu", "vello-hybrid", "vello-gpu", "skia", "skia-graphite", "quartz", "progpu", "progpu-rust", "harfbuzz"],
     },
     "win-x64": {
         "target": "x86_64-pc-windows-msvc",
@@ -55,7 +55,7 @@ RID_CONFIG: dict[str, dict[str, object]] = {
         "output_name": "ferroui_host_capi.dll",
         "artifact_path": "runtimes/win-x64/native/ferroui_host_capi.dll",
         "lean_features": ["win32", "headless", "vello-cpu", "direct2d", "harfbuzz"],
-        "full_features": ["win32", "win32-vulkan", "headless", "vello-cpu", "vello-hybrid", "vello-gpu", "skia", "skia-graphite-vulkan", "direct2d", "progpu-rust", "harfbuzz"],
+        "full_features": ["win32", "win32-vulkan", "headless", "vello-cpu", "vello-hybrid", "vello-gpu", "skia", "skia-graphite-vulkan", "direct2d", "progpu", "progpu-rust", "harfbuzz"],
     },
     "win-arm64": {
         "target": "aarch64-pc-windows-msvc",
@@ -64,7 +64,7 @@ RID_CONFIG: dict[str, dict[str, object]] = {
         "output_name": "ferroui_host_capi.dll",
         "artifact_path": "runtimes/win-arm64/native/ferroui_host_capi.dll",
         "lean_features": ["win32", "headless", "vello-cpu", "direct2d", "harfbuzz"],
-        "full_features": ["win32", "win32-vulkan", "headless", "vello-cpu", "vello-hybrid", "vello-gpu", "skia", "skia-graphite-vulkan", "direct2d", "progpu-rust", "harfbuzz"],
+        "full_features": ["win32", "win32-vulkan", "headless", "vello-cpu", "vello-hybrid", "vello-gpu", "skia", "skia-graphite-vulkan", "direct2d", "progpu", "progpu-rust", "harfbuzz"],
     },
     "linux-x64": {
         "target": "x86_64-unknown-linux-gnu",
@@ -73,7 +73,7 @@ RID_CONFIG: dict[str, dict[str, object]] = {
         "output_name": "libferroui_host_capi.so",
         "artifact_path": "runtimes/linux-x64/native/libferroui_host_capi.so",
         "lean_features": ["x11", "wayland", "headless", "vello-cpu", "vello-hybrid", "harfbuzz"],
-        "full_features": ["x11", "x11-vulkan", "wayland", "wayland-vulkan", "headless", "vello-cpu", "vello-hybrid", "vello-gpu", "skia", "skia-graphite-vulkan", "progpu-rust", "harfbuzz"],
+        "full_features": ["x11", "x11-vulkan", "wayland", "wayland-vulkan", "headless", "vello-cpu", "vello-hybrid", "vello-gpu", "skia", "skia-graphite-vulkan", "progpu", "progpu-rust", "harfbuzz"],
     },
     "linux-arm64": {
         "target": "aarch64-unknown-linux-gnu",
@@ -82,7 +82,7 @@ RID_CONFIG: dict[str, dict[str, object]] = {
         "output_name": "libferroui_host_capi.so",
         "artifact_path": "runtimes/linux-arm64/native/libferroui_host_capi.so",
         "lean_features": ["x11", "wayland", "headless", "vello-cpu", "vello-hybrid", "harfbuzz"],
-        "full_features": ["x11", "x11-vulkan", "wayland", "wayland-vulkan", "headless", "vello-cpu", "vello-hybrid", "vello-gpu", "skia", "skia-graphite-vulkan", "progpu-rust", "harfbuzz"],
+        "full_features": ["x11", "x11-vulkan", "wayland", "wayland-vulkan", "headless", "vello-cpu", "vello-hybrid", "vello-gpu", "skia", "skia-graphite-vulkan", "progpu", "progpu-rust", "harfbuzz"],
     },
     "android-arm64": {
         "target": "aarch64-linux-android",
@@ -128,8 +128,8 @@ RID_CONFIG: dict[str, dict[str, object]] = {
         "profile": "browser",
         "output_name": "libferroui_host_capi.a",
         "artifact_path": "buildTransitive/browser-wasm/libferroui_host_capi.a",
-        "lean_features": ["headless", "vello-cpu"],
-        "full_features": ["headless", "vello-cpu"],
+        "lean_features": ["headless", "progpu", "vello-cpu"],
+        "full_features": ["headless", "progpu", "vello-cpu"],
     },
 }
 
@@ -160,7 +160,7 @@ def write_export_files(work_dir: Path, syms: list[str]) -> dict[str, Path]:
     return {"apple": apple_path, "elf": elf_path, "msvc": def_path}
 
 
-def detect_android_ndk_clang(target: str, api_level: int = 26) -> tuple[str | None, str | None]:
+def detect_android_ndk_clang(target: str, api_level: int = 26) -> tuple[str | None, str | None, str | None]:
     ndk_candidates = [
         os.environ.get("ANDROID_NDK_HOME"),
         os.environ.get("ANDROID_NDK_ROOT"),
@@ -178,17 +178,22 @@ def detect_android_ndk_clang(target: str, api_level: int = 26) -> tuple[str | No
             if versions:
                 ndk_root = versions[0]
     if ndk_root is None:
-        return None, None
+        return None, None, None
 
     prebuilt = ndk_root / "toolchains/llvm/prebuilt"
     host_dirs = sorted(prebuilt.iterdir()) if prebuilt.is_dir() else []
     if not host_dirs:
-        return None, None
+        return None, None, None
     bin_dir = host_dirs[0] / "bin"
     clang_prefix = "aarch64-linux-android" if "aarch64" in target else "x86_64-linux-android"
     clang = bin_dir / f"{clang_prefix}{api_level}-clang"
+    clangxx = bin_dir / f"{clang_prefix}{api_level}-clang++"
     ar = bin_dir / "llvm-ar"
-    return (str(clang) if clang.exists() else None, str(ar) if ar.exists() else None)
+    return (
+        str(clang) if clang.exists() else None,
+        str(clangxx) if clangxx.exists() else None,
+        str(ar) if ar.exists() else None,
+    )
 
 
 def sha256_file(path: Path) -> str:
@@ -236,33 +241,104 @@ def build_rid(
     if crate_type == "cdylib":
         if "apple" in target:
             env["FERROUI_HOST_CAPI_EXPORT_LIST"] = str(export_files["apple"])
-        elif "linux" in target or "android" in target:
-            env["FERROUI_HOST_CAPI_VERSION_SCRIPT"] = str(export_files["elf"])
         elif "windows-msvc" in target:
             env["FERROUI_HOST_CAPI_DEF_FILE"] = str(export_files["msvc"])
+        # On ELF targets (Linux/Android), rustc already passes its own anonymous
+        # --version-script restricting cdylib dynamic exports to #[no_mangle] pub extern "C"
+        # symbols. Passing a second --version-script fails on GNU ld (linux-arm64:
+        # "anonymous version tag cannot be combined with other version tags") and warns on lld.
 
     if "android" in target:
-        clang, ar = detect_android_ndk_clang(target)
+        clang, clangxx, ar = detect_android_ndk_clang(target)
         env_key = target.upper().replace("-", "_")
+        target_under = target.replace("-", "_")
         if clang and f"CARGO_TARGET_{env_key}_LINKER" not in env:
             env[f"CARGO_TARGET_{env_key}_LINKER"] = clang
-            env[f"CC_{target.replace('-', '_')}"] = clang
-        if ar and f"AR_{target.replace('-', '_')}" not in env:
-            env[f"AR_{target.replace('-', '_')}"] = ar
+            env[f"CC_{target_under}"] = clang
+        if clangxx and f"CXX_{target_under}" not in env:
+            env[f"CXX_{target_under}"] = clangxx
+        if ar and f"AR_{target_under}" not in env:
+            env[f"AR_{target_under}"] = ar
+        # Link libc++ statically into libferroui_host_capi.so so consumer Android APKs
+        # (e.g. .NET Android) do not fail dlopen with missing libc++_shared.so when
+        # C++ dependencies such as harfbuzz-sys are enabled.
+        env.setdefault("CXXSTDLIB", "c++_static")
+        env.setdefault("CXXSTDLIB_STATIC", "1")
 
     if "emscripten" in target:
-        # Ensure emcc / emar are on PATH for wasm32-unknown-emscripten staticlib builds.
+        # Ensure emcc / emar / emcmake and .NET Emscripten SDK env vars are configured for
+        # wasm32-unknown-emscripten staticlib builds (including C++ progpu-native-sys).
         emsdk_env = os.environ.get("EMSDK")
         emsdk_bins = []
         if emsdk_env:
             emsdk_bins.append(str(Path(emsdk_env) / "upstream/emscripten"))
-        dotnet_packs = Path.home() / ".dotnet/packs"
-        if dotnet_packs.is_dir():
-            for p in sorted(dotnet_packs.glob("Microsoft.NET.Runtime.Emscripten.*/*/tools/emscripten"), reverse=True):
-                emsdk_bins.append(str(p))
+        dotnet_roots = [
+            Path(r)
+            for r in [os.environ.get("DOTNET_ROOT"), str(Path.home() / ".dotnet"), "/usr/share/dotnet"]
+            if r and Path(r).is_dir()
+        ]
+        for droot in dotnet_roots:
+            packs = droot / "packs"
+            if not packs.is_dir():
+                continue
+            em_packs = sorted(packs.glob("Microsoft.NET.Runtime.Emscripten.*.Sdk.*/*/tools"), reverse=True)
+            for tools in em_packs:
+                em_dir = tools / "emscripten"
+                if em_dir.is_dir():
+                    emsdk_bins.append(str(em_dir))
+                    if (tools / "bin").is_dir():
+                        env.setdefault("DOTNET_EMSCRIPTEN_LLVM_ROOT", str(tools / "bin"))
+                        env.setdefault("DOTNET_EMSCRIPTEN_BINARYEN_ROOT", str(tools))
+                    break
+            cache_dirs = sorted(packs.glob("Microsoft.NET.Runtime.Emscripten.*.Cache.*/*/tools/emscripten/cache"), reverse=True)
+            if cache_dirs:
+                env.setdefault("EM_CACHE", str(cache_dirs[0]))
+                env.setdefault("FROZEN_CACHE", "1")
+            node_bins = sorted(packs.glob("Microsoft.NET.Runtime.Emscripten.*.Node.*/*/tools/bin/node"), reverse=True)
+            if node_bins:
+                env.setdefault("DOTNET_EMSCRIPTEN_NODE_JS", str(node_bins[0]))
         for b in emsdk_bins:
             if Path(b).is_dir() and b not in env.get("PATH", ""):
                 env["PATH"] = f"{b}:{env.get('PATH', '')}"
+
+        # Empirically detect whether the active rustc emits native WASM EH (-fwasm-exceptions)
+        # or legacy Emscripten JS EH so C++ dependencies (e.g. progpu-native-sys) match rustc's
+        # exact exception ABI.
+        if not dry_run and "-fwasm-exceptions" not in env.get("CXXFLAGS_wasm32_unknown_emscripten", ""):
+            import tempfile
+            with tempfile.TemporaryDirectory() as probe_dir:
+                probe_rs = Path(probe_dir) / "eh_probe.rs"
+                probe_o = Path(probe_dir) / "eh_probe.o"
+                probe_rs.write_text(
+                    "pub fn f(x: Box<u32>, g: fn()) { let _ = std::panic::catch_unwind(|| { g(); drop(x); }); }\n",
+                    encoding="utf-8",
+                )
+                probe = subprocess.run(
+                    [
+                        "rustc",
+                        "--target",
+                        target,
+                        "-C",
+                        "panic=unwind",
+                        "--crate-type",
+                        "lib",
+                        "--emit=obj",
+                        "-o",
+                        str(probe_o),
+                        str(probe_rs),
+                    ],
+                    capture_output=True,
+                    check=False,
+                    env=env,
+                )
+                if probe.returncode == 0 and probe_o.is_file():
+                    probe_bytes = probe_o.read_bytes()
+                    if b"exception-handling" in probe_bytes or b"__cpp_exception" in probe_bytes:
+                        for key in ("CFLAGS_wasm32_unknown_emscripten", "CXXFLAGS_wasm32_unknown_emscripten"):
+                            cur = env.get(key, "").strip()
+                            if "-fwasm-exceptions" not in cur:
+                                env[key] = f"{cur} -fwasm-exceptions".strip()
+                        print("  detected rustc native WASM EH; enabled -fwasm-exceptions for Emscripten C/C++")
 
     cmd = [
         "cargo",
@@ -284,6 +360,11 @@ def build_rid(
         # Prebuilt stable rustc std for wasm32-unknown-emscripten uses panic=unwind (Emscripten -fexceptions).
         cmd.extend(["--config", f'profile.{profile}.panic="unwind"'])
         cmd.extend(["--", "-C", "target-feature=+simd128"])
+    elif "android" in target and crate_type == "cdylib":
+        # When libc++ is linked statically (CXXSTDLIB=c++_static), NDK libc++_static.a requires
+        # libc++abi.a (for __gxx_personality_v0 / C++ ABI) and --no-undefined catches any missing
+        # symbol at link time instead of runtime dlopen.
+        cmd.extend(["--", "-C", "link-arg=-lc++abi", "-C", "link-arg=-Wl,--no-undefined"])
 
     print(f"[host_capi_package] RID={rid} tier={tier} profile={profile} crate_type={crate_type} exports={len(syms)}")
     print(f"  cmd: {' '.join(cmd)}")

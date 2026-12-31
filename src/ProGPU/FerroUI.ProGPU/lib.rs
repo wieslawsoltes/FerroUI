@@ -17,6 +17,8 @@ mod direct_ot_shaper;
 #[cfg(any(target_os = "linux", target_os = "android"))]
 mod dma_buf_external_objects;
 mod drawing_context;
+mod dxbc_cache;
+mod dxbc_libraries;
 mod effects;
 #[cfg(any(target_os = "macos", target_os = "ios"))]
 mod external_objects;
@@ -54,6 +56,8 @@ pub use context::ProGpuContext;
 pub use device::{ExternalImage, ProGpuDevice, ProGpuDeviceError, ProGpuEngine, TargetFormat};
 pub use direct_ot_shaper::{DirectOpenTypeTextShaper, DirectOtStats};
 pub use drawing_context::ProGpuDrawingContext;
+pub use dxbc_cache::{dxbc_cache_stats, DxbcCacheStats};
+pub use dxbc_libraries::register_dxbc_libraries;
 pub use font_manager::ProGpuFontManager;
 pub use gaming::{
     ColorVisionMode, ColorVisionOptions, FrameAllocStats, FsrUpscaleMode, HdrColorSpace,
