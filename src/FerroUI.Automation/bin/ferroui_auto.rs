@@ -39,25 +39,51 @@ fn print_usage() {
          \n\
          TARGETS:\n\
            --connect <host:port> [--token <hex>]\n\
-           --launch <executable> [--arg <arg>]...\n\
+           --launch <executable> [--arg <arg>]... [--headless]\n\
            --browser-site <dir> [--query <qs>]\n\
            --android <serial> [--port <9335>] [--token <hex>]\n\
            --ios <udid> [--bundle-id <id>] [--port <9335>] [--token <hex>]\n"
     );
 }
 
+fn next_flag_value<'a>(args: &'a [String], i: &mut usize, flag: &str) -> Result<&'a str, ExitCode> {
+    *i += 1;
+    match args.get(*i) {
+        Some(v) => Ok(v.as_str()),
+        None => {
+            eprintln!("error: flag '{flag}' requires a value");
+            Err(ExitCode::from(2))
+        }
+    }
+}
+
+fn parse_flag_value<T: std::str::FromStr>(
+    args: &[String],
+    i: &mut usize,
+    flag: &str,
+) -> Result<T, ExitCode> {
+    let raw = next_flag_value(args, i, flag)?;
+    raw.parse::<T>().map_err(|_| {
+        eprintln!("error: invalid value '{raw}' for '{flag}'");
+        ExitCode::from(2)
+    })
+}
+
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
-    if args.iter().any(|a| a == "-V" || a == "--version") {
-        println!("ferroui-auto {}", env!("CARGO_PKG_VERSION"));
-        return ExitCode::SUCCESS;
-    }
-    if args.is_empty() || args.iter().any(|a| a == "-h" || a == "--help") {
+    if args.is_empty() {
         print_usage();
         return ExitCode::SUCCESS;
     }
-
     match args[0].as_str() {
+        "-V" | "--version" => {
+            println!("ferroui-auto {}", env!("CARGO_PKG_VERSION"));
+            return ExitCode::SUCCESS;
+        }
+        "-h" | "--help" | "help" => {
+            print_usage();
+            return ExitCode::SUCCESS;
+        }
         "serve" => return run_serve(&args[1..]),
         "golden" => return run_golden(&args[1..]),
         _ => {}
@@ -68,6 +94,7 @@ fn main() -> ExitCode {
     let mut token: Option<String> = None;
     let mut launch_exe: Option<PathBuf> = None;
     let mut launch_args: Vec<String> = Vec::new();
+    let mut headless = false;
     let mut browser_site: Option<PathBuf> = None;
     let mut browser_query = String::new();
     let mut android_serial: Option<String> = None;
@@ -81,75 +108,90 @@ fn main() -> ExitCode {
     let mut i = 1;
     while i < args.len() {
         match args[i].as_str() {
-            "--connect" => {
-                i += 1;
-                connect_addr = args.get(i).cloned();
+            "-h" | "--help" => {
+                print_usage();
+                return ExitCode::SUCCESS;
             }
-            "--token" => {
-                i += 1;
-                token = args.get(i).cloned();
+            "--connect" => match next_flag_value(&args, &mut i, "--connect") {
+                Ok(v) => connect_addr = Some(v.to_owned()),
+                Err(code) => return code,
+            },
+            "--token" => match next_flag_value(&args, &mut i, "--token") {
+                Ok(v) => token = Some(v.to_owned()),
+                Err(code) => return code,
+            },
+            "--launch" => match next_flag_value(&args, &mut i, "--launch") {
+                Ok(v) => launch_exe = Some(PathBuf::from(v)),
+                Err(code) => return code,
+            },
+            "--arg" => match next_flag_value(&args, &mut i, "--arg") {
+                Ok(v) => launch_args.push(v.to_owned()),
+                Err(code) => return code,
+            },
+            "--headless" => {
+                headless = true;
             }
-            "--launch" => {
-                i += 1;
-                launch_exe = args.get(i).map(PathBuf::from);
-            }
-            "--arg" => {
-                i += 1;
-                if let Some(a) = args.get(i) {
-                    launch_args.push(a.clone());
-                }
-            }
-            "--browser-site" => {
-                i += 1;
-                browser_site = args.get(i).map(PathBuf::from);
-            }
-            "--query" => {
-                i += 1;
-                browser_query = args.get(i).cloned().unwrap_or_default();
-            }
-            "--android" => {
-                i += 1;
-                android_serial = args.get(i).cloned();
-            }
-            "--ios" => {
-                i += 1;
-                ios_udid = args.get(i).cloned();
-            }
-            "--bundle-id" => {
-                i += 1;
-                if let Some(b) = args.get(i) {
-                    bundle_id = b.clone();
-                }
-            }
-            "--port" => {
-                i += 1;
-                if let Some(p) = args.get(i).and_then(|v| v.parse().ok()) {
-                    mobile_port = p;
-                }
-            }
-            "--out" => {
-                i += 1;
-                if let Some(d) = args.get(i) {
-                    out_dir = PathBuf::from(d);
-                }
-            }
-            "--depth" => {
-                i += 1;
-                if let Some(d) = args.get(i).and_then(|v| v.parse().ok()) {
-                    depth = d;
-                }
+            "--browser-site" => match next_flag_value(&args, &mut i, "--browser-site") {
+                Ok(v) => browser_site = Some(PathBuf::from(v)),
+                Err(code) => return code,
+            },
+            "--query" => match next_flag_value(&args, &mut i, "--query") {
+                Ok(v) => browser_query = v.to_owned(),
+                Err(code) => return code,
+            },
+            "--android" => match next_flag_value(&args, &mut i, "--android") {
+                Ok(v) => android_serial = Some(v.to_owned()),
+                Err(code) => return code,
+            },
+            "--ios" => match next_flag_value(&args, &mut i, "--ios") {
+                Ok(v) => ios_udid = Some(v.to_owned()),
+                Err(code) => return code,
+            },
+            "--bundle-id" => match next_flag_value(&args, &mut i, "--bundle-id") {
+                Ok(v) => bundle_id = v.to_owned(),
+                Err(code) => return code,
+            },
+            "--port" => match parse_flag_value::<u16>(&args, &mut i, "--port") {
+                Ok(p) => mobile_port = p,
+                Err(code) => return code,
+            },
+            "--out" => match next_flag_value(&args, &mut i, "--out") {
+                Ok(v) => out_dir = PathBuf::from(v),
+                Err(code) => return code,
+            },
+            "--depth" => match parse_flag_value::<usize>(&args, &mut i, "--depth") {
+                Ok(d) => depth = d,
+                Err(code) => return code,
+            },
+            other if other.starts_with('-') => {
+                eprintln!("error: unknown flag '{other}'");
+                print_usage();
+                return ExitCode::from(2);
             }
             other => positional.push(other.to_owned()),
         }
         i += 1;
     }
 
+    if !matches!(sub, "run" | "inspect" | "screenshot" | "audit") {
+        eprintln!("unknown subcommand '{sub}'");
+        print_usage();
+        return ExitCode::from(2);
+    }
+
     let session_res = if let Some(addr) = connect_addr {
         Session::connect_tcp(addr, token)
     } else if let Some(exe) = launch_exe {
         let mut cfg = LaunchConfig::new(exe);
+        let has_headless_arg = launch_args.iter().any(|a| a == "--headless");
         for a in launch_args {
             cfg = cfg.arg(a);
+        }
+        if headless {
+            if !has_headless_arg {
+                cfg = cfg.arg("--headless");
+            }
+            cfg = cfg.env("FERROUI_HEADLESS", "1");
         }
         Session::launch_desktop(cfg)
     } else if let Some(site) = browser_site {
@@ -263,11 +305,7 @@ fn main() -> ExitCode {
                 ExitCode::FAILURE
             }
         },
-        other => {
-            eprintln!("unknown subcommand '{other}'");
-            print_usage();
-            ExitCode::from(2)
-        }
+        _ => ExitCode::from(2),
     }
 }
 
@@ -283,42 +321,49 @@ fn run_serve(args: &[String]) -> ExitCode {
     let mut i = 0;
     while i < args.len() {
         match args[i].as_str() {
-            "--port" => {
-                i += 1;
-                if let Some(p) = args.get(i).and_then(|v| v.parse().ok()) {
-                    port = p;
-                }
+            "-h" | "--help" => {
+                print_usage();
+                return ExitCode::SUCCESS;
             }
+            "--port" => match parse_flag_value::<u16>(args, &mut i, "--port") {
+                Ok(p) => port = p,
+                Err(code) => return code,
+            },
             "--app" | "--launch" => {
-                i += 1;
-                app_exe = args.get(i).cloned();
-            }
-            "--arg" => {
-                i += 1;
-                if let Some(a) = args.get(i) {
-                    app_args.push(a.clone());
+                let flag = args[i].as_str();
+                match next_flag_value(args, &mut i, flag) {
+                    Ok(v) => app_exe = Some(v.to_owned()),
+                    Err(code) => return code,
                 }
             }
+            "--arg" => match next_flag_value(args, &mut i, "--arg") {
+                Ok(v) => app_args.push(v.to_owned()),
+                Err(code) => return code,
+            },
             "--headless" => {
                 headless = true;
             }
-            "--connect" => {
-                i += 1;
-                connect_addr = args.get(i).cloned();
+            "--connect" => match next_flag_value(args, &mut i, "--connect") {
+                Ok(v) => connect_addr = Some(v.to_owned()),
+                Err(code) => return code,
+            },
+            "--token" => match next_flag_value(args, &mut i, "--token") {
+                Ok(v) => token = Some(v.to_owned()),
+                Err(code) => return code,
+            },
+            "--browser-site" => match next_flag_value(args, &mut i, "--browser-site") {
+                Ok(v) => browser_site = Some(v.to_owned()),
+                Err(code) => return code,
+            },
+            "--cdp" => match next_flag_value(args, &mut i, "--cdp") {
+                Ok(v) => cdp_endpoint = Some(v.to_owned()),
+                Err(code) => return code,
+            },
+            other => {
+                eprintln!("error: unknown serve argument '{other}'");
+                print_usage();
+                return ExitCode::from(2);
             }
-            "--token" => {
-                i += 1;
-                token = args.get(i).cloned();
-            }
-            "--browser-site" => {
-                i += 1;
-                browser_site = args.get(i).cloned();
-            }
-            "--cdp" => {
-                i += 1;
-                cdp_endpoint = args.get(i).cloned();
-            }
-            _ => {}
         }
         i += 1;
     }
@@ -387,6 +432,20 @@ extern "C" fn handle_termination_signal(_sig: libc::c_int) {
     SHUTDOWN_REQUESTED.store(true, std::sync::atomic::Ordering::Relaxed);
 }
 
+#[cfg(windows)]
+unsafe extern "system" fn handle_console_ctrl(_ctrl_type: u32) -> i32 {
+    SHUTDOWN_REQUESTED.store(true, std::sync::atomic::Ordering::Relaxed);
+    1
+}
+
+#[cfg(windows)]
+extern "system" {
+    fn SetConsoleCtrlHandler(
+        handler: Option<unsafe extern "system" fn(u32) -> i32>,
+        add: i32,
+    ) -> i32;
+}
+
 fn wait_for_shutdown_signal() {
     SHUTDOWN_REQUESTED.store(false, std::sync::atomic::Ordering::Relaxed);
     #[cfg(unix)]
@@ -400,8 +459,12 @@ fn wait_for_shutdown_signal() {
             handle_termination_signal as *const () as libc::sighandler_t,
         );
     }
+    #[cfg(windows)]
+    unsafe {
+        SetConsoleCtrlHandler(Some(handle_console_ctrl), 1);
+    }
     while !SHUTDOWN_REQUESTED.load(std::sync::atomic::Ordering::Relaxed) {
-        thread::sleep(Duration::from_millis(100));
+        thread::sleep(Duration::from_millis(50));
     }
 }
 
@@ -410,6 +473,10 @@ fn run_golden(args: &[String]) -> ExitCode {
         print_usage();
         return ExitCode::from(2);
     };
+    if matches!(sub, "-h" | "--help") {
+        print_usage();
+        return ExitCode::SUCCESS;
+    }
     let rest = &args[1..];
     match sub {
         "compare" => {
@@ -420,48 +487,55 @@ fn run_golden(args: &[String]) -> ExitCode {
             let mut i = 0;
             while i < rest.len() {
                 match rest[i].as_str() {
-                    "--diff" => {
-                        i += 1;
-                        diff_out = rest.get(i).map(PathBuf::from);
+                    "-h" | "--help" => {
+                        print_usage();
+                        return ExitCode::SUCCESS;
                     }
-                    "--sbs" => {
-                        i += 1;
-                        sbs_out = rest.get(i).map(PathBuf::from);
-                    }
-                    "--threshold" => {
-                        i += 1;
-                        if let Some(v) = rest.get(i).and_then(|s| s.parse().ok()) {
-                            opts.max_mismatch_ratio = v;
-                        }
-                    }
+                    "--diff" => match next_flag_value(rest, &mut i, "--diff") {
+                        Ok(v) => diff_out = Some(PathBuf::from(v)),
+                        Err(code) => return code,
+                    },
+                    "--sbs" => match next_flag_value(rest, &mut i, "--sbs") {
+                        Ok(v) => sbs_out = Some(PathBuf::from(v)),
+                        Err(code) => return code,
+                    },
+                    "--threshold" => match parse_flag_value::<f64>(rest, &mut i, "--threshold") {
+                        Ok(v) => opts.max_mismatch_ratio = v,
+                        Err(code) => return code,
+                    },
                     "--color-threshold" => {
-                        i += 1;
-                        if let Some(v) = rest.get(i).and_then(|s| s.parse().ok()) {
-                            opts.color_threshold = v;
+                        match parse_flag_value::<f64>(rest, &mut i, "--color-threshold") {
+                            Ok(v) => opts.color_threshold = v,
+                            Err(code) => return code,
                         }
                     }
                     "--mask" => {
-                        i += 1;
-                        if let Some(spec) = rest.get(i) {
-                            let nums: Vec<f64> = spec
-                                .split(',')
-                                .filter_map(|p| p.trim().parse::<f64>().ok())
-                                .collect();
-                            if nums.len() == 4 {
-                                opts.masks.push(MaskRegion::new(
-                                    RectF::new(nums[0], nums[1], nums[2], nums[3]),
-                                    "cli",
-                                ));
-                            }
+                        let spec = match next_flag_value(rest, &mut i, "--mask") {
+                            Ok(v) => v,
+                            Err(code) => return code,
+                        };
+                        let nums: Vec<f64> = spec
+                            .split(',')
+                            .filter_map(|p| p.trim().parse::<f64>().ok())
+                            .collect();
+                        if nums.len() != 4 {
+                            eprintln!("error: --mask expects 4 comma-separated numbers x,y,w,h (got '{spec}')");
+                            return ExitCode::from(2);
                         }
+                        opts.masks.push(MaskRegion::new(
+                            RectF::new(nums[0], nums[1], nums[2], nums[3]),
+                            "cli",
+                        ));
                     }
-                    "--min-ssim" => {
-                        i += 1;
-                        if let Some(v) = rest.get(i).and_then(|s| s.parse().ok()) {
-                            opts.min_ssim = v;
-                        }
-                    }
+                    "--min-ssim" => match parse_flag_value::<f64>(rest, &mut i, "--min-ssim") {
+                        Ok(v) => opts.min_ssim = v,
+                        Err(code) => return code,
+                    },
                     "--no-aa" => opts.ignore_antialiasing = false,
+                    other if other.starts_with('-') => {
+                        eprintln!("error: unknown golden compare flag '{other}'");
+                        return ExitCode::from(2);
+                    }
                     other => pos.push(other.to_owned()),
                 }
                 i += 1;
@@ -518,19 +592,26 @@ fn run_golden(args: &[String]) -> ExitCode {
             let mut i = 0;
             while i < rest.len() {
                 match rest[i].as_str() {
-                    "--results" => {
-                        i += 1;
-                        results = rest.get(i).map(PathBuf::from);
+                    "-h" | "--help" => {
+                        print_usage();
+                        return ExitCode::SUCCESS;
                     }
-                    "--baselines" => {
-                        i += 1;
-                        baselines = rest.get(i).map(PathBuf::from);
+                    "--results" => match next_flag_value(rest, &mut i, "--results") {
+                        Ok(v) => results = Some(PathBuf::from(v)),
+                        Err(code) => return code,
+                    },
+                    "--baselines" => match next_flag_value(rest, &mut i, "--baselines") {
+                        Ok(v) => baselines = Some(PathBuf::from(v)),
+                        Err(code) => return code,
+                    },
+                    "--filter" => match next_flag_value(rest, &mut i, "--filter") {
+                        Ok(v) => filter = Some(v.to_owned()),
+                        Err(code) => return code,
+                    },
+                    other => {
+                        eprintln!("error: unknown golden approve argument '{other}'");
+                        return ExitCode::from(2);
                     }
-                    "--filter" => {
-                        i += 1;
-                        filter = rest.get(i).cloned();
-                    }
-                    _ => {}
                 }
                 i += 1;
             }
@@ -555,17 +636,22 @@ fn run_golden(args: &[String]) -> ExitCode {
             let mut i = 0;
             while i < rest.len() {
                 match rest[i].as_str() {
-                    "--results" => {
-                        i += 1;
-                        results = rest.get(i).map(PathBuf::from);
+                    "-h" | "--help" => {
+                        print_usage();
+                        return ExitCode::SUCCESS;
                     }
-                    "--out" => {
-                        i += 1;
-                        if let Some(p) = rest.get(i) {
-                            out = PathBuf::from(p);
-                        }
+                    "--results" => match next_flag_value(rest, &mut i, "--results") {
+                        Ok(v) => results = Some(PathBuf::from(v)),
+                        Err(code) => return code,
+                    },
+                    "--out" => match next_flag_value(rest, &mut i, "--out") {
+                        Ok(v) => out = PathBuf::from(v),
+                        Err(code) => return code,
+                    },
+                    other => {
+                        eprintln!("error: unknown golden report argument '{other}'");
+                        return ExitCode::from(2);
                     }
-                    _ => {}
                 }
                 i += 1;
             }
@@ -602,9 +688,19 @@ fn run_golden(args: &[String]) -> ExitCode {
             let mut results: Option<PathBuf> = None;
             let mut i = 0;
             while i < rest.len() {
-                if rest[i] == "--results" {
-                    i += 1;
-                    results = rest.get(i).map(PathBuf::from);
+                match rest[i].as_str() {
+                    "-h" | "--help" => {
+                        print_usage();
+                        return ExitCode::SUCCESS;
+                    }
+                    "--results" => match next_flag_value(rest, &mut i, "--results") {
+                        Ok(v) => results = Some(PathBuf::from(v)),
+                        Err(code) => return code,
+                    },
+                    other => {
+                        eprintln!("error: unknown golden summary argument '{other}'");
+                        return ExitCode::from(2);
+                    }
                 }
                 i += 1;
             }
@@ -640,16 +736,23 @@ fn run_golden(args: &[String]) -> ExitCode {
             let mut i = 0;
             while i < rest.len() {
                 match rest[i].as_str() {
-                    "--results" => {
-                        i += 1;
-                        results = rest.get(i).map(PathBuf::from);
+                    "-h" | "--help" => {
+                        print_usage();
+                        return ExitCode::SUCCESS;
                     }
-                    "--baselines" => {
-                        i += 1;
-                        baselines = rest.get(i).map(PathBuf::from);
-                    }
+                    "--results" => match next_flag_value(rest, &mut i, "--results") {
+                        Ok(v) => results = Some(PathBuf::from(v)),
+                        Err(code) => return code,
+                    },
+                    "--baselines" => match next_flag_value(rest, &mut i, "--baselines") {
+                        Ok(v) => baselines = Some(PathBuf::from(v)),
+                        Err(code) => return code,
+                    },
                     "--apply" => apply = true,
-                    _ => {}
+                    other => {
+                        eprintln!("error: unknown golden prune argument '{other}'");
+                        return ExitCode::from(2);
+                    }
                 }
                 i += 1;
             }
@@ -679,9 +782,19 @@ fn run_golden(args: &[String]) -> ExitCode {
             let mut baselines: Option<PathBuf> = None;
             let mut i = 0;
             while i < rest.len() {
-                if rest[i] == "--baselines" {
-                    i += 1;
-                    baselines = rest.get(i).map(PathBuf::from);
+                match rest[i].as_str() {
+                    "-h" | "--help" => {
+                        print_usage();
+                        return ExitCode::SUCCESS;
+                    }
+                    "--baselines" => match next_flag_value(rest, &mut i, "--baselines") {
+                        Ok(v) => baselines = Some(PathBuf::from(v)),
+                        Err(code) => return code,
+                    },
+                    other => {
+                        eprintln!("error: unknown golden check-manifest argument '{other}'");
+                        return ExitCode::from(2);
+                    }
                 }
                 i += 1;
             }
