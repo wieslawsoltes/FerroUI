@@ -303,7 +303,7 @@ impl TcpDriver {
                 .unwrap_or_else(|e| e.into_inner())
                 .is_none()
         {
-            for _ in 0..50 {
+            for _ in 0..400 {
                 if discovered_token
                     .lock()
                     .unwrap_or_else(|e| e.into_inner())
@@ -598,12 +598,7 @@ impl BrowserCdpDriver {
         }
         let mut stop_guard = StopGuard(Some(server_stop.clone()));
         let debug_port = pick_free_port()?;
-        let user_data_dir = TempDirGuard::new(std::env::temp_dir().join(format!(
-            "ferroui-auto-chrome-{}-{}",
-            std::process::id(),
-            debug_port
-        )));
-        let _ = std::fs::create_dir_all(user_data_dir.path());
+        let user_data_dir = TempDirGuard::new(create_secure_temp_dir("ferroui-auto-chrome")?);
 
         let mut cmd = ProcessCommand::new(&chrome);
         if config.headless {
@@ -1174,6 +1169,34 @@ impl AndroidAdbDriver {
             return Err(AutomationError::transport("adb forward returned non-zero status"));
         }
 
+        struct AdbForwardGuard {
+            adb_bin: PathBuf,
+            serial: String,
+            local_port: u16,
+            active: bool,
+        }
+        impl Drop for AdbForwardGuard {
+            fn drop(&mut self) {
+                if self.active {
+                    let _ = ProcessCommand::new(&self.adb_bin)
+                        .args([
+                            "-s",
+                            &self.serial,
+                            "forward",
+                            "--remove",
+                            &format!("tcp:{}", self.local_port),
+                        ])
+                        .status();
+                }
+            }
+        }
+        let mut forward_guard = AdbForwardGuard {
+            adb_bin: adb_bin.clone(),
+            serial: serial.clone(),
+            local_port,
+            active: true,
+        };
+
         let started = Instant::now();
         let tcp = loop {
             if let Ok(mut drv) = TcpDriver::connect(format!("127.0.0.1:{local_port}"), token.clone()) {
@@ -1188,6 +1211,7 @@ impl AndroidAdbDriver {
             }
             thread::sleep(Duration::from_millis(250));
         };
+        forward_guard.active = false;
         Ok(Self {
             adb_bin,
             serial,
@@ -1446,4 +1470,41 @@ impl AutomationDriver for IosSimDriver {
     fn capture_screenshot(&mut self, scale: f64) -> Result<ImageBuffer> {
         self.os_screenshot().or_else(|_| self.tcp.capture_screenshot(scale))
     }
+}
+
+/// Creates a private, cryptographically random temporary directory (`0700` on Unix) using
+/// atomic `create_dir` so pre-existing symlinks in `/tmp` or `%TEMP%` cannot be followed.
+pub(crate) fn create_secure_temp_dir(prefix: &str) -> Result<PathBuf> {
+    let base = std::env::temp_dir();
+    for _ in 0..32 {
+        let mut bytes = [0u8; 16];
+        getrandom::fill(&mut bytes).map_err(|e| {
+            AutomationError::transport(format!("failed to obtain OS randomness for temp dir: {e}"))
+        })?;
+        let mut hex = String::with_capacity(32);
+        for b in bytes {
+            use std::fmt::Write as _;
+            let _ = write!(&mut hex, "{b:02x}");
+        }
+        let path = base.join(format!("{prefix}-{hex}"));
+        let mut builder = std::fs::DirBuilder::new();
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::DirBuilderExt;
+            builder.mode(0o700);
+        }
+        match builder.create(&path) {
+            Ok(()) => return Ok(path),
+            Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => continue,
+            Err(e) => {
+                return Err(AutomationError::transport(format!(
+                    "failed to create secure temp directory {}: {e}",
+                    path.display()
+                )));
+            }
+        }
+    }
+    Err(AutomationError::transport(
+        "failed to create unique secure temp directory after retries",
+    ))
 }

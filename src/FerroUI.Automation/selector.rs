@@ -199,6 +199,20 @@ impl Selector {
     /// `A + B`, `A ~ B`, `A, B`, `#id`, `.class`, `[attr="val"]`, `:disabled`, `:checked`,
     /// `:focus`, `:not(...)`).
     pub fn parse(input: &str) -> crate::Result<Selector> {
+        if input.len() > MAX_SELECTOR_LEN {
+            return Err(crate::AutomationError::invalid_input(format!(
+                "selector exceeds {MAX_SELECTOR_LEN} byte limit"
+            )));
+        }
+        Self::parse_depth(input, 0)
+    }
+
+    fn parse_depth(input: &str, depth: usize) -> crate::Result<Selector> {
+        if depth > MAX_SELECTOR_DEPTH {
+            return Err(crate::AutomationError::invalid_input(format!(
+                "selector nesting exceeds maximum depth of {MAX_SELECTOR_DEPTH}"
+            )));
+        }
         let trimmed = input.trim();
         if trimmed.is_empty() {
             return Err(crate::AutomationError::invalid_input("empty selector"));
@@ -214,7 +228,7 @@ impl Selector {
                         "empty selector in list '{trimmed}'"
                     )));
                 }
-                terms.push(Self::parse(part)?);
+                terms.push(Self::parse_depth(part, depth + 1)?);
             }
             return Ok(Selector::Or { terms });
         }
@@ -223,10 +237,10 @@ impl Selector {
         let parts = split_top_level(trimmed, ">>");
         if parts.len() > 1 {
             let mut iter = parts.into_iter();
-            let first = Self::parse(iter.next().unwrap_or_default())?;
+            let first = Self::parse_depth(iter.next().unwrap_or_default(), depth + 1)?;
             let mut acc = first;
             for part in iter {
-                let child = Self::parse(part)?;
+                let child = Self::parse_depth(part, depth + 1)?;
                 acc = child.within(acc);
             }
             return Ok(acc);
@@ -237,15 +251,15 @@ impl Selector {
         if conj.len() > 1 {
             let mut terms = Vec::with_capacity(conj.len());
             for part in conj {
-                terms.push(Self::parse_combinator_chain(part)?);
+                terms.push(Self::parse_combinator_chain_depth(part, depth + 1)?);
             }
             return Ok(Selector::And { terms });
         }
 
-        Self::parse_combinator_chain(trimmed)
+        Self::parse_combinator_chain_depth(trimmed, depth)
     }
 
-    fn parse_combinator_chain(input: &str) -> crate::Result<Selector> {
+    fn parse_combinator_chain_depth(input: &str, depth: usize) -> crate::Result<Selector> {
         let trimmed = input.trim();
         if trimmed.is_empty() {
             return Err(crate::AutomationError::invalid_input("empty selector"));
@@ -253,13 +267,13 @@ impl Selector {
         // Check for CSS child (`>`), sibling (`+`, `~`), and whitespace descendant combinators.
         let segments = split_css_combinators(trimmed)?;
         if segments.len() == 1 {
-            return Self::parse_atom(segments[0].1);
+            return Self::parse_atom_depth(segments[0].1, depth);
         }
         let mut iter = segments.into_iter();
         let (_, first_raw) = iter.next().unwrap();
-        let mut acc = Self::parse_atom(first_raw)?;
+        let mut acc = Self::parse_atom_depth(first_raw, depth)?;
         for (comb, seg_raw) in iter {
-            let next = Self::parse_atom(seg_raw)?;
+            let next = Self::parse_atom_depth(seg_raw, depth)?;
             acc = match comb {
                 CssCombinator::Child => next.child_of(acc),
                 CssCombinator::Descendant => next.within(acc),
@@ -270,7 +284,12 @@ impl Selector {
         Ok(acc)
     }
 
-    fn parse_atom(raw: &str) -> crate::Result<Selector> {
+    fn parse_atom_depth(raw: &str, depth: usize) -> crate::Result<Selector> {
+        if depth > MAX_SELECTOR_DEPTH {
+            return Err(crate::AutomationError::invalid_input(format!(
+                "selector nesting exceeds maximum depth of {MAX_SELECTOR_DEPTH}"
+            )));
+        }
         let mut s = raw.trim();
         if s.is_empty() {
             return Err(crate::AutomationError::invalid_input("empty selector atom"));
@@ -284,12 +303,17 @@ impl Selector {
                     if let Ok(idx) = idx_str.parse::<usize>() {
                         nth = Some(idx);
                         s = s[..open].trim();
+                        if s.is_empty() {
+                            return Err(crate::AutomationError::invalid_input(format!(
+                                "empty selector before '[{idx_str}]'"
+                            )));
+                        }
                     }
                 }
             }
         }
         let base = if let Some(rest) = s.strip_prefix('!') {
-            Self::parse_atom(rest)?.negate()
+            Self::parse_atom_depth(rest, depth + 1)?.negate()
         } else if s == "*" {
             Selector::Any
         } else if s.eq_ignore_ascii_case("visible") {
@@ -313,7 +337,7 @@ impl Selector {
             || s.contains('.')
             || s.contains('\\')
         {
-            parse_css_compound(s)?
+            parse_css_compound_depth(s, depth)?
         } else {
             by::control_type(s)
         };
@@ -323,6 +347,9 @@ impl Selector {
         })
     }
 }
+
+const MAX_SELECTOR_LEN: usize = 16 * 1024;
+const MAX_SELECTOR_DEPTH: usize = 64;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum CssCombinator {
@@ -543,7 +570,7 @@ fn unescape_css_ident(raw: &str) -> String {
     out
 }
 
-fn parse_css_compound(s: &str) -> crate::Result<Selector> {
+fn parse_css_compound_depth(s: &str, depth: usize) -> crate::Result<Selector> {
     let mut terms = Vec::new();
     let bytes = s.as_bytes();
     let mut i = 0usize;
@@ -624,9 +651,9 @@ fn parse_css_compound(s: &str) -> crate::Result<Selector> {
                 if i < bytes.len() && bytes[i] == b'(' {
                     i += 1;
                     let arg_start = i;
-                    let mut depth = 1usize;
+                    let mut paren_depth = 1usize;
                     let mut quote: Option<u8> = None;
-                    while i < bytes.len() && depth > 0 {
+                    while i < bytes.len() && paren_depth > 0 {
                         let b = bytes[i];
                         if let Some(q) = quote {
                             if b == b'\\' && i + 1 < bytes.len() {
@@ -639,16 +666,16 @@ fn parse_css_compound(s: &str) -> crate::Result<Selector> {
                         } else if b == b'"' || b == b'\'' {
                             quote = Some(b);
                         } else if b == b'(' {
-                            depth += 1;
+                            paren_depth += 1;
                         } else if b == b')' {
-                            depth -= 1;
-                            if depth == 0 {
+                            paren_depth -= 1;
+                            if paren_depth == 0 {
                                 break;
                             }
                         }
                         i += 1;
                     }
-                    if depth != 0 || i >= bytes.len() {
+                    if paren_depth != 0 || i >= bytes.len() {
                         return Err(crate::AutomationError::invalid_input(format!(
                             "unterminated pseudo-class ':{pseudo}(' in '{s}'"
                         )));
@@ -657,10 +684,10 @@ fn parse_css_compound(s: &str) -> crate::Result<Selector> {
                     i += 1;
                     match pseudo.to_ascii_lowercase().as_str() {
                         "not" => {
-                            terms.push(Selector::parse(arg)?.negate());
+                            terms.push(Selector::parse_depth(arg, depth + 1)?.negate());
                         }
                         "is" | "where" | "matches" => {
-                            terms.push(Selector::parse(arg)?);
+                            terms.push(Selector::parse_depth(arg, depth + 1)?);
                         }
                         "contains" => {
                             terms.push(by::text_contains(unquote(arg)));

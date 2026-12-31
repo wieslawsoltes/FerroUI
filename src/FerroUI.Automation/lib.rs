@@ -17,7 +17,8 @@
 //! let mut session = Session::launch_desktop(LaunchConfig::new("target/debug/my-app"))?;
 //! session.start_video("My Flow");
 //!
-//! session.find(by::id("SearchBox")).click()?.type_text("Buttons")?;
+//! session.find(by::id("SearchBox")).click()?;
+//! session.find(by::id("SearchBox")).type_text("Buttons")?;
 //! session.keyboard().press("Enter").perform()?;
 //! session.find(by::role("Button").with_text("Submit")).annotate("CTA", Rgba::BLUE)?;
 //! session.capture_video_frame("Submit button highlighted", 400)?;

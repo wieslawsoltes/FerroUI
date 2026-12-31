@@ -18,8 +18,9 @@ use crate::appium::server::{
 use crate::appium::{By, Cookie, W3C_ELEMENT_KEY};
 use crate::driver::AutomationDriver;
 use crate::protocol::{
-    AutomationPattern, Command, ElementInfo, InputCommand, KeyDeviceKind, LogEntryDto, Modifiers,
-    MouseButton, NodeId, RectF, TreeKind, WindowInfo, WindowStateDto,
+    AutomationPattern, Command, ElementInfo, FlatTreeNode, InputCommand, KeyDeviceKind,
+    LogEntryDto, Modifiers, MouseButton, NodeId, RectF, TreeKind, TreeNode, WindowInfo,
+    WindowStateDto,
 };
 use crate::selector::{by, Selector};
 use base64::Engine;
@@ -118,6 +119,8 @@ pub fn bidi_event(method: &str, params: Value) -> Value {
         "params": params,
     })
 }
+
+const MAX_BIDI_SUBSCRIPTIONS: usize = 256;
 
 struct BidiSubscription {
     events: HashSet<String>,
@@ -459,6 +462,12 @@ impl BidiConnection {
                 } else {
                     None
                 };
+                if self.subscriptions.len() >= MAX_BIDI_SUBSCRIPTIONS {
+                    return Err((
+                        BidiErrorCode::InvalidArgument,
+                        format!("subscription limit ({MAX_BIDI_SUBSCRIPTIONS}) reached"),
+                    ));
+                }
                 let sub_id = format!("sub-{}", self.next_sub);
                 self.next_sub += 1;
                 self.subscriptions.insert(
@@ -946,14 +955,18 @@ impl BidiConnection {
                         }
                     },
                 };
-                if let Some(depth_v) = params.get("maxDepth") {
-                    if !depth_v.is_null() && depth_v.as_u64().is_none() {
-                        return Err((
-                            BidiErrorCode::InvalidArgument,
-                            "maxDepth must be a non-negative integer".to_owned(),
-                        ));
-                    }
-                }
+                let max_depth: Option<usize> = match params.get("maxDepth") {
+                    None | Some(Value::Null) => None,
+                    Some(depth_v) => match depth_v.as_u64().and_then(|n| usize::try_from(n).ok()) {
+                        Some(d) => Some(d),
+                        None => {
+                            return Err((
+                                BidiErrorCode::InvalidArgument,
+                                "maxDepth must be a non-negative integer".to_owned(),
+                            ));
+                        }
+                    },
+                };
                 let start_nodes: Vec<Option<NodeId>> = match params.get("startNodes") {
                     None | Some(Value::Null) => vec![None],
                     Some(Value::Array(arr)) if arr.is_empty() => vec![None],
@@ -997,6 +1010,61 @@ impl BidiConnection {
                     let mut matches: Vec<ElementInfo> = Vec::new();
                     let mut seen_ids: HashSet<NodeId> = HashSet::new();
                     let target_limit = max_count.unwrap_or(256).min(512);
+
+                    let depth_map: Option<HashMap<NodeId, usize>> = if max_depth.is_some() {
+                        sess.driver
+                            .send(Command::GetFlatTree {
+                                window_id: Some(ctx_id),
+                                root_id: None,
+                                tree: TreeKind::Visual,
+                                max_depth: 256,
+                            })
+                            .ok()
+                            .and_then(|raw| serde_json::from_value::<Vec<FlatTreeNode>>(raw).ok())
+                            .map(|flat| {
+                                let mut depths: Vec<usize> = Vec::with_capacity(flat.len());
+                                let mut map: HashMap<NodeId, usize> =
+                                    HashMap::with_capacity(flat.len());
+                                for item in &flat {
+                                    let d = item
+                                        .parent
+                                        .and_then(|p| depths.get(p).copied())
+                                        .map(|pd| pd + 1)
+                                        .unwrap_or(0);
+                                    depths.push(d);
+                                    map.insert(item.info.node_id, d);
+                                }
+                                map
+                            })
+                            .or_else(|| {
+                                sess.driver
+                                    .send(Command::GetTree {
+                                        window_id: Some(ctx_id),
+                                        root_id: None,
+                                        tree: TreeKind::Visual,
+                                        max_depth: 50,
+                                    })
+                                    .ok()
+                                    .and_then(|raw| serde_json::from_value::<TreeNode>(raw).ok())
+                                    .map(|root| {
+                                        let mut map: HashMap<NodeId, usize> = HashMap::new();
+                                        fn walk(
+                                            node: &TreeNode,
+                                            d: usize,
+                                            map: &mut HashMap<NodeId, usize>,
+                                        ) {
+                                            map.insert(node.info.node_id, d);
+                                            for child in &node.children {
+                                                walk(child, d + 1, map);
+                                            }
+                                        }
+                                        walk(&root, 0, &mut map);
+                                        map
+                                    })
+                            })
+                    } else {
+                        None
+                    };
 
                     for start_node_id in start_nodes {
                         let batch: Vec<ElementInfo> = match loc_type {
@@ -1216,7 +1284,17 @@ impl BidiConnection {
                                 ));
                             }
                         };
+                        let base_depth = start_node_id
+                            .and_then(|sid| depth_map.as_ref().and_then(|m| m.get(&sid).copied()))
+                            .unwrap_or(0);
                         for el in batch {
+                            if let (Some(limit_depth), Some(ref dm)) = (max_depth, &depth_map) {
+                                if let Some(&node_depth) = dm.get(&el.node_id) {
+                                    if node_depth.saturating_sub(base_depth) > limit_depth {
+                                        continue;
+                                    }
+                                }
+                            }
                             if seen_ids.insert(el.node_id) {
                                 matches.push(el);
                                 if max_count.is_some_and(|m| matches.len() >= m) {
@@ -2595,24 +2673,30 @@ fn extract_literal_value_assignment(func: &str) -> Option<String> {
     if rhs.starts_with('=') {
         return None;
     }
-    let quote = rhs.as_bytes().first().copied()?;
-    if quote != b'"' && quote != b'\'' {
+    let mut chars = rhs.chars();
+    let quote = chars.next()?;
+    if quote != '"' && quote != '\'' {
         return None;
     }
-    let bytes = rhs.as_bytes();
-    let mut i = 1usize;
     let mut out = String::new();
-    while i < bytes.len() {
-        if bytes[i] == b'\\' && i + 1 < bytes.len() {
-            out.push(bytes[i + 1] as char);
-            i += 2;
+    while let Some(ch) = chars.next() {
+        if ch == '\\' {
+            let escaped = chars.next()?;
+            match escaped {
+                'n' => out.push('\n'),
+                'r' => out.push('\r'),
+                't' => out.push('\t'),
+                '\\' => out.push('\\'),
+                '"' => out.push('"'),
+                '\'' => out.push('\''),
+                other => out.push(other),
+            }
             continue;
         }
-        if bytes[i] == quote {
+        if ch == quote {
             return Some(out);
         }
-        out.push(bytes[i] as char);
-        i += 1;
+        out.push(ch);
     }
     None
 }
@@ -2732,7 +2816,7 @@ fn eval_ferroui_bidi_call_function<D: AutomationDriver + ?Sized>(
                 "result": { "type": "undefined" }
             }));
         }
-        if func.contains(".click()") {
+        if func.contains(".click(") {
             let _ = sess.driver.send(Command::DispatchInput {
                 window_id: Some(el.window_id),
                 node_id: Some(node_id),
@@ -2750,7 +2834,7 @@ fn eval_ferroui_bidi_call_function<D: AutomationDriver + ?Sized>(
                 "result": { "type": "undefined" }
             }));
         }
-        if func.contains(".focus()") {
+        if func.contains(".focus(") {
             let _ = sess.driver.send(Command::Focus { node_id });
             sess.pump();
             return Ok(json!({
