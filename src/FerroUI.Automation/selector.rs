@@ -3,6 +3,26 @@
 use serde::{Deserialize, Serialize};
 use std::fmt;
 
+/// Attribute matching operator for CSS `[attr op val]` predicates.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum AttrMatchOp {
+    /// `[attr]` — attribute is present and non-empty (or boolean true).
+    Exists,
+    /// `[attr="val"]` — exact match.
+    Equals,
+    /// `[attr*="val"]` — substring match (empty pattern never matches).
+    Contains,
+    /// `[attr^="val"]` — prefix match (empty pattern never matches).
+    StartsWith,
+    /// `[attr$="val"]` — suffix match (empty pattern never matches).
+    EndsWith,
+    /// `[attr~="val"]` — whitespace-separated word match.
+    WordMatch,
+    /// `[attr|="val"]` — exact or `val-` hyphen-prefix match.
+    DashMatch,
+}
+
 /// A composable query for locating elements in a FerroUI visual, logical, or automation tree.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "op", rename_all = "snake_case")]
@@ -17,7 +37,7 @@ pub enum Selector {
     Text { value: String },
     /// Matches by case-insensitive substring in text, automation name, or control name.
     TextContains { value: String },
-    /// Matches by `AutomationControlType` (e.g., `"Button"`, `"CheckBox"`, `"Edit"`, `"Slider"`).
+    /// Matches by `AutomationControlType` or WAI-ARIA role (e.g., `"button"`, `"heading"`, `"Slider"`).
     Role { value: String },
     /// Matches by FerroUI control type name (e.g., `"Button"`, `"TextBox"`, `"NavigationViewItem"`).
     Type { value: String },
@@ -25,6 +45,15 @@ pub enum Selector {
     Class { value: String },
     /// Matches using the native FerroUI CSS-like selector parser (e.g., `"Button.accent:pointerover"`).
     Css { value: String },
+    /// Matches CSS attribute predicates (`[attr]`, `[attr="val"]`, `^=`, `$=`, `*=`, `~=`, `|=`, `i`/`s`).
+    Attr {
+        name: String,
+        attr_op: AttrMatchOp,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        value: Option<String>,
+        #[serde(default)]
+        case_insensitive: bool,
+    },
     /// Matches elements whose effective visibility equals `value`.
     Visible { value: bool },
     /// Matches elements whose effective enabled state equals `value`.
@@ -50,6 +79,16 @@ pub enum Selector {
     Child {
         parent: Box<Selector>,
         child: Box<Selector>,
+    },
+    /// Adjacent sibling combinator (`prev + next`).
+    AdjacentSibling {
+        prev: Box<Selector>,
+        next: Box<Selector>,
+    },
+    /// General sibling combinator (`prev ~ next`).
+    GeneralSibling {
+        prev: Box<Selector>,
+        next: Box<Selector>,
     },
     /// Selects the 0-based `index`-th match of `inner`.
     Nth { inner: Box<Selector>, index: usize },
@@ -100,6 +139,22 @@ impl Selector {
         }
     }
 
+    /// Requires that this element immediately follows a sibling matching `prev` (`prev + self`).
+    pub fn adjacent_after(self, prev: Selector) -> Selector {
+        Selector::AdjacentSibling {
+            prev: Box::new(prev),
+            next: Box::new(self),
+        }
+    }
+
+    /// Requires that this element follows any earlier sibling matching `prev` (`prev ~ self`).
+    pub fn sibling_after(self, prev: Selector) -> Selector {
+        Selector::GeneralSibling {
+            prev: Box::new(prev),
+            next: Box::new(self),
+        }
+    }
+
     /// Negates this selector.
     pub fn negate(self) -> Selector {
         Selector::Not {
@@ -141,7 +196,8 @@ impl Selector {
     }
 
     /// Parses a concise human-readable selector string or standard CSS selector (`A B`, `A > B`,
-    /// `A, B`, `#id`, `.class`, `[attr="val"]`, `:disabled`, `:checked`, `:focus`, `:not(...)`).
+    /// `A + B`, `A ~ B`, `A, B`, `#id`, `.class`, `[attr="val"]`, `:disabled`, `:checked`,
+    /// `:focus`, `:not(...)`).
     pub fn parse(input: &str) -> crate::Result<Selector> {
         let trimmed = input.trim();
         if trimmed.is_empty() {
@@ -194,7 +250,7 @@ impl Selector {
         if trimmed.is_empty() {
             return Err(crate::AutomationError::invalid_input("empty selector"));
         }
-        // Check for CSS child (`>`) and whitespace descendant combinators outside quotes/brackets/parens.
+        // Check for CSS child (`>`), sibling (`+`, `~`), and whitespace descendant combinators.
         let segments = split_css_combinators(trimmed)?;
         if segments.len() == 1 {
             return Self::parse_atom(segments[0].1);
@@ -207,6 +263,8 @@ impl Selector {
             acc = match comb {
                 CssCombinator::Child => next.child_of(acc),
                 CssCombinator::Descendant => next.within(acc),
+                CssCombinator::AdjacentSibling => next.adjacent_after(acc),
+                CssCombinator::GeneralSibling => next.sibling_after(acc),
             };
         }
         Ok(acc)
@@ -249,7 +307,12 @@ impl Selector {
             by::text(unquote(s))
         } else if let Some(key_sel) = try_parse_key_value_atom(s)? {
             key_sel
-        } else if s.contains('[') || s.contains(':') || s.starts_with('#') || s.starts_with('.') || s.contains('#') || s.contains('.') {
+        } else if s.contains('[')
+            || s.contains(':')
+            || s.contains('#')
+            || s.contains('.')
+            || s.contains('\\')
+        {
             parse_css_compound(s)?
         } else {
             by::control_type(s)
@@ -265,6 +328,17 @@ impl Selector {
 enum CssCombinator {
     Descendant,
     Child,
+    AdjacentSibling,
+    GeneralSibling,
+}
+
+fn explicit_combinator(b: u8) -> Option<CssCombinator> {
+    match b {
+        b'>' => Some(CssCombinator::Child),
+        b'+' => Some(CssCombinator::AdjacentSibling),
+        b'~' => Some(CssCombinator::GeneralSibling),
+        _ => None,
+    }
 }
 
 fn split_css_combinators(input: &str) -> crate::Result<Vec<(CssCombinator, &str)>> {
@@ -274,6 +348,7 @@ fn split_css_combinators(input: &str) -> crate::Result<Vec<(CssCombinator, &str)
     let mut bracket_depth: usize = 0;
     let mut paren_depth: usize = 0;
     let mut pending_comb = CssCombinator::Descendant;
+    let mut has_explicit_pending = false;
     let mut i = 0usize;
 
     // Skip leading whitespace.
@@ -293,6 +368,10 @@ fn split_css_combinators(input: &str) -> crate::Result<Vec<(CssCombinator, &str)
                 quote = None;
             }
             i += 1;
+            continue;
+        }
+        if b == b'\\' && i + 1 < bytes.len() {
+            i += 2;
             continue;
         }
         match b {
@@ -316,15 +395,18 @@ fn split_css_combinators(input: &str) -> crate::Result<Vec<(CssCombinator, &str)
                 paren_depth = paren_depth.saturating_sub(1);
                 i += 1;
             }
-            b'>' if bracket_depth == 0 && paren_depth == 0 => {
+            b if bracket_depth == 0 && paren_depth == 0 && explicit_combinator(b).is_some() => {
+                let comb = explicit_combinator(b).unwrap();
                 let left = input[seg_start..i].trim();
                 if left.is_empty() {
                     return Err(crate::AutomationError::invalid_input(format!(
-                        "invalid child combinator '>' in selector '{input}'"
+                        "invalid combinator '{}' in selector '{input}'",
+                        b as char
                     )));
                 }
                 out.push((pending_comb, left));
-                pending_comb = CssCombinator::Child;
+                pending_comb = comb;
+                has_explicit_pending = true;
                 i += 1;
                 while i < bytes.len() && bytes[i].is_ascii_whitespace() {
                     i += 1;
@@ -339,15 +421,17 @@ fn split_css_combinators(input: &str) -> crate::Result<Vec<(CssCombinator, &str)
                 if i >= bytes.len() {
                     break;
                 }
-                if bytes[i] == b'>' {
+                if let Some(comb) = explicit_combinator(bytes[i]) {
                     let left = input[seg_start..ws_start].trim();
                     if left.is_empty() {
                         return Err(crate::AutomationError::invalid_input(format!(
-                            "invalid child combinator '>' in selector '{input}'"
+                            "invalid combinator '{}' in selector '{input}'",
+                            bytes[i] as char
                         )));
                     }
                     out.push((pending_comb, left));
-                    pending_comb = CssCombinator::Child;
+                    pending_comb = comb;
+                    has_explicit_pending = true;
                     i += 1;
                     while i < bytes.len() && bytes[i].is_ascii_whitespace() {
                         i += 1;
@@ -358,6 +442,7 @@ fn split_css_combinators(input: &str) -> crate::Result<Vec<(CssCombinator, &str)
                     if !left.is_empty() {
                         out.push((pending_comb, left));
                         pending_comb = CssCombinator::Descendant;
+                        has_explicit_pending = false;
                     }
                     seg_start = i;
                 }
@@ -369,9 +454,9 @@ fn split_css_combinators(input: &str) -> crate::Result<Vec<(CssCombinator, &str)
     }
     let tail = input[seg_start..].trim();
     if tail.is_empty() {
-        if !out.is_empty() && pending_comb == CssCombinator::Child {
+        if !out.is_empty() && has_explicit_pending {
             return Err(crate::AutomationError::invalid_input(format!(
-                "dangling child combinator '>' in selector '{input}'"
+                "dangling combinator in selector '{input}'"
             )));
         }
     } else {
@@ -422,6 +507,42 @@ fn try_parse_key_value_atom(s: &str) -> crate::Result<Option<Selector>> {
     Ok(Some(sel))
 }
 
+fn scan_css_ident(s: &str, i: &mut usize) -> String {
+    let bytes = s.as_bytes();
+    let start = *i;
+    while *i < bytes.len() {
+        if bytes[*i] == b'\\' && *i + 1 < bytes.len() {
+            *i += 2;
+            continue;
+        }
+        if matches!(bytes[*i], b'#' | b'.' | b'[' | b':' | b'(') {
+            break;
+        }
+        *i += 1;
+    }
+    unescape_css_ident(s[start..*i].trim())
+}
+
+fn unescape_css_ident(raw: &str) -> String {
+    if !raw.contains('\\') {
+        return raw.to_owned();
+    }
+    let mut out = String::with_capacity(raw.len());
+    let mut chars = raw.chars();
+    while let Some(c) = chars.next() {
+        if c == '\\' {
+            if let Some(next) = chars.next() {
+                out.push(next);
+            } else {
+                out.push('\\');
+            }
+        } else {
+            out.push(c);
+        }
+    }
+    out
+}
+
 fn parse_css_compound(s: &str) -> crate::Result<Selector> {
     let mut terms = Vec::new();
     let bytes = s.as_bytes();
@@ -429,11 +550,7 @@ fn parse_css_compound(s: &str) -> crate::Result<Selector> {
 
     // Optional leading type / `*` token before `#`, `.`, `[`, or `:`.
     if i < bytes.len() && !matches!(bytes[i], b'#' | b'.' | b'[' | b':') {
-        let start = i;
-        while i < bytes.len() && !matches!(bytes[i], b'#' | b'.' | b'[' | b':') {
-            i += 1;
-        }
-        let tag = s[start..i].trim();
+        let tag = scan_css_ident(s, &mut i);
         if !tag.is_empty() && tag != "*" {
             terms.push(by::control_type(tag));
         } else if tag == "*" && i == bytes.len() {
@@ -445,11 +562,7 @@ fn parse_css_compound(s: &str) -> crate::Result<Selector> {
         match bytes[i] {
             b'#' => {
                 i += 1;
-                let start = i;
-                while i < bytes.len() && !matches!(bytes[i], b'#' | b'.' | b'[' | b':') {
-                    i += 1;
-                }
-                let id = unquote(s[start..i].trim());
+                let id = unquote(&scan_css_ident(s, &mut i));
                 if id.is_empty() {
                     return Err(crate::AutomationError::invalid_input(format!(
                         "empty id selector in '{s}'"
@@ -459,11 +572,7 @@ fn parse_css_compound(s: &str) -> crate::Result<Selector> {
             }
             b'.' => {
                 i += 1;
-                let start = i;
-                while i < bytes.len() && !matches!(bytes[i], b'#' | b'.' | b'[' | b':') {
-                    i += 1;
-                }
-                let cls = unquote(s[start..i].trim());
+                let cls = unquote(&scan_css_ident(s, &mut i));
                 if cls.is_empty() {
                     return Err(crate::AutomationError::invalid_input(format!(
                         "empty class selector in '{s}'"
@@ -594,45 +703,126 @@ fn parse_css_pseudo_class(pseudo: &str) -> crate::Result<Selector> {
     }
 }
 
+/// Quote-aware CSS attribute predicate splitter so `[aria-label="a*=b"]` parses `=` rather than `*=`.
+fn split_css_attr_op(inner: &str) -> (&str, Option<(AttrMatchOp, &str)>) {
+    let bytes = inner.as_bytes();
+    let mut i = 0usize;
+    while i < bytes.len() {
+        let b = bytes[i];
+        if b == b'"' || b == b'\'' {
+            break;
+        }
+        if b == b'=' {
+            return (inner[..i].trim(), Some((AttrMatchOp::Equals, inner[i + 1..].trim())));
+        }
+        if i + 1 < bytes.len() && bytes[i + 1] == b'=' {
+            let op = match b {
+                b'*' => Some(AttrMatchOp::Contains),
+                b'^' => Some(AttrMatchOp::StartsWith),
+                b'$' => Some(AttrMatchOp::EndsWith),
+                b'~' => Some(AttrMatchOp::WordMatch),
+                b'|' => Some(AttrMatchOp::DashMatch),
+                _ => None,
+            };
+            if let Some(op) = op {
+                return (inner[..i].trim(), Some((op, inner[i + 2..].trim())));
+            }
+        }
+        i += 1;
+    }
+    (inner.trim(), None)
+}
+
 fn parse_css_attribute_predicate(inner: &str) -> crate::Result<Selector> {
-    let (raw_key, op, raw_val) = if let Some((k, v)) = inner.split_once("*=") {
-        (k.trim(), "*=", Some(strip_attr_flags_and_unquote(v)))
-    } else if let Some((k, v)) = inner.split_once("~=") {
-        (k.trim(), "~=", Some(strip_attr_flags_and_unquote(v)))
-    } else if let Some((k, v)) = inner.split_once("^=") {
-        (k.trim(), "^=", Some(strip_attr_flags_and_unquote(v)))
-    } else if let Some((k, v)) = inner.split_once("$=") {
-        (k.trim(), "$=", Some(strip_attr_flags_and_unquote(v)))
-    } else if let Some((k, v)) = inner.split_once("|=") {
-        (k.trim(), "|=", Some(strip_attr_flags_and_unquote(v)))
-    } else if let Some((k, v)) = inner.split_once('=') {
-        (k.trim(), "=", Some(strip_attr_flags_and_unquote(v)))
-    } else {
-        (inner.trim(), "", None)
+    let (raw_key, op_and_val) = split_css_attr_op(inner);
+    let key = unescape_css_ident(raw_key).to_ascii_lowercase();
+    if key.is_empty() {
+        return Err(crate::AutomationError::invalid_input(format!(
+            "empty CSS attribute name in '[{inner}]'"
+        )));
+    }
+    let (attr_op, raw_val, case_insensitive) = match op_and_val {
+        None => (AttrMatchOp::Exists, None, false),
+        Some((op, rhs)) => {
+            let (val, ci) = strip_attr_flags_and_unquote(rhs)?;
+            (op, Some(val), ci)
+        }
     };
-    let key = raw_key.to_ascii_lowercase();
-    match (key.as_str(), op, raw_val) {
-        ("id" | "data-testid" | "resource-id" | "accessibility-id", "=", Some(val)) => Ok(by::id(val)),
-        ("id" | "data-testid" | "resource-id" | "accessibility-id", "*=" | "^=" | "$=" | "|=", Some(val)) => {
-            Ok(by::text_contains(val))
+
+    match (key.as_str(), attr_op, raw_val.as_deref()) {
+        // Presence predicates
+        ("disabled", AttrMatchOp::Exists, None) => Ok(Selector::Enabled { value: false }),
+        ("disabled", AttrMatchOp::Equals, Some(val)) => {
+            let low = val.trim().to_ascii_lowercase();
+            match low.as_str() {
+                "" | "disabled" | "true" | "1" | "yes" => Ok(Selector::Enabled { value: false }),
+                "false" | "0" | "no" => Ok(Selector::Enabled { value: true }),
+                _ => Err(crate::AutomationError::invalid_input(format!(
+                    "invalid disabled attribute value '{val}'"
+                ))),
+            }
         }
-        ("name", "=", Some(val)) => Ok(Selector::Or {
-            terms: vec![by::name(val.clone()), by::id(val)],
+        ("aria-disabled", AttrMatchOp::Exists, None) => Ok(Selector::Enabled { value: false }),
+        ("aria-disabled", AttrMatchOp::Equals, Some(val)) => Ok(Selector::Enabled {
+            value: !parse_bool(val)?,
         }),
-        ("aria-label" | "label" | "text", "=", Some(val)) => Ok(by::text(val)),
-        ("aria-label" | "label" | "text", "*=" | "^=" | "$=" | "|=", Some(val)) => {
-            Ok(by::text_contains(val))
+        ("checked", AttrMatchOp::Exists, None) => Ok(Selector::Checked { value: true }),
+        ("checked", AttrMatchOp::Equals, Some(val)) => {
+            let low = val.trim().to_ascii_lowercase();
+            match low.as_str() {
+                "" | "checked" | "true" | "1" | "yes" => Ok(Selector::Checked { value: true }),
+                "false" | "0" | "no" => Ok(Selector::Checked { value: false }),
+                _ => Err(crate::AutomationError::invalid_input(format!(
+                    "invalid checked attribute value '{val}'"
+                ))),
+            }
         }
-        ("role", "=", Some(val)) => Ok(by::role(val)),
-        ("type" | "data-ferroui-type", "=", Some(val)) => Ok(by::control_type(val)),
-        ("class", "=" | "~=" | "*=" | "^=" | "$=" | "|=", Some(val)) => Ok(by::class(val)),
-        ("disabled" | "aria-disabled", "", None) => Ok(Selector::Enabled { value: false }),
-        ("disabled" | "aria-disabled", "=", Some(val)) => Ok(Selector::Enabled {
-            value: !parse_bool(&val)?,
+        ("aria-checked", AttrMatchOp::Exists, None) => Ok(Selector::Checked { value: true }),
+        ("aria-checked", AttrMatchOp::Equals, Some(val)) => Ok(Selector::Checked {
+            value: parse_bool(val)?,
         }),
-        ("checked" | "aria-checked", "", None) => Ok(Selector::Checked { value: true }),
-        ("checked" | "aria-checked", "=", Some(val)) => Ok(Selector::Checked {
-            value: parse_bool(&val)?,
+        // Keep exact-match fast paths for existing selector shapes when case-sensitive `=` is used.
+        ("id" | "data-testid" | "resource-id" | "accessibility-id", AttrMatchOp::Equals, Some(val))
+            if !case_insensitive =>
+        {
+            Ok(by::id(val))
+        }
+        ("name", AttrMatchOp::Equals, Some(val)) if !case_insensitive => Ok(Selector::Or {
+            terms: vec![by::name(val), by::id(val)],
+        }),
+        ("aria-label" | "label" | "text", AttrMatchOp::Equals, Some(val)) if !case_insensitive => {
+            Ok(by::text(val))
+        }
+        ("role", AttrMatchOp::Equals, Some(val)) => Ok(by::role(val)),
+        ("type" | "data-ferroui-type", AttrMatchOp::Equals, Some(val)) => Ok(by::control_type(val)),
+        // Supported general CSS attributes with exact operator + case sensitivity + presence semantics.
+        (
+            "id"
+            | "data-testid"
+            | "resource-id"
+            | "accessibility-id"
+            | "name"
+            | "aria-label"
+            | "label"
+            | "text"
+            | "role"
+            | "type"
+            | "data-ferroui-type"
+            | "class"
+            | "value"
+            | "aria-disabled"
+            | "aria-checked"
+            | "aria-selected"
+            | "aria-expanded"
+            | "disabled"
+            | "checked",
+            op,
+            _,
+        ) => Ok(Selector::Attr {
+            name: key,
+            attr_op: op,
+            value: raw_val,
+            case_insensitive,
         }),
         _ => Err(crate::AutomationError::invalid_input(format!(
             "unsupported CSS attribute predicate '[{inner}]'"
@@ -640,18 +830,68 @@ fn parse_css_attribute_predicate(inner: &str) -> crate::Result<Selector> {
     }
 }
 
-fn strip_attr_flags_and_unquote(raw: &str) -> String {
+fn strip_attr_flags_and_unquote(raw: &str) -> crate::Result<(String, bool)> {
     let trimmed = raw.trim();
-    if trimmed.len() >= 3 {
-        let last = trimmed.as_bytes()[trimmed.len() - 1];
-        let prev = trimmed.as_bytes()[trimmed.len() - 2];
-        if (last == b'i' || last == b'I' || last == b's' || last == b'S')
-            && prev.is_ascii_whitespace()
-        {
-            return unquote(trimmed[..trimmed.len() - 1].trim());
-        }
+    if trimmed.is_empty() {
+        return Err(crate::AutomationError::invalid_input(
+            "missing value in CSS attribute selector",
+        ));
     }
-    unquote(trimmed)
+    let bytes = trimmed.as_bytes();
+    let mut case_insensitive = false;
+    let value_part = if bytes[0] == b'"' || bytes[0] == b'\'' {
+        let quote = bytes[0];
+        let mut i = 1usize;
+        let mut closed_at = None;
+        while i < bytes.len() {
+            if bytes[i] == b'\\' && i + 1 < bytes.len() {
+                i += 2;
+                continue;
+            }
+            if bytes[i] == quote {
+                closed_at = Some(i);
+                break;
+            }
+            i += 1;
+        }
+        let Some(end) = closed_at else {
+            return Err(crate::AutomationError::invalid_input(format!(
+                "unterminated quoted string in CSS attribute selector '{raw}'"
+            )));
+        };
+        let rest = trimmed[end + 1..].trim();
+        if !rest.is_empty() {
+            match rest {
+                "i" | "I" => case_insensitive = true,
+                "s" | "S" => case_insensitive = false,
+                _ => {
+                    return Err(crate::AutomationError::invalid_input(format!(
+                        "unsupported CSS attribute modifier '{rest}'"
+                    )));
+                }
+            }
+        }
+        &trimmed[..=end]
+    } else if let Some((head, flag)) = trimmed.rsplit_once(char::is_whitespace) {
+        match flag.trim() {
+            "i" | "I" => {
+                case_insensitive = true;
+                head.trim()
+            }
+            "s" | "S" => {
+                case_insensitive = false;
+                head.trim()
+            }
+            _ => {
+                return Err(crate::AutomationError::invalid_input(format!(
+                    "unexpected trailing token '{flag}' in CSS attribute selector '{raw}'"
+                )));
+            }
+        }
+    } else {
+        trimmed
+    };
+    Ok((unquote(value_part), case_insensitive))
 }
 
 fn combine_terms(mut terms: Vec<Selector>) -> crate::Result<Selector> {
@@ -771,6 +1011,31 @@ impl fmt::Display for Selector {
             Self::Type { value } => write!(f, "type={value}"),
             Self::Class { value } => write!(f, ".{value}"),
             Self::Css { value } => write!(f, "css={value:?}"),
+            Self::Attr {
+                name,
+                attr_op,
+                value,
+                case_insensitive,
+            } => match attr_op {
+                AttrMatchOp::Exists => write!(f, "[{name}]"),
+                _ => {
+                    let op_s = match attr_op {
+                        AttrMatchOp::Exists => "",
+                        AttrMatchOp::Equals => "=",
+                        AttrMatchOp::Contains => "*=",
+                        AttrMatchOp::StartsWith => "^=",
+                        AttrMatchOp::EndsWith => "$=",
+                        AttrMatchOp::WordMatch => "~=",
+                        AttrMatchOp::DashMatch => "|=",
+                    };
+                    let val = value.as_deref().unwrap_or("");
+                    if *case_insensitive {
+                        write!(f, "[{name}{op_s}{val:?} i]")
+                    } else {
+                        write!(f, "[{name}{op_s}{val:?}]")
+                    }
+                }
+            },
             Self::Visible { value } => write!(f, "visible={value}"),
             Self::Enabled { value } => write!(f, "enabled={value}"),
             Self::Checked { value } => write!(f, "checked={value}"),
@@ -798,6 +1063,8 @@ impl fmt::Display for Selector {
             Self::Not { inner } => write!(f, "!{inner}"),
             Self::Descendant { ancestor, child } => write!(f, "{ancestor} >> {child}"),
             Self::Child { parent, child } => write!(f, "{parent} > {child}"),
+            Self::AdjacentSibling { prev, next } => write!(f, "{prev} + {next}"),
+            Self::GeneralSibling { prev, next } => write!(f, "{prev} ~ {next}"),
             Self::Nth { inner, index } => write!(f, "{inner}[{index}]"),
         }
     }

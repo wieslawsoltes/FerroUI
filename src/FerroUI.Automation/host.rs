@@ -8,7 +8,7 @@ use crate::protocol::{
     ScreenshotPayload, TouchPhase, TreeKind, TreeNode, VisualAuditReport, VisualFindingDto,
     WindowInfo, WindowStateDto, WireRequest, WireResponse, PROTOCOL_VERSION,
 };
-use crate::selector::Selector;
+use crate::selector::{AttrMatchOp, Selector};
 use base64::Engine;
 use ferroui_base::input::raw::{
     IRawInputEventArgs, RawKeyEventArgs, RawKeyEventType, RawMouseWheelEventArgs,
@@ -640,6 +640,27 @@ impl AutomationHost {
             .ok_or_else(|| "no open FerroUI top-level window".to_owned())
     }
 
+    fn collect_window_with_popups(&self, root: Ref<TopLevel>) -> Vec<Ref<TopLevel>> {
+        let mut list = vec![root];
+        let mut idx = 0;
+        while idx < list.len() {
+            for popup in list[idx].opened_popups() {
+                if let Some(top) = popup
+                    .host()
+                    .and_then(|h| h.as_popup_root())
+                    .map(|r| r.upcast::<TopLevel>())
+                    .filter(|t| t.platform_impl().is_some())
+                {
+                    if !list.contains(&top) {
+                        list.push(top);
+                    }
+                }
+            }
+            idx += 1;
+        }
+        list
+    }
+
     fn find_elements(
         &self,
         selector: &Selector,
@@ -652,11 +673,12 @@ impl AutomationHost {
             return Ok(Vec::new());
         }
         let inspect_tree = to_inspect_tree(tree);
-        // When root_id is explicitly provided without window_id, scope strictly to the owning
-        // TopLevel so multi-window apps never return duplicate matches for the same subtree.
-        if let (None, Some(rid)) = (window_id, root_id) {
+        // When root_id is explicitly provided, scope strictly to that subtree and exclude the
+        // start element itself (matching W3C element-scoped findElement / querySelector).
+        if let Some(rid) = root_id {
             let start_obj = Inspector::shared().borrow().resolve(rid)?;
             let top = top_level_for(&start_obj)
+                .or_else(|| window_id.and_then(|wid| self.resolve_window(Some(wid)).ok()))
                 .or_else(|| self.collect_windows().into_iter().next())
                 .ok_or_else(|| "no open FerroUI top-level window".to_owned())?;
             let ctx = ElementInfoContext::new(&top, true);
@@ -666,7 +688,7 @@ impl AutomationHost {
                 &top,
                 &start_obj,
                 inspect_tree,
-                limit,
+                limit.saturating_add(1),
                 &ctx,
                 &mut css_cache,
             )?;
@@ -675,12 +697,20 @@ impl AutomationHost {
             let win_id = inspector.node_id(&top);
             return Ok(matched
                 .into_iter()
+                .filter_map(|obj| {
+                    if inspector.node_id(&obj) == rid {
+                        return None;
+                    }
+                    Some(element_info(&mut inspector, &top, win_id, &obj, &ctx, None))
+                })
                 .take(limit)
-                .map(|obj| element_info(&mut inspector, &top, win_id, &obj, &ctx, None))
                 .collect());
         }
         let windows = match window_id {
-            Some(id) => vec![self.resolve_window(Some(id))?],
+            Some(id) => {
+                let root = self.resolve_window(Some(id))?;
+                self.collect_window_with_popups(root)
+            }
             None => self.collect_windows(),
         };
         if windows.is_empty() {
@@ -693,10 +723,7 @@ impl AutomationHost {
             if remaining == 0 {
                 break;
             }
-            let start_obj = match root_id {
-                Some(id) => Inspector::shared().borrow().resolve(id)?,
-                None => top.clone().upcast::<FerroObject>(),
-            };
+            let start_obj = top.clone().upcast::<FerroObject>();
             let ctx = ElementInfoContext::new(&top, true);
             let matched = eval_selector_on_subtree(
                 selector,
@@ -1533,21 +1560,45 @@ fn element_info(
         .as_ref()
         .map(|p| p.get_name())
         .filter(|s| !s.is_empty());
-    let role = peer
-        .as_ref()
-        .map(|p| control_type_name(p.get_automation_control_type()).to_owned());
+    let role = peer.as_ref().map(|p| {
+        let aria = ferroui_inspect::target::aria_role_for_peer(p);
+        if !aria.is_empty() {
+            aria.to_owned()
+        } else {
+            control_type_name(p.get_automation_control_type()).to_owned()
+        }
+    });
 
-    let value = peer
-        .as_ref()
-        .and_then(|p| p.get_provider::<dyn IValueProvider>())
-        .and_then(|v| v.value());
-
-    let text = visual_obj
+    let is_masked_password = visual_obj
         .cast::<TextBox>()
-        .and_then(|tb| tb.text())
-        .or_else(|| visual_obj.cast::<TextBlock>().and_then(|tb| tb.text()))
-        .or_else(|| value.clone())
-        .or_else(|| automation_name.clone());
+        .is_some_and(|tb| tb.password_char() != '\0' && !tb.reveal_password());
+
+    let value = if is_masked_password {
+        None
+    } else if let Some(tb) = visual_obj.cast::<TextBox>() {
+        Some(
+            peer.as_ref()
+                .and_then(|p| p.get_provider::<dyn IValueProvider>())
+                .and_then(|v| v.value())
+                .unwrap_or_else(|| tb.text().unwrap_or_default()),
+        )
+    } else {
+        peer.as_ref()
+            .and_then(|p| p.get_provider::<dyn IValueProvider>())
+            .and_then(|v| v.value())
+    };
+
+    let text = if is_masked_password {
+        Some(String::new())
+    } else if let Some(tb) = visual_obj.cast::<TextBox>() {
+        Some(tb.text().unwrap_or_default())
+    } else {
+        visual_obj
+            .cast::<TextBlock>()
+            .and_then(|tb| tb.text())
+            .or_else(|| value.clone())
+            .or_else(|| automation_name.clone())
+    };
 
     let classes = styled
         .as_ref()
@@ -1779,12 +1830,115 @@ fn build_flat_tree(
 
 fn has_structural_selector(selector: &Selector) -> bool {
     match selector {
-        Selector::Descendant { .. } | Selector::Child { .. } | Selector::Nth { .. } => true,
+        Selector::Descendant { .. }
+        | Selector::Child { .. }
+        | Selector::AdjacentSibling { .. }
+        | Selector::GeneralSibling { .. }
+        | Selector::Nth { .. } => true,
         Selector::And { terms } | Selector::Or { terms } => {
             terms.iter().any(has_structural_selector)
         }
         Selector::Not { inner } => has_structural_selector(inner),
         _ => false,
+    }
+}
+
+fn eval_sibling_combinator(
+    sibling: (&Selector, &Selector, bool),
+    top: &Ref<TopLevel>,
+    root: &Ref<FerroObject>,
+    tree: InspectTreeKind,
+    limit: usize,
+    ctx: &ElementInfoContext,
+    css_cache: &mut HashMap<String, Option<ferroui_base::styling::Selector>>,
+) -> std::result::Result<Vec<Ref<FerroObject>>, String> {
+    let (prev, next, adjacent_only) = sibling;
+    let prev_matches =
+        eval_selector_on_subtree(prev, top, root, tree, usize::MAX, ctx, css_cache)?;
+    if prev_matches.is_empty() {
+        return Ok(Vec::new());
+    }
+    let prev_ids: HashSet<NodeId> = {
+        let shared = Inspector::shared();
+        let mut insp = shared.borrow_mut();
+        prev_matches.iter().map(|o| insp.node_id(o)).collect()
+    };
+
+    let (target_sel, nth_index) = match next {
+        Selector::Nth { inner, index } => (inner.as_ref(), Some(*index)),
+        other => (other, None),
+    };
+    let effective_limit = nth_index.map_or(limit, |i| i.saturating_add(1));
+
+    let mut visited = HashSet::new();
+    let mut stack = vec![root.clone()];
+    let mut seen_out = HashSet::new();
+    let mut out = Vec::new();
+    let mut traversed = 0usize;
+
+    while let Some(parent) = stack.pop() {
+        if traversed >= 15_000 || out.len() >= effective_limit {
+            break;
+        }
+        let pid = Inspector::shared().borrow_mut().node_id(&parent);
+        if !visited.insert(pid) {
+            continue;
+        }
+        traversed += 1;
+
+        let kids = Inspector::shared().borrow().children(&parent, tree);
+        let mut matched_prev_before = false;
+        let mut prev_was_last = false;
+        for kid in &kids {
+            let kid_id = Inspector::shared().borrow_mut().node_id(kid);
+            let eligible = if adjacent_only {
+                prev_was_last
+            } else {
+                matched_prev_before
+            };
+            if eligible && !seen_out.contains(&kid_id) {
+                let is_match = if has_structural_selector(target_sel) {
+                    let found = eval_selector_on_subtree(
+                        target_sel,
+                        top,
+                        kid,
+                        tree,
+                        1,
+                        ctx,
+                        css_cache,
+                    )?;
+                    found
+                        .first()
+                        .is_some_and(|f| Inspector::shared().borrow_mut().node_id(f) == kid_id)
+                } else {
+                    matches_node(target_sel, top, kid, ctx, css_cache)?
+                };
+                if is_match {
+                    seen_out.insert(kid_id);
+                    out.push(kid.clone());
+                    if out.len() >= effective_limit {
+                        break;
+                    }
+                }
+            }
+            let is_prev = prev_ids.contains(&kid_id);
+            prev_was_last = is_prev;
+            if is_prev {
+                matched_prev_before = true;
+            }
+        }
+        if out.len() >= effective_limit {
+            break;
+        }
+        for child in kids.into_iter().rev() {
+            stack.push(child);
+        }
+    }
+
+    if let Some(idx) = nth_index {
+        Ok(out.into_iter().nth(idx).into_iter().collect())
+    } else {
+        Ok(out)
     }
 }
 
@@ -1806,6 +1960,24 @@ fn eval_selector_on_subtree(
             let all = eval_selector_on_subtree(inner, top, root, tree, need, ctx, css_cache)?;
             Ok(all.into_iter().nth(*index).into_iter().collect())
         }
+        Selector::AdjacentSibling { prev, next } => eval_sibling_combinator(
+            (prev, next, true),
+            top,
+            root,
+            tree,
+            limit,
+            ctx,
+            css_cache,
+        ),
+        Selector::GeneralSibling { prev, next } => eval_sibling_combinator(
+            (prev, next, false),
+            top,
+            root,
+            tree,
+            limit,
+            ctx,
+            css_cache,
+        ),
         Selector::Child { parent, child } => {
             let parents =
                 eval_selector_on_subtree(parent, top, root, tree, usize::MAX, ctx, css_cache)?;
@@ -1866,6 +2038,30 @@ fn eval_selector_on_subtree(
                 eval_selector_on_subtree(ancestor, top, root, tree, usize::MAX, ctx, css_cache)?;
             let mut out = Vec::new();
             let mut seen = HashSet::new();
+            if let Selector::Nth { inner, index } = child.as_ref() {
+                let mut matched = Vec::new();
+                for anc in ancestors {
+                    let kids = Inspector::shared().borrow().children(&anc, tree);
+                    for kid in kids {
+                        let need = index.saturating_add(1).saturating_sub(matched.len());
+                        if need == 0 {
+                            break;
+                        }
+                        for found in
+                            eval_selector_on_subtree(inner, top, &kid, tree, need, ctx, css_cache)?
+                        {
+                            let id = Inspector::shared().borrow_mut().node_id(&found);
+                            if seen.insert(id) {
+                                matched.push(found);
+                                if matched.len() > *index {
+                                    return Ok(matched.into_iter().nth(*index).into_iter().collect());
+                                }
+                            }
+                        }
+                    }
+                }
+                return Ok(matched.into_iter().nth(*index).into_iter().collect());
+            }
             for anc in ancestors {
                 let kids = Inspector::shared().borrow().children(&anc, tree);
                 for kid in kids {
@@ -2011,6 +2207,236 @@ fn eval_selector_on_subtree(
     }
 }
 
+fn attr_value_matches(candidate: &str, op: AttrMatchOp, needle: &str, ci: bool) -> bool {
+    match op {
+        AttrMatchOp::Exists => true,
+        AttrMatchOp::Equals => {
+            if ci {
+                candidate.to_lowercase() == needle.to_lowercase()
+            } else {
+                candidate == needle
+            }
+        }
+        AttrMatchOp::Contains => {
+            if needle.is_empty() {
+                return false;
+            }
+            if ci {
+                candidate.to_lowercase().contains(&needle.to_lowercase())
+            } else {
+                candidate.contains(needle)
+            }
+        }
+        AttrMatchOp::StartsWith => {
+            if needle.is_empty() {
+                return false;
+            }
+            if ci {
+                candidate.to_lowercase().starts_with(&needle.to_lowercase())
+            } else {
+                candidate.starts_with(needle)
+            }
+        }
+        AttrMatchOp::EndsWith => {
+            if needle.is_empty() {
+                return false;
+            }
+            if ci {
+                candidate.to_lowercase().ends_with(&needle.to_lowercase())
+            } else {
+                candidate.ends_with(needle)
+            }
+        }
+        AttrMatchOp::WordMatch => {
+            if needle.is_empty() || needle.chars().any(char::is_whitespace) {
+                return false;
+            }
+            if ci {
+                let low_needle = needle.to_lowercase();
+                candidate
+                    .split_whitespace()
+                    .any(|w| w.to_lowercase() == low_needle)
+            } else {
+                candidate.split_whitespace().any(|w| w == needle)
+            }
+        }
+        AttrMatchOp::DashMatch => {
+            if ci {
+                let low_c = candidate.to_lowercase();
+                let low_n = needle.to_lowercase();
+                low_c == low_n || low_c.strip_prefix(&low_n).is_some_and(|r| r.starts_with('-'))
+            } else {
+                candidate == needle
+                    || candidate
+                        .strip_prefix(needle)
+                        .is_some_and(|r| r.starts_with('-'))
+            }
+        }
+    }
+}
+
+fn node_attr_candidates(
+    name: &str,
+    object: &Ref<FerroObject>,
+    visual_obj: &Ref<FerroObject>,
+) -> Vec<String> {
+    let mut vals = Vec::new();
+    let styled = visual_obj.cast::<StyledElement>();
+    let peer = Inspector::peer(object).ok();
+    match name {
+        "id" | "data-testid" | "data-test-id" | "data-test" | "automation-id"
+        | "accessibility-id" => {
+            if let Some(s) = &styled {
+                if let Some(aid) = AutomationProperties::get_automation_id(s).filter(|v| !v.is_empty()) {
+                    vals.push(aid);
+                }
+                if let Some(n) = s.name().filter(|v| !v.is_empty()) {
+                    if !vals.contains(&n) {
+                        vals.push(n);
+                    }
+                }
+            }
+            if let Some(p) = &peer {
+                if let Some(aid) = p.get_automation_id().filter(|v| !v.is_empty()) {
+                    if !vals.contains(&aid) {
+                        vals.push(aid);
+                    }
+                }
+            }
+        }
+        "name" => {
+            if let Some(n) = styled.as_ref().and_then(|s| s.name()).filter(|v| !v.is_empty()) {
+                vals.push(n);
+            }
+        }
+        "aria-label" | "label" => {
+            if let Some(p) = &peer {
+                let n = p.get_name();
+                if !n.is_empty() {
+                    vals.push(n);
+                }
+            }
+            if vals.is_empty() {
+                vals = node_texts(object, visual_obj);
+            }
+        }
+        "text" => {
+            vals = node_texts(object, visual_obj);
+        }
+        "role" => {
+            if let Some(p) = &peer {
+                let aria = ferroui_inspect::target::aria_role_for_peer(p);
+                if !aria.is_empty() {
+                    vals.push(aria.to_owned());
+                }
+                let ct = control_type_name(p.get_automation_control_type()).to_owned();
+                if !vals.iter().any(|v| v.eq_ignore_ascii_case(&ct)) {
+                    vals.push(ct);
+                }
+            }
+        }
+        "type" | "data-ferroui-type" => {
+            let mut ty = Some(visual_obj.get_type());
+            while let Some(t) = ty {
+                vals.push(t.name().to_owned());
+                ty = t.base_type();
+            }
+        }
+        "class" => {
+            if let Some(s) = &styled {
+                let classes = s.classes().snapshot();
+                if !classes.is_empty() {
+                    vals.push(classes.join(" "));
+                }
+            }
+        }
+        "value" => {
+            let is_masked = visual_obj
+                .cast::<TextBox>()
+                .is_some_and(|tb| tb.password_char() != '\0' && !tb.reveal_password());
+            if !is_masked {
+                if let Some(tb) = visual_obj.cast::<TextBox>() {
+                    vals.push(tb.text().unwrap_or_default());
+                } else if let Some(v) = peer
+                    .as_ref()
+                    .and_then(|p| p.get_provider::<dyn IValueProvider>())
+                    .and_then(|vp| vp.value())
+                {
+                    vals.push(v);
+                } else if let Some(rv) = peer
+                    .as_ref()
+                    .and_then(|p| p.get_provider::<dyn IRangeValueProvider>())
+                    .map(|rp| rp.value())
+                {
+                    vals.push(rv.to_string());
+                }
+            }
+        }
+        "aria-disabled" => {
+            let en = visual_obj
+                .cast::<Control>()
+                .is_none_or(|c| c.is_effectively_enabled());
+            vals.push(if en { "false" } else { "true" }.to_owned());
+        }
+        "disabled" => {
+            let en = visual_obj
+                .cast::<Control>()
+                .is_none_or(|c| c.is_effectively_enabled());
+            if !en {
+                vals.push("disabled".to_owned());
+                vals.push(String::new());
+            }
+        }
+        "aria-checked" => {
+            if let Some(t) = peer
+                .as_ref()
+                .and_then(|p| p.get_provider::<dyn IToggleProvider>())
+            {
+                vals.push(
+                    match t.toggle_state() {
+                        ToggleState::On => "true",
+                        ToggleState::Off => "false",
+                        ToggleState::Indeterminate => "mixed",
+                    }
+                    .to_owned(),
+                );
+            }
+        }
+        "checked" => {
+            if peer
+                .as_ref()
+                .and_then(|p| p.get_provider::<dyn IToggleProvider>())
+                .is_some_and(|t| t.toggle_state() == ToggleState::On)
+            {
+                vals.push("checked".to_owned());
+                vals.push(String::new());
+            }
+        }
+        "aria-selected" => {
+            if let Some(s) = peer
+                .as_ref()
+                .and_then(|p| p.get_provider::<dyn ISelectionItemProvider>())
+            {
+                vals.push(if s.is_selected() { "true" } else { "false" }.to_owned());
+            }
+        }
+        "aria-expanded" => {
+            if let Some(e) = peer
+                .as_ref()
+                .and_then(|p| p.get_provider::<dyn IExpandCollapseProvider>())
+            {
+                let exp = matches!(
+                    e.expand_collapse_state(),
+                    ExpandCollapseState::Expanded | ExpandCollapseState::PartiallyExpanded
+                );
+                vals.push(if exp { "true" } else { "false" }.to_owned());
+            }
+        }
+        _ => {}
+    }
+    vals
+}
+
 fn matches_node(
     selector: &Selector,
     top: &Ref<TopLevel>,
@@ -2089,6 +2515,21 @@ fn matches_node(
             let cached = css_cache.get(value).and_then(Option::as_ref);
             Ok(cached.is_none_or(|s| s.match_(&styled, None, false).is_match()))
         }
+        Selector::Attr {
+            name,
+            attr_op,
+            value,
+            case_insensitive,
+        } => {
+            let candidates = node_attr_candidates(name, object, &visual_obj);
+            if matches!(attr_op, AttrMatchOp::Exists) {
+                return Ok(!candidates.is_empty());
+            }
+            let needle = value.as_deref().unwrap_or("");
+            Ok(candidates
+                .iter()
+                .any(|c| attr_value_matches(c, *attr_op, needle, *case_insensitive)))
+        }
         Selector::Visible { value } => {
             let vis = visual_obj
                 .cast::<Visual>()
@@ -2150,15 +2591,24 @@ fn matches_node(
             Ok(false)
         }
         Selector::Not { inner } => Ok(!matches_node(inner, top, object, ctx, css_cache)?),
-        Selector::Descendant { .. } | Selector::Child { .. } | Selector::Nth { .. } => Ok(false),
+        Selector::Descendant { .. }
+        | Selector::Child { .. }
+        | Selector::AdjacentSibling { .. }
+        | Selector::GeneralSibling { .. }
+        | Selector::Nth { .. } => Ok(false),
     }
 }
 
 fn node_texts(object: &Ref<FerroObject>, visual_obj: &Ref<FerroObject>) -> Vec<String> {
     let mut out = Vec::new();
-    if let Some(tb) = visual_obj.cast::<TextBox>() {
-        if let Some(t) = tb.text() {
-            out.push(t);
+    let is_masked_password = visual_obj
+        .cast::<TextBox>()
+        .is_some_and(|tb| tb.password_char() != '\0' && !tb.reveal_password());
+    if !is_masked_password {
+        if let Some(tb) = visual_obj.cast::<TextBox>() {
+            if let Some(t) = tb.text() {
+                out.push(t);
+            }
         }
     }
     if let Some(tb) = visual_obj.cast::<TextBlock>() {
@@ -2206,9 +2656,11 @@ fn node_texts(object: &Ref<FerroObject>, visual_obj: &Ref<FerroObject>) -> Vec<S
         if !name.is_empty() {
             out.push(name);
         }
-        if let Some(vp) = peer.get_provider::<dyn IValueProvider>() {
-            if let Some(v) = vp.value() {
-                out.push(v);
+        if !is_masked_password {
+            if let Some(vp) = peer.get_provider::<dyn IValueProvider>() {
+                if let Some(v) = vp.value() {
+                    out.push(v);
+                }
             }
         }
     }

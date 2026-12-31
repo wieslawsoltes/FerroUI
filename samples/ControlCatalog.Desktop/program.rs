@@ -274,9 +274,24 @@ fn build_ferro_app_with_renderer(args: &[String], requested: Option<&str>) -> Re
     };
     let builder = apply_requested_renderer(builder, requested)?;
     let active_renderer = builder.rendering_subsystem_name().unwrap_or_else(|| "Default".to_string());
+    let cdp_port = parse_port_request(args, "--cdp-port", "FERROUI_CDP_PORT")?;
+    let automation_port = parse_port_request(args, "--automation-port", "FERROUI_AUTOMATION_PORT")?;
+    #[cfg(not(feature = "cdp"))]
+    if cdp_port.is_some() {
+        eprintln!(
+            "control-catalog-desktop: warning: CDP requested (--cdp-port / FERROUI_CDP_PORT) but binary was built without `--features cdp`"
+        );
+    }
+    #[cfg(not(feature = "automation"))]
+    if automation_port.is_some() {
+        eprintln!(
+            "control-catalog-desktop: warning: automation server requested (--automation-port / FERROUI_AUTOMATION_PORT) but binary was built without `--features automation`"
+        );
+    }
+    let _ = (cdp_port, automation_port);
     let launch_args = args.to_vec();
     let builder = builder
-        .after_setup(move |_| {
+        .after_setup(move |app_builder| {
             let available: Vec<String> = available_renderers().into_iter().map(str::to_string).collect();
             let switcher: Option<std::rc::Rc<dyn Fn(&str)>> = (available.len() > 1).then(|| {
                 let launch_args = launch_args.clone();
@@ -299,9 +314,27 @@ fn build_ferro_app_with_renderer(args: &[String], requested: Option<&str>) -> Re
             select_theme_variant_of_the_environment();
             smoke_run();
             #[cfg(feature = "cdp")]
-            start_cdp();
+            if let Some(port) = cdp_port {
+                start_cdp(port);
+            }
             #[cfg(feature = "automation")]
-            start_automation();
+            if let Some(port) = automation_port {
+                start_automation(port);
+            }
+            #[cfg(any(feature = "cdp", feature = "automation"))]
+            if let Some(lifetime) = app_builder.instance().and_then(|a| a.application_lifetime()) {
+                if let Some(lifetime) = lifetime.as_controlled_application_lifetime() {
+                    lifetime
+                        .exit(std::rc::Rc::new(|_| {
+                            #[cfg(feature = "cdp")]
+                            CDP_SERVER.with(|slot| slot.borrow_mut().take());
+                            #[cfg(feature = "automation")]
+                            AUTOMATION_SERVER.with(|slot| slot.borrow_mut().take());
+                        }))
+                        .detach();
+                }
+            }
+            let _ = app_builder;
         });
     #[cfg(feature = "diagnostics")]
     let builder = builder.after_setup(attach_dev_tools);
@@ -455,18 +488,70 @@ fn use_wayland_of_the_environment(builder: AppBuilder) -> AppBuilder {
     builder.with(std::rc::Rc::new(options)).use_wayland_with_fallback()
 }
 
+fn env_flag_enabled(value: Option<&str>) -> bool {
+    value.map(str::trim).is_some_and(|v| {
+        v == "1"
+            || v.eq_ignore_ascii_case("true")
+            || v.eq_ignore_ascii_case("yes")
+            || v.eq_ignore_ascii_case("on")
+    })
+}
+
+fn parse_port_request(args: &[String], flag: &str, env_var: &str) -> Result<Option<u16>, String> {
+    let prefix = format!("{flag}=");
+    let mut cli: Option<u16> = None;
+    let mut index = 0;
+    while index < args.len() {
+        let arg = args[index].as_str();
+        if arg == flag {
+            index += 1;
+            let Some(raw) = args.get(index).map(|v| v.trim()).filter(|v| !v.is_empty()) else {
+                return Err(format!("{flag} requires a port number (0 selects a free port)"));
+            };
+            let port = raw
+                .parse::<u16>()
+                .map_err(|_| format!("{flag} expects a port 0-65535, got {raw:?}"))?;
+            cli = Some(port);
+        } else if let Some(raw) = arg.strip_prefix(&prefix) {
+            let raw = raw.trim();
+            if raw.is_empty() {
+                return Err(format!("{flag} requires a port number (0 selects a free port)"));
+            }
+            let port = raw
+                .parse::<u16>()
+                .map_err(|_| format!("{flag} expects a port 0-65535, got {raw:?}"))?;
+            cli = Some(port);
+        }
+        index += 1;
+    }
+    if cli.is_some() {
+        return Ok(cli);
+    }
+    let Some(raw) = std::env::var(env_var)
+        .ok()
+        .map(|v| v.trim().to_owned())
+        .filter(|v| !v.is_empty())
+    else {
+        return Ok(None);
+    };
+    raw.parse::<u16>()
+        .map(Some)
+        .map_err(|_| format!("{env_var} expects a port 0-65535, got {raw:?}"))
+}
+
 fn wants_headless(args: &[String], env_headless: Option<&str>) -> bool {
     if args.iter().any(|arg| arg == "--headless") {
         return true;
     }
-    env_headless
-        .map(str::trim)
-        .is_some_and(|v| {
-            v == "1"
-                || v.eq_ignore_ascii_case("true")
-                || v.eq_ignore_ascii_case("yes")
-                || v.eq_ignore_ascii_case("on")
-        })
+    env_flag_enabled(env_headless)
+}
+
+fn mcp_already_configured_headless(args: &[String]) -> bool {
+    cfg!(feature = "mcp")
+        && args.iter().any(|arg| arg == "--mcp-headless")
+        && args
+            .iter()
+            .any(|arg| arg == "--mcp-stdio" || arg.starts_with("--mcp-http="))
 }
 
 fn apply_headless_request(builder: AppBuilder, args: &[String]) -> Result<AppBuilder, String> {
@@ -474,8 +559,9 @@ fn apply_headless_request(builder: AppBuilder, args: &[String]) -> Result<AppBui
     if !wants_headless(args, env_headless.as_deref()) {
         return Ok(builder);
     }
-    // `--mcp-headless` already configures headless inside `mcp::configure`.
-    if args.iter().any(|arg| arg == "--mcp-headless") {
+    // Only skip when `mcp::configure` actually configured headless (requires `feature = "mcp"`
+    // AND an active `--mcp-stdio` or `--mcp-http=` transport).
+    if mcp_already_configured_headless(args) {
         return Ok(builder);
     }
     #[cfg(feature = "headless")]
@@ -483,10 +569,27 @@ fn apply_headless_request(builder: AppBuilder, args: &[String]) -> Result<AppBui
         use ferroui_platform_integration::headless::{
             FerroHeadlessPlatformExtensions, FerroHeadlessPlatformOptions,
         };
-        Ok(builder.use_headless(FerroHeadlessPlatformOptions {
+        let prev_shaper = builder.text_shaping_subsystem_name();
+        let builder = builder.use_headless(FerroHeadlessPlatformOptions {
             use_headless_drawing: false,
             ..Default::default()
-        }))
+        });
+        #[cfg(feature = "progpu")]
+        let builder = if prev_shaper.as_deref() == Some("ProGPU") {
+            use ferroui_progpu_integration::ProGpuApplicationExtensions;
+            builder.use_progpu()
+        } else {
+            builder
+        };
+        #[cfg(feature = "progpu-rust")]
+        let builder = if prev_shaper.as_deref() == Some("ProGPU.Rust") {
+            use ferroui_progpu_integration::ProGpuRustApplicationExtensions;
+            builder.use_progpu_rust()
+        } else {
+            builder
+        };
+        let _ = prev_shaper;
+        Ok(builder)
     }
     #[cfg(not(feature = "headless"))]
     {
@@ -501,15 +604,21 @@ fn print_usage() {
     println!(
         "Usage: control-catalog-desktop [OPTIONS]\n\n\
          Options:\n\
-         \x20 --renderer <name>   Select render backend ({available}; default: {default_backend})\n\
-         \x20 --progpu            Shorthand for --renderer progpu\n\
-         \x20 --progpu-rust       Shorthand for --renderer progpu-rust\n\
-         \x20 --headless          Run on the headless platform without a display server\n\
-         \x20 --vnc               Run on the headless VNC server (port 5901)\n\
-         \x20 -h, --help          Show this help message\n\n\
+         \x20 --renderer <name>       Select render backend ({available}; default: {default_backend})\n\
+         \x20 --progpu                Shorthand for --renderer progpu\n\
+         \x20 --progpu-rust           Shorthand for --renderer progpu-rust\n\
+         \x20 --headless              Run on the headless platform without a display server\n\
+         \x20 --cdp-port <port>       Start the local CDP DevTools endpoint (0 = free port; feature `cdp`)\n\
+         \x20 --automation-port <p>   Start the FerroUI automation server (0 = free port; feature `automation`)\n\
+         \x20 --vnc                   Run on the headless VNC server (port 5901)\n\
+         \x20 -h, --help              Show this help message\n\n\
          Environment:\n\
-         \x20 FERROUI_RENDERER    Same values as --renderer (overridden by CLI options)\n\
-         \x20 FERROUI_HEADLESS    Set to 1/true to enable headless mode (same as --headless)"
+         \x20 FERROUI_RENDERER          Same values as --renderer (overridden by CLI options)\n\
+         \x20 FERROUI_HEADLESS          Set to 1/true to enable headless mode (same as --headless)\n\
+         \x20 FERROUI_CDP_PORT          Same as --cdp-port (empty value is ignored)\n\
+         \x20 FERROUI_AUTOMATION_PORT   Same as --automation-port (empty value is ignored)\n\
+         \x20 FERROUI_AUTOMATION_TOKEN  Fixed bearer token for the automation server\n\
+         \x20 FERROUI_AUTOMATION_NO_AUTH  Set to 1/true to disable automation bearer auth on loopback"
     );
 }
 
@@ -2244,6 +2353,33 @@ mod tests {
         assert!(wants_headless(&[], Some("1")));
         assert!(wants_headless(&[], Some("true")));
         assert!(wants_headless(&[], Some("YES")));
+        assert!(super::env_flag_enabled(Some(" True ")));
+        assert!(super::env_flag_enabled(Some("on")));
+        assert!(!super::env_flag_enabled(Some("")));
+        assert!(!super::env_flag_enabled(Some("0")));
+
+        // `--mcp-headless` without `--mcp-stdio`/`--mcp-http=` must NOT skip `--headless`.
+        assert!(!super::mcp_already_configured_headless(&args(&["--headless", "--mcp-headless"])));
+
+        // `--cdp-port` and `--automation-port` CLI parsing
+        assert_eq!(
+            super::parse_port_request(&args(&["--cdp-port", "9222"]), "--cdp-port", "FERROUI_TEST_UNSET_PORT"),
+            Ok(Some(9222))
+        );
+        assert_eq!(
+            super::parse_port_request(&args(&["--cdp-port=0"]), "--cdp-port", "FERROUI_TEST_UNSET_PORT"),
+            Ok(Some(0))
+        );
+        assert_eq!(
+            super::parse_port_request(&[], "--cdp-port", "FERROUI_TEST_UNSET_PORT"),
+            Ok(None)
+        );
+        assert!(
+            super::parse_port_request(&args(&["--cdp-port"]), "--cdp-port", "FERROUI_TEST_UNSET_PORT").is_err()
+        );
+        assert!(
+            super::parse_port_request(&args(&["--cdp-port=abc"]), "--cdp-port", "FERROUI_TEST_UNSET_PORT").is_err()
+        );
     }
 }
 
@@ -2253,12 +2389,7 @@ ferroui_base::ferro_thread_local! {
 }
 
 #[cfg(feature = "cdp")]
-fn start_cdp() {
-    let Ok(value) = std::env::var("FERROUI_CDP_PORT") else { return; };
-    let port: u16 = value
-        .trim()
-        .parse()
-        .expect("FERROUI_CDP_PORT must be a port number (0 selects a free port)");
+fn start_cdp(port: u16) {
     let server = ferroui_devtools::DevToolsServer::start(port).expect("Could not start the CDP endpoint");
     println!("FerroUI CDP: http://{}", server.local_addr());
     println!("FERROUI_CDP_URL=http://{}", server.local_addr());
@@ -2273,14 +2404,12 @@ ferroui_base::ferro_thread_local! {
 }
 
 #[cfg(feature = "automation")]
-fn start_automation() {
-    let Ok(value) = std::env::var("FERROUI_AUTOMATION_PORT") else { return; };
-    let port: u16 = value
-        .trim()
-        .parse()
-        .expect("FERROUI_AUTOMATION_PORT must be a port number (0 selects a free port)");
-    let require_auth = std::env::var("FERROUI_AUTOMATION_NO_AUTH").as_deref() != Ok("1");
-    let fixed_token = std::env::var("FERROUI_AUTOMATION_TOKEN").ok().filter(|t| !t.is_empty());
+fn start_automation(port: u16) {
+    let require_auth = !env_flag_enabled(std::env::var("FERROUI_AUTOMATION_NO_AUTH").ok().as_deref());
+    let fixed_token = std::env::var("FERROUI_AUTOMATION_TOKEN")
+        .ok()
+        .map(|t| t.trim().to_owned())
+        .filter(|t| !t.is_empty());
     control_catalog::register_automation_actions();
     let server = ferroui_automation::server::AutomationServer::start_with_options(
         ferroui_automation::server::ServerOptions {

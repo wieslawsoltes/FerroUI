@@ -19,6 +19,7 @@ use ferroui_controls::automation::provider::{
     ScrollAmount, ToggleState,
 };
 use ferroui_controls::automation::{AutomationError, AutomationProperties, ExpandCollapseState};
+use ferroui_controls::presenters::TextPresenter;
 use ferroui_controls::{
     Control, MenuItem, MenuItemToggleType, ProgressBar, ProgressRing, TextBlock, TextBox,
     ToggleSwitch, TopLevel, Window,
@@ -280,13 +281,51 @@ pub(crate) fn collect_popup_roots(root_top: &Ref<TopLevel>) -> Vec<PopupEntry> {
     result
 }
 
-fn is_password_element(element: &Ref<StyledElement>, control_type: &str) -> bool {
+fn is_password_control_self(element: &Ref<StyledElement>, control_type: &str) -> bool {
     if control_type.contains("Password") {
         return true;
     }
     element
         .cast::<TextBox>()
         .is_some_and(|tb| tb.password_char() != '\0')
+}
+
+fn should_redact_password(element: &Ref<StyledElement>, control_type: &str) -> bool {
+    if is_password_control_self(element, control_type) {
+        return true;
+    }
+    if element
+        .cast::<TextPresenter>()
+        .is_some_and(|tp| tp.password_char() != '\0')
+    {
+        return true;
+    }
+    if let Some(tp_parent) = element
+        .templated_parent()
+        .and_then(|o| o.cast::<StyledElement>())
+    {
+        if is_password_control_self(&tp_parent, tp_parent.get_type().name()) {
+            return true;
+        }
+    }
+    if let Some(mut vis) = element.cast::<Visual>() {
+        for _ in 0..8 {
+            let Some(parent) = vis.visual_parent() else {
+                break;
+            };
+            if let Some(se) = parent.cast::<StyledElement>() {
+                if is_password_control_self(&se, se.get_type().name()) {
+                    return true;
+                }
+            }
+            vis = parent;
+        }
+    }
+    false
+}
+
+fn is_sensitive_password_property(name: &str) -> bool {
+    matches!(name, "Text" | "PreeditText" | "SelectedText" | "Value")
 }
 
 fn is_indeterminate_progress(element: &Ref<StyledElement>) -> bool {
@@ -366,13 +405,13 @@ impl Target {
             .map(|p| inspector.node_id(&p.object))
             .collect();
         let mut result = Vec::new();
-        let mut pending: Vec<(Ref<FerroObject>, Option<NodeId>)> = Vec::new();
+        let mut pending: Vec<(Ref<FerroObject>, Option<NodeId>, bool)> = Vec::new();
         for p in popup_roots.iter().rev() {
-            pending.push((p.object.clone(), Some(root_node_id)));
+            pending.push((p.object.clone(), Some(root_node_id), false));
         }
-        pending.push((root, None));
+        pending.push((root, None, false));
         let mut seen = HashSet::new();
-        while let Some((object, parent)) = pending.pop() {
+        while let Some((object, parent, parent_in_password)) = pending.pop() {
             let Some(element) = object.cast::<StyledElement>() else {
                 continue;
             };
@@ -399,7 +438,7 @@ impl Target {
                 }
             }
             let type_name = element.get_type().name().to_owned();
-            let is_password = is_password_element(&element, &type_name);
+            let is_password = parent_in_password || should_redact_password(&element, &type_name);
             let mut attributes = vec![
                 "class".into(),
                 element.classes().snapshot().join(" "),
@@ -473,6 +512,7 @@ impl Target {
                         emitted_checked = true;
                     }
                 }
+                let mut shows_menu = false;
                 if let Some(expand) = peer.get_provider::<dyn IExpandCollapseProvider>() {
                     match expand.expand_collapse_state() {
                         ExpandCollapseState::Expanded | ExpandCollapseState::PartiallyExpanded => {
@@ -483,9 +523,13 @@ impl Target {
                         }
                         ExpandCollapseState::LeafNode => {}
                     }
-                    if expand.shows_menu() {
-                        attributes.extend(["aria-haspopup".into(), "true".into()]);
-                    }
+                    shows_menu = expand.shows_menu();
+                }
+                if role == "combobox" {
+                    attributes.extend(["aria-haspopup".into(), "listbox".into()]);
+                } else if shows_menu || matches!(type_name.as_str(), "SplitButton" | "DropDownButton")
+                {
+                    attributes.extend(["aria-haspopup".into(), "menu".into()]);
                 }
                 if let Some(sel) = peer.get_provider::<dyn ISelectionItemProvider>() {
                     if role == "radio" {
@@ -567,7 +611,7 @@ impl Target {
                 attributes,
                 children: child_ids,
             });
-            pending.extend(children.into_iter().rev().map(|c| (c, Some(id))));
+            pending.extend(children.into_iter().rev().map(|c| (c, Some(id), is_password)));
         }
         self.members = seen;
         Ok(result)
@@ -604,12 +648,21 @@ impl Target {
 
         let popup_roots = collect_popup_roots(&root_top);
         // Check popup focus scopes first (top-most open popup takes precedence if focused),
-        // falling back to the main window's focus manager.
+        // falling back to the main window's focus manager. Because FocusManager can be shared
+        // across top-levels, verify the focused element actually belongs to the candidate TopLevel.
+        let focused_in = |top: &Ref<TopLevel>| {
+            top.focus_manager()
+                .get_focused_element()
+                .filter(|el| {
+                    TopLevel::get_top_level(Some(&el.clone().upcast::<Visual>())).as_ref()
+                        == Some(top)
+                })
+        };
         let focused_element = popup_roots
             .iter()
             .rev()
-            .find_map(|p| p.top.focus_manager().get_focused_element())
-            .or_else(|| root_top.focus_manager().get_focused_element());
+            .find_map(|p| focused_in(&p.top))
+            .or_else(|| focused_in(&root_top));
 
         let tree = if self.tree_kind == TreeKind::Logical {
             TreeKind::Logical
@@ -637,6 +690,8 @@ impl Target {
             offset_y: f64,
             z_boost: i32,
             is_popup: bool,
+            ancestor_hit_test_visible: bool,
+            in_password: bool,
         }
 
         let mut nodes = Vec::new();
@@ -650,6 +705,8 @@ impl Target {
                 offset_y: p.offset_y,
                 z_boost: p.z_boost,
                 is_popup: true,
+                ancestor_hit_test_visible: true,
+                in_password: false,
             });
         }
         pending.push(WalkItem {
@@ -660,6 +717,8 @@ impl Target {
             offset_y: 0.0,
             z_boost: 0,
             is_popup: false,
+            ancestor_hit_test_visible: true,
+            in_password: false,
         });
         let mut seen = HashSet::new();
 
@@ -671,6 +730,8 @@ impl Target {
             offset_y,
             z_boost,
             is_popup,
+            ancestor_hit_test_visible,
+            in_password,
         }) = pending.pop()
         {
             let Some(element) = object.cast::<StyledElement>() else {
@@ -736,26 +797,29 @@ impl Target {
                     (SemanticBounds::default(), true, 1.0, z_boost)
                 };
 
-            let (enabled, focusable, is_hit_test_visible) =
+            let (enabled, focusable, is_hit_test_visible, child_hit_test_visible) =
                 if let Some(input) = element.cast::<InputElement>() {
+                    let effective_ht = ancestor_hit_test_visible && input.is_hit_test_visible();
                     (
                         input.is_effectively_enabled(),
                         input.focusable(),
-                        input.is_hit_test_visible(),
+                        effective_ht,
+                        effective_ht,
                     )
                 } else {
-                    (true, false, false)
+                    (true, false, false, ancestor_hit_test_visible)
                 };
 
             let text_box = element.cast::<TextBox>();
-            let is_password = control_type.contains("Password")
-                || text_box.as_ref().is_some_and(|tb| tb.password_char() != '\0');
+            let is_password = is_password_control_self(&element, &control_type);
+            let redact_password =
+                in_password || is_password || should_redact_password(&element, &control_type);
             let password_is_empty = text_box
                 .as_ref()
                 .is_some_and(|tb| tb.text().is_none_or(|t| t.is_empty()));
 
             let registry = FerroPropertyRegistry::instance();
-            let prop_text = if is_password {
+            let prop_text = if redact_password {
                 None
             } else if let Some(tb) = &text_box {
                 tb.text()
@@ -845,6 +909,11 @@ impl Target {
                     };
                     has_popup = exp.shows_menu();
                 }
+                if role == "combobox"
+                    || matches!(control_type.as_str(), "SplitButton" | "DropDownButton")
+                {
+                    has_popup = true;
+                }
                 if let Some(sel) = peer.get_provider::<dyn ISelectionItemProvider>() {
                     if role == "radio" {
                         if checked.is_none() {
@@ -858,7 +927,7 @@ impl Target {
                     multiselectable = sp.can_select_multiple();
                 }
                 if let Some(vp) = peer.get_provider::<dyn IValueProvider>() {
-                    if !is_password {
+                    if !redact_password {
                         value = vp.value();
                     }
                     if vp.is_read_only() {
@@ -894,6 +963,8 @@ impl Target {
                 } else {
                     None
                 };
+            } else if redact_password {
+                value = None;
             } else if value.is_none() && (role == "textbox" || control_type.contains("TextBox")) {
                 value = prop_text.clone();
             }
@@ -951,9 +1022,12 @@ impl Target {
                 offset_y,
                 z_boost,
                 is_popup,
+                ancestor_hit_test_visible: child_hit_test_visible,
+                in_password: redact_password,
             }));
         }
 
+        focused_node_id = focused_node_id.filter(|id| seen.contains(id));
         self.members = seen;
         self.revision = self.revision.saturating_add(1);
         Ok(SemanticSnapshot {
@@ -972,11 +1046,14 @@ impl Target {
     /// `self.root()` or any transitively open `PopupRoot` owned by `self.root()`.
     pub fn element(&mut self, id: NodeId) -> InspectResult<Ref<StyledElement>> {
         let root_top = self.root()?;
-        let object = self.inspector.borrow().resolve(id)?;
+        let inspector = self.inspector.borrow();
+        let object = inspector.resolve(id)?;
         let element = object
             .cast::<StyledElement>()
             .ok_or_else(|| format!("Node {id} is not an element"))?;
-        if self.is_attached_to_target(&root_top, &element) {
+        let attached = self.is_attached_to_target(&inspector, &root_top, &element);
+        drop(inspector);
+        if attached {
             self.members.insert(id);
             Ok(element)
         } else {
@@ -987,7 +1064,12 @@ impl Target {
 
     /// Returns `true` if `element` is attached to `root_top` or any transitively open `PopupRoot`
     /// owned by `root_top` in O(depth) without walking the entire window tree.
-    fn is_attached_to_target(&self, root_top: &Ref<TopLevel>, element: &Ref<StyledElement>) -> bool {
+    fn is_attached_to_target(
+        &self,
+        inspector: &Inspector,
+        root_top: &Ref<TopLevel>,
+        element: &Ref<StyledElement>,
+    ) -> bool {
         let root_visual = root_top.clone().upcast::<Visual>();
         let root_styled = root_top.clone().upcast::<StyledElement>();
         let mut popup_visuals: Option<Vec<Ref<Visual>>> = None;
@@ -997,23 +1079,20 @@ impl Target {
             let mut cur = Some(element.clone());
             let mut steps = 0usize;
             while let Some(el) = cur {
+                if inspector.is_overlay(&el) {
+                    return false;
+                }
                 if el == root_styled {
                     return true;
                 }
-                if let Some(p_list) = popup_styleds.as_ref() {
-                    if p_list.contains(&el) {
-                        return true;
-                    }
-                } else if el.parent().is_none() {
-                    let list: Vec<_> = collect_popup_roots(root_top)
+                let p_list = popup_styleds.get_or_insert_with(|| {
+                    collect_popup_roots(root_top)
                         .into_iter()
                         .map(|p| p.top.upcast::<StyledElement>())
-                        .collect();
-                    let hit = list.contains(&el);
-                    popup_styleds = Some(list);
-                    if hit {
-                        return true;
-                    }
+                        .collect()
+                });
+                if p_list.contains(&el) {
+                    return true;
                 }
                 steps += 1;
                 if steps > 512 {
@@ -1029,6 +1108,9 @@ impl Target {
             let mut cur = Some(vis);
             let mut steps = 0usize;
             while let Some(v) = cur {
+                if inspector.is_overlay(&v) {
+                    return false;
+                }
                 if v == root_visual {
                     return true;
                 }
@@ -1128,14 +1210,27 @@ impl Target {
 
     pub fn properties(&mut self, id: NodeId) -> InspectResult<Vec<Property>> {
         let element = self.element(id)?;
+        let redact = should_redact_password(&element, element.get_type().name());
         Ok(Inspector::properties(&element)
             .into_iter()
-            .map(|p| Property {
-                value: display_value(Some(&p.value)),
-                priority: p.priority_name(),
-                local: p.is_local(),
-                read_only: p.read_only,
-                name: p.name,
+            .map(|p| {
+                let raw_value = display_value(Some(&p.value));
+                let value = if redact && is_sensitive_password_property(&p.name) {
+                    if raw_value.is_empty() {
+                        String::new()
+                    } else {
+                        "[redacted]".into()
+                    }
+                } else {
+                    raw_value
+                };
+                Property {
+                    value,
+                    priority: p.priority_name(),
+                    local: p.is_local(),
+                    read_only: p.read_only,
+                    name: p.name,
+                }
             })
             .collect())
     }
@@ -1173,6 +1268,7 @@ impl Target {
     /// The active frames that apply to the node, with their setters.
     pub fn matched_styles(&mut self, id: NodeId) -> InspectResult<Vec<MatchedStyle>> {
         let element = self.element(id)?;
+        let redact = should_redact_password(&element, element.get_type().name());
         Ok(Inspector::styles(&element)
             .into_iter()
             .filter(|frame| frame.active)
@@ -1181,7 +1277,19 @@ impl Target {
                 properties: frame
                     .setters
                     .into_iter()
-                    .map(|(name, value)| (name, display_value(value.as_ref())))
+                    .map(|(name, value)| {
+                        let raw = display_value(value.as_ref());
+                        let val = if redact && is_sensitive_password_property(&name) {
+                            if raw.is_empty() {
+                                String::new()
+                            } else {
+                                "[redacted]".into()
+                            }
+                        } else {
+                            raw
+                        };
+                        (name, val)
+                    })
                     .collect(),
             })
             .collect())
@@ -1267,25 +1375,55 @@ impl Target {
     }
 
     /// Hit-tests `point` (window-relative logical DIPs) against open `PopupRoot`s first in
-    /// reverse stacking order, then against `self.root()`, returning the hit `NodeId`.
+    /// reverse stacking order, then against `self.root()`, excluding inspector highlight adorners
+    /// and click-through popups.
     pub fn node_for_location(&mut self, point: Point) -> InspectResult<NodeId> {
         let root_top = self.root()?;
+        let inspector = self.inspector.borrow();
+        let hit_popup = |top: &Ref<TopLevel>, local: Point| {
+            top.get_visual_at_filtered(local, &|v: &Visual| {
+                v.is_visible()
+                    && !inspector.is_overlay(v)
+                    && v.to_ref()
+                        .cast::<InputElement>()
+                        .is_none_or(|ie| ie.is_hit_test_visible())
+            })
+        };
+        let hit_root = |top: &Ref<TopLevel>, local: Point| {
+            top.get_visual_at_filtered(local, &|v: &Visual| {
+                v.is_visible() && !inspector.is_overlay(v)
+            })
+        };
+        let mut found = None;
         for popup in collect_popup_roots(&root_top).into_iter().rev() {
+            if !popup.top.is_visible() || !popup.top.is_hit_test_visible() {
+                continue;
+            }
             let local = Point::new(point.x - popup.offset_x, point.y - popup.offset_y);
+            let client = popup.top.client_size();
             let bounds = popup.top.bounds().size();
-            if local.x >= 0.0
-                && local.y >= 0.0
-                && local.x <= bounds.width
-                && local.y <= bounds.height
-            {
-                if let Some(visual) = popup.top.get_visual_at(local) {
-                    return Ok(self.id_for(&visual.upcast::<StyledElement>()));
+            let w = if client.width > 0.0 {
+                client.width
+            } else {
+                bounds.width
+            };
+            let h = if client.height > 0.0 {
+                client.height
+            } else {
+                bounds.height
+            };
+            if local.x >= 0.0 && local.y >= 0.0 && local.x <= w && local.y <= h {
+                if let Some(visual) = hit_popup(&popup.top, local) {
+                    found = Some(visual);
+                    break;
                 }
             }
         }
-        let visual = root_top
-            .get_visual_at(point)
-            .ok_or_else(|| "No node at point".to_owned())?;
+        let visual = match found {
+            Some(v) => v,
+            None => hit_root(&root_top, point).ok_or_else(|| "No node at point".to_owned())?,
+        };
+        drop(inspector);
         Ok(self.id_for(&visual.upcast::<StyledElement>()))
     }
 
@@ -1302,7 +1440,7 @@ impl Target {
     }
 
     /// Invokes a UI Automation pattern (`invoke`, `toggle`, `expand`, `collapse`, `select`,
-    /// `add_to_selection`, `remove_from_selection`, `set_value`, `set_range_value`,
+    /// `add_to_selection`, `remove_from_selection`, `set_value`, `select_all`, `set_range_value`,
     /// `scroll_into_view`, `scroll`, `set_scroll_percent`) on the target control.
     pub fn invoke_pattern(
         &mut self,
@@ -1355,6 +1493,9 @@ impl Target {
                 .map_err(|e| e.to_string()),
             "set_value" | "setValue" => {
                 let text = value.ok_or("value is required for set_value")?;
+                if !peer.is_enabled() {
+                    return Err("Control is disabled".into());
+                }
                 if let Some(provider) = peer.get_provider::<dyn IValueProvider>() {
                     if provider.is_read_only() {
                         return Err("Value is read-only".into());
@@ -1368,15 +1509,18 @@ impl Target {
                     tb.set_text(Some(text));
                     return Ok(());
                 }
-                if FerroPropertyRegistry::instance()
-                    .find_registered(element.get_type(), "Text")
-                    .is_some()
-                {
-                    Inspector::set_property(&element, "Text", Some(Rc::new(text.to_owned())))
-                        .map(|_| ())
-                } else {
-                    Err(unsupported())
+                Err(unsupported())
+            }
+            "select_all" | "selectAll" => {
+                if !peer.is_enabled() {
+                    return Err("Control is disabled".into());
                 }
+                if let Some(tb) = element.cast::<TextBox>() {
+                    tb.focus();
+                    tb.select_all();
+                    return Ok(());
+                }
+                Err(unsupported())
             }
             "set_range_value" | "setRangeValue" => {
                 let v = range_value
@@ -1400,10 +1544,23 @@ impl Target {
                 let provider = peer
                     .get_provider::<dyn IScrollProvider>()
                     .ok_or_else(unsupported)?;
-                let spec = value.unwrap_or("no_amount,small_increment");
-                let mut parts = spec.split(',').map(str::trim);
-                let h = parse_scroll_amount(parts.next().unwrap_or("no_amount"))?;
-                let v = parse_scroll_amount(parts.next().unwrap_or("no_amount"))?;
+                let spec = value.unwrap_or("no_amount,small_increment").trim();
+                let (h, v) = if let Some((h_raw, v_raw)) = spec.split_once(',') {
+                    if v_raw.contains(',') {
+                        return Err("scroll expects at most two comma-separated amounts".into());
+                    }
+                    (
+                        parse_scroll_amount(h_raw.trim())?,
+                        parse_scroll_amount(v_raw.trim())?,
+                    )
+                } else {
+                    let amt = parse_scroll_amount(spec)?;
+                    if spec.eq_ignore_ascii_case("left") || spec.eq_ignore_ascii_case("right") {
+                        (amt, ScrollAmount::NoAmount)
+                    } else {
+                        (ScrollAmount::NoAmount, amt)
+                    }
+                };
                 provider.scroll(h, v).map_err(|e| e.to_string())
             }
             "set_scroll_percent" | "setScrollPercent" => {
@@ -1411,18 +1568,22 @@ impl Target {
                     .get_provider::<dyn IScrollProvider>()
                     .ok_or_else(unsupported)?;
                 let (h, v) = if let Some(s) = value {
-                    let mut parts = s.split(',').map(str::trim);
-                    let hp = parts
-                        .next()
-                        .and_then(|p| p.parse::<f64>().ok())
-                        .unwrap_or(-1.0);
-                    let vp = parts
-                        .next()
-                        .and_then(|p| p.parse::<f64>().ok())
-                        .unwrap_or(-1.0);
-                    (hp, vp)
+                    let trimmed = s.trim();
+                    if let Some((h_raw, v_raw)) = trimmed.split_once(',') {
+                        if v_raw.contains(',') {
+                            return Err(
+                                "set_scroll_percent expects at most two comma-separated numbers"
+                                    .into(),
+                            );
+                        }
+                        (parse_scroll_percent(h_raw)?, parse_scroll_percent(v_raw)?)
+                    } else {
+                        (-1.0, parse_scroll_percent(trimmed)?)
+                    }
                 } else {
-                    (-1.0, range_value.unwrap_or(0.0))
+                    let vp = range_value.unwrap_or(0.0);
+                    validate_scroll_percent(vp)?;
+                    (-1.0, vp)
                 };
                 provider.set_scroll_percent(h, v).map_err(|e| e.to_string())
             }
@@ -1558,7 +1719,7 @@ impl Target {
     /// Runs FerroUI's WCAG contrast & layout visual audit across all visible nodes of this target.
     pub fn visual_audit(&mut self) -> InspectResult<Value> {
         let root = self.root()?;
-        let viewport = root.upcast::<Visual>();
+        let root_viewport = root.upcast::<Visual>();
         let nodes = self.snapshot()?;
         let inspector = self.inspector.borrow();
         let mut items = Vec::new();
@@ -1570,7 +1731,10 @@ impl Target {
             else {
                 continue;
             };
-            for finding in check_visual(&visual, &viewport) {
+            let owning_viewport = TopLevel::get_top_level(Some(&visual))
+                .map(|tl| tl.upcast::<Visual>())
+                .unwrap_or_else(|| root_viewport.clone());
+            for finding in check_visual(&visual, &owning_viewport) {
                 items.push(json!({
                     "code": finding.code(),
                     "message": finding.message(),
@@ -1595,6 +1759,29 @@ impl Target {
         self.highlight = Some(self.inspector.borrow_mut().highlight(&visual)?);
         Ok(())
     }
+}
+
+fn validate_scroll_percent(v: f64) -> InspectResult<()> {
+    if v.is_finite() && (v == -1.0 || (0.0..=100.0).contains(&v)) {
+        Ok(())
+    } else {
+        Err("Scroll percent must be -1 or a finite number in 0..=100".into())
+    }
+}
+
+fn parse_scroll_percent(raw: &str) -> InspectResult<f64> {
+    let trimmed = raw.trim();
+    if trimmed.is_empty()
+        || trimmed.eq_ignore_ascii_case("none")
+        || trimmed.eq_ignore_ascii_case("no_scroll")
+    {
+        return Ok(-1.0);
+    }
+    let v = trimmed
+        .parse::<f64>()
+        .map_err(|_| format!("Invalid scroll percent '{trimmed}'"))?;
+    validate_scroll_percent(v)?;
+    Ok(v)
 }
 
 fn parse_scroll_amount(name: &str) -> InspectResult<ScrollAmount> {
@@ -1728,6 +1915,7 @@ impl CssAttrSelector {
                 }),
                 AttrOp::WordMatch(v, ci) => actual.is_some_and(|a| {
                     !v.is_empty()
+                        && !v.chars().any(char::is_whitespace)
                         && a.split_whitespace().any(|w| {
                             if *ci {
                                 w.eq_ignore_ascii_case(v)
@@ -1748,29 +1936,32 @@ impl CssAttrSelector {
                     }
                 }),
                 AttrOp::Contains(v, ci) => actual.is_some_and(|a| {
-                    if *ci {
-                        a.to_ascii_lowercase().contains(&v.to_ascii_lowercase())
-                    } else {
-                        a.contains(v.as_str())
-                    }
+                    !v.is_empty()
+                        && if *ci {
+                            a.to_ascii_lowercase().contains(&v.to_ascii_lowercase())
+                        } else {
+                            a.contains(v.as_str())
+                        }
                 }),
                 AttrOp::StartsWith(v, ci) => actual.is_some_and(|a| {
-                    if *ci {
-                        a.len() >= v.len()
-                            && a.is_char_boundary(v.len())
-                            && a[..v.len()].eq_ignore_ascii_case(v)
-                    } else {
-                        a.starts_with(v.as_str())
-                    }
+                    !v.is_empty()
+                        && if *ci {
+                            a.len() >= v.len()
+                                && a.is_char_boundary(v.len())
+                                && a[..v.len()].eq_ignore_ascii_case(v)
+                        } else {
+                            a.starts_with(v.as_str())
+                        }
                 }),
                 AttrOp::EndsWith(v, ci) => actual.is_some_and(|a| {
-                    if *ci {
-                        a.len() >= v.len()
-                            && a.is_char_boundary(a.len() - v.len())
-                            && a[a.len() - v.len()..].eq_ignore_ascii_case(v)
-                    } else {
-                        a.ends_with(v.as_str())
-                    }
+                    !v.is_empty()
+                        && if *ci {
+                            a.len() >= v.len()
+                                && a.is_char_boundary(a.len() - v.len())
+                                && a[a.len() - v.len()..].eq_ignore_ascii_case(v)
+                        } else {
+                            a.ends_with(v.as_str())
+                        }
                 }),
             };
             if !ok {

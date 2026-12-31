@@ -499,9 +499,12 @@ test("Round 2: forward-move insertBefore, ancestor focus cleanup, detach, hash/b
             }, false);
             assert.deepEqual(actions, [{ topId: 201, id: 1, action: "click" }]);
 
-            // detach() removes all registered listeners and unregisters from attached registry
+            // detach() removes all registered listeners, DOM children, container ARIA, and unregisters from attached registry
             FerroAccessibility.detach(host);
             assert.equal(FerroAccessibility.isAnyEnabled(), false);
+            assert.equal(host.children.length, 0);
+            assert.equal(container.getAttribute("role"), null);
+            assert.equal(container.getAttribute("aria-activedescendant"), null);
             for (const list of host.listeners.values()) {
                 assert.equal(list.length, 0);
             }
@@ -513,4 +516,102 @@ test("Round 2: forward-move insertBefore, ancestor focus cleanup, detach, hash/b
         }
     });
 });
+
+test("Round 3: multi-child permutation [1,2,3,4]->[3,2,4,1], ShadowRoot style, identity-guarded detach, empty range values, roles & spinbutton focus", () => {
+    withFakeDom(() => {
+        const actions = [];
+        FerroExports.attach({
+            AccessibilityHelper_OnAction: (topId, id, action) => actions.push({ topId, id, action }),
+            AccessibilityHelper_OnFrame: () => {},
+        });
+        try {
+            // 1. HIT_TESTABLE_ROLES excludes decorative img/progressbar and includes row/cell/gridcell
+            assert.equal(isHitTestableRole("img"), false);
+            assert.equal(isHitTestableRole("progressbar"), false);
+            assert.equal(isHitTestableRole("row"), true);
+            assert.equal(isHitTestableRole("cell"), true);
+            assert.equal(isHitTestableRole("gridcell"), true);
+
+            // 2. ShadowRoot shared <style> injection
+            const shadowStyles = [];
+            const fakeShadowRoot = {
+                host: new FakeElement("div"),
+                appendChild(el) { shadowStyles.push(el); return el; },
+                getElementById(id) { return shadowStyles.find((s) => s.id === id) ?? null; },
+            };
+            const shadowHost = new FakeElement("div");
+            shadowHost.getRootNode = () => fakeShadowRoot;
+            const inputProxy = new FakeElement("input");
+            const container = new FakeElement("div");
+            container.setAttribute("data-containerId", "r3");
+            container.querySelectorAll = () => [inputProxy];
+            FerroAccessibility.attach(shadowHost, container, 301);
+            assert.equal(shadowStyles.length, 1);
+            assert.equal(shadowStyles[0].id, "ferroui-a11y-style");
+
+            // 3. Empty-root apply({"c":[]}) marks view enabled for isAnyEnabled()
+            FerroAccessibility.apply(shadowHost, JSON.stringify({ c: [] }));
+            assert.equal(FerroAccessibility.isAnyEnabled(), true);
+            assert.equal(container.getAttribute("role"), "application");
+
+            // 4. Multi-child permutation [1,2,3,4] -> [3,2,4,1] where untouched node 2 omits p/x
+            FerroAccessibility.apply(shadowHost, JSON.stringify({
+                c: [
+                    { i: 1, p: 0, x: 0, r: "button", n: "One", b: [0, 0, 50, 20] },
+                    { i: 2, p: 0, x: 1, r: "button", n: "Two", b: [0, 20, 50, 20] },
+                    { i: 3, p: 0, x: 2, r: "slider", n: "Vol", s: { "aria-valuenow": "50" }, b: [0, 40, 100, 20] },
+                    { i: 4, p: 0, x: 3, r: "spinbutton", n: "Qty", t: "5", b: [0, 60, 80, 20] },
+                ],
+                f: 4,
+            }));
+            assert.deepEqual(
+                shadowHost.children.map((c) => Number(c.dataset.ferrouiId)),
+                [1, 2, 3, 4]
+            );
+            // Spinbutton focus mirrors onto persistent input proxy
+            assert.equal(inputProxy.getAttribute("aria-label"), "Qty");
+            assert.equal(inputProxy.getAttribute("aria-controls"), "ferroui-a11y-r3-4");
+
+            FerroAccessibility.apply(shadowHost, JSON.stringify({
+                c: [
+                    { i: 3, p: 0, x: 0 },
+                    { i: 4, p: 0, x: 2 },
+                    { i: 1, p: 0, x: 3 },
+                ],
+            }));
+            assert.deepEqual(
+                shadowHost.children.map((c) => Number(c.dataset.ferrouiId)),
+                [3, 2, 4, 1]
+            );
+
+            // 5. Empty slider input must NOT send setRangeValue:0; empty spinbutton sends setValue:
+            const sliderEl = shadowHost.children[0];
+            const spinEl = shadowHost.children[2];
+            sliderEl.value = "";
+            shadowHost.dispatch("input", { target: sliderEl }, true);
+            assert.deepEqual(actions, []);
+
+            spinEl.value = "";
+            shadowHost.dispatch("input", { target: spinEl }, true);
+            assert.deepEqual(actions, [{ topId: 301, id: 4, action: "setValue:" }]);
+
+            // 6. Identity-guarded detach: detaching an old host reusing the same topLevelId must not unregister the replacement host
+            const replacementHost = new FakeElement("div");
+            const replacementContainer = new FakeElement("div");
+            FerroAccessibility.attach(replacementHost, replacementContainer, 301);
+            FerroAccessibility.apply(replacementHost, JSON.stringify({ c: [] }));
+            FerroAccessibility.detach(shadowHost);
+            assert.equal(shadowHost.children.length, 0);
+            assert.equal(container.getAttribute("role"), null);
+            assert.equal(inputProxy.getAttribute("aria-label"), null);
+            assert.equal(FerroAccessibility.isAnyEnabled(), true);
+
+            FerroAccessibility.detach(replacementHost);
+            assert.equal(FerroAccessibility.isAnyEnabled(), false);
+        } finally {
+            FerroExports.attach(undefined);
+        }
+    });
+});
+
 

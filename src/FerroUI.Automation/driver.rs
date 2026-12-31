@@ -282,16 +282,28 @@ impl TcpDriver {
             thread::sleep(Duration::from_millis(10));
         };
 
-        // Brief grace period only if a token hasn't been seen yet and auth may be enabled.
-        let expects_token = config.env.contains_key("FERROUI_AUTOMATION_TOKEN")
-            || std::env::var_os("FERROUI_AUTOMATION_TOKEN").is_some();
-        if expects_token
+        // Wait briefly for the auto-generated FERROUI_AUTOMATION_TOKEN line unless auth is
+        // explicitly disabled via FERROUI_AUTOMATION_NO_AUTH.
+        let is_truthy = |v: &str| {
+            matches!(
+                v.trim().to_ascii_lowercase().as_str(),
+                "1" | "true" | "yes" | "on"
+            )
+        };
+        let no_auth = config
+            .env
+            .get("FERROUI_AUTOMATION_NO_AUTH")
+            .is_some_and(|v| is_truthy(v))
+            || std::env::var("FERROUI_AUTOMATION_NO_AUTH")
+                .ok()
+                .is_some_and(|v| is_truthy(&v));
+        if !no_auth
             && discovered_token
                 .lock()
                 .unwrap_or_else(|e| e.into_inner())
                 .is_none()
         {
-            for _ in 0..5 {
+            for _ in 0..50 {
                 if discovered_token
                     .lock()
                     .unwrap_or_else(|e| e.into_inner())
@@ -306,7 +318,12 @@ impl TcpDriver {
             .lock()
             .unwrap_or_else(|e| e.into_inner())
             .clone()
-            .or_else(|| config.env.get("FERROUI_AUTOMATION_TOKEN").cloned());
+            .or_else(|| config.env.get("FERROUI_AUTOMATION_TOKEN").cloned())
+            .or_else(|| {
+                std::env::var("FERROUI_AUTOMATION_TOKEN")
+                    .ok()
+                    .filter(|s| !s.trim().is_empty())
+            });
 
         let mut driver = Self::connect(&addr, token)?;
         driver.child = Some(child_guard.disarm());
@@ -805,19 +822,52 @@ pub(crate) fn find_chrome_executable() -> Option<PathBuf> {
             }
         }
     }
-    let candidates: &[&str] = &[
+    let mut candidates: Vec<PathBuf> = [
         "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+        "/Applications/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing",
         "/Applications/Chromium.app/Contents/MacOS/Chromium",
+        "/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge",
         "/usr/bin/google-chrome",
         "/usr/bin/google-chrome-stable",
         "/usr/bin/chromium",
         "/usr/bin/chromium-browser",
         r"C:\Program Files\Google\Chrome\Application\chrome.exe",
         r"C:\Program Files (x86)\Google\Chrome\Application\chrome.exe",
+        r"C:\Program Files\Microsoft\Edge\Application\msedge.exe",
         r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
-    ];
-    if let Some(found) = candidates.iter().map(PathBuf::from).find(|p| p.is_file()) {
+    ]
+    .iter()
+    .map(PathBuf::from)
+    .collect();
+    if let Ok(local_app_data) = std::env::var("LOCALAPPDATA") {
+        let base = PathBuf::from(local_app_data);
+        candidates.push(base.join(r"Google\Chrome\Application\chrome.exe"));
+        candidates.push(base.join(r"Chromium\Application\chrome.exe"));
+        candidates.push(base.join(r"Microsoft\Edge\Application\msedge.exe"));
+    }
+    if let Some(found) = candidates.into_iter().find(|p| p.is_file()) {
         return Some(found);
+    }
+    if let Some(path_env) = std::env::var_os("PATH") {
+        let names: &[&str] = if cfg!(windows) {
+            &["chrome.exe", "chromium.exe", "msedge.exe"]
+        } else {
+            &[
+                "google-chrome",
+                "google-chrome-stable",
+                "chromium",
+                "chromium-browser",
+                "microsoft-edge",
+            ]
+        };
+        for dir in std::env::split_paths(&path_env) {
+            for name in names {
+                let candidate = dir.join(name);
+                if candidate.is_file() {
+                    return Some(candidate);
+                }
+            }
+        }
     }
     // Check Playwright's installed Chromium / headless shell caches across Linux, macOS, Windows.
     let mut cache_roots: Vec<PathBuf> = Vec::new();
@@ -845,18 +895,33 @@ pub(crate) fn find_chrome_executable() -> Option<PathBuf> {
                         .is_some_and(|n| n.starts_with("chromium"))
                 })
                 .collect();
-            dirs.sort();
-            dirs.reverse();
+            // Prefer full `chromium-*` builds over `chromium_headless_shell-*`, newest revision first.
+            dirs.sort_by(|a, b| {
+                let key = |p: &PathBuf| {
+                    let name = p.file_name().and_then(|n| n.to_str()).unwrap_or("");
+                    let is_headless_shell = name.starts_with("chromium_headless_shell");
+                    let rev = name
+                        .rsplit_once('-')
+                        .and_then(|(_, r)| r.parse::<u64>().ok())
+                        .unwrap_or(0);
+                    (is_headless_shell, std::cmp::Reverse(rev), std::cmp::Reverse(name.to_owned()))
+                };
+                key(a).cmp(&key(b))
+            });
             for dir in dirs {
                 for rel in [
                     "chrome-linux/chrome",
                     "chrome-linux64/chrome",
-                    "chrome-headless-shell-linux64/chrome-headless-shell",
-                    "chrome-linux/headless_shell",
                     "chrome-mac/Chromium.app/Contents/MacOS/Chromium",
                     "chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing",
+                    "chrome-mac-x64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing",
                     "chrome-win/chrome.exe",
                     "chrome-win64/chrome.exe",
+                    "chrome-headless-shell-linux64/chrome-headless-shell",
+                    "chrome-linux/headless_shell",
+                    "chrome-headless-shell-mac-arm64/chrome-headless-shell",
+                    "chrome-headless-shell-mac-x64/chrome-headless-shell",
+                    "chrome-headless-shell-win64/chrome-headless-shell.exe",
                 ] {
                     let candidate = dir.join(rel);
                     if candidate.is_file() {
@@ -1159,8 +1224,8 @@ impl AndroidAdbDriver {
         self.adb_shell(&["input", "keyevent", keycode])
     }
 
-    /// Captures the real Android device framebuffer via `adb exec-out screencap -p`.
-    pub fn os_screencap(&self) -> Result<ImageBuffer> {
+    /// Captures the raw PNG bytes of the Android device framebuffer via `adb exec-out screencap -p`.
+    pub fn os_screencap_png(&self) -> Result<Vec<u8>> {
         let output = ProcessCommand::new(&self.adb_bin)
             .args(["-s", &self.serial, "exec-out", "screencap", "-p"])
             .output()
@@ -1168,7 +1233,13 @@ impl AndroidAdbDriver {
         if !output.status.success() || output.stdout.is_empty() {
             return Err(AutomationError::transport("adb screencap returned empty output"));
         }
-        ImageBuffer::from_png(&output.stdout)
+        Ok(output.stdout)
+    }
+
+    /// Captures the real Android device framebuffer via `adb exec-out screencap -p`.
+    pub fn os_screencap(&self) -> Result<ImageBuffer> {
+        let bytes = self.os_screencap_png()?;
+        ImageBuffer::from_png(&bytes)
     }
 
     fn adb_shell(&self, args: &[&str]) -> Result<()> {
@@ -1210,6 +1281,15 @@ impl AutomationDriver for AndroidAdbDriver {
 
     fn send(&mut self, command: Command) -> Result<Value> {
         self.tcp.send(command)
+    }
+
+    fn capture_screenshot_png(
+        &mut self,
+        window_id: Option<crate::protocol::NodeId>,
+        scale: f64,
+    ) -> Result<Vec<u8>> {
+        self.os_screencap_png()
+            .or_else(|_| self.tcp.capture_screenshot_png(window_id, scale))
     }
 
     fn capture_screenshot(&mut self, scale: f64) -> Result<ImageBuffer> {
