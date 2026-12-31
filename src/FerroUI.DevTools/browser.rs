@@ -16,81 +16,84 @@ struct Target {
     _subscription: Subscription,
 }
 struct Connection {
-    direct: Option<String>,
+    direct: Option<u64>,
     browser_sessions: HashSet<String>,
     parents: BTreeMap<String, String>,
-    sessions: BTreeMap<String, (String, CdpSession)>,
+    sessions: BTreeMap<String, (u64, CdpSession)>,
     discover: bool,
+    discover_parent: String,
     auto_attach: bool,
-    known: HashSet<String>,
+    auto_attach_parent: String,
+    detached_targets: HashSet<u64>,
+    known: HashSet<u64>,
     events: Vec<Value>,
 }
 
-/// UI-thread target registry and flattened CDP session router, shared by the native server and
-/// browser bridge. Window and popup discovery follows the desktop application lifetime.
-pub struct Browser {
-    targets: BTreeMap<String, Target>,
-    connections: BTreeMap<u64, Connection>,
+struct BrowserState {
+    targets: BTreeMap<u64, Target>,
     next_target: u64,
-    next_connection: u64,
     next_session: u64,
-    /// The log capture shared with the other servers of the process.
-    _logs: LogGuard,
 }
-impl Default for Browser {
-    fn default() -> Self {
-        Self::new()
+
+fn parse_target_id(id: &str) -> Option<u64> {
+    if id.is_empty() || id.starts_with('0') {
+        return None;
     }
+    id.parse::<u64>().ok().filter(|n| *n > 0)
 }
-impl Browser {
-    pub fn new() -> Self {
-        Self {
-            targets: BTreeMap::new(),
-            connections: BTreeMap::new(),
-            next_target: 1,
-            next_connection: 1,
-            next_session: 1,
-            _logs: LogCapture::install(),
-        }
-    }
-    /// Explicit registration also supports custom lifetimes. The registry retains only a weak root.
-    pub fn register(&mut self, root: &Ref<TopLevel>) -> String {
+
+impl BrowserState {
+    fn register(&mut self, root: &Ref<TopLevel>) -> String {
         if let Some((id, _)) = self
             .targets
             .iter()
             .find(|(_, t)| t.root.upgrade().as_ref() == Some(root) && !t.closed.get())
         {
-            return id.clone();
+            return id.to_string();
         }
-        let id = self.next_target.to_string();
+        let id = self.next_target;
         self.next_target += 1;
         let closed = Rc::new(Cell::new(false));
         let flag = closed.clone();
         let subscription = root.closed(move || flag.set(true));
         self.targets.insert(
-            id.clone(),
+            id,
             Target {
                 root: root.downgrade(),
                 closed,
                 _subscription: subscription,
             },
         );
-        id
+        id.to_string()
     }
-    pub fn refresh(&mut self) {
+
+    fn refresh(&mut self) {
+        self.targets.retain(|_, t| {
+            !t.closed.get()
+                && t.root
+                    .upgrade()
+                    .is_some_and(|r| r.platform_impl().is_some())
+        });
         if let Some(lifetime) = Application::current().and_then(|a| a.application_lifetime()) {
             if let Some(desktop) = lifetime.as_classic_desktop_style_application_lifetime() {
                 for window in desktop.windows() {
-                    self.register(&window.upcast());
+                    let top = window.upcast::<TopLevel>();
+                    if top.platform_impl().is_some() {
+                        self.register(&top);
+                    }
                 }
             } else if let Some(single_tl) = lifetime.as_single_top_level_application_lifetime() {
-                if let Some(top) = single_tl.top_level() {
+                if let Some(top) = single_tl
+                    .top_level()
+                    .filter(|t| t.platform_impl().is_some())
+                {
                     self.register(&top);
                 }
             } else if let Some(single_view) = lifetime.as_single_view_application_lifetime() {
                 if let Some(top) = single_view
                     .main_view()
                     .and_then(|v| TopLevel::get_top_level(Some(&v)))
+                    .filter(|t| t.platform_impl().is_some())
                 {
                     self.register(&top);
                 }
@@ -99,7 +102,9 @@ impl Browser {
         let mut pending: Vec<_> = self
             .targets
             .values()
+            .filter(|t| !t.closed.get())
             .filter_map(|t| t.root.upgrade())
+            .filter(|r| r.platform_impl().is_some())
             .collect();
         let mut seen = Vec::new();
         while let Some(root) = pending.pop() {
@@ -112,165 +117,69 @@ impl Browser {
                     .host()
                     .and_then(|h| h.as_popup_root())
                     .map(|r| r.upcast::<TopLevel>())
+                    .filter(|t| t.platform_impl().is_some())
                 {
                     self.register(&top);
                     pending.push(top);
                 }
             }
         }
-        self.targets
-            .retain(|_, t| !t.closed.get() && t.root.upgrade().is_some());
+        self.targets.retain(|_, t| {
+            !t.closed.get()
+                && t.root
+                    .upgrade()
+                    .is_some_and(|r| r.platform_impl().is_some())
+        });
     }
-    fn info(&self, id: &str) -> Result<Value> {
-        let root = self
-            .targets
-            .get(id)
+
+    fn live_root(&self, id: u64) -> Result<Ref<TopLevel>> {
+        self.targets
+            .get(&id)
+            .filter(|t| !t.closed.get())
             .and_then(|t| t.root.upgrade())
-            .ok_or_else(|| Error::server("Unknown target"))?;
+            .filter(|r| r.platform_impl().is_some())
+            .ok_or_else(|| Error::server("Unknown target"))
+    }
+
+    fn info(&self, id: u64, attached: bool) -> Result<Value> {
+        let root = self.live_root(id)?;
         let is_popup = root.is::<ferroui_controls::primitives::PopupRoot>();
         let target_type = if is_popup { "other" } else { "page" };
         let title = root
             .cast::<Window>()
             .and_then(|w| w.title())
             .unwrap_or_else(|| root.get_type().name().into());
+        let id_str = id.to_string();
         Ok(
-            json!({"targetId":id,"type":target_type,"title":title,"url":format!("ferroui://{id}"),"attached":false,"canAccessOpener":false,"browserContextId":"default"}),
+            json!({"targetId":id_str,"type":target_type,"title":title,"url":format!("ferroui://{id_str}"),"attached":attached,"canAccessOpener":false,"browserContextId":"default"}),
         )
     }
-    pub fn discovery(&mut self, port: u16) -> Value {
-        self.refresh();
-        self.targets.keys().filter_map(|id|self.info(id).ok()).map(|info| {
-            let id = info["targetId"].as_str().unwrap();
-            json!({"id":id,"type":info["type"],"title":info["title"],"description":"FerroUI native visual tree","url":info["url"],"webSocketDebuggerUrl":format!("ws://127.0.0.1:{port}/devtools/page/{id}"),"devtoolsFrontendUrl":format!("devtools://devtools/bundled/devtools_app.html?ws=127.0.0.1:{port}/devtools/page/{id}")})
-        }).collect()
-    }
-    pub fn version(port: u16) -> Value {
-        json!({"Browser":concat!("FerroUI/",env!("CARGO_PKG_VERSION")),"Protocol-Version":"1.3","User-Agent":"FerroUI","V8-Version":"0","WebKit-Version":"0","webSocketDebuggerUrl":format!("ws://127.0.0.1:{port}/devtools/browser")})
-    }
-    pub fn connect(&mut self, target: Option<&str>) -> std::result::Result<u64, String> {
-        self.refresh();
-        let mut connection = Connection {
-            direct: target.map(str::to_owned),
-            browser_sessions: HashSet::new(),
-            parents: BTreeMap::new(),
-            sessions: BTreeMap::new(),
-            discover: false,
-            auto_attach: false,
-            known: HashSet::new(),
-            events: Vec::new(),
-        };
-        if let Some(target) = target {
-            let root = self
-                .targets
-                .get(target)
-                .and_then(|t| t.root.upgrade())
-                .ok_or("Unknown target")?;
-            connection.sessions.insert(
-                String::new(),
-                (target.into(), CdpSession::new(&root, target)),
-            );
-        }
-        let id = self.next_connection;
-        self.next_connection += 1;
-        self.connections.insert(id, connection);
-        Ok(id)
-    }
-    pub fn disconnect(&mut self, connection: u64) {
-        self.connections.remove(&connection);
-    }
-    pub fn handle(&mut self, connection: u64, message: &str) -> Vec<Value> {
-        self.refresh();
-        let Some(mut c) = self.connections.remove(&connection) else {
-            return vec![response(
-                Value::Null,
-                Err(Error::server("Connection closed")),
-            )];
-        };
-        let request: std::result::Result<Value, _> = serde_json::from_str(message);
-        let events_first = request.as_ref().is_ok_and(|r| {
-            r["method"] == "DOM.requestChildNodes"
-                || r["method"] == "DOM.pushNodesByBackendIdsToFrontend"
-                || r["method"] == "DOM.pushNodeByPathToFrontend"
-        });
-        let mut messages = match request {
-            Err(e) => vec![response(
-                Value::Null,
-                Err(Error {
-                    code: -32700,
-                    message: e.to_string(),
-                }),
-            )],
-            Ok(r) => {
-                let session = r["sessionId"].as_str().unwrap_or("");
-                let result = if !r["id"].is_u64() {
-                    Err(Error {
-                        code: -32600,
-                        message: "Request requires a nonnegative integer id".into(),
-                    })
-                } else if let Some(method) = r["method"].as_str() {
-                    let params = match r.get("params") {
-                        None | Some(Value::Null) => json!({}),
-                        Some(v) => v.clone(),
-                    };
-                    let is_browser_level = method.starts_with("Browser.")
-                        || (method.starts_with("Target.") && method != "Target.setAutoAttach");
-                    if !params.is_object() {
-                        Err(Error::params("params must be an object"))
-                    } else if !is_browser_level
-                        && ((!session.is_empty() && !c.browser_sessions.contains(session))
-                            || (session.is_empty()
-                                && c.direct.is_some()
-                                && !method.starts_with("Target.")))
-                    {
-                        match c.sessions.get_mut(session) {
-                            Some((target, s)) if self.targets.contains_key(target) => {
-                                let result = s.command(method, &params);
-                                for event in s.take_events() {
-                                    c.events.push(with_session(event, session));
-                                }
-                                result
-                            }
-                            _ => Err(Error::server("Unknown or closed session")),
-                        }
-                    } else {
-                        self.browser_command(&mut c, method, &params, session)
-                    }
-                } else {
-                    Err(Error::params("method must be a string"))
-                };
-                vec![with_session(response(r["id"].clone(), result), session)]
-            }
-        };
-        if events_first {
-            // DOM clients resolve getChildNodes when the response arrives, so populate their
-            // model with setChildNodes first (as Chromium does).
-            c.events.append(&mut messages);
-            messages = std::mem::take(&mut c.events);
-        } else {
-            messages.append(&mut c.events);
-        }
-        self.connections.insert(connection, c);
-        messages
-    }
-    fn attach(&mut self, c: &mut Connection, target: &str, parent: &str) -> Result<String> {
+
+    fn attach(&mut self, c: &mut Connection, target: u64, parent: &str) -> Result<String> {
         if c.sessions.len() + c.browser_sessions.len() >= 64 {
             return Err(Error::server("Session limit reached"));
         }
-        let root = self
-            .targets
-            .get(target)
-            .and_then(|t| t.root.upgrade())
-            .ok_or_else(|| Error::server("Unknown target"))?;
+        let root = self.live_root(target)?;
         let session = format!("session-{}", self.next_session);
         self.next_session += 1;
+        let target_str = target.to_string();
         c.sessions.insert(
             session.clone(),
-            (target.into(), CdpSession::new(&root, target)),
+            (target, CdpSession::new(&root, target_str)),
         );
         c.parents.insert(session.clone(), parent.into());
-        c.events.push(with_session(json!({"method":"Target.attachedToTarget","params":{"sessionId":session,"targetInfo":self.info(target)?,"waitingForDebugger":false}}),parent));
+        c.detached_targets.remove(&target);
+        c.events.push(with_session(
+            json!({"method":"Target.attachedToTarget","params":{"sessionId":session,"targetInfo":self.info(target, true)?,"waitingForDebugger":false}}),
+            parent,
+        ));
         Ok(session)
     }
+
+    fn is_attached_in_connection(c: &Connection, id: u64) -> bool {
+        c.direct == Some(id) || c.sessions.values().any(|(t, _)| *t == id)
+    }
+
     fn browser_command(
         &mut self,
         c: &mut Connection,
@@ -283,17 +192,27 @@ impl Browser {
                 json!({"protocolVersion":"1.3","product":concat!("FerroUI/",env!("CARGO_PKG_VERSION")),"revision":"0","userAgent":"FerroUI","jsVersion":"0"}),
             ),
             "Target.getBrowserContexts" => Ok(json!({"browserContextIds":[]})),
-            "Target.getTargets" => Ok(
-                json!({"targetInfos":self.targets.keys().filter_map(|id|self.info(id).ok()).collect::<Vec<_>>()}),
-            ),
+            "Target.getTargets" => Ok(json!({
+                "targetInfos": self
+                    .targets
+                    .keys()
+                    .filter_map(|&id| self.info(id, Self::is_attached_in_connection(c, id)).ok())
+                    .collect::<Vec<_>>()
+            })),
             "Target.getTargetInfo" => {
-                let session_target = c.sessions.get(parent).map(|(t, _)| t.as_str());
-                if let Some(id) = p["targetId"]
-                    .as_str()
-                    .or(session_target)
-                    .or(c.direct.as_deref())
-                {
-                    Ok(json!({"targetInfo":self.info(id)?}))
+                let session_target = c.sessions.get(parent).map(|(t, _)| *t);
+                let requested = match p.get("targetId") {
+                    None | Some(Value::Null) => None,
+                    Some(v) => {
+                        let s = v
+                            .as_str()
+                            .ok_or_else(|| Error::params("targetId must be a string"))?;
+                        Some(parse_target_id(s).ok_or_else(|| Error::server("Unknown target"))?)
+                    }
+                };
+                if let Some(id) = requested.or(session_target).or(c.direct) {
+                    let attached = Self::is_attached_in_connection(c, id);
+                    Ok(json!({"targetInfo": self.info(id, attached)?}))
                 } else {
                     Ok(
                         json!({"targetInfo":{"targetId":"browser","type":"browser","title":"FerroUI","url":"","attached":true,"canAccessOpener":false}}),
@@ -304,6 +223,11 @@ impl Browser {
                 c.discover = p["discover"]
                     .as_bool()
                     .ok_or_else(|| Error::params("discover must be boolean"))?;
+                c.discover_parent = if c.browser_sessions.contains(parent) {
+                    parent.to_owned()
+                } else {
+                    String::new()
+                };
                 c.known.clear();
                 self.update_connection(c);
                 Ok(json!({}))
@@ -318,6 +242,14 @@ impl Browser {
                 // On the socket of one page, auto-attach is about that page's own sub-targets,
                 // which a window does not have; only the browser socket attaches the windows.
                 c.auto_attach = auto_attach && c.direct.is_none();
+                if c.auto_attach {
+                    c.detached_targets.clear();
+                    c.auto_attach_parent = if c.browser_sessions.contains(parent) {
+                        parent.to_owned()
+                    } else {
+                        String::new()
+                    };
+                }
                 self.update_connection(c);
                 Ok(json!({}))
             }
@@ -334,11 +266,36 @@ impl Browser {
                 if p["flatten"] != true {
                     return Err(Error::params("Only flattened sessions are supported"));
                 }
-                Ok(json!({"sessionId":self.attach(c,string(p,"targetId")?,parent)?}))
+                let target_str = string(p, "targetId")?;
+                let target_id =
+                    parse_target_id(target_str).ok_or_else(|| Error::server("Unknown target"))?;
+                let attach_parent = if c.browser_sessions.contains(parent) {
+                    parent
+                } else {
+                    ""
+                };
+                Ok(json!({"sessionId": self.attach(c, target_id, attach_parent)?}))
             }
             "Target.detachFromTarget" => {
-                let id = string(p, "sessionId")?;
+                let id = match p.get("sessionId") {
+                    None | Some(Value::Null) if !parent.is_empty() => parent,
+                    None | Some(Value::Null) => {
+                        return Err(Error::params("sessionId must be a string"))
+                    }
+                    Some(v) => v
+                        .as_str()
+                        .ok_or_else(|| Error::params("sessionId must be a string"))?,
+                };
+                if id.is_empty() {
+                    return Err(Error::params("sessionId must not be empty"));
+                }
                 if c.browser_sessions.remove(id) {
+                    if c.auto_attach_parent == id {
+                        c.auto_attach_parent.clear();
+                    }
+                    if c.discover_parent == id {
+                        c.discover_parent.clear();
+                    }
                     let children: Vec<_> = c
                         .parents
                         .iter()
@@ -346,7 +303,9 @@ impl Browser {
                         .map(|(s, _)| s.clone())
                         .collect();
                     for child in children {
-                        c.sessions.remove(&child);
+                        if let Some((t, _)) = c.sessions.remove(&child) {
+                            c.detached_targets.insert(t);
+                        }
                         c.parents.remove(&child);
                     }
                     return Ok(json!({}));
@@ -355,26 +314,33 @@ impl Browser {
                     .sessions
                     .remove(id)
                     .ok_or_else(|| Error::server("Unknown session"))?;
-                let parent = c.parents.remove(id).unwrap_or_default();
-                c.events.push(with_session(json!({"method":"Target.detachedFromTarget","params":{"sessionId":id,"targetId":target}}),&parent));
+                c.detached_targets.insert(target);
+                let owner_parent = c.parents.remove(id).unwrap_or_default();
+                c.events.push(with_session(
+                    json!({"method":"Target.detachedFromTarget","params":{"sessionId":id,"targetId":target.to_string()}}),
+                    &owner_parent,
+                ));
                 Ok(json!({}))
             }
             "Browser.getWindowForTarget" => {
-                let session_target = c.sessions.get(parent).map(|(t, _)| t.as_str());
-                let target_id = p["targetId"]
-                    .as_str()
+                let session_target = c.sessions.get(parent).map(|(t, _)| *t);
+                let requested = match p.get("targetId") {
+                    None | Some(Value::Null) => None,
+                    Some(v) => {
+                        let s = v
+                            .as_str()
+                            .ok_or_else(|| Error::params("targetId must be a string"))?;
+                        Some(parse_target_id(s).ok_or_else(|| Error::server("Unknown target"))?)
+                    }
+                };
+                let target_id = requested
                     .or(session_target)
-                    .or(c.direct.as_deref())
-                    .or_else(|| self.targets.keys().next().map(String::as_str))
+                    .or(c.direct)
+                    .or_else(|| self.targets.keys().next().copied())
                     .ok_or_else(|| Error::server("No target available"))?;
-                let root = self
-                    .targets
-                    .get(target_id)
-                    .and_then(|t| t.root.upgrade())
-                    .ok_or_else(|| Error::server("Unknown target"))?;
-                let window_id: u64 = target_id.parse().unwrap_or(1);
+                let root = self.live_root(target_id)?;
                 Ok(json!({
-                    "windowId": window_id,
+                    "windowId": target_id,
                     "bounds": window_bounds_json(&root)
                 }))
             }
@@ -382,12 +348,9 @@ impl Browser {
                 let window_id = p["windowId"]
                     .as_u64()
                     .ok_or_else(|| Error::params("windowId must be an integer"))?;
-                let target_id = window_id.to_string();
                 let root = self
-                    .targets
-                    .get(&target_id)
-                    .and_then(|t| t.root.upgrade())
-                    .ok_or_else(|| Error::server("Unknown windowId"))?;
+                    .live_root(window_id)
+                    .map_err(|_| Error::server("Unknown windowId"))?;
                 Ok(json!({ "bounds": window_bounds_json(&root) }))
             }
             "Browser.setWindowBounds" => {
@@ -397,13 +360,13 @@ impl Browser {
                 let bounds = p["bounds"]
                     .as_object()
                     .ok_or_else(|| Error::params("bounds must be an object"))?;
-                let target_id = window_id.to_string();
                 let root = self
-                    .targets
-                    .get(&target_id)
-                    .and_then(|t| t.root.upgrade())
-                    .ok_or_else(|| Error::server("Unknown windowId"))?;
-                if let Some(state_str) = bounds.get("windowState").and_then(Value::as_str) {
+                    .live_root(window_id)
+                    .map_err(|_| Error::server("Unknown windowId"))?;
+                if let Some(state_val) = bounds.get("windowState").filter(|v| !v.is_null()) {
+                    let state_str = state_val
+                        .as_str()
+                        .ok_or_else(|| Error::params("windowState must be a string"))?;
                     if let Some(win) = root.cast::<Window>() {
                         let state = match state_str {
                             "normal" => WindowState::Normal,
@@ -461,24 +424,18 @@ impl Browser {
             }
             "Browser.setDownloadBehavior" | "Browser.close" => Ok(json!({})),
             "Target.activateTarget" => {
-                let id = string(p, "targetId")?;
-                let root = self
-                    .targets
-                    .get(id)
-                    .and_then(|t| t.root.upgrade())
+                let id = parse_target_id(string(p, "targetId")?)
                     .ok_or_else(|| Error::server("Unknown target"))?;
+                let root = self.live_root(id)?;
                 if let Some(win) = root.cast::<Window>() {
                     win.activate();
                 }
                 Ok(json!({}))
             }
             "Target.closeTarget" => {
-                let id = string(p, "targetId")?;
-                let root = self
-                    .targets
-                    .get(id)
-                    .and_then(|t| t.root.upgrade())
+                let id = parse_target_id(string(p, "targetId")?)
                     .ok_or_else(|| Error::server("Unknown target"))?;
+                let root = self.live_root(id)?;
                 if let Some(win) = root.cast::<Window>() {
                     win.close();
                     Ok(json!({"success": true}))
@@ -489,19 +446,36 @@ impl Browser {
             _ => Err(Error::method(method)),
         }
     }
+
     fn update_connection(&mut self, c: &mut Connection) {
-        let current: HashSet<_> = self.targets.keys().cloned().collect();
+        let current: HashSet<u64> = self.targets.keys().copied().collect();
+        c.detached_targets.retain(|id| current.contains(id));
         if c.discover {
-            for id in current.difference(&c.known) {
-                if let Ok(info) = self.info(id) {
-                    c.events.push(
+            let discover_parent = if c.discover_parent.is_empty()
+                || c.browser_sessions.contains(&c.discover_parent)
+            {
+                c.discover_parent.clone()
+            } else {
+                String::new()
+            };
+            let mut created: Vec<u64> = current.difference(&c.known).copied().collect();
+            created.sort_unstable();
+            for id in created {
+                let attached = Self::is_attached_in_connection(c, id);
+                if let Ok(info) = self.info(id, attached) {
+                    c.events.push(with_session(
                         json!({"method":"Target.targetCreated","params":{"targetInfo":info}}),
-                    );
+                        &discover_parent,
+                    ));
                 }
             }
-            for id in c.known.difference(&current) {
-                c.events
-                    .push(json!({"method":"Target.targetDestroyed","params":{"targetId":id}}));
+            let mut destroyed: Vec<u64> = c.known.difference(&current).copied().collect();
+            destroyed.sort_unstable();
+            for id in destroyed {
+                c.events.push(with_session(
+                    json!({"method":"Target.targetDestroyed","params":{"targetId":id.to_string()}}),
+                    &discover_parent,
+                ));
             }
         }
         c.known = current;
@@ -509,40 +483,229 @@ impl Browser {
             .sessions
             .iter()
             .filter(|(_, (id, _))| !self.targets.contains_key(id))
-            .map(|(s, (t, _))| (s.clone(), t.clone()))
+            .map(|(s, (t, _))| (s.clone(), *t))
             .collect();
         for (s, t) in removed {
             c.sessions.remove(&s);
             let parent = c.parents.remove(&s).unwrap_or_default();
             c.events.push(with_session(
-                json!({"method":"Target.detachedFromTarget","params":{"sessionId":s,"targetId":t}}),
+                json!({"method":"Target.detachedFromTarget","params":{"sessionId":s,"targetId":t.to_string()}}),
                 &parent,
             ));
         }
         if c.auto_attach {
-            let ids: Vec<_> = self
+            let attach_parent = if c.auto_attach_parent.is_empty()
+                || c.browser_sessions.contains(&c.auto_attach_parent)
+            {
+                c.auto_attach_parent.clone()
+            } else {
+                String::new()
+            };
+            let ids: Vec<u64> = self
                 .targets
                 .iter()
                 .filter(|(id, target)| {
-                    !c.sessions.values().any(|(t, _)| t == *id)
+                    !c.detached_targets.contains(*id)
+                        && !c.sessions.values().any(|(t, _)| t == *id)
                         && target
                             .root
                             .upgrade()
                             .is_some_and(|r| !r.is::<ferroui_controls::primitives::PopupRoot>())
                 })
-                .map(|(id, _)| id.clone())
+                .map(|(&id, _)| id)
                 .collect();
             for id in ids {
-                let _ = self.attach(c, &id, "");
+                let _ = self.attach(c, id, &attach_parent);
             }
         }
     }
+}
+
+/// UI-thread target registry and flattened CDP session router, shared by the native server and
+/// browser bridge. Window and popup discovery follows the desktop application lifetime.
+pub struct Browser {
+    state: BrowserState,
+    connections: BTreeMap<u64, Connection>,
+    next_connection: u64,
+    /// The log capture shared with the other servers of the process.
+    _logs: LogGuard,
+}
+impl Default for Browser {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+impl Browser {
+    pub fn new() -> Self {
+        Self {
+            state: BrowserState {
+                targets: BTreeMap::new(),
+                next_target: 1,
+                next_session: 1,
+            },
+            connections: BTreeMap::new(),
+            next_connection: 1,
+            _logs: LogCapture::install(),
+        }
+    }
+    /// Explicit registration also supports custom lifetimes. The registry retains only a weak root.
+    pub fn register(&mut self, root: &Ref<TopLevel>) -> String {
+        self.state.register(root)
+    }
+    pub fn refresh(&mut self) {
+        self.state.refresh();
+    }
+    fn is_attached_anywhere(&self, id: u64) -> bool {
+        self.connections
+            .values()
+            .any(|c| BrowserState::is_attached_in_connection(c, id))
+    }
+    pub fn discovery(&mut self, port: u16) -> Value {
+        self.state.refresh();
+        self.state
+            .targets
+            .keys()
+            .filter_map(|&id| self.state.info(id, self.is_attached_anywhere(id)).ok())
+            .map(|info| {
+                let id = info["targetId"].as_str().unwrap();
+                json!({"id":id,"type":info["type"],"title":info["title"],"description":"FerroUI native visual tree","url":info["url"],"webSocketDebuggerUrl":format!("ws://127.0.0.1:{port}/devtools/page/{id}"),"devtoolsFrontendUrl":format!("devtools://devtools/bundled/devtools_app.html?ws=127.0.0.1:{port}/devtools/page/{id}")})
+            })
+            .collect()
+    }
+    pub fn version(port: u16) -> Value {
+        json!({"Browser":concat!("FerroUI/",env!("CARGO_PKG_VERSION")),"Protocol-Version":"1.3","User-Agent":"FerroUI","V8-Version":"0","WebKit-Version":"0","webSocketDebuggerUrl":format!("ws://127.0.0.1:{port}/devtools/browser")})
+    }
+    pub fn connect(&mut self, target: Option<&str>) -> std::result::Result<u64, String> {
+        self.state.refresh();
+        let target_num = match target {
+            None => None,
+            Some(s) => Some(parse_target_id(s).ok_or("Unknown target")?),
+        };
+        let mut connection = Connection {
+            direct: target_num,
+            browser_sessions: HashSet::new(),
+            parents: BTreeMap::new(),
+            sessions: BTreeMap::new(),
+            discover: false,
+            discover_parent: String::new(),
+            auto_attach: false,
+            auto_attach_parent: String::new(),
+            detached_targets: HashSet::new(),
+            known: HashSet::new(),
+            events: Vec::new(),
+        };
+        if let Some(target_id) = target_num {
+            let root = self
+                .state
+                .live_root(target_id)
+                .map_err(|_| "Unknown target".to_owned())?;
+            connection.sessions.insert(
+                String::new(),
+                (target_id, CdpSession::new(&root, target_id.to_string())),
+            );
+        }
+        let id = self.next_connection;
+        self.next_connection += 1;
+        self.connections.insert(id, connection);
+        Ok(id)
+    }
+    pub fn disconnect(&mut self, connection: u64) {
+        self.connections.remove(&connection);
+    }
+    pub fn handle(&mut self, connection: u64, message: &str) -> Vec<Value> {
+        self.state.refresh();
+        let Some(c) = self.connections.get_mut(&connection) else {
+            return vec![response(
+                Value::Null,
+                Err(Error::server("Connection closed")),
+            )];
+        };
+        let request: std::result::Result<Value, _> = serde_json::from_str(message);
+        let events_first = request.as_ref().is_ok_and(|r| {
+            r["method"] == "DOM.requestChildNodes"
+                || r["method"] == "DOM.pushNodesByBackendIdsToFrontend"
+                || r["method"] == "DOM.pushNodeByPathToFrontend"
+        });
+        let mut messages = match request {
+            Err(e) => vec![response(
+                Value::Null,
+                Err(Error {
+                    code: -32700,
+                    message: e.to_string(),
+                }),
+            )],
+            Ok(r) => {
+                let (session_str, session_err) = match r.get("sessionId") {
+                    None | Some(Value::Null) => ("", None),
+                    Some(v) => match v.as_str() {
+                        Some(s) => (s, None),
+                        None => ("", Some(Error::params("sessionId must be a string"))),
+                    },
+                };
+                let result = if !r["id"].is_u64() {
+                    Err(Error {
+                        code: -32600,
+                        message: "Request requires a nonnegative integer id".into(),
+                    })
+                } else if let Some(err) = session_err {
+                    Err(err)
+                } else if let Some(method) = r["method"].as_str() {
+                    let params = match r.get("params") {
+                        None | Some(Value::Null) => json!({}),
+                        Some(v) => v.clone(),
+                    };
+                    let valid_session = session_str.is_empty()
+                        || c.browser_sessions.contains(session_str)
+                        || c.sessions
+                            .get(session_str)
+                            .is_some_and(|(t, _)| self.state.targets.contains_key(t));
+                    let is_browser_level = method.starts_with("Browser.")
+                        || (method.starts_with("Target.") && method != "Target.setAutoAttach");
+                    if !params.is_object() {
+                        Err(Error::params("params must be an object"))
+                    } else if !valid_session {
+                        Err(Error::server("Unknown or closed session"))
+                    } else if !is_browser_level
+                        && ((!session_str.is_empty() && !c.browser_sessions.contains(session_str))
+                            || (session_str.is_empty()
+                                && c.direct.is_some()
+                                && !method.starts_with("Target.")))
+                    {
+                        match c.sessions.get_mut(session_str) {
+                            Some((target, s)) if self.state.targets.contains_key(target) => {
+                                let result = s.command(method, &params);
+                                for event in s.take_events() {
+                                    c.events.push(with_session(event, session_str));
+                                }
+                                result
+                            }
+                            _ => Err(Error::server("Unknown or closed session")),
+                        }
+                    } else {
+                        self.state.browser_command(c, method, &params, session_str)
+                    }
+                } else {
+                    Err(Error::params("method must be a string"))
+                };
+                vec![with_session(response(r["id"].clone(), result), session_str)]
+            }
+        };
+        if events_first {
+            // DOM clients resolve getChildNodes when the response arrives, so populate their
+            // model with setChildNodes first (as Chromium does).
+            c.events.append(&mut messages);
+            messages = std::mem::take(&mut c.events);
+        } else {
+            messages.append(&mut c.events);
+        }
+        messages
+    }
     pub fn poll(&mut self, connection: u64) -> Vec<Value> {
-        self.refresh();
-        let Some(mut c) = self.connections.remove(&connection) else {
+        self.state.refresh();
+        let Some(c) = self.connections.get_mut(&connection) else {
             return vec![];
         };
-        self.update_connection(&mut c);
+        self.state.update_connection(c);
         for (session, (_, s)) in &mut c.sessions {
             for event in s.poll() {
                 c.events.push(with_session(event, session));
@@ -567,9 +730,7 @@ impl Browser {
                 }
             }
         }
-        let events = std::mem::take(&mut c.events);
-        self.connections.insert(connection, c);
-        events
+        std::mem::take(&mut c.events)
     }
 }
 /// A `Log.LogEntry` of CDP.

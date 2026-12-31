@@ -78,15 +78,15 @@ impl LogCapture {
             let ours: Arc<dyn ILogSink + Send + Sync> = sink.clone();
             if Logger::sink().is_some_and(|current| Arc::ptr_eq(&current, &ours)) {
                 *owners += 1;
-                return LogGuard(());
+                return LogGuard(sink.clone());
             }
         }
         let sink = Arc::new(CaptureSink {
             previous: Logger::sink(),
         });
         Logger::set_sink(Some(sink.clone()));
-        *installed = Some((sink, 1));
-        LogGuard(())
+        *installed = Some((sink.clone(), 1));
+        LogGuard(sink)
     }
     /// Captures events from `level` up while the tee is installed (Information by default).
     pub fn capture_from(level: LogEventLevel) {
@@ -119,13 +119,16 @@ impl LogCapture {
 
 /// Keeps the tee installed. The previous sink is restored when the last guard is dropped, if the
 /// tee is still the current sink.
-pub struct LogGuard(());
+pub struct LogGuard(Arc<CaptureSink>);
 impl Drop for LogGuard {
     fn drop(&mut self) {
         let mut installed = INSTALLED.lock().unwrap_or_else(|e| e.into_inner());
         let Some((sink, owners)) = installed.as_mut() else {
             return;
         };
+        if !Arc::ptr_eq(sink, &self.0) {
+            return;
+        }
         *owners -= 1;
         if *owners > 0 {
             return;

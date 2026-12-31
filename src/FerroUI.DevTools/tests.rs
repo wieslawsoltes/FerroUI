@@ -616,4 +616,210 @@ fn round2_edge_cases_selectors_password_redaction_depth_zero_and_touch_emulation
     );
 }
 
+#[test]
+fn round3_core_cdp_hardening_tests() {
+    let _lock = TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    let (_app, window, panel, _button, text) = fixture();
+    let label = ferroui_controls::TextBlock::new();
+    label.set_name(Some("staticLabel".into()));
+    label.set_text(Some("Static"));
+    panel.children().add(label.clone());
+    window.measure(Size::new(400.0, 300.0));
+    window.arrange(ferroui_base::Rect::new(0.0, 0.0, 400.0, 300.0));
+
+    let mut session = CdpSession::new(&window.clone().upcast::<TopLevel>(), "1");
+
+    // 1. select_all works on enabled TextBox and selects full text.
+    text.set_text(Some("Hello World"));
+    let editor_id = find(&mut session, "#editor");
+    command(
+        &mut session,
+        "FerroUI.invokePattern",
+        json!({"nodeId": editor_id, "pattern": "select_all"}),
+    );
+    assert_eq!(text.selected_text(), "Hello World");
+
+    // Disabled TextBox rejects set_value, and static TextBlock rejects set_value.
+    text.set_is_enabled(false);
+    let dis_err = session.handle(
+        &json!({"id": 2, "method": "FerroUI.invokePattern", "params": {"nodeId": editor_id, "pattern": "set_value", "value": "nope"}}).to_string(),
+    );
+    assert!(dis_err[0].get("error").is_some());
+    assert_eq!(text.text().as_deref(), Some("Hello World"));
+    text.set_is_enabled(true);
+
+    let label_id = find(&mut session, "#staticLabel");
+    let lbl_err = session.handle(
+        &json!({"id": 3, "method": "FerroUI.invokePattern", "params": {"nodeId": label_id, "pattern": "set_value", "value": "hack"}}).to_string(),
+    );
+    assert!(lbl_err[0].get("error").is_some());
+    assert_eq!(label.text().as_deref(), Some("Static"));
+
+    // 2. Password redaction in getProperties and getComputedStyleForNode.
+    text.set_password_char('*');
+    text.set_text(Some("hunter2"));
+    let props = command(&mut session, "FerroUI.getProperties", json!({"nodeId": editor_id}));
+    let props_str = props.to_string();
+    assert!(!props_str.contains("hunter2"), "password leaked in getProperties: {props_str}");
+    let css = command(
+        &mut session,
+        "CSS.getComputedStyleForNode",
+        json!({"nodeId": editor_id}),
+    );
+    assert!(!css.to_string().contains("hunter2"));
+
+    // 3. Emulation.setEmulatedMedia sets and resets prefers-color-scheme, rejects non-array.
+    command(
+        &mut session,
+        "Emulation.setEmulatedMedia",
+        json!({"features": [{"name": "prefers-color-scheme", "value": "dark"}]}),
+    );
+    assert!(window.requested_theme_variant().is_some());
+    command(
+        &mut session,
+        "Emulation.setEmulatedMedia",
+        json!({"features": []}),
+    );
+    assert!(window.requested_theme_variant().is_none());
+    let bad_media = session.handle(
+        &json!({"id": 4, "method": "Emulation.setEmulatedMedia", "params": {"features": "dark"}})
+            .to_string(),
+    );
+    assert_eq!(bad_media[0]["error"]["code"], -32602);
+
+    // 4. DOM.getFlattenedDocument includes parentId: 1 on root element.
+    let flat = command(&mut session, "DOM.getFlattenedDocument", json!({"depth": 2}));
+    let flat_nodes = flat["nodes"].as_array().unwrap();
+    assert!(flat_nodes.len() >= 2);
+    assert_eq!(flat_nodes[0]["nodeId"], 1);
+    assert_eq!(flat_nodes[1]["parentId"], 1);
+
+    // 5. Optional null params & validation on getOuterHTML and queryAXTree.
+    let html = command(
+        &mut session,
+        "DOM.getOuterHTML",
+        json!({"nodeId": null, "backendNodeId": null}),
+    );
+    assert!(html["outerHTML"].as_str().unwrap().contains("Window"));
+    let ax_null = command(
+        &mut session,
+        "Accessibility.queryAXTree",
+        json!({"nodeId": null, "role": "button"}),
+    );
+    assert!(!ax_null["nodes"].as_array().unwrap().is_empty());
+    let ax_bad = session.handle(
+        &json!({"id": 5, "method": "Accessibility.queryAXTree", "params": {"role": 123}})
+            .to_string(),
+    );
+    assert_eq!(ax_bad[0]["error"]["code"], -32602);
+
+    // 6. Empty CSS attr operators never match.
+    for sel in [r#"[data-testid^=""]"#, r#"[data-testid$=""]"#, r#"[data-testid*=""]"#] {
+        let res = command(
+            &mut session,
+            "DOM.querySelectorAll",
+            json!({"nodeId": 1, "selector": sel}),
+        );
+        assert!(res["nodeIds"].as_array().unwrap().is_empty(), "{sel} matched");
+    }
+
+    // 7. Input edge cases: char with CR ignored, W3C special keys, touchCancel with points.
+    command(
+        &mut session,
+        "Input.dispatchKeyEvent",
+        json!({"type": "char", "text": "\r"}),
+    );
+    for key in ["Enter", "PrintScreen", "Numpad0", "NumpadEnter", "Unidentified"] {
+        command(
+            &mut session,
+            "Input.dispatchKeyEvent",
+            json!({"type": "keyDown", "key": key}),
+        );
+    }
+    command(
+        &mut session,
+        "Input.dispatchTouchEvent",
+        json!({"type": "touchStart", "touchPoints": [{"id": 1, "x": 20, "y": 20}]}),
+    );
+    command(
+        &mut session,
+        "Input.dispatchTouchEvent",
+        json!({"type": "touchCancel", "touchPoints": [{"id": 1, "x": 20, "y": 20}]}),
+    );
+    command(
+        &mut session,
+        "Input.dispatchMouseEvent",
+        json!({"type": "mousePressed", "x": 20, "y": 20, "button": "left", "clickCount": 1}),
+    );
+    command(
+        &mut session,
+        "Input.dispatchMouseEvent",
+        json!({"type": "mouseMoved", "x": 25, "y": 20}),
+    );
+    command(
+        &mut session,
+        "Input.dispatchMouseEvent",
+        json!({"type": "mouseReleased", "x": 25, "y": 20, "button": "left", "clickCount": 1}),
+    );
+
+    // 8. Browser session validation, attached flag, and detached target persistence across poll.
+    let mut browser = Browser::new();
+    let tid = browser.register(&window.clone().upcast::<TopLevel>());
+    let conn = browser.connect(None).unwrap();
+    let bad_sess = browser.handle(
+        conn,
+        &json!({"id": 10, "sessionId": "nonexistent", "method": "Browser.getVersion", "params": {}})
+            .to_string(),
+    );
+    assert!(bad_sess[0].get("error").is_some());
+
+    let auto = browser.handle(
+        conn,
+        &json!({"id": 11, "method": "Target.setAutoAttach", "params": {"autoAttach": true, "flatten": true}})
+            .to_string(),
+    );
+    let attached_ev = auto
+        .iter()
+        .find(|m| m["method"] == "Target.attachedToTarget")
+        .expect("auto attached");
+    assert_eq!(attached_ev["params"]["targetInfo"]["attached"], true);
+    let sid = attached_ev["params"]["sessionId"].as_str().unwrap().to_owned();
+
+    // Empty sessionId is rejected.
+    let empty_det = browser.handle(
+        conn,
+        &json!({"id": 12, "method": "Target.detachFromTarget", "params": {"sessionId": ""}})
+            .to_string(),
+    );
+    assert_eq!(empty_det[0]["error"]["code"], -32602);
+
+    // Detach by omitting params.sessionId when sent on the flattened session itself.
+    let det = browser.handle(
+        conn,
+        &json!({"id": 13, "sessionId": sid, "method": "Target.detachFromTarget", "params": {}})
+            .to_string(),
+    );
+    assert!(det[0].get("error").is_none());
+
+    // Subsequent poll must NOT auto-reattach the explicitly detached target.
+    let polled = browser.poll(conn);
+    assert!(
+        !polled.iter().any(|m| m["method"] == "Target.attachedToTarget"),
+        "detached target was re-attached: {polled:?}"
+    );
+    let targets = browser.handle(
+        conn,
+        &json!({"id": 14, "method": "Target.getTargets", "params": {}}).to_string(),
+    );
+    let info = targets[0]["result"]["targetInfos"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|t| t["targetId"] == tid)
+        .unwrap();
+    assert_eq!(info["attached"], false);
+    browser.disconnect(conn);
+}
+
+
 
