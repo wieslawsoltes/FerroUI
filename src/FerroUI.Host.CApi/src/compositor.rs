@@ -672,8 +672,45 @@ impl IPlatformRenderSurface for ExternalRawSurface {
             });
             return Some(Rc::new(cloned));
         }
+        #[cfg(all(feature = "progpu", target_os = "emscripten"))]
+        if kind == TypeId::of::<dyn ferroui_progpu::IBrowserWebGpuPlatformSurface>()
+            && matches!(
+                self.handles.window_kind,
+                FERRO_HOST_RAW_WIN_WEB_CANVAS | FERRO_HOST_RAW_WIN_WEB_SELECTOR
+            )
+        {
+            let cloned: Rc<dyn ferroui_progpu::IBrowserWebGpuPlatformSurface> =
+                Rc::new(ExternalRawSurface {
+                    handles: self.handles,
+                    metrics: Arc::clone(&self.metrics),
+                });
+            return Some(Rc::new(cloned));
+        }
         None
     }
+}
+
+#[cfg(all(feature = "progpu", target_os = "emscripten"))]
+impl ferroui_progpu::IBrowserWebGpuPlatformSurface for ExternalRawSurface {
+    fn target_id(&self) -> u32 {
+        (self.handles.window_ptr as u32).max(1)
+    }
+
+    fn current_size(&self) -> (PixelSize, f64) {
+        let w = self.metrics.width.load(Ordering::Relaxed).max(1) as i32;
+        let h = self.metrics.height.load(Ordering::Relaxed).max(1) as i32;
+        let s = f32::from_bits(self.metrics.scale_bits.load(Ordering::Relaxed));
+        let s = if s.is_finite() && s > 0.0 { s as f64 } else { 1.0 };
+        (PixelSize::new(w, h), s)
+    }
+
+    fn is_webgpu_ready(&self) -> bool {
+        self.handles.window_ptr != 0
+    }
+
+    fn update_canvas_size(&self, _size: PixelSize) {}
+
+    fn on_frame_presented(&self, _size: PixelSize, _scaling: f64) {}
 }
 
 impl INativePlatformHandleSurface for ExternalRawSurface {
