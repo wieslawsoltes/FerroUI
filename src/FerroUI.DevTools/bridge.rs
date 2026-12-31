@@ -31,7 +31,7 @@ impl BrowserBridge {
         // A panic in a command (in the application's handlers of the input, for example) answers
         // that command with an error; it does not reach the closure, which would abort the module.
         let handle = Closure::wrap_aborting(Box::new(move |message: String| {
-            guarded(|| dispatch.borrow_mut().handle(connection, &message))
+            guarded(|| Browser::handle_reentrant(&dispatch, connection, &message))
         }) as Box<dyn FnMut(String) -> String>);
         let poll = Closure::wrap_aborting(Box::new(move || {
             guarded(|| browser.borrow_mut().poll(connection))

@@ -40,6 +40,24 @@ fn next_timestamp_ms(min_gap_ms: u64) -> u64 {
     }
 }
 
+/// Ensures `LAST_TIMESTAMP_MS` is at least `ts` so multi-click presses never fall behind or
+/// let later sessions emit an earlier timestamp.
+fn advance_timestamp_floor(ts: u64) -> u64 {
+    let mut prev = LAST_TIMESTAMP_MS.load(Ordering::Relaxed);
+    loop {
+        let candidate = ts.max(prev);
+        match LAST_TIMESTAMP_MS.compare_exchange_weak(
+            prev,
+            candidate,
+            Ordering::AcqRel,
+            Ordering::Relaxed,
+        ) {
+            Ok(_) => return candidate,
+            Err(actual) => prev = actual,
+        }
+    }
+}
+
 /// Transitively collects open `PopupRoot`s owned by `root` in stacking order along with their
 /// window-relative logical DIP offsets `(ox, oy)`.
 fn collect_open_popups(root: &Ref<TopLevel>) -> Vec<(Ref<TopLevel>, f64, f64)> {
@@ -191,8 +209,45 @@ impl Default for Input {
         }
     }
 }
+pub(crate) enum PreparedInput {
+    Raw(Vec<(Ref<TopLevel>, Rc<dyn IRawInputEventArgs>)>),
+    KeyWithOptionalText {
+        target: Ref<TopLevel>,
+        key_args: Rc<RawKeyEventArgs>,
+        followup_text: Option<(String, u64)>,
+    },
+}
+
 impl Input {
-    pub fn dispatch(&mut self, root: &Ref<TopLevel>, method: &str, p: &Value) -> Result<Value> {
+    pub fn dispatch_prepared(prepared: PreparedInput) -> Result<Value> {
+        match prepared {
+            PreparedInput::Raw(events) => {
+                for (target, args) in events {
+                    dispatch_raw(&target, args)?;
+                }
+            }
+            PreparedInput::KeyWithOptionalText {
+                target,
+                key_args,
+                followup_text,
+            } => {
+                dispatch_raw(&target, key_args.clone())?;
+                if !key_args.handled() {
+                    if let Some((text, timestamp)) = followup_text {
+                        Self::dispatch_text(&target, &text, timestamp)?;
+                    }
+                }
+            }
+        }
+        Ok(json!({}))
+    }
+
+    pub fn prepare(
+        &mut self,
+        root: &Ref<TopLevel>,
+        method: &str,
+        p: &Value,
+    ) -> Result<PreparedInput> {
         let mut modifiers = RawInputModifiers::empty();
         let flags = optional_u64(p, "modifiers")?.unwrap_or(0);
         for (bit, modifier) in [
@@ -205,6 +260,7 @@ impl Input {
                 modifiers |= modifier;
             }
         }
+        let mut events: Vec<(Ref<TopLevel>, Rc<dyn IRawInputEventArgs>)> = Vec::new();
         match method {
             "Input.dispatchMouseEvent" => {
                 let position = Point::new(number(p, "x")?, number(p, "y")?);
@@ -250,7 +306,7 @@ impl Input {
                         Vector::new(-dx / 120.0, -dy / 120.0),
                         modifiers,
                     ));
-                    dispatch_raw(&target_top, args)?;
+                    events.push((target_top, args));
                 } else {
                     let button = match p.get("button") {
                         None | Some(Value::Null) => "none",
@@ -294,7 +350,7 @@ impl Input {
                                             && (prev.y - position.y).abs() <= 4.0
                                     });
                                 if same_spot && self.last_press_ts > 0 {
-                                    self.last_press_ts.saturating_add(1)
+                                    advance_timestamp_floor(self.last_press_ts.saturating_add(1))
                                 } else {
                                     next_timestamp_ms(1)
                                 }
@@ -341,13 +397,16 @@ impl Input {
                         target_pos,
                         modifiers,
                     ));
-                    dispatch_raw(&target_top, args)?;
+                    events.push((target_top, args));
                 }
             }
             "Input.insertText" => {
                 let timestamp = next_timestamp_ms(0);
                 let target_top = resolve_keyboard_target(root);
-                self.text(&target_top, string(p, "text")?, timestamp)?;
+                events.push((
+                    target_top.clone(),
+                    Self::make_text_args(&target_top, string(p, "text")?, timestamp)?,
+                ));
             }
             "Input.dispatchKeyEvent" => {
                 let timestamp = next_timestamp_ms(0);
@@ -356,7 +415,10 @@ impl Input {
                 if type_ == "char" {
                     let text = string(p, "text")?;
                     if !text.is_empty() && !text.chars().any(char::is_control) {
-                        self.text(&target_top, text, timestamp)?;
+                        events.push((
+                            target_top.clone(),
+                            Self::make_text_args(&target_top, text, timestamp)?,
+                        ));
                     }
                 } else {
                     let kind = match type_ {
@@ -454,17 +516,21 @@ impl Input {
                         text.map(str::to_owned),
                         KeyDeviceType::Keyboard,
                     ));
-                    dispatch_raw(&target_top, key_args.clone())?;
                     let shortcut_mods = modifiers.intersects(
                         RawInputModifiers::CONTROL
                             | RawInputModifiers::META
                             | RawInputModifiers::ALT,
                     );
-                    if type_ == "keyDown" && !key_args.handled() && !shortcut_mods {
-                        if let Some(text) = text {
-                            self.text(&target_top, text, timestamp)?;
-                        }
-                    }
+                    let followup_text = if type_ == "keyDown" && !shortcut_mods {
+                        text.map(|t| (t.to_owned(), timestamp))
+                    } else {
+                        None
+                    };
+                    return Ok(PreparedInput::KeyWithOptionalText {
+                        target: target_top,
+                        key_args,
+                        followup_text,
+                    });
                 }
             }
             "Input.dispatchTouchEvent" => {
@@ -516,7 +582,7 @@ impl Input {
                                 modifiers,
                                 id,
                             ));
-                            dispatch_raw(&target_top, args)?;
+                            events.push((target_top, args));
                         }
                     }
                     "touchEnd" => {
@@ -545,7 +611,7 @@ impl Input {
                                             modifiers,
                                             id,
                                         ));
-                                    dispatch_raw(&target_top, args)?;
+                                    events.push((target_top, args));
                                 }
                             }
                             for (id, pt) in next {
@@ -571,7 +637,7 @@ impl Input {
                                             modifiers,
                                             id,
                                         ));
-                                    dispatch_raw(&target_top, args)?;
+                                    events.push((target_top, args));
                                 }
                             }
                         }
@@ -597,7 +663,7 @@ impl Input {
                                         modifiers,
                                         id,
                                     ));
-                                dispatch_raw(&target_top, args)?;
+                                events.push((target_top, args));
                             }
                         }
                         for (id, point) in next {
@@ -622,7 +688,7 @@ impl Input {
                                 modifiers,
                                 id,
                             ));
-                            dispatch_raw(&target_top, args)?;
+                            events.push((target_top, args));
                         }
                     }
                 }
@@ -643,7 +709,7 @@ impl Input {
                 match type_ {
                     "mousePressed" => {
                         if button != "left" && button != "none" {
-                            return Ok(json!({}));
+                            return Ok(PreparedInput::Raw(Vec::new()));
                         }
                         let (target_top, target_pos, ox, oy) = if self.emulated_touch_active {
                             resolve_pointer_target(root, position, self.emulated_touch_target.as_ref())
@@ -666,7 +732,7 @@ impl Input {
                             modifiers,
                             EMULATED_TOUCH_ID,
                         ));
-                        dispatch_raw(&target_top, args)?;
+                        events.push((target_top, args));
                     }
                     "mouseMoved" => {
                         if self.emulated_touch_active {
@@ -684,7 +750,7 @@ impl Input {
                                 modifiers,
                                 EMULATED_TOUCH_ID,
                             ));
-                            dispatch_raw(&target_top, args)?;
+                            events.push((target_top, args));
                         }
                     }
                     "mouseReleased" => {
@@ -702,7 +768,7 @@ impl Input {
                                 modifiers,
                                 EMULATED_TOUCH_ID,
                             ));
-                            dispatch_raw(&target_top, args)?;
+                            events.push((target_top, args));
                         }
                     }
                     "mouseWheel" => {
@@ -718,24 +784,33 @@ impl Input {
                             Vector::new(-dx / 120.0, -dy / 120.0),
                             modifiers,
                         ));
-                        dispatch_raw(&target_top, args)?;
+                        events.push((target_top, args));
                     }
                     _ => return Err(Error::params("Unsupported emulated touch event type")),
                 }
             }
             _ => return Err(Error::method(method)),
         }
-        Ok(json!({}))
+        Ok(PreparedInput::Raw(events))
     }
-    fn text(&self, target: &Ref<TopLevel>, text: &str, timestamp: u64) -> Result<()> {
+
+    fn make_text_args(
+        target: &Ref<TopLevel>,
+        text: &str,
+        timestamp: u64,
+    ) -> Result<Rc<dyn IRawInputEventArgs>> {
         let keyboard =
             KeyboardDevice::instance().ok_or_else(|| Error::server("Keyboard is unavailable"))?;
-        let args: Rc<dyn IRawInputEventArgs> = Rc::new(RawTextInputEventArgs::new(
+        Ok(Rc::new(RawTextInputEventArgs::new(
             keyboard,
             timestamp,
             target.input_root(),
             text,
-        ));
+        )))
+    }
+
+    fn dispatch_text(target: &Ref<TopLevel>, text: &str, timestamp: u64) -> Result<()> {
+        let args = Self::make_text_args(target, text, timestamp)?;
         dispatch_raw(target, args)
     }
 }

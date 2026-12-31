@@ -859,6 +859,7 @@ impl Animation {
             run.try_set(Err(AnimationError(
                 "Looping animations must not use the Run method.".to_string(),
             )));
+            return run;
         }
 
         let subscriptions: Rc<RefCell<Option<Rc<dyn IDisposable>>>> = Rc::new(RefCell::new(None));

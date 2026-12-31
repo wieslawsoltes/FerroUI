@@ -1092,10 +1092,10 @@ fn populate_simpletheme_xaml_unit_64(
     rt::add_deferred_resource(&resource_dictionary_0, "SimpleDateTimePickerItem", ::ferroui_base::data::core::ValueType::object(), &context, populate_simpletheme_xaml_deferred_194, 29, 4)?;
     // SimpleTheme.xaml(53,4) Content (resource)
     rt::add_deferred_resource(&resource_dictionary_0, "SimpleDateTimePickerButton", ::ferroui_base::data::core::ValueType::object(), &context, populate_simpletheme_xaml_deferred_195, 53, 4)?;
-    // SimpleTheme.xaml(97,4) Content (resource)
-    rt::add_deferred_resource(&resource_dictionary_0, "SimpleDateTimePickerUpButton", ::ferroui_base::data::core::ValueType::object(), &context, populate_simpletheme_xaml_deferred_197, 97, 4)?;
-    // SimpleTheme.xaml(120,4) Content (resource)
-    rt::add_deferred_resource(&resource_dictionary_0, "SimpleDateTimePickerDownButton", ::ferroui_base::data::core::ValueType::object(), &context, populate_simpletheme_xaml_deferred_199, 120, 4)?;
+    // SimpleTheme.xaml(104,4) Content (resource)
+    rt::add_deferred_resource(&resource_dictionary_0, "SimpleDateTimePickerUpButton", ::ferroui_base::data::core::ValueType::object(), &context, populate_simpletheme_xaml_deferred_197, 104, 4)?;
+    // SimpleTheme.xaml(127,4) Content (resource)
+    rt::add_deferred_resource(&resource_dictionary_0, "SimpleDateTimePickerDownButton", ::ferroui_base::data::core::ValueType::object(), &context, populate_simpletheme_xaml_deferred_199, 127, 4)?;
     ::core::result::Result::Ok(())
 }
 
@@ -8891,24 +8891,30 @@ fn populate_simpletheme_xaml_deferred_194_value_4() -> ::ferroui_base::metadata:
 
 /// The template bindings of a run of `SimpleTheme.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static POPULATE_SIMPLETHEME_XAML_BINDINGS_128: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: populate_simpletheme_xaml_property_1, source: populate_simpletheme_xaml_property_2, line: 68, position: 29 },
-    rt::TemplateBindingRow { target: populate_simpletheme_xaml_property_3, source: populate_simpletheme_xaml_property_4, line: 69, position: 29 },
-    rt::TemplateBindingRow { target: populate_simpletheme_xaml_property_5, source: populate_simpletheme_xaml_property_6, line: 70, position: 29 },
-    rt::TemplateBindingRow { target: populate_simpletheme_xaml_property_7, source: populate_simpletheme_xaml_property_8, line: 71, position: 29 },
+    rt::TemplateBindingRow { target: populate_simpletheme_xaml_property_1, source: populate_simpletheme_xaml_property_2, line: 69, position: 29 },
+    rt::TemplateBindingRow { target: populate_simpletheme_xaml_property_3, source: populate_simpletheme_xaml_property_4, line: 70, position: 29 },
+    rt::TemplateBindingRow { target: populate_simpletheme_xaml_property_5, source: populate_simpletheme_xaml_property_6, line: 71, position: 29 },
+    rt::TemplateBindingRow { target: populate_simpletheme_xaml_property_7, source: populate_simpletheme_xaml_property_8, line: 72, position: 29 },
 ];
 
 /// The template bindings of a run of `SimpleTheme.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static POPULATE_SIMPLETHEME_XAML_BINDINGS_129: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: populate_simpletheme_xaml_property_13, source: populate_simpletheme_xaml_property_14, line: 74, position: 29 },
-    rt::TemplateBindingRow { target: populate_simpletheme_xaml_property_15, source: populate_simpletheme_xaml_property_16, line: 75, position: 29 },
-    rt::TemplateBindingRow { target: populate_simpletheme_xaml_property_17, source: populate_simpletheme_xaml_property_18, line: 76, position: 29 },
+    rt::TemplateBindingRow { target: populate_simpletheme_xaml_property_13, source: populate_simpletheme_xaml_property_14, line: 75, position: 29 },
+    rt::TemplateBindingRow { target: populate_simpletheme_xaml_property_15, source: populate_simpletheme_xaml_property_16, line: 76, position: 29 },
+    rt::TemplateBindingRow { target: populate_simpletheme_xaml_property_17, source: populate_simpletheme_xaml_property_18, line: 77, position: 29 },
 ];
 
 /// The dynamic resources of a run of `SimpleTheme.xaml`, bound in order by `rt::bind_dynamic_resources` (#568).
 static POPULATE_SIMPLETHEME_XAML_RESOURCES_130: &[rt::DynamicResourceRow] = &[
-    rt::DynamicResourceRow { property: populate_simpletheme_xaml_property_9, key: "ThemeControlTransparentBrush", line: 72, position: 29 },
-    rt::DynamicResourceRow { property: populate_simpletheme_xaml_property_11, key: "DateTimeFlyoutButtonBorderThickness", line: 73, position: 29 },
+    rt::DynamicResourceRow { property: populate_simpletheme_xaml_property_9, key: "ThemeControlTransparentBrush", line: 73, position: 29 },
+    rt::DynamicResourceRow { property: populate_simpletheme_xaml_property_11, key: "DateTimeFlyoutButtonBorderThickness", line: 74, position: 29 },
 ];
+
+/// A selector chain of `SimpleTheme.xaml`, built by `rt::build_selector` (#568).
+static POPULATE_SIMPLETHEME_XAML_SELECTOR_170: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":pointerover")];
+
+/// A selector chain of `SimpleTheme.xaml`, built by `rt::build_selector` (#568).
+static POPULATE_SIMPLETHEME_XAML_SELECTOR_171: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":pressed")];
 
 /// The control theme built by `populate_simpletheme_xaml_deferred_195`, interpreted by `rt::build_control_theme` (#568).
 static POPULATE_SIMPLETHEME_XAML_DEFERRED_195_THEME: rt::ControlThemeTable = rt::ControlThemeTable {
@@ -8916,29 +8922,48 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_195_THEME: rt::ControlThemeTable = rt:
     members: &[
         rt::StyleMember::TargetType(<::ferroui_controls::Button as ::ferroui_base::StaticType>::TYPE),
         rt::StyleMember::Setter(rt::ThemeSetter { property: populate_simpletheme_xaml_property_8, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ThemeControlTransparentBrush") }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: populate_simpletheme_xaml_property_20, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ThemeForegroundBrush") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: populate_simpletheme_xaml_property_32, form: rt::SetterForm::Plain, value: rt::ThemeValue::Double(22.0_f64) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: populate_simpletheme_xaml_property_4, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(populate_simpletheme_xaml_deferred_195_value_0) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: populate_simpletheme_xaml_property_6, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(populate_simpletheme_xaml_deferred_195_value_1) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: populate_simpletheme_xaml_property_21, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: populate_simpletheme_xaml_deferred_196, parent: true, line: 66, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: populate_simpletheme_xaml_property_21, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: populate_simpletheme_xaml_deferred_196, parent: true, line: 67, position: 10 }) }),
         rt::StyleMember::Style {
             parent: true,
-            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_27),
-            line: 82,
+            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_170),
+            line: 83,
             position: 6,
             members: &[
-                rt::StyleMember::Setter(rt::ThemeSetter { property: populate_simpletheme_xaml_property_9, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ThemeControlHighBrush") }),
-                rt::StyleMember::Setter(rt::ThemeSetter { property: populate_simpletheme_xaml_property_19, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ThemeForegroundBrush") }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: populate_simpletheme_xaml_property_20, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ThemeForegroundBrush") }),
+                rt::StyleMember::Style {
+                    parent: true,
+                    selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_168),
+                    line: 85,
+                    position: 8,
+                    members: &[
+                        rt::StyleMember::Setter(rt::ThemeSetter { property: populate_simpletheme_xaml_property_9, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ThemeControlHighBrush") }),
+                        rt::StyleMember::Setter(rt::ThemeSetter { property: populate_simpletheme_xaml_property_19, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ThemeForegroundBrush") }),
+                    ],
+                },
             ],
         },
         rt::StyleMember::Style {
             parent: true,
-            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_110),
-            line: 87,
+            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_171),
+            line: 91,
             position: 6,
             members: &[
-                rt::StyleMember::Setter(rt::ThemeSetter { property: populate_simpletheme_xaml_property_7, form: rt::SetterForm::Parented, value: rt::ThemeValue::Computed(populate_simpletheme_xaml_deferred_195_value_2) }),
-                rt::StyleMember::Setter(rt::ThemeSetter { property: populate_simpletheme_xaml_property_9, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ThemeControlLowBrush") }),
-                rt::StyleMember::Setter(rt::ThemeSetter { property: populate_simpletheme_xaml_property_19, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ThemeForegroundBrush") }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: populate_simpletheme_xaml_property_20, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ThemeForegroundBrush") }),
+                rt::StyleMember::Style {
+                    parent: true,
+                    selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_168),
+                    line: 93,
+                    position: 8,
+                    members: &[
+                        rt::StyleMember::Setter(rt::ThemeSetter { property: populate_simpletheme_xaml_property_7, form: rt::SetterForm::Parented, value: rt::ThemeValue::Computed(populate_simpletheme_xaml_deferred_195_value_2) }),
+                        rt::StyleMember::Setter(rt::ThemeSetter { property: populate_simpletheme_xaml_property_9, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ThemeControlLowBrush") }),
+                        rt::StyleMember::Setter(rt::ThemeSetter { property: populate_simpletheme_xaml_property_19, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ThemeForegroundBrush") }),
+                    ],
+                },
             ],
         },
     ],
@@ -8962,7 +8987,7 @@ fn populate_simpletheme_xaml_deferred_195_value_2(
     context.push_parent(rt::to_value(solid_color_brush_0.clone()));
     let priority_0 = ::ferroui_base::data::BindingPriority::Template;
     solid_color_brush_0.set_value_with_priority(::ferroui_base::media::Brush::opacity_property(), 0.6_f64, priority_0);
-    rt::bind_dynamic_resource(&context, solid_color_brush_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::media::SolidColorBrush::color_property(), "ThemeControlMidHighColor", 90, 26)?;
+    rt::bind_dynamic_resource(&context, solid_color_brush_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::media::SolidColorBrush::color_property(), "ThemeControlMidHighColor", 96, 28)?;
     context.pop_parent();
     ::core::result::Result::Ok(rt::to_object(::core::clone::Clone::clone(&solid_color_brush_0)))
 }
@@ -8971,7 +8996,7 @@ fn populate_simpletheme_xaml_deferred_195_value_2(
 static POPULATE_SIMPLETHEME_XAML_DEFERRED_197_THEME: rt::ControlThemeTable = rt::ControlThemeTable {
     parent: true,
     members: &[
-        rt::StyleMember::BasedOn { key: rt::ThemeKey::Text("SimpleDateTimePickerButton"), line: 98, position: 17 },
+        rt::StyleMember::BasedOn { key: rt::ThemeKey::Text("SimpleDateTimePickerButton"), line: 105, position: 17 },
         rt::StyleMember::TargetType(<::ferroui_controls::RepeatButton as ::ferroui_base::StaticType>::TYPE),
         rt::StyleMember::Setter(rt::ThemeSetter { property: populate_simpletheme_xaml_property_39, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(populate_simpletheme_xaml_deferred_197_value_0) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: populate_simpletheme_xaml_property_32, form: rt::SetterForm::Plain, value: rt::ThemeValue::Double(22.0_f64) }),
@@ -8999,7 +9024,7 @@ fn populate_simpletheme_xaml_deferred_197_value_2(
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
     let template_0 = ::ferroui_markup_xaml::templates::Template::__markup_new_0();
     context.push_parent(rt::to_value(template_0.clone()));
-    let deferred_0 = rt::defer(rt::class_handle(<::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE), &context, populate_simpletheme_xaml_deferred_198, 108, 10)?;
+    let deferred_0 = rt::defer(rt::class_handle(<::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE), &context, populate_simpletheme_xaml_deferred_198, 115, 10)?;
     ::ferroui_markup_xaml::templates::Template::__markup_set_Content(&template_0, rt::to_object(::core::clone::Clone::clone(&deferred_0)));
     context.pop_parent();
     ::core::result::Result::Ok(rt::to_object(::core::clone::Clone::clone(&template_0)))
@@ -9009,7 +9034,7 @@ fn populate_simpletheme_xaml_deferred_197_value_2(
 static POPULATE_SIMPLETHEME_XAML_DEFERRED_199_THEME: rt::ControlThemeTable = rt::ControlThemeTable {
     parent: true,
     members: &[
-        rt::StyleMember::BasedOn { key: rt::ThemeKey::Text("SimpleDateTimePickerButton"), line: 121, position: 17 },
+        rt::StyleMember::BasedOn { key: rt::ThemeKey::Text("SimpleDateTimePickerButton"), line: 128, position: 17 },
         rt::StyleMember::TargetType(<::ferroui_controls::RepeatButton as ::ferroui_base::StaticType>::TYPE),
         rt::StyleMember::Setter(rt::ThemeSetter { property: populate_simpletheme_xaml_property_39, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(populate_simpletheme_xaml_deferred_199_value_0) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: populate_simpletheme_xaml_property_32, form: rt::SetterForm::Plain, value: rt::ThemeValue::Double(22.0_f64) }),
@@ -9037,7 +9062,7 @@ fn populate_simpletheme_xaml_deferred_199_value_2(
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
     let template_0 = ::ferroui_markup_xaml::templates::Template::__markup_new_0();
     context.push_parent(rt::to_value(template_0.clone()));
-    let deferred_0 = rt::defer(rt::class_handle(<::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE), &context, populate_simpletheme_xaml_deferred_200, 131, 10)?;
+    let deferred_0 = rt::defer(rt::class_handle(<::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE), &context, populate_simpletheme_xaml_deferred_200, 138, 10)?;
     ::ferroui_markup_xaml::templates::Template::__markup_set_Content(&template_0, rt::to_object(::core::clone::Clone::clone(&deferred_0)));
     context.pop_parent();
     ::core::result::Result::Ok(rt::to_object(::core::clone::Clone::clone(&template_0)))
@@ -9167,13 +9192,13 @@ static POPULATE_SIMPLETHEME_XAML_RESOURCES_136: &[rt::DynamicResourceRow] = &[
 ];
 
 /// A selector chain of `SimpleTheme.xaml`, built by `rt::build_selector` (#568).
-static POPULATE_SIMPLETHEME_XAML_SELECTOR_170: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":disabled"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::shapes::Rectangle as ::ferroui_base::ObjectType>::IDENTITY)];
+static POPULATE_SIMPLETHEME_XAML_SELECTOR_172: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":disabled"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::shapes::Rectangle as ::ferroui_base::ObjectType>::IDENTITY)];
 
 /// A selector chain of `SimpleTheme.xaml`, built by `rt::build_selector` (#568).
-static POPULATE_SIMPLETHEME_XAML_SELECTOR_171: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Button as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_FlyoutButton"), rt::SelectorStep::Descendant, rt::SelectorStep::OfType(<::ferroui_controls::TextBlock as ::ferroui_base::ObjectType>::IDENTITY)];
+static POPULATE_SIMPLETHEME_XAML_SELECTOR_173: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Button as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_FlyoutButton"), rt::SelectorStep::Descendant, rt::SelectorStep::OfType(<::ferroui_controls::TextBlock as ::ferroui_base::ObjectType>::IDENTITY)];
 
 /// A selector chain of `SimpleTheme.xaml`, built by `rt::build_selector` (#568).
-static POPULATE_SIMPLETHEME_XAML_SELECTOR_172: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":hasnodate"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Button as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_FlyoutButton"), rt::SelectorStep::Descendant, rt::SelectorStep::OfType(<::ferroui_controls::TextBlock as ::ferroui_base::ObjectType>::IDENTITY)];
+static POPULATE_SIMPLETHEME_XAML_SELECTOR_174: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":hasnodate"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Button as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_FlyoutButton"), rt::SelectorStep::Descendant, rt::SelectorStep::OfType(<::ferroui_controls::TextBlock as ::ferroui_base::ObjectType>::IDENTITY)];
 
 /// The control theme built by `populate_simpletheme_xaml_deferred_203`, interpreted by `rt::build_control_theme` (#568).
 static POPULATE_SIMPLETHEME_XAML_DEFERRED_203_THEME: rt::ControlThemeTable = rt::ControlThemeTable {
@@ -9190,7 +9215,7 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_203_THEME: rt::ControlThemeTable = rt:
         rt::StyleMember::Setter(rt::ThemeSetter { property: populate_simpletheme_xaml_property_21, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: populate_simpletheme_xaml_deferred_204, parent: true, line: 91, position: 10 }) }),
         rt::StyleMember::Style {
             parent: true,
-            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_170),
+            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_172),
             line: 157,
             position: 6,
             members: &[
@@ -9199,7 +9224,7 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_203_THEME: rt::ControlThemeTable = rt:
         },
         rt::StyleMember::Style {
             parent: false,
-            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_171),
+            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_173),
             line: 161,
             position: 6,
             members: &[
@@ -9208,7 +9233,7 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_203_THEME: rt::ControlThemeTable = rt:
         },
         rt::StyleMember::Style {
             parent: true,
-            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_172),
+            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_174),
             line: 166,
             position: 6,
             members: &[
@@ -9251,10 +9276,10 @@ fn populate_simpletheme_xaml_property_240() -> &'static ::ferroui_base::FerroPro
 }
 
 /// A selector chain of `SimpleTheme.xaml`, built by `rt::build_selector` (#568).
-static POPULATE_SIMPLETHEME_XAML_SELECTOR_173: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Panel as ::ferroui_base::ObjectType>::IDENTITY)];
+static POPULATE_SIMPLETHEME_XAML_SELECTOR_175: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Panel as ::ferroui_base::ObjectType>::IDENTITY)];
 
 /// A selector chain of `SimpleTheme.xaml`, built by `rt::build_selector` (#568).
-static POPULATE_SIMPLETHEME_XAML_SELECTOR_174: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":pointerover"), rt::SelectorStep::Descendant, rt::SelectorStep::OfType(<::ferroui_controls::RepeatButton as ::ferroui_base::ObjectType>::IDENTITY)];
+static POPULATE_SIMPLETHEME_XAML_SELECTOR_176: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":pointerover"), rt::SelectorStep::Descendant, rt::SelectorStep::OfType(<::ferroui_controls::RepeatButton as ::ferroui_base::ObjectType>::IDENTITY)];
 
 /// The control theme built by `populate_simpletheme_xaml_deferred_205`, interpreted by `rt::build_control_theme` (#568).
 static POPULATE_SIMPLETHEME_XAML_DEFERRED_205_THEME: rt::ControlThemeTable = rt::ControlThemeTable {
@@ -9272,13 +9297,13 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_205_THEME: rt::ControlThemeTable = rt:
         rt::StyleMember::Setter(rt::ThemeSetter { property: populate_simpletheme_xaml_property_21, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: populate_simpletheme_xaml_deferred_206, parent: true, line: 184, position: 10 }) }),
         rt::StyleMember::Style {
             parent: false,
-            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_173),
+            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_175),
             line: 298,
             position: 6,
             members: &[
                 rt::StyleMember::Style {
                     parent: false,
-                    selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_174),
+                    selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_176),
                     line: 299,
                     position: 8,
                     members: &[
@@ -9437,7 +9462,7 @@ static POPULATE_SIMPLETHEME_XAML_RESOURCES_147: &[rt::DynamicResourceRow] = &[
 ];
 
 /// A selector chain of `SimpleTheme.xaml`, built by `rt::build_selector` (#568).
-static POPULATE_SIMPLETHEME_XAML_SELECTOR_175: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":hasnotime"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Button as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_FlyoutButton"), rt::SelectorStep::Descendant, rt::SelectorStep::OfType(<::ferroui_controls::TextBlock as ::ferroui_base::ObjectType>::IDENTITY)];
+static POPULATE_SIMPLETHEME_XAML_SELECTOR_177: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":hasnotime"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Button as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_FlyoutButton"), rt::SelectorStep::Descendant, rt::SelectorStep::OfType(<::ferroui_controls::TextBlock as ::ferroui_base::ObjectType>::IDENTITY)];
 
 /// The control theme built by `populate_simpletheme_xaml_deferred_209`, interpreted by `rt::build_control_theme` (#568).
 static POPULATE_SIMPLETHEME_XAML_DEFERRED_209_THEME: rt::ControlThemeTable = rt::ControlThemeTable {
@@ -9454,7 +9479,7 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_209_THEME: rt::ControlThemeTable = rt:
         rt::StyleMember::Setter(rt::ThemeSetter { property: populate_simpletheme_xaml_property_21, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: populate_simpletheme_xaml_deferred_210, parent: true, line: 90, position: 10 }) }),
         rt::StyleMember::Style {
             parent: true,
-            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_170),
+            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_172),
             line: 192,
             position: 6,
             members: &[
@@ -9463,7 +9488,7 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_209_THEME: rt::ControlThemeTable = rt:
         },
         rt::StyleMember::Style {
             parent: false,
-            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_171),
+            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_173),
             line: 196,
             position: 6,
             members: &[
@@ -9472,7 +9497,7 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_209_THEME: rt::ControlThemeTable = rt:
         },
         rt::StyleMember::Style {
             parent: true,
-            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_175),
+            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_177),
             line: 200,
             position: 6,
             members: &[
@@ -9524,13 +9549,13 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_211_THEME: rt::ControlThemeTable = rt:
         rt::StyleMember::Setter(rt::ThemeSetter { property: populate_simpletheme_xaml_property_21, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: populate_simpletheme_xaml_deferred_212, parent: true, line: 216, position: 10 }) }),
         rt::StyleMember::Style {
             parent: false,
-            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_173),
+            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_175),
             line: 356,
             position: 6,
             members: &[
                 rt::StyleMember::Style {
                     parent: false,
-                    selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_174),
+                    selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_176),
                     line: 357,
                     position: 8,
                     members: &[
@@ -9624,7 +9649,7 @@ fn populate_simpletheme_xaml_property_246() -> &'static ::ferroui_base::FerroPro
 }
 
 /// A selector chain of `SimpleTheme.xaml`, built by `rt::build_selector` (#568).
-static POPULATE_SIMPLETHEME_XAML_SELECTOR_176: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":overlay"), rt::SelectorStep::Class(":left"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Panel as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_PaneRoot")];
+static POPULATE_SIMPLETHEME_XAML_SELECTOR_178: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":overlay"), rt::SelectorStep::Class(":left"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Panel as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_PaneRoot")];
 
 /// A property definition of the tables of `SimpleTheme.xaml` (#568).
 fn populate_simpletheme_xaml_property_247() -> &'static ::ferroui_base::FerroProperty {
@@ -9637,58 +9662,58 @@ fn populate_simpletheme_xaml_property_248() -> &'static ::ferroui_base::FerroPro
 }
 
 /// A selector chain of `SimpleTheme.xaml`, built by `rt::build_selector` (#568).
-static POPULATE_SIMPLETHEME_XAML_SELECTOR_177: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":overlay"), rt::SelectorStep::Class(":left"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Panel as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("ContentRoot")];
+static POPULATE_SIMPLETHEME_XAML_SELECTOR_179: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":overlay"), rt::SelectorStep::Class(":left"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Panel as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("ContentRoot")];
 
 /// A selector chain of `SimpleTheme.xaml`, built by `rt::build_selector` (#568).
-static POPULATE_SIMPLETHEME_XAML_SELECTOR_178: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":compactinline"), rt::SelectorStep::Class(":left"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Panel as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_PaneRoot")];
+static POPULATE_SIMPLETHEME_XAML_SELECTOR_180: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":compactinline"), rt::SelectorStep::Class(":left"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Panel as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_PaneRoot")];
 
 /// A selector chain of `SimpleTheme.xaml`, built by `rt::build_selector` (#568).
-static POPULATE_SIMPLETHEME_XAML_SELECTOR_179: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":compactinline"), rt::SelectorStep::Class(":left"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Panel as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("ContentRoot")];
+static POPULATE_SIMPLETHEME_XAML_SELECTOR_181: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":compactinline"), rt::SelectorStep::Class(":left"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Panel as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("ContentRoot")];
 
 /// A selector chain of `SimpleTheme.xaml`, built by `rt::build_selector` (#568).
-static POPULATE_SIMPLETHEME_XAML_SELECTOR_180: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":compactoverlay"), rt::SelectorStep::Class(":left"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Panel as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_PaneRoot")];
+static POPULATE_SIMPLETHEME_XAML_SELECTOR_182: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":compactoverlay"), rt::SelectorStep::Class(":left"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Panel as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_PaneRoot")];
 
 /// A selector chain of `SimpleTheme.xaml`, built by `rt::build_selector` (#568).
-static POPULATE_SIMPLETHEME_XAML_SELECTOR_181: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":compactoverlay"), rt::SelectorStep::Class(":left"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Panel as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("ContentRoot")];
+static POPULATE_SIMPLETHEME_XAML_SELECTOR_183: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":compactoverlay"), rt::SelectorStep::Class(":left"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Panel as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("ContentRoot")];
 
 /// A selector chain of `SimpleTheme.xaml`, built by `rt::build_selector` (#568).
-static POPULATE_SIMPLETHEME_XAML_SELECTOR_182: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":inline"), rt::SelectorStep::Class(":left"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Panel as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_PaneRoot")];
+static POPULATE_SIMPLETHEME_XAML_SELECTOR_184: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":inline"), rt::SelectorStep::Class(":left"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Panel as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_PaneRoot")];
 
 /// A selector chain of `SimpleTheme.xaml`, built by `rt::build_selector` (#568).
-static POPULATE_SIMPLETHEME_XAML_SELECTOR_183: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":inline"), rt::SelectorStep::Class(":left"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Panel as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("ContentRoot")];
+static POPULATE_SIMPLETHEME_XAML_SELECTOR_185: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":inline"), rt::SelectorStep::Class(":left"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Panel as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("ContentRoot")];
 
 /// A selector chain of `SimpleTheme.xaml`, built by `rt::build_selector` (#568).
-static POPULATE_SIMPLETHEME_XAML_SELECTOR_184: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":right")];
+static POPULATE_SIMPLETHEME_XAML_SELECTOR_186: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":right")];
 
 /// A selector chain of `SimpleTheme.xaml`, built by `rt::build_selector` (#568).
-static POPULATE_SIMPLETHEME_XAML_SELECTOR_185: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":overlay"), rt::SelectorStep::Class(":right"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Panel as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_PaneRoot")];
+static POPULATE_SIMPLETHEME_XAML_SELECTOR_187: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":overlay"), rt::SelectorStep::Class(":right"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Panel as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_PaneRoot")];
 
 /// A selector chain of `SimpleTheme.xaml`, built by `rt::build_selector` (#568).
-static POPULATE_SIMPLETHEME_XAML_SELECTOR_186: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":overlay"), rt::SelectorStep::Class(":right"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Panel as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("ContentRoot")];
+static POPULATE_SIMPLETHEME_XAML_SELECTOR_188: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":overlay"), rt::SelectorStep::Class(":right"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Panel as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("ContentRoot")];
 
 /// A selector chain of `SimpleTheme.xaml`, built by `rt::build_selector` (#568).
-static POPULATE_SIMPLETHEME_XAML_SELECTOR_187: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":compactinline"), rt::SelectorStep::Class(":right"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Panel as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_PaneRoot")];
+static POPULATE_SIMPLETHEME_XAML_SELECTOR_189: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":compactinline"), rt::SelectorStep::Class(":right"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Panel as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_PaneRoot")];
 
 /// A selector chain of `SimpleTheme.xaml`, built by `rt::build_selector` (#568).
-static POPULATE_SIMPLETHEME_XAML_SELECTOR_188: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":compactinline"), rt::SelectorStep::Class(":right"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Panel as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("ContentRoot")];
+static POPULATE_SIMPLETHEME_XAML_SELECTOR_190: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":compactinline"), rt::SelectorStep::Class(":right"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Panel as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("ContentRoot")];
 
 /// A selector chain of `SimpleTheme.xaml`, built by `rt::build_selector` (#568).
-static POPULATE_SIMPLETHEME_XAML_SELECTOR_189: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":compactoverlay"), rt::SelectorStep::Class(":right"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Panel as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_PaneRoot")];
+static POPULATE_SIMPLETHEME_XAML_SELECTOR_191: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":compactoverlay"), rt::SelectorStep::Class(":right"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Panel as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_PaneRoot")];
 
 /// A selector chain of `SimpleTheme.xaml`, built by `rt::build_selector` (#568).
-static POPULATE_SIMPLETHEME_XAML_SELECTOR_190: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":compactoverlay"), rt::SelectorStep::Class(":right"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Panel as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("ContentRoot")];
+static POPULATE_SIMPLETHEME_XAML_SELECTOR_192: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":compactoverlay"), rt::SelectorStep::Class(":right"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Panel as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("ContentRoot")];
 
 /// A selector chain of `SimpleTheme.xaml`, built by `rt::build_selector` (#568).
-static POPULATE_SIMPLETHEME_XAML_SELECTOR_191: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":inline"), rt::SelectorStep::Class(":right"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Panel as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_PaneRoot")];
+static POPULATE_SIMPLETHEME_XAML_SELECTOR_193: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":inline"), rt::SelectorStep::Class(":right"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Panel as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_PaneRoot")];
 
 /// A selector chain of `SimpleTheme.xaml`, built by `rt::build_selector` (#568).
-static POPULATE_SIMPLETHEME_XAML_SELECTOR_192: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":inline"), rt::SelectorStep::Class(":right"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Panel as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("ContentRoot")];
+static POPULATE_SIMPLETHEME_XAML_SELECTOR_194: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":inline"), rt::SelectorStep::Class(":right"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Panel as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("ContentRoot")];
 
 /// A selector chain of `SimpleTheme.xaml`, built by `rt::build_selector` (#568).
-static POPULATE_SIMPLETHEME_XAML_SELECTOR_193: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":top")];
+static POPULATE_SIMPLETHEME_XAML_SELECTOR_195: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":top")];
 
 /// A selector chain of `SimpleTheme.xaml`, built by `rt::build_selector` (#568).
-static POPULATE_SIMPLETHEME_XAML_SELECTOR_194: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":overlay"), rt::SelectorStep::Class(":top"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Panel as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_PaneRoot")];
+static POPULATE_SIMPLETHEME_XAML_SELECTOR_196: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":overlay"), rt::SelectorStep::Class(":top"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Panel as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_PaneRoot")];
 
 /// A property definition of the tables of `SimpleTheme.xaml` (#568).
 fn populate_simpletheme_xaml_property_249() -> &'static ::ferroui_base::FerroProperty {
@@ -9701,88 +9726,88 @@ fn populate_simpletheme_xaml_property_250() -> &'static ::ferroui_base::FerroPro
 }
 
 /// A selector chain of `SimpleTheme.xaml`, built by `rt::build_selector` (#568).
-static POPULATE_SIMPLETHEME_XAML_SELECTOR_195: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":overlay"), rt::SelectorStep::Class(":top"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Panel as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("ContentRoot")];
+static POPULATE_SIMPLETHEME_XAML_SELECTOR_197: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":overlay"), rt::SelectorStep::Class(":top"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Panel as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("ContentRoot")];
 
 /// A selector chain of `SimpleTheme.xaml`, built by `rt::build_selector` (#568).
-static POPULATE_SIMPLETHEME_XAML_SELECTOR_196: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":compactinline"), rt::SelectorStep::Class(":top"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Panel as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_PaneRoot")];
+static POPULATE_SIMPLETHEME_XAML_SELECTOR_198: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":compactinline"), rt::SelectorStep::Class(":top"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Panel as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_PaneRoot")];
 
 /// A selector chain of `SimpleTheme.xaml`, built by `rt::build_selector` (#568).
-static POPULATE_SIMPLETHEME_XAML_SELECTOR_197: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":compactinline"), rt::SelectorStep::Class(":top"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Panel as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("ContentRoot")];
+static POPULATE_SIMPLETHEME_XAML_SELECTOR_199: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":compactinline"), rt::SelectorStep::Class(":top"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Panel as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("ContentRoot")];
 
 /// A selector chain of `SimpleTheme.xaml`, built by `rt::build_selector` (#568).
-static POPULATE_SIMPLETHEME_XAML_SELECTOR_198: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":compactoverlay"), rt::SelectorStep::Class(":top"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Panel as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_PaneRoot")];
+static POPULATE_SIMPLETHEME_XAML_SELECTOR_200: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":compactoverlay"), rt::SelectorStep::Class(":top"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Panel as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_PaneRoot")];
 
 /// A selector chain of `SimpleTheme.xaml`, built by `rt::build_selector` (#568).
-static POPULATE_SIMPLETHEME_XAML_SELECTOR_199: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":compactoverlay"), rt::SelectorStep::Class(":top"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Panel as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("ContentRoot")];
+static POPULATE_SIMPLETHEME_XAML_SELECTOR_201: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":compactoverlay"), rt::SelectorStep::Class(":top"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Panel as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("ContentRoot")];
 
 /// A selector chain of `SimpleTheme.xaml`, built by `rt::build_selector` (#568).
-static POPULATE_SIMPLETHEME_XAML_SELECTOR_200: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":inline"), rt::SelectorStep::Class(":top"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Panel as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_PaneRoot")];
+static POPULATE_SIMPLETHEME_XAML_SELECTOR_202: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":inline"), rt::SelectorStep::Class(":top"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Panel as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_PaneRoot")];
 
 /// A selector chain of `SimpleTheme.xaml`, built by `rt::build_selector` (#568).
-static POPULATE_SIMPLETHEME_XAML_SELECTOR_201: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":inline"), rt::SelectorStep::Class(":top"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Panel as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("ContentRoot")];
+static POPULATE_SIMPLETHEME_XAML_SELECTOR_203: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":inline"), rt::SelectorStep::Class(":top"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Panel as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("ContentRoot")];
 
 /// A selector chain of `SimpleTheme.xaml`, built by `rt::build_selector` (#568).
-static POPULATE_SIMPLETHEME_XAML_SELECTOR_202: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":bottom")];
+static POPULATE_SIMPLETHEME_XAML_SELECTOR_204: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":bottom")];
 
 /// A selector chain of `SimpleTheme.xaml`, built by `rt::build_selector` (#568).
-static POPULATE_SIMPLETHEME_XAML_SELECTOR_203: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":overlay"), rt::SelectorStep::Class(":bottom"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Panel as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_PaneRoot")];
+static POPULATE_SIMPLETHEME_XAML_SELECTOR_205: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":overlay"), rt::SelectorStep::Class(":bottom"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Panel as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_PaneRoot")];
 
 /// A selector chain of `SimpleTheme.xaml`, built by `rt::build_selector` (#568).
-static POPULATE_SIMPLETHEME_XAML_SELECTOR_204: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":overlay"), rt::SelectorStep::Class(":bottom"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Panel as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("ContentRoot")];
+static POPULATE_SIMPLETHEME_XAML_SELECTOR_206: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":overlay"), rt::SelectorStep::Class(":bottom"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Panel as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("ContentRoot")];
 
 /// A selector chain of `SimpleTheme.xaml`, built by `rt::build_selector` (#568).
-static POPULATE_SIMPLETHEME_XAML_SELECTOR_205: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":compactinline"), rt::SelectorStep::Class(":bottom"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Panel as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_PaneRoot")];
+static POPULATE_SIMPLETHEME_XAML_SELECTOR_207: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":compactinline"), rt::SelectorStep::Class(":bottom"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Panel as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_PaneRoot")];
 
 /// A selector chain of `SimpleTheme.xaml`, built by `rt::build_selector` (#568).
-static POPULATE_SIMPLETHEME_XAML_SELECTOR_206: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":compactinline"), rt::SelectorStep::Class(":bottom"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Panel as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("ContentRoot")];
+static POPULATE_SIMPLETHEME_XAML_SELECTOR_208: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":compactinline"), rt::SelectorStep::Class(":bottom"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Panel as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("ContentRoot")];
 
 /// A selector chain of `SimpleTheme.xaml`, built by `rt::build_selector` (#568).
-static POPULATE_SIMPLETHEME_XAML_SELECTOR_207: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":compactoverlay"), rt::SelectorStep::Class(":bottom"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Panel as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_PaneRoot")];
+static POPULATE_SIMPLETHEME_XAML_SELECTOR_209: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":compactoverlay"), rt::SelectorStep::Class(":bottom"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Panel as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_PaneRoot")];
 
 /// A selector chain of `SimpleTheme.xaml`, built by `rt::build_selector` (#568).
-static POPULATE_SIMPLETHEME_XAML_SELECTOR_208: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":compactoverlay"), rt::SelectorStep::Class(":bottom"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Panel as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("ContentRoot")];
+static POPULATE_SIMPLETHEME_XAML_SELECTOR_210: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":compactoverlay"), rt::SelectorStep::Class(":bottom"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Panel as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("ContentRoot")];
 
 /// A selector chain of `SimpleTheme.xaml`, built by `rt::build_selector` (#568).
-static POPULATE_SIMPLETHEME_XAML_SELECTOR_209: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":inline"), rt::SelectorStep::Class(":bottom"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Panel as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_PaneRoot")];
+static POPULATE_SIMPLETHEME_XAML_SELECTOR_211: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":inline"), rt::SelectorStep::Class(":bottom"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Panel as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_PaneRoot")];
 
 /// A selector chain of `SimpleTheme.xaml`, built by `rt::build_selector` (#568).
-static POPULATE_SIMPLETHEME_XAML_SELECTOR_210: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":inline"), rt::SelectorStep::Class(":bottom"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Panel as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("ContentRoot")];
+static POPULATE_SIMPLETHEME_XAML_SELECTOR_212: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":inline"), rt::SelectorStep::Class(":bottom"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Panel as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("ContentRoot")];
 
 /// A selector chain of `SimpleTheme.xaml`, built by `rt::build_selector` (#568).
-static POPULATE_SIMPLETHEME_XAML_SELECTOR_211: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":left"), rt::SelectorStep::Class(":open"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Panel as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_PaneRoot")];
+static POPULATE_SIMPLETHEME_XAML_SELECTOR_213: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":left"), rt::SelectorStep::Class(":open"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Panel as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_PaneRoot")];
 
 /// A selector chain of `SimpleTheme.xaml`, built by `rt::build_selector` (#568).
-static POPULATE_SIMPLETHEME_XAML_SELECTOR_212: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":right"), rt::SelectorStep::Class(":open"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Panel as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_PaneRoot")];
+static POPULATE_SIMPLETHEME_XAML_SELECTOR_214: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":right"), rt::SelectorStep::Class(":open"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Panel as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_PaneRoot")];
 
 /// A selector chain of `SimpleTheme.xaml`, built by `rt::build_selector` (#568).
-static POPULATE_SIMPLETHEME_XAML_SELECTOR_213: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":left"), rt::SelectorStep::Class(":closed"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Panel as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_PaneRoot")];
+static POPULATE_SIMPLETHEME_XAML_SELECTOR_215: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":left"), rt::SelectorStep::Class(":closed"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Panel as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_PaneRoot")];
 
 /// A selector chain of `SimpleTheme.xaml`, built by `rt::build_selector` (#568).
-static POPULATE_SIMPLETHEME_XAML_SELECTOR_214: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":right"), rt::SelectorStep::Class(":closed"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Panel as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_PaneRoot")];
+static POPULATE_SIMPLETHEME_XAML_SELECTOR_216: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":right"), rt::SelectorStep::Class(":closed"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Panel as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_PaneRoot")];
 
 /// A selector chain of `SimpleTheme.xaml`, built by `rt::build_selector` (#568).
-static POPULATE_SIMPLETHEME_XAML_SELECTOR_215: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":top"), rt::SelectorStep::Class(":open"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Panel as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_PaneRoot")];
+static POPULATE_SIMPLETHEME_XAML_SELECTOR_217: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":top"), rt::SelectorStep::Class(":open"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Panel as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_PaneRoot")];
 
 /// A selector chain of `SimpleTheme.xaml`, built by `rt::build_selector` (#568).
-static POPULATE_SIMPLETHEME_XAML_SELECTOR_216: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":bottom"), rt::SelectorStep::Class(":open"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Panel as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_PaneRoot")];
+static POPULATE_SIMPLETHEME_XAML_SELECTOR_218: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":bottom"), rt::SelectorStep::Class(":open"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Panel as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_PaneRoot")];
 
 /// A selector chain of `SimpleTheme.xaml`, built by `rt::build_selector` (#568).
-static POPULATE_SIMPLETHEME_XAML_SELECTOR_217: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":top"), rt::SelectorStep::Class(":closed"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Panel as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_PaneRoot")];
+static POPULATE_SIMPLETHEME_XAML_SELECTOR_219: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":top"), rt::SelectorStep::Class(":closed"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Panel as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_PaneRoot")];
 
 /// A selector chain of `SimpleTheme.xaml`, built by `rt::build_selector` (#568).
-static POPULATE_SIMPLETHEME_XAML_SELECTOR_218: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":bottom"), rt::SelectorStep::Class(":closed"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Panel as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_PaneRoot")];
+static POPULATE_SIMPLETHEME_XAML_SELECTOR_220: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":bottom"), rt::SelectorStep::Class(":closed"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Panel as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_PaneRoot")];
 
 /// A selector chain of `SimpleTheme.xaml`, built by `rt::build_selector` (#568).
-static POPULATE_SIMPLETHEME_XAML_SELECTOR_219: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::shapes::Rectangle as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("LightDismissLayer")];
+static POPULATE_SIMPLETHEME_XAML_SELECTOR_221: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::shapes::Rectangle as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("LightDismissLayer")];
 
 /// A selector chain of `SimpleTheme.xaml`, built by `rt::build_selector` (#568).
-static POPULATE_SIMPLETHEME_XAML_SELECTOR_220: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":lightDismiss"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::shapes::Rectangle as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("LightDismissLayer")];
+static POPULATE_SIMPLETHEME_XAML_SELECTOR_222: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":lightDismiss"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::shapes::Rectangle as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("LightDismissLayer")];
 
 /// A selector chain of `SimpleTheme.xaml`, built by `rt::build_selector` (#568).
-static POPULATE_SIMPLETHEME_XAML_SELECTOR_221: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":overlay"), rt::SelectorStep::Class(":open"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::shapes::Rectangle as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("LightDismissLayer")];
+static POPULATE_SIMPLETHEME_XAML_SELECTOR_223: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":overlay"), rt::SelectorStep::Class(":open"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::shapes::Rectangle as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("LightDismissLayer")];
 
 /// A selector chain of `SimpleTheme.xaml`, built by `rt::build_selector` (#568).
-static POPULATE_SIMPLETHEME_XAML_SELECTOR_222: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":compactoverlay"), rt::SelectorStep::Class(":open"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::shapes::Rectangle as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("LightDismissLayer")];
+static POPULATE_SIMPLETHEME_XAML_SELECTOR_224: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":compactoverlay"), rt::SelectorStep::Class(":open"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::shapes::Rectangle as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("LightDismissLayer")];
 
 /// The control theme built by `populate_simpletheme_xaml_deferred_214`, interpreted by `rt::build_control_theme` (#568).
 static POPULATE_SIMPLETHEME_XAML_DEFERRED_214_THEME: rt::ControlThemeTable = rt::ControlThemeTable {
@@ -9803,7 +9828,7 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_214_THEME: rt::ControlThemeTable = rt:
         },
         rt::StyleMember::Style {
             parent: true,
-            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_176),
+            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_178),
             line: 67,
             position: 6,
             members: &[
@@ -9814,7 +9839,7 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_214_THEME: rt::ControlThemeTable = rt:
         },
         rt::StyleMember::Style {
             parent: false,
-            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_177),
+            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_179),
             line: 73,
             position: 6,
             members: &[
@@ -9824,7 +9849,7 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_214_THEME: rt::ControlThemeTable = rt:
         },
         rt::StyleMember::Style {
             parent: true,
-            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_178),
+            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_180),
             line: 79,
             position: 6,
             members: &[
@@ -9835,7 +9860,7 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_214_THEME: rt::ControlThemeTable = rt:
         },
         rt::StyleMember::Style {
             parent: false,
-            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_179),
+            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_181),
             line: 85,
             position: 6,
             members: &[
@@ -9845,7 +9870,7 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_214_THEME: rt::ControlThemeTable = rt:
         },
         rt::StyleMember::Style {
             parent: true,
-            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_180),
+            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_182),
             line: 91,
             position: 6,
             members: &[
@@ -9856,7 +9881,7 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_214_THEME: rt::ControlThemeTable = rt:
         },
         rt::StyleMember::Style {
             parent: false,
-            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_181),
+            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_183),
             line: 97,
             position: 6,
             members: &[
@@ -9866,7 +9891,7 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_214_THEME: rt::ControlThemeTable = rt:
         },
         rt::StyleMember::Style {
             parent: true,
-            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_182),
+            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_184),
             line: 103,
             position: 6,
             members: &[
@@ -9877,7 +9902,7 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_214_THEME: rt::ControlThemeTable = rt:
         },
         rt::StyleMember::Style {
             parent: false,
-            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_183),
+            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_185),
             line: 109,
             position: 6,
             members: &[
@@ -9887,7 +9912,7 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_214_THEME: rt::ControlThemeTable = rt:
         },
         rt::StyleMember::Style {
             parent: true,
-            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_184),
+            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_186),
             line: 115,
             position: 6,
             members: &[
@@ -9896,7 +9921,7 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_214_THEME: rt::ControlThemeTable = rt:
         },
         rt::StyleMember::Style {
             parent: true,
-            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_185),
+            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_187),
             line: 148,
             position: 6,
             members: &[
@@ -9907,7 +9932,7 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_214_THEME: rt::ControlThemeTable = rt:
         },
         rt::StyleMember::Style {
             parent: false,
-            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_186),
+            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_188),
             line: 154,
             position: 6,
             members: &[
@@ -9917,7 +9942,7 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_214_THEME: rt::ControlThemeTable = rt:
         },
         rt::StyleMember::Style {
             parent: true,
-            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_187),
+            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_189),
             line: 160,
             position: 6,
             members: &[
@@ -9928,7 +9953,7 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_214_THEME: rt::ControlThemeTable = rt:
         },
         rt::StyleMember::Style {
             parent: false,
-            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_188),
+            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_190),
             line: 166,
             position: 6,
             members: &[
@@ -9938,7 +9963,7 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_214_THEME: rt::ControlThemeTable = rt:
         },
         rt::StyleMember::Style {
             parent: true,
-            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_189),
+            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_191),
             line: 172,
             position: 6,
             members: &[
@@ -9949,7 +9974,7 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_214_THEME: rt::ControlThemeTable = rt:
         },
         rt::StyleMember::Style {
             parent: false,
-            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_190),
+            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_192),
             line: 178,
             position: 6,
             members: &[
@@ -9959,7 +9984,7 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_214_THEME: rt::ControlThemeTable = rt:
         },
         rt::StyleMember::Style {
             parent: true,
-            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_191),
+            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_193),
             line: 184,
             position: 6,
             members: &[
@@ -9970,7 +9995,7 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_214_THEME: rt::ControlThemeTable = rt:
         },
         rt::StyleMember::Style {
             parent: false,
-            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_192),
+            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_194),
             line: 190,
             position: 6,
             members: &[
@@ -9980,7 +10005,7 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_214_THEME: rt::ControlThemeTable = rt:
         },
         rt::StyleMember::Style {
             parent: true,
-            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_193),
+            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_195),
             line: 196,
             position: 6,
             members: &[
@@ -9989,7 +10014,7 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_214_THEME: rt::ControlThemeTable = rt:
         },
         rt::StyleMember::Style {
             parent: true,
-            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_194),
+            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_196),
             line: 231,
             position: 6,
             members: &[
@@ -10000,7 +10025,7 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_214_THEME: rt::ControlThemeTable = rt:
         },
         rt::StyleMember::Style {
             parent: false,
-            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_195),
+            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_197),
             line: 237,
             position: 6,
             members: &[
@@ -10010,7 +10035,7 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_214_THEME: rt::ControlThemeTable = rt:
         },
         rt::StyleMember::Style {
             parent: true,
-            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_196),
+            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_198),
             line: 243,
             position: 6,
             members: &[
@@ -10021,7 +10046,7 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_214_THEME: rt::ControlThemeTable = rt:
         },
         rt::StyleMember::Style {
             parent: false,
-            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_197),
+            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_199),
             line: 249,
             position: 6,
             members: &[
@@ -10031,7 +10056,7 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_214_THEME: rt::ControlThemeTable = rt:
         },
         rt::StyleMember::Style {
             parent: true,
-            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_198),
+            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_200),
             line: 255,
             position: 6,
             members: &[
@@ -10042,7 +10067,7 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_214_THEME: rt::ControlThemeTable = rt:
         },
         rt::StyleMember::Style {
             parent: false,
-            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_199),
+            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_201),
             line: 261,
             position: 6,
             members: &[
@@ -10052,7 +10077,7 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_214_THEME: rt::ControlThemeTable = rt:
         },
         rt::StyleMember::Style {
             parent: true,
-            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_200),
+            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_202),
             line: 267,
             position: 6,
             members: &[
@@ -10063,7 +10088,7 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_214_THEME: rt::ControlThemeTable = rt:
         },
         rt::StyleMember::Style {
             parent: false,
-            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_201),
+            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_203),
             line: 273,
             position: 6,
             members: &[
@@ -10073,7 +10098,7 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_214_THEME: rt::ControlThemeTable = rt:
         },
         rt::StyleMember::Style {
             parent: true,
-            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_202),
+            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_204),
             line: 279,
             position: 6,
             members: &[
@@ -10082,7 +10107,7 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_214_THEME: rt::ControlThemeTable = rt:
         },
         rt::StyleMember::Style {
             parent: true,
-            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_203),
+            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_205),
             line: 314,
             position: 6,
             members: &[
@@ -10093,7 +10118,7 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_214_THEME: rt::ControlThemeTable = rt:
         },
         rt::StyleMember::Style {
             parent: false,
-            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_204),
+            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_206),
             line: 320,
             position: 6,
             members: &[
@@ -10103,7 +10128,7 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_214_THEME: rt::ControlThemeTable = rt:
         },
         rt::StyleMember::Style {
             parent: true,
-            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_205),
+            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_207),
             line: 326,
             position: 6,
             members: &[
@@ -10114,7 +10139,7 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_214_THEME: rt::ControlThemeTable = rt:
         },
         rt::StyleMember::Style {
             parent: false,
-            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_206),
+            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_208),
             line: 332,
             position: 6,
             members: &[
@@ -10124,7 +10149,7 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_214_THEME: rt::ControlThemeTable = rt:
         },
         rt::StyleMember::Style {
             parent: true,
-            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_207),
+            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_209),
             line: 338,
             position: 6,
             members: &[
@@ -10135,7 +10160,7 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_214_THEME: rt::ControlThemeTable = rt:
         },
         rt::StyleMember::Style {
             parent: false,
-            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_208),
+            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_210),
             line: 344,
             position: 6,
             members: &[
@@ -10145,7 +10170,7 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_214_THEME: rt::ControlThemeTable = rt:
         },
         rt::StyleMember::Style {
             parent: true,
-            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_209),
+            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_211),
             line: 350,
             position: 6,
             members: &[
@@ -10156,7 +10181,7 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_214_THEME: rt::ControlThemeTable = rt:
         },
         rt::StyleMember::Style {
             parent: false,
-            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_210),
+            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_212),
             line: 356,
             position: 6,
             members: &[
@@ -10166,7 +10191,7 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_214_THEME: rt::ControlThemeTable = rt:
         },
         rt::StyleMember::Style {
             parent: true,
-            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_211),
+            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_213),
             line: 363,
             position: 6,
             members: &[
@@ -10176,7 +10201,7 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_214_THEME: rt::ControlThemeTable = rt:
         },
         rt::StyleMember::Style {
             parent: true,
-            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_212),
+            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_214),
             line: 373,
             position: 6,
             members: &[
@@ -10186,7 +10211,7 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_214_THEME: rt::ControlThemeTable = rt:
         },
         rt::StyleMember::Style {
             parent: true,
-            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_213),
+            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_215),
             line: 384,
             position: 6,
             members: &[
@@ -10196,7 +10221,7 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_214_THEME: rt::ControlThemeTable = rt:
         },
         rt::StyleMember::Style {
             parent: true,
-            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_214),
+            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_216),
             line: 394,
             position: 6,
             members: &[
@@ -10206,7 +10231,7 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_214_THEME: rt::ControlThemeTable = rt:
         },
         rt::StyleMember::Style {
             parent: true,
-            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_215),
+            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_217),
             line: 406,
             position: 6,
             members: &[
@@ -10216,7 +10241,7 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_214_THEME: rt::ControlThemeTable = rt:
         },
         rt::StyleMember::Style {
             parent: true,
-            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_216),
+            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_218),
             line: 416,
             position: 6,
             members: &[
@@ -10226,7 +10251,7 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_214_THEME: rt::ControlThemeTable = rt:
         },
         rt::StyleMember::Style {
             parent: true,
-            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_217),
+            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_219),
             line: 427,
             position: 6,
             members: &[
@@ -10236,7 +10261,7 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_214_THEME: rt::ControlThemeTable = rt:
         },
         rt::StyleMember::Style {
             parent: true,
-            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_218),
+            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_220),
             line: 437,
             position: 6,
             members: &[
@@ -10246,7 +10271,7 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_214_THEME: rt::ControlThemeTable = rt:
         },
         rt::StyleMember::Style {
             parent: false,
-            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_219),
+            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_221),
             line: 448,
             position: 6,
             members: &[
@@ -10256,7 +10281,7 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_214_THEME: rt::ControlThemeTable = rt:
         },
         rt::StyleMember::Style {
             parent: true,
-            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_220),
+            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_222),
             line: 452,
             position: 6,
             members: &[
@@ -10265,7 +10290,7 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_214_THEME: rt::ControlThemeTable = rt:
         },
         rt::StyleMember::Style {
             parent: false,
-            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_221),
+            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_223),
             line: 458,
             position: 6,
             members: &[
@@ -10274,7 +10299,7 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_214_THEME: rt::ControlThemeTable = rt:
         },
         rt::StyleMember::Style {
             parent: false,
-            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_222),
+            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_224),
             line: 461,
             position: 6,
             members: &[
@@ -11151,7 +11176,7 @@ static POPULATE_SIMPLETHEME_XAML_RESOURCES_162: &[rt::DynamicResourceRow] = &[
 ];
 
 /// A selector chain of `SimpleTheme.xaml`, built by `rt::build_selector` (#568).
-static POPULATE_SIMPLETHEME_XAML_SELECTOR_223: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":disabled"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::presenters::ContentPresenter as ::ferroui_base::ObjectType>::IDENTITY)];
+static POPULATE_SIMPLETHEME_XAML_SELECTOR_225: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":disabled"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::presenters::ContentPresenter as ::ferroui_base::ObjectType>::IDENTITY)];
 
 /// A property definition of the tables of `SimpleTheme.xaml` (#568).
 fn populate_simpletheme_xaml_property_253() -> &'static ::ferroui_base::FerroProperty {
@@ -11164,7 +11189,7 @@ fn populate_simpletheme_xaml_selector_value_11() -> ::ferroui_base::BoxedValue {
 }
 
 /// A selector chain of `SimpleTheme.xaml`, built by `rt::build_selector` (#568).
-static POPULATE_SIMPLETHEME_XAML_SELECTOR_224: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: populate_simpletheme_xaml_property_253, value: populate_simpletheme_xaml_selector_value_11 }, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::presenters::ContentPresenter as ::ferroui_base::ObjectType>::IDENTITY)];
+static POPULATE_SIMPLETHEME_XAML_SELECTOR_226: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: populate_simpletheme_xaml_property_253, value: populate_simpletheme_xaml_selector_value_11 }, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::presenters::ContentPresenter as ::ferroui_base::ObjectType>::IDENTITY)];
 
 /// The value of a property selector of `SimpleTheme.xaml` (#568).
 fn populate_simpletheme_xaml_selector_value_12() -> ::ferroui_base::BoxedValue {
@@ -11172,7 +11197,7 @@ fn populate_simpletheme_xaml_selector_value_12() -> ::ferroui_base::BoxedValue {
 }
 
 /// A selector chain of `SimpleTheme.xaml`, built by `rt::build_selector` (#568).
-static POPULATE_SIMPLETHEME_XAML_SELECTOR_225: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: populate_simpletheme_xaml_property_253, value: populate_simpletheme_xaml_selector_value_12 }];
+static POPULATE_SIMPLETHEME_XAML_SELECTOR_227: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: populate_simpletheme_xaml_property_253, value: populate_simpletheme_xaml_selector_value_12 }];
 
 /// The value of a property selector of `SimpleTheme.xaml` (#568).
 fn populate_simpletheme_xaml_selector_value_13() -> ::ferroui_base::BoxedValue {
@@ -11180,7 +11205,7 @@ fn populate_simpletheme_xaml_selector_value_13() -> ::ferroui_base::BoxedValue {
 }
 
 /// A selector chain of `SimpleTheme.xaml`, built by `rt::build_selector` (#568).
-static POPULATE_SIMPLETHEME_XAML_SELECTOR_226: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: populate_simpletheme_xaml_property_253, value: populate_simpletheme_xaml_selector_value_13 }, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::presenters::ContentPresenter as ::ferroui_base::ObjectType>::IDENTITY)];
+static POPULATE_SIMPLETHEME_XAML_SELECTOR_228: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: populate_simpletheme_xaml_property_253, value: populate_simpletheme_xaml_selector_value_13 }, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::presenters::ContentPresenter as ::ferroui_base::ObjectType>::IDENTITY)];
 
 /// The control theme built by `populate_simpletheme_xaml_deferred_236`, interpreted by `rt::build_control_theme` (#568).
 static POPULATE_SIMPLETHEME_XAML_DEFERRED_236_THEME: rt::ControlThemeTable = rt::ControlThemeTable {
@@ -11221,7 +11246,7 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_236_THEME: rt::ControlThemeTable = rt:
         },
         rt::StyleMember::Style {
             parent: true,
-            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_223),
+            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_225),
             line: 61,
             position: 6,
             members: &[
@@ -11232,7 +11257,7 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_236_THEME: rt::ControlThemeTable = rt:
         },
         rt::StyleMember::Style {
             parent: true,
-            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_224),
+            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_226),
             line: 70,
             position: 6,
             members: &[
@@ -11243,7 +11268,7 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_236_THEME: rt::ControlThemeTable = rt:
         },
         rt::StyleMember::Style {
             parent: true,
-            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_225),
+            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_227),
             line: 76,
             position: 6,
             members: &[
@@ -11282,7 +11307,7 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_236_THEME: rt::ControlThemeTable = rt:
                 },
                 rt::StyleMember::Style {
                     parent: true,
-                    selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_223),
+                    selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_225),
                     line: 95,
                     position: 8,
                     members: &[
@@ -11295,7 +11320,7 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_236_THEME: rt::ControlThemeTable = rt:
         },
         rt::StyleMember::Style {
             parent: true,
-            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_226),
+            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_228),
             line: 108,
             position: 6,
             members: &[
@@ -11402,13 +11427,13 @@ fn populate_simpletheme_xaml_property_258() -> &'static ::ferroui_base::FerroPro
 }
 
 /// A selector chain of `SimpleTheme.xaml`, built by `rt::build_selector` (#568).
-static POPULATE_SIMPLETHEME_XAML_SELECTOR_227: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":flyout-open"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Button as ::ferroui_base::ObjectType>::IDENTITY)];
+static POPULATE_SIMPLETHEME_XAML_SELECTOR_229: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":flyout-open"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Button as ::ferroui_base::ObjectType>::IDENTITY)];
 
 /// A selector chain of `SimpleTheme.xaml`, built by `rt::build_selector` (#568).
-static POPULATE_SIMPLETHEME_XAML_SELECTOR_228: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":checked"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Button as ::ferroui_base::ObjectType>::IDENTITY)];
+static POPULATE_SIMPLETHEME_XAML_SELECTOR_230: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":checked"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Button as ::ferroui_base::ObjectType>::IDENTITY)];
 
 /// A selector chain of `SimpleTheme.xaml`, built by `rt::build_selector` (#568).
-static POPULATE_SIMPLETHEME_XAML_SELECTOR_229: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":checked"), rt::SelectorStep::Class(":flyout-open"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Button as ::ferroui_base::ObjectType>::IDENTITY)];
+static POPULATE_SIMPLETHEME_XAML_SELECTOR_231: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":checked"), rt::SelectorStep::Class(":flyout-open"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Button as ::ferroui_base::ObjectType>::IDENTITY)];
 
 /// The control theme built by `populate_simpletheme_xaml_deferred_238`, interpreted by `rt::build_control_theme` (#568).
 static POPULATE_SIMPLETHEME_XAML_DEFERRED_238_THEME: rt::ControlThemeTable = rt::ControlThemeTable {
@@ -11430,7 +11455,7 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_238_THEME: rt::ControlThemeTable = rt:
         rt::StyleMember::Setter(rt::ThemeSetter { property: populate_simpletheme_xaml_property_21, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: populate_simpletheme_xaml_deferred_239, parent: true, line: 130, position: 10 }) }),
         rt::StyleMember::Style {
             parent: false,
-            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_227),
+            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_229),
             line: 191,
             position: 6,
             members: &[
@@ -11439,7 +11464,7 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_238_THEME: rt::ControlThemeTable = rt:
         },
         rt::StyleMember::Style {
             parent: false,
-            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_228),
+            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_230),
             line: 195,
             position: 6,
             members: &[
@@ -11448,7 +11473,7 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_238_THEME: rt::ControlThemeTable = rt:
         },
         rt::StyleMember::Style {
             parent: false,
-            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_229),
+            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_231),
             line: 199,
             position: 6,
             members: &[
@@ -11484,7 +11509,7 @@ fn populate_simpletheme_xaml_property_259() -> &'static ::ferroui_base::FerroPro
 }
 
 /// A selector chain of `SimpleTheme.xaml`, built by `rt::build_selector` (#568).
-static POPULATE_SIMPLETHEME_XAML_SELECTOR_230: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: populate_simpletheme_xaml_property_237, value: populate_simpletheme_xaml_selector_value_0 }];
+static POPULATE_SIMPLETHEME_XAML_SELECTOR_232: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: populate_simpletheme_xaml_property_237, value: populate_simpletheme_xaml_selector_value_0 }];
 
 /// The control theme built by `populate_simpletheme_xaml_deferred_240`, interpreted by `rt::build_control_theme` (#568).
 static POPULATE_SIMPLETHEME_XAML_DEFERRED_240_THEME: rt::ControlThemeTable = rt::ControlThemeTable {
@@ -11494,7 +11519,7 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_240_THEME: rt::ControlThemeTable = rt:
         rt::StyleMember::Setter(rt::ThemeSetter { property: populate_simpletheme_xaml_property_259, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("HighlightBrush") }),
         rt::StyleMember::Style {
             parent: true,
-            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_230),
+            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_232),
             line: 16,
             position: 6,
             members: &[
@@ -11547,19 +11572,19 @@ static POPULATE_SIMPLETHEME_XAML_RESOURCES_170: &[rt::DynamicResourceRow] = &[
 ];
 
 /// A selector chain of `SimpleTheme.xaml`, built by `rt::build_selector` (#568).
-static POPULATE_SIMPLETHEME_XAML_SELECTOR_231: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":caret"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Image as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_HandlePathIcon")];
+static POPULATE_SIMPLETHEME_XAML_SELECTOR_233: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":caret"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Image as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_HandlePathIcon")];
 
 /// A selector chain of `SimpleTheme.xaml`, built by `rt::build_selector` (#568).
-static POPULATE_SIMPLETHEME_XAML_SELECTOR_232: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":start"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Image as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_HandlePathIcon")];
+static POPULATE_SIMPLETHEME_XAML_SELECTOR_234: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":start"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Image as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_HandlePathIcon")];
 
 /// A selector chain of `SimpleTheme.xaml`, built by `rt::build_selector` (#568).
-static POPULATE_SIMPLETHEME_XAML_SELECTOR_233: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":caret"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Border as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_Indicator")];
+static POPULATE_SIMPLETHEME_XAML_SELECTOR_235: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":caret"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Border as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_Indicator")];
 
 /// A selector chain of `SimpleTheme.xaml`, built by `rt::build_selector` (#568).
-static POPULATE_SIMPLETHEME_XAML_SELECTOR_234: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":end"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Border as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_Indicator")];
+static POPULATE_SIMPLETHEME_XAML_SELECTOR_236: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":end"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Border as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_Indicator")];
 
 /// A selector chain of `SimpleTheme.xaml`, built by `rt::build_selector` (#568).
-static POPULATE_SIMPLETHEME_XAML_SELECTOR_235: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":start"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Border as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_Indicator")];
+static POPULATE_SIMPLETHEME_XAML_SELECTOR_237: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":start"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Border as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_Indicator")];
 
 /// The control theme built by `populate_simpletheme_xaml_deferred_245`, interpreted by `rt::build_control_theme` (#568).
 static POPULATE_SIMPLETHEME_XAML_DEFERRED_245_THEME: rt::ControlThemeTable = rt::ControlThemeTable {
@@ -11571,7 +11596,7 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_245_THEME: rt::ControlThemeTable = rt:
         rt::StyleMember::Setter(rt::ThemeSetter { property: populate_simpletheme_xaml_property_21, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: populate_simpletheme_xaml_deferred_246, parent: true, line: 71, position: 12 }) }),
         rt::StyleMember::Style {
             parent: true,
-            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_231),
+            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_233),
             line: 89,
             position: 6,
             members: &[
@@ -11580,7 +11605,7 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_245_THEME: rt::ControlThemeTable = rt:
         },
         rt::StyleMember::Style {
             parent: false,
-            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_232),
+            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_234),
             line: 92,
             position: 6,
             members: &[
@@ -11589,7 +11614,7 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_245_THEME: rt::ControlThemeTable = rt:
         },
         rt::StyleMember::Style {
             parent: false,
-            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_233),
+            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_235),
             line: 97,
             position: 6,
             members: &[
@@ -11598,7 +11623,7 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_245_THEME: rt::ControlThemeTable = rt:
         },
         rt::StyleMember::Style {
             parent: false,
-            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_234),
+            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_236),
             line: 100,
             position: 6,
             members: &[
@@ -11607,7 +11632,7 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_245_THEME: rt::ControlThemeTable = rt:
         },
         rt::StyleMember::Style {
             parent: false,
-            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_235),
+            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_237),
             line: 103,
             position: 6,
             members: &[
@@ -11681,10 +11706,10 @@ static POPULATE_SIMPLETHEME_XAML_BINDINGS_173: &[rt::TemplateBindingRow] = &[
 ];
 
 /// A selector chain of `SimpleTheme.xaml`, built by `rt::build_selector` (#568).
-static POPULATE_SIMPLETHEME_XAML_SELECTOR_236: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":pointerover"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Border as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_Border")];
+static POPULATE_SIMPLETHEME_XAML_SELECTOR_238: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":pointerover"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Border as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_Border")];
 
 /// A selector chain of `SimpleTheme.xaml`, built by `rt::build_selector` (#568).
-static POPULATE_SIMPLETHEME_XAML_SELECTOR_237: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":pressed"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Border as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_Border")];
+static POPULATE_SIMPLETHEME_XAML_SELECTOR_239: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":pressed"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Border as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_Border")];
 
 /// A property definition of the tables of `SimpleTheme.xaml` (#568).
 fn populate_simpletheme_xaml_property_265() -> &'static ::ferroui_base::FerroProperty {
@@ -11692,10 +11717,10 @@ fn populate_simpletheme_xaml_property_265() -> &'static ::ferroui_base::FerroPro
 }
 
 /// A selector chain of `SimpleTheme.xaml`, built by `rt::build_selector` (#568).
-static POPULATE_SIMPLETHEME_XAML_SELECTOR_238: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: populate_simpletheme_xaml_property_265, value: populate_simpletheme_xaml_selector_value_0 }];
+static POPULATE_SIMPLETHEME_XAML_SELECTOR_240: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: populate_simpletheme_xaml_property_265, value: populate_simpletheme_xaml_selector_value_0 }];
 
 /// A selector chain of `SimpleTheme.xaml`, built by `rt::build_selector` (#568).
-static POPULATE_SIMPLETHEME_XAML_SELECTOR_239: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: populate_simpletheme_xaml_property_265, value: populate_simpletheme_xaml_selector_value_0 }, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::TextBlock as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_Label")];
+static POPULATE_SIMPLETHEME_XAML_SELECTOR_241: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: populate_simpletheme_xaml_property_265, value: populate_simpletheme_xaml_selector_value_0 }, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::TextBlock as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_Label")];
 
 /// A property definition of the tables of `SimpleTheme.xaml` (#568).
 fn populate_simpletheme_xaml_property_266() -> &'static ::ferroui_base::FerroProperty {
@@ -11708,10 +11733,10 @@ fn populate_simpletheme_xaml_selector_value_14() -> ::ferroui_base::BoxedValue {
 }
 
 /// A selector chain of `SimpleTheme.xaml`, built by `rt::build_selector` (#568).
-static POPULATE_SIMPLETHEME_XAML_SELECTOR_240: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: populate_simpletheme_xaml_property_266, value: populate_simpletheme_xaml_selector_value_14 }];
+static POPULATE_SIMPLETHEME_XAML_SELECTOR_242: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: populate_simpletheme_xaml_property_266, value: populate_simpletheme_xaml_selector_value_14 }];
 
 /// A selector chain of `SimpleTheme.xaml`, built by `rt::build_selector` (#568).
-static POPULATE_SIMPLETHEME_XAML_SELECTOR_241: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: populate_simpletheme_xaml_property_266, value: populate_simpletheme_xaml_selector_value_14 }, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::StackPanel as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_LayoutRoot")];
+static POPULATE_SIMPLETHEME_XAML_SELECTOR_243: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: populate_simpletheme_xaml_property_266, value: populate_simpletheme_xaml_selector_value_14 }, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::StackPanel as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_LayoutRoot")];
 
 /// A property definition of the tables of `SimpleTheme.xaml` (#568).
 fn populate_simpletheme_xaml_property_267() -> &'static ::ferroui_base::FerroProperty {
@@ -11719,10 +11744,10 @@ fn populate_simpletheme_xaml_property_267() -> &'static ::ferroui_base::FerroPro
 }
 
 /// A selector chain of `SimpleTheme.xaml`, built by `rt::build_selector` (#568).
-static POPULATE_SIMPLETHEME_XAML_SELECTOR_242: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: populate_simpletheme_xaml_property_266, value: populate_simpletheme_xaml_selector_value_14 }, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::presenters::ContentPresenter as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_IconPresenter")];
+static POPULATE_SIMPLETHEME_XAML_SELECTOR_244: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: populate_simpletheme_xaml_property_266, value: populate_simpletheme_xaml_selector_value_14 }, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::presenters::ContentPresenter as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_IconPresenter")];
 
 /// A selector chain of `SimpleTheme.xaml`, built by `rt::build_selector` (#568).
-static POPULATE_SIMPLETHEME_XAML_SELECTOR_243: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: populate_simpletheme_xaml_property_266, value: populate_simpletheme_xaml_selector_value_14 }, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::TextBlock as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_Label")];
+static POPULATE_SIMPLETHEME_XAML_SELECTOR_245: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: populate_simpletheme_xaml_property_266, value: populate_simpletheme_xaml_selector_value_14 }, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::TextBlock as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_Label")];
 
 /// A property definition of the tables of `SimpleTheme.xaml` (#568).
 fn populate_simpletheme_xaml_property_268() -> &'static ::ferroui_base::FerroProperty {
@@ -11730,10 +11755,10 @@ fn populate_simpletheme_xaml_property_268() -> &'static ::ferroui_base::FerroPro
 }
 
 /// A selector chain of `SimpleTheme.xaml`, built by `rt::build_selector` (#568).
-static POPULATE_SIMPLETHEME_XAML_SELECTOR_244: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: populate_simpletheme_xaml_property_268, value: populate_simpletheme_xaml_selector_value_0 }];
+static POPULATE_SIMPLETHEME_XAML_SELECTOR_246: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: populate_simpletheme_xaml_property_268, value: populate_simpletheme_xaml_selector_value_0 }];
 
 /// A selector chain of `SimpleTheme.xaml`, built by `rt::build_selector` (#568).
-static POPULATE_SIMPLETHEME_XAML_SELECTOR_245: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: populate_simpletheme_xaml_property_268, value: populate_simpletheme_xaml_selector_value_0 }, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::StackPanel as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_LayoutRoot")];
+static POPULATE_SIMPLETHEME_XAML_SELECTOR_247: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: populate_simpletheme_xaml_property_268, value: populate_simpletheme_xaml_selector_value_0 }, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::StackPanel as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_LayoutRoot")];
 
 /// A property definition of the tables of `SimpleTheme.xaml` (#568).
 fn populate_simpletheme_xaml_property_269() -> &'static ::ferroui_base::FerroProperty {
@@ -11741,10 +11766,10 @@ fn populate_simpletheme_xaml_property_269() -> &'static ::ferroui_base::FerroPro
 }
 
 /// A selector chain of `SimpleTheme.xaml`, built by `rt::build_selector` (#568).
-static POPULATE_SIMPLETHEME_XAML_SELECTOR_246: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: populate_simpletheme_xaml_property_268, value: populate_simpletheme_xaml_selector_value_0 }, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::presenters::ContentPresenter as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_IconPresenter")];
+static POPULATE_SIMPLETHEME_XAML_SELECTOR_248: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: populate_simpletheme_xaml_property_268, value: populate_simpletheme_xaml_selector_value_0 }, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::presenters::ContentPresenter as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_IconPresenter")];
 
 /// A selector chain of `SimpleTheme.xaml`, built by `rt::build_selector` (#568).
-static POPULATE_SIMPLETHEME_XAML_SELECTOR_247: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: populate_simpletheme_xaml_property_268, value: populate_simpletheme_xaml_selector_value_0 }, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::TextBlock as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_Label")];
+static POPULATE_SIMPLETHEME_XAML_SELECTOR_249: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: populate_simpletheme_xaml_property_268, value: populate_simpletheme_xaml_selector_value_0 }, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::TextBlock as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_Label")];
 
 /// The control theme built by `populate_simpletheme_xaml_deferred_247`, interpreted by `rt::build_control_theme` (#568).
 static POPULATE_SIMPLETHEME_XAML_DEFERRED_247_THEME: rt::ControlThemeTable = rt::ControlThemeTable {
@@ -11762,7 +11787,7 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_247_THEME: rt::ControlThemeTable = rt:
         rt::StyleMember::Setter(rt::ThemeSetter { property: populate_simpletheme_xaml_property_21, form: rt::SetterForm::Created, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: populate_simpletheme_xaml_deferred_248, parent: false, line: 35, position: 10 }) }),
         rt::StyleMember::Style {
             parent: true,
-            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_236),
+            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_238),
             line: 61,
             position: 6,
             members: &[
@@ -11771,7 +11796,7 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_247_THEME: rt::ControlThemeTable = rt:
         },
         rt::StyleMember::Style {
             parent: true,
-            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_237),
+            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_239),
             line: 66,
             position: 6,
             members: &[
@@ -11780,7 +11805,7 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_247_THEME: rt::ControlThemeTable = rt:
         },
         rt::StyleMember::Style {
             parent: false,
-            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_238),
+            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_240),
             line: 71,
             position: 6,
             members: &[
@@ -11789,7 +11814,7 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_247_THEME: rt::ControlThemeTable = rt:
         },
         rt::StyleMember::Style {
             parent: false,
-            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_239),
+            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_241),
             line: 74,
             position: 6,
             members: &[
@@ -11798,7 +11823,7 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_247_THEME: rt::ControlThemeTable = rt:
         },
         rt::StyleMember::Style {
             parent: false,
-            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_240),
+            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_242),
             line: 79,
             position: 6,
             members: &[
@@ -11808,7 +11833,7 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_247_THEME: rt::ControlThemeTable = rt:
         },
         rt::StyleMember::Style {
             parent: false,
-            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_241),
+            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_243),
             line: 83,
             position: 6,
             members: &[
@@ -11817,7 +11842,7 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_247_THEME: rt::ControlThemeTable = rt:
         },
         rt::StyleMember::Style {
             parent: false,
-            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_242),
+            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_244),
             line: 86,
             position: 6,
             members: &[
@@ -11826,7 +11851,7 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_247_THEME: rt::ControlThemeTable = rt:
         },
         rt::StyleMember::Style {
             parent: false,
-            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_243),
+            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_245),
             line: 89,
             position: 6,
             members: &[
@@ -11835,7 +11860,7 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_247_THEME: rt::ControlThemeTable = rt:
         },
         rt::StyleMember::Style {
             parent: false,
-            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_244),
+            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_246),
             line: 94,
             position: 6,
             members: &[
@@ -11847,7 +11872,7 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_247_THEME: rt::ControlThemeTable = rt:
         },
         rt::StyleMember::Style {
             parent: false,
-            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_245),
+            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_247),
             line: 100,
             position: 6,
             members: &[
@@ -11858,7 +11883,7 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_247_THEME: rt::ControlThemeTable = rt:
         },
         rt::StyleMember::Style {
             parent: false,
-            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_246),
+            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_248),
             line: 105,
             position: 6,
             members: &[
@@ -11871,7 +11896,7 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_247_THEME: rt::ControlThemeTable = rt:
         },
         rt::StyleMember::Style {
             parent: false,
-            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_247),
+            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_249),
             line: 112,
             position: 6,
             members: &[
@@ -11990,7 +12015,7 @@ static POPULATE_SIMPLETHEME_XAML_BINDINGS_176: &[rt::TemplateBindingRow] = &[
 ];
 
 /// A selector chain of `SimpleTheme.xaml`, built by `rt::build_selector` (#568).
-static POPULATE_SIMPLETHEME_XAML_SELECTOR_248: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":checked"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Border as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_Border")];
+static POPULATE_SIMPLETHEME_XAML_SELECTOR_250: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":checked"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Border as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_Border")];
 
 /// A property definition of the tables of `SimpleTheme.xaml` (#568).
 fn populate_simpletheme_xaml_property_272() -> &'static ::ferroui_base::FerroProperty {
@@ -11998,10 +12023,10 @@ fn populate_simpletheme_xaml_property_272() -> &'static ::ferroui_base::FerroPro
 }
 
 /// A selector chain of `SimpleTheme.xaml`, built by `rt::build_selector` (#568).
-static POPULATE_SIMPLETHEME_XAML_SELECTOR_249: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: populate_simpletheme_xaml_property_272, value: populate_simpletheme_xaml_selector_value_0 }];
+static POPULATE_SIMPLETHEME_XAML_SELECTOR_251: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: populate_simpletheme_xaml_property_272, value: populate_simpletheme_xaml_selector_value_0 }];
 
 /// A selector chain of `SimpleTheme.xaml`, built by `rt::build_selector` (#568).
-static POPULATE_SIMPLETHEME_XAML_SELECTOR_250: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: populate_simpletheme_xaml_property_272, value: populate_simpletheme_xaml_selector_value_0 }, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::TextBlock as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_Label")];
+static POPULATE_SIMPLETHEME_XAML_SELECTOR_252: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: populate_simpletheme_xaml_property_272, value: populate_simpletheme_xaml_selector_value_0 }, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::TextBlock as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_Label")];
 
 /// A property definition of the tables of `SimpleTheme.xaml` (#568).
 fn populate_simpletheme_xaml_property_273() -> &'static ::ferroui_base::FerroProperty {
@@ -12009,16 +12034,16 @@ fn populate_simpletheme_xaml_property_273() -> &'static ::ferroui_base::FerroPro
 }
 
 /// A selector chain of `SimpleTheme.xaml`, built by `rt::build_selector` (#568).
-static POPULATE_SIMPLETHEME_XAML_SELECTOR_251: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: populate_simpletheme_xaml_property_273, value: populate_simpletheme_xaml_selector_value_14 }];
+static POPULATE_SIMPLETHEME_XAML_SELECTOR_253: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: populate_simpletheme_xaml_property_273, value: populate_simpletheme_xaml_selector_value_14 }];
 
 /// A selector chain of `SimpleTheme.xaml`, built by `rt::build_selector` (#568).
-static POPULATE_SIMPLETHEME_XAML_SELECTOR_252: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: populate_simpletheme_xaml_property_273, value: populate_simpletheme_xaml_selector_value_14 }, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::StackPanel as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_LayoutRoot")];
+static POPULATE_SIMPLETHEME_XAML_SELECTOR_254: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: populate_simpletheme_xaml_property_273, value: populate_simpletheme_xaml_selector_value_14 }, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::StackPanel as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_LayoutRoot")];
 
 /// A selector chain of `SimpleTheme.xaml`, built by `rt::build_selector` (#568).
-static POPULATE_SIMPLETHEME_XAML_SELECTOR_253: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: populate_simpletheme_xaml_property_273, value: populate_simpletheme_xaml_selector_value_14 }, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::presenters::ContentPresenter as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_IconPresenter")];
+static POPULATE_SIMPLETHEME_XAML_SELECTOR_255: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: populate_simpletheme_xaml_property_273, value: populate_simpletheme_xaml_selector_value_14 }, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::presenters::ContentPresenter as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_IconPresenter")];
 
 /// A selector chain of `SimpleTheme.xaml`, built by `rt::build_selector` (#568).
-static POPULATE_SIMPLETHEME_XAML_SELECTOR_254: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: populate_simpletheme_xaml_property_273, value: populate_simpletheme_xaml_selector_value_14 }, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::TextBlock as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_Label")];
+static POPULATE_SIMPLETHEME_XAML_SELECTOR_256: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: populate_simpletheme_xaml_property_273, value: populate_simpletheme_xaml_selector_value_14 }, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::TextBlock as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_Label")];
 
 /// A property definition of the tables of `SimpleTheme.xaml` (#568).
 fn populate_simpletheme_xaml_property_274() -> &'static ::ferroui_base::FerroProperty {
@@ -12026,16 +12051,16 @@ fn populate_simpletheme_xaml_property_274() -> &'static ::ferroui_base::FerroPro
 }
 
 /// A selector chain of `SimpleTheme.xaml`, built by `rt::build_selector` (#568).
-static POPULATE_SIMPLETHEME_XAML_SELECTOR_255: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: populate_simpletheme_xaml_property_274, value: populate_simpletheme_xaml_selector_value_0 }];
+static POPULATE_SIMPLETHEME_XAML_SELECTOR_257: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: populate_simpletheme_xaml_property_274, value: populate_simpletheme_xaml_selector_value_0 }];
 
 /// A selector chain of `SimpleTheme.xaml`, built by `rt::build_selector` (#568).
-static POPULATE_SIMPLETHEME_XAML_SELECTOR_256: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: populate_simpletheme_xaml_property_274, value: populate_simpletheme_xaml_selector_value_0 }, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::StackPanel as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_LayoutRoot")];
+static POPULATE_SIMPLETHEME_XAML_SELECTOR_258: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: populate_simpletheme_xaml_property_274, value: populate_simpletheme_xaml_selector_value_0 }, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::StackPanel as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_LayoutRoot")];
 
 /// A selector chain of `SimpleTheme.xaml`, built by `rt::build_selector` (#568).
-static POPULATE_SIMPLETHEME_XAML_SELECTOR_257: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: populate_simpletheme_xaml_property_274, value: populate_simpletheme_xaml_selector_value_0 }, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::presenters::ContentPresenter as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_IconPresenter")];
+static POPULATE_SIMPLETHEME_XAML_SELECTOR_259: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: populate_simpletheme_xaml_property_274, value: populate_simpletheme_xaml_selector_value_0 }, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::presenters::ContentPresenter as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_IconPresenter")];
 
 /// A selector chain of `SimpleTheme.xaml`, built by `rt::build_selector` (#568).
-static POPULATE_SIMPLETHEME_XAML_SELECTOR_258: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: populate_simpletheme_xaml_property_274, value: populate_simpletheme_xaml_selector_value_0 }, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::TextBlock as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_Label")];
+static POPULATE_SIMPLETHEME_XAML_SELECTOR_260: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: populate_simpletheme_xaml_property_274, value: populate_simpletheme_xaml_selector_value_0 }, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::TextBlock as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_Label")];
 
 /// The control theme built by `populate_simpletheme_xaml_deferred_249`, interpreted by `rt::build_control_theme` (#568).
 static POPULATE_SIMPLETHEME_XAML_DEFERRED_249_THEME: rt::ControlThemeTable = rt::ControlThemeTable {
@@ -12053,7 +12078,7 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_249_THEME: rt::ControlThemeTable = rt:
         rt::StyleMember::Setter(rt::ThemeSetter { property: populate_simpletheme_xaml_property_21, form: rt::SetterForm::Created, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: populate_simpletheme_xaml_deferred_250, parent: false, line: 131, position: 10 }) }),
         rt::StyleMember::Style {
             parent: true,
-            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_236),
+            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_238),
             line: 157,
             position: 6,
             members: &[
@@ -12062,7 +12087,7 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_249_THEME: rt::ControlThemeTable = rt:
         },
         rt::StyleMember::Style {
             parent: true,
-            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_237),
+            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_239),
             line: 162,
             position: 6,
             members: &[
@@ -12071,7 +12096,7 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_249_THEME: rt::ControlThemeTable = rt:
         },
         rt::StyleMember::Style {
             parent: true,
-            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_248),
+            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_250),
             line: 167,
             position: 6,
             members: &[
@@ -12081,7 +12106,7 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_249_THEME: rt::ControlThemeTable = rt:
         },
         rt::StyleMember::Style {
             parent: false,
-            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_249),
+            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_251),
             line: 173,
             position: 6,
             members: &[
@@ -12090,7 +12115,7 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_249_THEME: rt::ControlThemeTable = rt:
         },
         rt::StyleMember::Style {
             parent: false,
-            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_250),
+            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_252),
             line: 176,
             position: 6,
             members: &[
@@ -12099,7 +12124,7 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_249_THEME: rt::ControlThemeTable = rt:
         },
         rt::StyleMember::Style {
             parent: false,
-            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_251),
+            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_253),
             line: 181,
             position: 6,
             members: &[
@@ -12109,7 +12134,7 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_249_THEME: rt::ControlThemeTable = rt:
         },
         rt::StyleMember::Style {
             parent: false,
-            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_252),
+            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_254),
             line: 185,
             position: 6,
             members: &[
@@ -12118,7 +12143,7 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_249_THEME: rt::ControlThemeTable = rt:
         },
         rt::StyleMember::Style {
             parent: false,
-            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_253),
+            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_255),
             line: 188,
             position: 6,
             members: &[
@@ -12127,7 +12152,7 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_249_THEME: rt::ControlThemeTable = rt:
         },
         rt::StyleMember::Style {
             parent: false,
-            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_254),
+            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_256),
             line: 191,
             position: 6,
             members: &[
@@ -12136,7 +12161,7 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_249_THEME: rt::ControlThemeTable = rt:
         },
         rt::StyleMember::Style {
             parent: false,
-            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_255),
+            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_257),
             line: 196,
             position: 6,
             members: &[
@@ -12148,7 +12173,7 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_249_THEME: rt::ControlThemeTable = rt:
         },
         rt::StyleMember::Style {
             parent: false,
-            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_256),
+            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_258),
             line: 202,
             position: 6,
             members: &[
@@ -12159,7 +12184,7 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_249_THEME: rt::ControlThemeTable = rt:
         },
         rt::StyleMember::Style {
             parent: false,
-            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_257),
+            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_259),
             line: 207,
             position: 6,
             members: &[
@@ -12172,7 +12197,7 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_249_THEME: rt::ControlThemeTable = rt:
         },
         rt::StyleMember::Style {
             parent: false,
-            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_258),
+            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_260),
             line: 214,
             position: 6,
             members: &[
@@ -12272,7 +12297,7 @@ fn populate_simpletheme_xaml_property_275() -> &'static ::ferroui_base::FerroPro
 }
 
 /// A selector chain of `SimpleTheme.xaml`, built by `rt::build_selector` (#568).
-static POPULATE_SIMPLETHEME_XAML_SELECTOR_259: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: populate_simpletheme_xaml_property_275, value: populate_simpletheme_xaml_selector_value_0 }];
+static POPULATE_SIMPLETHEME_XAML_SELECTOR_261: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: populate_simpletheme_xaml_property_275, value: populate_simpletheme_xaml_selector_value_0 }];
 
 /// The control theme built by `populate_simpletheme_xaml_deferred_251`, interpreted by `rt::build_control_theme` (#568).
 static POPULATE_SIMPLETHEME_XAML_DEFERRED_251_THEME: rt::ControlThemeTable = rt::ControlThemeTable {
@@ -12285,7 +12310,7 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_251_THEME: rt::ControlThemeTable = rt:
         rt::StyleMember::Setter(rt::ThemeSetter { property: populate_simpletheme_xaml_property_21, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: populate_simpletheme_xaml_deferred_252, parent: true, line: 228, position: 10 }) }),
         rt::StyleMember::Style {
             parent: false,
-            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_259),
+            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_261),
             line: 236,
             position: 6,
             members: &[
@@ -12586,13 +12611,13 @@ static POPULATE_SIMPLETHEME_XAML_RESOURCES_192: &[rt::DynamicResourceRow] = &[
 ];
 
 /// A selector chain of `SimpleTheme.xaml`, built by `rt::build_selector` (#568).
-static POPULATE_SIMPLETHEME_XAML_SELECTOR_260: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":placement-right"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::primitives::ToggleButton as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_PaneButton")];
+static POPULATE_SIMPLETHEME_XAML_SELECTOR_262: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":placement-right"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::primitives::ToggleButton as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_PaneButton")];
 
 /// A selector chain of `SimpleTheme.xaml`, built by `rt::build_selector` (#568).
-static POPULATE_SIMPLETHEME_XAML_SELECTOR_261: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":placement-bottom"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Border as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_TopBar")];
+static POPULATE_SIMPLETHEME_XAML_SELECTOR_263: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":placement-bottom"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Border as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_TopBar")];
 
 /// A selector chain of `SimpleTheme.xaml`, built by `rt::build_selector` (#568).
-static POPULATE_SIMPLETHEME_XAML_SELECTOR_262: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":placement-bottom"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Border as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_BottomBar")];
+static POPULATE_SIMPLETHEME_XAML_SELECTOR_264: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":placement-bottom"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Border as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_BottomBar")];
 
 /// The value of a property selector of `SimpleTheme.xaml` (#568).
 fn populate_simpletheme_xaml_selector_value_15() -> ::ferroui_base::BoxedValue {
@@ -12600,7 +12625,7 @@ fn populate_simpletheme_xaml_selector_value_15() -> ::ferroui_base::BoxedValue {
 }
 
 /// A selector chain of `SimpleTheme.xaml`, built by `rt::build_selector` (#568).
-static POPULATE_SIMPLETHEME_XAML_SELECTOR_263: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":placement-bottom"), rt::SelectorStep::PropertyEquals { property: populate_simpletheme_xaml_property_282, value: populate_simpletheme_xaml_selector_value_15 }, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Border as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_BottomBar")];
+static POPULATE_SIMPLETHEME_XAML_SELECTOR_265: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":placement-bottom"), rt::SelectorStep::PropertyEquals { property: populate_simpletheme_xaml_property_282, value: populate_simpletheme_xaml_selector_value_15 }, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Border as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_BottomBar")];
 
 /// The value of a property selector of `SimpleTheme.xaml` (#568).
 fn populate_simpletheme_xaml_selector_value_16() -> ::ferroui_base::BoxedValue {
@@ -12608,13 +12633,13 @@ fn populate_simpletheme_xaml_selector_value_16() -> ::ferroui_base::BoxedValue {
 }
 
 /// A selector chain of `SimpleTheme.xaml`, built by `rt::build_selector` (#568).
-static POPULATE_SIMPLETHEME_XAML_SELECTOR_264: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":placement-bottom"), rt::SelectorStep::PropertyEquals { property: populate_simpletheme_xaml_property_282, value: populate_simpletheme_xaml_selector_value_16 }, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Border as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_BottomBar")];
+static POPULATE_SIMPLETHEME_XAML_SELECTOR_266: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":placement-bottom"), rt::SelectorStep::PropertyEquals { property: populate_simpletheme_xaml_property_282, value: populate_simpletheme_xaml_selector_value_16 }, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Border as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_BottomBar")];
 
 /// A selector chain of `SimpleTheme.xaml`, built by `rt::build_selector` (#568).
-static POPULATE_SIMPLETHEME_XAML_SELECTOR_265: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":placement-bottom"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::primitives::ToggleButton as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_CompactPaneToggle")];
+static POPULATE_SIMPLETHEME_XAML_SELECTOR_267: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":placement-bottom"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::primitives::ToggleButton as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_CompactPaneToggle")];
 
 /// A selector chain of `SimpleTheme.xaml`, built by `rt::build_selector` (#568).
-static POPULATE_SIMPLETHEME_XAML_SELECTOR_266: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":placement-top"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::primitives::ToggleButton as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_CompactPaneToggle")];
+static POPULATE_SIMPLETHEME_XAML_SELECTOR_268: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":placement-top"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::primitives::ToggleButton as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_CompactPaneToggle")];
 
 /// A property definition of the tables of `SimpleTheme.xaml` (#568).
 fn populate_simpletheme_xaml_property_301() -> &'static ::ferroui_base::FerroProperty {
@@ -12627,7 +12652,7 @@ fn populate_simpletheme_xaml_selector_value_17() -> ::ferroui_base::BoxedValue {
 }
 
 /// A selector chain of `SimpleTheme.xaml`, built by `rt::build_selector` (#568).
-static POPULATE_SIMPLETHEME_XAML_SELECTOR_267: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: populate_simpletheme_xaml_property_301, value: populate_simpletheme_xaml_selector_value_17 }, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Border as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_TopBar")];
+static POPULATE_SIMPLETHEME_XAML_SELECTOR_269: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: populate_simpletheme_xaml_property_301, value: populate_simpletheme_xaml_selector_value_17 }, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Border as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_TopBar")];
 
 /// The value of a property selector of `SimpleTheme.xaml` (#568).
 fn populate_simpletheme_xaml_selector_value_18() -> ::ferroui_base::BoxedValue {
@@ -12635,22 +12660,22 @@ fn populate_simpletheme_xaml_selector_value_18() -> ::ferroui_base::BoxedValue {
 }
 
 /// A selector chain of `SimpleTheme.xaml`, built by `rt::build_selector` (#568).
-static POPULATE_SIMPLETHEME_XAML_SELECTOR_268: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: populate_simpletheme_xaml_property_301, value: populate_simpletheme_xaml_selector_value_18 }, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Border as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_TopBar")];
+static POPULATE_SIMPLETHEME_XAML_SELECTOR_270: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: populate_simpletheme_xaml_property_301, value: populate_simpletheme_xaml_selector_value_18 }, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Border as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_TopBar")];
 
 /// A selector chain of `SimpleTheme.xaml`, built by `rt::build_selector` (#568).
-static POPULATE_SIMPLETHEME_XAML_SELECTOR_269: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":detail-is-navpage"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Border as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_TopBar")];
+static POPULATE_SIMPLETHEME_XAML_SELECTOR_271: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":detail-is-navpage"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Border as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_TopBar")];
 
 /// A selector chain of `SimpleTheme.xaml`, built by `rt::build_selector` (#568).
-static POPULATE_SIMPLETHEME_XAML_SELECTOR_270: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: populate_simpletheme_xaml_property_282, value: populate_simpletheme_xaml_selector_value_15 }, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Border as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_TopBar")];
+static POPULATE_SIMPLETHEME_XAML_SELECTOR_272: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: populate_simpletheme_xaml_property_282, value: populate_simpletheme_xaml_selector_value_15 }, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Border as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_TopBar")];
 
 /// A selector chain of `SimpleTheme.xaml`, built by `rt::build_selector` (#568).
-static POPULATE_SIMPLETHEME_XAML_SELECTOR_271: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: populate_simpletheme_xaml_property_282, value: populate_simpletheme_xaml_selector_value_15 }, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::primitives::ToggleButton as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_CompactPaneToggle")];
+static POPULATE_SIMPLETHEME_XAML_SELECTOR_273: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: populate_simpletheme_xaml_property_282, value: populate_simpletheme_xaml_selector_value_15 }, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::primitives::ToggleButton as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_CompactPaneToggle")];
 
 /// A selector chain of `SimpleTheme.xaml`, built by `rt::build_selector` (#568).
-static POPULATE_SIMPLETHEME_XAML_SELECTOR_272: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: populate_simpletheme_xaml_property_282, value: populate_simpletheme_xaml_selector_value_16 }, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Border as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_TopBar")];
+static POPULATE_SIMPLETHEME_XAML_SELECTOR_274: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: populate_simpletheme_xaml_property_282, value: populate_simpletheme_xaml_selector_value_16 }, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Border as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_TopBar")];
 
 /// A selector chain of `SimpleTheme.xaml`, built by `rt::build_selector` (#568).
-static POPULATE_SIMPLETHEME_XAML_SELECTOR_273: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: populate_simpletheme_xaml_property_282, value: populate_simpletheme_xaml_selector_value_16 }, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::primitives::ToggleButton as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_CompactPaneToggle")];
+static POPULATE_SIMPLETHEME_XAML_SELECTOR_275: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: populate_simpletheme_xaml_property_282, value: populate_simpletheme_xaml_selector_value_16 }, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::primitives::ToggleButton as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_CompactPaneToggle")];
 
 /// A property definition of the tables of `SimpleTheme.xaml` (#568).
 fn populate_simpletheme_xaml_property_302() -> &'static ::ferroui_base::FerroProperty {
@@ -12658,10 +12683,10 @@ fn populate_simpletheme_xaml_property_302() -> &'static ::ferroui_base::FerroPro
 }
 
 /// A selector chain of `SimpleTheme.xaml`, built by `rt::build_selector` (#568).
-static POPULATE_SIMPLETHEME_XAML_SELECTOR_274: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: populate_simpletheme_xaml_property_302, value: populate_simpletheme_xaml_selector_value_0 }, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Border as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_TopBar")];
+static POPULATE_SIMPLETHEME_XAML_SELECTOR_276: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: populate_simpletheme_xaml_property_302, value: populate_simpletheme_xaml_selector_value_0 }, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Border as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_TopBar")];
 
 /// A selector chain of `SimpleTheme.xaml`, built by `rt::build_selector` (#568).
-static POPULATE_SIMPLETHEME_XAML_SELECTOR_275: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":detail-is-navpage"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::primitives::ToggleButton as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_CompactPaneToggle")];
+static POPULATE_SIMPLETHEME_XAML_SELECTOR_277: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":detail-is-navpage"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::primitives::ToggleButton as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_CompactPaneToggle")];
 
 /// The control theme built by `populate_simpletheme_xaml_deferred_259`, interpreted by `rt::build_control_theme` (#568).
 static POPULATE_SIMPLETHEME_XAML_DEFERRED_259_THEME: rt::ControlThemeTable = rt::ControlThemeTable {
@@ -12673,7 +12698,7 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_259_THEME: rt::ControlThemeTable = rt:
         rt::StyleMember::Setter(rt::ThemeSetter { property: populate_simpletheme_xaml_property_21, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: populate_simpletheme_xaml_deferred_260, parent: true, line: 23, position: 10 }) }),
         rt::StyleMember::Style {
             parent: false,
-            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_260),
+            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_262),
             line: 177,
             position: 6,
             members: &[
@@ -12682,7 +12707,7 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_259_THEME: rt::ControlThemeTable = rt:
         },
         rt::StyleMember::Style {
             parent: false,
-            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_261),
+            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_263),
             line: 182,
             position: 6,
             members: &[
@@ -12691,7 +12716,7 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_259_THEME: rt::ControlThemeTable = rt:
         },
         rt::StyleMember::Style {
             parent: false,
-            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_262),
+            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_264),
             line: 185,
             position: 6,
             members: &[
@@ -12700,7 +12725,7 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_259_THEME: rt::ControlThemeTable = rt:
         },
         rt::StyleMember::Style {
             parent: false,
-            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_263),
+            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_265),
             line: 190,
             position: 6,
             members: &[
@@ -12709,7 +12734,7 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_259_THEME: rt::ControlThemeTable = rt:
         },
         rt::StyleMember::Style {
             parent: false,
-            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_264),
+            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_266),
             line: 193,
             position: 6,
             members: &[
@@ -12718,7 +12743,7 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_259_THEME: rt::ControlThemeTable = rt:
         },
         rt::StyleMember::Style {
             parent: false,
-            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_265),
+            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_267),
             line: 198,
             position: 6,
             members: &[
@@ -12727,7 +12752,7 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_259_THEME: rt::ControlThemeTable = rt:
         },
         rt::StyleMember::Style {
             parent: false,
-            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_266),
+            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_268),
             line: 201,
             position: 6,
             members: &[
@@ -12736,7 +12761,7 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_259_THEME: rt::ControlThemeTable = rt:
         },
         rt::StyleMember::Style {
             parent: false,
-            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_267),
+            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_269),
             line: 205,
             position: 6,
             members: &[
@@ -12745,7 +12770,7 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_259_THEME: rt::ControlThemeTable = rt:
         },
         rt::StyleMember::Style {
             parent: false,
-            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_268),
+            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_270),
             line: 209,
             position: 6,
             members: &[
@@ -12754,7 +12779,7 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_259_THEME: rt::ControlThemeTable = rt:
         },
         rt::StyleMember::Style {
             parent: false,
-            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_269),
+            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_271),
             line: 213,
             position: 6,
             members: &[
@@ -12763,7 +12788,7 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_259_THEME: rt::ControlThemeTable = rt:
         },
         rt::StyleMember::Style {
             parent: false,
-            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_270),
+            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_272),
             line: 217,
             position: 6,
             members: &[
@@ -12772,7 +12797,7 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_259_THEME: rt::ControlThemeTable = rt:
         },
         rt::StyleMember::Style {
             parent: false,
-            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_271),
+            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_273),
             line: 221,
             position: 6,
             members: &[
@@ -12781,7 +12806,7 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_259_THEME: rt::ControlThemeTable = rt:
         },
         rt::StyleMember::Style {
             parent: false,
-            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_272),
+            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_274),
             line: 225,
             position: 6,
             members: &[
@@ -12790,7 +12815,7 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_259_THEME: rt::ControlThemeTable = rt:
         },
         rt::StyleMember::Style {
             parent: false,
-            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_273),
+            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_275),
             line: 229,
             position: 6,
             members: &[
@@ -12799,7 +12824,7 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_259_THEME: rt::ControlThemeTable = rt:
         },
         rt::StyleMember::Style {
             parent: false,
-            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_274),
+            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_276),
             line: 233,
             position: 6,
             members: &[
@@ -12808,7 +12833,7 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_259_THEME: rt::ControlThemeTable = rt:
         },
         rt::StyleMember::Style {
             parent: false,
-            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_275),
+            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_277),
             line: 238,
             position: 6,
             members: &[
@@ -12844,13 +12869,13 @@ fn populate_simpletheme_xaml_property_304() -> &'static ::ferroui_base::FerroPro
 }
 
 /// A selector chain of `SimpleTheme.xaml`, built by `rt::build_selector` (#568).
-static POPULATE_SIMPLETHEME_XAML_SELECTOR_276: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Border as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_NavigationBar")];
+static POPULATE_SIMPLETHEME_XAML_SELECTOR_278: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Border as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_NavigationBar")];
 
 /// A selector chain of `SimpleTheme.xaml`, built by `rt::build_selector` (#568).
-static POPULATE_SIMPLETHEME_XAML_SELECTOR_277: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":nav-bar-inset"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Border as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_NavBarSpacer")];
+static POPULATE_SIMPLETHEME_XAML_SELECTOR_279: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":nav-bar-inset"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Border as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_NavBarSpacer")];
 
 /// A selector chain of `SimpleTheme.xaml`, built by `rt::build_selector` (#568).
-static POPULATE_SIMPLETHEME_XAML_SELECTOR_278: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":nav-bar-compact"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::presenters::ContentPresenter as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_TopCommandBar"), rt::SelectorStep::Descendant, rt::SelectorStep::OfType(<::ferroui_controls::CommandBar as ::ferroui_base::ObjectType>::IDENTITY)];
+static POPULATE_SIMPLETHEME_XAML_SELECTOR_280: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":nav-bar-compact"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::presenters::ContentPresenter as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_TopCommandBar"), rt::SelectorStep::Descendant, rt::SelectorStep::OfType(<::ferroui_controls::CommandBar as ::ferroui_base::ObjectType>::IDENTITY)];
 
 /// The control theme built by `populate_simpletheme_xaml_deferred_266`, interpreted by `rt::build_control_theme` (#568).
 static POPULATE_SIMPLETHEME_XAML_DEFERRED_266_THEME: rt::ControlThemeTable = rt::ControlThemeTable {
@@ -12863,7 +12888,7 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_266_THEME: rt::ControlThemeTable = rt:
         rt::StyleMember::Setter(rt::ThemeSetter { property: populate_simpletheme_xaml_property_21, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: populate_simpletheme_xaml_deferred_267, parent: true, line: 50, position: 10 }) }),
         rt::StyleMember::Style {
             parent: true,
-            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_276),
+            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_278),
             line: 188,
             position: 6,
             members: &[
@@ -12872,7 +12897,7 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_266_THEME: rt::ControlThemeTable = rt:
         },
         rt::StyleMember::Style {
             parent: false,
-            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_277),
+            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_279),
             line: 192,
             position: 6,
             members: &[
@@ -12881,7 +12906,7 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_266_THEME: rt::ControlThemeTable = rt:
         },
         rt::StyleMember::Style {
             parent: false,
-            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_278),
+            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_280),
             line: 196,
             position: 6,
             members: &[
@@ -12964,7 +12989,7 @@ static POPULATE_SIMPLETHEME_XAML_BINDINGS_194: &[rt::TemplateBindingRow] = &[
 ];
 
 /// A selector chain of `SimpleTheme.xaml`, built by `rt::build_selector` (#568).
-static POPULATE_SIMPLETHEME_XAML_SELECTOR_279: &[rt::SelectorStep] = &[rt::SelectorStep::Or { alternatives: &[&[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: populate_simpletheme_xaml_property_92, value: populate_simpletheme_xaml_selector_value_3 }, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::presenters::ItemsPresenter as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_ItemsPresenter"), rt::SelectorStep::Child, rt::SelectorStep::OfType(<::ferroui_controls::primitives::UniformGrid as ::ferroui_base::ObjectType>::IDENTITY)], &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: populate_simpletheme_xaml_property_92, value: populate_simpletheme_xaml_selector_value_4 }, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::presenters::ItemsPresenter as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_ItemsPresenter"), rt::SelectorStep::Child, rt::SelectorStep::OfType(<::ferroui_controls::primitives::UniformGrid as ::ferroui_base::ObjectType>::IDENTITY)]] }];
+static POPULATE_SIMPLETHEME_XAML_SELECTOR_281: &[rt::SelectorStep] = &[rt::SelectorStep::Or { alternatives: &[&[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: populate_simpletheme_xaml_property_92, value: populate_simpletheme_xaml_selector_value_3 }, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::presenters::ItemsPresenter as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_ItemsPresenter"), rt::SelectorStep::Child, rt::SelectorStep::OfType(<::ferroui_controls::primitives::UniformGrid as ::ferroui_base::ObjectType>::IDENTITY)], &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: populate_simpletheme_xaml_property_92, value: populate_simpletheme_xaml_selector_value_4 }, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::presenters::ItemsPresenter as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_ItemsPresenter"), rt::SelectorStep::Child, rt::SelectorStep::OfType(<::ferroui_controls::primitives::UniformGrid as ::ferroui_base::ObjectType>::IDENTITY)]] }];
 
 /// A property definition of the tables of `SimpleTheme.xaml` (#568).
 fn populate_simpletheme_xaml_property_305() -> &'static ::ferroui_base::FerroProperty {
@@ -12989,7 +13014,7 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_280_THEME: rt::ControlThemeTable = rt:
         rt::StyleMember::Setter(rt::ThemeSetter { property: populate_simpletheme_xaml_property_21, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: populate_simpletheme_xaml_deferred_281, parent: true, line: 64, position: 10 }) }),
         rt::StyleMember::Style {
             parent: false,
-            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_279),
+            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_281),
             line: 94,
             position: 6,
             members: &[
@@ -13078,7 +13103,7 @@ static POPULATE_SIMPLETHEME_XAML_RESOURCES_203: &[rt::DynamicResourceRow] = &[
 ];
 
 /// A selector chain of `SimpleTheme.xaml`, built by `rt::build_selector` (#568).
-static POPULATE_SIMPLETHEME_XAML_SELECTOR_280: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":selected"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::presenters::ContentPresenter as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_SelectedPipe")];
+static POPULATE_SIMPLETHEME_XAML_SELECTOR_282: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":selected"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::presenters::ContentPresenter as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_SelectedPipe")];
 
 /// The value of a property selector of `SimpleTheme.xaml` (#568).
 fn populate_simpletheme_xaml_selector_value_19() -> ::ferroui_base::BoxedValue {
@@ -13086,7 +13111,7 @@ fn populate_simpletheme_xaml_selector_value_19() -> ::ferroui_base::BoxedValue {
 }
 
 /// A selector chain of `SimpleTheme.xaml`, built by `rt::build_selector` (#568).
-static POPULATE_SIMPLETHEME_XAML_SELECTOR_281: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: populate_simpletheme_xaml_property_97, value: populate_simpletheme_xaml_selector_value_19 }, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::presenters::ContentPresenter as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_SelectedPipe")];
+static POPULATE_SIMPLETHEME_XAML_SELECTOR_283: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: populate_simpletheme_xaml_property_97, value: populate_simpletheme_xaml_selector_value_19 }, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::presenters::ContentPresenter as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_SelectedPipe")];
 
 /// The value of a property selector of `SimpleTheme.xaml` (#568).
 fn populate_simpletheme_xaml_selector_value_20() -> ::ferroui_base::BoxedValue {
@@ -13094,10 +13119,10 @@ fn populate_simpletheme_xaml_selector_value_20() -> ::ferroui_base::BoxedValue {
 }
 
 /// A selector chain of `SimpleTheme.xaml`, built by `rt::build_selector` (#568).
-static POPULATE_SIMPLETHEME_XAML_SELECTOR_282: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: populate_simpletheme_xaml_property_97, value: populate_simpletheme_xaml_selector_value_20 }, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::presenters::ContentPresenter as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_SelectedPipe")];
+static POPULATE_SIMPLETHEME_XAML_SELECTOR_284: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: populate_simpletheme_xaml_property_97, value: populate_simpletheme_xaml_selector_value_20 }, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::presenters::ContentPresenter as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_SelectedPipe")];
 
 /// A selector chain of `SimpleTheme.xaml`, built by `rt::build_selector` (#568).
-static POPULATE_SIMPLETHEME_XAML_SELECTOR_283: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: populate_simpletheme_xaml_property_97, value: populate_simpletheme_xaml_selector_value_5 }, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::presenters::ContentPresenter as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_SelectedPipe")];
+static POPULATE_SIMPLETHEME_XAML_SELECTOR_285: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: populate_simpletheme_xaml_property_97, value: populate_simpletheme_xaml_selector_value_5 }, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::presenters::ContentPresenter as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_SelectedPipe")];
 
 /// The value of a property selector of `SimpleTheme.xaml` (#568).
 fn populate_simpletheme_xaml_selector_value_21() -> ::ferroui_base::BoxedValue {
@@ -13105,25 +13130,25 @@ fn populate_simpletheme_xaml_selector_value_21() -> ::ferroui_base::BoxedValue {
 }
 
 /// A selector chain of `SimpleTheme.xaml`, built by `rt::build_selector` (#568).
-static POPULATE_SIMPLETHEME_XAML_SELECTOR_284: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: populate_simpletheme_xaml_property_97, value: populate_simpletheme_xaml_selector_value_21 }];
+static POPULATE_SIMPLETHEME_XAML_SELECTOR_286: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: populate_simpletheme_xaml_property_97, value: populate_simpletheme_xaml_selector_value_21 }];
 
 /// A selector chain of `SimpleTheme.xaml`, built by `rt::build_selector` (#568).
-static POPULATE_SIMPLETHEME_XAML_SELECTOR_285: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: populate_simpletheme_xaml_property_97, value: populate_simpletheme_xaml_selector_value_21 }, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::presenters::ContentPresenter as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_SelectedPipe")];
+static POPULATE_SIMPLETHEME_XAML_SELECTOR_287: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: populate_simpletheme_xaml_property_97, value: populate_simpletheme_xaml_selector_value_21 }, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::presenters::ContentPresenter as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_SelectedPipe")];
 
 /// A selector chain of `SimpleTheme.xaml`, built by `rt::build_selector` (#568).
-static POPULATE_SIMPLETHEME_XAML_SELECTOR_286: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":selected"), rt::SelectorStep::Class(":pointerover"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Border as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_LayoutRoot")];
+static POPULATE_SIMPLETHEME_XAML_SELECTOR_288: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":selected"), rt::SelectorStep::Class(":pointerover"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Border as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_LayoutRoot")];
 
 /// A selector chain of `SimpleTheme.xaml`, built by `rt::build_selector` (#568).
-static POPULATE_SIMPLETHEME_XAML_SELECTOR_287: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":pressed"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Border as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_LayoutRoot")];
+static POPULATE_SIMPLETHEME_XAML_SELECTOR_289: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":pressed"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Border as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_LayoutRoot")];
 
 /// A selector chain of `SimpleTheme.xaml`, built by `rt::build_selector` (#568).
-static POPULATE_SIMPLETHEME_XAML_SELECTOR_288: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":selected"), rt::SelectorStep::Class(":pressed"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Border as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_LayoutRoot")];
+static POPULATE_SIMPLETHEME_XAML_SELECTOR_290: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":selected"), rt::SelectorStep::Class(":pressed"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Border as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_LayoutRoot")];
 
 /// A selector chain of `SimpleTheme.xaml`, built by `rt::build_selector` (#568).
-static POPULATE_SIMPLETHEME_XAML_SELECTOR_289: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":disabled"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Border as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_LayoutRoot")];
+static POPULATE_SIMPLETHEME_XAML_SELECTOR_291: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":disabled"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Border as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_LayoutRoot")];
 
 /// A selector chain of `SimpleTheme.xaml`, built by `rt::build_selector` (#568).
-static POPULATE_SIMPLETHEME_XAML_SELECTOR_290: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":focus-visible"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Border as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_LayoutRoot")];
+static POPULATE_SIMPLETHEME_XAML_SELECTOR_292: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":focus-visible"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Border as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_LayoutRoot")];
 
 /// The control theme built by `populate_simpletheme_xaml_deferred_283`, interpreted by `rt::build_control_theme` (#568).
 static POPULATE_SIMPLETHEME_XAML_DEFERRED_283_THEME: rt::ControlThemeTable = rt::ControlThemeTable {
@@ -13154,7 +13179,7 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_283_THEME: rt::ControlThemeTable = rt:
         },
         rt::StyleMember::Style {
             parent: false,
-            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_280),
+            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_282),
             line: 169,
             position: 6,
             members: &[
@@ -13163,7 +13188,7 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_283_THEME: rt::ControlThemeTable = rt:
         },
         rt::StyleMember::Style {
             parent: true,
-            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_281),
+            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_283),
             line: 174,
             position: 6,
             members: &[
@@ -13173,7 +13198,7 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_283_THEME: rt::ControlThemeTable = rt:
         },
         rt::StyleMember::Style {
             parent: true,
-            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_282),
+            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_284),
             line: 178,
             position: 6,
             members: &[
@@ -13192,7 +13217,7 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_283_THEME: rt::ControlThemeTable = rt:
         },
         rt::StyleMember::Style {
             parent: false,
-            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_283),
+            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_285),
             line: 193,
             position: 6,
             members: &[
@@ -13202,7 +13227,7 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_283_THEME: rt::ControlThemeTable = rt:
         },
         rt::StyleMember::Style {
             parent: true,
-            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_284),
+            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_286),
             line: 197,
             position: 6,
             members: &[
@@ -13211,7 +13236,7 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_283_THEME: rt::ControlThemeTable = rt:
         },
         rt::StyleMember::Style {
             parent: false,
-            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_285),
+            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_287),
             line: 208,
             position: 6,
             members: &[
@@ -13230,7 +13255,7 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_283_THEME: rt::ControlThemeTable = rt:
         },
         rt::StyleMember::Style {
             parent: true,
-            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_286),
+            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_288),
             line: 219,
             position: 6,
             members: &[
@@ -13239,7 +13264,7 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_283_THEME: rt::ControlThemeTable = rt:
         },
         rt::StyleMember::Style {
             parent: true,
-            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_287),
+            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_289),
             line: 224,
             position: 6,
             members: &[
@@ -13248,7 +13273,7 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_283_THEME: rt::ControlThemeTable = rt:
         },
         rt::StyleMember::Style {
             parent: true,
-            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_288),
+            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_290),
             line: 229,
             position: 6,
             members: &[
@@ -13257,7 +13282,7 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_283_THEME: rt::ControlThemeTable = rt:
         },
         rt::StyleMember::Style {
             parent: true,
-            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_289),
+            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_291),
             line: 234,
             position: 6,
             members: &[
@@ -13267,7 +13292,7 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_283_THEME: rt::ControlThemeTable = rt:
         },
         rt::StyleMember::Style {
             parent: true,
-            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_290),
+            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_292),
             line: 240,
             position: 6,
             members: &[
@@ -13443,7 +13468,7 @@ fn populate_simpletheme_xaml_property_311() -> &'static ::ferroui_base::FerroPro
 }
 
 /// A selector chain of `SimpleTheme.xaml`, built by `rt::build_selector` (#568).
-static POPULATE_SIMPLETHEME_XAML_SELECTOR_291: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":empty"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::presenters::ContentPresenter as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_EmptyStatePresenter")];
+static POPULATE_SIMPLETHEME_XAML_SELECTOR_293: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":empty"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::presenters::ContentPresenter as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_EmptyStatePresenter")];
 
 /// The control theme built by `populate_simpletheme_xaml_deferred_292`, interpreted by `rt::build_control_theme` (#568).
 static POPULATE_SIMPLETHEME_XAML_DEFERRED_292_THEME: rt::ControlThemeTable = rt::ControlThemeTable {
@@ -13462,7 +13487,7 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_292_THEME: rt::ControlThemeTable = rt:
         rt::StyleMember::Setter(rt::ThemeSetter { property: populate_simpletheme_xaml_property_21, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: populate_simpletheme_xaml_deferred_293, parent: true, line: 77, position: 10 }) }),
         rt::StyleMember::Style {
             parent: false,
-            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_291),
+            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_293),
             line: 108,
             position: 6,
             members: &[
@@ -13507,13 +13532,13 @@ static POPULATE_SIMPLETHEME_XAML_BINDINGS_210: &[rt::TemplateBindingRow] = &[
 ];
 
 /// A selector chain of `SimpleTheme.xaml`, built by `rt::build_selector` (#568).
-static POPULATE_SIMPLETHEME_XAML_SELECTOR_292: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Not { argument: &[rt::SelectorStep::Class(":expanded")] }, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::shapes::Path as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_ExpanderIcon")];
+static POPULATE_SIMPLETHEME_XAML_SELECTOR_294: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Not { argument: &[rt::SelectorStep::Class(":expanded")] }, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::shapes::Path as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_ExpanderIcon")];
 
 /// A selector chain of `SimpleTheme.xaml`, built by `rt::build_selector` (#568).
-static POPULATE_SIMPLETHEME_XAML_SELECTOR_293: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Not { argument: &[rt::SelectorStep::Class(":expandable")] }, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::shapes::Path as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_ExpanderIcon")];
+static POPULATE_SIMPLETHEME_XAML_SELECTOR_295: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Not { argument: &[rt::SelectorStep::Class(":expandable")] }, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::shapes::Path as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_ExpanderIcon")];
 
 /// A selector chain of `SimpleTheme.xaml`, built by `rt::build_selector` (#568).
-static POPULATE_SIMPLETHEME_XAML_SELECTOR_294: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":pressed"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Border as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_RootBorder")];
+static POPULATE_SIMPLETHEME_XAML_SELECTOR_296: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":pressed"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Border as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_RootBorder")];
 
 /// The control theme built by `populate_simpletheme_xaml_deferred_294`, interpreted by `rt::build_control_theme` (#568).
 static POPULATE_SIMPLETHEME_XAML_DEFERRED_294_THEME: rt::ControlThemeTable = rt::ControlThemeTable {
@@ -13532,7 +13557,7 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_294_THEME: rt::ControlThemeTable = rt:
         rt::StyleMember::Setter(rt::ThemeSetter { property: populate_simpletheme_xaml_property_21, form: rt::SetterForm::Created, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: populate_simpletheme_xaml_deferred_295, parent: false, line: 127, position: 10 }) }),
         rt::StyleMember::Style {
             parent: false,
-            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_292),
+            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_294),
             line: 152,
             position: 6,
             members: &[
@@ -13541,7 +13566,7 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_294_THEME: rt::ControlThemeTable = rt:
         },
         rt::StyleMember::Style {
             parent: false,
-            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_293),
+            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_295),
             line: 155,
             position: 6,
             members: &[
@@ -13550,7 +13575,7 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_294_THEME: rt::ControlThemeTable = rt:
         },
         rt::StyleMember::Style {
             parent: false,
-            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_294),
+            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_296),
             line: 158,
             position: 6,
             members: &[
@@ -13614,10 +13639,10 @@ static POPULATE_SIMPLETHEME_XAML_BINDINGS_211: &[rt::TemplateBindingRow] = &[
 ];
 
 /// A selector chain of `SimpleTheme.xaml`, built by `rt::build_selector` (#568).
-static POPULATE_SIMPLETHEME_XAML_SELECTOR_295: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":sortascending"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::shapes::Path as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_SortIndicator")];
+static POPULATE_SIMPLETHEME_XAML_SELECTOR_297: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":sortascending"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::shapes::Path as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_SortIndicator")];
 
 /// A selector chain of `SimpleTheme.xaml`, built by `rt::build_selector` (#568).
-static POPULATE_SIMPLETHEME_XAML_SELECTOR_296: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":sortdescending"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::shapes::Path as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_SortIndicator")];
+static POPULATE_SIMPLETHEME_XAML_SELECTOR_298: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":sortdescending"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::shapes::Path as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_SortIndicator")];
 
 /// The control theme built by `populate_simpletheme_xaml_deferred_299`, interpreted by `rt::build_control_theme` (#568).
 static POPULATE_SIMPLETHEME_XAML_DEFERRED_299_THEME: rt::ControlThemeTable = rt::ControlThemeTable {
@@ -13632,7 +13657,7 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_299_THEME: rt::ControlThemeTable = rt:
         rt::StyleMember::Setter(rt::ThemeSetter { property: populate_simpletheme_xaml_property_21, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: populate_simpletheme_xaml_deferred_300, parent: true, line: 30, position: 10 }) }),
         rt::StyleMember::Style {
             parent: false,
-            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_295),
+            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_297),
             line: 65,
             position: 6,
             members: &[
@@ -13642,7 +13667,7 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_299_THEME: rt::ControlThemeTable = rt:
         },
         rt::StyleMember::Style {
             parent: false,
-            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_296),
+            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_298),
             line: 69,
             position: 6,
             members: &[
@@ -13699,25 +13724,25 @@ static POPULATE_SIMPLETHEME_XAML_BINDINGS_212: &[rt::TemplateBindingRow] = &[
 ];
 
 /// A selector chain of `SimpleTheme.xaml`, built by `rt::build_selector` (#568).
-static POPULATE_SIMPLETHEME_XAML_SELECTOR_297: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":disabled"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Border as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("Border")];
+static POPULATE_SIMPLETHEME_XAML_SELECTOR_299: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":disabled"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Border as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("Border")];
 
 /// A selector chain of `SimpleTheme.xaml`, built by `rt::build_selector` (#568).
-static POPULATE_SIMPLETHEME_XAML_SELECTOR_298: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":pointerover"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Border as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("Border")];
+static POPULATE_SIMPLETHEME_XAML_SELECTOR_300: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":pointerover"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Border as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("Border")];
 
 /// A selector chain of `SimpleTheme.xaml`, built by `rt::build_selector` (#568).
-static POPULATE_SIMPLETHEME_XAML_SELECTOR_299: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":pressed"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Border as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("Border")];
+static POPULATE_SIMPLETHEME_XAML_SELECTOR_301: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":pressed"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Border as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("Border")];
 
 /// A selector chain of `SimpleTheme.xaml`, built by `rt::build_selector` (#568).
-static POPULATE_SIMPLETHEME_XAML_SELECTOR_300: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Border as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("Border")];
+static POPULATE_SIMPLETHEME_XAML_SELECTOR_302: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Border as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("Border")];
 
 /// A selector chain of `SimpleTheme.xaml`, built by `rt::build_selector` (#568).
-static POPULATE_SIMPLETHEME_XAML_SELECTOR_301: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Not { argument: &[rt::SelectorStep::Class(":focus")] }, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Border as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("Border")];
+static POPULATE_SIMPLETHEME_XAML_SELECTOR_303: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Not { argument: &[rt::SelectorStep::Class(":focus")] }, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Border as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("Border")];
 
 /// A selector chain of `SimpleTheme.xaml`, built by `rt::build_selector` (#568).
-static POPULATE_SIMPLETHEME_XAML_SELECTOR_302: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":compact")];
+static POPULATE_SIMPLETHEME_XAML_SELECTOR_304: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":compact")];
 
 /// A selector chain of `SimpleTheme.xaml`, built by `rt::build_selector` (#568).
-static POPULATE_SIMPLETHEME_XAML_SELECTOR_303: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":comfortable")];
+static POPULATE_SIMPLETHEME_XAML_SELECTOR_305: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":comfortable")];
 
 /// The control theme built by `populate_simpletheme_xaml_deferred_301`, interpreted by `rt::build_control_theme` (#568).
 static POPULATE_SIMPLETHEME_XAML_DEFERRED_301_THEME: rt::ControlThemeTable = rt::ControlThemeTable {
@@ -13729,7 +13754,7 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_301_THEME: rt::ControlThemeTable = rt:
         rt::StyleMember::Setter(rt::ThemeSetter { property: populate_simpletheme_xaml_property_21, form: rt::SetterForm::Created, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: populate_simpletheme_xaml_deferred_302, parent: false, line: 12, position: 10 }) }),
         rt::StyleMember::Style {
             parent: true,
-            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_297),
+            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_299),
             line: 26,
             position: 6,
             members: &[
@@ -13738,7 +13763,7 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_301_THEME: rt::ControlThemeTable = rt:
         },
         rt::StyleMember::Style {
             parent: true,
-            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_298),
+            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_300),
             line: 31,
             position: 6,
             members: &[
@@ -13748,7 +13773,7 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_301_THEME: rt::ControlThemeTable = rt:
         },
         rt::StyleMember::Style {
             parent: true,
-            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_299),
+            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_301),
             line: 37,
             position: 6,
             members: &[
@@ -13764,7 +13789,7 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_301_THEME: rt::ControlThemeTable = rt:
             members: &[
                 rt::StyleMember::Style {
                     parent: true,
-                    selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_300),
+                    selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_302),
                     line: 45,
                     position: 8,
                     members: &[
@@ -13774,7 +13799,7 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_301_THEME: rt::ControlThemeTable = rt:
                 },
                 rt::StyleMember::Style {
                     parent: true,
-                    selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_301),
+                    selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_303),
                     line: 51,
                     position: 8,
                     members: &[
@@ -13784,7 +13809,7 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_301_THEME: rt::ControlThemeTable = rt:
                 },
                 rt::StyleMember::Style {
                     parent: true,
-                    selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_298),
+                    selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_300),
                     line: 57,
                     position: 8,
                     members: &[
@@ -13794,7 +13819,7 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_301_THEME: rt::ControlThemeTable = rt:
                 },
                 rt::StyleMember::Style {
                     parent: true,
-                    selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_299),
+                    selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_301),
                     line: 63,
                     position: 8,
                     members: &[
@@ -13806,7 +13831,7 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_301_THEME: rt::ControlThemeTable = rt:
         },
         rt::StyleMember::Style {
             parent: false,
-            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_302),
+            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_304),
             line: 72,
             position: 6,
             members: &[
@@ -13815,7 +13840,7 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_301_THEME: rt::ControlThemeTable = rt:
         },
         rt::StyleMember::Style {
             parent: false,
-            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_303),
+            selector: ::core::option::Option::Some(POPULATE_SIMPLETHEME_XAML_SELECTOR_305),
             line: 75,
             position: 6,
             members: &[
@@ -21779,84 +21804,84 @@ fn populate_simpletheme_xaml_deferred_171(
     ::ferroui_markup_xaml::templates::ControlTemplate::__markup_set_Content(&control_template_0, rt::to_object(::core::clone::Clone::clone(&deferred_0)));
     context.pop_parent();
     rt::add_setter_value_with_parent(&context, control_theme_0.upcast_ref::<::ferroui_base::styling::StyleBase>(), &setter_2, rt::to_object(::core::clone::Clone::clone(&control_template_0)));
-    // SimpleTheme.xaml(59,6) Content
-    // SimpleTheme.xaml(59,6) Style
+    // SimpleTheme.xaml(60,6) Content
+    // SimpleTheme.xaml(60,6) Style
     let style_0 = ::ferroui_base::styling::Style::new();
-    // SimpleTheme.xaml(59,6) Selector
+    // SimpleTheme.xaml(60,6) Selector
     let selector_0 = ::ferroui_base::styling::Selectors::nesting(::core::option::Option::None);
     let selector_1 = ::ferroui_base::styling::Selectors::class(::core::option::Option::Some(selector_0), ":horizontal");
     let selector_2 = ::ferroui_base::styling::Selectors::template(::core::option::Option::Some(selector_1));
     let selector_3 = ::ferroui_base::styling::Selectors::of_type_identity(::core::option::Option::Some(selector_2), <::ferroui_controls::Border as ::ferroui_base::ObjectType>::IDENTITY);
     let selector_4 = ::ferroui_base::styling::Selectors::name(::core::option::Option::Some(selector_3), "PART_Indicator");
     ::ferroui_base::styling::Style::__markup_set_Selector(&style_0, ::core::option::Option::Some(selector_4.clone()));
-    // SimpleTheme.xaml(60,8) Content
-    rt::add_setter(style_0.upcast_ref::<::ferroui_base::styling::StyleBase>(), rt::property(::ferroui_base::layout::Layoutable::horizontal_alignment_property()), rt::to_object(::ferroui_base::layout::HorizontalAlignment::Left));
     // SimpleTheme.xaml(61,8) Content
+    rt::add_setter(style_0.upcast_ref::<::ferroui_base::styling::StyleBase>(), rt::property(::ferroui_base::layout::Layoutable::horizontal_alignment_property()), rt::to_object(::ferroui_base::layout::HorizontalAlignment::Left));
+    // SimpleTheme.xaml(62,8) Content
     rt::add_setter(style_0.upcast_ref::<::ferroui_base::styling::StyleBase>(), rt::property(::ferroui_base::layout::Layoutable::vertical_alignment_property()), rt::to_object(::ferroui_base::layout::VerticalAlignment::Stretch));
-    ::ferroui_base::styling::StyleBase::__markup_Add_1(control_theme_0.upcast_ref::<::ferroui_base::styling::StyleBase>(), rt::cast(style_0.clone(), 59, 6)?);
-    // SimpleTheme.xaml(63,6) Content
-    // SimpleTheme.xaml(63,6) Style
+    ::ferroui_base::styling::StyleBase::__markup_Add_1(control_theme_0.upcast_ref::<::ferroui_base::styling::StyleBase>(), rt::cast(style_0.clone(), 60, 6)?);
+    // SimpleTheme.xaml(64,6) Content
+    // SimpleTheme.xaml(64,6) Style
     let style_1 = ::ferroui_base::styling::Style::new();
-    // SimpleTheme.xaml(63,6) Selector
+    // SimpleTheme.xaml(64,6) Selector
     let selector_5 = ::ferroui_base::styling::Selectors::nesting(::core::option::Option::None);
     let selector_6 = ::ferroui_base::styling::Selectors::class(::core::option::Option::Some(selector_5), ":vertical");
     let selector_7 = ::ferroui_base::styling::Selectors::template(::core::option::Option::Some(selector_6));
     let selector_8 = ::ferroui_base::styling::Selectors::of_type_identity(::core::option::Option::Some(selector_7), <::ferroui_controls::Border as ::ferroui_base::ObjectType>::IDENTITY);
     let selector_9 = ::ferroui_base::styling::Selectors::name(::core::option::Option::Some(selector_8), "PART_Indicator");
     ::ferroui_base::styling::Style::__markup_set_Selector(&style_1, ::core::option::Option::Some(selector_9.clone()));
-    // SimpleTheme.xaml(64,8) Content
-    rt::add_setter(style_1.upcast_ref::<::ferroui_base::styling::StyleBase>(), rt::property(::ferroui_base::layout::Layoutable::horizontal_alignment_property()), rt::to_object(::ferroui_base::layout::HorizontalAlignment::Stretch));
     // SimpleTheme.xaml(65,8) Content
+    rt::add_setter(style_1.upcast_ref::<::ferroui_base::styling::StyleBase>(), rt::property(::ferroui_base::layout::Layoutable::horizontal_alignment_property()), rt::to_object(::ferroui_base::layout::HorizontalAlignment::Stretch));
+    // SimpleTheme.xaml(66,8) Content
     rt::add_setter(style_1.upcast_ref::<::ferroui_base::styling::StyleBase>(), rt::property(::ferroui_base::layout::Layoutable::vertical_alignment_property()), rt::to_object(::ferroui_base::layout::VerticalAlignment::Bottom));
-    ::ferroui_base::styling::StyleBase::__markup_Add_1(control_theme_0.upcast_ref::<::ferroui_base::styling::StyleBase>(), rt::cast(style_1.clone(), 63, 6)?);
-    // SimpleTheme.xaml(67,6) Content
-    // SimpleTheme.xaml(67,6) Style
+    ::ferroui_base::styling::StyleBase::__markup_Add_1(control_theme_0.upcast_ref::<::ferroui_base::styling::StyleBase>(), rt::cast(style_1.clone(), 64, 6)?);
+    // SimpleTheme.xaml(68,6) Content
+    // SimpleTheme.xaml(68,6) Style
     let style_2 = ::ferroui_base::styling::Style::new();
-    // SimpleTheme.xaml(67,6) Selector
+    // SimpleTheme.xaml(68,6) Selector
     let selector_10 = ::ferroui_base::styling::Selectors::nesting(::core::option::Option::None);
     let selector_11 = ::ferroui_base::styling::Selectors::class(::core::option::Option::Some(selector_10), ":horizontal");
     ::ferroui_base::styling::Style::__markup_set_Selector(&style_2, ::core::option::Option::Some(selector_11.clone()));
-    // SimpleTheme.xaml(68,8) Content
-    rt::add_setter(style_2.upcast_ref::<::ferroui_base::styling::StyleBase>(), rt::property(::ferroui_base::layout::Layoutable::min_width_property()), rt::to_object(200.0_f64));
     // SimpleTheme.xaml(69,8) Content
+    rt::add_setter(style_2.upcast_ref::<::ferroui_base::styling::StyleBase>(), rt::property(::ferroui_base::layout::Layoutable::min_width_property()), rt::to_object(200.0_f64));
+    // SimpleTheme.xaml(70,8) Content
     rt::add_setter(style_2.upcast_ref::<::ferroui_base::styling::StyleBase>(), rt::property(::ferroui_base::layout::Layoutable::min_height_property()), rt::to_object(16.0_f64));
-    ::ferroui_base::styling::StyleBase::__markup_Add_1(control_theme_0.upcast_ref::<::ferroui_base::styling::StyleBase>(), rt::cast(style_2.clone(), 67, 6)?);
-    // SimpleTheme.xaml(71,6) Content
-    // SimpleTheme.xaml(71,6) Style
+    ::ferroui_base::styling::StyleBase::__markup_Add_1(control_theme_0.upcast_ref::<::ferroui_base::styling::StyleBase>(), rt::cast(style_2.clone(), 68, 6)?);
+    // SimpleTheme.xaml(72,6) Content
+    // SimpleTheme.xaml(72,6) Style
     let style_3 = ::ferroui_base::styling::Style::new();
-    // SimpleTheme.xaml(71,6) Selector
+    // SimpleTheme.xaml(72,6) Selector
     let selector_12 = ::ferroui_base::styling::Selectors::nesting(::core::option::Option::None);
     let selector_13 = ::ferroui_base::styling::Selectors::class(::core::option::Option::Some(selector_12), ":vertical");
     ::ferroui_base::styling::Style::__markup_set_Selector(&style_3, ::core::option::Option::Some(selector_13.clone()));
-    // SimpleTheme.xaml(72,8) Content
-    rt::add_setter(style_3.upcast_ref::<::ferroui_base::styling::StyleBase>(), rt::property(::ferroui_base::layout::Layoutable::min_width_property()), rt::to_object(16.0_f64));
     // SimpleTheme.xaml(73,8) Content
+    rt::add_setter(style_3.upcast_ref::<::ferroui_base::styling::StyleBase>(), rt::property(::ferroui_base::layout::Layoutable::min_width_property()), rt::to_object(16.0_f64));
+    // SimpleTheme.xaml(74,8) Content
     rt::add_setter(style_3.upcast_ref::<::ferroui_base::styling::StyleBase>(), rt::property(::ferroui_base::layout::Layoutable::min_height_property()), rt::to_object(200.0_f64));
-    ::ferroui_base::styling::StyleBase::__markup_Add_1(control_theme_0.upcast_ref::<::ferroui_base::styling::StyleBase>(), rt::cast(style_3.clone(), 71, 6)?);
-    // SimpleTheme.xaml(75,6) Content
-    // SimpleTheme.xaml(75,6) Style
+    ::ferroui_base::styling::StyleBase::__markup_Add_1(control_theme_0.upcast_ref::<::ferroui_base::styling::StyleBase>(), rt::cast(style_3.clone(), 72, 6)?);
+    // SimpleTheme.xaml(76,6) Content
+    // SimpleTheme.xaml(76,6) Style
     let style_4 = ::ferroui_base::styling::Style::new();
-    // SimpleTheme.xaml(75,6) Selector
+    // SimpleTheme.xaml(76,6) Selector
     let selector_14 = ::ferroui_base::styling::Selectors::nesting(::core::option::Option::None);
     let selector_15 = ::ferroui_base::styling::Selectors::class(::core::option::Option::Some(selector_14), ":vertical");
     let selector_16 = ::ferroui_base::styling::Selectors::template(::core::option::Option::Some(selector_15));
     let selector_17 = ::ferroui_base::styling::Selectors::of_type_identity(::core::option::Option::Some(selector_16), <::ferroui_controls::LayoutTransformControl as ::ferroui_base::ObjectType>::IDENTITY);
     let selector_18 = ::ferroui_base::styling::Selectors::name(::core::option::Option::Some(selector_17), "PART_LayoutTransformControl");
     ::ferroui_base::styling::Style::__markup_set_Selector(&style_4, ::core::option::Option::Some(selector_18.clone()));
-    // SimpleTheme.xaml(76,8) Content
+    // SimpleTheme.xaml(77,8) Content
     let setter_11 = rt::new_setter(rt::property(::ferroui_controls::LayoutTransformControl::layout_transform_property()));
-    // SimpleTheme.xaml(78,12) Value
-    // SimpleTheme.xaml(78,12) RotateTransform
+    // SimpleTheme.xaml(79,12) Value
+    // SimpleTheme.xaml(79,12) RotateTransform
     let rotate_transform_0 = ::ferroui_base::media::RotateTransform::new();
-    // SimpleTheme.xaml(78,12) Angle
+    // SimpleTheme.xaml(79,12) Angle
     rotate_transform_0.set_template_value(::ferroui_base::media::RotateTransform::angle_property(), 90.0_f64);
     rt::add_setter_value(style_4.upcast_ref::<::ferroui_base::styling::StyleBase>(), &setter_11, rt::to_object(::core::clone::Clone::clone(&rotate_transform_0)));
-    ::ferroui_base::styling::StyleBase::__markup_Add_1(control_theme_0.upcast_ref::<::ferroui_base::styling::StyleBase>(), rt::cast(style_4.clone(), 75, 6)?);
-    // SimpleTheme.xaml(83,6) Content
-    // SimpleTheme.xaml(83,6) Style
+    ::ferroui_base::styling::StyleBase::__markup_Add_1(control_theme_0.upcast_ref::<::ferroui_base::styling::StyleBase>(), rt::cast(style_4.clone(), 76, 6)?);
+    // SimpleTheme.xaml(84,6) Content
+    // SimpleTheme.xaml(84,6) Style
     let style_5 = ::ferroui_base::styling::Style::new();
     context.push_parent(rt::to_value(style_5.clone()));
-    // SimpleTheme.xaml(83,6) Selector
+    // SimpleTheme.xaml(84,6) Selector
     let selector_19 = ::ferroui_base::styling::Selectors::nesting(::core::option::Option::None);
     let selector_20 = ::ferroui_base::styling::Selectors::class(::core::option::Option::Some(selector_19), ":horizontal");
     let selector_21 = ::ferroui_base::styling::Selectors::class(::core::option::Option::Some(selector_20), ":indeterminate");
@@ -21864,35 +21889,35 @@ fn populate_simpletheme_xaml_deferred_171(
     let selector_23 = ::ferroui_base::styling::Selectors::of_type_identity(::core::option::Option::Some(selector_22), <::ferroui_controls::Border as ::ferroui_base::ObjectType>::IDENTITY);
     let selector_24 = ::ferroui_base::styling::Selectors::name(::core::option::Option::Some(selector_23), "PART_IndeterminateIndicator");
     ::ferroui_base::styling::Style::__markup_set_Selector(&style_5, ::core::option::Option::Some(selector_24.clone()));
-    // SimpleTheme.xaml(85,10) Animations
+    // SimpleTheme.xaml(86,10) Animations
     let animations_collection_0 = ::ferroui_base::styling::StyleBase::__markup_get_Animations(style_5.upcast_ref::<::ferroui_base::styling::StyleBase>());
-    // SimpleTheme.xaml(85,10) Animation
+    // SimpleTheme.xaml(86,10) Animation
     let animation_0 = ::ferroui_base::animation::Animation::new();
     context.push_parent(rt::to_value(animation_0.clone()));
-    // SimpleTheme.xaml(85,10) Easing
-    let value_0 = rt::invoked(::ferroui_base::animation::easings::Easing::__markup_parse(::std::string::String::from("LinearEasing")), 85, 20)?;
+    // SimpleTheme.xaml(86,10) Easing
+    let value_0 = rt::invoked(::ferroui_base::animation::easings::Easing::__markup_parse(::std::string::String::from("LinearEasing")), 86, 20)?;
     animation_0.set_direct_value(::ferroui_base::animation::Animation::easing_property(), ::core::clone::Clone::clone(&value_0));
-    // SimpleTheme.xaml(85,10) IterationCount
-    let value_1 = rt::invoked(::ferroui_base::animation::IterationCount::__markup_parse(::std::string::String::from("Infinite")), 86, 20)?;
+    // SimpleTheme.xaml(86,10) IterationCount
+    let value_1 = rt::invoked(::ferroui_base::animation::IterationCount::__markup_parse(::std::string::String::from("Infinite")), 87, 20)?;
     animation_0.set_direct_value(::ferroui_base::animation::Animation::iteration_count_property(), ::core::clone::Clone::clone(&value_1));
-    // SimpleTheme.xaml(85,10) Duration
+    // SimpleTheme.xaml(86,10) Duration
     let value_2 = ::ferroui_base::animation::SignedDuration::__markup_FromTicks_0(30000000_i64);
     animation_0.set_direct_value(::ferroui_base::animation::Animation::duration_property(), ::core::clone::Clone::clone(&value_2));
-    // SimpleTheme.xaml(88,12) Children
+    // SimpleTheme.xaml(89,12) Children
     let children_collection_0 = ::ferroui_base::animation::Animation::__markup_get_Children(&animation_0);
-    // SimpleTheme.xaml(88,12) KeyFrame
+    // SimpleTheme.xaml(89,12) KeyFrame
     let key_frame_0 = ::ferroui_base::animation::KeyFrame::new();
     context.push_parent(rt::to_value(key_frame_0.clone()));
-    // SimpleTheme.xaml(88,12) Cue
-    let value_3 = rt::invoked(::ferroui_base::animation::Cue::__markup_parse(::std::string::String::from("0%")), 88, 21)?;
+    // SimpleTheme.xaml(89,12) Cue
+    let value_3 = rt::invoked(::ferroui_base::animation::Cue::__markup_parse(::std::string::String::from("0%")), 89, 21)?;
     ::ferroui_base::animation::KeyFrame::__markup_set_Cue(&key_frame_0, ::core::clone::Clone::clone(&value_3));
-    // SimpleTheme.xaml(89,14) Setters
+    // SimpleTheme.xaml(90,14) Setters
     let setters_collection_0 = ::ferroui_base::animation::KeyFrame::__markup_get_Setters(&key_frame_0);
     let setter_12 = ::ferroui_base::styling::Setter::__markup_new_0();
     context.push_parent(rt::to_value(setter_12.clone()));
-    // SimpleTheme.xaml(89,21) Property
+    // SimpleTheme.xaml(90,21) Property
     ::ferroui_base::styling::Setter::__markup_set_Property(&setter_12, ::core::option::Option::Some(rt::property(::ferroui_base::media::TranslateTransform::x_property())));
-    // SimpleTheme.xaml(89,53) Value
+    // SimpleTheme.xaml(90,53) Value
     let path_0 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::ProgressBar as ::ferroui_base::StaticType>::TYPE), 0);
@@ -21907,21 +21932,21 @@ fn populate_simpletheme_xaml_deferred_171(
     <::ferroui_base::collections::FerroList<::std::rc::Rc<dyn ::ferroui_base::animation::IAnimationSetter>>>::__markup_Add_0(&setters_collection_0, ::core::clone::Clone::clone(&setter_12) as ::std::rc::Rc<dyn ::ferroui_base::animation::IAnimationSetter>);
     context.pop_parent();
     ::ferroui_base::animation::KeyFrames::__markup_Add_0(&children_collection_0, ::core::clone::Clone::clone(&key_frame_0));
-    // SimpleTheme.xaml(91,12) Children
+    // SimpleTheme.xaml(92,12) Children
     let children_collection_1 = ::ferroui_base::animation::Animation::__markup_get_Children(&animation_0);
-    // SimpleTheme.xaml(91,12) KeyFrame
+    // SimpleTheme.xaml(92,12) KeyFrame
     let key_frame_1 = ::ferroui_base::animation::KeyFrame::new();
     context.push_parent(rt::to_value(key_frame_1.clone()));
-    // SimpleTheme.xaml(91,12) Cue
-    let value_4 = rt::invoked(::ferroui_base::animation::Cue::__markup_parse(::std::string::String::from("100%")), 91, 21)?;
+    // SimpleTheme.xaml(92,12) Cue
+    let value_4 = rt::invoked(::ferroui_base::animation::Cue::__markup_parse(::std::string::String::from("100%")), 92, 21)?;
     ::ferroui_base::animation::KeyFrame::__markup_set_Cue(&key_frame_1, ::core::clone::Clone::clone(&value_4));
-    // SimpleTheme.xaml(92,14) Setters
+    // SimpleTheme.xaml(93,14) Setters
     let setters_collection_1 = ::ferroui_base::animation::KeyFrame::__markup_get_Setters(&key_frame_1);
     let setter_13 = ::ferroui_base::styling::Setter::__markup_new_0();
     context.push_parent(rt::to_value(setter_13.clone()));
-    // SimpleTheme.xaml(92,21) Property
+    // SimpleTheme.xaml(93,21) Property
     ::ferroui_base::styling::Setter::__markup_set_Property(&setter_13, ::core::option::Option::Some(rt::property(::ferroui_base::media::TranslateTransform::x_property())));
-    // SimpleTheme.xaml(92,53) Value
+    // SimpleTheme.xaml(93,53) Value
     let path_1 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::ProgressBar as ::ferroui_base::StaticType>::TYPE), 0);
@@ -21937,10 +21962,10 @@ fn populate_simpletheme_xaml_deferred_171(
     context.pop_parent();
     ::ferroui_base::animation::KeyFrames::__markup_Add_0(&children_collection_1, ::core::clone::Clone::clone(&key_frame_1));
     context.pop_parent();
-    <::ferroui_base::collections::FerroList<::std::rc::Rc<dyn ::ferroui_base::animation::IAnimation>>>::__markup_Add_0(&animations_collection_0, rt::cast(animation_0.clone(), 85, 10)?);
-    // SimpleTheme.xaml(96,8) Content
+    <::ferroui_base::collections::FerroList<::std::rc::Rc<dyn ::ferroui_base::animation::IAnimation>>>::__markup_Add_0(&animations_collection_0, rt::cast(animation_0.clone(), 86, 10)?);
+    // SimpleTheme.xaml(97,8) Content
     let setter_14 = rt::new_setter_with_parent(&context, rt::property(::ferroui_base::layout::Layoutable::width_property()));
-    // SimpleTheme.xaml(96,32) Value
+    // SimpleTheme.xaml(97,32) Value
     let path_2 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = builder.templated_parent();
@@ -21952,12 +21977,12 @@ fn populate_simpletheme_xaml_deferred_171(
     let provided_4 = rt::provided_binding(&context, &compiled_binding_extension_2);
     rt::add_setter_value_with_parent(&context, style_5.upcast_ref::<::ferroui_base::styling::StyleBase>(), &setter_14, rt::to_object(::core::clone::Clone::clone(&provided_4)));
     context.pop_parent();
-    ::ferroui_base::styling::StyleBase::__markup_Add_1(control_theme_0.upcast_ref::<::ferroui_base::styling::StyleBase>(), rt::cast(style_5.clone(), 83, 6)?);
-    // SimpleTheme.xaml(98,6) Content
-    // SimpleTheme.xaml(98,6) Style
+    ::ferroui_base::styling::StyleBase::__markup_Add_1(control_theme_0.upcast_ref::<::ferroui_base::styling::StyleBase>(), rt::cast(style_5.clone(), 84, 6)?);
+    // SimpleTheme.xaml(99,6) Content
+    // SimpleTheme.xaml(99,6) Style
     let style_6 = ::ferroui_base::styling::Style::new();
     context.push_parent(rt::to_value(style_6.clone()));
-    // SimpleTheme.xaml(98,6) Selector
+    // SimpleTheme.xaml(99,6) Selector
     let selector_25 = ::ferroui_base::styling::Selectors::nesting(::core::option::Option::None);
     let selector_26 = ::ferroui_base::styling::Selectors::class(::core::option::Option::Some(selector_25), ":vertical");
     let selector_27 = ::ferroui_base::styling::Selectors::class(::core::option::Option::Some(selector_26), ":indeterminate");
@@ -21965,35 +21990,35 @@ fn populate_simpletheme_xaml_deferred_171(
     let selector_29 = ::ferroui_base::styling::Selectors::of_type_identity(::core::option::Option::Some(selector_28), <::ferroui_controls::Border as ::ferroui_base::ObjectType>::IDENTITY);
     let selector_30 = ::ferroui_base::styling::Selectors::name(::core::option::Option::Some(selector_29), "PART_IndeterminateIndicator");
     ::ferroui_base::styling::Style::__markup_set_Selector(&style_6, ::core::option::Option::Some(selector_30.clone()));
-    // SimpleTheme.xaml(100,10) Animations
+    // SimpleTheme.xaml(101,10) Animations
     let animations_collection_1 = ::ferroui_base::styling::StyleBase::__markup_get_Animations(style_6.upcast_ref::<::ferroui_base::styling::StyleBase>());
-    // SimpleTheme.xaml(100,10) Animation
+    // SimpleTheme.xaml(101,10) Animation
     let animation_1 = ::ferroui_base::animation::Animation::new();
     context.push_parent(rt::to_value(animation_1.clone()));
-    // SimpleTheme.xaml(100,10) Easing
-    let value_5 = rt::invoked(::ferroui_base::animation::easings::Easing::__markup_parse(::std::string::String::from("LinearEasing")), 100, 20)?;
+    // SimpleTheme.xaml(101,10) Easing
+    let value_5 = rt::invoked(::ferroui_base::animation::easings::Easing::__markup_parse(::std::string::String::from("LinearEasing")), 101, 20)?;
     animation_1.set_direct_value(::ferroui_base::animation::Animation::easing_property(), ::core::clone::Clone::clone(&value_5));
-    // SimpleTheme.xaml(100,10) IterationCount
-    let value_6 = rt::invoked(::ferroui_base::animation::IterationCount::__markup_parse(::std::string::String::from("Infinite")), 101, 20)?;
+    // SimpleTheme.xaml(101,10) IterationCount
+    let value_6 = rt::invoked(::ferroui_base::animation::IterationCount::__markup_parse(::std::string::String::from("Infinite")), 102, 20)?;
     animation_1.set_direct_value(::ferroui_base::animation::Animation::iteration_count_property(), ::core::clone::Clone::clone(&value_6));
-    // SimpleTheme.xaml(100,10) Duration
+    // SimpleTheme.xaml(101,10) Duration
     let value_7 = ::ferroui_base::animation::SignedDuration::__markup_FromTicks_0(30000000_i64);
     animation_1.set_direct_value(::ferroui_base::animation::Animation::duration_property(), ::core::clone::Clone::clone(&value_7));
-    // SimpleTheme.xaml(103,12) Children
+    // SimpleTheme.xaml(104,12) Children
     let children_collection_2 = ::ferroui_base::animation::Animation::__markup_get_Children(&animation_1);
-    // SimpleTheme.xaml(103,12) KeyFrame
+    // SimpleTheme.xaml(104,12) KeyFrame
     let key_frame_2 = ::ferroui_base::animation::KeyFrame::new();
     context.push_parent(rt::to_value(key_frame_2.clone()));
-    // SimpleTheme.xaml(103,12) Cue
-    let value_8 = rt::invoked(::ferroui_base::animation::Cue::__markup_parse(::std::string::String::from("0%")), 103, 21)?;
+    // SimpleTheme.xaml(104,12) Cue
+    let value_8 = rt::invoked(::ferroui_base::animation::Cue::__markup_parse(::std::string::String::from("0%")), 104, 21)?;
     ::ferroui_base::animation::KeyFrame::__markup_set_Cue(&key_frame_2, ::core::clone::Clone::clone(&value_8));
-    // SimpleTheme.xaml(104,14) Setters
+    // SimpleTheme.xaml(105,14) Setters
     let setters_collection_2 = ::ferroui_base::animation::KeyFrame::__markup_get_Setters(&key_frame_2);
     let setter_15 = ::ferroui_base::styling::Setter::__markup_new_0();
     context.push_parent(rt::to_value(setter_15.clone()));
-    // SimpleTheme.xaml(104,21) Property
+    // SimpleTheme.xaml(105,21) Property
     ::ferroui_base::styling::Setter::__markup_set_Property(&setter_15, ::core::option::Option::Some(rt::property(::ferroui_base::media::TranslateTransform::y_property())));
-    // SimpleTheme.xaml(104,53) Value
+    // SimpleTheme.xaml(105,53) Value
     let path_3 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::ProgressBar as ::ferroui_base::StaticType>::TYPE), 0);
@@ -22008,21 +22033,21 @@ fn populate_simpletheme_xaml_deferred_171(
     <::ferroui_base::collections::FerroList<::std::rc::Rc<dyn ::ferroui_base::animation::IAnimationSetter>>>::__markup_Add_0(&setters_collection_2, ::core::clone::Clone::clone(&setter_15) as ::std::rc::Rc<dyn ::ferroui_base::animation::IAnimationSetter>);
     context.pop_parent();
     ::ferroui_base::animation::KeyFrames::__markup_Add_0(&children_collection_2, ::core::clone::Clone::clone(&key_frame_2));
-    // SimpleTheme.xaml(106,12) Children
+    // SimpleTheme.xaml(107,12) Children
     let children_collection_3 = ::ferroui_base::animation::Animation::__markup_get_Children(&animation_1);
-    // SimpleTheme.xaml(106,12) KeyFrame
+    // SimpleTheme.xaml(107,12) KeyFrame
     let key_frame_3 = ::ferroui_base::animation::KeyFrame::new();
     context.push_parent(rt::to_value(key_frame_3.clone()));
-    // SimpleTheme.xaml(106,12) Cue
-    let value_9 = rt::invoked(::ferroui_base::animation::Cue::__markup_parse(::std::string::String::from("100%")), 106, 21)?;
+    // SimpleTheme.xaml(107,12) Cue
+    let value_9 = rt::invoked(::ferroui_base::animation::Cue::__markup_parse(::std::string::String::from("100%")), 107, 21)?;
     ::ferroui_base::animation::KeyFrame::__markup_set_Cue(&key_frame_3, ::core::clone::Clone::clone(&value_9));
-    // SimpleTheme.xaml(107,14) Setters
+    // SimpleTheme.xaml(108,14) Setters
     let setters_collection_3 = ::ferroui_base::animation::KeyFrame::__markup_get_Setters(&key_frame_3);
     let setter_16 = ::ferroui_base::styling::Setter::__markup_new_0();
     context.push_parent(rt::to_value(setter_16.clone()));
-    // SimpleTheme.xaml(107,21) Property
+    // SimpleTheme.xaml(108,21) Property
     ::ferroui_base::styling::Setter::__markup_set_Property(&setter_16, ::core::option::Option::Some(rt::property(::ferroui_base::media::TranslateTransform::y_property())));
-    // SimpleTheme.xaml(107,53) Value
+    // SimpleTheme.xaml(108,53) Value
     let path_4 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::ProgressBar as ::ferroui_base::StaticType>::TYPE), 0);
@@ -22038,10 +22063,10 @@ fn populate_simpletheme_xaml_deferred_171(
     context.pop_parent();
     ::ferroui_base::animation::KeyFrames::__markup_Add_0(&children_collection_3, ::core::clone::Clone::clone(&key_frame_3));
     context.pop_parent();
-    <::ferroui_base::collections::FerroList<::std::rc::Rc<dyn ::ferroui_base::animation::IAnimation>>>::__markup_Add_0(&animations_collection_1, rt::cast(animation_1.clone(), 100, 10)?);
-    // SimpleTheme.xaml(111,8) Content
+    <::ferroui_base::collections::FerroList<::std::rc::Rc<dyn ::ferroui_base::animation::IAnimation>>>::__markup_Add_0(&animations_collection_1, rt::cast(animation_1.clone(), 101, 10)?);
+    // SimpleTheme.xaml(112,8) Content
     let setter_17 = rt::new_setter_with_parent(&context, rt::property(::ferroui_base::layout::Layoutable::height_property()));
-    // SimpleTheme.xaml(111,33) Value
+    // SimpleTheme.xaml(112,33) Value
     let path_5 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = builder.templated_parent();
@@ -22053,7 +22078,7 @@ fn populate_simpletheme_xaml_deferred_171(
     let provided_7 = rt::provided_binding(&context, &compiled_binding_extension_5);
     rt::add_setter_value_with_parent(&context, style_6.upcast_ref::<::ferroui_base::styling::StyleBase>(), &setter_17, rt::to_object(::core::clone::Clone::clone(&provided_7)));
     context.pop_parent();
-    ::ferroui_base::styling::StyleBase::__markup_Add_1(control_theme_0.upcast_ref::<::ferroui_base::styling::StyleBase>(), rt::cast(style_6.clone(), 98, 6)?);
+    ::ferroui_base::styling::StyleBase::__markup_Add_1(control_theme_0.upcast_ref::<::ferroui_base::styling::StyleBase>(), rt::cast(style_6.clone(), 99, 6)?);
     context.pop_parent();
     ::core::result::Result::Ok(rt::to_value(control_theme_0.clone()))
 }
@@ -22078,24 +22103,26 @@ fn populate_simpletheme_xaml_deferred_172(
     rt::push_parent(&context, &border_0);
     // SimpleTheme.xaml(25,19) Background
     rt::bind_template_bindings(border_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_SIMPLETHEME_XAML_BINDINGS_120)?;
-    // SimpleTheme.xaml(29,14) Child
-    // SimpleTheme.xaml(29,14) Panel
+    // SimpleTheme.xaml(25,12) ClipToBounds
+    border_0.set_template_value(::ferroui_base::Visual::clip_to_bounds_property(), ::core::clone::Clone::clone(&true));
+    // SimpleTheme.xaml(30,14) Child
+    // SimpleTheme.xaml(30,14) Panel
     let panel_0 = ::ferroui_controls::Panel::new();
     panel_0.begin_init();
     border_0.set_value(::ferroui_controls::Decorator::child_property(), ::core::option::Option::Some(::core::clone::Clone::clone(&panel_0).upcast::<::ferroui_controls::Control>()));
     rt::push_parent(&context, &panel_0);
-    // SimpleTheme.xaml(30,16) Children
+    // SimpleTheme.xaml(31,16) Children
     let children_collection_1 = ::ferroui_controls::Panel::__markup_get_Children(&panel_0);
-    // SimpleTheme.xaml(30,16) Border
+    // SimpleTheme.xaml(31,16) Border
     let border_1 = ::ferroui_controls::Border::new();
     border_1.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_1, ::core::clone::Clone::clone(&border_1).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &border_1);
-    // SimpleTheme.xaml(30,23) Name
-    rt::name_element(name_scope.as_ref(), &border_1, &border_1, "PART_Indicator", 30, 23)?;
-    // SimpleTheme.xaml(31,23) Background
-    rt::bind_template_binding(border_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::Border::background_property(), rt::property(::ferroui_controls::primitives::TemplatedControl::foreground_property()), 31, 23)?;
-    // SimpleTheme.xaml(32,23) IsVisible
+    // SimpleTheme.xaml(31,23) Name
+    rt::name_element(name_scope.as_ref(), &border_1, &border_1, "PART_Indicator", 31, 23)?;
+    // SimpleTheme.xaml(32,23) Background
+    rt::bind_template_binding(border_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::Border::background_property(), rt::property(::ferroui_controls::primitives::TemplatedControl::foreground_property()), 32, 23)?;
+    // SimpleTheme.xaml(33,23) IsVisible
     let path_0 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = builder.not();
@@ -22103,77 +22130,77 @@ fn populate_simpletheme_xaml_deferred_172(
         let builder = builder.ferro_property(rt::property(::ferroui_controls::ProgressBar::is_indeterminate_property()));
         builder.build()
     };
-    rt::bind_compiled_binding(&context, border_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::Visual::is_visible_property(), path_0.clone(), 32, 23)?;
-    rt::pop_parent_end_init(&context, &border_1, 30, 16)?;
-    // SimpleTheme.xaml(33,16) Children
+    rt::bind_compiled_binding(&context, border_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::Visual::is_visible_property(), path_0.clone(), 33, 23)?;
+    rt::pop_parent_end_init(&context, &border_1, 31, 16)?;
+    // SimpleTheme.xaml(34,16) Children
     let children_collection_2 = ::ferroui_controls::Panel::__markup_get_Children(&panel_0);
-    // SimpleTheme.xaml(33,16) Border
+    // SimpleTheme.xaml(34,16) Border
     let border_2 = ::ferroui_controls::Border::new();
     border_2.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_2, ::core::clone::Clone::clone(&border_2).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &border_2);
-    // SimpleTheme.xaml(33,23) Name
-    rt::name_element(name_scope.as_ref(), &border_2, &border_2, "PART_IndeterminateIndicator", 33, 23)?;
-    // SimpleTheme.xaml(34,23) Background
-    rt::bind_template_binding(border_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::Border::background_property(), rt::property(::ferroui_controls::primitives::TemplatedControl::foreground_property()), 34, 23)?;
-    // SimpleTheme.xaml(35,23) IsVisible
+    // SimpleTheme.xaml(34,23) Name
+    rt::name_element(name_scope.as_ref(), &border_2, &border_2, "PART_IndeterminateIndicator", 34, 23)?;
+    // SimpleTheme.xaml(35,23) Background
+    rt::bind_template_binding(border_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::Border::background_property(), rt::property(::ferroui_controls::primitives::TemplatedControl::foreground_property()), 35, 23)?;
+    // SimpleTheme.xaml(36,23) IsVisible
     let path_1 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = builder.templated_parent();
         let builder = builder.ferro_property(rt::property(::ferroui_controls::ProgressBar::is_indeterminate_property()));
         builder.build()
     };
-    rt::bind_compiled_binding(&context, border_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::Visual::is_visible_property(), path_1.clone(), 35, 23)?;
-    rt::pop_parent_end_init(&context, &border_2, 33, 16)?;
-    rt::pop_parent_end_init(&context, &panel_0, 29, 14)?;
+    rt::bind_compiled_binding(&context, border_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::Visual::is_visible_property(), path_1.clone(), 36, 23)?;
+    rt::pop_parent_end_init(&context, &border_2, 34, 16)?;
+    rt::pop_parent_end_init(&context, &panel_0, 30, 14)?;
     rt::pop_parent_end_init(&context, &border_0, 25, 12)?;
-    // SimpleTheme.xaml(38,12) Children
+    // SimpleTheme.xaml(39,12) Children
     let children_collection_3 = ::ferroui_controls::Panel::__markup_get_Children(grid_0.upcast_ref::<::ferroui_controls::Panel>());
-    // SimpleTheme.xaml(38,12) LayoutTransformControl
+    // SimpleTheme.xaml(39,12) LayoutTransformControl
     let layout_transform_control_0 = ::ferroui_controls::LayoutTransformControl::new();
     layout_transform_control_0.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_3, ::core::clone::Clone::clone(&layout_transform_control_0).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &layout_transform_control_0);
-    // SimpleTheme.xaml(38,35) Name
-    rt::name_element(name_scope.as_ref(), &layout_transform_control_0, &layout_transform_control_0, "PART_LayoutTransformControl", 38, 35)?;
-    // SimpleTheme.xaml(38,12) HorizontalAlignment
+    // SimpleTheme.xaml(39,35) Name
+    rt::name_element(name_scope.as_ref(), &layout_transform_control_0, &layout_transform_control_0, "PART_LayoutTransformControl", 39, 35)?;
+    // SimpleTheme.xaml(39,12) HorizontalAlignment
     layout_transform_control_0.set_template_value(::ferroui_base::layout::Layoutable::horizontal_alignment_property(), ::ferroui_base::layout::HorizontalAlignment::Center);
-    // SimpleTheme.xaml(38,12) VerticalAlignment
+    // SimpleTheme.xaml(39,12) VerticalAlignment
     layout_transform_control_0.set_template_value(::ferroui_base::layout::Layoutable::vertical_alignment_property(), ::ferroui_base::layout::VerticalAlignment::Center);
-    // SimpleTheme.xaml(41,35) IsVisible
+    // SimpleTheme.xaml(42,35) IsVisible
     let path_2 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = builder.templated_parent();
         let builder = builder.ferro_property(rt::property(::ferroui_controls::ProgressBar::show_progress_text_property()));
         builder.build()
     };
-    rt::bind_compiled_binding(&context, layout_transform_control_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::Visual::is_visible_property(), path_2.clone(), 41, 35)?;
-    // SimpleTheme.xaml(42,14) Child
-    // SimpleTheme.xaml(42,14) TextBlock
+    rt::bind_compiled_binding(&context, layout_transform_control_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::Visual::is_visible_property(), path_2.clone(), 42, 35)?;
+    // SimpleTheme.xaml(43,14) Child
+    // SimpleTheme.xaml(43,14) TextBlock
     let text_block_0 = ::ferroui_controls::TextBlock::new();
     text_block_0.begin_init();
     layout_transform_control_0.set_value(::ferroui_controls::Decorator::child_property(), ::core::option::Option::Some(::core::clone::Clone::clone(&text_block_0).upcast::<::ferroui_controls::Control>()));
     rt::push_parent(&context, &text_block_0);
-    // SimpleTheme.xaml(42,24) Foreground
-    rt::bind_dynamic_resource(&context, text_block_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::TextBlock::foreground_property(), "ThemeForegroundBrush", 42, 24)?;
-    // SimpleTheme.xaml(44,18) Text
+    // SimpleTheme.xaml(43,24) Foreground
+    rt::bind_dynamic_resource(&context, text_block_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::TextBlock::foreground_property(), "ThemeForegroundBrush", 43, 24)?;
+    // SimpleTheme.xaml(45,18) Text
     let multi_binding_0 = ::ferroui_base::data::MultiBinding::__markup_new_0();
     context.push_parent(rt::to_value(multi_binding_0.clone()));
-    // SimpleTheme.xaml(44,31) Converter
+    // SimpleTheme.xaml(45,31) Converter
     let static_resource_extension_0 = ::ferroui_markup_xaml::markup_extensions::StaticResourceExtension::__markup_new_1(rt::string_object("StringFormatConverter"));
-    let provided_10 = rt::provide_value_invoked(&context, rt::multi_binding_converter_property(), &static_resource_extension_0, ::ferroui_markup_xaml::markup_extensions::StaticResourceExtension::__markup_ProvideValue_0, 44, 31)?;
-    ::ferroui_base::data::MultiBinding::__markup_set_Converter(&multi_binding_0, rt::exact(rt::cast_checked(provided_10, rt::markup_handle(<dyn ::ferroui_base::data::converters::IMultiValueConverter as ::ferroui_base::metadata::MarkupTyped>::MARKUP), "FerroUI.Data.Converters.IMultiValueConverter", 44, 31)?, "FerroUI.Data.MultiBinding.set_Converter", 0, 44, 31)?);
-    // SimpleTheme.xaml(45,20) Bindings
+    let provided_10 = rt::provide_value_invoked(&context, rt::multi_binding_converter_property(), &static_resource_extension_0, ::ferroui_markup_xaml::markup_extensions::StaticResourceExtension::__markup_ProvideValue_0, 45, 31)?;
+    ::ferroui_base::data::MultiBinding::__markup_set_Converter(&multi_binding_0, rt::exact(rt::cast_checked(provided_10, rt::markup_handle(<dyn ::ferroui_base::data::converters::IMultiValueConverter as ::ferroui_base::metadata::MarkupTyped>::MARKUP), "FerroUI.Data.Converters.IMultiValueConverter", 45, 31)?, "FerroUI.Data.MultiBinding.set_Converter", 0, 45, 31)?);
+    // SimpleTheme.xaml(46,20) Bindings
     let bindings_collection_0 = ::ferroui_base::data::MultiBinding::__markup_get_Bindings(&multi_binding_0);
     let template_binding_6 = ::ferroui_base::data::TemplateBinding::__markup_new_0();
-    // SimpleTheme.xaml(45,20) Property
+    // SimpleTheme.xaml(46,20) Property
     ::ferroui_base::data::TemplateBinding::__markup_set_Property(&template_binding_6, ::core::option::Option::Some(rt::property(::ferroui_controls::ProgressBar::progress_text_format_property())));
     let provided_11 = ::ferroui_base::data::TemplateBinding::__markup_ProvideValue_0(&template_binding_6);
     <::ferroui_base::collections::FerroList<::std::rc::Rc<dyn ::ferroui_base::data::BindingBase>>>::__markup_Add_0(&bindings_collection_0, ::core::clone::Clone::clone(&provided_11));
-    // SimpleTheme.xaml(46,20) Bindings
+    // SimpleTheme.xaml(47,20) Bindings
     let bindings_collection_1 = ::ferroui_base::data::MultiBinding::__markup_get_Bindings(&multi_binding_0);
     let compiled_binding_extension_3 = ::ferroui_base::data::CompiledBinding::__markup_new_0();
-    // SimpleTheme.xaml(46,28) Path
+    // SimpleTheme.xaml(47,28) Path
     let path_3 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = builder.templated_parent();
@@ -22183,31 +22210,31 @@ fn populate_simpletheme_xaml_deferred_172(
     ::ferroui_base::data::CompiledBinding::__markup_set_Path(&compiled_binding_extension_3, ::core::option::Option::Some(path_3.clone()));
     let provided_12 = rt::provided_binding(&context, &compiled_binding_extension_3);
     <::ferroui_base::collections::FerroList<::std::rc::Rc<dyn ::ferroui_base::data::BindingBase>>>::__markup_Add_0(&bindings_collection_1, ::core::clone::Clone::clone(&provided_12) as ::std::rc::Rc<dyn ::ferroui_base::data::BindingBase>);
-    // SimpleTheme.xaml(48,20) Bindings
+    // SimpleTheme.xaml(49,20) Bindings
     let bindings_collection_2 = ::ferroui_base::data::MultiBinding::__markup_get_Bindings(&multi_binding_0);
     let template_binding_7 = ::ferroui_base::data::TemplateBinding::__markup_new_0();
-    // SimpleTheme.xaml(48,20) Property
+    // SimpleTheme.xaml(49,20) Property
     ::ferroui_base::data::TemplateBinding::__markup_set_Property(&template_binding_7, ::core::option::Option::Some(rt::property(::ferroui_controls::ProgressBar::percentage_property())));
     let provided_13 = ::ferroui_base::data::TemplateBinding::__markup_ProvideValue_0(&template_binding_7);
     <::ferroui_base::collections::FerroList<::std::rc::Rc<dyn ::ferroui_base::data::BindingBase>>>::__markup_Add_0(&bindings_collection_2, ::core::clone::Clone::clone(&provided_13));
-    // SimpleTheme.xaml(49,20) Bindings
+    // SimpleTheme.xaml(50,20) Bindings
     let bindings_collection_3 = ::ferroui_base::data::MultiBinding::__markup_get_Bindings(&multi_binding_0);
     let template_binding_8 = ::ferroui_base::data::TemplateBinding::__markup_new_0();
-    // SimpleTheme.xaml(49,20) Property
+    // SimpleTheme.xaml(50,20) Property
     ::ferroui_base::data::TemplateBinding::__markup_set_Property(&template_binding_8, ::core::option::Option::Some(rt::property(::ferroui_controls::primitives::RangeBase::minimum_property())));
     let provided_14 = ::ferroui_base::data::TemplateBinding::__markup_ProvideValue_0(&template_binding_8);
     <::ferroui_base::collections::FerroList<::std::rc::Rc<dyn ::ferroui_base::data::BindingBase>>>::__markup_Add_0(&bindings_collection_3, ::core::clone::Clone::clone(&provided_14));
-    // SimpleTheme.xaml(50,20) Bindings
+    // SimpleTheme.xaml(51,20) Bindings
     let bindings_collection_4 = ::ferroui_base::data::MultiBinding::__markup_get_Bindings(&multi_binding_0);
     let template_binding_9 = ::ferroui_base::data::TemplateBinding::__markup_new_0();
-    // SimpleTheme.xaml(50,20) Property
+    // SimpleTheme.xaml(51,20) Property
     ::ferroui_base::data::TemplateBinding::__markup_set_Property(&template_binding_9, ::core::option::Option::Some(rt::property(::ferroui_controls::primitives::RangeBase::maximum_property())));
     let provided_15 = ::ferroui_base::data::TemplateBinding::__markup_ProvideValue_0(&template_binding_9);
     <::ferroui_base::collections::FerroList<::std::rc::Rc<dyn ::ferroui_base::data::BindingBase>>>::__markup_Add_0(&bindings_collection_4, ::core::clone::Clone::clone(&provided_15));
     context.pop_parent();
-    rt::bind(text_block_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::TextBlock::text_property(), multi_binding_0, 44, 18)?;
-    rt::pop_parent_end_init(&context, &text_block_0, 42, 14)?;
-    rt::pop_parent_end_init(&context, &layout_transform_control_0, 38, 12)?;
+    rt::bind(text_block_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::TextBlock::text_property(), multi_binding_0, 45, 18)?;
+    rt::pop_parent_end_init(&context, &text_block_0, 43, 14)?;
+    rt::pop_parent_end_init(&context, &layout_transform_control_0, 39, 12)?;
     rt::pop_parent_end_init(&context, &grid_0, 24, 10)?;
     ::core::result::Result::Ok(rt::to_value(grid_0.clone()))
 }
@@ -23131,139 +23158,139 @@ fn populate_simpletheme_xaml_deferred_195(
     rt::build_control_theme(&context, &POPULATE_SIMPLETHEME_XAML_DEFERRED_195_THEME)
 }
 
-/// Builds the deferred content at `SimpleTheme.xaml(66,10)` (a template or a deferred resource).
+/// Builds the deferred content at `SimpleTheme.xaml(67,10)` (a template or a deferred resource).
 fn populate_simpletheme_xaml_deferred_196(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
     let context = rt::deferred_context(service_provider, &POPULATE_SIMPLETHEME_XAML_DOCUMENT);
     let name_scope = context.name_scope_field();
-    // SimpleTheme.xaml(66,10) Border
+    // SimpleTheme.xaml(67,10) Border
     let border_0 = ::ferroui_controls::Border::new();
     rt::set_intermediate_root(&context, &border_0);
     border_0.begin_init();
     rt::push_parent(&context, &border_0);
-    // SimpleTheme.xaml(66,17) Background
-    rt::bind_template_binding(border_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::Border::background_property(), rt::property(::ferroui_controls::primitives::TemplatedControl::background_property()), 66, 17)?;
-    // SimpleTheme.xaml(67,12) Child
-    // SimpleTheme.xaml(67,12) ContentPresenter
+    // SimpleTheme.xaml(67,17) Background
+    rt::bind_template_binding(border_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::Border::background_property(), rt::property(::ferroui_controls::primitives::TemplatedControl::background_property()), 67, 17)?;
+    // SimpleTheme.xaml(68,12) Child
+    // SimpleTheme.xaml(68,12) ContentPresenter
     let content_presenter_0 = ::ferroui_controls::presenters::ContentPresenter::new();
     content_presenter_0.begin_init();
     border_0.set_value(::ferroui_controls::Decorator::child_property(), ::core::option::Option::Some(::core::clone::Clone::clone(&content_presenter_0).upcast::<::ferroui_controls::Control>()));
     rt::push_parent(&context, &content_presenter_0);
-    // SimpleTheme.xaml(67,29) Name
-    rt::name_element(name_scope.as_ref(), &content_presenter_0, &content_presenter_0, "PART_ContentPresenter", 67, 29)?;
-    // SimpleTheme.xaml(68,29) Padding
+    // SimpleTheme.xaml(68,29) Name
+    rt::name_element(name_scope.as_ref(), &content_presenter_0, &content_presenter_0, "PART_ContentPresenter", 68, 29)?;
+    // SimpleTheme.xaml(69,29) Padding
     rt::bind_template_bindings(content_presenter_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_SIMPLETHEME_XAML_BINDINGS_128)?;
-    // SimpleTheme.xaml(72,29) BorderBrush
+    // SimpleTheme.xaml(73,29) BorderBrush
     rt::bind_dynamic_resources(&context, content_presenter_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_SIMPLETHEME_XAML_RESOURCES_130)?;
-    // SimpleTheme.xaml(74,29) Content (setter chosen at run time)
+    // SimpleTheme.xaml(75,29) Content (setter chosen at run time)
     rt::bind_template_bindings(content_presenter_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_SIMPLETHEME_XAML_BINDINGS_129)?;
-    // SimpleTheme.xaml(77,29) Foreground
-    rt::bind_dynamic_resource(&context, content_presenter_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::presenters::ContentPresenter::foreground_property(), "ThemeForegroundBrush", 77, 29)?;
-    rt::pop_parent_end_init(&context, &content_presenter_0, 67, 12)?;
-    rt::pop_parent_end_init(&context, &border_0, 66, 10)?;
+    // SimpleTheme.xaml(78,29) Foreground
+    rt::bind_dynamic_resource(&context, content_presenter_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::presenters::ContentPresenter::foreground_property(), "ThemeForegroundBrush", 78, 29)?;
+    rt::pop_parent_end_init(&context, &content_presenter_0, 68, 12)?;
+    rt::pop_parent_end_init(&context, &border_0, 67, 10)?;
     ::core::result::Result::Ok(rt::to_value(border_0.clone()))
 }
 
-/// Builds the deferred content at `SimpleTheme.xaml(97,4)` (a template or a deferred resource).
+/// Builds the deferred content at `SimpleTheme.xaml(104,4)` (a template or a deferred resource).
 fn populate_simpletheme_xaml_deferred_197(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
     let context = rt::deferred_context(service_provider, &POPULATE_SIMPLETHEME_XAML_DOCUMENT);
-    // SimpleTheme.xaml(97,4) ControlTheme
+    // SimpleTheme.xaml(104,4) ControlTheme
     rt::build_control_theme(&context, &POPULATE_SIMPLETHEME_XAML_DEFERRED_197_THEME)
 }
 
-/// Builds the deferred content at `SimpleTheme.xaml(108,10)` (a template or a deferred resource).
+/// Builds the deferred content at `SimpleTheme.xaml(115,10)` (a template or a deferred resource).
 fn populate_simpletheme_xaml_deferred_198(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
     let context = rt::deferred_context(service_provider, &POPULATE_SIMPLETHEME_XAML_DOCUMENT);
-    // SimpleTheme.xaml(108,10) Viewbox
+    // SimpleTheme.xaml(115,10) Viewbox
     let viewbox_0 = ::ferroui_controls::Viewbox::new();
     rt::set_intermediate_root(&context, &viewbox_0);
     viewbox_0.begin_init();
     rt::push_parent(&context, &viewbox_0);
-    // SimpleTheme.xaml(108,10) Width
+    // SimpleTheme.xaml(115,10) Width
     viewbox_0.set_template_value(::ferroui_base::layout::Layoutable::width_property(), 10.0_f64);
-    // SimpleTheme.xaml(108,10) Height
+    // SimpleTheme.xaml(115,10) Height
     viewbox_0.set_template_value(::ferroui_base::layout::Layoutable::height_property(), 10.0_f64);
-    // SimpleTheme.xaml(108,10) HorizontalAlignment
+    // SimpleTheme.xaml(115,10) HorizontalAlignment
     viewbox_0.set_template_value(::ferroui_base::layout::Layoutable::horizontal_alignment_property(), ::ferroui_base::layout::HorizontalAlignment::Center);
-    // SimpleTheme.xaml(108,10) VerticalAlignment
+    // SimpleTheme.xaml(115,10) VerticalAlignment
     viewbox_0.set_template_value(::ferroui_base::layout::Layoutable::vertical_alignment_property(), ::ferroui_base::layout::VerticalAlignment::Center);
-    // SimpleTheme.xaml(112,12) Child
-    // SimpleTheme.xaml(112,12) Path
+    // SimpleTheme.xaml(119,12) Child
+    // SimpleTheme.xaml(119,12) Path
     let path_0 = ::ferroui_controls::shapes::Path::new();
     path_0.begin_init();
     viewbox_0.set_value(::ferroui_controls::Viewbox::child_property(), ::core::option::Option::Some(::core::clone::Clone::clone(&path_0).upcast::<::ferroui_controls::Control>()));
     rt::push_parent(&context, &path_0);
-    // SimpleTheme.xaml(112,12) Data
+    // SimpleTheme.xaml(119,12) Data
     let value_0 = { const COMMANDS: &[::ferroui_base::media::PathCommand] = &[::ferroui_base::media::PathCommand::BeginFigure(::ferroui_base::Point::new(0.0_f64, 9.0_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(9.0_f64, 0.0_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(18.0_f64, 9.0_f64), true), ::ferroui_base::media::PathCommand::EndFigure(false)]; ::ferroui_base::media::Geometry::from_commands(COMMANDS) };
     path_0.set_template_value(::ferroui_controls::shapes::Path::data_property(), ::core::option::Option::Some(::core::clone::Clone::clone(&value_0)));
-    // SimpleTheme.xaml(113,17) Stroke
+    // SimpleTheme.xaml(120,17) Stroke
     let path_1 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::RepeatButton as ::ferroui_base::StaticType>::TYPE), 0);
         let builder = builder.ferro_property(rt::property(::ferroui_controls::primitives::TemplatedControl::foreground_property()));
         builder.build()
     };
-    rt::bind_compiled_binding(&context, path_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Shape::stroke_property(), path_1.clone(), 113, 17)?;
-    // SimpleTheme.xaml(112,12) StrokeThickness
+    rt::bind_compiled_binding(&context, path_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Shape::stroke_property(), path_1.clone(), 120, 17)?;
+    // SimpleTheme.xaml(119,12) StrokeThickness
     path_0.set_template_value(::ferroui_controls::shapes::Shape::stroke_thickness_property(), 1.0_f64);
-    rt::pop_parent_end_init(&context, &path_0, 112, 12)?;
-    rt::pop_parent_end_init(&context, &viewbox_0, 108, 10)?;
+    rt::pop_parent_end_init(&context, &path_0, 119, 12)?;
+    rt::pop_parent_end_init(&context, &viewbox_0, 115, 10)?;
     ::core::result::Result::Ok(rt::to_value(viewbox_0.clone()))
 }
 
-/// Builds the deferred content at `SimpleTheme.xaml(120,4)` (a template or a deferred resource).
+/// Builds the deferred content at `SimpleTheme.xaml(127,4)` (a template or a deferred resource).
 fn populate_simpletheme_xaml_deferred_199(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
     let context = rt::deferred_context(service_provider, &POPULATE_SIMPLETHEME_XAML_DOCUMENT);
-    // SimpleTheme.xaml(120,4) ControlTheme
+    // SimpleTheme.xaml(127,4) ControlTheme
     rt::build_control_theme(&context, &POPULATE_SIMPLETHEME_XAML_DEFERRED_199_THEME)
 }
 
-/// Builds the deferred content at `SimpleTheme.xaml(131,10)` (a template or a deferred resource).
+/// Builds the deferred content at `SimpleTheme.xaml(138,10)` (a template or a deferred resource).
 fn populate_simpletheme_xaml_deferred_200(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
     let context = rt::deferred_context(service_provider, &POPULATE_SIMPLETHEME_XAML_DOCUMENT);
-    // SimpleTheme.xaml(131,10) Viewbox
+    // SimpleTheme.xaml(138,10) Viewbox
     let viewbox_0 = ::ferroui_controls::Viewbox::new();
     rt::set_intermediate_root(&context, &viewbox_0);
     viewbox_0.begin_init();
     rt::push_parent(&context, &viewbox_0);
-    // SimpleTheme.xaml(131,10) Width
+    // SimpleTheme.xaml(138,10) Width
     viewbox_0.set_template_value(::ferroui_base::layout::Layoutable::width_property(), 10.0_f64);
-    // SimpleTheme.xaml(131,10) Height
+    // SimpleTheme.xaml(138,10) Height
     viewbox_0.set_template_value(::ferroui_base::layout::Layoutable::height_property(), 10.0_f64);
-    // SimpleTheme.xaml(131,10) HorizontalAlignment
+    // SimpleTheme.xaml(138,10) HorizontalAlignment
     viewbox_0.set_template_value(::ferroui_base::layout::Layoutable::horizontal_alignment_property(), ::ferroui_base::layout::HorizontalAlignment::Center);
-    // SimpleTheme.xaml(131,10) VerticalAlignment
+    // SimpleTheme.xaml(138,10) VerticalAlignment
     viewbox_0.set_template_value(::ferroui_base::layout::Layoutable::vertical_alignment_property(), ::ferroui_base::layout::VerticalAlignment::Center);
-    // SimpleTheme.xaml(135,12) Child
-    // SimpleTheme.xaml(135,12) Path
+    // SimpleTheme.xaml(142,12) Child
+    // SimpleTheme.xaml(142,12) Path
     let path_0 = ::ferroui_controls::shapes::Path::new();
     path_0.begin_init();
     viewbox_0.set_value(::ferroui_controls::Viewbox::child_property(), ::core::option::Option::Some(::core::clone::Clone::clone(&path_0).upcast::<::ferroui_controls::Control>()));
     rt::push_parent(&context, &path_0);
-    // SimpleTheme.xaml(135,12) Data
+    // SimpleTheme.xaml(142,12) Data
     let value_0 = { const COMMANDS: &[::ferroui_base::media::PathCommand] = &[::ferroui_base::media::PathCommand::BeginFigure(::ferroui_base::Point::new(0.0_f64, 0.0_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(9.0_f64, 9.0_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(18.0_f64, 0.0_f64), true), ::ferroui_base::media::PathCommand::EndFigure(false)]; ::ferroui_base::media::Geometry::from_commands(COMMANDS) };
     path_0.set_template_value(::ferroui_controls::shapes::Path::data_property(), ::core::option::Option::Some(::core::clone::Clone::clone(&value_0)));
-    // SimpleTheme.xaml(136,17) Stroke
+    // SimpleTheme.xaml(143,17) Stroke
     let path_1 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::RepeatButton as ::ferroui_base::StaticType>::TYPE), 0);
         let builder = builder.ferro_property(rt::property(::ferroui_controls::primitives::TemplatedControl::foreground_property()));
         builder.build()
     };
-    rt::bind_compiled_binding(&context, path_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Shape::stroke_property(), path_1.clone(), 136, 17)?;
-    // SimpleTheme.xaml(135,12) StrokeThickness
+    rt::bind_compiled_binding(&context, path_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Shape::stroke_property(), path_1.clone(), 143, 17)?;
+    // SimpleTheme.xaml(142,12) StrokeThickness
     path_0.set_template_value(::ferroui_controls::shapes::Shape::stroke_thickness_property(), 1.0_f64);
-    rt::pop_parent_end_init(&context, &path_0, 135, 12)?;
-    rt::pop_parent_end_init(&context, &viewbox_0, 131, 10)?;
+    rt::pop_parent_end_init(&context, &path_0, 142, 12)?;
+    rt::pop_parent_end_init(&context, &viewbox_0, 138, 10)?;
     ::core::result::Result::Ok(rt::to_value(viewbox_0.clone()))
 }
 

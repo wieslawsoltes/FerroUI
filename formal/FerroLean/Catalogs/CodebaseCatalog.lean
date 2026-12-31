@@ -229,7 +229,7 @@ private def fcbChunk10 : List CodebaseUnit := [
   ⟨"src/FerroUI.Themes.MacOS", .controlsAndThemes, 34, "FerroLean.Src.FerroUIThemesMacOS.RootPart01.themes_macos_tab_clamp_min_dominates_and_nonneg"⟩,
   ⟨"src/FerroUI.Themes.Material", .controlsAndThemes, 69, "FerroLean.Src.FerroUIThemesMaterial.Root.themes_material_sheet_anchors_ordered"⟩,
   ⟨"src/FerroUI.Themes.Simple", .controlsAndThemes, 23, "FerroLean.Src.FerroUIThemesSimple.Root.themes_simple_asset_partition_conserves_count"⟩,
-  ⟨"src/FerroUI.Themes.WinUI", .controlsAndThemes, 35, "FerroLean.Src.FerroUIThemesWinUI.RootPart01.themes_winui_tab_width_min_wins"⟩,
+  ⟨"src/FerroUI.Themes.WinUI", .controlsAndThemes, 37, "FerroLean.Src.FerroUIThemesWinUI.RootPart01.themes_winui_tab_width_min_wins"⟩,
   ⟨"src/FerroUI.View", .coreFramework, 79, "FerroLean.Src.FerroUIView.RootPart01.view_async_stale_generation_ignored"⟩,
   ⟨"src/FerroUI.View.Macros", .coreFramework, 5, "FerroLean.Src.FerroUIViewMacros.Root.view_macros_route_rejects_segment_after_rest"⟩,
   ⟨"src/FerroUI.View.Syntax", .markupAndReload, 2, "FerroLean.Src.FerroUIViewSyntax.Root.view_syntax_macro_path_bounds_and_mod3"⟩,
@@ -254,7 +254,7 @@ private def fcbChunk11 : List CodebaseUnit := [
   ⟨"src/Pretext/FerroUI.Pretext.Contracts", .textAndEdit, 4, "FerroLean.Src.Pretext.FerroUIPretextContracts.Root.pretext_contracts_default_family_nonempty"⟩,
   ⟨"src/Pretext/FerroUI.Pretext.Layout", .textAndEdit, 7, "FerroLean.Src.Pretext.FerroUIPretextLayout.Root.pretext_layout_carved_slots_meet_min_width"⟩,
   ⟨"src/Pretext/FerroUI.Pretext.Media", .textAndEdit, 5, "FerroLean.Src.Pretext.FerroUIPretextMedia.Root.pretext_media_bidi_parity_partition"⟩,
-  ⟨"src/ProGPU/FerroUI.ProGPU", .graphicsAndGpu, 56, "FerroLean.Src.ProGPU.FerroUIProGPU.Root.progpu_band_count_valid"⟩,
+  ⟨"src/ProGPU/FerroUI.ProGPU", .graphicsAndGpu, 58, "FerroLean.Src.ProGPU.FerroUIProGPU.Root.progpu_band_count_valid"⟩,
   ⟨"src/ProGPU/FerroUI.ProGPU.Integration", .graphicsAndGpu, 1, "FerroLean.Src.ProGPU.FerroUIProGPUIntegration.ModuleFiles.lib_module_contract"⟩,
   ⟨"src/ProGPU/FerroUI.ProGPU.Rust", .graphicsAndGpu, 49, "FerroLean.Src.ProGPU.FerroUIProGPURust.Root.progpu_rust_bitmap_row_copy_in_bounds"⟩,
   ⟨"src/ProTranslate/FerroUI.ProTranslate", .markupAndReload, 11, "FerroLean.Src.ProTranslate.FerroUIProTranslate.Root.protranslate_binding_not_found_returns_unset"⟩

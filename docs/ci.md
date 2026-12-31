@@ -123,7 +123,25 @@ HTTP 618. The build remains required before the rendering and composition checks
 
 A pull request that changes the documentation alone (`docs/**`, Markdown) does not start the CI
 workflow, except for the data under `docs/` that tests read (`docs/porting/data/**`,
-`docs/designer/samples/**`).
+`docs/designer/samples/**`) and `docs/threading-architecture.md` (which triggers the fast
+multithreading documentation and invariant gate in the `conventions` job without starting any
+build jobs).
+
+### Multithreading documentation gate and quick tests
+
+The `conventions` job runs two fast multithreading checks on every pull request (under two seconds,
+with no Rust or WebAssembly compilation):
+
+- `python3 scripts/conventions/mt_gate.py` (tested by `scripts/conventions/test_mt_gate.py`):
+  checks `docs/threading-architecture.md` completeness and repository path validity alongside source
+  invariants `MT-1` through `MT-8` (COI service-worker activation and anti-downgrade rules,
+  worker-safe ProGPU idle prewarm, zero-warning `SharedArrayBuffer` detection, deferred early WebGPU
+  acquisition, device-loss and off-worker guards, off-UI-thread async bitmap decoder parity across
+  all six rendering backends, `CommittedBatch: Send` and per-platform compositor threading models,
+  and ProGPU native browser pipeline store isolation).
+- `node --test scripts/browser/tests/mt_loader_unit.test.mjs`: runs behavioral unit tests directly
+  against `scripts/browser/threads/ferroui-loader.js`, `scripts/browser/threads/ferroui-threads.js`,
+  `ferroui.ts`'s `registerServiceWorker`, and `ferroui-sw.ts`'s isolation headers.
 
 **A part of a stack.** A pull request with an open pull request based on its branch runs only the changed-areas job and leaves the conventions and the build and test jobs to the top part, whose head contains its code. The jobs of a part based on another branch follow every file the stack changes up to that part, not only its own diff: the comparison of the head with `main` (`main...head`), which is the diff against the merge base of the two, so a merge of `main` into the part does not add main's changes to it; more than the 300 files the comparison lists runs every job. The check `Reduced CI (the pull request above runs the full checks)` marks such a run, and `scripts/stack/stack.py` does not land a top part whose latest run has it (`gh pr ready <number> --undo && gh pr ready <number>` runs the full checks on that head). A pull request based on the branch that is not a part of the stack carries the label `stack-independent`. See docs/stacked-pull-requests.md.
 

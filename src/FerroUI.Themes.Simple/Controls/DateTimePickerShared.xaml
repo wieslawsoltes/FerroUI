@@ -53,6 +53,7 @@
   <ControlTheme x:Key="SimpleDateTimePickerButton"
                 TargetType="Button">
     <Setter Property="Background" Value="{DynamicResource ThemeControlTransparentBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource ThemeForegroundBrush}" />
     <Setter Property="Height" Value="22" />
     <Setter Property="HorizontalContentAlignment" Value="Center" />
     <Setter Property="VerticalContentAlignment" Value="Center" />
@@ -79,18 +80,24 @@
       </ControlTemplate>
     </Setter>
 
-    <Style Selector="^:pointerover /template/ ContentPresenter">
-      <Setter Property="BorderBrush" Value="{DynamicResource ThemeControlHighBrush}" />
-      <Setter Property="TextElement.Foreground" Value="{DynamicResource ThemeForegroundBrush}" />
+    <Style Selector="^:pointerover">
+      <Setter Property="Foreground" Value="{DynamicResource ThemeForegroundBrush}" />
+      <Style Selector="^ /template/ ContentPresenter">
+        <Setter Property="BorderBrush" Value="{DynamicResource ThemeControlHighBrush}" />
+        <Setter Property="TextElement.Foreground" Value="{DynamicResource ThemeForegroundBrush}" />
+      </Style>
     </Style>
 
-    <Style Selector="^:pressed /template/ ContentPresenter">
-      <Setter Property="Background">
-        <SolidColorBrush Opacity="0.6"
-                         Color="{DynamicResource ThemeControlMidHighColor}" />
-      </Setter>
-      <Setter Property="BorderBrush" Value="{DynamicResource ThemeControlLowBrush}" />
-      <Setter Property="TextElement.Foreground" Value="{DynamicResource ThemeForegroundBrush}" />
+    <Style Selector="^:pressed">
+      <Setter Property="Foreground" Value="{DynamicResource ThemeForegroundBrush}" />
+      <Style Selector="^ /template/ ContentPresenter">
+        <Setter Property="Background">
+          <SolidColorBrush Opacity="0.6"
+                           Color="{DynamicResource ThemeControlMidHighColor}" />
+        </Setter>
+        <Setter Property="BorderBrush" Value="{DynamicResource ThemeControlLowBrush}" />
+        <Setter Property="TextElement.Foreground" Value="{DynamicResource ThemeForegroundBrush}" />
+      </Style>
     </Style>
   </ControlTheme>
 

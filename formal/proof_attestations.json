@@ -4247,6 +4247,46 @@
         "FerroLean.Api.CApiFramesSignalsControls.capi_canonical_id_table_bijection"
       ],
       "reason": "Update native bridge crate name comment in Cargo.toml to ferroui-dotnet-native; no behavioral or ABI change."
+    },
+    {
+      "unit": "src/FerroUI.Themes.WinUI",
+      "files": [
+        "src/FerroUI.Themes.WinUI/compiled_xaml.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIThemesWinUI.Accents.winui_system_colors_variant_selection_and_eight_keys"
+      ],
+      "reason": "#2619: regenerated compiled_xaml.rs via regenerate_compiled_xaml after updating DateTimePickerShared, DatePicker, and TimePicker XAML (navigation button hover Foreground and inner rounded-corner clip Border); zero handwritten Rust logic change."
+    },
+    {
+      "unit": "src/FerroUI.Themes.MacOS",
+      "files": [
+        "src/FerroUI.Themes.MacOS/compiled_xaml.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIThemesMacOS.Accents.macos_system_accent_seven_shade_ladder_strict_order"
+      ],
+      "reason": "#2619: regenerated compiled_xaml.rs via regenerate_compiled_xaml after updating DateTimePickerShared, DatePicker, and TimePicker XAML (navigation button hover Foreground, selected item TextOnAccentFillColorPrimaryBrush, and inner rounded-corner clip Border); zero handwritten Rust logic change."
+    },
+    {
+      "unit": "src/FerroUI.Themes.Fluent",
+      "files": [
+        "src/FerroUI.Themes.Fluent/compiled_xaml.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIThemesFluent.AccentsFiles.accents_mod_module_exports_contract"
+      ],
+      "reason": "#2619: regenerated compiled_xaml.rs via regenerate_compiled_xaml after updating DateTimePickerShared, DatePicker, and TimePicker XAML (navigation button hover Foreground and inner rounded-corner clip Border); zero handwritten Rust logic change."
+    },
+    {
+      "unit": "src/FerroUI.Themes.Simple",
+      "files": [
+        "src/FerroUI.Themes.Simple/compiled_xaml.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIThemesSimple.RootFiles.compiled_xaml_buffer_capacity_and_subslice_safe"
+      ],
+      "reason": "#2619: regenerated compiled_xaml.rs via regenerate_compiled_xaml after updating DateTimePickerShared XAML (navigation button hover Foreground); zero handwritten Rust logic change."
     }
   ]
 }

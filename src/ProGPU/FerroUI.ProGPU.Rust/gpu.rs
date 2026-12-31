@@ -581,6 +581,7 @@ impl Gpu {
                 if let Some(Some(engine)) = self.bgra_layer.get() {
                     engine.trim_memory();
                 }
+                self.device.persist_pipeline_cache_async();
                 self.note_gpu_reclaim();
             }
         }

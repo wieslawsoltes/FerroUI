@@ -240,6 +240,31 @@ fn native_blend(mode: BitmapBlendingMode) -> u32 {
     }
 }
 
+/// Whether `blend_mode` uses the shader-based advanced group blend pipeline in ProGPU
+/// (W3C separable and non-separable blends). Transparent source `(0, 0, 0, 0)` is an exact
+/// identity for every mode in this set, so draws clipped to `clip_region` inside the layer
+/// do not need a redundant layer-level `region_vector_mask`.
+const fn is_advanced_group_blend(blend_mode: u32) -> bool {
+    matches!(
+        blend_mode,
+        PROGPU_NATIVE_BLEND_MULTIPLY
+            | PROGPU_NATIVE_BLEND_SCREEN
+            | PROGPU_NATIVE_BLEND_OVERLAY
+            | PROGPU_NATIVE_BLEND_DARKEN
+            | PROGPU_NATIVE_BLEND_LIGHTEN
+            | PROGPU_NATIVE_BLEND_COLOR_DODGE
+            | PROGPU_NATIVE_BLEND_COLOR_BURN
+            | PROGPU_NATIVE_BLEND_HARD_LIGHT
+            | PROGPU_NATIVE_BLEND_SOFT_LIGHT
+            | PROGPU_NATIVE_BLEND_DIFFERENCE
+            | PROGPU_NATIVE_BLEND_EXCLUSION
+            | PROGPU_NATIVE_BLEND_HUE
+            | PROGPU_NATIVE_BLEND_SATURATION
+            | PROGPU_NATIVE_BLEND_COLOR
+            | PROGPU_NATIVE_BLEND_LUMINOSITY
+    )
+}
+
 fn axis_aligned(matrix: &Matrix) -> bool {
     matrix.m12 == 0.0 && matrix.m21 == 0.0 && matrix.m13 == 0.0 && matrix.m23 == 0.0
 }
@@ -413,6 +438,7 @@ enum LayerEntry {
         mask: u32,
         analytic: Vec<progpu_native_scene_layer_mask>,
         clip_region: Option<Vec<Rect>>,
+        region_wrapper: bool,
     },
 }
 
@@ -2946,15 +2972,42 @@ impl ProGpuDrawingContext {
     /// Maximum raster extent in device pixels accepted by ProGPU's 4096x4096 path/clip atlas.
     const MAX_PATH_RASTER: f64 = 4092.0;
     const PATH_PADDING: f64 = 2.0;
-    /// Safe single-tile device-space clip side leaving headroom for +2 px AA padding and ceil/floor rounding.
-    const MAX_CLIP_TILE: f64 = 4080.0;
+    /// Safe single-tile device-space clip side leaving headroom for +2 px AA padding, ceil/floor
+    /// rounding, and ProGPU's browser-profile scale quantization (up to `2^(1/8) ~= 1.0905x`).
+    const MAX_CLIP_TILE: f64 = 3680.0;
+
+    /// Matches `progpu::native::compute_path_raster_scale` under the browser memory profile so
+    /// oversized-path tiling triggers before ProGPU quantizes a non-1/16 scale up past 4092 px.
+    #[inline]
+    pub(crate) fn effective_path_raster_scale(max_scale: f64) -> f32 {
+        let raw = max_scale as f32;
+        if !raw.is_finite() || raw <= 0.0 {
+            return raw;
+        }
+        let nearest_16 = (raw * 16.0).round() * (1.0 / 16.0);
+        if nearest_16 > 0.0 && (raw - nearest_16).abs() <= 1.0e-4 {
+            nearest_16
+        } else {
+            let step = (raw.log2() * 8.0).ceil() * 0.125;
+            let quantized = step.exp2();
+            if quantized.is_finite() && quantized >= raw {
+                quantized
+            } else {
+                raw
+            }
+        }
+    }
 
     #[inline]
-    fn path_raster_exceeds_atlas(min_x: f32, min_y: f32, max_x: f32, max_y: f32, max_scale: f64) -> bool {
-        let raster_w = (f64::from(max_x) * max_scale).ceil() + Self::PATH_PADDING
-            - ((f64::from(min_x) * max_scale).floor() - Self::PATH_PADDING);
-        let raster_h = (f64::from(max_y) * max_scale).ceil() + Self::PATH_PADDING
-            - ((f64::from(min_y) * max_scale).floor() - Self::PATH_PADDING);
+    pub(crate) fn path_raster_exceeds_atlas(min_x: f32, min_y: f32, max_x: f32, max_y: f32, max_scale: f64) -> bool {
+        let rs = Self::effective_path_raster_scale(max_scale);
+        let pad = Self::PATH_PADDING as f32;
+        let raster_min_x = (min_x * rs).floor() - pad;
+        let raster_min_y = (min_y * rs).floor() - pad;
+        let raster_max_x = (max_x * rs).ceil() + pad;
+        let raster_max_y = (max_y * rs).ceil() + pad;
+        let raster_w = f64::from(raster_max_x) - f64::from(raster_min_x);
+        let raster_h = f64::from(raster_max_y) - f64::from(raster_min_y);
         !raster_w.is_finite()
             || !raster_h.is_finite()
             || raster_w <= 0.0
@@ -4228,10 +4281,12 @@ impl ProGpuDrawingContext {
                     });
                 }
                 RegionHits::Many(hits) => {
-                    if let Some(mask) = self.region_vector_mask(&hits) {
-                        mask_resource_index = mask;
-                    } else if let Some(mask) = self.region_vector_mask(&rects) {
-                        mask_resource_index = mask;
+                    if !is_advanced_group_blend(blend_mode) {
+                        if let Some(mask) = self.region_vector_mask(&hits) {
+                            mask_resource_index = mask;
+                        } else if let Some(mask) = self.region_vector_mask(&rects) {
+                            mask_resource_index = mask;
+                        }
                     }
                 }
             }
@@ -4319,20 +4374,26 @@ impl ProGpuDrawingContext {
             return;
         }
         if let Some(entry) = self.layers.pop() {
+            let mut pop_region_wrapper = false;
             match entry {
                 LayerEntry::Layer | LayerEntry::Compositing { .. } => {}
                 LayerEntry::TileMask(mask) => self.apply_tile_mask(*mask),
-                LayerEntry::EffectLayer { clip_rect, mask, analytic, clip_region } => {
+                LayerEntry::EffectLayer { clip_rect, mask, analytic, clip_region, region_wrapper } => {
                     self.flush_analytic();
                     self.current.clip_rect = clip_rect;
                     self.current.mask = mask;
                     self.analytic = analytic;
                     self.clip_region = clip_region;
                     self.changed();
+                    pop_region_wrapper = region_wrapper;
                 }
             }
             let result = self.scene().pop_layer();
             self.record(result);
+            if pop_region_wrapper {
+                let result = self.scene().pop_layer();
+                self.record(result);
+            }
         }
     }
 
@@ -4507,7 +4568,37 @@ impl IDrawingContextImpl for ProGpuDrawingContext {
                 return;
             }
         }
+        if self.clip_region.is_some() {
+            let probe = layer_bounds.unwrap_or_else(|| Rect::new(0.0, 0.0, self.viewport.width as f64, self.viewport.height as f64));
+            match self.region_hits(probe) {
+                RegionHits::Empty => return,
+                RegionHits::Single(r) => {
+                    layer_bounds = Some(match layer_bounds {
+                        Some(current) => intersect(current, r),
+                        None => r,
+                    });
+                    if let Some(bounds) = layer_bounds {
+                        if !has_area(bounds) {
+                            return;
+                        }
+                    }
+                }
+                RegionHits::Many(hits) => {
+                    self.with_region_slices(hits, |ctx| ctx.draw_color(color, blend));
+                    return;
+                }
+            }
+        }
         let Some(mask_resource_index) = self.resolve_analytic_mask() else { return };
+        let fill_rect_for_masked_advanced = if is_advanced_group_blend(blend_mode) && mask_resource_index != NO_INDEX {
+            layer_bounds.or_else(|| {
+                (self.viewport != UNKNOWN_VIEWPORT)
+                    .then(|| Rect::new(0.0, 0.0, self.viewport.width as f64, self.viewport.height as f64))
+            })
+        } else {
+            None
+        };
+        let layer_mask = if fill_rect_for_masked_advanced.is_some() { NO_INDEX } else { mask_resource_index };
         let layer = progpu_native_scene_layer {
             struct_size: std::mem::size_of::<progpu_native_scene_layer>() as u32,
             flags: if layer_bounds.is_some() { PROGPU_NATIVE_SCENE_LAYER_BOUNDS } else { 0 },
@@ -4516,7 +4607,7 @@ impl IDrawingContextImpl for ProGpuDrawingContext {
                 .unwrap_or(progpu_native_image_rect { x: 0.0, y: 0.0, width: 0.0, height: 0.0 }),
             opacity: 1.0,
             blend_mode,
-            mask_resource_index,
+            mask_resource_index: layer_mask,
             effect_resource_index: NO_INDEX,
             content_revision: 0,
             composite_revision: 0,
@@ -4527,15 +4618,29 @@ impl IDrawingContextImpl for ProGpuDrawingContext {
         if self.record(result).is_none() {
             return;
         }
+        let saved_transform = self.current.transform;
         let saved_clip = self.current.clip_rect;
+        let saved_region = self.clip_region.take();
         if let Some(bounds) = layer_bounds {
             self.current.clip_rect = Some(bounds);
         }
         let mask = std::mem::replace(&mut self.current.mask, NO_INDEX);
         let analytic = std::mem::take(&mut self.analytic);
-        self.changed();
-        self.clear(color);
+        if let Some(fill_rect) = fill_rect_for_masked_advanced {
+            if let Some(brush_index) = self.solid_color_brush_index(native_color(color, 1.0)) {
+                self.current.transform = Matrix::IDENTITY;
+                self.current.mask = mask_resource_index;
+                self.changed();
+                let primitive = Self::primitive(PROGPU_NATIVE_PRIMITIVE_RECTANGLE, fill_rect, 0.0, 0.0);
+                self.analytic_with_family(primitive, brush_index, fill_rect, 0);
+            }
+        } else {
+            self.changed();
+            self.clear(color);
+        }
+        self.current.transform = saved_transform;
         self.current.clip_rect = saved_clip;
+        self.clip_region = saved_region;
         self.current.mask = mask;
         self.analytic = analytic;
         self.changed();
@@ -7183,6 +7288,7 @@ impl ProGpuDrawingContext {
         let resolved_saved_mask = self.current.mask;
 
         let mut composite_clip = saved_clip;
+        let mut extra_region_mask = NO_INDEX;
         if let Some(ref rects) = saved_region {
             let probe = composite_clip
                 .or(target)
@@ -7199,11 +7305,15 @@ impl ProGpuDrawingContext {
                     });
                 }
                 RegionHits::Many(hits) => {
-                    if mask_resource_index == NO_INDEX {
-                        if let Some(mask) = self.region_vector_mask(&hits) {
+                    let region_mask = self.region_vector_mask(&hits).or_else(|| self.region_vector_mask(rects));
+                    if let Some(mask) = region_mask {
+                        if mask_resource_index == NO_INDEX {
                             mask_resource_index = mask;
-                        } else if let Some(mask) = self.region_vector_mask(rects) {
-                            mask_resource_index = mask;
+                        } else {
+                            // A rounded/vector clip mask is already active on the effect layer;
+                            // apply the disjoint dirty-region clip on an enclosing wrapper layer
+                            // so neither mask is dropped.
+                            extra_region_mask = mask;
                         }
                     }
                 }
@@ -7228,9 +7338,33 @@ impl ProGpuDrawingContext {
             }
         }
 
+        let region_wrapper = extra_region_mask != NO_INDEX;
+        if region_wrapper {
+            let wrapper = progpu_native_scene_layer {
+                struct_size: std::mem::size_of::<progpu_native_scene_layer>() as u32,
+                flags,
+                bounds: target.map(image_rect).unwrap_or(progpu_native_image_rect { x: 0.0, y: 0.0, width: 0.0, height: 0.0 }),
+                opacity: 1.0,
+                blend_mode: PROGPU_NATIVE_BLEND_SRC_OVER,
+                mask_resource_index: extra_region_mask,
+                effect_resource_index: NO_INDEX,
+                content_revision: 0,
+                composite_revision: 0,
+                reserved0,
+                reserved1: 0,
+            };
+            let result = self.scene().push_layer(&wrapper);
+            self.record(result);
+        }
+
+        let inner_flags = if region_wrapper {
+            if target.is_some() { PROGPU_NATIVE_SCENE_LAYER_BOUNDS } else { 0 }
+        } else {
+            flags
+        };
         let layer = progpu_native_scene_layer {
             struct_size: std::mem::size_of::<progpu_native_scene_layer>() as u32,
-            flags,
+            flags: inner_flags,
             bounds: target.map(image_rect).unwrap_or(progpu_native_image_rect { x: 0.0, y: 0.0, width: 0.0, height: 0.0 }),
             opacity: 1.0,
             blend_mode: PROGPU_NATIVE_BLEND_SRC_OVER,
@@ -7238,7 +7372,7 @@ impl ProGpuDrawingContext {
             effect_resource_index: effect,
             content_revision: 0,
             composite_revision: 0,
-            reserved0,
+            reserved0: if region_wrapper { 0 } else { reserved0 },
             reserved1: 0,
         };
         let result = self.scene().push_layer(&layer);
@@ -7257,6 +7391,7 @@ impl ProGpuDrawingContext {
             mask: if saved_mask == PENDING_ANALYTIC_MASK { resolved_saved_mask } else { saved_mask },
             analytic: saved_analytic,
             clip_region: saved_region,
+            region_wrapper,
         });
     }
 

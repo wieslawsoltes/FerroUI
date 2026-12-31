@@ -654,7 +654,7 @@ pub(crate) fn apply_with_visual(
     should_pause_on_invisible: bool,
     visual_target: Option<Ref<Visual>>,
 ) -> Rc<dyn IDisposable> {
-    let subject = Rc::new(DisposeAnimationInstanceSubject::new(
+    let subject = DisposeAnimationInstanceSubject::new(
         animator,
         animation.to_ref(),
         control.to_ref(),
@@ -662,7 +662,7 @@ pub(crate) fn apply_with_visual(
         on_complete,
         should_pause_on_invisible,
         visual_target,
-    ));
+    );
     let subscription = match_.subscribe(subject.clone());
     let subject: Rc<dyn IDisposable> = subject;
     Rc::new(CompositeDisposable::from_disposables([
@@ -673,6 +673,7 @@ pub(crate) fn apply_with_visual(
 
 /// Runs the animation once: creates the instance that produces the values
 /// and binds it to the control.
+#[allow(clippy::too_many_arguments)]
 pub(crate) fn run(
     animator: &Rc<dyn ErasedAnimator>,
     animation: &Ref<Animation>,
@@ -681,6 +682,7 @@ pub(crate) fn run(
     on_complete: Option<Rc<dyn Fn()>>,
     should_pause_on_invisible: bool,
     visual_target: Option<&Ref<Visual>>,
+    restart_on_reattach: Option<std::rc::Weak<DisposeAnimationInstanceSubject>>,
 ) -> Rc<dyn IDisposable> {
     let base_clock = clock
         .or_else(|| control.clock())
@@ -696,6 +698,7 @@ pub(crate) fn run(
         on_complete,
         should_pause_on_invisible,
         visual_target,
+        restart_on_reattach,
     );
     if animation.keeps_fill_at_animation_priority() {
         // Value-store frames stop hidden bindings. Keep the scoped animation clock running
@@ -858,7 +861,8 @@ pub(crate) fn interpolate_erased(
             return AnimValue::Boxed(read_neutral_boxed(animator, neutral_cell));
         }
         let seg = select_key_frame_segment(&key_frames, animation_time);
-        let mut progress = (animation_time - seg.from_time) / (seg.to_time - seg.from_time);
+        let span = seg.to_time - seg.from_time;
+        let mut progress = if span == 0.0 { 1.0 } else { (animation_time - seg.from_time) / span };
         if let Some(spline_idx) = seg.spline_frame {
             if let Some(key_spline) = key_frames[spline_idx].key_spline() {
                 progress = key_spline.get_spline_progress(progress);
@@ -919,7 +923,8 @@ pub(crate) fn interpolate_erased(
         (seg.from_time, from_value, seg.to_time, to_value, to_spline)
     };
 
-    let mut progress = (animation_time - from_time) / (to_time - from_time);
+    let span = to_time - from_time;
+    let mut progress = if span == 0.0 { 1.0 } else { (animation_time - from_time) / span };
 
     if let Some(key_spline) = &to_spline {
         progress = key_spline.get_spline_progress(progress);

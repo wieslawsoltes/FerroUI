@@ -87,3 +87,45 @@ fn show_error_goes_before_show_paused_in_the_state_classes() {
     target.set_show_paused(false);
     assert!(!has(":paused") && !has(":error"));
 }
+
+#[test]
+fn progress_bar_uses_default_length_when_auto_sized_and_respects_explicit_and_narrow_constraints() {
+    use ferroui_base::Size;
+
+    let _scope = test_scope();
+
+    // Auto-sized horizontal bar in unconstrained space gets 200px default width.
+    let horizontal = progress_bar();
+    horizontal.set_min_height(3.0);
+    horizontal.measure(Size::INFINITY);
+    assert_eq!(200.0, horizontal.desired_size().width);
+    assert_eq!(3.0, horizontal.desired_size().height);
+
+    // Narrow available width clamps the default length without overflowing.
+    horizontal.measure(Size::new(120.0, f64::INFINITY));
+    assert_eq!(120.0, horizontal.desired_size().width);
+
+    // Switching orientation invalidates measure and gives 200px default height.
+    horizontal.set_min_height(0.0);
+    horizontal.set_min_width(3.0);
+    horizontal.set_orientation(Orientation::Vertical);
+    assert!(!horizontal.is_measure_valid(), "Orientation change must invalidate measure");
+    horizontal.measure(Size::INFINITY);
+    assert_eq!(3.0, horizontal.desired_size().width);
+    assert_eq!(200.0, horizontal.desired_size().height);
+
+    // Explicit Width below 200 is honored verbatim (e.g., WinUIGallery Width="130").
+    let explicit = progress_bar();
+    explicit.set_width(130.0);
+    explicit.set_min_height(3.0);
+    explicit.measure(Size::INFINITY);
+    assert_eq!(130.0, explicit.desired_size().width);
+
+    // Explicit MinWidth/MinHeight (e.g., circular Material ProgressBar 40x40) is not stretched to 200.
+    let circular = progress_bar();
+    circular.set_min_width(40.0);
+    circular.set_min_height(40.0);
+    circular.measure(Size::INFINITY);
+    assert_eq!(40.0, circular.desired_size().width);
+    assert_eq!(40.0, circular.desired_size().height);
+}

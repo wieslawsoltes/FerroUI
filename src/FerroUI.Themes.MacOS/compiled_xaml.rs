@@ -21147,12 +21147,12 @@ fn build_controls_macoscontrols_xaml_unit_49(
     rt::add_deferred_resource(&resource_dictionary_0, "DateTimePickerFlyoutButtonStyle", ::ferroui_base::data::core::ValueType::object(), &context, build_controls_macoscontrols_xaml_deferred_188, 24, 4)?;
     // Controls/MacOSControls.xaml(88,4) Content (resource)
     rt::add_deferred_resource(&resource_dictionary_0, "DateTimePickerFlyoutLoopingSelectorNavigationButtonStyle", ::ferroui_base::data::core::ValueType::object(), &context, build_controls_macoscontrols_xaml_deferred_191, 88, 4)?;
-    // Controls/MacOSControls.xaml(137,4) Content (resource)
-    rt::add_deferred_resource(&resource_dictionary_0, "DateTimePickerLoopingSelectorUpButtonStyle", ::ferroui_base::data::core::ValueType::object(), &context, build_controls_macoscontrols_xaml_deferred_193, 137, 4)?;
-    // Controls/MacOSControls.xaml(165,4) Content (resource)
-    rt::add_deferred_resource(&resource_dictionary_0, "DateTimePickerLoopingSelectorDownButtonStyle", ::ferroui_base::data::core::ValueType::object(), &context, build_controls_macoscontrols_xaml_deferred_195, 165, 4)?;
-    // Controls/MacOSControls.xaml(193,4) Content (resource)
-    rt::add_deferred_resource(&resource_dictionary_0, "DateTimePickerLoopingSelectorItemStyle", ::ferroui_base::data::core::ValueType::object(), &context, build_controls_macoscontrols_xaml_deferred_197, 193, 4)?;
+    // Controls/MacOSControls.xaml(139,4) Content (resource)
+    rt::add_deferred_resource(&resource_dictionary_0, "DateTimePickerLoopingSelectorUpButtonStyle", ::ferroui_base::data::core::ValueType::object(), &context, build_controls_macoscontrols_xaml_deferred_193, 139, 4)?;
+    // Controls/MacOSControls.xaml(167,4) Content (resource)
+    rt::add_deferred_resource(&resource_dictionary_0, "DateTimePickerLoopingSelectorDownButtonStyle", ::ferroui_base::data::core::ValueType::object(), &context, build_controls_macoscontrols_xaml_deferred_195, 167, 4)?;
+    // Controls/MacOSControls.xaml(195,4) Content (resource)
+    rt::add_deferred_resource(&resource_dictionary_0, "DateTimePickerLoopingSelectorItemStyle", ::ferroui_base::data::core::ValueType::object(), &context, build_controls_macoscontrols_xaml_deferred_197, 195, 4)?;
     ::core::result::Result::Ok(())
 }
 
@@ -21225,9 +21225,9 @@ fn build_controls_macoscontrols_xaml_unit_53(
     rt::invoked(::ferroui_base::controls::ResourceDictionary::__markup_AddDeferred_1(&resource_dictionary_0, rt::boxed(<::ferroui_controls::DatePicker as ::ferroui_base::StaticType>::TYPE), ::core::clone::Clone::clone(&deferred_114) as ::std::rc::Rc<dyn ::ferroui_base::controls::IDeferredContent>), 181, 4)?;
     // Controls/MacOSControls.xaml(183,4) Content (resource)
     rt::add_deferred_resource(&resource_dictionary_0, "DefaultDatePickerFlyoutPresenterStyle", ::ferroui_base::data::core::ValueType::object(), &context, build_controls_macoscontrols_xaml_deferred_226, 183, 4)?;
-    // Controls/MacOSControls.xaml(333,4) Content (resource)
-    let deferred_116 = rt::defer(::ferroui_base::data::core::ValueType::object(), &context, build_controls_macoscontrols_xaml_deferred_228, 333, 4)?;
-    rt::invoked(::ferroui_base::controls::ResourceDictionary::__markup_AddDeferred_1(&resource_dictionary_0, rt::boxed(<::ferroui_controls::DatePickerPresenter as ::ferroui_base::StaticType>::TYPE), ::core::clone::Clone::clone(&deferred_116) as ::std::rc::Rc<dyn ::ferroui_base::controls::IDeferredContent>), 333, 4)?;
+    // Controls/MacOSControls.xaml(335,4) Content (resource)
+    let deferred_116 = rt::defer(::ferroui_base::data::core::ValueType::object(), &context, build_controls_macoscontrols_xaml_deferred_228, 335, 4)?;
+    rt::invoked(::ferroui_base::controls::ResourceDictionary::__markup_AddDeferred_1(&resource_dictionary_0, rt::boxed(<::ferroui_controls::DatePickerPresenter as ::ferroui_base::StaticType>::TYPE), ::core::clone::Clone::clone(&deferred_116) as ::std::rc::Rc<dyn ::ferroui_base::controls::IDeferredContent>), 335, 4)?;
     ::core::result::Result::Ok(())
 }
 
@@ -30226,28 +30226,28 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_173_THEME: rt::ControlThemeTab
 
 /// The template bindings of a run of `Controls/MacOSControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_MACOSCONTROLS_XAML_BINDINGS_123: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_macoscontrols_xaml_property_0, source: build_controls_macoscontrols_xaml_property_29, line: 37, position: 44 },
-    rt::TemplateBindingRow { target: build_controls_macoscontrols_xaml_property_30, source: build_controls_macoscontrols_xaml_property_31, line: 37, position: 88 },
-    rt::TemplateBindingRow { target: build_controls_macoscontrols_xaml_property_41, source: build_controls_macoscontrols_xaml_property_8, line: 37, position: 140 },
-    rt::TemplateBindingRow { target: build_controls_macoscontrols_xaml_property_1, source: build_controls_macoscontrols_xaml_property_32, line: 37, position: 176 },
+    rt::TemplateBindingRow { target: build_controls_macoscontrols_xaml_property_0, source: build_controls_macoscontrols_xaml_property_29, line: 36, position: 44 },
+    rt::TemplateBindingRow { target: build_controls_macoscontrols_xaml_property_30, source: build_controls_macoscontrols_xaml_property_31, line: 36, position: 88 },
+    rt::TemplateBindingRow { target: build_controls_macoscontrols_xaml_property_41, source: build_controls_macoscontrols_xaml_property_8, line: 36, position: 140 },
+    rt::TemplateBindingRow { target: build_controls_macoscontrols_xaml_property_1, source: build_controls_macoscontrols_xaml_property_32, line: 36, position: 176 },
 ];
 
 /// The template bindings of a run of `Controls/MacOSControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_MACOSCONTROLS_XAML_BINDINGS_124: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_macoscontrols_xaml_property_28, source: build_controls_macoscontrols_xaml_property_9, line: 41, position: 49 },
-    rt::TemplateBindingRow { target: build_controls_macoscontrols_xaml_property_1, source: build_controls_macoscontrols_xaml_property_32, line: 41, position: 91 },
+    rt::TemplateBindingRow { target: build_controls_macoscontrols_xaml_property_28, source: build_controls_macoscontrols_xaml_property_9, line: 40, position: 49 },
+    rt::TemplateBindingRow { target: build_controls_macoscontrols_xaml_property_1, source: build_controls_macoscontrols_xaml_property_32, line: 40, position: 91 },
 ];
 
 /// The template bindings of a run of `Controls/MacOSControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_MACOSCONTROLS_XAML_BINDINGS_125: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_macoscontrols_xaml_property_28, source: build_controls_macoscontrols_xaml_property_9, line: 42, position: 57 },
-    rt::TemplateBindingRow { target: build_controls_macoscontrols_xaml_property_1, source: build_controls_macoscontrols_xaml_property_32, line: 42, position: 99 },
+    rt::TemplateBindingRow { target: build_controls_macoscontrols_xaml_property_28, source: build_controls_macoscontrols_xaml_property_9, line: 41, position: 57 },
+    rt::TemplateBindingRow { target: build_controls_macoscontrols_xaml_property_1, source: build_controls_macoscontrols_xaml_property_32, line: 41, position: 99 },
 ];
 
 /// The template bindings of a run of `Controls/MacOSControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_MACOSCONTROLS_XAML_BINDINGS_126: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_macoscontrols_xaml_property_28, source: build_controls_macoscontrols_xaml_property_9, line: 44, position: 63 },
-    rt::TemplateBindingRow { target: build_controls_macoscontrols_xaml_property_1, source: build_controls_macoscontrols_xaml_property_32, line: 44, position: 105 },
+    rt::TemplateBindingRow { target: build_controls_macoscontrols_xaml_property_28, source: build_controls_macoscontrols_xaml_property_9, line: 43, position: 63 },
+    rt::TemplateBindingRow { target: build_controls_macoscontrols_xaml_property_1, source: build_controls_macoscontrols_xaml_property_32, line: 43, position: 105 },
 ];
 
 /// The control theme built by `build_controls_macoscontrols_xaml_deferred_177`, interpreted by `rt::build_control_theme` (#568).
@@ -30542,10 +30542,11 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_191_THEME: rt::ControlThemeTab
             line: 115,
             position: 6,
             members: &[
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_macoscontrols_xaml_property_9, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("LoopingSelectorUpDownButtonForegroundPointerOver") }),
                 rt::StyleMember::Style {
                     parent: true,
                     selector: ::core::option::Option::Some(BUILD_CONTROLS_MACOSCONTROLS_XAML_SELECTOR_151),
-                    line: 116,
+                    line: 117,
                     position: 8,
                     members: &[
                         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_macoscontrols_xaml_property_28, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("LoopingSelectorUpDownButtonBackgroundPointerOver") }),
@@ -30554,7 +30555,7 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_191_THEME: rt::ControlThemeTab
                 rt::StyleMember::Style {
                     parent: true,
                     selector: ::core::option::Option::Some(BUILD_CONTROLS_MACOSCONTROLS_XAML_SELECTOR_12),
-                    line: 119,
+                    line: 120,
                     position: 8,
                     members: &[
                         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_macoscontrols_xaml_property_45, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("LoopingSelectorUpDownButtonForegroundPointerOver") }),
@@ -30565,13 +30566,14 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_191_THEME: rt::ControlThemeTab
         rt::StyleMember::Style {
             parent: true,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_MACOSCONTROLS_XAML_SELECTOR_3),
-            line: 124,
+            line: 125,
             position: 6,
             members: &[
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_macoscontrols_xaml_property_9, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("LoopingSelectorUpDownButtonForegroundPressed") }),
                 rt::StyleMember::Style {
                     parent: true,
                     selector: ::core::option::Option::Some(BUILD_CONTROLS_MACOSCONTROLS_XAML_SELECTOR_151),
-                    line: 125,
+                    line: 127,
                     position: 8,
                     members: &[
                         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_macoscontrols_xaml_property_28, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("LoopingSelectorUpDownButtonBackgroundPressed") }),
@@ -30580,7 +30582,7 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_191_THEME: rt::ControlThemeTab
                 rt::StyleMember::Style {
                     parent: true,
                     selector: ::core::option::Option::Some(BUILD_CONTROLS_MACOSCONTROLS_XAML_SELECTOR_12),
-                    line: 128,
+                    line: 130,
                     position: 8,
                     members: &[
                         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_macoscontrols_xaml_property_45, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("LoopingSelectorUpDownButtonForegroundPressed") }),
@@ -30606,7 +30608,7 @@ fn build_controls_macoscontrols_xaml_deferred_191_value_1() -> ::ferroui_base::m
 fn build_controls_macoscontrols_xaml_deferred_191_value_2(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
-    let value_0 = rt::invoked(<dyn ::ferroui_base::media::ITransform>::__markup_parse(::std::string::String::from("scale(0.96)")), 131, 44)?;
+    let value_0 = rt::invoked(<dyn ::ferroui_base::media::ITransform>::__markup_parse(::std::string::String::from("scale(0.96)")), 133, 44)?;
     ::core::result::Result::Ok(rt::to_object(::core::clone::Clone::clone(&value_0)))
 }
 
@@ -30615,7 +30617,7 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_193_THEME: rt::ControlThemeTab
     parent: true,
     members: &[
         rt::StyleMember::TargetType(<::ferroui_controls::RepeatButton as ::ferroui_base::StaticType>::TYPE),
-        rt::StyleMember::BasedOn { key: rt::ThemeKey::Text("DateTimePickerFlyoutLoopingSelectorNavigationButtonStyle"), line: 137, position: 94 },
+        rt::StyleMember::BasedOn { key: rt::ThemeKey::Text("DateTimePickerFlyoutLoopingSelectorNavigationButtonStyle"), line: 139, position: 94 },
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_macoscontrols_xaml_property_82, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("LoopingSelectorUpDownButtonHeight") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_macoscontrols_xaml_property_8, form: rt::SetterForm::Plain, value: rt::ThemeValue::Thickness([0.0_f64, 0.0_f64, 0.0_f64, 0.0_f64]) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_macoscontrols_xaml_property_7, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("LoopingSelectorUpDownButtonMargin") }),
@@ -30657,7 +30659,7 @@ fn build_controls_macoscontrols_xaml_deferred_193_value_4(
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
     let template_0 = ::ferroui_markup_xaml::templates::Template::__markup_new_0();
     context.push_parent(rt::to_value(template_0.clone()));
-    let deferred_0 = rt::defer(rt::class_handle(<::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE), &context, build_controls_macoscontrols_xaml_deferred_194, 152, 10)?;
+    let deferred_0 = rt::defer(rt::class_handle(<::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE), &context, build_controls_macoscontrols_xaml_deferred_194, 154, 10)?;
     ::ferroui_markup_xaml::templates::Template::__markup_set_Content(&template_0, rt::to_object(::core::clone::Clone::clone(&deferred_0)));
     context.pop_parent();
     ::core::result::Result::Ok(rt::to_object(::core::clone::Clone::clone(&template_0)))
@@ -30668,7 +30670,7 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_195_THEME: rt::ControlThemeTab
     parent: true,
     members: &[
         rt::StyleMember::TargetType(<::ferroui_controls::RepeatButton as ::ferroui_base::StaticType>::TYPE),
-        rt::StyleMember::BasedOn { key: rt::ThemeKey::Text("DateTimePickerFlyoutLoopingSelectorNavigationButtonStyle"), line: 165, position: 96 },
+        rt::StyleMember::BasedOn { key: rt::ThemeKey::Text("DateTimePickerFlyoutLoopingSelectorNavigationButtonStyle"), line: 167, position: 96 },
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_macoscontrols_xaml_property_82, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("LoopingSelectorUpDownButtonHeight") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_macoscontrols_xaml_property_8, form: rt::SetterForm::Plain, value: rt::ThemeValue::Thickness([0.0_f64, 0.0_f64, 0.0_f64, 0.0_f64]) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_macoscontrols_xaml_property_7, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("LoopingSelectorUpDownButtonMargin") }),
@@ -30710,7 +30712,7 @@ fn build_controls_macoscontrols_xaml_deferred_195_value_4(
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
     let template_0 = ::ferroui_markup_xaml::templates::Template::__markup_new_0();
     context.push_parent(rt::to_value(template_0.clone()));
-    let deferred_0 = rt::defer(rt::class_handle(<::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE), &context, build_controls_macoscontrols_xaml_deferred_196, 180, 10)?;
+    let deferred_0 = rt::defer(rt::class_handle(<::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE), &context, build_controls_macoscontrols_xaml_deferred_196, 182, 10)?;
     ::ferroui_markup_xaml::templates::Template::__markup_set_Content(&template_0, rt::to_object(::core::clone::Clone::clone(&deferred_0)));
     context.pop_parent();
     ::core::result::Result::Ok(rt::to_object(::core::clone::Clone::clone(&template_0)))
@@ -30718,16 +30720,16 @@ fn build_controls_macoscontrols_xaml_deferred_195_value_4(
 
 /// The template bindings of a run of `Controls/MacOSControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_MACOSCONTROLS_XAML_BINDINGS_142: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_macoscontrols_xaml_property_45, source: build_controls_macoscontrols_xaml_property_9, line: 211, position: 29 },
-    rt::TemplateBindingRow { target: build_controls_macoscontrols_xaml_property_5, source: build_controls_macoscontrols_xaml_property_6, line: 212, position: 29 },
-    rt::TemplateBindingRow { target: build_controls_macoscontrols_xaml_property_3, source: build_controls_macoscontrols_xaml_property_4, line: 213, position: 29 },
-    rt::TemplateBindingRow { target: build_controls_macoscontrols_xaml_property_17, source: build_controls_macoscontrols_xaml_property_8, line: 214, position: 29 },
+    rt::TemplateBindingRow { target: build_controls_macoscontrols_xaml_property_45, source: build_controls_macoscontrols_xaml_property_9, line: 213, position: 29 },
+    rt::TemplateBindingRow { target: build_controls_macoscontrols_xaml_property_5, source: build_controls_macoscontrols_xaml_property_6, line: 214, position: 29 },
+    rt::TemplateBindingRow { target: build_controls_macoscontrols_xaml_property_3, source: build_controls_macoscontrols_xaml_property_4, line: 215, position: 29 },
+    rt::TemplateBindingRow { target: build_controls_macoscontrols_xaml_property_17, source: build_controls_macoscontrols_xaml_property_8, line: 216, position: 29 },
 ];
 
 /// The template bindings of a run of `Controls/MacOSControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_MACOSCONTROLS_XAML_BINDINGS_143: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_macoscontrols_xaml_property_23, source: build_controls_macoscontrols_xaml_property_24, line: 216, position: 29 },
-    rt::TemplateBindingRow { target: build_controls_macoscontrols_xaml_property_25, source: build_controls_macoscontrols_xaml_property_26, line: 217, position: 29 },
+    rt::TemplateBindingRow { target: build_controls_macoscontrols_xaml_property_23, source: build_controls_macoscontrols_xaml_property_24, line: 218, position: 29 },
+    rt::TemplateBindingRow { target: build_controls_macoscontrols_xaml_property_25, source: build_controls_macoscontrols_xaml_property_26, line: 219, position: 29 },
 ];
 
 /// A selector chain of `Controls/MacOSControls.xaml`, built by `rt::build_selector` (#568).
@@ -30747,39 +30749,39 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_197_THEME: rt::ControlThemeTab
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_macoscontrols_xaml_property_13, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ContentControlThemeFontFamily") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_macoscontrols_xaml_property_24, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_macoscontrols_xaml_deferred_197_value_2) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_macoscontrols_xaml_property_26, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_macoscontrols_xaml_deferred_197_value_3) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_macoscontrols_xaml_property_8, form: rt::SetterForm::Parented, value: rt::ThemeValue::Static { key: "DatePickerFlyoutPresenterItemPadding", line: 201, position: 32 } }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_macoscontrols_xaml_property_8, form: rt::SetterForm::Parented, value: rt::ThemeValue::Static { key: "DatePickerFlyoutPresenterItemPadding", line: 203, position: 32 } }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_macoscontrols_xaml_property_33, form: rt::SetterForm::Plain, value: rt::ThemeValue::Bool(false) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_macoscontrols_xaml_property_32, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("MacOSControlCornerRadius") }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_macoscontrols_xaml_property_15, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_macoscontrols_xaml_deferred_198, parent: true, line: 206, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_macoscontrols_xaml_property_15, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_macoscontrols_xaml_deferred_198, parent: true, line: 208, position: 10 }) }),
         rt::StyleMember::Style {
             parent: true,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_MACOSCONTROLS_XAML_SELECTOR_152),
-            line: 223,
+            line: 225,
             position: 6,
             members: &[
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_macoscontrols_xaml_property_8, form: rt::SetterForm::Parented, value: rt::ThemeValue::Static { key: "DatePickerFlyoutPresenterMonthPadding", line: 224, position: 34 } }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_macoscontrols_xaml_property_8, form: rt::SetterForm::Parented, value: rt::ThemeValue::Static { key: "DatePickerFlyoutPresenterMonthPadding", line: 226, position: 34 } }),
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_macoscontrols_xaml_property_24, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_macoscontrols_xaml_deferred_197_value_4) }),
             ],
         },
         rt::StyleMember::Style {
             parent: true,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_MACOSCONTROLS_XAML_SELECTOR_153),
-            line: 227,
+            line: 229,
             position: 6,
             members: &[
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_macoscontrols_xaml_property_8, form: rt::SetterForm::Parented, value: rt::ThemeValue::Static { key: "TimePickerFlyoutPresenterItemPadding", line: 228, position: 34 } }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_macoscontrols_xaml_property_8, form: rt::SetterForm::Parented, value: rt::ThemeValue::Static { key: "TimePickerFlyoutPresenterItemPadding", line: 230, position: 34 } }),
             ],
         },
         rt::StyleMember::Style {
             parent: true,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_MACOSCONTROLS_XAML_SELECTOR_0),
-            line: 232,
+            line: 234,
             position: 6,
             members: &[
                 rt::StyleMember::Style {
                     parent: true,
                     selector: ::core::option::Option::Some(BUILD_CONTROLS_MACOSCONTROLS_XAML_SELECTOR_132),
-                    line: 233,
+                    line: 235,
                     position: 8,
                     members: &[
                         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_macoscontrols_xaml_property_28, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("LoopingSelectorItemBackgroundPointerOver") }),
@@ -30788,7 +30790,7 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_197_THEME: rt::ControlThemeTab
                 rt::StyleMember::Style {
                     parent: true,
                     selector: ::core::option::Option::Some(BUILD_CONTROLS_MACOSCONTROLS_XAML_SELECTOR_12),
-                    line: 236,
+                    line: 238,
                     position: 8,
                     members: &[
                         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_macoscontrols_xaml_property_45, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("LoopingSelectorItemForegroundPointerOver") }),
@@ -30799,13 +30801,13 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_197_THEME: rt::ControlThemeTab
         rt::StyleMember::Style {
             parent: true,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_MACOSCONTROLS_XAML_SELECTOR_3),
-            line: 241,
+            line: 243,
             position: 6,
             members: &[
                 rt::StyleMember::Style {
                     parent: true,
                     selector: ::core::option::Option::Some(BUILD_CONTROLS_MACOSCONTROLS_XAML_SELECTOR_132),
-                    line: 242,
+                    line: 244,
                     position: 8,
                     members: &[
                         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_macoscontrols_xaml_property_28, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("LoopingSelectorItemBackgroundPressed") }),
@@ -30814,7 +30816,7 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_197_THEME: rt::ControlThemeTab
                 rt::StyleMember::Style {
                     parent: true,
                     selector: ::core::option::Option::Some(BUILD_CONTROLS_MACOSCONTROLS_XAML_SELECTOR_12),
-                    line: 245,
+                    line: 247,
                     position: 8,
                     members: &[
                         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_macoscontrols_xaml_property_45, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("LoopingSelectorItemForegroundPressed") }),
@@ -30825,13 +30827,13 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_197_THEME: rt::ControlThemeTab
         rt::StyleMember::Style {
             parent: true,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_MACOSCONTROLS_XAML_SELECTOR_16),
-            line: 250,
+            line: 252,
             position: 6,
             members: &[
                 rt::StyleMember::Style {
                     parent: false,
                     selector: ::core::option::Option::Some(BUILD_CONTROLS_MACOSCONTROLS_XAML_SELECTOR_132),
-                    line: 251,
+                    line: 253,
                     position: 8,
                     members: &[
                         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_macoscontrols_xaml_property_28, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_macoscontrols_xaml_deferred_197_value_5) }),
@@ -30840,10 +30842,10 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_197_THEME: rt::ControlThemeTab
                 rt::StyleMember::Style {
                     parent: true,
                     selector: ::core::option::Option::Some(BUILD_CONTROLS_MACOSCONTROLS_XAML_SELECTOR_12),
-                    line: 254,
+                    line: 256,
                     position: 8,
                     members: &[
-                        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_macoscontrols_xaml_property_45, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TextOnAccentAAFillColorPrimaryBrush") }),
+                        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_macoscontrols_xaml_property_45, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TextOnAccentFillColorPrimaryBrush") }),
                     ],
                 },
             ],
@@ -32096,7 +32098,7 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_226_THEME: rt::ControlThemeTab
         rt::StyleMember::Style {
             parent: false,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_MACOSCONTROLS_XAML_SELECTOR_167),
-            line: 322,
+            line: 324,
             position: 6,
             members: &[
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_macoscontrols_xaml_property_59, form: rt::SetterForm::Plain, value: rt::ThemeValue::Bool(true) }),
@@ -32105,7 +32107,7 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_226_THEME: rt::ControlThemeTab
         rt::StyleMember::Style {
             parent: false,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_MACOSCONTROLS_XAML_SELECTOR_168),
-            line: 325,
+            line: 327,
             position: 6,
             members: &[
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_macoscontrols_xaml_property_59, form: rt::SetterForm::Plain, value: rt::ThemeValue::Bool(true) }),
@@ -32114,7 +32116,7 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_226_THEME: rt::ControlThemeTab
         rt::StyleMember::Style {
             parent: false,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_MACOSCONTROLS_XAML_SELECTOR_169),
-            line: 328,
+            line: 330,
             position: 6,
             members: &[
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_macoscontrols_xaml_property_59, form: rt::SetterForm::Plain, value: rt::ThemeValue::Bool(true) }),
@@ -32136,7 +32138,7 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_228_THEME: rt::ControlThemeTab
     parent: true,
     members: &[
         rt::StyleMember::TargetType(<::ferroui_controls::DatePickerPresenter as ::ferroui_base::StaticType>::TYPE),
-        rt::StyleMember::BasedOn { key: rt::ThemeKey::Text("DefaultDatePickerFlyoutPresenterStyle"), line: 333, position: 87 },
+        rt::StyleMember::BasedOn { key: rt::ThemeKey::Text("DefaultDatePickerFlyoutPresenterStyle"), line: 335, position: 87 },
     ],
 };
 
@@ -32427,7 +32429,7 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_235_THEME: rt::ControlThemeTab
         rt::StyleMember::Style {
             parent: false,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_MACOSCONTROLS_XAML_SELECTOR_174),
-            line: 356,
+            line: 358,
             position: 6,
             members: &[
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_macoscontrols_xaml_property_59, form: rt::SetterForm::Plain, value: rt::ThemeValue::Bool(true) }),
@@ -32436,7 +32438,7 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_235_THEME: rt::ControlThemeTab
         rt::StyleMember::Style {
             parent: false,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_MACOSCONTROLS_XAML_SELECTOR_175),
-            line: 359,
+            line: 361,
             position: 6,
             members: &[
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_macoscontrols_xaml_property_59, form: rt::SetterForm::Plain, value: rt::ThemeValue::Bool(true) }),
@@ -32445,7 +32447,7 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_235_THEME: rt::ControlThemeTab
         rt::StyleMember::Style {
             parent: false,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_MACOSCONTROLS_XAML_SELECTOR_176),
-            line: 362,
+            line: 364,
             position: 6,
             members: &[
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_macoscontrols_xaml_property_59, form: rt::SetterForm::Plain, value: rt::ThemeValue::Bool(true) }),
@@ -32454,7 +32456,7 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_235_THEME: rt::ControlThemeTab
         rt::StyleMember::Style {
             parent: false,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_MACOSCONTROLS_XAML_SELECTOR_177),
-            line: 365,
+            line: 367,
             position: 6,
             members: &[
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_macoscontrols_xaml_property_59, form: rt::SetterForm::Plain, value: rt::ThemeValue::Bool(true) }),
@@ -61873,33 +61875,33 @@ fn build_controls_macoscontrols_xaml_deferred_175(
     // Controls/MacOSControls.xaml(28,36) Value
     rt::add_dynamic_resource_setter_with_parent(&context, control_theme_0.upcast_ref::<::ferroui_base::styling::StyleBase>(), rt::property(::ferroui_controls::primitives::TemplatedControl::border_brush_property()), "ProgressBarBorderBrush");
     // Controls/MacOSControls.xaml(29,6) Content
-    rt::add_setter(control_theme_0.upcast_ref::<::ferroui_base::styling::StyleBase>(), rt::property(::ferroui_base::layout::Layoutable::min_height_property()), rt::to_object(4.0_f64));
-    // Controls/MacOSControls.xaml(30,6) Content
     rt::add_setter(control_theme_0.upcast_ref::<::ferroui_base::styling::StyleBase>(), rt::property(::ferroui_controls::primitives::RangeBase::maximum_property()), rt::to_object(100.0_f64));
-    // Controls/MacOSControls.xaml(31,6) Content
+    // Controls/MacOSControls.xaml(30,6) Content
     rt::add_setter(control_theme_0.upcast_ref::<::ferroui_base::styling::StyleBase>(), rt::property(::ferroui_base::input::InputElement::is_tab_stop_property()), rt::to_object(::core::clone::Clone::clone(&false)));
-    // Controls/MacOSControls.xaml(32,6) Content
+    // Controls/MacOSControls.xaml(31,6) Content
     rt::add_setter(control_theme_0.upcast_ref::<::ferroui_base::styling::StyleBase>(), rt::property(::ferroui_base::layout::Layoutable::vertical_alignment_property()), rt::to_object(::ferroui_base::layout::VerticalAlignment::Center));
-    // Controls/MacOSControls.xaml(33,6) Content
+    // Controls/MacOSControls.xaml(32,6) Content
     rt::add_setter(control_theme_0.upcast_ref::<::ferroui_base::styling::StyleBase>(), rt::property(::ferroui_controls::primitives::TemplatedControl::corner_radius_property()), rt::to_object(::ferroui_base::CornerRadius::__markup_new_3(2.0_f64, 2.0_f64, 2.0_f64, 2.0_f64)));
-    // Controls/MacOSControls.xaml(34,6) Content
-    let setter_9 = rt::new_setter_with_parent(&context, rt::property(::ferroui_controls::primitives::TemplatedControl::template_property()));
-    // Controls/MacOSControls.xaml(35,8) Value
+    // Controls/MacOSControls.xaml(33,6) Content
+    let setter_8 = rt::new_setter_with_parent(&context, rt::property(::ferroui_controls::primitives::TemplatedControl::template_property()));
+    // Controls/MacOSControls.xaml(34,8) Value
     let control_template_0 = ::ferroui_markup_xaml::templates::ControlTemplate::__markup_new_0();
     context.push_parent(rt::to_value(control_template_0.clone()));
-    // Controls/MacOSControls.xaml(36,10) Content
-    let deferred_0 = rt::defer(rt::class_handle(<::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE), &context, build_controls_macoscontrols_xaml_deferred_176, 36, 10)?;
+    // Controls/MacOSControls.xaml(35,10) Content
+    let deferred_0 = rt::defer(rt::class_handle(<::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE), &context, build_controls_macoscontrols_xaml_deferred_176, 35, 10)?;
     ::ferroui_markup_xaml::templates::ControlTemplate::__markup_set_Content(&control_template_0, rt::to_object(::core::clone::Clone::clone(&deferred_0)));
     context.pop_parent();
-    rt::add_setter_value_with_parent(&context, control_theme_0.upcast_ref::<::ferroui_base::styling::StyleBase>(), &setter_9, rt::to_object(::core::clone::Clone::clone(&control_template_0)));
-    // Controls/MacOSControls.xaml(65,6) Content
-    // Controls/MacOSControls.xaml(65,6) Style
+    rt::add_setter_value_with_parent(&context, control_theme_0.upcast_ref::<::ferroui_base::styling::StyleBase>(), &setter_8, rt::to_object(::core::clone::Clone::clone(&control_template_0)));
+    // Controls/MacOSControls.xaml(64,6) Content
+    // Controls/MacOSControls.xaml(64,6) Style
     let style_0 = ::ferroui_base::styling::Style::new();
     context.push_parent(rt::to_value(style_0.clone()));
-    // Controls/MacOSControls.xaml(65,6) Selector
+    // Controls/MacOSControls.xaml(64,6) Selector
     let selector_0 = ::ferroui_base::styling::Selectors::nesting(::core::option::Option::None);
     let selector_1 = ::ferroui_base::styling::Selectors::class(::core::option::Option::Some(selector_0), ":horizontal");
     ::ferroui_base::styling::Style::__markup_set_Selector(&style_0, ::core::option::Option::Some(selector_1.clone()));
+    // Controls/MacOSControls.xaml(65,8) Content
+    rt::add_setter(style_0.upcast_ref::<::ferroui_base::styling::StyleBase>(), rt::property(::ferroui_base::layout::Layoutable::min_height_property()), rt::to_object(4.0_f64));
     // Controls/MacOSControls.xaml(66,8) Content
     // Controls/MacOSControls.xaml(66,8) Style
     let style_1 = ::ferroui_base::styling::Style::new();
@@ -61951,7 +61953,7 @@ fn build_controls_macoscontrols_xaml_deferred_175(
     rt::add_setter(style_3.upcast_ref::<::ferroui_base::styling::StyleBase>(), rt::property(::ferroui_base::layout::Layoutable::horizontal_alignment_property()), rt::to_object(::ferroui_base::layout::HorizontalAlignment::Left));
     ::ferroui_base::styling::StyleBase::__markup_Add_1(style_0.upcast_ref::<::ferroui_base::styling::StyleBase>(), rt::cast(style_3.clone(), 74, 8)?);
     context.pop_parent();
-    ::ferroui_base::styling::StyleBase::__markup_Add_1(control_theme_0.upcast_ref::<::ferroui_base::styling::StyleBase>(), rt::cast(style_0.clone(), 65, 6)?);
+    ::ferroui_base::styling::StyleBase::__markup_Add_1(control_theme_0.upcast_ref::<::ferroui_base::styling::StyleBase>(), rt::cast(style_0.clone(), 64, 6)?);
     // Controls/MacOSControls.xaml(78,6) Content
     // Controls/MacOSControls.xaml(78,6) Style
     let style_4 = ::ferroui_base::styling::Style::new();
@@ -61961,11 +61963,7 @@ fn build_controls_macoscontrols_xaml_deferred_175(
     let selector_15 = ::ferroui_base::styling::Selectors::class(::core::option::Option::Some(selector_14), ":vertical");
     ::ferroui_base::styling::Style::__markup_set_Selector(&style_4, ::core::option::Option::Some(selector_15.clone()));
     // Controls/MacOSControls.xaml(79,8) Content
-    let setter_15 = rt::new_setter_with_parent(&context, rt::property(::ferroui_base::layout::Layoutable::min_width_property()));
-    // Controls/MacOSControls.xaml(79,35) Value
-    let static_resource_extension_1 = ::ferroui_markup_xaml::markup_extensions::StaticResourceExtension::__markup_new_1(rt::string_object("ProgressBarMinHeight"));
-    let provided_6 = rt::provide_value_invoked(&context, rt::setter_value_property(), &static_resource_extension_1, ::ferroui_markup_xaml::markup_extensions::StaticResourceExtension::__markup_ProvideValue_0, 79, 35)?;
-    rt::add_setter_value_with_parent(&context, style_4.upcast_ref::<::ferroui_base::styling::StyleBase>(), &setter_15, ::core::clone::Clone::clone(&provided_6));
+    rt::add_setter(style_4.upcast_ref::<::ferroui_base::styling::StyleBase>(), rt::property(::ferroui_base::layout::Layoutable::min_width_property()), rt::to_object(4.0_f64));
     // Controls/MacOSControls.xaml(80,8) Content
     rt::add_setter(style_4.upcast_ref::<::ferroui_base::styling::StyleBase>(), rt::property(::ferroui_base::layout::Layoutable::horizontal_alignment_property()), rt::to_object(::ferroui_base::layout::HorizontalAlignment::Center));
     // Controls/MacOSControls.xaml(81,8) Content
@@ -61983,8 +61981,8 @@ fn build_controls_macoscontrols_xaml_deferred_175(
     let setter_18 = rt::new_setter(rt::property(::ferroui_base::layout::Layoutable::width_property()));
     // Controls/MacOSControls.xaml(83,34) Value
     let template_binding_1 = ::ferroui_base::data::TemplateBinding::__markup_new_1(rt::property(::ferroui_base::layout::Layoutable::min_width_property()));
-    let provided_7 = ::ferroui_base::data::TemplateBinding::__markup_ProvideValue_0(&template_binding_1);
-    rt::add_setter_value(style_5.upcast_ref::<::ferroui_base::styling::StyleBase>(), &setter_18, rt::to_object(::core::clone::Clone::clone(&provided_7)));
+    let provided_6 = ::ferroui_base::data::TemplateBinding::__markup_ProvideValue_0(&template_binding_1);
+    rt::add_setter_value(style_5.upcast_ref::<::ferroui_base::styling::StyleBase>(), &setter_18, rt::to_object(::core::clone::Clone::clone(&provided_6)));
     ::ferroui_base::styling::StyleBase::__markup_Add_1(style_4.upcast_ref::<::ferroui_base::styling::StyleBase>(), rt::cast(style_5.clone(), 82, 8)?);
     // Controls/MacOSControls.xaml(85,8) Content
     // Controls/MacOSControls.xaml(85,8) Style
@@ -62001,9 +61999,9 @@ fn build_controls_macoscontrols_xaml_deferred_175(
     // Controls/MacOSControls.xaml(87,10) Content
     let setter_20 = rt::new_setter_with_parent(&context, rt::property(::ferroui_base::layout::Layoutable::width_property()));
     // Controls/MacOSControls.xaml(87,34) Value
-    let static_resource_extension_2 = ::ferroui_markup_xaml::markup_extensions::StaticResourceExtension::__markup_new_1(rt::string_object("ProgressBarTrackHeight"));
-    let provided_8 = rt::provide_value_invoked(&context, rt::setter_value_property(), &static_resource_extension_2, ::ferroui_markup_xaml::markup_extensions::StaticResourceExtension::__markup_ProvideValue_0, 87, 34)?;
-    rt::add_setter_value_with_parent(&context, style_6.upcast_ref::<::ferroui_base::styling::StyleBase>(), &setter_20, ::core::clone::Clone::clone(&provided_8));
+    let static_resource_extension_1 = ::ferroui_markup_xaml::markup_extensions::StaticResourceExtension::__markup_new_1(rt::string_object("ProgressBarTrackHeight"));
+    let provided_7 = rt::provide_value_invoked(&context, rt::setter_value_property(), &static_resource_extension_1, ::ferroui_markup_xaml::markup_extensions::StaticResourceExtension::__markup_ProvideValue_0, 87, 34)?;
+    rt::add_setter_value_with_parent(&context, style_6.upcast_ref::<::ferroui_base::styling::StyleBase>(), &setter_20, ::core::clone::Clone::clone(&provided_7));
     // Controls/MacOSControls.xaml(88,10) Content
     rt::add_setter(style_6.upcast_ref::<::ferroui_base::styling::StyleBase>(), rt::property(::ferroui_base::layout::Layoutable::horizontal_alignment_property()), rt::to_object(::ferroui_base::layout::HorizontalAlignment::Center));
     context.pop_parent();
@@ -62174,178 +62172,178 @@ fn build_controls_macoscontrols_xaml_deferred_175(
     ::core::result::Result::Ok(rt::to_value(control_theme_0.clone()))
 }
 
-/// Builds the deferred content at `Controls/MacOSControls.xaml(36,10)` (a template or a deferred resource).
+/// Builds the deferred content at `Controls/MacOSControls.xaml(35,10)` (a template or a deferred resource).
 fn build_controls_macoscontrols_xaml_deferred_176(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
     let context = rt::deferred_context(service_provider, &BUILD_CONTROLS_MACOSCONTROLS_XAML_DOCUMENT);
     let name_scope = context.name_scope_field();
-    // Controls/MacOSControls.xaml(36,10) Grid
+    // Controls/MacOSControls.xaml(35,10) Grid
     let grid_0 = ::ferroui_controls::Grid::new();
     rt::set_intermediate_root(&context, &grid_0);
     grid_0.begin_init();
     rt::push_parent(&context, &grid_0);
-    // Controls/MacOSControls.xaml(36,15) Name
-    rt::name_element(name_scope.as_ref(), &grid_0, &grid_0, "LayoutRoot", 36, 15)?;
-    // Controls/MacOSControls.xaml(36,10) ColumnDefinitions
+    // Controls/MacOSControls.xaml(35,15) Name
+    rt::name_element(name_scope.as_ref(), &grid_0, &grid_0, "LayoutRoot", 35, 15)?;
+    // Controls/MacOSControls.xaml(35,10) ColumnDefinitions
     let column_definitions_0 = ::ferroui_controls::ColumnDefinitions::__markup_new_0();
-    rt::invoked(<::ferroui_controls::FerroListOf<::ferroui_base::Ref<::ferroui_controls::ColumnDefinition>>>::__markup_set_Capacity(&column_definitions_0, 2_i32), 36, 35)?;
-    // Controls/MacOSControls.xaml(36,35) ColumnDefinition
+    rt::invoked(<::ferroui_controls::FerroListOf<::ferroui_base::Ref<::ferroui_controls::ColumnDefinition>>>::__markup_set_Capacity(&column_definitions_0, 2_i32), 35, 35)?;
+    // Controls/MacOSControls.xaml(35,35) ColumnDefinition
     let column_definition_0 = ::ferroui_controls::ColumnDefinition::__markup_new_1(::ferroui_controls::GridLength::__markup_new_2(1.0_f64, ::ferroui_controls::GridUnitType::Star));
     ::ferroui_controls::ColumnDefinitions::__markup_Add_0(&column_definitions_0, ::core::clone::Clone::clone(&column_definition_0));
-    // Controls/MacOSControls.xaml(36,35) ColumnDefinition
+    // Controls/MacOSControls.xaml(35,35) ColumnDefinition
     let column_definition_1 = ::ferroui_controls::ColumnDefinition::__markup_new_1(::ferroui_controls::GridLength::__markup_new_2(0.0_f64, ::ferroui_controls::GridUnitType::Auto));
     ::ferroui_controls::ColumnDefinitions::__markup_Add_0(&column_definitions_0, ::core::clone::Clone::clone(&column_definition_1));
     ::ferroui_controls::Grid::__markup_set_ColumnDefinitions(&grid_0, ::core::clone::Clone::clone(&column_definitions_0));
-    // Controls/MacOSControls.xaml(36,10) RowDefinitions
+    // Controls/MacOSControls.xaml(35,10) RowDefinitions
     let row_definitions_0 = ::ferroui_controls::RowDefinitions::__markup_new_0();
-    rt::invoked(<::ferroui_controls::FerroListOf<::ferroui_base::Ref<::ferroui_controls::RowDefinition>>>::__markup_set_Capacity(&row_definitions_0, 2_i32), 36, 62)?;
-    // Controls/MacOSControls.xaml(36,62) RowDefinition
+    rt::invoked(<::ferroui_controls::FerroListOf<::ferroui_base::Ref<::ferroui_controls::RowDefinition>>>::__markup_set_Capacity(&row_definitions_0, 2_i32), 35, 62)?;
+    // Controls/MacOSControls.xaml(35,62) RowDefinition
     let row_definition_0 = ::ferroui_controls::RowDefinition::__markup_new_1(::ferroui_controls::GridLength::__markup_new_2(1.0_f64, ::ferroui_controls::GridUnitType::Star));
     ::ferroui_controls::RowDefinitions::__markup_Add_0(&row_definitions_0, ::core::clone::Clone::clone(&row_definition_0));
-    // Controls/MacOSControls.xaml(36,62) RowDefinition
+    // Controls/MacOSControls.xaml(35,62) RowDefinition
     let row_definition_1 = ::ferroui_controls::RowDefinition::__markup_new_1(::ferroui_controls::GridLength::__markup_new_2(0.0_f64, ::ferroui_controls::GridUnitType::Auto));
     ::ferroui_controls::RowDefinitions::__markup_Add_0(&row_definitions_0, ::core::clone::Clone::clone(&row_definition_1));
     ::ferroui_controls::Grid::__markup_set_RowDefinitions(&grid_0, ::core::clone::Clone::clone(&row_definitions_0));
-    // Controls/MacOSControls.xaml(37,12) Children
+    // Controls/MacOSControls.xaml(36,12) Children
     let children_collection_0 = ::ferroui_controls::Panel::__markup_get_Children(grid_0.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/MacOSControls.xaml(37,12) Border
+    // Controls/MacOSControls.xaml(36,12) Border
     let border_0 = ::ferroui_controls::Border::new();
     border_0.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_0, ::core::clone::Clone::clone(&border_0).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &border_0);
-    // Controls/MacOSControls.xaml(37,19) Name
-    rt::name_element(name_scope.as_ref(), &border_0, &border_0, "ProgressBarRoot", 37, 19)?;
-    // Controls/MacOSControls.xaml(37,44) BorderBrush
+    // Controls/MacOSControls.xaml(36,19) Name
+    rt::name_element(name_scope.as_ref(), &border_0, &border_0, "ProgressBarRoot", 36, 19)?;
+    // Controls/MacOSControls.xaml(36,44) BorderBrush
     rt::bind_template_bindings(border_0.upcast_ref::<::ferroui_base::FerroObject>(), BUILD_CONTROLS_MACOSCONTROLS_XAML_BINDINGS_123)?;
-    // Controls/MacOSControls.xaml(38,14) Child
-    // Controls/MacOSControls.xaml(38,14) Border
+    // Controls/MacOSControls.xaml(37,14) Child
+    // Controls/MacOSControls.xaml(37,14) Border
     let border_1 = ::ferroui_controls::Border::new();
     border_1.begin_init();
     border_0.set_value(::ferroui_controls::Decorator::child_property(), ::core::option::Option::Some(::core::clone::Clone::clone(&border_1).upcast::<::ferroui_controls::Control>()));
     rt::push_parent(&context, &border_1);
-    // Controls/MacOSControls.xaml(38,21) Name
-    rt::name_element(name_scope.as_ref(), &border_1, &border_1, "ProgressBarClip", 38, 21)?;
-    // Controls/MacOSControls.xaml(38,14) ClipToBounds
+    // Controls/MacOSControls.xaml(37,21) Name
+    rt::name_element(name_scope.as_ref(), &border_1, &border_1, "ProgressBarClip", 37, 21)?;
+    // Controls/MacOSControls.xaml(37,14) ClipToBounds
     border_1.set_template_value(::ferroui_base::Visual::clip_to_bounds_property(), ::core::clone::Clone::clone(&true));
-    // Controls/MacOSControls.xaml(38,66) CornerRadius
-    rt::bind_template_binding(border_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::Border::corner_radius_property(), rt::property(::ferroui_controls::primitives::TemplatedControl::corner_radius_property()), 38, 66)?;
-    // Controls/MacOSControls.xaml(39,16) Child
-    // Controls/MacOSControls.xaml(39,16) Grid
+    // Controls/MacOSControls.xaml(37,66) CornerRadius
+    rt::bind_template_binding(border_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::Border::corner_radius_property(), rt::property(::ferroui_controls::primitives::TemplatedControl::corner_radius_property()), 37, 66)?;
+    // Controls/MacOSControls.xaml(38,16) Child
+    // Controls/MacOSControls.xaml(38,16) Grid
     let grid_1 = ::ferroui_controls::Grid::new();
     grid_1.begin_init();
     border_1.set_value(::ferroui_controls::Decorator::child_property(), ::core::option::Option::Some(::core::clone::Clone::clone(&grid_1).upcast::<::ferroui_controls::Control>()));
     rt::push_parent(&context, &grid_1);
-    // Controls/MacOSControls.xaml(39,21) Name
-    rt::name_element(name_scope.as_ref(), &grid_1, &grid_1, "ProgressBarGrid", 39, 21)?;
-    // Controls/MacOSControls.xaml(40,18) Children
+    // Controls/MacOSControls.xaml(38,21) Name
+    rt::name_element(name_scope.as_ref(), &grid_1, &grid_1, "ProgressBarGrid", 38, 21)?;
+    // Controls/MacOSControls.xaml(39,18) Children
     let children_collection_1 = ::ferroui_controls::Panel::__markup_get_Children(grid_1.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/MacOSControls.xaml(40,18) Border
+    // Controls/MacOSControls.xaml(39,18) Border
     let border_2 = ::ferroui_controls::Border::new();
     border_2.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_1, ::core::clone::Clone::clone(&border_2).upcast::<::ferroui_controls::Control>());
-    // Controls/MacOSControls.xaml(40,25) Name
-    rt::name_element(name_scope.as_ref(), &border_2, &border_2, "ProgressBarTrack", 40, 25)?;
-    // Controls/MacOSControls.xaml(40,51) Background
-    rt::bind_template_binding(border_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::Border::background_property(), rt::property(::ferroui_controls::primitives::TemplatedControl::background_property()), 40, 51)?;
-    // Controls/MacOSControls.xaml(40,18) CornerRadius
+    // Controls/MacOSControls.xaml(39,25) Name
+    rt::name_element(name_scope.as_ref(), &border_2, &border_2, "ProgressBarTrack", 39, 25)?;
+    // Controls/MacOSControls.xaml(39,51) Background
+    rt::bind_template_binding(border_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::Border::background_property(), rt::property(::ferroui_controls::primitives::TemplatedControl::background_property()), 39, 51)?;
+    // Controls/MacOSControls.xaml(39,18) CornerRadius
     border_2.set_template_value(::ferroui_controls::Border::corner_radius_property(), ::ferroui_base::CornerRadius::__markup_new_3(2.0_f64, 2.0_f64, 2.0_f64, 2.0_f64));
-    rt::end_init(&border_2, 40, 18)?;
-    // Controls/MacOSControls.xaml(41,18) Children
+    rt::end_init(&border_2, 39, 18)?;
+    // Controls/MacOSControls.xaml(40,18) Children
     let children_collection_2 = ::ferroui_controls::Panel::__markup_get_Children(grid_1.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/MacOSControls.xaml(41,18) Border
+    // Controls/MacOSControls.xaml(40,18) Border
     let border_3 = ::ferroui_controls::Border::new();
     border_3.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_2, ::core::clone::Clone::clone(&border_3).upcast::<::ferroui_controls::Control>());
-    // Controls/MacOSControls.xaml(41,25) Name
-    rt::name_element(name_scope.as_ref(), &border_3, &border_3, "PART_Indicator", 41, 25)?;
-    // Controls/MacOSControls.xaml(41,49) Background
+    // Controls/MacOSControls.xaml(40,25) Name
+    rt::name_element(name_scope.as_ref(), &border_3, &border_3, "PART_Indicator", 40, 25)?;
+    // Controls/MacOSControls.xaml(40,49) Background
     rt::bind_template_bindings(border_3.upcast_ref::<::ferroui_base::FerroObject>(), BUILD_CONTROLS_MACOSCONTROLS_XAML_BINDINGS_124)?;
-    rt::end_init(&border_3, 41, 18)?;
-    // Controls/MacOSControls.xaml(42,18) Children
+    rt::end_init(&border_3, 40, 18)?;
+    // Controls/MacOSControls.xaml(41,18) Children
     let children_collection_3 = ::ferroui_controls::Panel::__markup_get_Children(grid_1.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/MacOSControls.xaml(42,18) Border
+    // Controls/MacOSControls.xaml(41,18) Border
     let border_4 = ::ferroui_controls::Border::new();
     border_4.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_3, ::core::clone::Clone::clone(&border_4).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &border_4);
-    // Controls/MacOSControls.xaml(42,25) Name
-    rt::name_element(name_scope.as_ref(), &border_4, &border_4, "MacOSIndeterminateFill", 42, 25)?;
-    // Controls/MacOSControls.xaml(42,57) Background
+    // Controls/MacOSControls.xaml(41,25) Name
+    rt::name_element(name_scope.as_ref(), &border_4, &border_4, "MacOSIndeterminateFill", 41, 25)?;
+    // Controls/MacOSControls.xaml(41,57) Background
     rt::bind_template_bindings(border_4.upcast_ref::<::ferroui_base::FerroObject>(), BUILD_CONTROLS_MACOSCONTROLS_XAML_BINDINGS_125)?;
-    // Controls/MacOSControls.xaml(42,18) Opacity
+    // Controls/MacOSControls.xaml(41,18) Opacity
     border_4.set_template_value(::ferroui_base::Visual::opacity_property(), 0.0_f64);
-    // Controls/MacOSControls.xaml(42,18) IsHitTestVisible
+    // Controls/MacOSControls.xaml(41,18) IsHitTestVisible
     border_4.set_template_value(::ferroui_base::input::InputElement::is_hit_test_visible_property(), ::core::clone::Clone::clone(&false));
-    // Controls/MacOSControls.xaml(43,25) IsVisible
-    rt::bind_dynamic_resource(&context, border_4.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::Visual::is_visible_property(), "MacOSAnimationsEnabled", 43, 25)?;
-    rt::pop_parent_end_init(&context, &border_4, 42, 18)?;
-    // Controls/MacOSControls.xaml(44,18) Children
+    // Controls/MacOSControls.xaml(42,25) IsVisible
+    rt::bind_dynamic_resource(&context, border_4.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::Visual::is_visible_property(), "MacOSAnimationsEnabled", 42, 25)?;
+    rt::pop_parent_end_init(&context, &border_4, 41, 18)?;
+    // Controls/MacOSControls.xaml(43,18) Children
     let children_collection_4 = ::ferroui_controls::Panel::__markup_get_Children(grid_1.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/MacOSControls.xaml(44,18) Border
+    // Controls/MacOSControls.xaml(43,18) Border
     let border_5 = ::ferroui_controls::Border::new();
     border_5.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_4, ::core::clone::Clone::clone(&border_5).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &border_5);
-    // Controls/MacOSControls.xaml(44,25) Name
-    rt::name_element(name_scope.as_ref(), &border_5, &border_5, "MacOSIndeterminateStaticFill", 44, 25)?;
-    // Controls/MacOSControls.xaml(44,63) Background
+    // Controls/MacOSControls.xaml(43,25) Name
+    rt::name_element(name_scope.as_ref(), &border_5, &border_5, "MacOSIndeterminateStaticFill", 43, 25)?;
+    // Controls/MacOSControls.xaml(43,63) Background
     rt::bind_template_bindings(border_5.upcast_ref::<::ferroui_base::FerroObject>(), BUILD_CONTROLS_MACOSCONTROLS_XAML_BINDINGS_126)?;
-    // Controls/MacOSControls.xaml(44,18) Opacity
+    // Controls/MacOSControls.xaml(43,18) Opacity
     border_5.set_template_value(::ferroui_base::Visual::opacity_property(), 0.0_f64);
-    // Controls/MacOSControls.xaml(44,18) IsHitTestVisible
+    // Controls/MacOSControls.xaml(43,18) IsHitTestVisible
     border_5.set_template_value(::ferroui_base::input::InputElement::is_hit_test_visible_property(), ::core::clone::Clone::clone(&false));
-    // Controls/MacOSControls.xaml(45,25) IsVisible
-    rt::bind_dynamic_resource(&context, border_5.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::Visual::is_visible_property(), "MacOSReduceMotion", 45, 25)?;
-    rt::pop_parent_end_init(&context, &border_5, 44, 18)?;
-    rt::pop_parent_end_init(&context, &grid_1, 39, 16)?;
-    rt::pop_parent_end_init(&context, &border_1, 38, 14)?;
-    rt::pop_parent_end_init(&context, &border_0, 37, 12)?;
-    // Controls/MacOSControls.xaml(49,12) Children
+    // Controls/MacOSControls.xaml(44,25) IsVisible
+    rt::bind_dynamic_resource(&context, border_5.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::Visual::is_visible_property(), "MacOSReduceMotion", 44, 25)?;
+    rt::pop_parent_end_init(&context, &border_5, 43, 18)?;
+    rt::pop_parent_end_init(&context, &grid_1, 38, 16)?;
+    rt::pop_parent_end_init(&context, &border_1, 37, 14)?;
+    rt::pop_parent_end_init(&context, &border_0, 36, 12)?;
+    // Controls/MacOSControls.xaml(48,12) Children
     let children_collection_5 = ::ferroui_controls::Panel::__markup_get_Children(grid_0.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/MacOSControls.xaml(49,12) LayoutTransformControl
+    // Controls/MacOSControls.xaml(48,12) LayoutTransformControl
     let layout_transform_control_0 = ::ferroui_controls::LayoutTransformControl::new();
     layout_transform_control_0.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_5, ::core::clone::Clone::clone(&layout_transform_control_0).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &layout_transform_control_0);
-    // Controls/MacOSControls.xaml(49,35) Name
-    rt::name_element(name_scope.as_ref(), &layout_transform_control_0, &layout_transform_control_0, "ProgressTextRoot", 49, 35)?;
-    // Controls/MacOSControls.xaml(49,12) Column
+    // Controls/MacOSControls.xaml(48,35) Name
+    rt::name_element(name_scope.as_ref(), &layout_transform_control_0, &layout_transform_control_0, "ProgressTextRoot", 48, 35)?;
+    // Controls/MacOSControls.xaml(48,12) Column
     layout_transform_control_0.set_template_value(::ferroui_controls::Grid::column_property(), 1_i32);
-    // Controls/MacOSControls.xaml(49,12) Margin
+    // Controls/MacOSControls.xaml(48,12) Margin
     layout_transform_control_0.set_template_value(::ferroui_base::layout::Layoutable::margin_property(), ::ferroui_base::Thickness::__markup_new_3(8.0_f64, 0.0_f64, 0.0_f64, 0.0_f64));
-    // Controls/MacOSControls.xaml(49,12) VerticalAlignment
+    // Controls/MacOSControls.xaml(48,12) VerticalAlignment
     layout_transform_control_0.set_template_value(::ferroui_base::layout::Layoutable::vertical_alignment_property(), ::ferroui_base::layout::VerticalAlignment::Center);
-    // Controls/MacOSControls.xaml(49,121) IsVisible
-    rt::bind_template_binding(layout_transform_control_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::Visual::is_visible_property(), rt::property(::ferroui_controls::ProgressBar::show_progress_text_property()), 49, 121)?;
-    // Controls/MacOSControls.xaml(50,14) Child
-    // Controls/MacOSControls.xaml(50,14) TextBlock
+    // Controls/MacOSControls.xaml(48,121) IsVisible
+    rt::bind_template_binding(layout_transform_control_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::Visual::is_visible_property(), rt::property(::ferroui_controls::ProgressBar::show_progress_text_property()), 48, 121)?;
+    // Controls/MacOSControls.xaml(49,14) Child
+    // Controls/MacOSControls.xaml(49,14) TextBlock
     let text_block_0 = ::ferroui_controls::TextBlock::new();
     text_block_0.begin_init();
     layout_transform_control_0.set_value(::ferroui_controls::Decorator::child_property(), ::core::option::Option::Some(::core::clone::Clone::clone(&text_block_0).upcast::<::ferroui_controls::Control>()));
     rt::push_parent(&context, &text_block_0);
-    // Controls/MacOSControls.xaml(50,24) Name
-    rt::name_element(name_scope.as_ref(), &text_block_0, &text_block_0, "ProgressText", 50, 24)?;
-    // Controls/MacOSControls.xaml(50,46) Foreground
-    rt::bind_dynamic_resource(&context, text_block_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::TextBlock::foreground_property(), "TextFillColorPrimaryBrush", 50, 46)?;
-    // Controls/MacOSControls.xaml(52,18) Text
+    // Controls/MacOSControls.xaml(49,24) Name
+    rt::name_element(name_scope.as_ref(), &text_block_0, &text_block_0, "ProgressText", 49, 24)?;
+    // Controls/MacOSControls.xaml(49,46) Foreground
+    rt::bind_dynamic_resource(&context, text_block_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::TextBlock::foreground_property(), "TextFillColorPrimaryBrush", 49, 46)?;
+    // Controls/MacOSControls.xaml(51,18) Text
     let multi_binding_0 = ::ferroui_base::data::MultiBinding::__markup_new_0();
     context.push_parent(rt::to_value(multi_binding_0.clone()));
-    // Controls/MacOSControls.xaml(52,31) Converter
+    // Controls/MacOSControls.xaml(51,31) Converter
     let static_resource_extension_0 = ::ferroui_markup_xaml::markup_extensions::StaticResourceExtension::__markup_new_1(rt::string_object("ProgressBarTextFormatConverter"));
-    let provided_16 = rt::provide_value_invoked(&context, rt::multi_binding_converter_property(), &static_resource_extension_0, ::ferroui_markup_xaml::markup_extensions::StaticResourceExtension::__markup_ProvideValue_0, 52, 31)?;
-    ::ferroui_base::data::MultiBinding::__markup_set_Converter(&multi_binding_0, rt::exact(rt::cast_checked(provided_16, rt::markup_handle(<dyn ::ferroui_base::data::converters::IMultiValueConverter as ::ferroui_base::metadata::MarkupTyped>::MARKUP), "FerroUI.Data.Converters.IMultiValueConverter", 52, 31)?, "FerroUI.Data.MultiBinding.set_Converter", 0, 52, 31)?);
-    // Controls/MacOSControls.xaml(53,20) Bindings
+    let provided_16 = rt::provide_value_invoked(&context, rt::multi_binding_converter_property(), &static_resource_extension_0, ::ferroui_markup_xaml::markup_extensions::StaticResourceExtension::__markup_ProvideValue_0, 51, 31)?;
+    ::ferroui_base::data::MultiBinding::__markup_set_Converter(&multi_binding_0, rt::exact(rt::cast_checked(provided_16, rt::markup_handle(<dyn ::ferroui_base::data::converters::IMultiValueConverter as ::ferroui_base::metadata::MarkupTyped>::MARKUP), "FerroUI.Data.Converters.IMultiValueConverter", 51, 31)?, "FerroUI.Data.MultiBinding.set_Converter", 0, 51, 31)?);
+    // Controls/MacOSControls.xaml(52,20) Bindings
     let bindings_collection_0 = ::ferroui_base::data::MultiBinding::__markup_get_Bindings(&multi_binding_0);
     let template_binding_13 = ::ferroui_base::data::TemplateBinding::__markup_new_0();
-    // Controls/MacOSControls.xaml(53,20) Property
+    // Controls/MacOSControls.xaml(52,20) Property
     ::ferroui_base::data::TemplateBinding::__markup_set_Property(&template_binding_13, ::core::option::Option::Some(rt::property(::ferroui_controls::ProgressBar::progress_text_format_property())));
     let provided_17 = ::ferroui_base::data::TemplateBinding::__markup_ProvideValue_0(&template_binding_13);
     <::ferroui_base::collections::FerroList<::std::rc::Rc<dyn ::ferroui_base::data::BindingBase>>>::__markup_Add_0(&bindings_collection_0, ::core::clone::Clone::clone(&provided_17));
-    // Controls/MacOSControls.xaml(54,20) Bindings
+    // Controls/MacOSControls.xaml(53,20) Bindings
     let bindings_collection_1 = ::ferroui_base::data::MultiBinding::__markup_get_Bindings(&multi_binding_0);
     let compiled_binding_extension_0 = ::ferroui_base::data::CompiledBinding::__markup_new_0();
-    // Controls/MacOSControls.xaml(54,28) Path
+    // Controls/MacOSControls.xaml(53,28) Path
     let path_0 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = builder.templated_parent();
@@ -62355,32 +62353,32 @@ fn build_controls_macoscontrols_xaml_deferred_176(
     ::ferroui_base::data::CompiledBinding::__markup_set_Path(&compiled_binding_extension_0, ::core::option::Option::Some(path_0.clone()));
     let provided_18 = rt::provided_binding(&context, &compiled_binding_extension_0);
     <::ferroui_base::collections::FerroList<::std::rc::Rc<dyn ::ferroui_base::data::BindingBase>>>::__markup_Add_0(&bindings_collection_1, ::core::clone::Clone::clone(&provided_18) as ::std::rc::Rc<dyn ::ferroui_base::data::BindingBase>);
-    // Controls/MacOSControls.xaml(55,20) Bindings
+    // Controls/MacOSControls.xaml(54,20) Bindings
     let bindings_collection_2 = ::ferroui_base::data::MultiBinding::__markup_get_Bindings(&multi_binding_0);
     let template_binding_14 = ::ferroui_base::data::TemplateBinding::__markup_new_0();
-    // Controls/MacOSControls.xaml(55,20) Property
+    // Controls/MacOSControls.xaml(54,20) Property
     ::ferroui_base::data::TemplateBinding::__markup_set_Property(&template_binding_14, ::core::option::Option::Some(rt::property(::ferroui_controls::ProgressBar::percentage_property())));
     let provided_19 = ::ferroui_base::data::TemplateBinding::__markup_ProvideValue_0(&template_binding_14);
     <::ferroui_base::collections::FerroList<::std::rc::Rc<dyn ::ferroui_base::data::BindingBase>>>::__markup_Add_0(&bindings_collection_2, ::core::clone::Clone::clone(&provided_19));
-    // Controls/MacOSControls.xaml(56,20) Bindings
+    // Controls/MacOSControls.xaml(55,20) Bindings
     let bindings_collection_3 = ::ferroui_base::data::MultiBinding::__markup_get_Bindings(&multi_binding_0);
     let template_binding_15 = ::ferroui_base::data::TemplateBinding::__markup_new_0();
-    // Controls/MacOSControls.xaml(56,20) Property
+    // Controls/MacOSControls.xaml(55,20) Property
     ::ferroui_base::data::TemplateBinding::__markup_set_Property(&template_binding_15, ::core::option::Option::Some(rt::property(::ferroui_controls::primitives::RangeBase::minimum_property())));
     let provided_20 = ::ferroui_base::data::TemplateBinding::__markup_ProvideValue_0(&template_binding_15);
     <::ferroui_base::collections::FerroList<::std::rc::Rc<dyn ::ferroui_base::data::BindingBase>>>::__markup_Add_0(&bindings_collection_3, ::core::clone::Clone::clone(&provided_20));
-    // Controls/MacOSControls.xaml(57,20) Bindings
+    // Controls/MacOSControls.xaml(56,20) Bindings
     let bindings_collection_4 = ::ferroui_base::data::MultiBinding::__markup_get_Bindings(&multi_binding_0);
     let template_binding_16 = ::ferroui_base::data::TemplateBinding::__markup_new_0();
-    // Controls/MacOSControls.xaml(57,20) Property
+    // Controls/MacOSControls.xaml(56,20) Property
     ::ferroui_base::data::TemplateBinding::__markup_set_Property(&template_binding_16, ::core::option::Option::Some(rt::property(::ferroui_controls::primitives::RangeBase::maximum_property())));
     let provided_21 = ::ferroui_base::data::TemplateBinding::__markup_ProvideValue_0(&template_binding_16);
     <::ferroui_base::collections::FerroList<::std::rc::Rc<dyn ::ferroui_base::data::BindingBase>>>::__markup_Add_0(&bindings_collection_4, ::core::clone::Clone::clone(&provided_21));
     context.pop_parent();
-    rt::bind(text_block_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::TextBlock::text_property(), multi_binding_0, 52, 18)?;
-    rt::pop_parent_end_init(&context, &text_block_0, 50, 14)?;
-    rt::pop_parent_end_init(&context, &layout_transform_control_0, 49, 12)?;
-    rt::pop_parent_end_init(&context, &grid_0, 36, 10)?;
+    rt::bind(text_block_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::TextBlock::text_property(), multi_binding_0, 51, 18)?;
+    rt::pop_parent_end_init(&context, &text_block_0, 49, 14)?;
+    rt::pop_parent_end_init(&context, &layout_transform_control_0, 48, 12)?;
+    rt::pop_parent_end_init(&context, &grid_0, 35, 10)?;
     ::core::result::Result::Ok(rt::to_value(grid_0.clone()))
 }
 
@@ -62879,161 +62877,161 @@ fn build_controls_macoscontrols_xaml_deferred_192(
     ::core::result::Result::Ok(rt::to_value(panel_0.clone()))
 }
 
-/// Builds the deferred content at `Controls/MacOSControls.xaml(137,4)` (a template or a deferred resource).
+/// Builds the deferred content at `Controls/MacOSControls.xaml(139,4)` (a template or a deferred resource).
 fn build_controls_macoscontrols_xaml_deferred_193(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
     let context = rt::deferred_context(service_provider, &BUILD_CONTROLS_MACOSCONTROLS_XAML_DOCUMENT);
-    // Controls/MacOSControls.xaml(137,4) ControlTheme
+    // Controls/MacOSControls.xaml(139,4) ControlTheme
     rt::build_control_theme(&context, &BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_193_THEME)
 }
 
-/// Builds the deferred content at `Controls/MacOSControls.xaml(152,10)` (a template or a deferred resource).
+/// Builds the deferred content at `Controls/MacOSControls.xaml(154,10)` (a template or a deferred resource).
 fn build_controls_macoscontrols_xaml_deferred_194(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
     let context = rt::deferred_context(service_provider, &BUILD_CONTROLS_MACOSCONTROLS_XAML_DOCUMENT);
-    // Controls/MacOSControls.xaml(152,10) Panel
+    // Controls/MacOSControls.xaml(154,10) Panel
     let panel_0 = ::ferroui_controls::Panel::new();
     rt::set_intermediate_root(&context, &panel_0);
     panel_0.begin_init();
     rt::push_parent(&context, &panel_0);
-    // Controls/MacOSControls.xaml(152,10) Width
+    // Controls/MacOSControls.xaml(154,10) Width
     panel_0.set_template_value(::ferroui_base::layout::Layoutable::width_property(), 8.0_f64);
-    // Controls/MacOSControls.xaml(152,10) Height
+    // Controls/MacOSControls.xaml(154,10) Height
     panel_0.set_template_value(::ferroui_base::layout::Layoutable::height_property(), 8.0_f64);
-    // Controls/MacOSControls.xaml(153,12) Children
+    // Controls/MacOSControls.xaml(155,12) Children
     let children_collection_0 = ::ferroui_controls::Panel::__markup_get_Children(&panel_0);
-    // Controls/MacOSControls.xaml(153,12) Path
+    // Controls/MacOSControls.xaml(155,12) Path
     let path_0 = ::ferroui_controls::shapes::Path::new();
     path_0.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_0, ::core::clone::Clone::clone(&path_0).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &path_0);
-    // Controls/MacOSControls.xaml(153,17) Data (setter chosen at run time)
+    // Controls/MacOSControls.xaml(155,17) Data (setter chosen at run time)
     let priority_2 = ::ferroui_base::data::BindingPriority::Template;
-    let value_0: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_controls::shapes::Path::data_property(), "GlyphGeometryEDDB", 153, 17)?;
-    rt::assign_resource_value(path_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Path::data_property(), value_0, &rt::ResourceChoice { name: "Data", member: "Path.Data", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::media::Geometry as ::ferroui_base::StaticType>::TYPE), null: true, line: 153, position: 17 }, ::core::option::Option::Some(priority_2))?;
-    // Controls/MacOSControls.xaml(154,17) Fill
+    let value_0: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_controls::shapes::Path::data_property(), "GlyphGeometryEDDB", 155, 17)?;
+    rt::assign_resource_value(path_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Path::data_property(), value_0, &rt::ResourceChoice { name: "Data", member: "Path.Data", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::media::Geometry as ::ferroui_base::StaticType>::TYPE), null: true, line: 155, position: 17 }, ::core::option::Option::Some(priority_2))?;
+    // Controls/MacOSControls.xaml(156,17) Fill
     let path_1 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::RepeatButton as ::ferroui_base::StaticType>::TYPE), 0);
         let builder = builder.ferro_property(rt::property(::ferroui_controls::primitives::TemplatedControl::foreground_property()));
         builder.build()
     };
-    rt::bind_compiled_binding(&context, path_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Shape::fill_property(), path_1.clone(), 154, 17)?;
-    // Controls/MacOSControls.xaml(153,12) Stretch
+    rt::bind_compiled_binding(&context, path_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Shape::fill_property(), path_1.clone(), 156, 17)?;
+    // Controls/MacOSControls.xaml(155,12) Stretch
     path_0.set_template_value(::ferroui_controls::shapes::Shape::stretch_property(), ::ferroui_base::media::Stretch::Uniform);
-    // Controls/MacOSControls.xaml(153,12) Width
+    // Controls/MacOSControls.xaml(155,12) Width
     path_0.set_template_value(::ferroui_base::layout::Layoutable::width_property(), 8.0_f64);
-    // Controls/MacOSControls.xaml(153,12) HorizontalAlignment
+    // Controls/MacOSControls.xaml(155,12) HorizontalAlignment
     path_0.set_template_value(::ferroui_base::layout::Layoutable::horizontal_alignment_property(), ::ferroui_base::layout::HorizontalAlignment::Center);
-    // Controls/MacOSControls.xaml(153,12) VerticalAlignment
+    // Controls/MacOSControls.xaml(155,12) VerticalAlignment
     path_0.set_template_value(::ferroui_base::layout::Layoutable::vertical_alignment_property(), ::ferroui_base::layout::VerticalAlignment::Center);
-    rt::pop_parent_end_init(&context, &path_0, 153, 12)?;
-    rt::pop_parent_end_init(&context, &panel_0, 152, 10)?;
+    rt::pop_parent_end_init(&context, &path_0, 155, 12)?;
+    rt::pop_parent_end_init(&context, &panel_0, 154, 10)?;
     ::core::result::Result::Ok(rt::to_value(panel_0.clone()))
 }
 
-/// Builds the deferred content at `Controls/MacOSControls.xaml(165,4)` (a template or a deferred resource).
+/// Builds the deferred content at `Controls/MacOSControls.xaml(167,4)` (a template or a deferred resource).
 fn build_controls_macoscontrols_xaml_deferred_195(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
     let context = rt::deferred_context(service_provider, &BUILD_CONTROLS_MACOSCONTROLS_XAML_DOCUMENT);
-    // Controls/MacOSControls.xaml(165,4) ControlTheme
+    // Controls/MacOSControls.xaml(167,4) ControlTheme
     rt::build_control_theme(&context, &BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_195_THEME)
 }
 
-/// Builds the deferred content at `Controls/MacOSControls.xaml(180,10)` (a template or a deferred resource).
+/// Builds the deferred content at `Controls/MacOSControls.xaml(182,10)` (a template or a deferred resource).
 fn build_controls_macoscontrols_xaml_deferred_196(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
     let context = rt::deferred_context(service_provider, &BUILD_CONTROLS_MACOSCONTROLS_XAML_DOCUMENT);
-    // Controls/MacOSControls.xaml(180,10) Panel
+    // Controls/MacOSControls.xaml(182,10) Panel
     let panel_0 = ::ferroui_controls::Panel::new();
     rt::set_intermediate_root(&context, &panel_0);
     panel_0.begin_init();
     rt::push_parent(&context, &panel_0);
-    // Controls/MacOSControls.xaml(180,10) Width
+    // Controls/MacOSControls.xaml(182,10) Width
     panel_0.set_template_value(::ferroui_base::layout::Layoutable::width_property(), 8.0_f64);
-    // Controls/MacOSControls.xaml(180,10) Height
+    // Controls/MacOSControls.xaml(182,10) Height
     panel_0.set_template_value(::ferroui_base::layout::Layoutable::height_property(), 8.0_f64);
-    // Controls/MacOSControls.xaml(181,12) Children
+    // Controls/MacOSControls.xaml(183,12) Children
     let children_collection_0 = ::ferroui_controls::Panel::__markup_get_Children(&panel_0);
-    // Controls/MacOSControls.xaml(181,12) Path
+    // Controls/MacOSControls.xaml(183,12) Path
     let path_0 = ::ferroui_controls::shapes::Path::new();
     path_0.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_0, ::core::clone::Clone::clone(&path_0).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &path_0);
-    // Controls/MacOSControls.xaml(181,17) Data (setter chosen at run time)
+    // Controls/MacOSControls.xaml(183,17) Data (setter chosen at run time)
     let priority_2 = ::ferroui_base::data::BindingPriority::Template;
-    let value_0: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_controls::shapes::Path::data_property(), "GlyphGeometryEDDC", 181, 17)?;
-    rt::assign_resource_value(path_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Path::data_property(), value_0, &rt::ResourceChoice { name: "Data", member: "Path.Data", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::media::Geometry as ::ferroui_base::StaticType>::TYPE), null: true, line: 181, position: 17 }, ::core::option::Option::Some(priority_2))?;
-    // Controls/MacOSControls.xaml(182,17) Fill
+    let value_0: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_controls::shapes::Path::data_property(), "GlyphGeometryEDDC", 183, 17)?;
+    rt::assign_resource_value(path_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Path::data_property(), value_0, &rt::ResourceChoice { name: "Data", member: "Path.Data", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::media::Geometry as ::ferroui_base::StaticType>::TYPE), null: true, line: 183, position: 17 }, ::core::option::Option::Some(priority_2))?;
+    // Controls/MacOSControls.xaml(184,17) Fill
     let path_1 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::RepeatButton as ::ferroui_base::StaticType>::TYPE), 0);
         let builder = builder.ferro_property(rt::property(::ferroui_controls::primitives::TemplatedControl::foreground_property()));
         builder.build()
     };
-    rt::bind_compiled_binding(&context, path_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Shape::fill_property(), path_1.clone(), 182, 17)?;
-    // Controls/MacOSControls.xaml(181,12) Stretch
+    rt::bind_compiled_binding(&context, path_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Shape::fill_property(), path_1.clone(), 184, 17)?;
+    // Controls/MacOSControls.xaml(183,12) Stretch
     path_0.set_template_value(::ferroui_controls::shapes::Shape::stretch_property(), ::ferroui_base::media::Stretch::Uniform);
-    // Controls/MacOSControls.xaml(181,12) Width
+    // Controls/MacOSControls.xaml(183,12) Width
     path_0.set_template_value(::ferroui_base::layout::Layoutable::width_property(), 8.0_f64);
-    // Controls/MacOSControls.xaml(181,12) HorizontalAlignment
+    // Controls/MacOSControls.xaml(183,12) HorizontalAlignment
     path_0.set_template_value(::ferroui_base::layout::Layoutable::horizontal_alignment_property(), ::ferroui_base::layout::HorizontalAlignment::Center);
-    // Controls/MacOSControls.xaml(181,12) VerticalAlignment
+    // Controls/MacOSControls.xaml(183,12) VerticalAlignment
     path_0.set_template_value(::ferroui_base::layout::Layoutable::vertical_alignment_property(), ::ferroui_base::layout::VerticalAlignment::Center);
-    rt::pop_parent_end_init(&context, &path_0, 181, 12)?;
-    rt::pop_parent_end_init(&context, &panel_0, 180, 10)?;
+    rt::pop_parent_end_init(&context, &path_0, 183, 12)?;
+    rt::pop_parent_end_init(&context, &panel_0, 182, 10)?;
     ::core::result::Result::Ok(rt::to_value(panel_0.clone()))
 }
 
-/// Builds the deferred content at `Controls/MacOSControls.xaml(193,4)` (a template or a deferred resource).
+/// Builds the deferred content at `Controls/MacOSControls.xaml(195,4)` (a template or a deferred resource).
 fn build_controls_macoscontrols_xaml_deferred_197(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
     let context = rt::deferred_context(service_provider, &BUILD_CONTROLS_MACOSCONTROLS_XAML_DOCUMENT);
-    // Controls/MacOSControls.xaml(193,4) ControlTheme
+    // Controls/MacOSControls.xaml(195,4) ControlTheme
     rt::build_control_theme(&context, &BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_197_THEME)
 }
 
-/// Builds the deferred content at `Controls/MacOSControls.xaml(206,10)` (a template or a deferred resource).
+/// Builds the deferred content at `Controls/MacOSControls.xaml(208,10)` (a template or a deferred resource).
 fn build_controls_macoscontrols_xaml_deferred_198(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
     let context = rt::deferred_context(service_provider, &BUILD_CONTROLS_MACOSCONTROLS_XAML_DOCUMENT);
     let name_scope = context.name_scope_field();
-    // Controls/MacOSControls.xaml(206,10) Border
+    // Controls/MacOSControls.xaml(208,10) Border
     let border_0 = ::ferroui_controls::Border::new();
     rt::set_intermediate_root(&context, &border_0);
     border_0.begin_init();
     rt::push_parent(&context, &border_0);
-    // Controls/MacOSControls.xaml(206,17) Name
-    rt::name_element(name_scope.as_ref(), &border_0, &border_0, "Root", 206, 17)?;
-    // Controls/MacOSControls.xaml(206,10) Background
+    // Controls/MacOSControls.xaml(208,17) Name
+    rt::name_element(name_scope.as_ref(), &border_0, &border_0, "Root", 208, 17)?;
+    // Controls/MacOSControls.xaml(208,10) Background
     border_0.set_template_value(::ferroui_controls::Border::background_property(), ::core::option::Option::Some(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(16777215_u32) as ::std::rc::Rc<dyn ::ferroui_base::media::IBrush>));
-    // Controls/MacOSControls.xaml(208,17) Margin (setter chosen at run time)
+    // Controls/MacOSControls.xaml(210,17) Margin (setter chosen at run time)
     let priority_1 = ::ferroui_base::data::BindingPriority::Template;
-    let value_0: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::layout::Layoutable::margin_property(), "LoopingSelectorItemMargin", 208, 17)?;
-    rt::assign_resource_value(border_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::layout::Layoutable::margin_property(), value_0, &rt::ResourceChoice { name: "Margin", member: "Layoutable.Margin", index: 1, unset: false, instance: rt::ValueHandle::Markup(<::ferroui_base::Thickness as ::ferroui_base::metadata::MarkupTyped>::MARKUP), null: false, line: 208, position: 17 }, ::core::option::Option::Some(priority_1))?;
-    // Controls/MacOSControls.xaml(209,17) CornerRadius
-    rt::bind_template_binding(border_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::Border::corner_radius_property(), rt::property(::ferroui_controls::primitives::TemplatedControl::corner_radius_property()), 209, 17)?;
-    // Controls/MacOSControls.xaml(210,12) Child
-    // Controls/MacOSControls.xaml(210,12) ContentPresenter
+    let value_0: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::layout::Layoutable::margin_property(), "LoopingSelectorItemMargin", 210, 17)?;
+    rt::assign_resource_value(border_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::layout::Layoutable::margin_property(), value_0, &rt::ResourceChoice { name: "Margin", member: "Layoutable.Margin", index: 1, unset: false, instance: rt::ValueHandle::Markup(<::ferroui_base::Thickness as ::ferroui_base::metadata::MarkupTyped>::MARKUP), null: false, line: 210, position: 17 }, ::core::option::Option::Some(priority_1))?;
+    // Controls/MacOSControls.xaml(211,17) CornerRadius
+    rt::bind_template_binding(border_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::Border::corner_radius_property(), rt::property(::ferroui_controls::primitives::TemplatedControl::corner_radius_property()), 211, 17)?;
+    // Controls/MacOSControls.xaml(212,12) Child
+    // Controls/MacOSControls.xaml(212,12) ContentPresenter
     let content_presenter_0 = ::ferroui_controls::presenters::ContentPresenter::new();
     content_presenter_0.begin_init();
     border_0.set_value(::ferroui_controls::Decorator::child_property(), ::core::option::Option::Some(::core::clone::Clone::clone(&content_presenter_0).upcast::<::ferroui_controls::Control>()));
-    // Controls/MacOSControls.xaml(210,29) Name
-    rt::name_element(name_scope.as_ref(), &content_presenter_0, &content_presenter_0, "PART_ContentPresenter", 210, 29)?;
-    // Controls/MacOSControls.xaml(211,29) Foreground
+    // Controls/MacOSControls.xaml(212,29) Name
+    rt::name_element(name_scope.as_ref(), &content_presenter_0, &content_presenter_0, "PART_ContentPresenter", 212, 29)?;
+    // Controls/MacOSControls.xaml(213,29) Foreground
     rt::bind_template_bindings(content_presenter_0.upcast_ref::<::ferroui_base::FerroObject>(), BUILD_CONTROLS_MACOSCONTROLS_XAML_BINDINGS_142)?;
-    // Controls/MacOSControls.xaml(210,12) Margin
+    // Controls/MacOSControls.xaml(212,12) Margin
     content_presenter_0.set_template_value(::ferroui_base::layout::Layoutable::margin_property(), ::ferroui_base::Thickness::__markup_new_3(2.0_f64, 0.0_f64, 2.0_f64, 0.0_f64));
-    // Controls/MacOSControls.xaml(216,29) HorizontalContentAlignment
+    // Controls/MacOSControls.xaml(218,29) HorizontalContentAlignment
     rt::bind_template_bindings(content_presenter_0.upcast_ref::<::ferroui_base::FerroObject>(), BUILD_CONTROLS_MACOSCONTROLS_XAML_BINDINGS_143)?;
-    rt::end_init(&content_presenter_0, 210, 12)?;
-    rt::pop_parent_end_init(&context, &border_0, 206, 10)?;
+    rt::end_init(&content_presenter_0, 212, 12)?;
+    rt::pop_parent_end_init(&context, &border_0, 208, 10)?;
     ::core::result::Result::Ok(rt::to_value(border_0.clone()))
 }
 
@@ -64537,487 +64535,498 @@ fn build_controls_macoscontrols_xaml_deferred_227(
     // Controls/MacOSControls.xaml(200,10) MaxHeight
     border_0.set_template_value(::ferroui_base::layout::Layoutable::max_height_property(), 292.0_f64);
     // Controls/MacOSControls.xaml(208,12) Child
-    // Controls/MacOSControls.xaml(208,12) Grid
+    // Controls/MacOSControls.xaml(208,12) Border
+    let border_1 = ::ferroui_controls::Border::new();
+    border_1.begin_init();
+    border_0.set_value(::ferroui_controls::Decorator::child_property(), ::core::option::Option::Some(::core::clone::Clone::clone(&border_1).upcast::<::ferroui_controls::Control>()));
+    rt::push_parent(&context, &border_1);
+    // Controls/MacOSControls.xaml(208,19) CornerRadius
+    rt::bind_template_binding(border_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::Border::corner_radius_property(), rt::property(::ferroui_controls::primitives::TemplatedControl::corner_radius_property()), 208, 19)?;
+    // Controls/MacOSControls.xaml(208,12) ClipToBounds
+    border_1.set_template_value(::ferroui_base::Visual::clip_to_bounds_property(), ::core::clone::Clone::clone(&true));
+    // Controls/MacOSControls.xaml(209,14) Child
+    // Controls/MacOSControls.xaml(209,14) Grid
     let grid_0 = ::ferroui_controls::Grid::new();
     grid_0.begin_init();
-    border_0.set_value(::ferroui_controls::Decorator::child_property(), ::core::option::Option::Some(::core::clone::Clone::clone(&grid_0).upcast::<::ferroui_controls::Control>()));
+    border_1.set_value(::ferroui_controls::Decorator::child_property(), ::core::option::Option::Some(::core::clone::Clone::clone(&grid_0).upcast::<::ferroui_controls::Control>()));
     rt::push_parent(&context, &grid_0);
-    // Controls/MacOSControls.xaml(208,17) Name
-    rt::name_element(name_scope.as_ref(), &grid_0, &grid_0, "ContentPanel", 208, 17)?;
-    // Controls/MacOSControls.xaml(208,12) RowDefinitions
+    // Controls/MacOSControls.xaml(209,19) Name
+    rt::name_element(name_scope.as_ref(), &grid_0, &grid_0, "ContentPanel", 209, 19)?;
+    // Controls/MacOSControls.xaml(209,14) RowDefinitions
     let row_definitions_0 = ::ferroui_controls::RowDefinitions::__markup_new_0();
-    rt::invoked(<::ferroui_controls::FerroListOf<::ferroui_base::Ref<::ferroui_controls::RowDefinition>>>::__markup_set_Capacity(&row_definitions_0, 2_i32), 208, 39)?;
-    // Controls/MacOSControls.xaml(208,39) RowDefinition
+    rt::invoked(<::ferroui_controls::FerroListOf<::ferroui_base::Ref<::ferroui_controls::RowDefinition>>>::__markup_set_Capacity(&row_definitions_0, 2_i32), 209, 41)?;
+    // Controls/MacOSControls.xaml(209,41) RowDefinition
     let row_definition_0 = ::ferroui_controls::RowDefinition::__markup_new_1(::ferroui_controls::GridLength::__markup_new_2(1.0_f64, ::ferroui_controls::GridUnitType::Star));
     ::ferroui_controls::RowDefinitions::__markup_Add_0(&row_definitions_0, ::core::clone::Clone::clone(&row_definition_0));
-    // Controls/MacOSControls.xaml(208,39) RowDefinition
+    // Controls/MacOSControls.xaml(209,41) RowDefinition
     let row_definition_1 = ::ferroui_controls::RowDefinition::__markup_new_1(::ferroui_controls::GridLength::__markup_new_2(0.0_f64, ::ferroui_controls::GridUnitType::Auto));
     ::ferroui_controls::RowDefinitions::__markup_Add_0(&row_definitions_0, ::core::clone::Clone::clone(&row_definition_1));
     ::ferroui_controls::Grid::__markup_set_RowDefinitions(&grid_0, ::core::clone::Clone::clone(&row_definitions_0));
-    // Controls/MacOSControls.xaml(209,14) Children
+    // Controls/MacOSControls.xaml(210,14) Children
     let children_collection_0 = ::ferroui_controls::Panel::__markup_get_Children(grid_0.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/MacOSControls.xaml(209,14) Grid
+    // Controls/MacOSControls.xaml(210,14) Grid
     let grid_1 = ::ferroui_controls::Grid::new();
     grid_1.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_0, ::core::clone::Clone::clone(&grid_1).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &grid_1);
-    // Controls/MacOSControls.xaml(209,19) Name
-    rt::name_element(name_scope.as_ref(), &grid_1, &grid_1, "PART_PickerContainer", 209, 19)?;
-    // Controls/MacOSControls.xaml(211,18) Styles
+    // Controls/MacOSControls.xaml(210,19) Name
+    rt::name_element(name_scope.as_ref(), &grid_1, &grid_1, "PART_PickerContainer", 210, 19)?;
+    // Controls/MacOSControls.xaml(212,18) Styles
     let styles_collection_0 = ::ferroui_base::StyledElement::__markup_get_Styles(grid_1.upcast_ref::<::ferroui_base::StyledElement>());
-    // Controls/MacOSControls.xaml(211,18) Style
+    // Controls/MacOSControls.xaml(212,18) Style
     let style_0 = ::ferroui_base::styling::Style::new();
     context.push_parent(rt::to_value(style_0.clone()));
-    // Controls/MacOSControls.xaml(211,18) Selector
+    // Controls/MacOSControls.xaml(212,18) Selector
     let selector_0 = ::ferroui_base::styling::Selectors::of_type_identity(::core::option::Option::None, <::ferroui_controls::date_time_pickers::DateTimePickerPanel as ::ferroui_base::ObjectType>::IDENTITY);
     let selector_1 = ::ferroui_base::styling::Selectors::child(::core::option::Option::Some(selector_0));
     let selector_2 = ::ferroui_base::styling::Selectors::of_type_identity(::core::option::Option::Some(selector_1), <::ferroui_controls::ListBoxItem as ::ferroui_base::ObjectType>::IDENTITY);
     ::ferroui_base::styling::Style::__markup_set_Selector(&style_0, ::core::option::Option::Some(selector_2.clone()));
-    // Controls/MacOSControls.xaml(212,20) Content
+    // Controls/MacOSControls.xaml(213,20) Content
     let setter_0 = rt::new_setter_with_parent(&context, rt::property(::ferroui_base::StyledElement::theme_property()));
-    // Controls/MacOSControls.xaml(212,44) Value
+    // Controls/MacOSControls.xaml(213,44) Value
     let static_resource_extension_0 = ::ferroui_markup_xaml::markup_extensions::StaticResourceExtension::__markup_new_1(rt::string_object("DateTimePickerLoopingSelectorItemStyle"));
-    let provided_6 = rt::provide_value_invoked(&context, rt::setter_value_property(), &static_resource_extension_0, ::ferroui_markup_xaml::markup_extensions::StaticResourceExtension::__markup_ProvideValue_0, 212, 44)?;
-    rt::add_setter_value_with_parent(&context, style_0.upcast_ref::<::ferroui_base::styling::StyleBase>(), &setter_0, ::core::clone::Clone::clone(&provided_6));
+    let provided_7 = rt::provide_value_invoked(&context, rt::setter_value_property(), &static_resource_extension_0, ::ferroui_markup_xaml::markup_extensions::StaticResourceExtension::__markup_ProvideValue_0, 213, 44)?;
+    rt::add_setter_value_with_parent(&context, style_0.upcast_ref::<::ferroui_base::styling::StyleBase>(), &setter_0, ::core::clone::Clone::clone(&provided_7));
     context.pop_parent();
-    rt::invoked(::ferroui_base::styling::Styles::__markup_Add_0(&styles_collection_0, rt::cast(style_0.clone(), 211, 18)?), 211, 18)?;
-    // Controls/MacOSControls.xaml(216,16) Children
+    rt::invoked(::ferroui_base::styling::Styles::__markup_Add_0(&styles_collection_0, rt::cast(style_0.clone(), 212, 18)?), 212, 18)?;
+    // Controls/MacOSControls.xaml(217,16) Children
     let children_collection_1 = ::ferroui_controls::Panel::__markup_get_Children(grid_1.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/MacOSControls.xaml(216,16) Border
-    let border_1 = ::ferroui_controls::Border::new();
-    border_1.begin_init();
-    ::ferroui_controls::Controls::__markup_Add_0(&children_collection_1, ::core::clone::Clone::clone(&border_1).upcast::<::ferroui_controls::Control>());
-    rt::push_parent(&context, &border_1);
-    // Controls/MacOSControls.xaml(216,23) Name
-    rt::name_element(name_scope.as_ref(), &border_1, &border_1, "HighlightRect", 216, 23)?;
-    // Controls/MacOSControls.xaml(216,16) ZIndex
-    border_1.set_template_value(::ferroui_base::Visual::z_index_property(), -1_i32);
-    // Controls/MacOSControls.xaml(218,23) Background
-    rt::bind_dynamic_resource(&context, border_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::Border::background_property(), "DatePickerFlyoutPresenterHighlightFill", 218, 23)?;
-    // Controls/MacOSControls.xaml(219,23) CornerRadius
-    rt::bind_template_binding(border_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::Border::corner_radius_property(), rt::property(::ferroui_controls::primitives::TemplatedControl::corner_radius_property()), 219, 23)?;
-    // Controls/MacOSControls.xaml(216,16) Column
-    border_1.set_template_value(::ferroui_controls::Grid::column_property(), 0_i32);
-    // Controls/MacOSControls.xaml(216,16) ColumnSpan
-    border_1.set_template_value(::ferroui_controls::Grid::column_span_property(), 5_i32);
-    // Controls/MacOSControls.xaml(216,16) VerticalAlignment
-    border_1.set_template_value(::ferroui_base::layout::Layoutable::vertical_alignment_property(), ::ferroui_base::layout::VerticalAlignment::Center);
-    // Controls/MacOSControls.xaml(223,23) Height
-    rt::bind_dynamic_resource(&context, border_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::layout::Layoutable::height_property(), "DatePickerFlyoutPresenterHighlightHeight", 223, 23)?;
-    // Controls/MacOSControls.xaml(216,16) Margin
-    border_1.set_template_value(::ferroui_base::layout::Layoutable::margin_property(), ::ferroui_base::Thickness::__markup_new_3(4.0_f64, 2.0_f64, 4.0_f64, 2.0_f64));
-    // Controls/MacOSControls.xaml(216,16) IsHitTestVisible
-    border_1.set_template_value(::ferroui_base::input::InputElement::is_hit_test_visible_property(), ::core::clone::Clone::clone(&false));
-    rt::pop_parent_end_init(&context, &border_1, 216, 16)?;
-    // Controls/MacOSControls.xaml(226,16) Children
+    // Controls/MacOSControls.xaml(217,16) Border
+    let border_2 = ::ferroui_controls::Border::new();
+    border_2.begin_init();
+    ::ferroui_controls::Controls::__markup_Add_0(&children_collection_1, ::core::clone::Clone::clone(&border_2).upcast::<::ferroui_controls::Control>());
+    rt::push_parent(&context, &border_2);
+    // Controls/MacOSControls.xaml(217,23) Name
+    rt::name_element(name_scope.as_ref(), &border_2, &border_2, "HighlightRect", 217, 23)?;
+    // Controls/MacOSControls.xaml(217,16) ZIndex
+    border_2.set_template_value(::ferroui_base::Visual::z_index_property(), -1_i32);
+    // Controls/MacOSControls.xaml(219,23) Background
+    rt::bind_dynamic_resource(&context, border_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::Border::background_property(), "DatePickerFlyoutPresenterHighlightFill", 219, 23)?;
+    // Controls/MacOSControls.xaml(220,23) CornerRadius
+    rt::bind_template_binding(border_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::Border::corner_radius_property(), rt::property(::ferroui_controls::primitives::TemplatedControl::corner_radius_property()), 220, 23)?;
+    // Controls/MacOSControls.xaml(217,16) Column
+    border_2.set_template_value(::ferroui_controls::Grid::column_property(), 0_i32);
+    // Controls/MacOSControls.xaml(217,16) ColumnSpan
+    border_2.set_template_value(::ferroui_controls::Grid::column_span_property(), 5_i32);
+    // Controls/MacOSControls.xaml(217,16) VerticalAlignment
+    border_2.set_template_value(::ferroui_base::layout::Layoutable::vertical_alignment_property(), ::ferroui_base::layout::VerticalAlignment::Center);
+    // Controls/MacOSControls.xaml(224,23) Height
+    rt::bind_dynamic_resource(&context, border_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::layout::Layoutable::height_property(), "DatePickerFlyoutPresenterHighlightHeight", 224, 23)?;
+    // Controls/MacOSControls.xaml(217,16) Margin
+    border_2.set_template_value(::ferroui_base::layout::Layoutable::margin_property(), ::ferroui_base::Thickness::__markup_new_3(4.0_f64, 2.0_f64, 4.0_f64, 2.0_f64));
+    // Controls/MacOSControls.xaml(217,16) IsHitTestVisible
+    border_2.set_template_value(::ferroui_base::input::InputElement::is_hit_test_visible_property(), ::core::clone::Clone::clone(&false));
+    rt::pop_parent_end_init(&context, &border_2, 217, 16)?;
+    // Controls/MacOSControls.xaml(227,16) Children
     let children_collection_2 = ::ferroui_controls::Panel::__markup_get_Children(grid_1.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/MacOSControls.xaml(226,16) Grid
+    // Controls/MacOSControls.xaml(227,16) Grid
     let grid_2 = ::ferroui_controls::Grid::new();
     grid_2.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_2, ::core::clone::Clone::clone(&grid_2).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &grid_2);
-    // Controls/MacOSControls.xaml(226,21) Name
-    rt::name_element(name_scope.as_ref(), &grid_2, &grid_2, "PART_MonthHost", 226, 21)?;
-    // Controls/MacOSControls.xaml(227,18) Children
+    // Controls/MacOSControls.xaml(227,21) Name
+    rt::name_element(name_scope.as_ref(), &grid_2, &grid_2, "PART_MonthHost", 227, 21)?;
+    // Controls/MacOSControls.xaml(228,18) Children
     let children_collection_3 = ::ferroui_controls::Panel::__markup_get_Children(grid_2.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/MacOSControls.xaml(227,18) ScrollViewer
+    // Controls/MacOSControls.xaml(228,18) ScrollViewer
     let scroll_viewer_0 = ::ferroui_controls::ScrollViewer::new();
     scroll_viewer_0.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_3, ::core::clone::Clone::clone(&scroll_viewer_0).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &scroll_viewer_0);
-    // Controls/MacOSControls.xaml(227,18) HorizontalScrollBarVisibility
+    // Controls/MacOSControls.xaml(228,18) HorizontalScrollBarVisibility
     scroll_viewer_0.set_template_value(::ferroui_controls::ScrollViewer::horizontal_scroll_bar_visibility_property(), ::ferroui_controls::primitives::ScrollBarVisibility::Disabled);
-    // Controls/MacOSControls.xaml(227,18) VerticalScrollBarVisibility
+    // Controls/MacOSControls.xaml(228,18) VerticalScrollBarVisibility
     scroll_viewer_0.set_template_value(::ferroui_controls::ScrollViewer::vertical_scroll_bar_visibility_property(), ::ferroui_controls::primitives::ScrollBarVisibility::Hidden);
-    // Controls/MacOSControls.xaml(229,31) Template (setter chosen at run time)
-    let priority_9 = ::ferroui_base::data::BindingPriority::Template;
-    let value_0: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_controls::primitives::TemplatedControl::template_property(), "ScrollViewerScrollBarlessTemplate", 229, 31)?;
-    rt::assign_resource_value(scroll_viewer_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::TemplatedControl::template_property(), value_0, &rt::ResourceChoice { name: "Template", member: "TemplatedControl.Template", index: 1, unset: false, instance: rt::ValueHandle::Markup(<dyn ::ferroui_controls::templates::IControlTemplate as ::ferroui_base::metadata::MarkupTyped>::MARKUP), null: true, line: 229, position: 31 }, ::core::option::Option::Some(priority_9))?;
-    // Controls/MacOSControls.xaml(230,20) Content
-    // Controls/MacOSControls.xaml(230,20) DateTimePickerPanel
+    // Controls/MacOSControls.xaml(230,31) Template (setter chosen at run time)
+    let priority_10 = ::ferroui_base::data::BindingPriority::Template;
+    let value_0: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_controls::primitives::TemplatedControl::template_property(), "ScrollViewerScrollBarlessTemplate", 230, 31)?;
+    rt::assign_resource_value(scroll_viewer_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::TemplatedControl::template_property(), value_0, &rt::ResourceChoice { name: "Template", member: "TemplatedControl.Template", index: 1, unset: false, instance: rt::ValueHandle::Markup(<dyn ::ferroui_controls::templates::IControlTemplate as ::ferroui_base::metadata::MarkupTyped>::MARKUP), null: true, line: 230, position: 31 }, ::core::option::Option::Some(priority_10))?;
+    // Controls/MacOSControls.xaml(231,20) Content
+    // Controls/MacOSControls.xaml(231,20) DateTimePickerPanel
     let date_time_picker_panel_0 = ::ferroui_controls::date_time_pickers::DateTimePickerPanel::new();
     date_time_picker_panel_0.begin_init();
     scroll_viewer_0.set_value(::ferroui_controls::ContentControl::content_property(), rt::to_object(::core::clone::Clone::clone(&date_time_picker_panel_0)));
     rt::push_parent(&context, &date_time_picker_panel_0);
-    // Controls/MacOSControls.xaml(230,40) Name
-    rt::name_element(name_scope.as_ref(), &date_time_picker_panel_0, &date_time_picker_panel_0, "PART_MonthSelector", 230, 40)?;
-    // Controls/MacOSControls.xaml(230,20) PanelType
+    // Controls/MacOSControls.xaml(231,40) Name
+    rt::name_element(name_scope.as_ref(), &date_time_picker_panel_0, &date_time_picker_panel_0, "PART_MonthSelector", 231, 40)?;
+    // Controls/MacOSControls.xaml(231,20) PanelType
     date_time_picker_panel_0.set_template_value(::ferroui_controls::date_time_pickers::DateTimePickerPanel::panel_type_property(), ::ferroui_controls::date_time_pickers::DateTimePickerPanelType::Month);
-    // Controls/MacOSControls.xaml(232,40) ItemHeight
-    rt::bind_dynamic_resource(&context, date_time_picker_panel_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::date_time_pickers::DateTimePickerPanel::item_height_property(), "DatePickerFlyoutPresenterItemHeight", 232, 40)?;
-    // Controls/MacOSControls.xaml(230,20) ShouldLoop
+    // Controls/MacOSControls.xaml(233,40) ItemHeight
+    rt::bind_dynamic_resource(&context, date_time_picker_panel_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::date_time_pickers::DateTimePickerPanel::item_height_property(), "DatePickerFlyoutPresenterItemHeight", 233, 40)?;
+    // Controls/MacOSControls.xaml(231,20) ShouldLoop
     date_time_picker_panel_0.set_template_value(::ferroui_controls::date_time_pickers::DateTimePickerPanel::should_loop_property(), ::core::clone::Clone::clone(&true));
-    rt::pop_parent_end_init(&context, &date_time_picker_panel_0, 230, 20)?;
-    rt::pop_parent_end_init(&context, &scroll_viewer_0, 227, 18)?;
-    // Controls/MacOSControls.xaml(235,18) Children
+    rt::pop_parent_end_init(&context, &date_time_picker_panel_0, 231, 20)?;
+    rt::pop_parent_end_init(&context, &scroll_viewer_0, 228, 18)?;
+    // Controls/MacOSControls.xaml(236,18) Children
     let children_collection_4 = ::ferroui_controls::Panel::__markup_get_Children(grid_2.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/MacOSControls.xaml(235,18) RepeatButton
+    // Controls/MacOSControls.xaml(236,18) RepeatButton
     let repeat_button_0 = ::ferroui_controls::RepeatButton::new();
     repeat_button_0.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_4, ::core::clone::Clone::clone(&repeat_button_0).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &repeat_button_0);
-    // Controls/MacOSControls.xaml(235,31) Name
-    rt::name_element(name_scope.as_ref(), &repeat_button_0, &repeat_button_0, "PART_MonthUpButton", 235, 31)?;
-    // Controls/MacOSControls.xaml(235,59) Theme (setter chosen at run time)
-    let priority_12 = ::ferroui_base::data::BindingPriority::Template;
-    let value_1: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::StyledElement::theme_property(), "DateTimePickerLoopingSelectorUpButtonStyle", 235, 59)?;
-    rt::assign_resource_value(repeat_button_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::StyledElement::theme_property(), value_1, &rt::ResourceChoice { name: "Theme", member: "StyledElement.Theme", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::styling::ControlTheme as ::ferroui_base::StaticType>::TYPE), null: true, line: 235, position: 59 }, ::core::option::Option::Some(priority_12))?;
-    rt::pop_parent_end_init(&context, &repeat_button_0, 235, 18)?;
-    // Controls/MacOSControls.xaml(236,18) Children
+    // Controls/MacOSControls.xaml(236,31) Name
+    rt::name_element(name_scope.as_ref(), &repeat_button_0, &repeat_button_0, "PART_MonthUpButton", 236, 31)?;
+    // Controls/MacOSControls.xaml(236,59) Theme (setter chosen at run time)
+    let priority_13 = ::ferroui_base::data::BindingPriority::Template;
+    let value_1: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::StyledElement::theme_property(), "DateTimePickerLoopingSelectorUpButtonStyle", 236, 59)?;
+    rt::assign_resource_value(repeat_button_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::StyledElement::theme_property(), value_1, &rt::ResourceChoice { name: "Theme", member: "StyledElement.Theme", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::styling::ControlTheme as ::ferroui_base::StaticType>::TYPE), null: true, line: 236, position: 59 }, ::core::option::Option::Some(priority_13))?;
+    rt::pop_parent_end_init(&context, &repeat_button_0, 236, 18)?;
+    // Controls/MacOSControls.xaml(237,18) Children
     let children_collection_5 = ::ferroui_controls::Panel::__markup_get_Children(grid_2.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/MacOSControls.xaml(236,18) RepeatButton
+    // Controls/MacOSControls.xaml(237,18) RepeatButton
     let repeat_button_1 = ::ferroui_controls::RepeatButton::new();
     repeat_button_1.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_5, ::core::clone::Clone::clone(&repeat_button_1).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &repeat_button_1);
-    // Controls/MacOSControls.xaml(236,31) Name
-    rt::name_element(name_scope.as_ref(), &repeat_button_1, &repeat_button_1, "PART_MonthDownButton", 236, 31)?;
-    // Controls/MacOSControls.xaml(236,61) Theme (setter chosen at run time)
-    let priority_13 = ::ferroui_base::data::BindingPriority::Template;
-    let value_2: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::StyledElement::theme_property(), "DateTimePickerLoopingSelectorDownButtonStyle", 236, 61)?;
-    rt::assign_resource_value(repeat_button_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::StyledElement::theme_property(), value_2, &rt::ResourceChoice { name: "Theme", member: "StyledElement.Theme", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::styling::ControlTheme as ::ferroui_base::StaticType>::TYPE), null: true, line: 236, position: 61 }, ::core::option::Option::Some(priority_13))?;
-    rt::pop_parent_end_init(&context, &repeat_button_1, 236, 18)?;
-    rt::pop_parent_end_init(&context, &grid_2, 226, 16)?;
-    // Controls/MacOSControls.xaml(238,16) Children
+    // Controls/MacOSControls.xaml(237,31) Name
+    rt::name_element(name_scope.as_ref(), &repeat_button_1, &repeat_button_1, "PART_MonthDownButton", 237, 31)?;
+    // Controls/MacOSControls.xaml(237,61) Theme (setter chosen at run time)
+    let priority_14 = ::ferroui_base::data::BindingPriority::Template;
+    let value_2: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::StyledElement::theme_property(), "DateTimePickerLoopingSelectorDownButtonStyle", 237, 61)?;
+    rt::assign_resource_value(repeat_button_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::StyledElement::theme_property(), value_2, &rt::ResourceChoice { name: "Theme", member: "StyledElement.Theme", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::styling::ControlTheme as ::ferroui_base::StaticType>::TYPE), null: true, line: 237, position: 61 }, ::core::option::Option::Some(priority_14))?;
+    rt::pop_parent_end_init(&context, &repeat_button_1, 237, 18)?;
+    rt::pop_parent_end_init(&context, &grid_2, 227, 16)?;
+    // Controls/MacOSControls.xaml(239,16) Children
     let children_collection_6 = ::ferroui_controls::Panel::__markup_get_Children(grid_1.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/MacOSControls.xaml(238,16) Grid
+    // Controls/MacOSControls.xaml(239,16) Grid
     let grid_3 = ::ferroui_controls::Grid::new();
     grid_3.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_6, ::core::clone::Clone::clone(&grid_3).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &grid_3);
-    // Controls/MacOSControls.xaml(238,21) Name
-    rt::name_element(name_scope.as_ref(), &grid_3, &grid_3, "PART_DayHost", 238, 21)?;
-    // Controls/MacOSControls.xaml(239,18) Children
+    // Controls/MacOSControls.xaml(239,21) Name
+    rt::name_element(name_scope.as_ref(), &grid_3, &grid_3, "PART_DayHost", 239, 21)?;
+    // Controls/MacOSControls.xaml(240,18) Children
     let children_collection_7 = ::ferroui_controls::Panel::__markup_get_Children(grid_3.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/MacOSControls.xaml(239,18) ScrollViewer
+    // Controls/MacOSControls.xaml(240,18) ScrollViewer
     let scroll_viewer_1 = ::ferroui_controls::ScrollViewer::new();
     scroll_viewer_1.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_7, ::core::clone::Clone::clone(&scroll_viewer_1).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &scroll_viewer_1);
-    // Controls/MacOSControls.xaml(239,18) HorizontalScrollBarVisibility
+    // Controls/MacOSControls.xaml(240,18) HorizontalScrollBarVisibility
     scroll_viewer_1.set_template_value(::ferroui_controls::ScrollViewer::horizontal_scroll_bar_visibility_property(), ::ferroui_controls::primitives::ScrollBarVisibility::Disabled);
-    // Controls/MacOSControls.xaml(239,18) VerticalScrollBarVisibility
+    // Controls/MacOSControls.xaml(240,18) VerticalScrollBarVisibility
     scroll_viewer_1.set_template_value(::ferroui_controls::ScrollViewer::vertical_scroll_bar_visibility_property(), ::ferroui_controls::primitives::ScrollBarVisibility::Hidden);
-    // Controls/MacOSControls.xaml(241,31) Template (setter chosen at run time)
-    let priority_16 = ::ferroui_base::data::BindingPriority::Template;
-    let value_3: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_controls::primitives::TemplatedControl::template_property(), "ScrollViewerScrollBarlessTemplate", 241, 31)?;
-    rt::assign_resource_value(scroll_viewer_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::TemplatedControl::template_property(), value_3, &rt::ResourceChoice { name: "Template", member: "TemplatedControl.Template", index: 1, unset: false, instance: rt::ValueHandle::Markup(<dyn ::ferroui_controls::templates::IControlTemplate as ::ferroui_base::metadata::MarkupTyped>::MARKUP), null: true, line: 241, position: 31 }, ::core::option::Option::Some(priority_16))?;
-    // Controls/MacOSControls.xaml(242,20) Content
-    // Controls/MacOSControls.xaml(242,20) DateTimePickerPanel
+    // Controls/MacOSControls.xaml(242,31) Template (setter chosen at run time)
+    let priority_17 = ::ferroui_base::data::BindingPriority::Template;
+    let value_3: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_controls::primitives::TemplatedControl::template_property(), "ScrollViewerScrollBarlessTemplate", 242, 31)?;
+    rt::assign_resource_value(scroll_viewer_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::TemplatedControl::template_property(), value_3, &rt::ResourceChoice { name: "Template", member: "TemplatedControl.Template", index: 1, unset: false, instance: rt::ValueHandle::Markup(<dyn ::ferroui_controls::templates::IControlTemplate as ::ferroui_base::metadata::MarkupTyped>::MARKUP), null: true, line: 242, position: 31 }, ::core::option::Option::Some(priority_17))?;
+    // Controls/MacOSControls.xaml(243,20) Content
+    // Controls/MacOSControls.xaml(243,20) DateTimePickerPanel
     let date_time_picker_panel_1 = ::ferroui_controls::date_time_pickers::DateTimePickerPanel::new();
     date_time_picker_panel_1.begin_init();
     scroll_viewer_1.set_value(::ferroui_controls::ContentControl::content_property(), rt::to_object(::core::clone::Clone::clone(&date_time_picker_panel_1)));
     rt::push_parent(&context, &date_time_picker_panel_1);
-    // Controls/MacOSControls.xaml(242,40) Name
-    rt::name_element(name_scope.as_ref(), &date_time_picker_panel_1, &date_time_picker_panel_1, "PART_DaySelector", 242, 40)?;
-    // Controls/MacOSControls.xaml(242,20) PanelType
+    // Controls/MacOSControls.xaml(243,40) Name
+    rt::name_element(name_scope.as_ref(), &date_time_picker_panel_1, &date_time_picker_panel_1, "PART_DaySelector", 243, 40)?;
+    // Controls/MacOSControls.xaml(243,20) PanelType
     date_time_picker_panel_1.set_template_value(::ferroui_controls::date_time_pickers::DateTimePickerPanel::panel_type_property(), ::ferroui_controls::date_time_pickers::DateTimePickerPanelType::Day);
-    // Controls/MacOSControls.xaml(244,40) ItemHeight
-    rt::bind_dynamic_resource(&context, date_time_picker_panel_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::date_time_pickers::DateTimePickerPanel::item_height_property(), "DatePickerFlyoutPresenterItemHeight", 244, 40)?;
-    // Controls/MacOSControls.xaml(242,20) ShouldLoop
+    // Controls/MacOSControls.xaml(245,40) ItemHeight
+    rt::bind_dynamic_resource(&context, date_time_picker_panel_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::date_time_pickers::DateTimePickerPanel::item_height_property(), "DatePickerFlyoutPresenterItemHeight", 245, 40)?;
+    // Controls/MacOSControls.xaml(243,20) ShouldLoop
     date_time_picker_panel_1.set_template_value(::ferroui_controls::date_time_pickers::DateTimePickerPanel::should_loop_property(), ::core::clone::Clone::clone(&true));
-    rt::pop_parent_end_init(&context, &date_time_picker_panel_1, 242, 20)?;
-    rt::pop_parent_end_init(&context, &scroll_viewer_1, 239, 18)?;
-    // Controls/MacOSControls.xaml(247,18) Children
+    rt::pop_parent_end_init(&context, &date_time_picker_panel_1, 243, 20)?;
+    rt::pop_parent_end_init(&context, &scroll_viewer_1, 240, 18)?;
+    // Controls/MacOSControls.xaml(248,18) Children
     let children_collection_8 = ::ferroui_controls::Panel::__markup_get_Children(grid_3.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/MacOSControls.xaml(247,18) RepeatButton
+    // Controls/MacOSControls.xaml(248,18) RepeatButton
     let repeat_button_2 = ::ferroui_controls::RepeatButton::new();
     repeat_button_2.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_8, ::core::clone::Clone::clone(&repeat_button_2).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &repeat_button_2);
-    // Controls/MacOSControls.xaml(247,31) Name
-    rt::name_element(name_scope.as_ref(), &repeat_button_2, &repeat_button_2, "PART_DayUpButton", 247, 31)?;
-    // Controls/MacOSControls.xaml(247,57) Theme (setter chosen at run time)
-    let priority_19 = ::ferroui_base::data::BindingPriority::Template;
-    let value_4: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::StyledElement::theme_property(), "DateTimePickerLoopingSelectorUpButtonStyle", 247, 57)?;
-    rt::assign_resource_value(repeat_button_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::StyledElement::theme_property(), value_4, &rt::ResourceChoice { name: "Theme", member: "StyledElement.Theme", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::styling::ControlTheme as ::ferroui_base::StaticType>::TYPE), null: true, line: 247, position: 57 }, ::core::option::Option::Some(priority_19))?;
-    rt::pop_parent_end_init(&context, &repeat_button_2, 247, 18)?;
-    // Controls/MacOSControls.xaml(248,18) Children
+    // Controls/MacOSControls.xaml(248,31) Name
+    rt::name_element(name_scope.as_ref(), &repeat_button_2, &repeat_button_2, "PART_DayUpButton", 248, 31)?;
+    // Controls/MacOSControls.xaml(248,57) Theme (setter chosen at run time)
+    let priority_20 = ::ferroui_base::data::BindingPriority::Template;
+    let value_4: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::StyledElement::theme_property(), "DateTimePickerLoopingSelectorUpButtonStyle", 248, 57)?;
+    rt::assign_resource_value(repeat_button_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::StyledElement::theme_property(), value_4, &rt::ResourceChoice { name: "Theme", member: "StyledElement.Theme", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::styling::ControlTheme as ::ferroui_base::StaticType>::TYPE), null: true, line: 248, position: 57 }, ::core::option::Option::Some(priority_20))?;
+    rt::pop_parent_end_init(&context, &repeat_button_2, 248, 18)?;
+    // Controls/MacOSControls.xaml(249,18) Children
     let children_collection_9 = ::ferroui_controls::Panel::__markup_get_Children(grid_3.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/MacOSControls.xaml(248,18) RepeatButton
+    // Controls/MacOSControls.xaml(249,18) RepeatButton
     let repeat_button_3 = ::ferroui_controls::RepeatButton::new();
     repeat_button_3.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_9, ::core::clone::Clone::clone(&repeat_button_3).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &repeat_button_3);
-    // Controls/MacOSControls.xaml(248,31) Name
-    rt::name_element(name_scope.as_ref(), &repeat_button_3, &repeat_button_3, "PART_DayDownButton", 248, 31)?;
-    // Controls/MacOSControls.xaml(248,59) Theme (setter chosen at run time)
-    let priority_20 = ::ferroui_base::data::BindingPriority::Template;
-    let value_5: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::StyledElement::theme_property(), "DateTimePickerLoopingSelectorDownButtonStyle", 248, 59)?;
-    rt::assign_resource_value(repeat_button_3.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::StyledElement::theme_property(), value_5, &rt::ResourceChoice { name: "Theme", member: "StyledElement.Theme", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::styling::ControlTheme as ::ferroui_base::StaticType>::TYPE), null: true, line: 248, position: 59 }, ::core::option::Option::Some(priority_20))?;
-    rt::pop_parent_end_init(&context, &repeat_button_3, 248, 18)?;
-    rt::pop_parent_end_init(&context, &grid_3, 238, 16)?;
-    // Controls/MacOSControls.xaml(250,16) Children
+    // Controls/MacOSControls.xaml(249,31) Name
+    rt::name_element(name_scope.as_ref(), &repeat_button_3, &repeat_button_3, "PART_DayDownButton", 249, 31)?;
+    // Controls/MacOSControls.xaml(249,59) Theme (setter chosen at run time)
+    let priority_21 = ::ferroui_base::data::BindingPriority::Template;
+    let value_5: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::StyledElement::theme_property(), "DateTimePickerLoopingSelectorDownButtonStyle", 249, 59)?;
+    rt::assign_resource_value(repeat_button_3.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::StyledElement::theme_property(), value_5, &rt::ResourceChoice { name: "Theme", member: "StyledElement.Theme", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::styling::ControlTheme as ::ferroui_base::StaticType>::TYPE), null: true, line: 249, position: 59 }, ::core::option::Option::Some(priority_21))?;
+    rt::pop_parent_end_init(&context, &repeat_button_3, 249, 18)?;
+    rt::pop_parent_end_init(&context, &grid_3, 239, 16)?;
+    // Controls/MacOSControls.xaml(251,16) Children
     let children_collection_10 = ::ferroui_controls::Panel::__markup_get_Children(grid_1.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/MacOSControls.xaml(250,16) Grid
+    // Controls/MacOSControls.xaml(251,16) Grid
     let grid_4 = ::ferroui_controls::Grid::new();
     grid_4.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_10, ::core::clone::Clone::clone(&grid_4).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &grid_4);
-    // Controls/MacOSControls.xaml(250,21) Name
-    rt::name_element(name_scope.as_ref(), &grid_4, &grid_4, "PART_YearHost", 250, 21)?;
-    // Controls/MacOSControls.xaml(251,18) Children
+    // Controls/MacOSControls.xaml(251,21) Name
+    rt::name_element(name_scope.as_ref(), &grid_4, &grid_4, "PART_YearHost", 251, 21)?;
+    // Controls/MacOSControls.xaml(252,18) Children
     let children_collection_11 = ::ferroui_controls::Panel::__markup_get_Children(grid_4.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/MacOSControls.xaml(251,18) ScrollViewer
+    // Controls/MacOSControls.xaml(252,18) ScrollViewer
     let scroll_viewer_2 = ::ferroui_controls::ScrollViewer::new();
     scroll_viewer_2.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_11, ::core::clone::Clone::clone(&scroll_viewer_2).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &scroll_viewer_2);
-    // Controls/MacOSControls.xaml(251,18) HorizontalScrollBarVisibility
+    // Controls/MacOSControls.xaml(252,18) HorizontalScrollBarVisibility
     scroll_viewer_2.set_template_value(::ferroui_controls::ScrollViewer::horizontal_scroll_bar_visibility_property(), ::ferroui_controls::primitives::ScrollBarVisibility::Disabled);
-    // Controls/MacOSControls.xaml(251,18) VerticalScrollBarVisibility
+    // Controls/MacOSControls.xaml(252,18) VerticalScrollBarVisibility
     scroll_viewer_2.set_template_value(::ferroui_controls::ScrollViewer::vertical_scroll_bar_visibility_property(), ::ferroui_controls::primitives::ScrollBarVisibility::Hidden);
-    // Controls/MacOSControls.xaml(253,31) Template (setter chosen at run time)
-    let priority_23 = ::ferroui_base::data::BindingPriority::Template;
-    let value_6: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_controls::primitives::TemplatedControl::template_property(), "ScrollViewerScrollBarlessTemplate", 253, 31)?;
-    rt::assign_resource_value(scroll_viewer_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::TemplatedControl::template_property(), value_6, &rt::ResourceChoice { name: "Template", member: "TemplatedControl.Template", index: 1, unset: false, instance: rt::ValueHandle::Markup(<dyn ::ferroui_controls::templates::IControlTemplate as ::ferroui_base::metadata::MarkupTyped>::MARKUP), null: true, line: 253, position: 31 }, ::core::option::Option::Some(priority_23))?;
-    // Controls/MacOSControls.xaml(254,20) Content
-    // Controls/MacOSControls.xaml(254,20) DateTimePickerPanel
+    // Controls/MacOSControls.xaml(254,31) Template (setter chosen at run time)
+    let priority_24 = ::ferroui_base::data::BindingPriority::Template;
+    let value_6: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_controls::primitives::TemplatedControl::template_property(), "ScrollViewerScrollBarlessTemplate", 254, 31)?;
+    rt::assign_resource_value(scroll_viewer_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::TemplatedControl::template_property(), value_6, &rt::ResourceChoice { name: "Template", member: "TemplatedControl.Template", index: 1, unset: false, instance: rt::ValueHandle::Markup(<dyn ::ferroui_controls::templates::IControlTemplate as ::ferroui_base::metadata::MarkupTyped>::MARKUP), null: true, line: 254, position: 31 }, ::core::option::Option::Some(priority_24))?;
+    // Controls/MacOSControls.xaml(255,20) Content
+    // Controls/MacOSControls.xaml(255,20) DateTimePickerPanel
     let date_time_picker_panel_2 = ::ferroui_controls::date_time_pickers::DateTimePickerPanel::new();
     date_time_picker_panel_2.begin_init();
     scroll_viewer_2.set_value(::ferroui_controls::ContentControl::content_property(), rt::to_object(::core::clone::Clone::clone(&date_time_picker_panel_2)));
     rt::push_parent(&context, &date_time_picker_panel_2);
-    // Controls/MacOSControls.xaml(254,40) Name
-    rt::name_element(name_scope.as_ref(), &date_time_picker_panel_2, &date_time_picker_panel_2, "PART_YearSelector", 254, 40)?;
-    // Controls/MacOSControls.xaml(254,20) PanelType
+    // Controls/MacOSControls.xaml(255,40) Name
+    rt::name_element(name_scope.as_ref(), &date_time_picker_panel_2, &date_time_picker_panel_2, "PART_YearSelector", 255, 40)?;
+    // Controls/MacOSControls.xaml(255,20) PanelType
     date_time_picker_panel_2.set_template_value(::ferroui_controls::date_time_pickers::DateTimePickerPanel::panel_type_property(), ::ferroui_controls::date_time_pickers::DateTimePickerPanelType::Year);
-    // Controls/MacOSControls.xaml(256,40) ItemHeight
-    rt::bind_dynamic_resource(&context, date_time_picker_panel_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::date_time_pickers::DateTimePickerPanel::item_height_property(), "DatePickerFlyoutPresenterItemHeight", 256, 40)?;
-    // Controls/MacOSControls.xaml(254,20) ShouldLoop
+    // Controls/MacOSControls.xaml(257,40) ItemHeight
+    rt::bind_dynamic_resource(&context, date_time_picker_panel_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::date_time_pickers::DateTimePickerPanel::item_height_property(), "DatePickerFlyoutPresenterItemHeight", 257, 40)?;
+    // Controls/MacOSControls.xaml(255,20) ShouldLoop
     date_time_picker_panel_2.set_template_value(::ferroui_controls::date_time_pickers::DateTimePickerPanel::should_loop_property(), ::core::clone::Clone::clone(&false));
-    rt::pop_parent_end_init(&context, &date_time_picker_panel_2, 254, 20)?;
-    rt::pop_parent_end_init(&context, &scroll_viewer_2, 251, 18)?;
-    // Controls/MacOSControls.xaml(259,18) Children
+    rt::pop_parent_end_init(&context, &date_time_picker_panel_2, 255, 20)?;
+    rt::pop_parent_end_init(&context, &scroll_viewer_2, 252, 18)?;
+    // Controls/MacOSControls.xaml(260,18) Children
     let children_collection_12 = ::ferroui_controls::Panel::__markup_get_Children(grid_4.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/MacOSControls.xaml(259,18) RepeatButton
+    // Controls/MacOSControls.xaml(260,18) RepeatButton
     let repeat_button_4 = ::ferroui_controls::RepeatButton::new();
     repeat_button_4.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_12, ::core::clone::Clone::clone(&repeat_button_4).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &repeat_button_4);
-    // Controls/MacOSControls.xaml(259,31) Name
-    rt::name_element(name_scope.as_ref(), &repeat_button_4, &repeat_button_4, "PART_YearUpButton", 259, 31)?;
-    // Controls/MacOSControls.xaml(259,58) Theme (setter chosen at run time)
-    let priority_26 = ::ferroui_base::data::BindingPriority::Template;
-    let value_7: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::StyledElement::theme_property(), "DateTimePickerLoopingSelectorUpButtonStyle", 259, 58)?;
-    rt::assign_resource_value(repeat_button_4.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::StyledElement::theme_property(), value_7, &rt::ResourceChoice { name: "Theme", member: "StyledElement.Theme", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::styling::ControlTheme as ::ferroui_base::StaticType>::TYPE), null: true, line: 259, position: 58 }, ::core::option::Option::Some(priority_26))?;
-    rt::pop_parent_end_init(&context, &repeat_button_4, 259, 18)?;
-    // Controls/MacOSControls.xaml(260,18) Children
+    // Controls/MacOSControls.xaml(260,31) Name
+    rt::name_element(name_scope.as_ref(), &repeat_button_4, &repeat_button_4, "PART_YearUpButton", 260, 31)?;
+    // Controls/MacOSControls.xaml(260,58) Theme (setter chosen at run time)
+    let priority_27 = ::ferroui_base::data::BindingPriority::Template;
+    let value_7: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::StyledElement::theme_property(), "DateTimePickerLoopingSelectorUpButtonStyle", 260, 58)?;
+    rt::assign_resource_value(repeat_button_4.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::StyledElement::theme_property(), value_7, &rt::ResourceChoice { name: "Theme", member: "StyledElement.Theme", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::styling::ControlTheme as ::ferroui_base::StaticType>::TYPE), null: true, line: 260, position: 58 }, ::core::option::Option::Some(priority_27))?;
+    rt::pop_parent_end_init(&context, &repeat_button_4, 260, 18)?;
+    // Controls/MacOSControls.xaml(261,18) Children
     let children_collection_13 = ::ferroui_controls::Panel::__markup_get_Children(grid_4.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/MacOSControls.xaml(260,18) RepeatButton
+    // Controls/MacOSControls.xaml(261,18) RepeatButton
     let repeat_button_5 = ::ferroui_controls::RepeatButton::new();
     repeat_button_5.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_13, ::core::clone::Clone::clone(&repeat_button_5).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &repeat_button_5);
-    // Controls/MacOSControls.xaml(260,31) Name
-    rt::name_element(name_scope.as_ref(), &repeat_button_5, &repeat_button_5, "PART_YearDownButton", 260, 31)?;
-    // Controls/MacOSControls.xaml(260,60) Theme (setter chosen at run time)
-    let priority_27 = ::ferroui_base::data::BindingPriority::Template;
-    let value_8: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::StyledElement::theme_property(), "DateTimePickerLoopingSelectorDownButtonStyle", 260, 60)?;
-    rt::assign_resource_value(repeat_button_5.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::StyledElement::theme_property(), value_8, &rt::ResourceChoice { name: "Theme", member: "StyledElement.Theme", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::styling::ControlTheme as ::ferroui_base::StaticType>::TYPE), null: true, line: 260, position: 60 }, ::core::option::Option::Some(priority_27))?;
-    rt::pop_parent_end_init(&context, &repeat_button_5, 260, 18)?;
-    rt::pop_parent_end_init(&context, &grid_4, 250, 16)?;
-    // Controls/MacOSControls.xaml(262,16) Children
+    // Controls/MacOSControls.xaml(261,31) Name
+    rt::name_element(name_scope.as_ref(), &repeat_button_5, &repeat_button_5, "PART_YearDownButton", 261, 31)?;
+    // Controls/MacOSControls.xaml(261,60) Theme (setter chosen at run time)
+    let priority_28 = ::ferroui_base::data::BindingPriority::Template;
+    let value_8: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::StyledElement::theme_property(), "DateTimePickerLoopingSelectorDownButtonStyle", 261, 60)?;
+    rt::assign_resource_value(repeat_button_5.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::StyledElement::theme_property(), value_8, &rt::ResourceChoice { name: "Theme", member: "StyledElement.Theme", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::styling::ControlTheme as ::ferroui_base::StaticType>::TYPE), null: true, line: 261, position: 60 }, ::core::option::Option::Some(priority_28))?;
+    rt::pop_parent_end_init(&context, &repeat_button_5, 261, 18)?;
+    rt::pop_parent_end_init(&context, &grid_4, 251, 16)?;
+    // Controls/MacOSControls.xaml(263,16) Children
     let children_collection_14 = ::ferroui_controls::Panel::__markup_get_Children(grid_1.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/MacOSControls.xaml(262,16) Rectangle
+    // Controls/MacOSControls.xaml(263,16) Rectangle
     let rectangle_0 = ::ferroui_controls::shapes::Rectangle::new();
     rectangle_0.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_14, ::core::clone::Clone::clone(&rectangle_0).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &rectangle_0);
-    // Controls/MacOSControls.xaml(262,26) Name
-    rt::name_element(name_scope.as_ref(), &rectangle_0, &rectangle_0, "PART_FirstSpacer", 262, 26)?;
-    // Controls/MacOSControls.xaml(262,16) ZIndex
+    // Controls/MacOSControls.xaml(263,26) Name
+    rt::name_element(name_scope.as_ref(), &rectangle_0, &rectangle_0, "PART_FirstSpacer", 263, 26)?;
+    // Controls/MacOSControls.xaml(263,16) ZIndex
     rectangle_0.set_template_value(::ferroui_base::Visual::z_index_property(), 10000_i32);
-    // Controls/MacOSControls.xaml(264,26) Fill
-    rt::bind_dynamic_resource(&context, rectangle_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Shape::fill_property(), "DatePickerFlyoutPresenterSpacerFill", 264, 26)?;
-    // Controls/MacOSControls.xaml(262,16) HorizontalAlignment
+    // Controls/MacOSControls.xaml(265,26) Fill
+    rt::bind_dynamic_resource(&context, rectangle_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Shape::fill_property(), "DatePickerFlyoutPresenterSpacerFill", 265, 26)?;
+    // Controls/MacOSControls.xaml(263,16) HorizontalAlignment
     rectangle_0.set_template_value(::ferroui_base::layout::Layoutable::horizontal_alignment_property(), ::ferroui_base::layout::HorizontalAlignment::Center);
-    // Controls/MacOSControls.xaml(266,26) Width
-    rt::bind_dynamic_resource(&context, rectangle_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::layout::Layoutable::width_property(), "DatePickerSpacerThemeWidth", 266, 26)?;
-    // Controls/MacOSControls.xaml(262,16) Column
+    // Controls/MacOSControls.xaml(267,26) Width
+    rt::bind_dynamic_resource(&context, rectangle_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::layout::Layoutable::width_property(), "DatePickerSpacerThemeWidth", 267, 26)?;
+    // Controls/MacOSControls.xaml(263,16) Column
     rectangle_0.set_template_value(::ferroui_controls::Grid::column_property(), 1_i32);
-    rt::pop_parent_end_init(&context, &rectangle_0, 262, 16)?;
-    // Controls/MacOSControls.xaml(268,16) Children
+    rt::pop_parent_end_init(&context, &rectangle_0, 263, 16)?;
+    // Controls/MacOSControls.xaml(269,16) Children
     let children_collection_15 = ::ferroui_controls::Panel::__markup_get_Children(grid_1.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/MacOSControls.xaml(268,16) Rectangle
+    // Controls/MacOSControls.xaml(269,16) Rectangle
     let rectangle_1 = ::ferroui_controls::shapes::Rectangle::new();
     rectangle_1.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_15, ::core::clone::Clone::clone(&rectangle_1).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &rectangle_1);
-    // Controls/MacOSControls.xaml(268,26) Name
-    rt::name_element(name_scope.as_ref(), &rectangle_1, &rectangle_1, "PART_SecondSpacer", 268, 26)?;
-    // Controls/MacOSControls.xaml(268,16) ZIndex
+    // Controls/MacOSControls.xaml(269,26) Name
+    rt::name_element(name_scope.as_ref(), &rectangle_1, &rectangle_1, "PART_SecondSpacer", 269, 26)?;
+    // Controls/MacOSControls.xaml(269,16) ZIndex
     rectangle_1.set_template_value(::ferroui_base::Visual::z_index_property(), 10000_i32);
-    // Controls/MacOSControls.xaml(270,26) Fill
-    rt::bind_dynamic_resource(&context, rectangle_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Shape::fill_property(), "DatePickerFlyoutPresenterSpacerFill", 270, 26)?;
-    // Controls/MacOSControls.xaml(268,16) HorizontalAlignment
+    // Controls/MacOSControls.xaml(271,26) Fill
+    rt::bind_dynamic_resource(&context, rectangle_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Shape::fill_property(), "DatePickerFlyoutPresenterSpacerFill", 271, 26)?;
+    // Controls/MacOSControls.xaml(269,16) HorizontalAlignment
     rectangle_1.set_template_value(::ferroui_base::layout::Layoutable::horizontal_alignment_property(), ::ferroui_base::layout::HorizontalAlignment::Center);
-    // Controls/MacOSControls.xaml(272,26) Width
-    rt::bind_dynamic_resource(&context, rectangle_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::layout::Layoutable::width_property(), "DatePickerSpacerThemeWidth", 272, 26)?;
-    // Controls/MacOSControls.xaml(268,16) Column
+    // Controls/MacOSControls.xaml(273,26) Width
+    rt::bind_dynamic_resource(&context, rectangle_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::layout::Layoutable::width_property(), "DatePickerSpacerThemeWidth", 273, 26)?;
+    // Controls/MacOSControls.xaml(269,16) Column
     rectangle_1.set_template_value(::ferroui_controls::Grid::column_property(), 3_i32);
-    rt::pop_parent_end_init(&context, &rectangle_1, 268, 16)?;
-    rt::pop_parent_end_init(&context, &grid_1, 209, 14)?;
-    // Controls/MacOSControls.xaml(275,14) Children
+    rt::pop_parent_end_init(&context, &rectangle_1, 269, 16)?;
+    rt::pop_parent_end_init(&context, &grid_1, 210, 14)?;
+    // Controls/MacOSControls.xaml(276,14) Children
     let children_collection_16 = ::ferroui_controls::Panel::__markup_get_Children(grid_0.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/MacOSControls.xaml(275,14) Grid
+    // Controls/MacOSControls.xaml(276,14) Grid
     let grid_5 = ::ferroui_controls::Grid::new();
     grid_5.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_16, ::core::clone::Clone::clone(&grid_5).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &grid_5);
-    // Controls/MacOSControls.xaml(275,19) Name
-    rt::name_element(name_scope.as_ref(), &grid_5, &grid_5, "AcceptDismissHostGrid", 275, 19)?;
-    // Controls/MacOSControls.xaml(275,14) Row
+    // Controls/MacOSControls.xaml(276,19) Name
+    rt::name_element(name_scope.as_ref(), &grid_5, &grid_5, "AcceptDismissHostGrid", 276, 19)?;
+    // Controls/MacOSControls.xaml(276,14) Row
     grid_5.set_template_value(::ferroui_controls::Grid::row_property(), 1_i32);
-    // Controls/MacOSControls.xaml(277,19) Height
-    rt::bind_dynamic_resource(&context, grid_5.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::layout::Layoutable::height_property(), "DatePickerFlyoutPresenterAcceptDismissHostGridHeight", 277, 19)?;
-    // Controls/MacOSControls.xaml(275,14) ColumnDefinitions
+    // Controls/MacOSControls.xaml(278,19) Height
+    rt::bind_dynamic_resource(&context, grid_5.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::layout::Layoutable::height_property(), "DatePickerFlyoutPresenterAcceptDismissHostGridHeight", 278, 19)?;
+    // Controls/MacOSControls.xaml(276,14) ColumnDefinitions
     let column_definitions_0 = ::ferroui_controls::ColumnDefinitions::__markup_new_0();
-    rt::invoked(<::ferroui_controls::FerroListOf<::ferroui_base::Ref<::ferroui_controls::ColumnDefinition>>>::__markup_set_Capacity(&column_definitions_0, 2_i32), 278, 19)?;
-    // Controls/MacOSControls.xaml(278,19) ColumnDefinition
+    rt::invoked(<::ferroui_controls::FerroListOf<::ferroui_base::Ref<::ferroui_controls::ColumnDefinition>>>::__markup_set_Capacity(&column_definitions_0, 2_i32), 279, 19)?;
+    // Controls/MacOSControls.xaml(279,19) ColumnDefinition
     let column_definition_0 = ::ferroui_controls::ColumnDefinition::__markup_new_1(::ferroui_controls::GridLength::__markup_new_2(1.0_f64, ::ferroui_controls::GridUnitType::Star));
     ::ferroui_controls::ColumnDefinitions::__markup_Add_0(&column_definitions_0, ::core::clone::Clone::clone(&column_definition_0));
-    // Controls/MacOSControls.xaml(278,19) ColumnDefinition
+    // Controls/MacOSControls.xaml(279,19) ColumnDefinition
     let column_definition_1 = ::ferroui_controls::ColumnDefinition::__markup_new_1(::ferroui_controls::GridLength::__markup_new_2(1.0_f64, ::ferroui_controls::GridUnitType::Star));
     ::ferroui_controls::ColumnDefinitions::__markup_Add_0(&column_definitions_0, ::core::clone::Clone::clone(&column_definition_1));
     ::ferroui_controls::Grid::__markup_set_ColumnDefinitions(&grid_5, ::core::clone::Clone::clone(&column_definitions_0));
-    // Controls/MacOSControls.xaml(279,16) Children
+    // Controls/MacOSControls.xaml(280,16) Children
     let children_collection_17 = ::ferroui_controls::Panel::__markup_get_Children(grid_5.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/MacOSControls.xaml(279,16) Rectangle
+    // Controls/MacOSControls.xaml(280,16) Rectangle
     let rectangle_2 = ::ferroui_controls::shapes::Rectangle::new();
     rectangle_2.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_17, ::core::clone::Clone::clone(&rectangle_2).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &rectangle_2);
-    // Controls/MacOSControls.xaml(279,26) Height
-    rt::bind_dynamic_resource(&context, rectangle_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::layout::Layoutable::height_property(), "DatePickerSpacerThemeWidth", 279, 26)?;
-    // Controls/MacOSControls.xaml(279,16) VerticalAlignment
+    // Controls/MacOSControls.xaml(280,26) Height
+    rt::bind_dynamic_resource(&context, rectangle_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::layout::Layoutable::height_property(), "DatePickerSpacerThemeWidth", 280, 26)?;
+    // Controls/MacOSControls.xaml(280,16) VerticalAlignment
     rectangle_2.set_template_value(::ferroui_base::layout::Layoutable::vertical_alignment_property(), ::ferroui_base::layout::VerticalAlignment::Top);
-    // Controls/MacOSControls.xaml(281,26) Fill
-    rt::bind_dynamic_resource(&context, rectangle_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Shape::fill_property(), "DatePickerFlyoutPresenterSpacerFill", 281, 26)?;
-    // Controls/MacOSControls.xaml(279,16) ColumnSpan
+    // Controls/MacOSControls.xaml(282,26) Fill
+    rt::bind_dynamic_resource(&context, rectangle_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Shape::fill_property(), "DatePickerFlyoutPresenterSpacerFill", 282, 26)?;
+    // Controls/MacOSControls.xaml(280,16) ColumnSpan
     rectangle_2.set_template_value(::ferroui_controls::Grid::column_span_property(), 2_i32);
-    rt::pop_parent_end_init(&context, &rectangle_2, 279, 16)?;
-    // Controls/MacOSControls.xaml(283,16) Children
+    rt::pop_parent_end_init(&context, &rectangle_2, 280, 16)?;
+    // Controls/MacOSControls.xaml(284,16) Children
     let children_collection_18 = ::ferroui_controls::Panel::__markup_get_Children(grid_5.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/MacOSControls.xaml(283,16) Button
+    // Controls/MacOSControls.xaml(284,16) Button
     let button_0 = ::ferroui_controls::Button::new();
     button_0.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_18, ::core::clone::Clone::clone(&button_0).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &button_0);
-    // Controls/MacOSControls.xaml(283,23) Name
-    rt::name_element(name_scope.as_ref(), &button_0, &button_0, "PART_AcceptButton", 283, 23)?;
-    // Controls/MacOSControls.xaml(283,16) Column
+    // Controls/MacOSControls.xaml(284,23) Name
+    rt::name_element(name_scope.as_ref(), &button_0, &button_0, "PART_AcceptButton", 284, 23)?;
+    // Controls/MacOSControls.xaml(284,16) Column
     button_0.set_template_value(::ferroui_controls::Grid::column_property(), 0_i32);
-    // Controls/MacOSControls.xaml(285,23) Theme (setter chosen at run time)
-    let priority_38 = ::ferroui_base::data::BindingPriority::Template;
-    let value_9: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::StyledElement::theme_property(), "DateTimePickerFlyoutButtonStyle", 285, 23)?;
-    rt::assign_resource_value(button_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::StyledElement::theme_property(), value_9, &rt::ResourceChoice { name: "Theme", member: "StyledElement.Theme", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::styling::ControlTheme as ::ferroui_base::StaticType>::TYPE), null: true, line: 285, position: 23 }, ::core::option::Option::Some(priority_38))?;
-    // Controls/MacOSControls.xaml(283,16) FontSize
+    // Controls/MacOSControls.xaml(286,23) Theme (setter chosen at run time)
+    let priority_39 = ::ferroui_base::data::BindingPriority::Template;
+    let value_9: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::StyledElement::theme_property(), "DateTimePickerFlyoutButtonStyle", 286, 23)?;
+    rt::assign_resource_value(button_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::StyledElement::theme_property(), value_9, &rt::ResourceChoice { name: "Theme", member: "StyledElement.Theme", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::styling::ControlTheme as ::ferroui_base::StaticType>::TYPE), null: true, line: 286, position: 23 }, ::core::option::Option::Some(priority_39))?;
+    // Controls/MacOSControls.xaml(284,16) FontSize
     button_0.set_template_value(::ferroui_controls::primitives::TemplatedControl::font_size_property(), 16.0_f64);
-    // Controls/MacOSControls.xaml(283,16) HorizontalAlignment
+    // Controls/MacOSControls.xaml(284,16) HorizontalAlignment
     button_0.set_template_value(::ferroui_base::layout::Layoutable::horizontal_alignment_property(), ::ferroui_base::layout::HorizontalAlignment::Stretch);
-    // Controls/MacOSControls.xaml(283,16) VerticalAlignment
+    // Controls/MacOSControls.xaml(284,16) VerticalAlignment
     button_0.set_template_value(::ferroui_base::layout::Layoutable::vertical_alignment_property(), ::ferroui_base::layout::VerticalAlignment::Stretch);
-    // Controls/MacOSControls.xaml(283,16) HorizontalContentAlignment
+    // Controls/MacOSControls.xaml(284,16) HorizontalContentAlignment
     button_0.set_template_value(::ferroui_controls::ContentControl::horizontal_content_alignment_property(), ::ferroui_base::layout::HorizontalAlignment::Center);
-    // Controls/MacOSControls.xaml(283,16) VerticalContentAlignment
+    // Controls/MacOSControls.xaml(284,16) VerticalContentAlignment
     button_0.set_template_value(::ferroui_controls::ContentControl::vertical_content_alignment_property(), ::ferroui_base::layout::VerticalAlignment::Center);
-    // Controls/MacOSControls.xaml(291,23) Margin (setter chosen at run time)
-    let priority_44 = ::ferroui_base::data::BindingPriority::Template;
-    let value_10: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::layout::Layoutable::margin_property(), "DatePickerFlyoutPresenterAcceptMargin", 291, 23)?;
-    rt::assign_resource_value(button_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::layout::Layoutable::margin_property(), value_10, &rt::ResourceChoice { name: "Margin", member: "Layoutable.Margin", index: 1, unset: false, instance: rt::ValueHandle::Markup(<::ferroui_base::Thickness as ::ferroui_base::metadata::MarkupTyped>::MARKUP), null: false, line: 291, position: 23 }, ::core::option::Option::Some(priority_44))?;
-    // Controls/MacOSControls.xaml(283,16) Padding
+    // Controls/MacOSControls.xaml(292,23) Margin (setter chosen at run time)
+    let priority_45 = ::ferroui_base::data::BindingPriority::Template;
+    let value_10: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::layout::Layoutable::margin_property(), "DatePickerFlyoutPresenterAcceptMargin", 292, 23)?;
+    rt::assign_resource_value(button_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::layout::Layoutable::margin_property(), value_10, &rt::ResourceChoice { name: "Margin", member: "Layoutable.Margin", index: 1, unset: false, instance: rt::ValueHandle::Markup(<::ferroui_base::Thickness as ::ferroui_base::metadata::MarkupTyped>::MARKUP), null: false, line: 292, position: 23 }, ::core::option::Option::Some(priority_45))?;
+    // Controls/MacOSControls.xaml(284,16) Padding
     button_0.set_template_value(::ferroui_controls::primitives::TemplatedControl::padding_property(), ::ferroui_base::Thickness::__markup_new_3(4.0_f64, 4.0_f64, 4.0_f64, 4.0_f64));
-    // Controls/MacOSControls.xaml(294,18) Content
-    // Controls/MacOSControls.xaml(294,18) Path
+    // Controls/MacOSControls.xaml(295,18) Content
+    // Controls/MacOSControls.xaml(295,18) Path
     let path_0 = ::ferroui_controls::shapes::Path::new();
     path_0.begin_init();
     button_0.set_value(::ferroui_controls::ContentControl::content_property(), rt::to_object(::core::clone::Clone::clone(&path_0)));
     rt::push_parent(&context, &path_0);
-    // Controls/MacOSControls.xaml(294,23) Data (setter chosen at run time)
-    let priority_46 = ::ferroui_base::data::BindingPriority::Template;
-    let value_11: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_controls::shapes::Path::data_property(), "GlyphGeometryE8FB", 294, 23)?;
-    rt::assign_resource_value(path_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Path::data_property(), value_11, &rt::ResourceChoice { name: "Data", member: "Path.Data", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::media::Geometry as ::ferroui_base::StaticType>::TYPE), null: true, line: 294, position: 23 }, ::core::option::Option::Some(priority_46))?;
-    // Controls/MacOSControls.xaml(295,23) Fill
+    // Controls/MacOSControls.xaml(295,23) Data (setter chosen at run time)
+    let priority_47 = ::ferroui_base::data::BindingPriority::Template;
+    let value_11: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_controls::shapes::Path::data_property(), "GlyphGeometryE8FB", 295, 23)?;
+    rt::assign_resource_value(path_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Path::data_property(), value_11, &rt::ResourceChoice { name: "Data", member: "Path.Data", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::media::Geometry as ::ferroui_base::StaticType>::TYPE), null: true, line: 295, position: 23 }, ::core::option::Option::Some(priority_47))?;
+    // Controls/MacOSControls.xaml(296,23) Fill
     let path_1 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::Button as ::ferroui_base::StaticType>::TYPE), 0);
         let builder = builder.ferro_property(rt::property(::ferroui_controls::primitives::TemplatedControl::foreground_property()));
         builder.build()
     };
-    rt::bind_compiled_binding(&context, path_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Shape::fill_property(), path_1.clone(), 295, 23)?;
-    // Controls/MacOSControls.xaml(294,18) Stretch
+    rt::bind_compiled_binding(&context, path_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Shape::fill_property(), path_1.clone(), 296, 23)?;
+    // Controls/MacOSControls.xaml(295,18) Stretch
     path_0.set_template_value(::ferroui_controls::shapes::Shape::stretch_property(), ::ferroui_base::media::Stretch::Uniform);
-    // Controls/MacOSControls.xaml(294,18) Width
+    // Controls/MacOSControls.xaml(295,18) Width
     path_0.set_template_value(::ferroui_base::layout::Layoutable::width_property(), 14.0_f64);
-    rt::pop_parent_end_init(&context, &path_0, 294, 18)?;
-    rt::pop_parent_end_init(&context, &button_0, 283, 16)?;
-    // Controls/MacOSControls.xaml(299,16) Children
+    rt::pop_parent_end_init(&context, &path_0, 295, 18)?;
+    rt::pop_parent_end_init(&context, &button_0, 284, 16)?;
+    // Controls/MacOSControls.xaml(300,16) Children
     let children_collection_19 = ::ferroui_controls::Panel::__markup_get_Children(grid_5.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/MacOSControls.xaml(299,16) Button
+    // Controls/MacOSControls.xaml(300,16) Button
     let button_1 = ::ferroui_controls::Button::new();
     button_1.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_19, ::core::clone::Clone::clone(&button_1).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &button_1);
-    // Controls/MacOSControls.xaml(299,23) Name
-    rt::name_element(name_scope.as_ref(), &button_1, &button_1, "PART_DismissButton", 299, 23)?;
-    // Controls/MacOSControls.xaml(299,16) Column
+    // Controls/MacOSControls.xaml(300,23) Name
+    rt::name_element(name_scope.as_ref(), &button_1, &button_1, "PART_DismissButton", 300, 23)?;
+    // Controls/MacOSControls.xaml(300,16) Column
     button_1.set_template_value(::ferroui_controls::Grid::column_property(), 1_i32);
-    // Controls/MacOSControls.xaml(301,23) Theme (setter chosen at run time)
-    let priority_50 = ::ferroui_base::data::BindingPriority::Template;
-    let value_12: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::StyledElement::theme_property(), "DateTimePickerFlyoutButtonStyle", 301, 23)?;
-    rt::assign_resource_value(button_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::StyledElement::theme_property(), value_12, &rt::ResourceChoice { name: "Theme", member: "StyledElement.Theme", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::styling::ControlTheme as ::ferroui_base::StaticType>::TYPE), null: true, line: 301, position: 23 }, ::core::option::Option::Some(priority_50))?;
-    // Controls/MacOSControls.xaml(299,16) FontSize
+    // Controls/MacOSControls.xaml(302,23) Theme (setter chosen at run time)
+    let priority_51 = ::ferroui_base::data::BindingPriority::Template;
+    let value_12: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::StyledElement::theme_property(), "DateTimePickerFlyoutButtonStyle", 302, 23)?;
+    rt::assign_resource_value(button_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::StyledElement::theme_property(), value_12, &rt::ResourceChoice { name: "Theme", member: "StyledElement.Theme", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::styling::ControlTheme as ::ferroui_base::StaticType>::TYPE), null: true, line: 302, position: 23 }, ::core::option::Option::Some(priority_51))?;
+    // Controls/MacOSControls.xaml(300,16) FontSize
     button_1.set_template_value(::ferroui_controls::primitives::TemplatedControl::font_size_property(), 16.0_f64);
-    // Controls/MacOSControls.xaml(299,16) HorizontalAlignment
+    // Controls/MacOSControls.xaml(300,16) HorizontalAlignment
     button_1.set_template_value(::ferroui_base::layout::Layoutable::horizontal_alignment_property(), ::ferroui_base::layout::HorizontalAlignment::Stretch);
-    // Controls/MacOSControls.xaml(299,16) VerticalAlignment
+    // Controls/MacOSControls.xaml(300,16) VerticalAlignment
     button_1.set_template_value(::ferroui_base::layout::Layoutable::vertical_alignment_property(), ::ferroui_base::layout::VerticalAlignment::Stretch);
-    // Controls/MacOSControls.xaml(299,16) HorizontalContentAlignment
+    // Controls/MacOSControls.xaml(300,16) HorizontalContentAlignment
     button_1.set_template_value(::ferroui_controls::ContentControl::horizontal_content_alignment_property(), ::ferroui_base::layout::HorizontalAlignment::Center);
-    // Controls/MacOSControls.xaml(299,16) VerticalContentAlignment
+    // Controls/MacOSControls.xaml(300,16) VerticalContentAlignment
     button_1.set_template_value(::ferroui_controls::ContentControl::vertical_content_alignment_property(), ::ferroui_base::layout::VerticalAlignment::Center);
-    // Controls/MacOSControls.xaml(307,23) Margin (setter chosen at run time)
-    let priority_56 = ::ferroui_base::data::BindingPriority::Template;
-    let value_13: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::layout::Layoutable::margin_property(), "DatePickerFlyoutPresenterDismissMargin", 307, 23)?;
-    rt::assign_resource_value(button_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::layout::Layoutable::margin_property(), value_13, &rt::ResourceChoice { name: "Margin", member: "Layoutable.Margin", index: 1, unset: false, instance: rt::ValueHandle::Markup(<::ferroui_base::Thickness as ::ferroui_base::metadata::MarkupTyped>::MARKUP), null: false, line: 307, position: 23 }, ::core::option::Option::Some(priority_56))?;
-    // Controls/MacOSControls.xaml(299,16) Padding
+    // Controls/MacOSControls.xaml(308,23) Margin (setter chosen at run time)
+    let priority_57 = ::ferroui_base::data::BindingPriority::Template;
+    let value_13: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::layout::Layoutable::margin_property(), "DatePickerFlyoutPresenterDismissMargin", 308, 23)?;
+    rt::assign_resource_value(button_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::layout::Layoutable::margin_property(), value_13, &rt::ResourceChoice { name: "Margin", member: "Layoutable.Margin", index: 1, unset: false, instance: rt::ValueHandle::Markup(<::ferroui_base::Thickness as ::ferroui_base::metadata::MarkupTyped>::MARKUP), null: false, line: 308, position: 23 }, ::core::option::Option::Some(priority_57))?;
+    // Controls/MacOSControls.xaml(300,16) Padding
     button_1.set_template_value(::ferroui_controls::primitives::TemplatedControl::padding_property(), ::ferroui_base::Thickness::__markup_new_3(4.0_f64, 4.0_f64, 4.0_f64, 4.0_f64));
-    // Controls/MacOSControls.xaml(310,18) Content
-    // Controls/MacOSControls.xaml(310,18) Path
+    // Controls/MacOSControls.xaml(311,18) Content
+    // Controls/MacOSControls.xaml(311,18) Path
     let path_2 = ::ferroui_controls::shapes::Path::new();
     path_2.begin_init();
     button_1.set_value(::ferroui_controls::ContentControl::content_property(), rt::to_object(::core::clone::Clone::clone(&path_2)));
     rt::push_parent(&context, &path_2);
-    // Controls/MacOSControls.xaml(310,23) Data (setter chosen at run time)
-    let priority_58 = ::ferroui_base::data::BindingPriority::Template;
-    let value_14: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_controls::shapes::Path::data_property(), "GlyphGeometryE711", 310, 23)?;
-    rt::assign_resource_value(path_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Path::data_property(), value_14, &rt::ResourceChoice { name: "Data", member: "Path.Data", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::media::Geometry as ::ferroui_base::StaticType>::TYPE), null: true, line: 310, position: 23 }, ::core::option::Option::Some(priority_58))?;
-    // Controls/MacOSControls.xaml(311,23) Fill
+    // Controls/MacOSControls.xaml(311,23) Data (setter chosen at run time)
+    let priority_59 = ::ferroui_base::data::BindingPriority::Template;
+    let value_14: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_controls::shapes::Path::data_property(), "GlyphGeometryE711", 311, 23)?;
+    rt::assign_resource_value(path_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Path::data_property(), value_14, &rt::ResourceChoice { name: "Data", member: "Path.Data", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::media::Geometry as ::ferroui_base::StaticType>::TYPE), null: true, line: 311, position: 23 }, ::core::option::Option::Some(priority_59))?;
+    // Controls/MacOSControls.xaml(312,23) Fill
     let path_3 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::Button as ::ferroui_base::StaticType>::TYPE), 0);
         let builder = builder.ferro_property(rt::property(::ferroui_controls::primitives::TemplatedControl::foreground_property()));
         builder.build()
     };
-    rt::bind_compiled_binding(&context, path_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Shape::fill_property(), path_3.clone(), 311, 23)?;
-    // Controls/MacOSControls.xaml(310,18) Stretch
+    rt::bind_compiled_binding(&context, path_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Shape::fill_property(), path_3.clone(), 312, 23)?;
+    // Controls/MacOSControls.xaml(311,18) Stretch
     path_2.set_template_value(::ferroui_controls::shapes::Shape::stretch_property(), ::ferroui_base::media::Stretch::Uniform);
-    // Controls/MacOSControls.xaml(310,18) Width
+    // Controls/MacOSControls.xaml(311,18) Width
     path_2.set_template_value(::ferroui_base::layout::Layoutable::width_property(), 12.0_f64);
-    rt::pop_parent_end_init(&context, &path_2, 310, 18)?;
-    rt::pop_parent_end_init(&context, &button_1, 299, 16)?;
-    rt::pop_parent_end_init(&context, &grid_5, 275, 14)?;
-    rt::pop_parent_end_init(&context, &grid_0, 208, 12)?;
+    rt::pop_parent_end_init(&context, &path_2, 311, 18)?;
+    rt::pop_parent_end_init(&context, &button_1, 300, 16)?;
+    rt::pop_parent_end_init(&context, &grid_5, 276, 14)?;
+    rt::pop_parent_end_init(&context, &grid_0, 209, 14)?;
+    rt::pop_parent_end_init(&context, &border_1, 208, 12)?;
     rt::pop_parent_end_init(&context, &border_0, 200, 10)?;
     ::core::result::Result::Ok(rt::to_value(border_0.clone()))
 }
 
-/// Builds the deferred content at `Controls/MacOSControls.xaml(333,4)` (a template or a deferred resource).
+/// Builds the deferred content at `Controls/MacOSControls.xaml(335,4)` (a template or a deferred resource).
 fn build_controls_macoscontrols_xaml_deferred_228(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
     let context = rt::deferred_context(service_provider, &BUILD_CONTROLS_MACOSCONTROLS_XAML_DOCUMENT);
-    // Controls/MacOSControls.xaml(333,4) ControlTheme
+    // Controls/MacOSControls.xaml(335,4) ControlTheme
     rt::build_control_theme(&context, &BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_228_THEME)
 }
 
@@ -65411,574 +65420,585 @@ fn build_controls_macoscontrols_xaml_deferred_236(
     // Controls/MacOSControls.xaml(216,10) MaxHeight
     border_0.set_template_value(::ferroui_base::layout::Layoutable::max_height_property(), 292.0_f64);
     // Controls/MacOSControls.xaml(224,12) Child
-    // Controls/MacOSControls.xaml(224,12) Grid
+    // Controls/MacOSControls.xaml(224,12) Border
+    let border_1 = ::ferroui_controls::Border::new();
+    border_1.begin_init();
+    border_0.set_value(::ferroui_controls::Decorator::child_property(), ::core::option::Option::Some(::core::clone::Clone::clone(&border_1).upcast::<::ferroui_controls::Control>()));
+    rt::push_parent(&context, &border_1);
+    // Controls/MacOSControls.xaml(224,19) CornerRadius
+    rt::bind_template_binding(border_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::Border::corner_radius_property(), rt::property(::ferroui_controls::primitives::TemplatedControl::corner_radius_property()), 224, 19)?;
+    // Controls/MacOSControls.xaml(224,12) ClipToBounds
+    border_1.set_template_value(::ferroui_base::Visual::clip_to_bounds_property(), ::core::clone::Clone::clone(&true));
+    // Controls/MacOSControls.xaml(225,14) Child
+    // Controls/MacOSControls.xaml(225,14) Grid
     let grid_0 = ::ferroui_controls::Grid::new();
     grid_0.begin_init();
-    border_0.set_value(::ferroui_controls::Decorator::child_property(), ::core::option::Option::Some(::core::clone::Clone::clone(&grid_0).upcast::<::ferroui_controls::Control>()));
+    border_1.set_value(::ferroui_controls::Decorator::child_property(), ::core::option::Option::Some(::core::clone::Clone::clone(&grid_0).upcast::<::ferroui_controls::Control>()));
     rt::push_parent(&context, &grid_0);
-    // Controls/MacOSControls.xaml(224,17) Name
-    rt::name_element(name_scope.as_ref(), &grid_0, &grid_0, "ContentPanel", 224, 17)?;
-    // Controls/MacOSControls.xaml(224,12) RowDefinitions
+    // Controls/MacOSControls.xaml(225,19) Name
+    rt::name_element(name_scope.as_ref(), &grid_0, &grid_0, "ContentPanel", 225, 19)?;
+    // Controls/MacOSControls.xaml(225,14) RowDefinitions
     let row_definitions_0 = ::ferroui_controls::RowDefinitions::__markup_new_0();
-    rt::invoked(<::ferroui_controls::FerroListOf<::ferroui_base::Ref<::ferroui_controls::RowDefinition>>>::__markup_set_Capacity(&row_definitions_0, 2_i32), 224, 39)?;
-    // Controls/MacOSControls.xaml(224,39) RowDefinition
+    rt::invoked(<::ferroui_controls::FerroListOf<::ferroui_base::Ref<::ferroui_controls::RowDefinition>>>::__markup_set_Capacity(&row_definitions_0, 2_i32), 225, 41)?;
+    // Controls/MacOSControls.xaml(225,41) RowDefinition
     let row_definition_0 = ::ferroui_controls::RowDefinition::__markup_new_1(::ferroui_controls::GridLength::__markup_new_2(1.0_f64, ::ferroui_controls::GridUnitType::Star));
     ::ferroui_controls::RowDefinitions::__markup_Add_0(&row_definitions_0, ::core::clone::Clone::clone(&row_definition_0));
-    // Controls/MacOSControls.xaml(224,39) RowDefinition
+    // Controls/MacOSControls.xaml(225,41) RowDefinition
     let row_definition_1 = ::ferroui_controls::RowDefinition::__markup_new_1(::ferroui_controls::GridLength::__markup_new_2(0.0_f64, ::ferroui_controls::GridUnitType::Auto));
     ::ferroui_controls::RowDefinitions::__markup_Add_0(&row_definitions_0, ::core::clone::Clone::clone(&row_definition_1));
     ::ferroui_controls::Grid::__markup_set_RowDefinitions(&grid_0, ::core::clone::Clone::clone(&row_definitions_0));
-    // Controls/MacOSControls.xaml(226,14) Children
+    // Controls/MacOSControls.xaml(227,14) Children
     let children_collection_0 = ::ferroui_controls::Panel::__markup_get_Children(grid_0.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/MacOSControls.xaml(226,14) Grid
+    // Controls/MacOSControls.xaml(227,14) Grid
     let grid_1 = ::ferroui_controls::Grid::new();
     grid_1.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_0, ::core::clone::Clone::clone(&grid_1).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &grid_1);
-    // Controls/MacOSControls.xaml(226,19) Name
-    rt::name_element(name_scope.as_ref(), &grid_1, &grid_1, "PART_PickerContainer", 226, 19)?;
-    // Controls/MacOSControls.xaml(228,18) Styles
+    // Controls/MacOSControls.xaml(227,19) Name
+    rt::name_element(name_scope.as_ref(), &grid_1, &grid_1, "PART_PickerContainer", 227, 19)?;
+    // Controls/MacOSControls.xaml(229,18) Styles
     let styles_collection_0 = ::ferroui_base::StyledElement::__markup_get_Styles(grid_1.upcast_ref::<::ferroui_base::StyledElement>());
-    // Controls/MacOSControls.xaml(228,18) Style
+    // Controls/MacOSControls.xaml(229,18) Style
     let style_0 = ::ferroui_base::styling::Style::new();
     context.push_parent(rt::to_value(style_0.clone()));
-    // Controls/MacOSControls.xaml(228,18) Selector
+    // Controls/MacOSControls.xaml(229,18) Selector
     let selector_0 = ::ferroui_base::styling::Selectors::of_type_identity(::core::option::Option::None, <::ferroui_controls::date_time_pickers::DateTimePickerPanel as ::ferroui_base::ObjectType>::IDENTITY);
     let selector_1 = ::ferroui_base::styling::Selectors::child(::core::option::Option::Some(selector_0));
     let selector_2 = ::ferroui_base::styling::Selectors::of_type_identity(::core::option::Option::Some(selector_1), <::ferroui_controls::ListBoxItem as ::ferroui_base::ObjectType>::IDENTITY);
     ::ferroui_base::styling::Style::__markup_set_Selector(&style_0, ::core::option::Option::Some(selector_2.clone()));
-    // Controls/MacOSControls.xaml(229,20) Content
+    // Controls/MacOSControls.xaml(230,20) Content
     let setter_0 = rt::new_setter_with_parent(&context, rt::property(::ferroui_base::StyledElement::theme_property()));
-    // Controls/MacOSControls.xaml(229,44) Value
+    // Controls/MacOSControls.xaml(230,44) Value
     let static_resource_extension_0 = ::ferroui_markup_xaml::markup_extensions::StaticResourceExtension::__markup_new_1(rt::string_object("DateTimePickerLoopingSelectorItemStyle"));
-    let provided_6 = rt::provide_value_invoked(&context, rt::setter_value_property(), &static_resource_extension_0, ::ferroui_markup_xaml::markup_extensions::StaticResourceExtension::__markup_ProvideValue_0, 229, 44)?;
-    rt::add_setter_value_with_parent(&context, style_0.upcast_ref::<::ferroui_base::styling::StyleBase>(), &setter_0, ::core::clone::Clone::clone(&provided_6));
+    let provided_7 = rt::provide_value_invoked(&context, rt::setter_value_property(), &static_resource_extension_0, ::ferroui_markup_xaml::markup_extensions::StaticResourceExtension::__markup_ProvideValue_0, 230, 44)?;
+    rt::add_setter_value_with_parent(&context, style_0.upcast_ref::<::ferroui_base::styling::StyleBase>(), &setter_0, ::core::clone::Clone::clone(&provided_7));
     context.pop_parent();
-    rt::invoked(::ferroui_base::styling::Styles::__markup_Add_0(&styles_collection_0, rt::cast(style_0.clone(), 228, 18)?), 228, 18)?;
-    // Controls/MacOSControls.xaml(232,16) Children
+    rt::invoked(::ferroui_base::styling::Styles::__markup_Add_0(&styles_collection_0, rt::cast(style_0.clone(), 229, 18)?), 229, 18)?;
+    // Controls/MacOSControls.xaml(233,16) Children
     let children_collection_1 = ::ferroui_controls::Panel::__markup_get_Children(grid_1.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/MacOSControls.xaml(232,16) Border
-    let border_1 = ::ferroui_controls::Border::new();
-    border_1.begin_init();
-    ::ferroui_controls::Controls::__markup_Add_0(&children_collection_1, ::core::clone::Clone::clone(&border_1).upcast::<::ferroui_controls::Control>());
-    rt::push_parent(&context, &border_1);
-    // Controls/MacOSControls.xaml(232,23) Name
-    rt::name_element(name_scope.as_ref(), &border_1, &border_1, "HighlightRect", 232, 23)?;
-    // Controls/MacOSControls.xaml(232,16) ZIndex
-    border_1.set_template_value(::ferroui_base::Visual::z_index_property(), -1_i32);
-    // Controls/MacOSControls.xaml(234,23) Background
-    rt::bind_dynamic_resource(&context, border_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::Border::background_property(), "TimePickerFlyoutPresenterHighlightFill", 234, 23)?;
-    // Controls/MacOSControls.xaml(235,23) CornerRadius
-    rt::bind_template_binding(border_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::Border::corner_radius_property(), rt::property(::ferroui_controls::primitives::TemplatedControl::corner_radius_property()), 235, 23)?;
-    // Controls/MacOSControls.xaml(232,16) Column
-    border_1.set_template_value(::ferroui_controls::Grid::column_property(), 0_i32);
-    // Controls/MacOSControls.xaml(232,16) ColumnSpan
-    border_1.set_template_value(::ferroui_controls::Grid::column_span_property(), 7_i32);
-    // Controls/MacOSControls.xaml(232,16) VerticalAlignment
-    border_1.set_template_value(::ferroui_base::layout::Layoutable::vertical_alignment_property(), ::ferroui_base::layout::VerticalAlignment::Center);
-    // Controls/MacOSControls.xaml(239,23) Height
-    rt::bind_dynamic_resource(&context, border_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::layout::Layoutable::height_property(), "TimePickerFlyoutPresenterHighlightHeight", 239, 23)?;
-    // Controls/MacOSControls.xaml(232,16) Margin
-    border_1.set_template_value(::ferroui_base::layout::Layoutable::margin_property(), ::ferroui_base::Thickness::__markup_new_3(4.0_f64, 2.0_f64, 4.0_f64, 2.0_f64));
-    // Controls/MacOSControls.xaml(232,16) IsHitTestVisible
-    border_1.set_template_value(::ferroui_base::input::InputElement::is_hit_test_visible_property(), ::core::clone::Clone::clone(&false));
-    rt::pop_parent_end_init(&context, &border_1, 232, 16)?;
-    // Controls/MacOSControls.xaml(242,16) Children
+    // Controls/MacOSControls.xaml(233,16) Border
+    let border_2 = ::ferroui_controls::Border::new();
+    border_2.begin_init();
+    ::ferroui_controls::Controls::__markup_Add_0(&children_collection_1, ::core::clone::Clone::clone(&border_2).upcast::<::ferroui_controls::Control>());
+    rt::push_parent(&context, &border_2);
+    // Controls/MacOSControls.xaml(233,23) Name
+    rt::name_element(name_scope.as_ref(), &border_2, &border_2, "HighlightRect", 233, 23)?;
+    // Controls/MacOSControls.xaml(233,16) ZIndex
+    border_2.set_template_value(::ferroui_base::Visual::z_index_property(), -1_i32);
+    // Controls/MacOSControls.xaml(235,23) Background
+    rt::bind_dynamic_resource(&context, border_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::Border::background_property(), "TimePickerFlyoutPresenterHighlightFill", 235, 23)?;
+    // Controls/MacOSControls.xaml(236,23) CornerRadius
+    rt::bind_template_binding(border_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::Border::corner_radius_property(), rt::property(::ferroui_controls::primitives::TemplatedControl::corner_radius_property()), 236, 23)?;
+    // Controls/MacOSControls.xaml(233,16) Column
+    border_2.set_template_value(::ferroui_controls::Grid::column_property(), 0_i32);
+    // Controls/MacOSControls.xaml(233,16) ColumnSpan
+    border_2.set_template_value(::ferroui_controls::Grid::column_span_property(), 7_i32);
+    // Controls/MacOSControls.xaml(233,16) VerticalAlignment
+    border_2.set_template_value(::ferroui_base::layout::Layoutable::vertical_alignment_property(), ::ferroui_base::layout::VerticalAlignment::Center);
+    // Controls/MacOSControls.xaml(240,23) Height
+    rt::bind_dynamic_resource(&context, border_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::layout::Layoutable::height_property(), "TimePickerFlyoutPresenterHighlightHeight", 240, 23)?;
+    // Controls/MacOSControls.xaml(233,16) Margin
+    border_2.set_template_value(::ferroui_base::layout::Layoutable::margin_property(), ::ferroui_base::Thickness::__markup_new_3(4.0_f64, 2.0_f64, 4.0_f64, 2.0_f64));
+    // Controls/MacOSControls.xaml(233,16) IsHitTestVisible
+    border_2.set_template_value(::ferroui_base::input::InputElement::is_hit_test_visible_property(), ::core::clone::Clone::clone(&false));
+    rt::pop_parent_end_init(&context, &border_2, 233, 16)?;
+    // Controls/MacOSControls.xaml(243,16) Children
     let children_collection_2 = ::ferroui_controls::Panel::__markup_get_Children(grid_1.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/MacOSControls.xaml(242,16) Grid
+    // Controls/MacOSControls.xaml(243,16) Grid
     let grid_2 = ::ferroui_controls::Grid::new();
     grid_2.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_2, ::core::clone::Clone::clone(&grid_2).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &grid_2);
-    // Controls/MacOSControls.xaml(242,21) Name
-    rt::name_element(name_scope.as_ref(), &grid_2, &grid_2, "PART_HourHost", 242, 21)?;
-    // Controls/MacOSControls.xaml(242,16) Column
+    // Controls/MacOSControls.xaml(243,21) Name
+    rt::name_element(name_scope.as_ref(), &grid_2, &grid_2, "PART_HourHost", 243, 21)?;
+    // Controls/MacOSControls.xaml(243,16) Column
     grid_2.set_template_value(::ferroui_controls::Grid::column_property(), 0_i32);
-    // Controls/MacOSControls.xaml(243,18) Children
+    // Controls/MacOSControls.xaml(244,18) Children
     let children_collection_3 = ::ferroui_controls::Panel::__markup_get_Children(grid_2.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/MacOSControls.xaml(243,18) ScrollViewer
+    // Controls/MacOSControls.xaml(244,18) ScrollViewer
     let scroll_viewer_0 = ::ferroui_controls::ScrollViewer::new();
     scroll_viewer_0.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_3, ::core::clone::Clone::clone(&scroll_viewer_0).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &scroll_viewer_0);
-    // Controls/MacOSControls.xaml(243,18) HorizontalScrollBarVisibility
+    // Controls/MacOSControls.xaml(244,18) HorizontalScrollBarVisibility
     scroll_viewer_0.set_template_value(::ferroui_controls::ScrollViewer::horizontal_scroll_bar_visibility_property(), ::ferroui_controls::primitives::ScrollBarVisibility::Disabled);
-    // Controls/MacOSControls.xaml(243,18) VerticalScrollBarVisibility
+    // Controls/MacOSControls.xaml(244,18) VerticalScrollBarVisibility
     scroll_viewer_0.set_template_value(::ferroui_controls::ScrollViewer::vertical_scroll_bar_visibility_property(), ::ferroui_controls::primitives::ScrollBarVisibility::Hidden);
-    // Controls/MacOSControls.xaml(245,31) Template (setter chosen at run time)
-    let priority_10 = ::ferroui_base::data::BindingPriority::Template;
-    let value_0: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_controls::primitives::TemplatedControl::template_property(), "ScrollViewerScrollBarlessTemplate", 245, 31)?;
-    rt::assign_resource_value(scroll_viewer_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::TemplatedControl::template_property(), value_0, &rt::ResourceChoice { name: "Template", member: "TemplatedControl.Template", index: 1, unset: false, instance: rt::ValueHandle::Markup(<dyn ::ferroui_controls::templates::IControlTemplate as ::ferroui_base::metadata::MarkupTyped>::MARKUP), null: true, line: 245, position: 31 }, ::core::option::Option::Some(priority_10))?;
-    // Controls/MacOSControls.xaml(246,20) Content
-    // Controls/MacOSControls.xaml(246,20) DateTimePickerPanel
+    // Controls/MacOSControls.xaml(246,31) Template (setter chosen at run time)
+    let priority_11 = ::ferroui_base::data::BindingPriority::Template;
+    let value_0: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_controls::primitives::TemplatedControl::template_property(), "ScrollViewerScrollBarlessTemplate", 246, 31)?;
+    rt::assign_resource_value(scroll_viewer_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::TemplatedControl::template_property(), value_0, &rt::ResourceChoice { name: "Template", member: "TemplatedControl.Template", index: 1, unset: false, instance: rt::ValueHandle::Markup(<dyn ::ferroui_controls::templates::IControlTemplate as ::ferroui_base::metadata::MarkupTyped>::MARKUP), null: true, line: 246, position: 31 }, ::core::option::Option::Some(priority_11))?;
+    // Controls/MacOSControls.xaml(247,20) Content
+    // Controls/MacOSControls.xaml(247,20) DateTimePickerPanel
     let date_time_picker_panel_0 = ::ferroui_controls::date_time_pickers::DateTimePickerPanel::new();
     date_time_picker_panel_0.begin_init();
     scroll_viewer_0.set_value(::ferroui_controls::ContentControl::content_property(), rt::to_object(::core::clone::Clone::clone(&date_time_picker_panel_0)));
     rt::push_parent(&context, &date_time_picker_panel_0);
-    // Controls/MacOSControls.xaml(246,40) Name
-    rt::name_element(name_scope.as_ref(), &date_time_picker_panel_0, &date_time_picker_panel_0, "PART_HourSelector", 246, 40)?;
-    // Controls/MacOSControls.xaml(246,20) PanelType
+    // Controls/MacOSControls.xaml(247,40) Name
+    rt::name_element(name_scope.as_ref(), &date_time_picker_panel_0, &date_time_picker_panel_0, "PART_HourSelector", 247, 40)?;
+    // Controls/MacOSControls.xaml(247,20) PanelType
     date_time_picker_panel_0.set_template_value(::ferroui_controls::date_time_pickers::DateTimePickerPanel::panel_type_property(), ::ferroui_controls::date_time_pickers::DateTimePickerPanelType::Hour);
-    // Controls/MacOSControls.xaml(246,20) ShouldLoop
+    // Controls/MacOSControls.xaml(247,20) ShouldLoop
     date_time_picker_panel_0.set_template_value(::ferroui_controls::date_time_pickers::DateTimePickerPanel::should_loop_property(), ::core::clone::Clone::clone(&true));
-    // Controls/MacOSControls.xaml(249,40) ItemHeight
-    rt::bind_dynamic_resource(&context, date_time_picker_panel_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::date_time_pickers::DateTimePickerPanel::item_height_property(), "TimePickerFlyoutPresenterItemHeight", 249, 40)?;
-    rt::pop_parent_end_init(&context, &date_time_picker_panel_0, 246, 20)?;
-    rt::pop_parent_end_init(&context, &scroll_viewer_0, 243, 18)?;
-    // Controls/MacOSControls.xaml(251,18) Children
+    // Controls/MacOSControls.xaml(250,40) ItemHeight
+    rt::bind_dynamic_resource(&context, date_time_picker_panel_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::date_time_pickers::DateTimePickerPanel::item_height_property(), "TimePickerFlyoutPresenterItemHeight", 250, 40)?;
+    rt::pop_parent_end_init(&context, &date_time_picker_panel_0, 247, 20)?;
+    rt::pop_parent_end_init(&context, &scroll_viewer_0, 244, 18)?;
+    // Controls/MacOSControls.xaml(252,18) Children
     let children_collection_4 = ::ferroui_controls::Panel::__markup_get_Children(grid_2.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/MacOSControls.xaml(251,18) RepeatButton
+    // Controls/MacOSControls.xaml(252,18) RepeatButton
     let repeat_button_0 = ::ferroui_controls::RepeatButton::new();
     repeat_button_0.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_4, ::core::clone::Clone::clone(&repeat_button_0).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &repeat_button_0);
-    // Controls/MacOSControls.xaml(251,31) Name
-    rt::name_element(name_scope.as_ref(), &repeat_button_0, &repeat_button_0, "PART_HourUpButton", 251, 31)?;
-    // Controls/MacOSControls.xaml(251,58) Theme (setter chosen at run time)
-    let priority_13 = ::ferroui_base::data::BindingPriority::Template;
-    let value_1: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::StyledElement::theme_property(), "DateTimePickerLoopingSelectorUpButtonStyle", 251, 58)?;
-    rt::assign_resource_value(repeat_button_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::StyledElement::theme_property(), value_1, &rt::ResourceChoice { name: "Theme", member: "StyledElement.Theme", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::styling::ControlTheme as ::ferroui_base::StaticType>::TYPE), null: true, line: 251, position: 58 }, ::core::option::Option::Some(priority_13))?;
-    rt::pop_parent_end_init(&context, &repeat_button_0, 251, 18)?;
-    // Controls/MacOSControls.xaml(252,18) Children
+    // Controls/MacOSControls.xaml(252,31) Name
+    rt::name_element(name_scope.as_ref(), &repeat_button_0, &repeat_button_0, "PART_HourUpButton", 252, 31)?;
+    // Controls/MacOSControls.xaml(252,58) Theme (setter chosen at run time)
+    let priority_14 = ::ferroui_base::data::BindingPriority::Template;
+    let value_1: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::StyledElement::theme_property(), "DateTimePickerLoopingSelectorUpButtonStyle", 252, 58)?;
+    rt::assign_resource_value(repeat_button_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::StyledElement::theme_property(), value_1, &rt::ResourceChoice { name: "Theme", member: "StyledElement.Theme", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::styling::ControlTheme as ::ferroui_base::StaticType>::TYPE), null: true, line: 252, position: 58 }, ::core::option::Option::Some(priority_14))?;
+    rt::pop_parent_end_init(&context, &repeat_button_0, 252, 18)?;
+    // Controls/MacOSControls.xaml(253,18) Children
     let children_collection_5 = ::ferroui_controls::Panel::__markup_get_Children(grid_2.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/MacOSControls.xaml(252,18) RepeatButton
+    // Controls/MacOSControls.xaml(253,18) RepeatButton
     let repeat_button_1 = ::ferroui_controls::RepeatButton::new();
     repeat_button_1.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_5, ::core::clone::Clone::clone(&repeat_button_1).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &repeat_button_1);
-    // Controls/MacOSControls.xaml(252,31) Name
-    rt::name_element(name_scope.as_ref(), &repeat_button_1, &repeat_button_1, "PART_HourDownButton", 252, 31)?;
-    // Controls/MacOSControls.xaml(252,60) Theme (setter chosen at run time)
-    let priority_14 = ::ferroui_base::data::BindingPriority::Template;
-    let value_2: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::StyledElement::theme_property(), "DateTimePickerLoopingSelectorDownButtonStyle", 252, 60)?;
-    rt::assign_resource_value(repeat_button_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::StyledElement::theme_property(), value_2, &rt::ResourceChoice { name: "Theme", member: "StyledElement.Theme", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::styling::ControlTheme as ::ferroui_base::StaticType>::TYPE), null: true, line: 252, position: 60 }, ::core::option::Option::Some(priority_14))?;
-    rt::pop_parent_end_init(&context, &repeat_button_1, 252, 18)?;
-    rt::pop_parent_end_init(&context, &grid_2, 242, 16)?;
-    // Controls/MacOSControls.xaml(254,16) Children
+    // Controls/MacOSControls.xaml(253,31) Name
+    rt::name_element(name_scope.as_ref(), &repeat_button_1, &repeat_button_1, "PART_HourDownButton", 253, 31)?;
+    // Controls/MacOSControls.xaml(253,60) Theme (setter chosen at run time)
+    let priority_15 = ::ferroui_base::data::BindingPriority::Template;
+    let value_2: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::StyledElement::theme_property(), "DateTimePickerLoopingSelectorDownButtonStyle", 253, 60)?;
+    rt::assign_resource_value(repeat_button_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::StyledElement::theme_property(), value_2, &rt::ResourceChoice { name: "Theme", member: "StyledElement.Theme", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::styling::ControlTheme as ::ferroui_base::StaticType>::TYPE), null: true, line: 253, position: 60 }, ::core::option::Option::Some(priority_15))?;
+    rt::pop_parent_end_init(&context, &repeat_button_1, 253, 18)?;
+    rt::pop_parent_end_init(&context, &grid_2, 243, 16)?;
+    // Controls/MacOSControls.xaml(255,16) Children
     let children_collection_6 = ::ferroui_controls::Panel::__markup_get_Children(grid_1.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/MacOSControls.xaml(254,16) Rectangle
+    // Controls/MacOSControls.xaml(255,16) Rectangle
     let rectangle_0 = ::ferroui_controls::shapes::Rectangle::new();
     rectangle_0.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_6, ::core::clone::Clone::clone(&rectangle_0).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &rectangle_0);
-    // Controls/MacOSControls.xaml(254,26) Name
-    rt::name_element(name_scope.as_ref(), &rectangle_0, &rectangle_0, "PART_FirstSpacer", 254, 26)?;
-    // Controls/MacOSControls.xaml(254,16) ZIndex
+    // Controls/MacOSControls.xaml(255,26) Name
+    rt::name_element(name_scope.as_ref(), &rectangle_0, &rectangle_0, "PART_FirstSpacer", 255, 26)?;
+    // Controls/MacOSControls.xaml(255,16) ZIndex
     rectangle_0.set_template_value(::ferroui_base::Visual::z_index_property(), 10000_i32);
-    // Controls/MacOSControls.xaml(256,26) Fill
-    rt::bind_dynamic_resource(&context, rectangle_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Shape::fill_property(), "TimePickerFlyoutPresenterSpacerFill", 256, 26)?;
-    // Controls/MacOSControls.xaml(254,16) HorizontalAlignment
+    // Controls/MacOSControls.xaml(257,26) Fill
+    rt::bind_dynamic_resource(&context, rectangle_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Shape::fill_property(), "TimePickerFlyoutPresenterSpacerFill", 257, 26)?;
+    // Controls/MacOSControls.xaml(255,16) HorizontalAlignment
     rectangle_0.set_template_value(::ferroui_base::layout::Layoutable::horizontal_alignment_property(), ::ferroui_base::layout::HorizontalAlignment::Center);
-    // Controls/MacOSControls.xaml(258,26) Width
-    rt::bind_dynamic_resource(&context, rectangle_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::layout::Layoutable::width_property(), "TimePickerSpacerThemeWidth", 258, 26)?;
-    // Controls/MacOSControls.xaml(254,16) Column
+    // Controls/MacOSControls.xaml(259,26) Width
+    rt::bind_dynamic_resource(&context, rectangle_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::layout::Layoutable::width_property(), "TimePickerSpacerThemeWidth", 259, 26)?;
+    // Controls/MacOSControls.xaml(255,16) Column
     rectangle_0.set_template_value(::ferroui_controls::Grid::column_property(), 1_i32);
-    rt::pop_parent_end_init(&context, &rectangle_0, 254, 16)?;
-    // Controls/MacOSControls.xaml(260,16) Children
+    rt::pop_parent_end_init(&context, &rectangle_0, 255, 16)?;
+    // Controls/MacOSControls.xaml(261,16) Children
     let children_collection_7 = ::ferroui_controls::Panel::__markup_get_Children(grid_1.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/MacOSControls.xaml(260,16) Grid
+    // Controls/MacOSControls.xaml(261,16) Grid
     let grid_3 = ::ferroui_controls::Grid::new();
     grid_3.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_7, ::core::clone::Clone::clone(&grid_3).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &grid_3);
-    // Controls/MacOSControls.xaml(260,21) Name
-    rt::name_element(name_scope.as_ref(), &grid_3, &grid_3, "PART_MinuteHost", 260, 21)?;
-    // Controls/MacOSControls.xaml(260,16) Column
+    // Controls/MacOSControls.xaml(261,21) Name
+    rt::name_element(name_scope.as_ref(), &grid_3, &grid_3, "PART_MinuteHost", 261, 21)?;
+    // Controls/MacOSControls.xaml(261,16) Column
     grid_3.set_template_value(::ferroui_controls::Grid::column_property(), 2_i32);
-    // Controls/MacOSControls.xaml(261,18) Children
+    // Controls/MacOSControls.xaml(262,18) Children
     let children_collection_8 = ::ferroui_controls::Panel::__markup_get_Children(grid_3.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/MacOSControls.xaml(261,18) ScrollViewer
+    // Controls/MacOSControls.xaml(262,18) ScrollViewer
     let scroll_viewer_1 = ::ferroui_controls::ScrollViewer::new();
     scroll_viewer_1.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_8, ::core::clone::Clone::clone(&scroll_viewer_1).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &scroll_viewer_1);
-    // Controls/MacOSControls.xaml(261,18) HorizontalScrollBarVisibility
+    // Controls/MacOSControls.xaml(262,18) HorizontalScrollBarVisibility
     scroll_viewer_1.set_template_value(::ferroui_controls::ScrollViewer::horizontal_scroll_bar_visibility_property(), ::ferroui_controls::primitives::ScrollBarVisibility::Disabled);
-    // Controls/MacOSControls.xaml(261,18) VerticalScrollBarVisibility
+    // Controls/MacOSControls.xaml(262,18) VerticalScrollBarVisibility
     scroll_viewer_1.set_template_value(::ferroui_controls::ScrollViewer::vertical_scroll_bar_visibility_property(), ::ferroui_controls::primitives::ScrollBarVisibility::Hidden);
-    // Controls/MacOSControls.xaml(263,31) Template (setter chosen at run time)
-    let priority_21 = ::ferroui_base::data::BindingPriority::Template;
-    let value_3: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_controls::primitives::TemplatedControl::template_property(), "ScrollViewerScrollBarlessTemplate", 263, 31)?;
-    rt::assign_resource_value(scroll_viewer_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::TemplatedControl::template_property(), value_3, &rt::ResourceChoice { name: "Template", member: "TemplatedControl.Template", index: 1, unset: false, instance: rt::ValueHandle::Markup(<dyn ::ferroui_controls::templates::IControlTemplate as ::ferroui_base::metadata::MarkupTyped>::MARKUP), null: true, line: 263, position: 31 }, ::core::option::Option::Some(priority_21))?;
-    // Controls/MacOSControls.xaml(264,20) Content
-    // Controls/MacOSControls.xaml(264,20) DateTimePickerPanel
+    // Controls/MacOSControls.xaml(264,31) Template (setter chosen at run time)
+    let priority_22 = ::ferroui_base::data::BindingPriority::Template;
+    let value_3: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_controls::primitives::TemplatedControl::template_property(), "ScrollViewerScrollBarlessTemplate", 264, 31)?;
+    rt::assign_resource_value(scroll_viewer_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::TemplatedControl::template_property(), value_3, &rt::ResourceChoice { name: "Template", member: "TemplatedControl.Template", index: 1, unset: false, instance: rt::ValueHandle::Markup(<dyn ::ferroui_controls::templates::IControlTemplate as ::ferroui_base::metadata::MarkupTyped>::MARKUP), null: true, line: 264, position: 31 }, ::core::option::Option::Some(priority_22))?;
+    // Controls/MacOSControls.xaml(265,20) Content
+    // Controls/MacOSControls.xaml(265,20) DateTimePickerPanel
     let date_time_picker_panel_1 = ::ferroui_controls::date_time_pickers::DateTimePickerPanel::new();
     date_time_picker_panel_1.begin_init();
     scroll_viewer_1.set_value(::ferroui_controls::ContentControl::content_property(), rt::to_object(::core::clone::Clone::clone(&date_time_picker_panel_1)));
     rt::push_parent(&context, &date_time_picker_panel_1);
-    // Controls/MacOSControls.xaml(264,40) Name
-    rt::name_element(name_scope.as_ref(), &date_time_picker_panel_1, &date_time_picker_panel_1, "PART_MinuteSelector", 264, 40)?;
-    // Controls/MacOSControls.xaml(264,20) PanelType
+    // Controls/MacOSControls.xaml(265,40) Name
+    rt::name_element(name_scope.as_ref(), &date_time_picker_panel_1, &date_time_picker_panel_1, "PART_MinuteSelector", 265, 40)?;
+    // Controls/MacOSControls.xaml(265,20) PanelType
     date_time_picker_panel_1.set_template_value(::ferroui_controls::date_time_pickers::DateTimePickerPanel::panel_type_property(), ::ferroui_controls::date_time_pickers::DateTimePickerPanelType::Minute);
-    // Controls/MacOSControls.xaml(264,20) ShouldLoop
+    // Controls/MacOSControls.xaml(265,20) ShouldLoop
     date_time_picker_panel_1.set_template_value(::ferroui_controls::date_time_pickers::DateTimePickerPanel::should_loop_property(), ::core::clone::Clone::clone(&true));
-    // Controls/MacOSControls.xaml(267,40) ItemHeight
-    rt::bind_dynamic_resource(&context, date_time_picker_panel_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::date_time_pickers::DateTimePickerPanel::item_height_property(), "TimePickerFlyoutPresenterItemHeight", 267, 40)?;
-    rt::pop_parent_end_init(&context, &date_time_picker_panel_1, 264, 20)?;
-    rt::pop_parent_end_init(&context, &scroll_viewer_1, 261, 18)?;
-    // Controls/MacOSControls.xaml(269,18) Children
+    // Controls/MacOSControls.xaml(268,40) ItemHeight
+    rt::bind_dynamic_resource(&context, date_time_picker_panel_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::date_time_pickers::DateTimePickerPanel::item_height_property(), "TimePickerFlyoutPresenterItemHeight", 268, 40)?;
+    rt::pop_parent_end_init(&context, &date_time_picker_panel_1, 265, 20)?;
+    rt::pop_parent_end_init(&context, &scroll_viewer_1, 262, 18)?;
+    // Controls/MacOSControls.xaml(270,18) Children
     let children_collection_9 = ::ferroui_controls::Panel::__markup_get_Children(grid_3.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/MacOSControls.xaml(269,18) RepeatButton
+    // Controls/MacOSControls.xaml(270,18) RepeatButton
     let repeat_button_2 = ::ferroui_controls::RepeatButton::new();
     repeat_button_2.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_9, ::core::clone::Clone::clone(&repeat_button_2).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &repeat_button_2);
-    // Controls/MacOSControls.xaml(269,31) Name
-    rt::name_element(name_scope.as_ref(), &repeat_button_2, &repeat_button_2, "PART_MinuteUpButton", 269, 31)?;
-    // Controls/MacOSControls.xaml(269,60) Theme (setter chosen at run time)
-    let priority_24 = ::ferroui_base::data::BindingPriority::Template;
-    let value_4: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::StyledElement::theme_property(), "DateTimePickerLoopingSelectorUpButtonStyle", 269, 60)?;
-    rt::assign_resource_value(repeat_button_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::StyledElement::theme_property(), value_4, &rt::ResourceChoice { name: "Theme", member: "StyledElement.Theme", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::styling::ControlTheme as ::ferroui_base::StaticType>::TYPE), null: true, line: 269, position: 60 }, ::core::option::Option::Some(priority_24))?;
-    rt::pop_parent_end_init(&context, &repeat_button_2, 269, 18)?;
-    // Controls/MacOSControls.xaml(270,18) Children
+    // Controls/MacOSControls.xaml(270,31) Name
+    rt::name_element(name_scope.as_ref(), &repeat_button_2, &repeat_button_2, "PART_MinuteUpButton", 270, 31)?;
+    // Controls/MacOSControls.xaml(270,60) Theme (setter chosen at run time)
+    let priority_25 = ::ferroui_base::data::BindingPriority::Template;
+    let value_4: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::StyledElement::theme_property(), "DateTimePickerLoopingSelectorUpButtonStyle", 270, 60)?;
+    rt::assign_resource_value(repeat_button_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::StyledElement::theme_property(), value_4, &rt::ResourceChoice { name: "Theme", member: "StyledElement.Theme", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::styling::ControlTheme as ::ferroui_base::StaticType>::TYPE), null: true, line: 270, position: 60 }, ::core::option::Option::Some(priority_25))?;
+    rt::pop_parent_end_init(&context, &repeat_button_2, 270, 18)?;
+    // Controls/MacOSControls.xaml(271,18) Children
     let children_collection_10 = ::ferroui_controls::Panel::__markup_get_Children(grid_3.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/MacOSControls.xaml(270,18) RepeatButton
+    // Controls/MacOSControls.xaml(271,18) RepeatButton
     let repeat_button_3 = ::ferroui_controls::RepeatButton::new();
     repeat_button_3.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_10, ::core::clone::Clone::clone(&repeat_button_3).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &repeat_button_3);
-    // Controls/MacOSControls.xaml(270,31) Name
-    rt::name_element(name_scope.as_ref(), &repeat_button_3, &repeat_button_3, "PART_MinuteDownButton", 270, 31)?;
-    // Controls/MacOSControls.xaml(270,62) Theme (setter chosen at run time)
-    let priority_25 = ::ferroui_base::data::BindingPriority::Template;
-    let value_5: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::StyledElement::theme_property(), "DateTimePickerLoopingSelectorDownButtonStyle", 270, 62)?;
-    rt::assign_resource_value(repeat_button_3.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::StyledElement::theme_property(), value_5, &rt::ResourceChoice { name: "Theme", member: "StyledElement.Theme", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::styling::ControlTheme as ::ferroui_base::StaticType>::TYPE), null: true, line: 270, position: 62 }, ::core::option::Option::Some(priority_25))?;
-    rt::pop_parent_end_init(&context, &repeat_button_3, 270, 18)?;
-    rt::pop_parent_end_init(&context, &grid_3, 260, 16)?;
-    // Controls/MacOSControls.xaml(272,16) Children
+    // Controls/MacOSControls.xaml(271,31) Name
+    rt::name_element(name_scope.as_ref(), &repeat_button_3, &repeat_button_3, "PART_MinuteDownButton", 271, 31)?;
+    // Controls/MacOSControls.xaml(271,62) Theme (setter chosen at run time)
+    let priority_26 = ::ferroui_base::data::BindingPriority::Template;
+    let value_5: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::StyledElement::theme_property(), "DateTimePickerLoopingSelectorDownButtonStyle", 271, 62)?;
+    rt::assign_resource_value(repeat_button_3.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::StyledElement::theme_property(), value_5, &rt::ResourceChoice { name: "Theme", member: "StyledElement.Theme", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::styling::ControlTheme as ::ferroui_base::StaticType>::TYPE), null: true, line: 271, position: 62 }, ::core::option::Option::Some(priority_26))?;
+    rt::pop_parent_end_init(&context, &repeat_button_3, 271, 18)?;
+    rt::pop_parent_end_init(&context, &grid_3, 261, 16)?;
+    // Controls/MacOSControls.xaml(273,16) Children
     let children_collection_11 = ::ferroui_controls::Panel::__markup_get_Children(grid_1.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/MacOSControls.xaml(272,16) Rectangle
+    // Controls/MacOSControls.xaml(273,16) Rectangle
     let rectangle_1 = ::ferroui_controls::shapes::Rectangle::new();
     rectangle_1.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_11, ::core::clone::Clone::clone(&rectangle_1).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &rectangle_1);
-    // Controls/MacOSControls.xaml(272,26) Name
-    rt::name_element(name_scope.as_ref(), &rectangle_1, &rectangle_1, "PART_SecondSpacer", 272, 26)?;
-    // Controls/MacOSControls.xaml(272,16) ZIndex
+    // Controls/MacOSControls.xaml(273,26) Name
+    rt::name_element(name_scope.as_ref(), &rectangle_1, &rectangle_1, "PART_SecondSpacer", 273, 26)?;
+    // Controls/MacOSControls.xaml(273,16) ZIndex
     rectangle_1.set_template_value(::ferroui_base::Visual::z_index_property(), 10000_i32);
-    // Controls/MacOSControls.xaml(274,26) Fill
-    rt::bind_dynamic_resource(&context, rectangle_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Shape::fill_property(), "TimePickerFlyoutPresenterSpacerFill", 274, 26)?;
-    // Controls/MacOSControls.xaml(272,16) HorizontalAlignment
+    // Controls/MacOSControls.xaml(275,26) Fill
+    rt::bind_dynamic_resource(&context, rectangle_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Shape::fill_property(), "TimePickerFlyoutPresenterSpacerFill", 275, 26)?;
+    // Controls/MacOSControls.xaml(273,16) HorizontalAlignment
     rectangle_1.set_template_value(::ferroui_base::layout::Layoutable::horizontal_alignment_property(), ::ferroui_base::layout::HorizontalAlignment::Center);
-    // Controls/MacOSControls.xaml(276,26) Width
-    rt::bind_dynamic_resource(&context, rectangle_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::layout::Layoutable::width_property(), "TimePickerSpacerThemeWidth", 276, 26)?;
-    // Controls/MacOSControls.xaml(272,16) Column
+    // Controls/MacOSControls.xaml(277,26) Width
+    rt::bind_dynamic_resource(&context, rectangle_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::layout::Layoutable::width_property(), "TimePickerSpacerThemeWidth", 277, 26)?;
+    // Controls/MacOSControls.xaml(273,16) Column
     rectangle_1.set_template_value(::ferroui_controls::Grid::column_property(), 3_i32);
-    rt::pop_parent_end_init(&context, &rectangle_1, 272, 16)?;
-    // Controls/MacOSControls.xaml(278,16) Children
+    rt::pop_parent_end_init(&context, &rectangle_1, 273, 16)?;
+    // Controls/MacOSControls.xaml(279,16) Children
     let children_collection_12 = ::ferroui_controls::Panel::__markup_get_Children(grid_1.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/MacOSControls.xaml(278,16) Grid
+    // Controls/MacOSControls.xaml(279,16) Grid
     let grid_4 = ::ferroui_controls::Grid::new();
     grid_4.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_12, ::core::clone::Clone::clone(&grid_4).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &grid_4);
-    // Controls/MacOSControls.xaml(278,21) Name
-    rt::name_element(name_scope.as_ref(), &grid_4, &grid_4, "PART_SecondHost", 278, 21)?;
-    // Controls/MacOSControls.xaml(278,16) Column
+    // Controls/MacOSControls.xaml(279,21) Name
+    rt::name_element(name_scope.as_ref(), &grid_4, &grid_4, "PART_SecondHost", 279, 21)?;
+    // Controls/MacOSControls.xaml(279,16) Column
     grid_4.set_template_value(::ferroui_controls::Grid::column_property(), 4_i32);
-    // Controls/MacOSControls.xaml(279,18) Children
+    // Controls/MacOSControls.xaml(280,18) Children
     let children_collection_13 = ::ferroui_controls::Panel::__markup_get_Children(grid_4.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/MacOSControls.xaml(279,18) ScrollViewer
+    // Controls/MacOSControls.xaml(280,18) ScrollViewer
     let scroll_viewer_2 = ::ferroui_controls::ScrollViewer::new();
     scroll_viewer_2.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_13, ::core::clone::Clone::clone(&scroll_viewer_2).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &scroll_viewer_2);
-    // Controls/MacOSControls.xaml(279,18) HorizontalScrollBarVisibility
+    // Controls/MacOSControls.xaml(280,18) HorizontalScrollBarVisibility
     scroll_viewer_2.set_template_value(::ferroui_controls::ScrollViewer::horizontal_scroll_bar_visibility_property(), ::ferroui_controls::primitives::ScrollBarVisibility::Disabled);
-    // Controls/MacOSControls.xaml(279,18) VerticalScrollBarVisibility
+    // Controls/MacOSControls.xaml(280,18) VerticalScrollBarVisibility
     scroll_viewer_2.set_template_value(::ferroui_controls::ScrollViewer::vertical_scroll_bar_visibility_property(), ::ferroui_controls::primitives::ScrollBarVisibility::Hidden);
-    // Controls/MacOSControls.xaml(281,31) Template (setter chosen at run time)
-    let priority_32 = ::ferroui_base::data::BindingPriority::Template;
-    let value_6: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_controls::primitives::TemplatedControl::template_property(), "ScrollViewerScrollBarlessTemplate", 281, 31)?;
-    rt::assign_resource_value(scroll_viewer_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::TemplatedControl::template_property(), value_6, &rt::ResourceChoice { name: "Template", member: "TemplatedControl.Template", index: 1, unset: false, instance: rt::ValueHandle::Markup(<dyn ::ferroui_controls::templates::IControlTemplate as ::ferroui_base::metadata::MarkupTyped>::MARKUP), null: true, line: 281, position: 31 }, ::core::option::Option::Some(priority_32))?;
-    // Controls/MacOSControls.xaml(282,20) Content
-    // Controls/MacOSControls.xaml(282,20) DateTimePickerPanel
+    // Controls/MacOSControls.xaml(282,31) Template (setter chosen at run time)
+    let priority_33 = ::ferroui_base::data::BindingPriority::Template;
+    let value_6: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_controls::primitives::TemplatedControl::template_property(), "ScrollViewerScrollBarlessTemplate", 282, 31)?;
+    rt::assign_resource_value(scroll_viewer_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::TemplatedControl::template_property(), value_6, &rt::ResourceChoice { name: "Template", member: "TemplatedControl.Template", index: 1, unset: false, instance: rt::ValueHandle::Markup(<dyn ::ferroui_controls::templates::IControlTemplate as ::ferroui_base::metadata::MarkupTyped>::MARKUP), null: true, line: 282, position: 31 }, ::core::option::Option::Some(priority_33))?;
+    // Controls/MacOSControls.xaml(283,20) Content
+    // Controls/MacOSControls.xaml(283,20) DateTimePickerPanel
     let date_time_picker_panel_2 = ::ferroui_controls::date_time_pickers::DateTimePickerPanel::new();
     date_time_picker_panel_2.begin_init();
     scroll_viewer_2.set_value(::ferroui_controls::ContentControl::content_property(), rt::to_object(::core::clone::Clone::clone(&date_time_picker_panel_2)));
     rt::push_parent(&context, &date_time_picker_panel_2);
-    // Controls/MacOSControls.xaml(282,40) Name
-    rt::name_element(name_scope.as_ref(), &date_time_picker_panel_2, &date_time_picker_panel_2, "PART_SecondSelector", 282, 40)?;
-    // Controls/MacOSControls.xaml(282,20) PanelType
+    // Controls/MacOSControls.xaml(283,40) Name
+    rt::name_element(name_scope.as_ref(), &date_time_picker_panel_2, &date_time_picker_panel_2, "PART_SecondSelector", 283, 40)?;
+    // Controls/MacOSControls.xaml(283,20) PanelType
     date_time_picker_panel_2.set_template_value(::ferroui_controls::date_time_pickers::DateTimePickerPanel::panel_type_property(), ::ferroui_controls::date_time_pickers::DateTimePickerPanelType::Second);
-    // Controls/MacOSControls.xaml(282,20) ShouldLoop
+    // Controls/MacOSControls.xaml(283,20) ShouldLoop
     date_time_picker_panel_2.set_template_value(::ferroui_controls::date_time_pickers::DateTimePickerPanel::should_loop_property(), ::core::clone::Clone::clone(&true));
-    // Controls/MacOSControls.xaml(285,40) ItemHeight
-    rt::bind_dynamic_resource(&context, date_time_picker_panel_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::date_time_pickers::DateTimePickerPanel::item_height_property(), "TimePickerFlyoutPresenterItemHeight", 285, 40)?;
-    rt::pop_parent_end_init(&context, &date_time_picker_panel_2, 282, 20)?;
-    rt::pop_parent_end_init(&context, &scroll_viewer_2, 279, 18)?;
-    // Controls/MacOSControls.xaml(287,18) Children
+    // Controls/MacOSControls.xaml(286,40) ItemHeight
+    rt::bind_dynamic_resource(&context, date_time_picker_panel_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::date_time_pickers::DateTimePickerPanel::item_height_property(), "TimePickerFlyoutPresenterItemHeight", 286, 40)?;
+    rt::pop_parent_end_init(&context, &date_time_picker_panel_2, 283, 20)?;
+    rt::pop_parent_end_init(&context, &scroll_viewer_2, 280, 18)?;
+    // Controls/MacOSControls.xaml(288,18) Children
     let children_collection_14 = ::ferroui_controls::Panel::__markup_get_Children(grid_4.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/MacOSControls.xaml(287,18) RepeatButton
+    // Controls/MacOSControls.xaml(288,18) RepeatButton
     let repeat_button_4 = ::ferroui_controls::RepeatButton::new();
     repeat_button_4.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_14, ::core::clone::Clone::clone(&repeat_button_4).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &repeat_button_4);
-    // Controls/MacOSControls.xaml(287,31) Name
-    rt::name_element(name_scope.as_ref(), &repeat_button_4, &repeat_button_4, "PART_SecondUpButton", 287, 31)?;
-    // Controls/MacOSControls.xaml(287,60) Theme (setter chosen at run time)
-    let priority_35 = ::ferroui_base::data::BindingPriority::Template;
-    let value_7: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::StyledElement::theme_property(), "DateTimePickerLoopingSelectorUpButtonStyle", 287, 60)?;
-    rt::assign_resource_value(repeat_button_4.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::StyledElement::theme_property(), value_7, &rt::ResourceChoice { name: "Theme", member: "StyledElement.Theme", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::styling::ControlTheme as ::ferroui_base::StaticType>::TYPE), null: true, line: 287, position: 60 }, ::core::option::Option::Some(priority_35))?;
-    rt::pop_parent_end_init(&context, &repeat_button_4, 287, 18)?;
-    // Controls/MacOSControls.xaml(288,18) Children
+    // Controls/MacOSControls.xaml(288,31) Name
+    rt::name_element(name_scope.as_ref(), &repeat_button_4, &repeat_button_4, "PART_SecondUpButton", 288, 31)?;
+    // Controls/MacOSControls.xaml(288,60) Theme (setter chosen at run time)
+    let priority_36 = ::ferroui_base::data::BindingPriority::Template;
+    let value_7: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::StyledElement::theme_property(), "DateTimePickerLoopingSelectorUpButtonStyle", 288, 60)?;
+    rt::assign_resource_value(repeat_button_4.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::StyledElement::theme_property(), value_7, &rt::ResourceChoice { name: "Theme", member: "StyledElement.Theme", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::styling::ControlTheme as ::ferroui_base::StaticType>::TYPE), null: true, line: 288, position: 60 }, ::core::option::Option::Some(priority_36))?;
+    rt::pop_parent_end_init(&context, &repeat_button_4, 288, 18)?;
+    // Controls/MacOSControls.xaml(289,18) Children
     let children_collection_15 = ::ferroui_controls::Panel::__markup_get_Children(grid_4.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/MacOSControls.xaml(288,18) RepeatButton
+    // Controls/MacOSControls.xaml(289,18) RepeatButton
     let repeat_button_5 = ::ferroui_controls::RepeatButton::new();
     repeat_button_5.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_15, ::core::clone::Clone::clone(&repeat_button_5).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &repeat_button_5);
-    // Controls/MacOSControls.xaml(288,31) Name
-    rt::name_element(name_scope.as_ref(), &repeat_button_5, &repeat_button_5, "PART_SecondDownButton", 288, 31)?;
-    // Controls/MacOSControls.xaml(288,62) Theme (setter chosen at run time)
-    let priority_36 = ::ferroui_base::data::BindingPriority::Template;
-    let value_8: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::StyledElement::theme_property(), "DateTimePickerLoopingSelectorDownButtonStyle", 288, 62)?;
-    rt::assign_resource_value(repeat_button_5.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::StyledElement::theme_property(), value_8, &rt::ResourceChoice { name: "Theme", member: "StyledElement.Theme", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::styling::ControlTheme as ::ferroui_base::StaticType>::TYPE), null: true, line: 288, position: 62 }, ::core::option::Option::Some(priority_36))?;
-    rt::pop_parent_end_init(&context, &repeat_button_5, 288, 18)?;
-    rt::pop_parent_end_init(&context, &grid_4, 278, 16)?;
-    // Controls/MacOSControls.xaml(290,16) Children
+    // Controls/MacOSControls.xaml(289,31) Name
+    rt::name_element(name_scope.as_ref(), &repeat_button_5, &repeat_button_5, "PART_SecondDownButton", 289, 31)?;
+    // Controls/MacOSControls.xaml(289,62) Theme (setter chosen at run time)
+    let priority_37 = ::ferroui_base::data::BindingPriority::Template;
+    let value_8: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::StyledElement::theme_property(), "DateTimePickerLoopingSelectorDownButtonStyle", 289, 62)?;
+    rt::assign_resource_value(repeat_button_5.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::StyledElement::theme_property(), value_8, &rt::ResourceChoice { name: "Theme", member: "StyledElement.Theme", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::styling::ControlTheme as ::ferroui_base::StaticType>::TYPE), null: true, line: 289, position: 62 }, ::core::option::Option::Some(priority_37))?;
+    rt::pop_parent_end_init(&context, &repeat_button_5, 289, 18)?;
+    rt::pop_parent_end_init(&context, &grid_4, 279, 16)?;
+    // Controls/MacOSControls.xaml(291,16) Children
     let children_collection_16 = ::ferroui_controls::Panel::__markup_get_Children(grid_1.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/MacOSControls.xaml(290,16) Rectangle
+    // Controls/MacOSControls.xaml(291,16) Rectangle
     let rectangle_2 = ::ferroui_controls::shapes::Rectangle::new();
     rectangle_2.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_16, ::core::clone::Clone::clone(&rectangle_2).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &rectangle_2);
-    // Controls/MacOSControls.xaml(290,26) Name
-    rt::name_element(name_scope.as_ref(), &rectangle_2, &rectangle_2, "PART_ThirdSpacer", 290, 26)?;
-    // Controls/MacOSControls.xaml(290,16) ZIndex
+    // Controls/MacOSControls.xaml(291,26) Name
+    rt::name_element(name_scope.as_ref(), &rectangle_2, &rectangle_2, "PART_ThirdSpacer", 291, 26)?;
+    // Controls/MacOSControls.xaml(291,16) ZIndex
     rectangle_2.set_template_value(::ferroui_base::Visual::z_index_property(), 10000_i32);
-    // Controls/MacOSControls.xaml(292,26) Fill
-    rt::bind_dynamic_resource(&context, rectangle_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Shape::fill_property(), "TimePickerFlyoutPresenterSpacerFill", 292, 26)?;
-    // Controls/MacOSControls.xaml(290,16) HorizontalAlignment
+    // Controls/MacOSControls.xaml(293,26) Fill
+    rt::bind_dynamic_resource(&context, rectangle_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Shape::fill_property(), "TimePickerFlyoutPresenterSpacerFill", 293, 26)?;
+    // Controls/MacOSControls.xaml(291,16) HorizontalAlignment
     rectangle_2.set_template_value(::ferroui_base::layout::Layoutable::horizontal_alignment_property(), ::ferroui_base::layout::HorizontalAlignment::Center);
-    // Controls/MacOSControls.xaml(294,26) Width
-    rt::bind_dynamic_resource(&context, rectangle_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::layout::Layoutable::width_property(), "TimePickerSpacerThemeWidth", 294, 26)?;
-    // Controls/MacOSControls.xaml(290,16) Column
+    // Controls/MacOSControls.xaml(295,26) Width
+    rt::bind_dynamic_resource(&context, rectangle_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::layout::Layoutable::width_property(), "TimePickerSpacerThemeWidth", 295, 26)?;
+    // Controls/MacOSControls.xaml(291,16) Column
     rectangle_2.set_template_value(::ferroui_controls::Grid::column_property(), 5_i32);
-    rt::pop_parent_end_init(&context, &rectangle_2, 290, 16)?;
-    // Controls/MacOSControls.xaml(296,16) Children
+    rt::pop_parent_end_init(&context, &rectangle_2, 291, 16)?;
+    // Controls/MacOSControls.xaml(297,16) Children
     let children_collection_17 = ::ferroui_controls::Panel::__markup_get_Children(grid_1.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/MacOSControls.xaml(296,16) Grid
+    // Controls/MacOSControls.xaml(297,16) Grid
     let grid_5 = ::ferroui_controls::Grid::new();
     grid_5.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_17, ::core::clone::Clone::clone(&grid_5).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &grid_5);
-    // Controls/MacOSControls.xaml(296,21) Name
-    rt::name_element(name_scope.as_ref(), &grid_5, &grid_5, "PART_PeriodHost", 296, 21)?;
-    // Controls/MacOSControls.xaml(296,16) Column
+    // Controls/MacOSControls.xaml(297,21) Name
+    rt::name_element(name_scope.as_ref(), &grid_5, &grid_5, "PART_PeriodHost", 297, 21)?;
+    // Controls/MacOSControls.xaml(297,16) Column
     grid_5.set_template_value(::ferroui_controls::Grid::column_property(), 6_i32);
-    // Controls/MacOSControls.xaml(297,18) Children
+    // Controls/MacOSControls.xaml(298,18) Children
     let children_collection_18 = ::ferroui_controls::Panel::__markup_get_Children(grid_5.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/MacOSControls.xaml(297,18) ScrollViewer
+    // Controls/MacOSControls.xaml(298,18) ScrollViewer
     let scroll_viewer_3 = ::ferroui_controls::ScrollViewer::new();
     scroll_viewer_3.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_18, ::core::clone::Clone::clone(&scroll_viewer_3).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &scroll_viewer_3);
-    // Controls/MacOSControls.xaml(297,18) HorizontalScrollBarVisibility
+    // Controls/MacOSControls.xaml(298,18) HorizontalScrollBarVisibility
     scroll_viewer_3.set_template_value(::ferroui_controls::ScrollViewer::horizontal_scroll_bar_visibility_property(), ::ferroui_controls::primitives::ScrollBarVisibility::Disabled);
-    // Controls/MacOSControls.xaml(297,18) VerticalScrollBarVisibility
+    // Controls/MacOSControls.xaml(298,18) VerticalScrollBarVisibility
     scroll_viewer_3.set_template_value(::ferroui_controls::ScrollViewer::vertical_scroll_bar_visibility_property(), ::ferroui_controls::primitives::ScrollBarVisibility::Hidden);
-    // Controls/MacOSControls.xaml(299,31) Template (setter chosen at run time)
-    let priority_43 = ::ferroui_base::data::BindingPriority::Template;
-    let value_9: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_controls::primitives::TemplatedControl::template_property(), "ScrollViewerScrollBarlessTemplate", 299, 31)?;
-    rt::assign_resource_value(scroll_viewer_3.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::TemplatedControl::template_property(), value_9, &rt::ResourceChoice { name: "Template", member: "TemplatedControl.Template", index: 1, unset: false, instance: rt::ValueHandle::Markup(<dyn ::ferroui_controls::templates::IControlTemplate as ::ferroui_base::metadata::MarkupTyped>::MARKUP), null: true, line: 299, position: 31 }, ::core::option::Option::Some(priority_43))?;
-    // Controls/MacOSControls.xaml(300,20) Content
-    // Controls/MacOSControls.xaml(300,20) DateTimePickerPanel
+    // Controls/MacOSControls.xaml(300,31) Template (setter chosen at run time)
+    let priority_44 = ::ferroui_base::data::BindingPriority::Template;
+    let value_9: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_controls::primitives::TemplatedControl::template_property(), "ScrollViewerScrollBarlessTemplate", 300, 31)?;
+    rt::assign_resource_value(scroll_viewer_3.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::TemplatedControl::template_property(), value_9, &rt::ResourceChoice { name: "Template", member: "TemplatedControl.Template", index: 1, unset: false, instance: rt::ValueHandle::Markup(<dyn ::ferroui_controls::templates::IControlTemplate as ::ferroui_base::metadata::MarkupTyped>::MARKUP), null: true, line: 300, position: 31 }, ::core::option::Option::Some(priority_44))?;
+    // Controls/MacOSControls.xaml(301,20) Content
+    // Controls/MacOSControls.xaml(301,20) DateTimePickerPanel
     let date_time_picker_panel_3 = ::ferroui_controls::date_time_pickers::DateTimePickerPanel::new();
     date_time_picker_panel_3.begin_init();
     scroll_viewer_3.set_value(::ferroui_controls::ContentControl::content_property(), rt::to_object(::core::clone::Clone::clone(&date_time_picker_panel_3)));
     rt::push_parent(&context, &date_time_picker_panel_3);
-    // Controls/MacOSControls.xaml(300,40) Name
-    rt::name_element(name_scope.as_ref(), &date_time_picker_panel_3, &date_time_picker_panel_3, "PART_PeriodSelector", 300, 40)?;
-    // Controls/MacOSControls.xaml(300,20) PanelType
+    // Controls/MacOSControls.xaml(301,40) Name
+    rt::name_element(name_scope.as_ref(), &date_time_picker_panel_3, &date_time_picker_panel_3, "PART_PeriodSelector", 301, 40)?;
+    // Controls/MacOSControls.xaml(301,20) PanelType
     date_time_picker_panel_3.set_template_value(::ferroui_controls::date_time_pickers::DateTimePickerPanel::panel_type_property(), ::ferroui_controls::date_time_pickers::DateTimePickerPanelType::TimePeriod);
-    // Controls/MacOSControls.xaml(300,20) ShouldLoop
+    // Controls/MacOSControls.xaml(301,20) ShouldLoop
     date_time_picker_panel_3.set_template_value(::ferroui_controls::date_time_pickers::DateTimePickerPanel::should_loop_property(), ::core::clone::Clone::clone(&false));
-    // Controls/MacOSControls.xaml(303,40) ItemHeight
-    rt::bind_dynamic_resource(&context, date_time_picker_panel_3.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::date_time_pickers::DateTimePickerPanel::item_height_property(), "TimePickerFlyoutPresenterItemHeight", 303, 40)?;
-    rt::pop_parent_end_init(&context, &date_time_picker_panel_3, 300, 20)?;
-    rt::pop_parent_end_init(&context, &scroll_viewer_3, 297, 18)?;
-    // Controls/MacOSControls.xaml(305,18) Children
+    // Controls/MacOSControls.xaml(304,40) ItemHeight
+    rt::bind_dynamic_resource(&context, date_time_picker_panel_3.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::date_time_pickers::DateTimePickerPanel::item_height_property(), "TimePickerFlyoutPresenterItemHeight", 304, 40)?;
+    rt::pop_parent_end_init(&context, &date_time_picker_panel_3, 301, 20)?;
+    rt::pop_parent_end_init(&context, &scroll_viewer_3, 298, 18)?;
+    // Controls/MacOSControls.xaml(306,18) Children
     let children_collection_19 = ::ferroui_controls::Panel::__markup_get_Children(grid_5.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/MacOSControls.xaml(305,18) RepeatButton
+    // Controls/MacOSControls.xaml(306,18) RepeatButton
     let repeat_button_6 = ::ferroui_controls::RepeatButton::new();
     repeat_button_6.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_19, ::core::clone::Clone::clone(&repeat_button_6).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &repeat_button_6);
-    // Controls/MacOSControls.xaml(305,31) Name
-    rt::name_element(name_scope.as_ref(), &repeat_button_6, &repeat_button_6, "PART_PeriodUpButton", 305, 31)?;
-    // Controls/MacOSControls.xaml(305,60) Theme (setter chosen at run time)
-    let priority_46 = ::ferroui_base::data::BindingPriority::Template;
-    let value_10: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::StyledElement::theme_property(), "DateTimePickerLoopingSelectorUpButtonStyle", 305, 60)?;
-    rt::assign_resource_value(repeat_button_6.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::StyledElement::theme_property(), value_10, &rt::ResourceChoice { name: "Theme", member: "StyledElement.Theme", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::styling::ControlTheme as ::ferroui_base::StaticType>::TYPE), null: true, line: 305, position: 60 }, ::core::option::Option::Some(priority_46))?;
-    rt::pop_parent_end_init(&context, &repeat_button_6, 305, 18)?;
-    // Controls/MacOSControls.xaml(306,18) Children
+    // Controls/MacOSControls.xaml(306,31) Name
+    rt::name_element(name_scope.as_ref(), &repeat_button_6, &repeat_button_6, "PART_PeriodUpButton", 306, 31)?;
+    // Controls/MacOSControls.xaml(306,60) Theme (setter chosen at run time)
+    let priority_47 = ::ferroui_base::data::BindingPriority::Template;
+    let value_10: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::StyledElement::theme_property(), "DateTimePickerLoopingSelectorUpButtonStyle", 306, 60)?;
+    rt::assign_resource_value(repeat_button_6.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::StyledElement::theme_property(), value_10, &rt::ResourceChoice { name: "Theme", member: "StyledElement.Theme", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::styling::ControlTheme as ::ferroui_base::StaticType>::TYPE), null: true, line: 306, position: 60 }, ::core::option::Option::Some(priority_47))?;
+    rt::pop_parent_end_init(&context, &repeat_button_6, 306, 18)?;
+    // Controls/MacOSControls.xaml(307,18) Children
     let children_collection_20 = ::ferroui_controls::Panel::__markup_get_Children(grid_5.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/MacOSControls.xaml(306,18) RepeatButton
+    // Controls/MacOSControls.xaml(307,18) RepeatButton
     let repeat_button_7 = ::ferroui_controls::RepeatButton::new();
     repeat_button_7.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_20, ::core::clone::Clone::clone(&repeat_button_7).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &repeat_button_7);
-    // Controls/MacOSControls.xaml(306,31) Name
-    rt::name_element(name_scope.as_ref(), &repeat_button_7, &repeat_button_7, "PART_PeriodDownButton", 306, 31)?;
-    // Controls/MacOSControls.xaml(306,62) Theme (setter chosen at run time)
-    let priority_47 = ::ferroui_base::data::BindingPriority::Template;
-    let value_11: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::StyledElement::theme_property(), "DateTimePickerLoopingSelectorDownButtonStyle", 306, 62)?;
-    rt::assign_resource_value(repeat_button_7.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::StyledElement::theme_property(), value_11, &rt::ResourceChoice { name: "Theme", member: "StyledElement.Theme", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::styling::ControlTheme as ::ferroui_base::StaticType>::TYPE), null: true, line: 306, position: 62 }, ::core::option::Option::Some(priority_47))?;
-    rt::pop_parent_end_init(&context, &repeat_button_7, 306, 18)?;
-    rt::pop_parent_end_init(&context, &grid_5, 296, 16)?;
-    rt::pop_parent_end_init(&context, &grid_1, 226, 14)?;
-    // Controls/MacOSControls.xaml(309,14) Children
+    // Controls/MacOSControls.xaml(307,31) Name
+    rt::name_element(name_scope.as_ref(), &repeat_button_7, &repeat_button_7, "PART_PeriodDownButton", 307, 31)?;
+    // Controls/MacOSControls.xaml(307,62) Theme (setter chosen at run time)
+    let priority_48 = ::ferroui_base::data::BindingPriority::Template;
+    let value_11: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::StyledElement::theme_property(), "DateTimePickerLoopingSelectorDownButtonStyle", 307, 62)?;
+    rt::assign_resource_value(repeat_button_7.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::StyledElement::theme_property(), value_11, &rt::ResourceChoice { name: "Theme", member: "StyledElement.Theme", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::styling::ControlTheme as ::ferroui_base::StaticType>::TYPE), null: true, line: 307, position: 62 }, ::core::option::Option::Some(priority_48))?;
+    rt::pop_parent_end_init(&context, &repeat_button_7, 307, 18)?;
+    rt::pop_parent_end_init(&context, &grid_5, 297, 16)?;
+    rt::pop_parent_end_init(&context, &grid_1, 227, 14)?;
+    // Controls/MacOSControls.xaml(310,14) Children
     let children_collection_21 = ::ferroui_controls::Panel::__markup_get_Children(grid_0.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/MacOSControls.xaml(309,14) Grid
+    // Controls/MacOSControls.xaml(310,14) Grid
     let grid_6 = ::ferroui_controls::Grid::new();
     grid_6.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_21, ::core::clone::Clone::clone(&grid_6).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &grid_6);
-    // Controls/MacOSControls.xaml(309,19) Name
-    rt::name_element(name_scope.as_ref(), &grid_6, &grid_6, "AcceptDismissHostGrid", 309, 19)?;
-    // Controls/MacOSControls.xaml(309,14) Row
+    // Controls/MacOSControls.xaml(310,19) Name
+    rt::name_element(name_scope.as_ref(), &grid_6, &grid_6, "AcceptDismissHostGrid", 310, 19)?;
+    // Controls/MacOSControls.xaml(310,14) Row
     grid_6.set_template_value(::ferroui_controls::Grid::row_property(), 1_i32);
-    // Controls/MacOSControls.xaml(311,19) Height
-    rt::bind_dynamic_resource(&context, grid_6.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::layout::Layoutable::height_property(), "TimePickerFlyoutPresenterAcceptDismissHostGridHeight", 311, 19)?;
-    // Controls/MacOSControls.xaml(309,14) ColumnDefinitions
+    // Controls/MacOSControls.xaml(312,19) Height
+    rt::bind_dynamic_resource(&context, grid_6.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::layout::Layoutable::height_property(), "TimePickerFlyoutPresenterAcceptDismissHostGridHeight", 312, 19)?;
+    // Controls/MacOSControls.xaml(310,14) ColumnDefinitions
     let column_definitions_0 = ::ferroui_controls::ColumnDefinitions::__markup_new_0();
-    rt::invoked(<::ferroui_controls::FerroListOf<::ferroui_base::Ref<::ferroui_controls::ColumnDefinition>>>::__markup_set_Capacity(&column_definitions_0, 2_i32), 312, 19)?;
-    // Controls/MacOSControls.xaml(312,19) ColumnDefinition
+    rt::invoked(<::ferroui_controls::FerroListOf<::ferroui_base::Ref<::ferroui_controls::ColumnDefinition>>>::__markup_set_Capacity(&column_definitions_0, 2_i32), 313, 19)?;
+    // Controls/MacOSControls.xaml(313,19) ColumnDefinition
     let column_definition_0 = ::ferroui_controls::ColumnDefinition::__markup_new_1(::ferroui_controls::GridLength::__markup_new_2(1.0_f64, ::ferroui_controls::GridUnitType::Star));
     ::ferroui_controls::ColumnDefinitions::__markup_Add_0(&column_definitions_0, ::core::clone::Clone::clone(&column_definition_0));
-    // Controls/MacOSControls.xaml(312,19) ColumnDefinition
+    // Controls/MacOSControls.xaml(313,19) ColumnDefinition
     let column_definition_1 = ::ferroui_controls::ColumnDefinition::__markup_new_1(::ferroui_controls::GridLength::__markup_new_2(1.0_f64, ::ferroui_controls::GridUnitType::Star));
     ::ferroui_controls::ColumnDefinitions::__markup_Add_0(&column_definitions_0, ::core::clone::Clone::clone(&column_definition_1));
     ::ferroui_controls::Grid::__markup_set_ColumnDefinitions(&grid_6, ::core::clone::Clone::clone(&column_definitions_0));
-    // Controls/MacOSControls.xaml(313,16) Children
+    // Controls/MacOSControls.xaml(314,16) Children
     let children_collection_22 = ::ferroui_controls::Panel::__markup_get_Children(grid_6.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/MacOSControls.xaml(313,16) Rectangle
+    // Controls/MacOSControls.xaml(314,16) Rectangle
     let rectangle_3 = ::ferroui_controls::shapes::Rectangle::new();
     rectangle_3.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_22, ::core::clone::Clone::clone(&rectangle_3).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &rectangle_3);
-    // Controls/MacOSControls.xaml(313,26) Height
-    rt::bind_dynamic_resource(&context, rectangle_3.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::layout::Layoutable::height_property(), "TimePickerSpacerThemeWidth", 313, 26)?;
-    // Controls/MacOSControls.xaml(313,16) VerticalAlignment
+    // Controls/MacOSControls.xaml(314,26) Height
+    rt::bind_dynamic_resource(&context, rectangle_3.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::layout::Layoutable::height_property(), "TimePickerSpacerThemeWidth", 314, 26)?;
+    // Controls/MacOSControls.xaml(314,16) VerticalAlignment
     rectangle_3.set_template_value(::ferroui_base::layout::Layoutable::vertical_alignment_property(), ::ferroui_base::layout::VerticalAlignment::Top);
-    // Controls/MacOSControls.xaml(315,26) Fill
-    rt::bind_dynamic_resource(&context, rectangle_3.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Shape::fill_property(), "TimePickerFlyoutPresenterSpacerFill", 315, 26)?;
-    // Controls/MacOSControls.xaml(313,16) ColumnSpan
+    // Controls/MacOSControls.xaml(316,26) Fill
+    rt::bind_dynamic_resource(&context, rectangle_3.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Shape::fill_property(), "TimePickerFlyoutPresenterSpacerFill", 316, 26)?;
+    // Controls/MacOSControls.xaml(314,16) ColumnSpan
     rectangle_3.set_template_value(::ferroui_controls::Grid::column_span_property(), 2_i32);
-    rt::pop_parent_end_init(&context, &rectangle_3, 313, 16)?;
-    // Controls/MacOSControls.xaml(317,16) Children
+    rt::pop_parent_end_init(&context, &rectangle_3, 314, 16)?;
+    // Controls/MacOSControls.xaml(318,16) Children
     let children_collection_23 = ::ferroui_controls::Panel::__markup_get_Children(grid_6.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/MacOSControls.xaml(317,16) Button
+    // Controls/MacOSControls.xaml(318,16) Button
     let button_0 = ::ferroui_controls::Button::new();
     button_0.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_23, ::core::clone::Clone::clone(&button_0).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &button_0);
-    // Controls/MacOSControls.xaml(317,23) Name
-    rt::name_element(name_scope.as_ref(), &button_0, &button_0, "PART_AcceptButton", 317, 23)?;
-    // Controls/MacOSControls.xaml(317,16) Column
+    // Controls/MacOSControls.xaml(318,23) Name
+    rt::name_element(name_scope.as_ref(), &button_0, &button_0, "PART_AcceptButton", 318, 23)?;
+    // Controls/MacOSControls.xaml(318,16) Column
     button_0.set_template_value(::ferroui_controls::Grid::column_property(), 0_i32);
-    // Controls/MacOSControls.xaml(319,23) Theme (setter chosen at run time)
-    let priority_52 = ::ferroui_base::data::BindingPriority::Template;
-    let value_12: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::StyledElement::theme_property(), "DateTimePickerFlyoutButtonStyle", 319, 23)?;
-    rt::assign_resource_value(button_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::StyledElement::theme_property(), value_12, &rt::ResourceChoice { name: "Theme", member: "StyledElement.Theme", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::styling::ControlTheme as ::ferroui_base::StaticType>::TYPE), null: true, line: 319, position: 23 }, ::core::option::Option::Some(priority_52))?;
-    // Controls/MacOSControls.xaml(317,16) FontSize
+    // Controls/MacOSControls.xaml(320,23) Theme (setter chosen at run time)
+    let priority_53 = ::ferroui_base::data::BindingPriority::Template;
+    let value_12: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::StyledElement::theme_property(), "DateTimePickerFlyoutButtonStyle", 320, 23)?;
+    rt::assign_resource_value(button_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::StyledElement::theme_property(), value_12, &rt::ResourceChoice { name: "Theme", member: "StyledElement.Theme", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::styling::ControlTheme as ::ferroui_base::StaticType>::TYPE), null: true, line: 320, position: 23 }, ::core::option::Option::Some(priority_53))?;
+    // Controls/MacOSControls.xaml(318,16) FontSize
     button_0.set_template_value(::ferroui_controls::primitives::TemplatedControl::font_size_property(), 16.0_f64);
-    // Controls/MacOSControls.xaml(317,16) HorizontalAlignment
+    // Controls/MacOSControls.xaml(318,16) HorizontalAlignment
     button_0.set_template_value(::ferroui_base::layout::Layoutable::horizontal_alignment_property(), ::ferroui_base::layout::HorizontalAlignment::Stretch);
-    // Controls/MacOSControls.xaml(317,16) VerticalAlignment
+    // Controls/MacOSControls.xaml(318,16) VerticalAlignment
     button_0.set_template_value(::ferroui_base::layout::Layoutable::vertical_alignment_property(), ::ferroui_base::layout::VerticalAlignment::Stretch);
-    // Controls/MacOSControls.xaml(317,16) HorizontalContentAlignment
+    // Controls/MacOSControls.xaml(318,16) HorizontalContentAlignment
     button_0.set_template_value(::ferroui_controls::ContentControl::horizontal_content_alignment_property(), ::ferroui_base::layout::HorizontalAlignment::Center);
-    // Controls/MacOSControls.xaml(317,16) VerticalContentAlignment
+    // Controls/MacOSControls.xaml(318,16) VerticalContentAlignment
     button_0.set_template_value(::ferroui_controls::ContentControl::vertical_content_alignment_property(), ::ferroui_base::layout::VerticalAlignment::Center);
-    // Controls/MacOSControls.xaml(325,23) Margin (setter chosen at run time)
-    let priority_58 = ::ferroui_base::data::BindingPriority::Template;
-    let value_13: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::layout::Layoutable::margin_property(), "DatePickerFlyoutPresenterDismissMargin", 325, 23)?;
-    rt::assign_resource_value(button_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::layout::Layoutable::margin_property(), value_13, &rt::ResourceChoice { name: "Margin", member: "Layoutable.Margin", index: 1, unset: false, instance: rt::ValueHandle::Markup(<::ferroui_base::Thickness as ::ferroui_base::metadata::MarkupTyped>::MARKUP), null: false, line: 325, position: 23 }, ::core::option::Option::Some(priority_58))?;
-    // Controls/MacOSControls.xaml(317,16) Padding
+    // Controls/MacOSControls.xaml(326,23) Margin (setter chosen at run time)
+    let priority_59 = ::ferroui_base::data::BindingPriority::Template;
+    let value_13: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::layout::Layoutable::margin_property(), "DatePickerFlyoutPresenterDismissMargin", 326, 23)?;
+    rt::assign_resource_value(button_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::layout::Layoutable::margin_property(), value_13, &rt::ResourceChoice { name: "Margin", member: "Layoutable.Margin", index: 1, unset: false, instance: rt::ValueHandle::Markup(<::ferroui_base::Thickness as ::ferroui_base::metadata::MarkupTyped>::MARKUP), null: false, line: 326, position: 23 }, ::core::option::Option::Some(priority_59))?;
+    // Controls/MacOSControls.xaml(318,16) Padding
     button_0.set_template_value(::ferroui_controls::primitives::TemplatedControl::padding_property(), ::ferroui_base::Thickness::__markup_new_3(4.0_f64, 4.0_f64, 4.0_f64, 4.0_f64));
-    // Controls/MacOSControls.xaml(328,18) Content
-    // Controls/MacOSControls.xaml(328,18) Path
+    // Controls/MacOSControls.xaml(329,18) Content
+    // Controls/MacOSControls.xaml(329,18) Path
     let path_0 = ::ferroui_controls::shapes::Path::new();
     path_0.begin_init();
     button_0.set_value(::ferroui_controls::ContentControl::content_property(), rt::to_object(::core::clone::Clone::clone(&path_0)));
     rt::push_parent(&context, &path_0);
-    // Controls/MacOSControls.xaml(328,23) Data (setter chosen at run time)
-    let priority_60 = ::ferroui_base::data::BindingPriority::Template;
-    let value_14: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_controls::shapes::Path::data_property(), "GlyphGeometryE8FB", 328, 23)?;
-    rt::assign_resource_value(path_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Path::data_property(), value_14, &rt::ResourceChoice { name: "Data", member: "Path.Data", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::media::Geometry as ::ferroui_base::StaticType>::TYPE), null: true, line: 328, position: 23 }, ::core::option::Option::Some(priority_60))?;
-    // Controls/MacOSControls.xaml(329,23) Fill
+    // Controls/MacOSControls.xaml(329,23) Data (setter chosen at run time)
+    let priority_61 = ::ferroui_base::data::BindingPriority::Template;
+    let value_14: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_controls::shapes::Path::data_property(), "GlyphGeometryE8FB", 329, 23)?;
+    rt::assign_resource_value(path_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Path::data_property(), value_14, &rt::ResourceChoice { name: "Data", member: "Path.Data", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::media::Geometry as ::ferroui_base::StaticType>::TYPE), null: true, line: 329, position: 23 }, ::core::option::Option::Some(priority_61))?;
+    // Controls/MacOSControls.xaml(330,23) Fill
     let path_1 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::Button as ::ferroui_base::StaticType>::TYPE), 0);
         let builder = builder.ferro_property(rt::property(::ferroui_controls::primitives::TemplatedControl::foreground_property()));
         builder.build()
     };
-    rt::bind_compiled_binding(&context, path_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Shape::fill_property(), path_1.clone(), 329, 23)?;
-    // Controls/MacOSControls.xaml(328,18) Stretch
+    rt::bind_compiled_binding(&context, path_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Shape::fill_property(), path_1.clone(), 330, 23)?;
+    // Controls/MacOSControls.xaml(329,18) Stretch
     path_0.set_template_value(::ferroui_controls::shapes::Shape::stretch_property(), ::ferroui_base::media::Stretch::Uniform);
-    // Controls/MacOSControls.xaml(328,18) Width
+    // Controls/MacOSControls.xaml(329,18) Width
     path_0.set_template_value(::ferroui_base::layout::Layoutable::width_property(), 14.0_f64);
-    rt::pop_parent_end_init(&context, &path_0, 328, 18)?;
-    rt::pop_parent_end_init(&context, &button_0, 317, 16)?;
-    // Controls/MacOSControls.xaml(333,16) Children
+    rt::pop_parent_end_init(&context, &path_0, 329, 18)?;
+    rt::pop_parent_end_init(&context, &button_0, 318, 16)?;
+    // Controls/MacOSControls.xaml(334,16) Children
     let children_collection_24 = ::ferroui_controls::Panel::__markup_get_Children(grid_6.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/MacOSControls.xaml(333,16) Button
+    // Controls/MacOSControls.xaml(334,16) Button
     let button_1 = ::ferroui_controls::Button::new();
     button_1.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_24, ::core::clone::Clone::clone(&button_1).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &button_1);
-    // Controls/MacOSControls.xaml(333,23) Name
-    rt::name_element(name_scope.as_ref(), &button_1, &button_1, "PART_DismissButton", 333, 23)?;
-    // Controls/MacOSControls.xaml(333,16) Column
+    // Controls/MacOSControls.xaml(334,23) Name
+    rt::name_element(name_scope.as_ref(), &button_1, &button_1, "PART_DismissButton", 334, 23)?;
+    // Controls/MacOSControls.xaml(334,16) Column
     button_1.set_template_value(::ferroui_controls::Grid::column_property(), 1_i32);
-    // Controls/MacOSControls.xaml(335,23) Theme (setter chosen at run time)
-    let priority_64 = ::ferroui_base::data::BindingPriority::Template;
-    let value_15: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::StyledElement::theme_property(), "DateTimePickerFlyoutButtonStyle", 335, 23)?;
-    rt::assign_resource_value(button_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::StyledElement::theme_property(), value_15, &rt::ResourceChoice { name: "Theme", member: "StyledElement.Theme", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::styling::ControlTheme as ::ferroui_base::StaticType>::TYPE), null: true, line: 335, position: 23 }, ::core::option::Option::Some(priority_64))?;
-    // Controls/MacOSControls.xaml(333,16) FontSize
+    // Controls/MacOSControls.xaml(336,23) Theme (setter chosen at run time)
+    let priority_65 = ::ferroui_base::data::BindingPriority::Template;
+    let value_15: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::StyledElement::theme_property(), "DateTimePickerFlyoutButtonStyle", 336, 23)?;
+    rt::assign_resource_value(button_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::StyledElement::theme_property(), value_15, &rt::ResourceChoice { name: "Theme", member: "StyledElement.Theme", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::styling::ControlTheme as ::ferroui_base::StaticType>::TYPE), null: true, line: 336, position: 23 }, ::core::option::Option::Some(priority_65))?;
+    // Controls/MacOSControls.xaml(334,16) FontSize
     button_1.set_template_value(::ferroui_controls::primitives::TemplatedControl::font_size_property(), 16.0_f64);
-    // Controls/MacOSControls.xaml(333,16) HorizontalAlignment
+    // Controls/MacOSControls.xaml(334,16) HorizontalAlignment
     button_1.set_template_value(::ferroui_base::layout::Layoutable::horizontal_alignment_property(), ::ferroui_base::layout::HorizontalAlignment::Stretch);
-    // Controls/MacOSControls.xaml(333,16) VerticalAlignment
+    // Controls/MacOSControls.xaml(334,16) VerticalAlignment
     button_1.set_template_value(::ferroui_base::layout::Layoutable::vertical_alignment_property(), ::ferroui_base::layout::VerticalAlignment::Stretch);
-    // Controls/MacOSControls.xaml(333,16) HorizontalContentAlignment
+    // Controls/MacOSControls.xaml(334,16) HorizontalContentAlignment
     button_1.set_template_value(::ferroui_controls::ContentControl::horizontal_content_alignment_property(), ::ferroui_base::layout::HorizontalAlignment::Center);
-    // Controls/MacOSControls.xaml(333,16) VerticalContentAlignment
+    // Controls/MacOSControls.xaml(334,16) VerticalContentAlignment
     button_1.set_template_value(::ferroui_controls::ContentControl::vertical_content_alignment_property(), ::ferroui_base::layout::VerticalAlignment::Center);
-    // Controls/MacOSControls.xaml(341,23) Margin (setter chosen at run time)
-    let priority_70 = ::ferroui_base::data::BindingPriority::Template;
-    let value_16: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::layout::Layoutable::margin_property(), "DatePickerFlyoutPresenterDismissMargin", 341, 23)?;
-    rt::assign_resource_value(button_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::layout::Layoutable::margin_property(), value_16, &rt::ResourceChoice { name: "Margin", member: "Layoutable.Margin", index: 1, unset: false, instance: rt::ValueHandle::Markup(<::ferroui_base::Thickness as ::ferroui_base::metadata::MarkupTyped>::MARKUP), null: false, line: 341, position: 23 }, ::core::option::Option::Some(priority_70))?;
-    // Controls/MacOSControls.xaml(333,16) Padding
+    // Controls/MacOSControls.xaml(342,23) Margin (setter chosen at run time)
+    let priority_71 = ::ferroui_base::data::BindingPriority::Template;
+    let value_16: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::layout::Layoutable::margin_property(), "DatePickerFlyoutPresenterDismissMargin", 342, 23)?;
+    rt::assign_resource_value(button_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::layout::Layoutable::margin_property(), value_16, &rt::ResourceChoice { name: "Margin", member: "Layoutable.Margin", index: 1, unset: false, instance: rt::ValueHandle::Markup(<::ferroui_base::Thickness as ::ferroui_base::metadata::MarkupTyped>::MARKUP), null: false, line: 342, position: 23 }, ::core::option::Option::Some(priority_71))?;
+    // Controls/MacOSControls.xaml(334,16) Padding
     button_1.set_template_value(::ferroui_controls::primitives::TemplatedControl::padding_property(), ::ferroui_base::Thickness::__markup_new_3(4.0_f64, 4.0_f64, 4.0_f64, 4.0_f64));
-    // Controls/MacOSControls.xaml(344,18) Content
-    // Controls/MacOSControls.xaml(344,18) Path
+    // Controls/MacOSControls.xaml(345,18) Content
+    // Controls/MacOSControls.xaml(345,18) Path
     let path_2 = ::ferroui_controls::shapes::Path::new();
     path_2.begin_init();
     button_1.set_value(::ferroui_controls::ContentControl::content_property(), rt::to_object(::core::clone::Clone::clone(&path_2)));
     rt::push_parent(&context, &path_2);
-    // Controls/MacOSControls.xaml(344,23) Data (setter chosen at run time)
-    let priority_72 = ::ferroui_base::data::BindingPriority::Template;
-    let value_17: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_controls::shapes::Path::data_property(), "GlyphGeometryE711", 344, 23)?;
-    rt::assign_resource_value(path_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Path::data_property(), value_17, &rt::ResourceChoice { name: "Data", member: "Path.Data", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::media::Geometry as ::ferroui_base::StaticType>::TYPE), null: true, line: 344, position: 23 }, ::core::option::Option::Some(priority_72))?;
-    // Controls/MacOSControls.xaml(345,23) Fill
+    // Controls/MacOSControls.xaml(345,23) Data (setter chosen at run time)
+    let priority_73 = ::ferroui_base::data::BindingPriority::Template;
+    let value_17: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_controls::shapes::Path::data_property(), "GlyphGeometryE711", 345, 23)?;
+    rt::assign_resource_value(path_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Path::data_property(), value_17, &rt::ResourceChoice { name: "Data", member: "Path.Data", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::media::Geometry as ::ferroui_base::StaticType>::TYPE), null: true, line: 345, position: 23 }, ::core::option::Option::Some(priority_73))?;
+    // Controls/MacOSControls.xaml(346,23) Fill
     let path_3 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::Button as ::ferroui_base::StaticType>::TYPE), 0);
         let builder = builder.ferro_property(rt::property(::ferroui_controls::primitives::TemplatedControl::foreground_property()));
         builder.build()
     };
-    rt::bind_compiled_binding(&context, path_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Shape::fill_property(), path_3.clone(), 345, 23)?;
-    // Controls/MacOSControls.xaml(344,18) Stretch
+    rt::bind_compiled_binding(&context, path_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Shape::fill_property(), path_3.clone(), 346, 23)?;
+    // Controls/MacOSControls.xaml(345,18) Stretch
     path_2.set_template_value(::ferroui_controls::shapes::Shape::stretch_property(), ::ferroui_base::media::Stretch::Uniform);
-    // Controls/MacOSControls.xaml(344,18) Width
+    // Controls/MacOSControls.xaml(345,18) Width
     path_2.set_template_value(::ferroui_base::layout::Layoutable::width_property(), 12.0_f64);
-    rt::pop_parent_end_init(&context, &path_2, 344, 18)?;
-    rt::pop_parent_end_init(&context, &button_1, 333, 16)?;
-    rt::pop_parent_end_init(&context, &grid_6, 309, 14)?;
-    rt::pop_parent_end_init(&context, &grid_0, 224, 12)?;
+    rt::pop_parent_end_init(&context, &path_2, 345, 18)?;
+    rt::pop_parent_end_init(&context, &button_1, 334, 16)?;
+    rt::pop_parent_end_init(&context, &grid_6, 310, 14)?;
+    rt::pop_parent_end_init(&context, &grid_0, 225, 14)?;
+    rt::pop_parent_end_init(&context, &border_1, 224, 12)?;
     rt::pop_parent_end_init(&context, &border_0, 216, 10)?;
     ::core::result::Result::Ok(rt::to_value(border_0.clone()))
 }

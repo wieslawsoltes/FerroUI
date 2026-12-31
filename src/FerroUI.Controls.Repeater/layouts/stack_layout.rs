@@ -113,7 +113,12 @@ impl StackLayout {
                 0,
                 available,
                 context,
-                &StackDelegates(self),
+                &StackDelegates {
+                    layout: self,
+                    state,
+                    axis: self.axis(),
+                    spacing: self.spacing(),
+                },
             );
             context.recycle_element(&temporary);
         }
@@ -150,18 +155,25 @@ impl VirtualizingLayoutImpl for StackLayout {
             return Size::default();
         };
         state.on_measure_start();
+        let axis = this.axis();
+        let spacing = this.spacing();
         state.flow_algorithm.measure(
             available,
             context,
             FlowLayoutMeasureOptions {
                 is_wrapping: false,
                 min_item_spacing: 0.0,
-                line_spacing: this.spacing(),
+                line_spacing: spacing,
                 max_items_per_line: u32::MAX,
-                orientation: this.axis().orientation,
+                orientation: axis.orientation,
                 is_virtualization_enabled: this.is_virtualization_enabled(),
             },
-            &StackDelegates(this),
+            &StackDelegates {
+                layout: this,
+                state: &state,
+                axis,
+                spacing,
+            },
         )
     }
     fn arrange_override(
@@ -189,10 +201,15 @@ impl VirtualizingLayoutImpl for StackLayout {
         this.invalidate_measure();
     }
 }
-struct StackDelegates<'a>(&'a StackLayout);
+struct StackDelegates<'a> {
+    layout: &'a StackLayout,
+    state: &'a Ref<StackLayoutState>,
+    axis: OrientationBasedMeasures,
+    spacing: f64,
+}
 impl IFlowLayoutAlgorithmDelegates for StackDelegates<'_> {
     fn algorithm_set_anchor_info(&self, index: i32, offset: f64) {
-        self.0.set_layout_anchor_info(index, offset);
+        self.layout.set_layout_anchor_info(index, offset);
     }
     fn algorithm_get_measure_size(
         &self,
@@ -222,16 +239,14 @@ impl IFlowLayoutAlgorithmDelegates for StackDelegates<'_> {
         let mut info = FlowLayoutAnchorInfo::default();
         let count = context.item_count();
         if count > 0 {
-            let state =
-                StackLayout::state(context).expect("Stack layout state must be initialized");
-            let axis = self.0.axis();
+            let axis = self.axis;
             let rect = context.realization_rect();
-            let extent = state.flow_algorithm.last_extent();
+            let extent = self.state.flow_algorithm.last_extent();
             let average =
-                self.0.average_element_size(available, context, &state) + self.0.spacing();
+                self.layout.average_element_size(available, context, self.state) + self.spacing;
             let offset = axis.major_start(rect) - axis.major_start(extent);
             let major = if axis.major_size(extent) == 0.0 {
-                (average * count as f64 - self.0.spacing()).max(0.0)
+                (average * count as f64 - self.spacing).max(0.0)
             } else {
                 axis.major_size(extent)
             };
@@ -259,15 +274,11 @@ impl IFlowLayoutAlgorithmDelegates for StackDelegates<'_> {
         if index < 0 || index >= context.item_count() {
             return FlowLayoutAnchorInfo::default();
         }
-        let state = StackLayout::state(context).expect("Stack layout state must be initialized");
         FlowLayoutAnchorInfo {
             index,
             offset: index as f64
-                * (self.0.average_element_size(available, context, &state) + self.0.spacing())
-                + self
-                    .0
-                    .axis()
-                    .major_start(state.flow_algorithm.last_extent()),
+                * (self.layout.average_element_size(available, context, self.state) + self.spacing)
+                + self.axis.major_start(self.state.flow_algorithm.last_extent()),
         }
     }
     fn algorithm_get_extent(
@@ -277,17 +288,17 @@ impl IFlowLayoutAlgorithmDelegates for StackDelegates<'_> {
         first: FlowLayoutRealizedElement,
         last: FlowLayoutRealizedElement,
     ) -> Rect {
-        let state = StackLayout::state(context).expect("Stack layout state must be initialized");
-        let axis = self.0.axis();
+        let axis = self.axis;
         let count = context.item_count();
-        let average = self.0.average_element_size(available, context, &state) + self.0.spacing();
+        let average =
+            self.layout.average_element_size(available, context, self.state) + self.spacing;
         let mut start = 0.0;
-        let mut major = (count as f64 * average - self.0.spacing()).max(0.0);
+        let mut major = (count as f64 * average - self.spacing).max(0.0);
         if count > 0 && first.element.is_some() {
             start = axis.major_start(first.bounds) - first.index as f64 * average;
             major = axis.major_end(last.bounds) - start + (count - last.index - 1) as f64 * average;
         }
-        axis.rect(0.0, start, state.max_arrange_bounds(), major.max(0.0))
+        axis.rect(0.0, start, self.state.max_arrange_bounds(), major.max(0.0))
     }
     fn algorithm_on_element_measured(
         &self,
@@ -297,12 +308,13 @@ impl IFlowLayoutAlgorithmDelegates for StackDelegates<'_> {
         _measure: Size,
         _desired: Size,
         arranged: Size,
-        context: &Ref<VirtualizingLayoutContext>,
+        _context: &Ref<VirtualizingLayoutContext>,
     ) {
-        if let Some(state) = StackLayout::state(context) {
-            let axis = self.0.axis();
-            state.on_element_measured(index, axis.major(arranged), axis.minor(arranged));
-        }
+        self.state.on_element_measured(
+            index,
+            self.axis.major(arranged),
+            self.axis.minor(arranged),
+        );
     }
     fn algorithm_on_line_arranged(
         &self,
@@ -312,10 +324,8 @@ impl IFlowLayoutAlgorithmDelegates for StackDelegates<'_> {
         _context: &Ref<VirtualizingLayoutContext>,
     ) {
     }
-    fn algorithm_on_layout_round_factor_changed(&self, context: &Ref<VirtualizingLayoutContext>) {
-        if let Some(state) = StackLayout::state(context) {
-            state.on_element_sizes_reset();
-            self.0.invalidate_measure();
-        }
+    fn algorithm_on_layout_round_factor_changed(&self, _context: &Ref<VirtualizingLayoutContext>) {
+        self.state.on_element_sizes_reset();
+        self.layout.invalidate_measure();
     }
 }

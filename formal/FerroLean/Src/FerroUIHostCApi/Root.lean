@@ -45,4 +45,35 @@ theorem host_capi_abi_status_and_window_caps_disjoint (off len total subOff subL
     FerroLean.Core.Models.FileInvariants.sliceSafe (off + subOff) subLen total :=
   ⟨by decide, by decide, by decide, by decide, FerroLean.Core.Models.FileInvariants.subslice_safe h1 h2⟩
 
+/-- 4-byte SFNT table offset alignment used when extracting a single face from a TrueType
+    Collection (`.ttc`/`.otc`) in `renderer.rs` (`extract_ttc_face`). -/
+def alignSfnt4 (n : Nat) : Nat :=
+  ((n + 3) / 4) * 4
+
+/-- `src/FerroUI.Host.CApi/src/renderer.rs` (`extract_ttc_face`):
+    4-byte SFNT padding is monotonic (`n ≤ alignSfnt4 n`), aligned (`alignSfnt4 n % 4 = 0`),
+    and idempotent, and any valid `faceIndex < numFonts` indexes cleanly within the TTC
+    offset directory (`12 + faceIndex * 4 + 4 ≤ 12 + numFonts * 4`). -/
+theorem host_capi_ttc_face_offset_alignment (n faceIndex numFonts : Nat) (h : faceIndex < numFonts) :
+    n ≤ alignSfnt4 n ∧
+    alignSfnt4 n % 4 = 0 ∧
+    alignSfnt4 (alignSfnt4 n) = alignSfnt4 n ∧
+    12 + faceIndex * 4 + 4 ≤ 12 + numFonts * 4 := by
+  unfold alignSfnt4
+  omega
+
+/-- `src/FerroUI.Host.CApi/src/compositor.rs` (`push_visual_group`, `render_visual_node`):
+    passing unit opacity (`1`) preserves the exact shadow alpha without squaring (`a * 1 = a`),
+    and inflating `[x, x + w]` by `pad ≥ 0` while taking `min/max` over offset `dx` encloses
+    both the original bounds and the offset shadow bounds. -/
+theorem host_capi_drop_shadow_unit_opacity_and_clip_inflation
+    (a x w dx pad : Int) (hw : 0 ≤ w) (hp : 0 ≤ pad) :
+    a * 1 = a ∧
+    min x (x + dx) - pad ≤ x ∧
+    min x (x + dx) - pad ≤ x + dx ∧
+    x + w ≤ max (x + w) (x + w + dx) + pad ∧
+    x + w + dx ≤ max (x + w) (x + w + dx) + pad ∧
+    min x (x + dx) - pad ≤ max (x + w) (x + w + dx) + pad := by
+  omega
+
 end FerroLean.Src.FerroUIHostCApi.Root

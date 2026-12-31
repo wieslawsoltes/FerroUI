@@ -169,18 +169,23 @@ fn record(
         .unwrap_or_default()
         .as_secs_f64()
         * 1000.0;
+    // Format Display values before acquiring RING so a Display implementation that logs
+    // reentrantly cannot self-deadlock on the global mutex.
+    let area: String = area.chars().take(256).collect();
+    let template: String = template.chars().take(8192).collect();
+    let formatted_values: Vec<String> = values
+        .iter()
+        .take(32)
+        .map(|v| v.to_string().chars().take(8192).collect())
+        .collect();
     let mut ring = RING.lock().unwrap_or_else(|e| e.into_inner());
     ring.last += 1;
     let entry = LogEntry {
         sequence: ring.last,
         level,
-        area: area.chars().take(256).collect(),
-        template: template.chars().take(8192).collect(),
-        values: values
-            .iter()
-            .take(32)
-            .map(|v| v.to_string().chars().take(8192).collect())
-            .collect(),
+        area,
+        template,
+        values: formatted_values,
         timestamp,
     };
     ring.entries.push_back(CapturedLog { entry, source });
@@ -325,5 +330,26 @@ mod tests {
         );
         drop(fresh);
         assert_eq!(Logger::sink().is_some(), previous.is_some());
+    }
+
+    #[test]
+    fn reentrant_display_does_not_deadlock() {
+        struct ReentrantDisplay;
+        impl Display for ReentrantDisplay {
+            fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+                record(LogEventLevel::Warning, "Inner", None, "nested log", &[]);
+                f.write_str("outer-val")
+            }
+        }
+        let _lock = LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let mut cursor = 0;
+        LogCapture::since(&mut cursor);
+        let value = ReentrantDisplay;
+        record(LogEventLevel::Warning, "Outer", None, "outer {V}", &[&value]);
+        let entries = LogCapture::since(&mut cursor);
+        assert_eq!(entries.len(), 2);
+        assert_eq!(entries[0].area, "Inner");
+        assert_eq!(entries[1].area, "Outer");
+        assert_eq!(entries[1].values, vec!["outer-val".to_string()]);
     }
 }

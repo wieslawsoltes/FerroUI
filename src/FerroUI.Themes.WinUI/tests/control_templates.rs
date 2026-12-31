@@ -1722,3 +1722,48 @@ fn the_table_view_presentation_options_come_from_the_theme() {
     assert!(empty_state().get_visual_descendants().any(|v| v.cast::<TextBlock>().is_some()));
     window.close();
 }
+
+#[test]
+fn date_picker_presenter_nav_button_updates_foreground_on_hover_and_clips_interior_corners() {
+    use ferroui_controls::{DatePickerPresenter, RepeatButton};
+
+    let _app = start_themed_application();
+    let presenter = DatePickerPresenter::new();
+    let window = Window::new();
+    window.set_content(Some(Control::boxed(&presenter)));
+    window.show();
+    window.update_layout();
+
+    assert!(!presenter.clip_to_bounds(), "presenter keeps ThemeShadow unclipped");
+    let bg = presenter
+        .get_template_descendants()
+        .into_iter()
+        .find(|el| el.name().as_deref() == Some("Background"))
+        .and_then(|el| el.cast::<Border>())
+        .expect("Border#Background");
+    let inner_clip = bg.child().and_then(|c| c.cast::<Border>()).expect("inner rounded-clip Border");
+    assert!(inner_clip.clip_to_bounds(), "inner popup container must clip up/down buttons to rounded corners");
+    assert_eq!(inner_clip.corner_radius(), bg.corner_radius());
+
+    let up_btn = presenter
+        .get_template_descendants()
+        .into_iter()
+        .find(|el| el.name().as_deref() == Some("PART_MonthUpButton"))
+        .and_then(|el| el.cast::<RepeatButton>())
+        .expect("PART_MonthUpButton");
+    let color_of = |brush: Option<Rc<dyn IBrush>>| {
+        brush
+            .and_then(|b| b.as_any().downcast_ref::<ferroui_base::media::SolidColorBrush>().map(|s| s.color())
+                .or_else(|| b.as_solid_color_brush().map(|s| s.color())))
+            .expect("solid foreground color")
+    };
+    let normal_fg = color_of(up_btn.foreground());
+    up_btn.pseudo_classes().set(":pointerover", true);
+    window.update_layout();
+    let hover_fg = color_of(up_btn.foreground());
+    assert_ne!(
+        normal_fg, hover_fg,
+        "RepeatButton.Foreground must update on :pointerover so its bound arrow Path changes color"
+    );
+    window.close();
+}
