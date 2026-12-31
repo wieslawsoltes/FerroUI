@@ -350,7 +350,7 @@ fn arrange_slot(this: &Layoutable, final_size: Size) -> Size {
 pub(crate) fn arrange_core_slot(this: &Layoutable, rect: Rect) {
     let visual: &Visual = this.upcast();
     let before = visual.bounds();
-    (original_table(this).arrange_core)(this, rect);
+    (original_table(this).cold.arrange_core)(this, rect);
     let after = visual.bounds();
     if before != after {
         if let Some((peer, calls)) = managed(this.upcast()) {
@@ -362,7 +362,7 @@ pub(crate) fn arrange_core_slot(this: &Layoutable, rect: Rect) {
 }
 
 fn measure_invalidated_slot(this: &Layoutable) {
-    (original_table(this).on_measure_invalidated)(this);
+    (original_table(this).cold.on_measure_invalidated)(this);
     if let Some((peer, calls)) = managed(this.upcast()) {
         // SAFETY: as in `measure_slot`.
         unsafe { (calls.measure_invalidated)(peer.data) };
@@ -370,12 +370,12 @@ fn measure_invalidated_slot(this: &Layoutable) {
 }
 
 fn data_context_begin_slot(this: &StyledElement) {
-    (original_table(this).on_data_context_begin_update)(this);
+    (original_table(this).cold.on_data_context_begin_update)(this);
     tell_data_context(this, DATA_CONTEXT_BEGINS);
 }
 
 fn data_context_end_slot(this: &StyledElement) {
-    (original_table(this).on_data_context_end_update)(this);
+    (original_table(this).cold.on_data_context_end_update)(this);
     tell_data_context(this, DATA_CONTEXT_ENDS);
 }
 
@@ -404,7 +404,7 @@ fn template_child_of(this: &Layoutable) -> usize {
 /// Tells .NET when the root its template built is gone: the control has no template any more, or one of a theme.
 fn change_template_slot(this: &Layoutable) {
     let before = template_child_of(this);
-    (original_table(this).apply_template)(this);
+    (original_table(this).cold.apply_template)(this);
     let after = template_child_of(this);
     if before == after {
         return;
@@ -637,10 +637,13 @@ fn patched(original: *const FerroObjectVTable, size: usize, hooks: u32, class: *
         (*(table as *mut FerroObjectVTable)).on_property_changed_core = if class.is_null() { crate::store::made_slot } else { crate::store::changed_slot };
         if !class.is_null() {
             if object.is::<StyledElement>() {
-                (*(table as *mut StyledTable)).style_key_override = style_key_slot;
+                let styled = &mut *(table as *mut StyledTable);
+                styled.style_key_override = style_key_slot;
                 if hooks & HOOK_DATA_CONTEXT != 0 {
-                    (*(table as *mut StyledTable)).on_data_context_begin_update = data_context_begin_slot;
-                    (*(table as *mut StyledTable)).on_data_context_end_update = data_context_end_slot;
+                    let mut cold = *styled.cold;
+                    cold.on_data_context_begin_update = data_context_begin_slot;
+                    cold.on_data_context_end_update = data_context_end_slot;
+                    styled.cold = Box::leak(Box::new(cold));
                 }
             }
             if object.is::<Visual>() {
@@ -674,11 +677,15 @@ fn patched(original: *const FerroObjectVTable, size: usize, hooks: u32, class: *
             if hooks & HOOK_ARRANGE != 0 {
                 layout.arrange_override = arrange_slot;
             }
-            if hooks & HOOK_BOUNDS != 0 {
-                layout.arrange_core = arrange_core_slot;
-            }
-            if hooks & HOOK_MEASURE_INVALIDATED != 0 {
-                layout.on_measure_invalidated = measure_invalidated_slot;
+            if hooks & (HOOK_BOUNDS | HOOK_MEASURE_INVALIDATED) != 0 {
+                let mut cold = *layout.cold;
+                if hooks & HOOK_BOUNDS != 0 {
+                    cold.arrange_core = arrange_core_slot;
+                }
+                if hooks & HOOK_MEASURE_INVALIDATED != 0 {
+                    cold.on_measure_invalidated = measure_invalidated_slot;
+                }
+                layout.cold = Box::leak(Box::new(cold));
             }
         }
         if object.is::<InputElement>() && hooks & HOOK_INPUT != 0 {
@@ -692,7 +699,10 @@ fn patched(original: *const FerroObjectVTable, size: usize, hooks: u32, class: *
         }
         crate::managed_events::patch_asked(table, object, hooks);
         if object.is::<TemplatedControl>() && hooks & HOOK_TEMPLATE != 0 {
-            (*(table as *mut LayoutTable)).apply_template = change_template_slot;
+            let layout = &mut *(table as *mut LayoutTable);
+            let mut cold = *layout.cold;
+            cold.apply_template = change_template_slot;
+            layout.cold = Box::leak(Box::new(cold));
             (*(table as *mut TemplatedTable)).on_apply_template = apply_template_slot;
         }
         crate::class_parts::patch(table, object, hooks);

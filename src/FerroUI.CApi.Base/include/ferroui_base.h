@@ -37476,6 +37476,14 @@ FerroStatus ferro_base_note_application_drawing(void);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_base_has_application_drawings(bool* out);
 
+// Calls `ferroui_base::rendering::composition::effects::try_push_custom_effect_graph`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_base_try_push_custom_effect_graph(FerroHandle canvas, FerroHandle effect, FerroBaseRect bounds, bool* out);
+
+// Calls `ferroui_base::rendering::composition::effects::try_pop_custom_effect_graph`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_base_try_pop_custom_effect_graph(FerroHandle canvas, FerroHandle effect, FerroBaseRect bounds, bool* out);
+
 // Calls `ferroui_base::rendering::composition::effects::push_custom_effect_graph`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_base_push_custom_effect_graph(FerroHandle canvas, FerroHandle effect, FerroBaseRect bounds, bool* out);

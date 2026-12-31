@@ -933,7 +933,13 @@ fn insert_reference(entry: ReferenceEntry) {
     });
 }
 
+static CUSTOM_DEFAULT_ORDERING_REGISTERED: std::sync::atomic::AtomicBool =
+    std::sync::atomic::AtomicBool::new(false);
+
 fn insert_ordering(id: TypeId, compare: OrderingFn) {
+    if is_default_ordered(id) {
+        CUSTOM_DEFAULT_ORDERING_REGISTERED.store(true, std::sync::atomic::Ordering::Relaxed);
+    }
     with_registry(|r| {
         r.type_entry_mut(id).ordering = Some(compare);
     });
@@ -2387,6 +2393,14 @@ impl ValueTypes {
         let a_id = value_type_id(&*a);
         let b_id = value_type_id(&*b);
 
+        if a_id == b_id
+            && !CUSTOM_DEFAULT_ORDERING_REGISTERED.load(std::sync::atomic::Ordering::Relaxed)
+        {
+            if let Some(ord) = compare_default(a_id, &*a, &*b) {
+                return Some(ord);
+            }
+        }
+
         // `Convert.ChangeType` to an enumeration type succeeds for a value of
         // that enumeration only.
         if Self::is_enumeration(a_id) {
@@ -2912,11 +2926,23 @@ fn is_default_ordered(id: TypeId) -> bool {
 }
 
 /// Non-generic default ordering for the built-in `IComparable` types.
-#[inline(never)]
-#[optimize(size)]
+#[inline]
+#[optimize(speed)]
 fn compare_default(id: TypeId, a: &dyn AnyValue, b: &dyn AnyValue) -> Option<std::cmp::Ordering> {
     if id == TypeId::of::<f64>() {
         return Some(float_order(*a.downcast_ref::<f64>()?, *b.downcast_ref::<f64>()?));
+    }
+    if id == TypeId::of::<i32>() {
+        return a.downcast_ref::<i32>()?.partial_cmp(b.downcast_ref::<i32>()?);
+    }
+    if id == TypeId::of::<i64>() {
+        return a.downcast_ref::<i64>()?.partial_cmp(b.downcast_ref::<i64>()?);
+    }
+    if id == TypeId::of::<String>() {
+        return a.downcast_ref::<String>()?.partial_cmp(b.downcast_ref::<String>()?);
+    }
+    if id == TypeId::of::<bool>() {
+        return a.downcast_ref::<bool>()?.partial_cmp(b.downcast_ref::<bool>()?);
     }
     if id == TypeId::of::<f32>() {
         return Some(float_order(f64::from(*a.downcast_ref::<f32>()?), f64::from(*b.downcast_ref::<f32>()?)));
@@ -2929,7 +2955,7 @@ fn compare_default(id: TypeId, a: &dyn AnyValue, b: &dyn AnyValue) -> Option<std
         };
     }
     cmp_of!(
-        i8, i16, i32, i64, u8, u16, u32, u64, isize, usize, bool, char, String,
+        i8, i16, u8, u16, u32, u64, isize, usize, char,
         crate::utilities::Decimal, crate::utilities::DateTime, crate::utilities::DateTimeOffset,
         crate::animation::SignedDuration, std::time::Duration,
     );

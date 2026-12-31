@@ -111147,6 +111147,42 @@ pub unsafe extern "C" fn ferro_base_has_application_drawings(out: *mut bool) -> 
     })
 }
 
+/// Calls `ferroui_base::rendering::composition::effects::try_push_custom_effect_graph` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_base_try_push_custom_effect_graph(canvas: FerroHandle, effect: FerroHandle, bounds: crate::FerroBaseRect, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        crate::opaque::with_mut_dyn::<dyn ::ferroui_base::platform::IDrawingContextImpl, _>(canvas, |canvas| {
+            crate::opaque::with::<::ferroui_base::media::ImmutableCustomEffect, _>(effect, |effect| {
+                let result = ::ferroui_base::rendering::composition::effects::try_push_custom_effect_graph(canvas, effect, bounds.into_rust()?);
+                out.set(result);
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::rendering::composition::effects::try_pop_custom_effect_graph` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_base_try_pop_custom_effect_graph(canvas: FerroHandle, effect: FerroHandle, bounds: crate::FerroBaseRect, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        crate::opaque::with_mut_dyn::<dyn ::ferroui_base::platform::IDrawingContextImpl, _>(canvas, |canvas| {
+            crate::opaque::with::<::ferroui_base::media::ImmutableCustomEffect, _>(effect, |effect| {
+                let result = ::ferroui_base::rendering::composition::effects::try_pop_custom_effect_graph(canvas, effect, bounds.into_rust()?);
+                out.set(result);
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_base::rendering::composition::effects::push_custom_effect_graph` (generated; see `include/ferroui_base.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_base_push_custom_effect_graph(canvas: FerroHandle, effect: FerroHandle, bounds: crate::FerroBaseRect, out: *mut bool) -> FerroStatus {

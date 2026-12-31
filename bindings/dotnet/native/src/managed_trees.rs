@@ -890,7 +890,7 @@ fn detached_slot(this: &StyledElement, e: &LogicalTreeAttachmentEventArgs) {
 }
 
 fn initialized_slot(this: &StyledElement) {
-    (original_table(this).on_initialized)(this);
+    (original_table(this).cold.on_initialized)(this);
     tell(this.upcast(), INITIALIZED, [std::ptr::null(); 3]);
 }
 
@@ -1026,7 +1026,9 @@ pub(crate) unsafe fn patch(table: *mut u8, object: &FerroObject) {
     let styled = unsafe { &mut *(table as *mut StyledTable) };
     styled.on_attached_to_logical_tree = attached_slot;
     styled.on_detached_from_logical_tree = detached_slot;
-    styled.on_initialized = initialized_slot;
+    let mut cold = *styled.cold;
+    cold.on_initialized = initialized_slot;
+    styled.cold = Box::leak(Box::new(cold));
     if object.is::<Visual>() {
         // SAFETY: the caller's.
         let visual = unsafe { &mut *(table as *mut VisualTable) };
@@ -1042,11 +1044,17 @@ pub(crate) unsafe fn patch(table: *mut u8, object: &FerroObject) {
 pub(crate) unsafe fn patch_root(table: *mut u8, object: &FerroObject) {
     if object.is::<StyledElement>() {
         // SAFETY: the caller's.
-        unsafe { (*(table as *mut StyledTable)).is_logical_root = |_| true };
+        let styled = unsafe { &mut *(table as *mut StyledTable) };
+        let mut cold = *styled.cold;
+        cold.is_logical_root = |_| true;
+        styled.cold = Box::leak(Box::new(cold));
     }
     if object.is::<Layoutable>() {
         // SAFETY: as above.
-        unsafe { (*(table as *mut VisualTable)).on_attached_to_visual_tree_core = attached_root_slot };
+        let visual = unsafe { &mut *(table as *mut VisualTable) };
+        let mut cold = *visual.cold;
+        cold.on_attached_to_visual_tree_core = attached_root_slot;
+        visual.cold = Box::leak(Box::new(cold));
     }
 }
 
@@ -1058,7 +1066,7 @@ fn attached_root_slot(this: &Visual, e: &VisualTreeAttachmentEventArgs) {
         return;
     }
     let own = own.map(|source| VisualTreeAttachmentEventArgs::new(e.attachment_point().cloned(), source));
-    (original_table(this).on_attached_to_visual_tree_core)(this, own.as_ref().unwrap_or(e));
+    (original_table(this).cold.on_attached_to_visual_tree_core)(this, own.as_ref().unwrap_or(e));
 }
 
 #[cfg(test)]

@@ -56,16 +56,16 @@ fn keyboard_navigation_slot(this: &InputElement) -> Option<&dyn ICustomKeyboardN
 }
 
 fn has_hit_test_slot(this: &Visual) -> bool {
-    implements(this.upcast(), HIT_TEST) || (original_table(this).has_custom_hit_test)(this)
+    implements(this.upcast(), HIT_TEST) || (original_table(this).cold.has_custom_hit_test)(this)
 }
 
 fn hit_test_slot(this: &Visual, point: Point) -> Option<bool> {
-    if implements(this.upcast(), HIT_TEST) { asked_with(this.upcast(), MEMBER_VISUAL_POINT_HIT, (point,)) } else { (original_table(this).custom_hit_test)(this, point) }
+    if implements(this.upcast(), HIT_TEST) { asked_with(this.upcast(), MEMBER_VISUAL_POINT_HIT, (point,)) } else { (original_table(this).cold.custom_hit_test)(this, point) }
 }
 
 fn geometry_hit_test_slot(this: &Visual, geometry: &Ref<Geometry>) -> Option<IntersectionResult> {
     if !implements(this.upcast(), HIT_TEST) {
-        return (original_table(this).custom_hit_test_geometry)(this, geometry);
+        return (original_table(this).cold.custom_hit_test_geometry)(this, geometry);
     }
     let how = asked_with(this.upcast(), MEMBER_VISUAL_GEOMETRY_HIT, (geometry.clone(),))?;
     enums::intersection_result_from(how).ok()
@@ -123,9 +123,11 @@ pub(crate) fn command_source(object: &FerroObject) -> Option<Rc<dyn ICommandSour
 pub(crate) unsafe fn patch(table: *mut u8, object: &FerroObject) {
     // SAFETY: the caller's; a table starts with the one of its base class.
     let visual = unsafe { &mut *(table as *mut <Visual as ObjectType>::VTable) };
-    visual.has_custom_hit_test = has_hit_test_slot;
-    visual.custom_hit_test = hit_test_slot;
-    visual.custom_hit_test_geometry = geometry_hit_test_slot;
+    let mut visual_cold = *visual.cold;
+    visual_cold.has_custom_hit_test = has_hit_test_slot;
+    visual_cold.custom_hit_test = hit_test_slot;
+    visual_cold.custom_hit_test_geometry = geometry_hit_test_slot;
+    visual.cold = Box::leak(Box::new(visual_cold));
     if object.is::<InputElement>() {
         // SAFETY: as above.
         let input = unsafe { &mut *(table as *mut <InputElement as ObjectType>::VTable) };
