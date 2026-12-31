@@ -291,6 +291,7 @@ impl BidiConnection {
                                     "browsingContext.contextDestroyed",
                                     json!({
                                         "context": ctx_str,
+                                        "clientWindow": ctx_str,
                                         "url": sess.current_url,
                                         "children": [],
                                         "parent": Value::Null,
@@ -547,39 +548,72 @@ impl BidiConnection {
                         ));
                     }
                 };
-                self.run_in_session(dispatcher, &sid, |sess| {
-                    let target_win = win_id.or(sess.active_window);
-                    if let Some(state_str) = params.get("state").and_then(Value::as_str) {
-                        let st = match state_str {
-                            "maximized" => WindowStateDto::Maximized,
-                            "minimized" => WindowStateDto::Minimized,
-                            "fullscreen" => WindowStateDto::FullScreen,
-                            "normal" => WindowStateDto::Normal,
-                            other => {
-                                return Err((
+                let parse_opt_finite = |key: &str| -> std::result::Result<Option<f64>, (BidiErrorCode, String)> {
+                    match params.get(key) {
+                        None | Some(Value::Null) => Ok(None),
+                        Some(v) => v
+                            .as_f64()
+                            .filter(|n| n.is_finite())
+                            .map(Some)
+                            .ok_or_else(|| {
+                                (
                                     BidiErrorCode::InvalidArgument,
-                                    format!("unsupported clientWindow state '{other}'"),
-                                ));
-                            }
-                        };
-                        sess.driver
-                            .send(Command::SetWindowState {
-                                window_id: target_win,
-                                state: st,
-                            })
-                            .map_err(err_invalid_or_unknown)?;
+                                    format!("`{key}` must be a finite number"),
+                                )
+                            }),
                     }
-                    let x = params.get("x").and_then(Value::as_f64);
-                    let y = params.get("y").and_then(Value::as_f64);
-                    let w_opt = params.get("width").and_then(Value::as_f64);
-                    let h_opt = params.get("height").and_then(Value::as_f64);
+                };
+                let x = parse_opt_finite("x")?;
+                let y = parse_opt_finite("y")?;
+                let w_opt = parse_opt_finite("width")?;
+                let h_opt = parse_opt_finite("height")?;
+                self.run_in_session(dispatcher, &sid, |sess| {
+                    let cur = if let Some(id) = win_id {
+                        let wins = sess.windows().map_err(err_unknown)?;
+                        wins.into_iter().find(|w| w.node_id == id).ok_or_else(|| {
+                            (
+                                BidiErrorCode::NoSuchHandle,
+                                format!("no clientWindow '{id}'"),
+                            )
+                        })?
+                    } else {
+                        sess.active_window_info().map_err(err_unknown)?
+                    };
+                    let target_id = cur.node_id;
+                    if let Some(state_val) = params.get("state") {
+                        if !state_val.is_null() {
+                            let state_str = state_val.as_str().ok_or_else(|| {
+                                (
+                                    BidiErrorCode::InvalidArgument,
+                                    "clientWindow `state` must be a string".to_owned(),
+                                )
+                            })?;
+                            let st = match state_str {
+                                "maximized" => WindowStateDto::Maximized,
+                                "minimized" => WindowStateDto::Minimized,
+                                "fullscreen" => WindowStateDto::FullScreen,
+                                "normal" => WindowStateDto::Normal,
+                                other => {
+                                    return Err((
+                                        BidiErrorCode::InvalidArgument,
+                                        format!("unsupported clientWindow state '{other}'"),
+                                    ));
+                                }
+                            };
+                            sess.driver
+                                .send(Command::SetWindowState {
+                                    window_id: Some(target_id),
+                                    state: st,
+                                })
+                                .map_err(err_invalid_or_unknown)?;
+                        }
+                    }
                     if x.is_some() || y.is_some() || w_opt.is_some() || h_opt.is_some() {
-                        let cur = sess.active_window_info().map_err(err_unknown)?;
                         let w = w_opt.unwrap_or(cur.bounds.width);
                         let h = h_opt.unwrap_or(cur.bounds.height);
                         sess.driver
                             .send(Command::SetWindowBounds {
-                                window_id: target_win.or(Some(cur.node_id)),
+                                window_id: Some(target_id),
                                 x,
                                 y,
                                 width: w,
@@ -588,7 +622,11 @@ impl BidiConnection {
                             .map_err(err_invalid_or_unknown)?;
                     }
                     sess.pump();
-                    let info = sess.active_window_info().map_err(err_unknown)?;
+                    let info = sess
+                        .windows()
+                        .ok()
+                        .and_then(|wins| wins.into_iter().find(|w| w.node_id == target_id))
+                        .unwrap_or(cur);
                     let origin = info.screen_origin.unwrap_or_default();
                     Ok(json!({
                         "clientWindow": info.node_id.to_string(),
@@ -607,15 +645,18 @@ impl BidiConnection {
             // -----------------------------------------------------------------
             "browsingContext.getTree" => {
                 let sid = self.require_session()?;
-                let root_ctx = params
-                    .get("root")
-                    .and_then(Value::as_str)
-                    .map(|s| {
-                        s.parse::<NodeId>().map_err(|_| {
-                            (BidiErrorCode::NoSuchFrame, format!("unknown context '{s}'"))
-                        })
-                    })
-                    .transpose()?;
+                let root_ctx = match params.get("root") {
+                    None | Some(Value::Null) => None,
+                    Some(Value::String(s)) => Some(s.parse::<NodeId>().map_err(|_| {
+                        (BidiErrorCode::NoSuchFrame, format!("unknown context '{s}'"))
+                    })?),
+                    Some(_) => {
+                        return Err((
+                            BidiErrorCode::InvalidArgument,
+                            "root must be a string".to_owned(),
+                        ));
+                    }
+                };
                 self.run_in_session(dispatcher, &sid, |sess| {
                     let wins = sess.windows().map_err(err_unknown)?;
                     let filtered: Vec<&WindowInfo> = match root_ctx {
@@ -646,13 +687,7 @@ impl BidiConnection {
                 let sid = self.require_session()?;
                 let ctx_id = parse_context_id(params)?;
                 self.run_in_session(dispatcher, &sid, |sess| {
-                    let wins = sess.windows().map_err(err_unknown)?;
-                    if !wins.iter().any(|w| w.node_id == ctx_id) {
-                        return Err((
-                            BidiErrorCode::NoSuchFrame,
-                            format!("no browsing context '{ctx_id}'"),
-                        ));
-                    }
+                    let _ = ensure_context_exists(sess, ctx_id)?;
                     sess.driver
                         .send(Command::ActivateWindow {
                             window_id: Some(ctx_id),
@@ -667,13 +702,7 @@ impl BidiConnection {
                 let sid = self.require_session()?;
                 let ctx_id = parse_context_id(params)?;
                 let url = self.run_in_session(dispatcher, &sid, |sess| {
-                    let wins = sess.windows().map_err(err_unknown)?;
-                    if !wins.iter().any(|w| w.node_id == ctx_id) {
-                        return Err((
-                            BidiErrorCode::NoSuchFrame,
-                            format!("no browsing context '{ctx_id}'"),
-                        ));
-                    }
+                    let _ = ensure_context_exists(sess, ctx_id)?;
                     let cur_url = sess.current_url.clone();
                     sess.driver
                         .send(Command::CloseWindow {
@@ -693,6 +722,7 @@ impl BidiConnection {
                         "browsingContext.contextDestroyed",
                         json!({
                             "context": ctx_str,
+                            "clientWindow": ctx_str,
                             "url": url,
                             "children": [],
                             "parent": Value::Null,
@@ -719,20 +749,24 @@ impl BidiConnection {
                 let nav_id = format!("nav-{}", self.next_nav);
                 self.next_nav += 1;
                 let res = self.run_in_session(dispatcher, &sid, |sess| {
+                    let _ = ensure_context_exists(sess, ctx_id)?;
                     sess.active_window = Some(ctx_id);
                     sess.current_url = url.clone();
                     let target = url
                         .strip_prefix("ferroui://page/")
+                        .or_else(|| url.strip_prefix("ferroui://tab/"))
                         .or_else(|| url.strip_prefix("ferroui://"))
                         .unwrap_or(&url);
-                    let _ = sess.driver.send(Command::InvokeAction {
+                    let primary = sess.driver.send(Command::InvokeAction {
                         name: "ferroui.navigate".to_owned(),
                         args: json!({ "url": url, "target": target }),
                     });
-                    let _ = sess.driver.send(Command::InvokeAction {
-                        name: "catalog.navigate".to_owned(),
-                        args: json!({ "header": target }),
-                    });
+                    if primary.is_err() {
+                        let _ = sess.driver.send(Command::InvokeAction {
+                            name: "catalog.navigate".to_owned(),
+                            args: json!({ "header": target }),
+                        });
+                    }
                     sess.pump();
                     Ok(json!({ "navigation": nav_id, "url": url }))
                 })?;
@@ -762,6 +796,7 @@ impl BidiConnection {
                 let nav_id = format!("nav-{}", self.next_nav);
                 self.next_nav += 1;
                 let res = self.run_in_session(dispatcher, &sid, |sess| {
+                    let _ = ensure_context_exists(sess, ctx_id)?;
                     sess.active_window = Some(ctx_id);
                     let _ = sess.driver.send(Command::InvokeAction {
                         name: "ferroui.reload".to_owned(),
@@ -803,6 +838,7 @@ impl BidiConnection {
                         )
                     })?;
                 self.run_in_session(dispatcher, &sid, |sess| {
+                    let _ = ensure_context_exists(sess, ctx_id)?;
                     let key = if delta < 0 {
                         "BrowserBack"
                     } else if delta > 0 {
@@ -842,6 +878,9 @@ impl BidiConnection {
                 };
                 let viewport = params.get("viewport");
                 self.run_in_session(dispatcher, &sid, |sess| {
+                    if let Some(id) = ctx_id {
+                        let _ = ensure_context_exists(sess, id)?;
+                    }
                     if let Some(vp) = viewport.and_then(Value::as_object) {
                         let width = vp
                             .get("width")
@@ -895,12 +934,20 @@ impl BidiConnection {
                             "locator.type must be a string".to_owned(),
                         )
                     })?;
-                let max_count = params
-                    .get("maxNodeCount")
-                    .and_then(Value::as_u64)
-                    .map(|n| n as usize);
+                let max_count = match params.get("maxNodeCount") {
+                    None | Some(Value::Null) => None,
+                    Some(v) => match v.as_u64() {
+                        Some(n) if n >= 1 => Some(n as usize),
+                        _ => {
+                            return Err((
+                                BidiErrorCode::InvalidArgument,
+                                "maxNodeCount must be a positive integer >= 1".to_owned(),
+                            ));
+                        }
+                    },
+                };
                 if let Some(depth_v) = params.get("maxDepth") {
-                    if depth_v.as_u64().is_none() {
+                    if !depth_v.is_null() && depth_v.as_u64().is_none() {
                         return Err((
                             BidiErrorCode::InvalidArgument,
                             "maxDepth must be a non-negative integer".to_owned(),
@@ -937,6 +984,15 @@ impl BidiConnection {
                 };
 
                 self.run_in_session(dispatcher, &sid, |sess| {
+                    let _ = ensure_context_exists(sess, ctx_id)?;
+                    for start_id in start_nodes.iter().flatten() {
+                        if sess.get_element(*start_id).is_err() {
+                            return Err((
+                                BidiErrorCode::NoSuchNode,
+                                format!("startNode sharedId '{start_id}' does not exist"),
+                            ));
+                        }
+                    }
                     sess.active_window = Some(ctx_id);
                     let mut matches: Vec<ElementInfo> = Vec::new();
                     let mut seen_ids: HashSet<NodeId> = HashSet::new();
@@ -954,7 +1010,7 @@ impl BidiConnection {
                                             "css locator requires string `value`".to_owned(),
                                         )
                                     })?;
-                                sess.find_by(&By::css(val), start_node_id)
+                                sess.find_by_once(&By::css(val), start_node_id)
                                     .map_err(err_invalid_or_unknown)?
                             }
                             "xpath" => {
@@ -967,7 +1023,7 @@ impl BidiConnection {
                                             "xpath locator requires string `value`".to_owned(),
                                         )
                                     })?;
-                                sess.find_by(&By::xpath(val), start_node_id)
+                                sess.find_by_once(&By::xpath(val), start_node_id)
                                     .map_err(err_invalid_or_unknown)?
                             }
                             "innerText" => {
@@ -980,19 +1036,32 @@ impl BidiConnection {
                                             "innerText locator requires string `value`".to_owned(),
                                         )
                                     })?;
-                                let full = locator
-                                    .get("matchType")
-                                    .and_then(Value::as_str)
-                                    .unwrap_or("full")
-                                    == "full";
-                                let ignore_case = locator
-                                    .get("ignoreCase")
-                                    .and_then(Value::as_bool)
-                                    .unwrap_or(false);
+                                let full = match locator.get("matchType") {
+                                    None | Some(Value::Null) => true,
+                                    Some(Value::String(s)) if s == "full" => true,
+                                    Some(Value::String(s)) if s == "partial" => false,
+                                    Some(_) => {
+                                        return Err((
+                                            BidiErrorCode::InvalidArgument,
+                                            "innerText locator `matchType` must be \"full\" or \"partial\""
+                                                .to_owned(),
+                                        ));
+                                    }
+                                };
+                                let ignore_case = match locator.get("ignoreCase") {
+                                    None | Some(Value::Null) => false,
+                                    Some(Value::Bool(b)) => *b,
+                                    Some(_) => {
+                                        return Err((
+                                            BidiErrorCode::InvalidArgument,
+                                            "innerText locator `ignoreCase` must be a boolean"
+                                                .to_owned(),
+                                        ));
+                                    }
+                                };
                                 if ignore_case {
-                                    // TextContains in host.rs is case-insensitive; verify exactness for matchType=="full".
                                     let found = sess
-                                        .find_by(&By::partial_link_text(val), start_node_id)
+                                        .find_by_once(&By::partial_link_text(val), start_node_id)
                                         .map_err(err_invalid_or_unknown)?;
                                     if full {
                                         found
@@ -1012,14 +1081,26 @@ impl BidiConnection {
                                     } else {
                                         found
                                     }
-                                } else {
-                                    let strategy = if full {
-                                        By::link_text(val)
-                                    } else {
-                                        By::partial_link_text(val)
-                                    };
-                                    sess.find_by(&strategy, start_node_id)
+                                } else if full {
+                                    sess.find_by_once(&By::link_text(val), start_node_id)
                                         .map_err(err_invalid_or_unknown)?
+                                } else {
+                                    // `By::partial_link_text` uses case-insensitive `TextContains` on the host;
+                                    // enforce exact case-sensitive substring matching when `ignoreCase` is false.
+                                    let found = sess
+                                        .find_by_once(&By::partial_link_text(val), start_node_id)
+                                        .map_err(err_invalid_or_unknown)?;
+                                    found
+                                        .into_iter()
+                                        .filter(|el| {
+                                            el.text.as_deref().is_some_and(|t| t.contains(val))
+                                                || el
+                                                    .automation_name
+                                                    .as_deref()
+                                                    .is_some_and(|t| t.contains(val))
+                                                || el.value.as_deref().is_some_and(|t| t.contains(val))
+                                        })
+                                        .collect()
                                 }
                             }
                             "accessibility" => {
@@ -1033,10 +1114,28 @@ impl BidiConnection {
                                                 .to_owned(),
                                         )
                                     })?;
-                                let wanted_name = val_obj.get("name").and_then(Value::as_str);
-                                let wanted_role = val_obj.get("role").and_then(Value::as_str);
-                                // Push role/name predicates directly into host Command::Find so
-                                // deep UI trees are filtered in-process without returning 256+ nodes.
+                                let wanted_name = match val_obj.get("name") {
+                                    None | Some(Value::Null) => None,
+                                    Some(Value::String(s)) => Some(s.as_str()),
+                                    Some(_) => {
+                                        return Err((
+                                            BidiErrorCode::InvalidArgument,
+                                            "accessibility locator `value.name` must be a string"
+                                                .to_owned(),
+                                        ));
+                                    }
+                                };
+                                let wanted_role = match val_obj.get("role") {
+                                    None | Some(Value::Null) => None,
+                                    Some(Value::String(s)) => Some(s.as_str()),
+                                    Some(_) => {
+                                        return Err((
+                                            BidiErrorCode::InvalidArgument,
+                                            "accessibility locator `value.role` must be a string"
+                                                .to_owned(),
+                                        ));
+                                    }
+                                };
                                 let mut terms = Vec::new();
                                 if let Some(role) = wanted_role {
                                     if role.eq_ignore_ascii_case("switch") {
@@ -1158,9 +1257,9 @@ impl BidiConnection {
                 }
                 let clip = params.get("clip").and_then(Value::as_object);
                 self.run_in_session(dispatcher, &sid, |sess| {
+                    let ctx_win = ensure_context_exists(sess, ctx_id)?;
                     sess.active_window = Some(ctx_id);
                     if clip.is_none() {
-                        // Fast raw-PNG pass-through avoids full RGBA decode + PNG re-encode.
                         let png = sess
                             .driver
                             .capture_screenshot_png(Some(ctx_id), 1.0)
@@ -1169,18 +1268,21 @@ impl BidiConnection {
                             "data": base64::engine::general_purpose::STANDARD.encode(png)
                         }));
                     }
-                    let full = sess
+                    let full_png = sess
                         .driver
-                        .capture_screenshot(1.0)
+                        .capture_screenshot_png(Some(ctx_id), 1.0)
                         .map_err(|e| (BidiErrorCode::UnableToCaptureScreen, e.to_string()))?;
-                    let scale = sess
-                        .active_window_info()
-                        .ok()
-                        .filter(|w| w.bounds.width > 1.0 && (full.width as f64) > w.bounds.width * 1.05)
-                        .map(|w| (full.width as f64 / w.bounds.width).clamp(1.0, 4.0))
-                        .unwrap_or(1.0);
+                    let full = crate::annotation::ImageBuffer::from_png(&full_png)
+                        .map_err(|e| (BidiErrorCode::UnableToCaptureScreen, e.to_string()))?;
+                    let scale = if ctx_win.bounds.width > 1.0
+                        && (full.width as f64) > ctx_win.bounds.width * 1.05
+                    {
+                        (full.width as f64 / ctx_win.bounds.width).clamp(1.0, 4.0)
+                    } else {
+                        1.0
+                    };
                     let clip_obj = clip.unwrap();
-                    let img = match clip_obj.get("type").and_then(Value::as_str) {
+                    let img_opt = match clip_obj.get("type").and_then(Value::as_str) {
                         Some("box") => {
                             let x = clip_obj.get("x").and_then(Value::as_f64).unwrap_or(0.0);
                             let y = clip_obj.get("y").and_then(Value::as_f64).unwrap_or(0.0);
@@ -1217,6 +1319,12 @@ impl BidiConnection {
                                 format!("unsupported screenshot clip type {other:?}"),
                             ));
                         }
+                    };
+                    let Some(img) = img_opt else {
+                        return Err((
+                            BidiErrorCode::InvalidArgument,
+                            "screenshot clip region is outside the captured viewport".to_owned(),
+                        ));
                     };
                     let png = img
                         .to_png()
@@ -1330,6 +1438,7 @@ impl BidiConnection {
                         )
                     })?;
                 self.run_in_session(dispatcher, &sid, |sess| {
+                    let _ = ensure_context_exists(sess, ctx_id)?;
                     sess.active_window = Some(ctx_id);
                     sess.run_actions(&seqs).map_err(err_invalid_or_unknown)?;
                     sess.pump();
@@ -1340,6 +1449,7 @@ impl BidiConnection {
                 let sid = self.require_session()?;
                 let ctx_id = parse_context_id(params)?;
                 self.run_in_session(dispatcher, &sid, |sess| {
+                    let _ = ensure_context_exists(sess, ctx_id)?;
                     sess.active_window = Some(ctx_id);
                     sess.release_actions().map_err(err_unknown)?;
                     sess.pump();
@@ -1356,39 +1466,21 @@ impl BidiConnection {
             // -----------------------------------------------------------------
             "storage.getCookies" => {
                 let sid = self.require_session()?;
-                let filter = params.get("filter").and_then(Value::as_object);
+                let filter = match params.get("filter") {
+                    None | Some(Value::Null) => None,
+                    Some(Value::Object(obj)) => Some(obj),
+                    Some(_) => {
+                        return Err((
+                            BidiErrorCode::InvalidArgument,
+                            "storage.getCookies `filter` must be an object".to_owned(),
+                        ));
+                    }
+                };
                 self.run_in_session(dispatcher, &sid, |sess| {
                     let cookies: Vec<Value> = sess
                         .cookies
                         .iter()
-                        .filter(|c| {
-                            let Some(f) = filter else { return true };
-                            if let Some(name) = f.get("name").and_then(Value::as_str) {
-                                if c.name != name {
-                                    return false;
-                                }
-                            }
-                            if let Some(val) = f
-                                .get("value")
-                                .and_then(|v| v.get("value"))
-                                .and_then(Value::as_str)
-                            {
-                                if c.value != val {
-                                    return false;
-                                }
-                            }
-                            if let Some(domain) = f.get("domain").and_then(Value::as_str) {
-                                if c.domain.as_deref().unwrap_or("localhost") != domain {
-                                    return false;
-                                }
-                            }
-                            if let Some(path) = f.get("path").and_then(Value::as_str) {
-                                if c.path.as_deref().unwrap_or("/") != path {
-                                    return false;
-                                }
-                            }
-                            true
-                        })
+                        .filter(|c| filter.is_none_or(|f| cookie_matches_filter(c, f)))
                         .map(cookie_to_bidi)
                         .collect();
                     Ok(json!({ "cookies": cookies, "partitionKey": {} }))
@@ -1416,11 +1508,7 @@ impl BidiConnection {
                         )
                     })?
                     .to_owned();
-                let value = cookie_obj
-                    .get("value")
-                    .and_then(|v| v.get("value").and_then(Value::as_str).or_else(|| v.as_str()))
-                    .unwrap_or_default()
-                    .to_owned();
+                let value = decode_bidi_bytes_value(cookie_obj.get("value"))?;
                 let domain = cookie_obj
                     .get("domain")
                     .and_then(Value::as_str)
@@ -1470,20 +1558,19 @@ impl BidiConnection {
             }
             "storage.deleteCookies" => {
                 let sid = self.require_session()?;
-                let filter = params.get("filter").and_then(Value::as_object);
+                let filter = match params.get("filter") {
+                    None | Some(Value::Null) => None,
+                    Some(Value::Object(obj)) => Some(obj),
+                    Some(_) => {
+                        return Err((
+                            BidiErrorCode::InvalidArgument,
+                            "storage.deleteCookies `filter` must be an object".to_owned(),
+                        ));
+                    }
+                };
                 self.run_in_session(dispatcher, &sid, |sess| {
                     if let Some(f) = filter {
-                        let target_name = f.get("name").and_then(Value::as_str);
-                        let target_domain = f.get("domain").and_then(Value::as_str);
-                        let target_path = f.get("path").and_then(Value::as_str);
-                        sess.cookies.retain(|c| {
-                            let name_match = target_name.is_none_or(|n| c.name == n);
-                            let domain_match = target_domain
-                                .is_none_or(|d| c.domain.as_deref().unwrap_or("localhost") == d);
-                            let path_match =
-                                target_path.is_none_or(|p| c.path.as_deref().unwrap_or("/") == p);
-                            !(name_match && domain_match && path_match)
-                        });
+                        sess.cookies.retain(|c| !cookie_matches_filter(c, f));
                     } else {
                         sess.cookies.clear();
                     }
@@ -1496,10 +1583,38 @@ impl BidiConnection {
             // -----------------------------------------------------------------
             "script.getRealms" => {
                 let sid = self.require_session()?;
+                let filter_ctx = match params.get("context") {
+                    None | Some(Value::Null) => None,
+                    Some(Value::String(s)) => Some(s.as_str()),
+                    Some(_) => {
+                        return Err((
+                            BidiErrorCode::InvalidArgument,
+                            "script.getRealms `context` must be a string".to_owned(),
+                        ));
+                    }
+                };
+                let filter_type = match params.get("type") {
+                    None | Some(Value::Null) => None,
+                    Some(Value::String(s)) => Some(s.as_str()),
+                    Some(_) => {
+                        return Err((
+                            BidiErrorCode::InvalidArgument,
+                            "script.getRealms `type` must be a string".to_owned(),
+                        ));
+                    }
+                };
                 self.run_in_session(dispatcher, &sid, |sess| {
+                    if let Some(ty) = filter_type {
+                        if ty != "window" {
+                            return Ok(json!({ "realms": [] }));
+                        }
+                    }
                     let wins = sess.windows().map_err(err_unknown)?;
                     let realms: Vec<Value> = wins
                         .into_iter()
+                        .filter(|w| {
+                            filter_ctx.is_none_or(|c| w.node_id.to_string() == c)
+                        })
                         .map(|w| {
                             let ctx = w.node_id.to_string();
                             json!({
@@ -1532,9 +1647,9 @@ impl BidiConnection {
                         )
                     })?
                     .trim();
+                let target_param = params.get("target");
                 self.run_in_session(dispatcher, &sid, |sess| {
-                    let win = sess.active_window_info().map_err(err_unknown)?;
-                    let realm = format!("ferroui-realm-{}", win.node_id);
+                    let (win, realm) = resolve_script_target(sess, target_param)?;
                     Ok(eval_ferroui_bidi_expression(sess, &win, &realm, expr))
                 })
             }
@@ -1549,6 +1664,7 @@ impl BidiConnection {
                             "script.callFunction requires string `functionDeclaration`".to_owned(),
                         )
                     })?;
+                let target_param = params.get("target");
                 let target_this = params.get("this");
                 let args = params
                     .get("arguments")
@@ -1556,16 +1672,15 @@ impl BidiConnection {
                     .cloned()
                     .unwrap_or_default();
                 self.run_in_session(dispatcher, &sid, |sess| {
-                    let win = sess.active_window_info().map_err(err_unknown)?;
-                    let realm = format!("ferroui-realm-{}", win.node_id);
-                    Ok(eval_ferroui_bidi_call_function(
+                    let (win, realm) = resolve_script_target(sess, target_param)?;
+                    eval_ferroui_bidi_call_function(
                         sess,
                         &win,
                         &realm,
                         func,
                         target_this,
                         &args,
-                    ))
+                    )
                 })
             }
 
@@ -1879,11 +1994,14 @@ fn is_known_bidi_event(name: &str) -> bool {
             | "browsingContext.userPromptClosed"
             | "browsingContext.navigationFailed"
             | "browsingContext.navigationAborted"
+            | "browsingContext.downloadWillBegin"
+            | "browsingContext.downloadEnd"
             | "script"
             | "script.realmCreated"
             | "script.realmDestroyed"
             | "script.message"
             | "network"
+            | "network.authRequired"
             | "network.beforeRequestSent"
             | "network.responseStarted"
             | "network.responseCompleted"
@@ -1891,6 +2009,171 @@ fn is_known_bidi_event(name: &str) -> bool {
             | "input"
             | "input.fileDialogOpened"
     )
+}
+
+fn ensure_context_exists<D: AutomationDriver + ?Sized>(
+    sess: &mut ActiveSession<D>,
+    ctx_id: NodeId,
+) -> std::result::Result<WindowInfo, (BidiErrorCode, String)> {
+    let wins = sess.windows().map_err(err_unknown)?;
+    wins.into_iter().find(|w| w.node_id == ctx_id).ok_or_else(|| {
+        (
+            BidiErrorCode::NoSuchFrame,
+            format!("no browsing context '{ctx_id}'"),
+        )
+    })
+}
+
+fn resolve_script_target<D: AutomationDriver + ?Sized>(
+    sess: &mut ActiveSession<D>,
+    target: Option<&Value>,
+) -> std::result::Result<(WindowInfo, String), (BidiErrorCode, String)> {
+    let Some(t) = target else {
+        let win = sess.active_window_info().map_err(err_unknown)?;
+        let realm = format!("ferroui-realm-{}", win.node_id);
+        return Ok((win, realm));
+    };
+    if t.is_null() {
+        let win = sess.active_window_info().map_err(err_unknown)?;
+        let realm = format!("ferroui-realm-{}", win.node_id);
+        return Ok((win, realm));
+    }
+    let obj = t.as_object().ok_or_else(|| {
+        (
+            BidiErrorCode::InvalidArgument,
+            "script `target` must be an object".to_owned(),
+        )
+    })?;
+    if let Some(ctx_val) = obj.get("context") {
+        let ctx_str = ctx_val.as_str().ok_or_else(|| {
+            (
+                BidiErrorCode::InvalidArgument,
+                "target.context must be a string".to_owned(),
+            )
+        })?;
+        let ctx_id = ctx_str.parse::<NodeId>().map_err(|_| {
+            (
+                BidiErrorCode::NoSuchFrame,
+                format!("unknown target context '{ctx_str}'"),
+            )
+        })?;
+        let win = ensure_context_exists(sess, ctx_id)?;
+        let realm = format!("ferroui-realm-{}", win.node_id);
+        return Ok((win, realm));
+    }
+    if let Some(realm_val) = obj.get("realm") {
+        let realm_str = realm_val.as_str().ok_or_else(|| {
+            (
+                BidiErrorCode::InvalidArgument,
+                "target.realm must be a string".to_owned(),
+            )
+        })?;
+        let id_str = realm_str.strip_prefix("ferroui-realm-").unwrap_or(realm_str);
+        let ctx_id = id_str.parse::<NodeId>().map_err(|_| {
+            (
+                BidiErrorCode::NoSuchFrame,
+                format!("unknown target realm '{realm_str}'"),
+            )
+        })?;
+        let win = ensure_context_exists(sess, ctx_id)?;
+        let realm = format!("ferroui-realm-{}", win.node_id);
+        return Ok((win, realm));
+    }
+    let win = sess.active_window_info().map_err(err_unknown)?;
+    let realm = format!("ferroui-realm-{}", win.node_id);
+    Ok((win, realm))
+}
+
+fn decode_bidi_bytes_value(val: Option<&Value>) -> std::result::Result<String, (BidiErrorCode, String)> {
+    let Some(v) = val else {
+        return Ok(String::new());
+    };
+    if let Some(s) = v.as_str() {
+        return Ok(s.to_owned());
+    }
+    let Some(obj) = v.as_object() else {
+        return Err((
+            BidiErrorCode::InvalidArgument,
+            "cookie `value` must be a BytesValue object or string".to_owned(),
+        ));
+    };
+    let raw = obj.get("value").and_then(Value::as_str).ok_or_else(|| {
+        (
+            BidiErrorCode::InvalidArgument,
+            "cookie `value.value` must be a string".to_owned(),
+        )
+    })?;
+    match obj.get("type").and_then(Value::as_str).unwrap_or("string") {
+        "string" => Ok(raw.to_owned()),
+        "base64" => {
+            let decoded = base64::engine::general_purpose::STANDARD
+                .decode(raw)
+                .map_err(|e| {
+                    (
+                        BidiErrorCode::InvalidArgument,
+                        format!("invalid base64 cookie value: {e}"),
+                    )
+                })?;
+            Ok(String::from_utf8_lossy(&decoded).into_owned())
+        }
+        other => Err((
+            BidiErrorCode::InvalidArgument,
+            format!("unsupported BytesValue type '{other}'"),
+        )),
+    }
+}
+
+fn cookie_matches_filter(c: &Cookie, f: &Map<String, Value>) -> bool {
+    if let Some(name) = f.get("name").and_then(Value::as_str) {
+        if c.name != name {
+            return false;
+        }
+    }
+    if let Some(val_v) = f.get("value") {
+        if !val_v.is_null() {
+            match decode_bidi_bytes_value(Some(val_v)) {
+                Ok(expected) if c.value == expected => {}
+                _ => return false,
+            }
+        }
+    }
+    if let Some(domain) = f.get("domain").and_then(Value::as_str) {
+        if c.domain.as_deref().unwrap_or("localhost") != domain {
+            return false;
+        }
+    }
+    if let Some(path) = f.get("path").and_then(Value::as_str) {
+        if c.path.as_deref().unwrap_or("/") != path {
+            return false;
+        }
+    }
+    if let Some(size) = f.get("size").and_then(Value::as_u64) {
+        if (c.name.len() + c.value.len()) as u64 != size {
+            return false;
+        }
+    }
+    if let Some(http_only) = f.get("httpOnly").and_then(Value::as_bool) {
+        if c.http_only != http_only {
+            return false;
+        }
+    }
+    if let Some(secure) = f.get("secure").and_then(Value::as_bool) {
+        if c.secure != secure {
+            return false;
+        }
+    }
+    if let Some(same_site) = f.get("sameSite").and_then(Value::as_str) {
+        let cur = c.same_site.as_deref().unwrap_or("none");
+        if !cur.eq_ignore_ascii_case(same_site) {
+            return false;
+        }
+    }
+    if let Some(exp) = f.get("expiry").and_then(Value::as_u64) {
+        if c.expiry != Some(exp) {
+            return false;
+        }
+    }
+    true
 }
 
 fn w3c_to_bidi_error(code: crate::appium::WebDriverErrorCode) -> BidiErrorCode {
@@ -2088,6 +2371,13 @@ pub(crate) fn ferroui_role_to_aria<'a>(role: &'a str, type_name: &str) -> &'a st
         "slider" => "slider",
         "spinner" => "spinbutton",
         "statusbar" => "status",
+        "tab"
+            if role == "tab"
+                && !type_name.eq_ignore_ascii_case("TabControl")
+                && !type_name.eq_ignore_ascii_case("TabStrip") =>
+        {
+            "tab"
+        }
         "tab" => "tablist",
         "tabitem" => "tab",
         "text" => "text",
@@ -2153,7 +2443,7 @@ fn unwrap_simple_bidi_fn(raw: &str) -> &str {
             s = rest.trim_start();
         }
     }
-    // Strip zero-arg arrow `() => ...` or `function() { ... }` wrappers emitted by Puppeteer/Selenium.
+    // Strip zero-arg arrow `() => ...`, `function() { ... }`, or named `function foo() { ... }` wrappers.
     let body = if let Some(rest) = s.strip_prefix('(') {
         let rest = rest.trim_start();
         if let Some(after_close) = rest.strip_prefix(')') {
@@ -2163,9 +2453,18 @@ fn unwrap_simple_bidi_fn(raw: &str) -> &str {
         }
     } else if let Some(rest) = s.strip_prefix("function") {
         let rest = rest.trim_start();
-        if let Some(after_open) = rest.strip_prefix('(') {
-            let after_open = after_open.trim_start();
-            after_open.strip_prefix(')').map(str::trim)
+        if let Some(open) = rest.find('(') {
+            let fn_name = rest[..open].trim();
+            if fn_name.is_empty()
+                || fn_name
+                    .chars()
+                    .all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '$')
+            {
+                let after_open = rest[open + 1..].trim_start();
+                after_open.strip_prefix(')').map(str::trim)
+            } else {
+                None
+            }
         } else {
             None
         }
@@ -2177,11 +2476,17 @@ fn unwrap_simple_bidi_fn(raw: &str) -> &str {
         inner = block.trim();
     }
     if let Some(ret) = inner.strip_prefix("return") {
-        if ret.starts_with(char::is_whitespace) {
+        if ret.starts_with(char::is_whitespace) || ret.starts_with('(') {
             inner = ret.trim_start();
         }
     }
-    inner.trim().trim_end_matches(';').trim()
+    inner = inner.trim().trim_end_matches(';').trim();
+    if let Some(parens) = inner.strip_prefix('(').and_then(|r| r.strip_suffix(')')) {
+        if !parens.contains('{') && !parens.contains(';') {
+            inner = parens.trim();
+        }
+    }
+    inner
 }
 
 fn eval_ferroui_bidi_expression<D: AutomationDriver + ?Sized>(
@@ -2283,6 +2588,64 @@ fn eval_ferroui_bidi_expression<D: AutomationDriver + ?Sized>(
     }
 }
 
+fn extract_literal_value_assignment(func: &str) -> Option<String> {
+    let idx = func.find(".value")?;
+    let after = func[idx + ".value".len()..].trim_start();
+    let rhs = after.strip_prefix('=')?.trim_start();
+    if rhs.starts_with('=') {
+        return None;
+    }
+    let quote = rhs.as_bytes().first().copied()?;
+    if quote != b'"' && quote != b'\'' {
+        return None;
+    }
+    let bytes = rhs.as_bytes();
+    let mut i = 1usize;
+    let mut out = String::new();
+    while i < bytes.len() {
+        if bytes[i] == b'\\' && i + 1 < bytes.len() {
+            out.push(bytes[i + 1] as char);
+            i += 2;
+            continue;
+        }
+        if bytes[i] == quote {
+            return Some(out);
+        }
+        out.push(bytes[i] as char);
+        i += 1;
+    }
+    None
+}
+
+fn has_value_assignment(func: &str) -> bool {
+    let mut search = func;
+    while let Some(idx) = search.find(".value") {
+        let after = search[idx + ".value".len()..].trim_start();
+        if let Some(rest) = after.strip_prefix('=') {
+            if !rest.starts_with('=') {
+                return true;
+            }
+        }
+        search = &search[idx + ".value".len()..];
+    }
+    false
+}
+
+fn has_negated_disabled(func: &str) -> bool {
+    let mut search = func;
+    while let Some(idx) = search.find(".disabled") {
+        let prefix = search[..idx].trim_end();
+        let before_ident = prefix
+            .trim_end_matches(|c: char| c.is_ascii_alphanumeric() || c == '_' || c == '$')
+            .trim_end();
+        if before_ident.ends_with('!') && !before_ident.ends_with("!=") {
+            return true;
+        }
+        search = &search[idx + ".disabled".len()..];
+    }
+    false
+}
+
 fn eval_ferroui_bidi_call_function<D: AutomationDriver + ?Sized>(
     sess: &mut ActiveSession<D>,
     win: &WindowInfo,
@@ -2290,7 +2653,7 @@ fn eval_ferroui_bidi_call_function<D: AutomationDriver + ?Sized>(
     func: &str,
     target_this: Option<&Value>,
     args: &[Value],
-) -> Value {
+) -> std::result::Result<Value, (BidiErrorCode, String)> {
     let shared_id = target_this
         .and_then(|v| v.get("sharedId"))
         .and_then(Value::as_str)
@@ -2302,219 +2665,265 @@ fn eval_ferroui_bidi_call_function<D: AutomationDriver + ?Sized>(
         .and_then(|s| s.parse::<NodeId>().ok());
 
     if let Some(node_id) = shared_id {
-        if func.contains(".isConnected") {
-            let connected = sess.get_element(node_id).is_ok();
-            return json!({
+        let has_other_op = func.contains("getBoundingClientRect")
+            || func.contains("scrollIntoView")
+            || func.contains(".click(")
+            || func.contains(".focus(")
+            || has_value_assignment(func)
+            || func.contains("getAttribute")
+            || func.contains(".textContent")
+            || func.contains(".innerText")
+            || func.contains(".tagName")
+            || func.contains(".className")
+            || (func.contains(".id") && !func.contains("sharedId"))
+            || func.contains(".value")
+            || func.contains(".checked")
+            || func.contains(".disabled");
+        let is_pure_connected_check = func.contains(".isConnected") && !has_other_op;
+
+        let el = match sess.get_element(node_id) {
+            Ok(el) => el,
+            Err(_) => {
+                if is_pure_connected_check {
+                    return Ok(json!({
+                        "type": "success",
+                        "realm": realm,
+                        "result": { "type": "boolean", "value": false }
+                    }));
+                }
+                return Err((
+                    BidiErrorCode::NoSuchNode,
+                    format!("no node with sharedId '{node_id}'"),
+                ));
+            }
+        };
+
+        // Match concrete element operations BEFORE `.isConnected` so Puppeteer's guarded
+        // helpers (`if (!el.isConnected) return ...; el.scrollIntoView() / getBoundingClientRect()`)
+        // perform the actual operation rather than returning a boolean.
+        if func.contains("getBoundingClientRect") {
+            return Ok(json!({
                 "type": "success",
                 "realm": realm,
-                "result": { "type": "boolean", "value": connected }
-            });
+                "result": {
+                    "type": "object",
+                    "value": [
+                        ["x", { "type": "number", "value": el.bounds.x }],
+                        ["y", { "type": "number", "value": el.bounds.y }],
+                        ["width", { "type": "number", "value": el.bounds.width }],
+                        ["height", { "type": "number", "value": el.bounds.height }],
+                        ["top", { "type": "number", "value": el.bounds.y }],
+                        ["left", { "type": "number", "value": el.bounds.x }],
+                        ["right", { "type": "number", "value": el.bounds.right() }],
+                        ["bottom", { "type": "number", "value": el.bounds.bottom() }]
+                    ]
+                }
+            }));
         }
-        if let Ok(el) = sess.get_element(node_id) {
-            if func.contains("getBoundingClientRect") {
-                return json!({
-                    "type": "success",
-                    "realm": realm,
-                    "result": {
-                        "type": "object",
-                        "value": [
-                            ["x", { "type": "number", "value": el.bounds.x }],
-                            ["y", { "type": "number", "value": el.bounds.y }],
-                            ["width", { "type": "number", "value": el.bounds.width }],
-                            ["height", { "type": "number", "value": el.bounds.height }],
-                            ["top", { "type": "number", "value": el.bounds.y }],
-                            ["left", { "type": "number", "value": el.bounds.x }],
-                            ["right", { "type": "number", "value": el.bounds.right() }],
-                            ["bottom", { "type": "number", "value": el.bounds.bottom() }]
-                        ]
-                    }
-                });
-            }
-            if func.contains(".click()") {
-                let _ = sess.driver.send(Command::DispatchInput {
-                    window_id: Some(el.window_id),
-                    node_id: Some(node_id),
-                    input: InputCommand::MouseClick {
-                        position: el.click_point(),
-                        button: MouseButton::Left,
-                        count: 1,
-                        modifiers: Modifiers::NONE,
+        if func.contains("scrollIntoView") {
+            let _ = sess.driver.send(Command::InvokePattern {
+                node_id,
+                pattern: AutomationPattern::ScrollIntoView,
+            });
+            sess.pump();
+            return Ok(json!({
+                "type": "success",
+                "realm": realm,
+                "result": { "type": "undefined" }
+            }));
+        }
+        if func.contains(".click()") {
+            let _ = sess.driver.send(Command::DispatchInput {
+                window_id: Some(el.window_id),
+                node_id: Some(node_id),
+                input: InputCommand::MouseClick {
+                    position: el.click_point(),
+                    button: MouseButton::Left,
+                    count: 1,
+                    modifiers: Modifiers::NONE,
+                },
+            });
+            sess.pump();
+            return Ok(json!({
+                "type": "success",
+                "realm": realm,
+                "result": { "type": "undefined" }
+            }));
+        }
+        if func.contains(".focus()") {
+            let _ = sess.driver.send(Command::Focus { node_id });
+            sess.pump();
+            return Ok(json!({
+                "type": "success",
+                "realm": realm,
+                "result": { "type": "undefined" }
+            }));
+        }
+        if has_value_assignment(func) {
+            let val_arg = if target_this.and_then(|v| v.get("sharedId")).is_some() {
+                args.first()
+            } else {
+                args.get(1)
+            };
+            let new_val = val_arg
+                .and_then(|v| v.get("value").and_then(Value::as_str).or_else(|| v.as_str()))
+                .map(ToOwned::to_owned)
+                .or_else(|| extract_literal_value_assignment(func));
+            if let Some(new_val) = new_val {
+                let _ = sess.driver.send(Command::InvokePattern {
+                    node_id,
+                    pattern: AutomationPattern::SetValue {
+                        value: new_val.clone(),
                     },
                 });
                 sess.pump();
-                return json!({
+                return Ok(json!({
                     "type": "success",
                     "realm": realm,
-                    "result": { "type": "undefined" }
-                });
-            }
-            if func.contains("scrollIntoView") {
-                let _ = sess.driver.send(Command::InvokePattern {
-                    node_id,
-                    pattern: AutomationPattern::ScrollIntoView,
-                });
-                sess.pump();
-                return json!({
-                    "type": "success",
-                    "realm": realm,
-                    "result": { "type": "undefined" }
-                });
-            }
-            if func.contains(".focus()") {
-                let _ = sess.driver.send(Command::Focus { node_id });
-                sess.pump();
-                return json!({
-                    "type": "success",
-                    "realm": realm,
-                    "result": { "type": "undefined" }
-                });
-            }
-            if func.contains(".value =") || func.contains(".value=") {
-                // Support `function(el, val) { el.value = val; }` or `function(val) { this.value = val; }`.
-                let val_arg = if target_this.and_then(|v| v.get("sharedId")).is_some() {
-                    args.first()
-                } else {
-                    args.get(1)
-                };
-                if let Some(new_val) = val_arg
-                    .and_then(|v| v.get("value").and_then(Value::as_str).or_else(|| v.as_str()))
-                {
-                    let _ = sess.driver.send(Command::InvokePattern {
-                        node_id,
-                        pattern: AutomationPattern::SetValue {
-                            value: new_val.to_owned(),
-                        },
-                    });
-                    sess.pump();
-                    return json!({
-                        "type": "success",
-                        "realm": realm,
-                        "result": { "type": "string", "value": new_val }
-                    });
-                }
-            }
-            if func.contains("getAttribute") {
-                let attr_arg = if target_this.and_then(|v| v.get("sharedId")).is_some() {
-                    args.first()
-                } else {
-                    args.get(1)
-                };
-                let attr_name = attr_arg
-                    .and_then(|v| v.get("value").and_then(Value::as_str).or_else(|| v.as_str()))
-                    .or_else(|| {
-                        let start = func.find("getAttribute(")? + "getAttribute(".len();
-                        let end = func[start..].find(')')?;
-                        let inner = func[start..start + end].trim();
-                        if inner.len() >= 2
-                            && ((inner.starts_with('"') && inner.ends_with('"'))
-                                || (inner.starts_with('\'') && inner.ends_with('\'')))
-                        {
-                            Some(&inner[1..inner.len() - 1])
-                        } else {
-                            None
-                        }
-                    });
-                if let Some(attr) = attr_name {
-                    let out: Option<String> = match attr {
-                        "id" | "data-testid" => el.automation_id.or(el.name),
-                        "role" => Some(
-                            ferroui_role_to_aria(
-                                el.role.as_deref().unwrap_or(&el.type_name),
-                                &el.type_name,
-                            )
-                            .to_owned(),
-                        ),
-                        "aria-label" => el.automation_name.or(el.text),
-                        "class" => Some(el.classes.join(" ")),
-                        "data-ferroui-type" => Some(el.type_name),
-                        "disabled" => (!el.enabled).then(|| "true".to_owned()),
-                        "aria-disabled" => Some((!el.enabled).to_string()),
-                        "value" => el.value.or(el.text),
-                        other => sess
-                            .driver
-                            .send(Command::GetProperty {
-                                node_id,
-                                name: other.to_owned(),
-                            })
-                            .ok()
-                            .and_then(|v| {
-                                v.get("value").and_then(Value::as_str).map(ToOwned::to_owned)
-                            }),
-                    };
-                    let remote = match out {
-                        Some(s) => json!({ "type": "string", "value": s }),
-                        None => json!({ "type": "null" }),
-                    };
-                    return json!({
-                        "type": "success",
-                        "realm": realm,
-                        "result": remote
-                    });
-                }
-            }
-            if func.contains(".textContent") || func.contains(".innerText") {
-                let txt = el
-                    .text
-                    .or(el.automation_name)
-                    .or(el.value)
-                    .unwrap_or_default();
-                return json!({
-                    "type": "success",
-                    "realm": realm,
-                    "result": { "type": "string", "value": txt }
-                });
-            }
-            if func.contains(".tagName") {
-                return json!({
-                    "type": "success",
-                    "realm": realm,
-                    "result": { "type": "string", "value": el.type_name.to_ascii_uppercase() }
-                });
-            }
-            if func.contains(".className") {
-                return json!({
-                    "type": "success",
-                    "realm": realm,
-                    "result": { "type": "string", "value": el.classes.join(" ") }
-                });
-            }
-            if func.contains(".id") && !func.contains("sharedId") {
-                return json!({
-                    "type": "success",
-                    "realm": realm,
-                    "result": {
-                        "type": "string",
-                        "value": el.automation_id.or(el.name).unwrap_or_default()
-                    }
-                });
-            }
-            if func.contains(".value") {
-                let val = el
-                    .value
-                    .or(el.text)
-                    .or(el.range_value.map(|v| format!("{v}")))
-                    .unwrap_or_default();
-                return json!({
-                    "type": "success",
-                    "realm": realm,
-                    "result": { "type": "string", "value": val }
-                });
-            }
-            if func.contains(".checked") {
-                return json!({
-                    "type": "success",
-                    "realm": realm,
-                    "result": { "type": "boolean", "value": el.checked.unwrap_or(false) }
-                });
-            }
-            if func.contains(".disabled") {
-                return json!({
-                    "type": "success",
-                    "realm": realm,
-                    "result": { "type": "boolean", "value": !el.enabled }
-                });
+                    "result": { "type": "string", "value": new_val }
+                }));
             }
         }
+        if func.contains("getAttribute") {
+            let attr_arg = if target_this.and_then(|v| v.get("sharedId")).is_some() {
+                args.first()
+            } else {
+                args.get(1)
+            };
+            let attr_name = attr_arg
+                .and_then(|v| v.get("value").and_then(Value::as_str).or_else(|| v.as_str()))
+                .or_else(|| {
+                    let start = func.find("getAttribute(")? + "getAttribute(".len();
+                    let end = func[start..].find(')')?;
+                    let inner = func[start..start + end].trim();
+                    if inner.len() >= 2
+                        && ((inner.starts_with('"') && inner.ends_with('"'))
+                            || (inner.starts_with('\'') && inner.ends_with('\'')))
+                    {
+                        Some(&inner[1..inner.len() - 1])
+                    } else {
+                        None
+                    }
+                });
+            if let Some(attr) = attr_name {
+                let out: Option<String> = match attr {
+                    "id" | "data-testid" => el.automation_id.or(el.name),
+                    "role" => Some(
+                        ferroui_role_to_aria(
+                            el.role.as_deref().unwrap_or(&el.type_name),
+                            &el.type_name,
+                        )
+                        .to_owned(),
+                    ),
+                    "aria-label" => el.automation_name.or(el.text),
+                    "class" => Some(el.classes.join(" ")),
+                    "data-ferroui-type" => Some(el.type_name),
+                    "disabled" => (!el.enabled).then(|| "true".to_owned()),
+                    "aria-disabled" => Some((!el.enabled).to_string()),
+                    "value" => el.value.or(el.text),
+                    other => sess
+                        .driver
+                        .send(Command::GetProperty {
+                            node_id,
+                            name: other.to_owned(),
+                        })
+                        .ok()
+                        .and_then(|v| {
+                            v.get("value").and_then(Value::as_str).map(ToOwned::to_owned)
+                        }),
+                };
+                let remote = match out {
+                    Some(s) => json!({ "type": "string", "value": s }),
+                    None => json!({ "type": "null" }),
+                };
+                return Ok(json!({
+                    "type": "success",
+                    "realm": realm,
+                    "result": remote
+                }));
+            }
+        }
+        if func.contains(".textContent") || func.contains(".innerText") {
+            let txt = el
+                .text
+                .or(el.automation_name)
+                .or(el.value)
+                .unwrap_or_default();
+            return Ok(json!({
+                "type": "success",
+                "realm": realm,
+                "result": { "type": "string", "value": txt }
+            }));
+        }
+        if func.contains(".tagName") {
+            return Ok(json!({
+                "type": "success",
+                "realm": realm,
+                "result": { "type": "string", "value": el.type_name.to_ascii_uppercase() }
+            }));
+        }
+        if func.contains(".className") {
+            return Ok(json!({
+                "type": "success",
+                "realm": realm,
+                "result": { "type": "string", "value": el.classes.join(" ") }
+            }));
+        }
+        if func.contains(".id") && !func.contains("sharedId") {
+            return Ok(json!({
+                "type": "success",
+                "realm": realm,
+                "result": {
+                    "type": "string",
+                    "value": el.automation_id.or(el.name).unwrap_or_default()
+                }
+            }));
+        }
+        if func.contains(".value") {
+            let val = el
+                .value
+                .or(el.text)
+                .or(el.range_value.map(|v| format!("{v}")))
+                .unwrap_or_default();
+            return Ok(json!({
+                "type": "success",
+                "realm": realm,
+                "result": { "type": "string", "value": val }
+            }));
+        }
+        if func.contains(".checked") {
+            return Ok(json!({
+                "type": "success",
+                "realm": realm,
+                "result": { "type": "boolean", "value": el.checked.unwrap_or(false) }
+            }));
+        }
+        if has_negated_disabled(func) {
+            return Ok(json!({
+                "type": "success",
+                "realm": realm,
+                "result": { "type": "boolean", "value": el.enabled }
+            }));
+        }
+        if func.contains(".disabled") {
+            return Ok(json!({
+                "type": "success",
+                "realm": realm,
+                "result": { "type": "boolean", "value": !el.enabled }
+            }));
+        }
+        if func.contains(".isConnected") {
+            return Ok(json!({
+                "type": "success",
+                "realm": realm,
+                "result": { "type": "boolean", "value": true }
+            }));
+        }
     }
-    eval_ferroui_bidi_expression(sess, win, realm, unwrap_simple_bidi_fn(func))
+    Ok(eval_ferroui_bidi_expression(
+        sess,
+        win,
+        realm,
+        unwrap_simple_bidi_fn(func),
+    ))
 }

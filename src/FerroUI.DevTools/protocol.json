@@ -58,6 +58,11 @@
               "optional": true
             },
             {
+              "name": "objectId",
+              "type": "string",
+              "optional": true
+            },
+            {
               "name": "depth",
               "type": "integer",
               "optional": true
@@ -1314,6 +1319,11 @@
             },
             {
               "name": "modifiers",
+              "type": "integer",
+              "optional": true
+            },
+            {
+              "name": "clickCount",
               "type": "integer",
               "optional": true
             }

@@ -28,7 +28,7 @@ use crate::protocol::{
 use crate::selector::{by, Selector};
 use crate::video::VideoRecorder;
 use crate::xpath::{
-    eval_android_uiautomator, eval_ios_class_chain, eval_ios_predicate, eval_xpath,
+    eval_android_uiautomator, eval_ios_class_chain, eval_ios_predicate, eval_xpath_scoped,
 };
 use base64::Engine;
 use serde_json::{json, Map, Value};
@@ -333,7 +333,7 @@ impl<D: AutomationDriver + ?Sized> ActiveSession<D> {
         match strategy {
             By::XPath(expr) => {
                 let roots = self.fetch_tree(root_id)?;
-                eval_xpath(&roots, expr)
+                eval_xpath_scoped(&roots, expr, root_id.is_some())
             }
             By::AndroidUiAutomator(expr) => {
                 let roots = self.fetch_tree(root_id)?;
@@ -359,14 +359,6 @@ impl<D: AutomationDriver + ?Sized> ActiveSession<D> {
                 Ok(serde_json::from_value(val)?)
             }
         }
-    }
-
-    pub(crate) fn find_by(
-        &mut self,
-        strategy: &By,
-        root_id: Option<NodeId>,
-    ) -> Result<Vec<ElementInfo>> {
-        self.find_by_with_implicit_wait(strategy, root_id)
     }
 
     fn find_by_with_implicit_wait(
@@ -672,6 +664,17 @@ impl AppiumDispatcher {
         removed.is_some()
     }
 
+    /// Removes and drops all active sessions (closing any launched child applications).
+    pub fn clear_sessions(&self) {
+        let drained: Vec<SharedSession> = self
+            .sessions
+            .lock()
+            .ok()
+            .map(|mut map| map.drain().map(|(_, s)| s).collect())
+            .unwrap_or_default();
+        drop(drained);
+    }
+
     pub(crate) fn has_session(&self, sid: &str) -> bool {
         self.sessions
             .lock()
@@ -707,6 +710,18 @@ impl AppiumDispatcher {
             }
         }
 
+        let cap_bidi = match caps.get("webSocketUrl") {
+            None | Some(Value::Null) => false,
+            Some(Value::Bool(b)) => *b,
+            Some(_) => {
+                return Err((
+                    WebDriverErrorCode::InvalidArgument,
+                    "capability `webSocketUrl` must be a boolean".to_owned(),
+                ));
+            }
+        };
+        let want_bidi = force_bidi || cap_bidi;
+
         let factory = self
             .driver_factory
             .lock()
@@ -723,11 +738,6 @@ impl AppiumDispatcher {
             )
         })?;
 
-        let want_bidi = force_bidi
-            || caps
-                .get("webSocketUrl")
-                .and_then(Value::as_bool)
-                .unwrap_or(false);
         let sid = self.alloc_session_id();
 
         let mut final_caps = caps;
@@ -764,6 +774,8 @@ impl AppiumDispatcher {
                 "webSocketUrl".to_owned(),
                 Value::String(format!("ws://{addr_str}/session/{sid}")),
             );
+        } else {
+            final_caps.remove("webSocketUrl");
         }
         let cdp_url = final_caps
             .get("ferroui:cdpEndpoint")
@@ -1557,61 +1569,7 @@ fn handle_session_command<D: AutomationDriver + ?Sized>(
                 Err(r) => return Ok(r),
             };
             let attr = url_decode(attr);
-            let val: Option<String> = match attr.as_str() {
-                "id" | "resource-id" | "accessibility-id" | "data-testid" => {
-                    el.automation_id.or(el.name)
-                }
-                "name" => el.name.or(el.automation_name),
-                "label" | "content-desc" | "aria-label" => el.automation_name.or(el.text),
-                "text" => el.text.or(el.automation_name),
-                "value" | "aria-valuenow" => {
-                    el.value.or(el.text).or(el.range_value.map(|v| format!("{v}")))
-                }
-                "class" | "type" | "data-ferroui-type" => Some(el.type_name),
-                "classes" => Some(el.classes.join(" ")),
-                "role" => Some(
-                    ferroui_role_to_aria(el.role.as_deref().unwrap_or(&el.type_name), &el.type_name)
-                        .to_owned(),
-                ),
-                "enabled" => Some(el.enabled.to_string()),
-                // HTML boolean attribute: present ("true") when disabled, absent (null) when enabled.
-                "disabled" => (!el.enabled).then(|| "true".to_owned()),
-                "aria-disabled" => Some((!el.enabled).to_string()),
-                "visible" | "displayed" | "accessible" => Some(el.visible.to_string()),
-                "hidden" => (!el.visible).then(|| "true".to_owned()),
-                "focused" => Some(el.focused.to_string()),
-                "focusable" => Some(el.enabled.to_string()),
-                "hittable" | "clickable" | "long-clickable" => Some(el.hittable.to_string()),
-                "checkable" => Some((el.checked.is_some()).to_string()),
-                "scrollable" => Some(
-                    matches!(
-                        el.type_name.as_str(),
-                        "ScrollViewer" | "ScrollView" | "ListBox" | "ListView" | "GridView" | "TreeView" | "TreeDataGrid" | "TableView"
-                    )
-                    .to_string(),
-                ),
-                "password" => Some((el.type_name == "PasswordBox").to_string()),
-                "checked" => el.checked.filter(|&b| b).map(|_| "true".to_owned()),
-                "aria-checked" => el.checked.map(|b| b.to_string()),
-                "selected" => el.selected.or(el.checked).filter(|&b| b).map(|_| "true".to_owned()),
-                "aria-selected" => el.selected.or(el.checked).map(|b| b.to_string()),
-                "expanded" | "aria-expanded" => el.expanded.map(|b| b.to_string()),
-                "bounds" => Some(format!(
-                    "[{},{}][{},{}]",
-                    el.bounds.x.round() as i64,
-                    el.bounds.y.round() as i64,
-                    el.bounds.right().round() as i64,
-                    el.bounds.bottom().round() as i64
-                )),
-                other => sess
-                    .driver
-                    .send(Command::GetProperty {
-                        node_id,
-                        name: other.to_owned(),
-                    })
-                    .ok()
-                    .and_then(|v| v.get("value").and_then(Value::as_str).map(ToOwned::to_owned)),
-            };
+            let val = resolve_element_attribute(sess, node_id, &el, &attr);
             Ok(HttpResponse::ok(
                 val.map(Value::String).unwrap_or(Value::Null),
             ))
@@ -1853,14 +1811,28 @@ fn handle_session_command<D: AutomationDriver + ?Sized>(
                 Ok(e) => e,
                 Err(r) => return Ok(r),
             };
-            let full = sess.driver.capture_screenshot(1.0)?;
-            let win = sess.active_window_info()?;
-            let scale = if win.bounds.width > 1.0 {
-                (full.width as f64 / win.bounds.width).clamp(0.5, 4.0)
-            } else {
-                1.0
+            let full_png = sess
+                .driver
+                .capture_screenshot_png(Some(el.window_id), 1.0)?;
+            let full = ImageBuffer::from_png(&full_png)?;
+            let win = sess
+                .windows()
+                .ok()
+                .and_then(|wins| wins.into_iter().find(|w| w.node_id == el.window_id))
+                .or_else(|| sess.active_window_info().ok());
+            let scale = win
+                .filter(|w| w.bounds.width > 1.0)
+                .map(|w| (full.width as f64 / w.bounds.width).clamp(0.5, 4.0))
+                .unwrap_or(1.0);
+            let Some(cropped) = crop_image(&full, el.bounds, scale) else {
+                return Ok(HttpResponse::err(
+                    WebDriverErrorCode::UnableToCaptureScreen,
+                    format!(
+                        "element '{eid}' bounds ({:?}) are outside the captured window frame ({}x{})",
+                        el.bounds, full.width, full.height
+                    ),
+                ));
             };
-            let cropped = crop_image(&full, el.bounds, scale);
             let png = cropped.to_png()?;
             Ok(HttpResponse::ok(Value::String(
                 base64::engine::general_purpose::STANDARD.encode(png),
@@ -1875,7 +1847,9 @@ fn handle_session_command<D: AutomationDriver + ?Sized>(
                 .get("actions")
                 .cloned()
                 .ok_or_else(|| AutomationError::invalid_input("POST /actions requires `actions` array"))?;
-            let sequences: Vec<ActionSequence> = serde_json::from_value(raw)?;
+            let sequences: Vec<ActionSequence> = serde_json::from_value(raw).map_err(|e| {
+                AutomationError::invalid_input(format!("invalid W3C actions payload: {e}"))
+            })?;
             sess.run_actions(&sequences)?;
             sess.pump();
             sess.maybe_record_frame(Some("W3C Actions"));
@@ -2740,18 +2714,245 @@ fn handle_execute_script<D: AutomationDriver + ?Sized>(
     }
 }
 
+fn resolve_element_attribute<D: AutomationDriver + ?Sized>(
+    sess: &mut ActiveSession<D>,
+    node_id: NodeId,
+    el: &ElementInfo,
+    attr: &str,
+) -> Option<String> {
+    match attr {
+        "id" | "resource-id" | "accessibility-id" | "data-testid" => {
+            el.automation_id.clone().or_else(|| el.name.clone())
+        }
+        "name" => el.name.clone().or_else(|| el.automation_name.clone()),
+        "label" | "content-desc" | "aria-label" => {
+            el.automation_name.clone().or_else(|| el.text.clone())
+        }
+        "text" => el.text.clone().or_else(|| el.automation_name.clone()),
+        "value" | "aria-valuenow" => el
+            .value
+            .clone()
+            .or_else(|| el.text.clone())
+            .or_else(|| el.range_value.map(|v| format!("{v}"))),
+        "class" | "type" | "data-ferroui-type" => Some(el.type_name.clone()),
+        "classes" => Some(el.classes.join(" ")),
+        "role" => Some(
+            ferroui_role_to_aria(el.role.as_deref().unwrap_or(&el.type_name), &el.type_name)
+                .to_owned(),
+        ),
+        "enabled" => Some(el.enabled.to_string()),
+        // HTML boolean attribute: present ("true") when disabled, absent (null) when enabled.
+        "disabled" => (!el.enabled).then(|| "true".to_owned()),
+        "aria-disabled" => Some((!el.enabled).to_string()),
+        "visible" | "displayed" | "accessible" => Some(el.visible.to_string()),
+        "hidden" => (!el.visible).then(|| "true".to_owned()),
+        "focused" => Some(el.focused.to_string()),
+        "focusable" => Some(el.enabled.to_string()),
+        "hittable" | "clickable" | "long-clickable" => Some(el.hittable.to_string()),
+        "checkable" => Some((el.checked.is_some()).to_string()),
+        "scrollable" => Some(
+            matches!(
+                el.type_name.as_str(),
+                "ScrollViewer"
+                    | "ScrollView"
+                    | "ListBox"
+                    | "ListView"
+                    | "GridView"
+                    | "TreeView"
+                    | "TreeDataGrid"
+                    | "TableView"
+            )
+            .to_string(),
+        ),
+        "password" => Some((el.type_name == "PasswordBox").to_string()),
+        "checked" => el.checked.filter(|&b| b).map(|_| "true".to_owned()),
+        "aria-checked" => el.checked.map(|b| b.to_string()),
+        "selected" => el
+            .selected
+            .or(el.checked)
+            .filter(|&b| b)
+            .map(|_| "true".to_owned()),
+        "aria-selected" => el.selected.or(el.checked).map(|b| b.to_string()),
+        "expanded" | "aria-expanded" => el.expanded.map(|b| b.to_string()),
+        "bounds" => Some(format!(
+            "[{},{}][{},{}]",
+            el.bounds.x.round() as i64,
+            el.bounds.y.round() as i64,
+            el.bounds.right().round() as i64,
+            el.bounds.bottom().round() as i64
+        )),
+        other => sess
+            .driver
+            .send(Command::GetProperty {
+                node_id,
+                name: other.to_owned(),
+            })
+            .ok()
+            .and_then(|v| v.get("value").and_then(Value::as_str).map(ToOwned::to_owned)),
+    }
+}
+
+/// Unwraps WebdriverIO/Selenium Classic IIFE wrappers such as
+/// `return (function(el) { return el.value; }).apply(null, arguments);`
+/// or `return ((el) => el.getBoundingClientRect()).apply(null, arguments)`
+/// into `(normalized_body, first_param_name)`.
+fn unwrap_classic_iife(script: &str) -> (String, Option<String>) {
+    let mut s = script.trim();
+    if let Some(rest) = s.strip_prefix("return") {
+        if rest.starts_with(char::is_whitespace) || rest.starts_with('(') {
+            s = rest.trim_start();
+        }
+    }
+    s = s.trim_end_matches(';').trim();
+
+    for suffix in [".apply(null, arguments)", ".apply(this, arguments)"] {
+        if let Some(before) = s.strip_suffix(suffix) {
+            s = before.trim();
+            if let Some(inner) = s.strip_prefix('(').and_then(|r| r.strip_suffix(')')) {
+                s = inner.trim();
+            }
+            break;
+        }
+    }
+    if let Some(rest) = s.strip_prefix("async") {
+        if rest.starts_with(char::is_whitespace) || rest.starts_with('(') {
+            s = rest.trim_start();
+        }
+    }
+
+    let mut first_param: Option<String> = None;
+    let mut body = s;
+
+    if let Some(rest) = s.strip_prefix("function") {
+        let rest = rest.trim_start();
+        if let Some(open) = rest.find('(') {
+            let name_part = rest[..open].trim();
+            if name_part.is_empty()
+                || name_part
+                    .chars()
+                    .all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '$')
+            {
+                if let Some(close) = rest[open + 1..].find(')') {
+                    let params = rest[open + 1..open + 1 + close].trim();
+                    first_param = params
+                        .split(',')
+                        .next()
+                        .map(str::trim)
+                        .filter(|p| {
+                            !p.is_empty()
+                                && p.chars()
+                                    .all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '$')
+                        })
+                        .map(ToOwned::to_owned);
+                    body = rest[open + 1 + close + 1..].trim();
+                }
+            }
+        }
+    } else if let Some(arrow) = s.find("=>") {
+        let lhs = s[..arrow].trim();
+        let rhs = s[arrow + 2..].trim();
+        let params = lhs
+            .strip_prefix('(')
+            .and_then(|r| r.strip_suffix(')'))
+            .unwrap_or(lhs)
+            .trim();
+        if params.is_empty()
+            || params.split(',').all(|p| {
+                let pt = p.trim();
+                !pt.is_empty()
+                    && pt
+                        .chars()
+                        .all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '$')
+            })
+        {
+            first_param = params
+                .split(',')
+                .next()
+                .map(str::trim)
+                .filter(|p| !p.is_empty())
+                .map(ToOwned::to_owned);
+            body = rhs;
+        }
+    }
+
+    if let Some(block) = body.strip_prefix('{').and_then(|r| r.strip_suffix('}')) {
+        body = block.trim();
+    }
+    if let Some(rest) = body.strip_prefix("return") {
+        if rest.starts_with(char::is_whitespace) || rest.starts_with('(') {
+            body = rest.trim_start();
+        }
+    }
+    body = body.trim().trim_end_matches(';').trim();
+    if let Some(inner) = body.strip_prefix('(').and_then(|r| r.strip_suffix(')')) {
+        if !inner.contains('{') && !inner.contains(';') {
+            body = inner.trim();
+        }
+    }
+
+    let mut normalized = body.to_owned();
+    if let Some(ref p) = first_param {
+        let needle = format!("{p}.");
+        normalized = normalized.replace(&needle, "arguments[0].");
+    }
+    (normalized, first_param)
+}
+
 fn eval_classic_js_snippet<D: AutomationDriver + ?Sized>(
     sess: &mut ActiveSession<D>,
     script: &str,
     args: &[Value],
 ) -> Result<HttpResponse> {
-    let norm = script
-        .trim()
-        .strip_prefix("return ")
-        .unwrap_or(script.trim())
-        .trim()
-        .trim_end_matches(';')
-        .trim();
+    let trimmed_script = script.trim_start();
+    // Unwrap W3C WebElement argument reference (`arguments[0].*`) for Selenium/WDIO/Robot interop.
+    let arg0_node = args.first().and_then(|v| {
+        v.get(W3C_ELEMENT_KEY)
+            .or_else(|| v.get(LEGACY_ELEMENT_KEY))
+            .and_then(Value::as_str)
+            .and_then(|s| parse_node_id(s).ok())
+    });
+
+    // Selenium 4 / Robot Framework SeleniumLibrary standard WebDriver JS atoms.
+    if trimmed_script.starts_with("/* isDisplayed */") || script.contains("/* isDisplayed */") {
+        let Some(node_id) = arg0_node else {
+            return Ok(HttpResponse::err(
+                WebDriverErrorCode::InvalidArgument,
+                "isDisplayed atom requires a WebElement in arguments[0]",
+            ));
+        };
+        let el = match sess.resolve_element_strict(node_id) {
+            Ok(e) => e,
+            Err(r) => return Ok(r),
+        };
+        return Ok(HttpResponse::ok(Value::Bool(
+            el.visible && !el.bounds.is_empty(),
+        )));
+    }
+    if trimmed_script.starts_with("/* getAttribute */") || script.contains("/* getAttribute */") {
+        let Some(node_id) = arg0_node else {
+            return Ok(HttpResponse::err(
+                WebDriverErrorCode::InvalidArgument,
+                "getAttribute atom requires a WebElement in arguments[0]",
+            ));
+        };
+        let Some(attr) = args.get(1).and_then(Value::as_str) else {
+            return Ok(HttpResponse::err(
+                WebDriverErrorCode::InvalidArgument,
+                "getAttribute atom requires attribute name string in arguments[1]",
+            ));
+        };
+        let el = match sess.resolve_element_strict(node_id) {
+            Ok(e) => e,
+            Err(r) => return Ok(r),
+        };
+        let val = resolve_element_attribute(sess, node_id, &el, attr);
+        return Ok(HttpResponse::ok(
+            val.map(Value::String).unwrap_or(Value::Null),
+        ));
+    }
+
+    let (unwrapped, _) = unwrap_classic_iife(script);
+    let norm = unwrapped.as_str();
 
     match norm {
         "document.title" => {
@@ -2779,13 +2980,6 @@ fn eval_classic_js_snippet<D: AutomationDriver + ?Sized>(
         _ => {}
     }
 
-    // Unwrap W3C WebElement argument reference (`arguments[0].*`) for Selenium/WDIO interop.
-    let arg0_node = args.first().and_then(|v| {
-        v.get(W3C_ELEMENT_KEY)
-            .or_else(|| v.get(LEGACY_ELEMENT_KEY))
-            .and_then(Value::as_str)
-            .and_then(|s| parse_node_id(s).ok())
-    });
     if let Some(node_id) = arg0_node {
         let el = match sess.resolve_element_strict(node_id) {
             Ok(e) => e,
@@ -2830,6 +3024,26 @@ fn eval_classic_js_snippet<D: AutomationDriver + ?Sized>(
                 "bottom": el.bounds.bottom(),
             })));
         }
+        if let Some(start) = norm.find("arguments[0].getAttribute(") {
+            let rest = &norm[start + "arguments[0].getAttribute(".len()..];
+            if let Some(end) = rest.find(')') {
+                let inner = rest[..end].trim();
+                let attr_name = if inner.len() >= 2
+                    && ((inner.starts_with('"') && inner.ends_with('"'))
+                        || (inner.starts_with('\'') && inner.ends_with('\'')))
+                {
+                    Some(&inner[1..inner.len() - 1])
+                } else {
+                    args.get(1).and_then(Value::as_str)
+                };
+                if let Some(attr) = attr_name {
+                    let val = resolve_element_attribute(sess, node_id, &el, attr);
+                    return Ok(HttpResponse::ok(
+                        val.map(Value::String).unwrap_or(Value::Null),
+                    ));
+                }
+            }
+        }
         if norm == "arguments[0].textContent" || norm == "arguments[0].innerText" {
             let txt = el
                 .text
@@ -2845,6 +3059,31 @@ fn eval_classic_js_snippet<D: AutomationDriver + ?Sized>(
                 .or(el.range_value.map(|v| format!("{v}")))
                 .unwrap_or_default();
             return Ok(HttpResponse::ok(Value::String(val)));
+        }
+        if norm == "arguments[0].checked" {
+            return Ok(HttpResponse::ok(Value::Bool(el.checked.unwrap_or(false))));
+        }
+        if norm == "!arguments[0].disabled" {
+            return Ok(HttpResponse::ok(Value::Bool(el.enabled)));
+        }
+        if norm == "arguments[0].disabled" {
+            return Ok(HttpResponse::ok(Value::Bool(!el.enabled)));
+        }
+        if norm == "arguments[0].isConnected" {
+            return Ok(HttpResponse::ok(Value::Bool(true)));
+        }
+        if norm == "arguments[0].tagName" {
+            return Ok(HttpResponse::ok(Value::String(
+                el.type_name.to_ascii_uppercase(),
+            )));
+        }
+        if norm == "arguments[0].id" {
+            return Ok(HttpResponse::ok(Value::String(
+                el.automation_id.or(el.name).unwrap_or_default(),
+            )));
+        }
+        if norm == "arguments[0].className" {
+            return Ok(HttpResponse::ok(Value::String(el.classes.join(" "))));
         }
     }
 
@@ -2863,6 +3102,8 @@ pub struct AppiumServer {
     addr: SocketAddr,
     dispatcher: Arc<AppiumDispatcher>,
     stop: Arc<AtomicBool>,
+    accept_handle: Mutex<Option<thread::JoinHandle<()>>>,
+    conn_handles: Arc<Mutex<Vec<thread::JoinHandle<()>>>>,
 }
 
 impl AppiumServer {
@@ -2899,10 +3140,13 @@ impl AppiumServer {
         let addr = listener.local_addr()?;
         dispatcher.set_server_addr(addr);
         let stop = Arc::new(AtomicBool::new(false));
+        let conn_handles: Arc<Mutex<Vec<thread::JoinHandle<()>>>> =
+            Arc::new(Mutex::new(Vec::new()));
 
         let stop_bg = stop.clone();
         let disp_bg = dispatcher.clone();
-        thread::Builder::new()
+        let conns_bg = conn_handles.clone();
+        let accept_handle = thread::Builder::new()
             .name("FerroUI Appium HTTP".to_owned())
             .spawn(move || {
                 while !stop_bg.load(Ordering::Acquire) {
@@ -2910,9 +3154,15 @@ impl AppiumServer {
                         Ok((stream, _)) => {
                             let disp = disp_bg.clone();
                             let conn_stop = stop_bg.clone();
-                            let _ = thread::Builder::new()
+                            if let Ok(handle) = thread::Builder::new()
                                 .name("FerroUI Appium Conn".to_owned())
-                                .spawn(move || serve_http_conn(stream, disp, conn_stop));
+                                .spawn(move || serve_http_conn(stream, disp, conn_stop))
+                            {
+                                if let Ok(mut guard) = conns_bg.lock() {
+                                    guard.retain(|h| !h.is_finished());
+                                    guard.push(handle);
+                                }
+                            }
                         }
                         Err(e) if e.kind() == io::ErrorKind::WouldBlock => {
                             thread::sleep(Duration::from_millis(8));
@@ -2928,6 +3178,8 @@ impl AppiumServer {
             addr,
             dispatcher,
             stop,
+            accept_handle: Mutex::new(Some(accept_handle)),
+            conn_handles,
         })
     }
 
@@ -2951,15 +3203,30 @@ impl AppiumServer {
         &self.dispatcher
     }
 
-    /// Stops accepting new HTTP requests and closes active BiDi WebSocket loops.
+    /// Stops accepting new HTTP requests, joins worker threads, and tears down all active sessions.
     pub fn stop(&self) {
         self.stop.store(true, Ordering::Release);
+        if let Ok(mut guard) = self.accept_handle.lock() {
+            if let Some(handle) = guard.take() {
+                let _ = handle.join();
+            }
+        }
+        let handles: Vec<thread::JoinHandle<()>> = self
+            .conn_handles
+            .lock()
+            .ok()
+            .map(|mut guard| guard.drain(..).collect())
+            .unwrap_or_default();
+        for handle in handles {
+            let _ = handle.join();
+        }
+        self.dispatcher.clear_sessions();
     }
 }
 
 impl Drop for AppiumServer {
     fn drop(&mut self) {
-        self.stop.store(true, Ordering::Release);
+        self.stop();
     }
 }
 
@@ -3421,8 +3688,11 @@ fn create_driver_from_capabilities(
         let mut cfg = LaunchConfig::new(app);
         let mut has_headless_arg = false;
         let args_val = opts
-            .and_then(|o| o.get("args"))
-            .or_else(|| caps.get("ferroui:args"));
+            .and_then(|o| o.get("args").or_else(|| o.get("appArgs")))
+            .or_else(|| {
+                caps.get("ferroui:args")
+                    .or_else(|| caps.get("ferroui:appArgs"))
+            });
         if let Some(arr) = args_val.and_then(Value::as_array) {
             for item in arr {
                 if let Some(a) = item.as_str() {
@@ -3604,13 +3874,29 @@ pub(crate) fn crop_image(
     full: &ImageBuffer,
     bounds: crate::protocol::RectF,
     scale: f64,
-) -> ImageBuffer {
-    let x0 = (bounds.x * scale).round().max(0.0) as u32;
-    let y0 = (bounds.y * scale).round().max(0.0) as u32;
-    let x1 = ((bounds.right() * scale).round().max(1.0) as u32).min(full.width);
-    let y1 = ((bounds.bottom() * scale).round().max(1.0) as u32).min(full.height);
+) -> Option<ImageBuffer> {
+    if !bounds.x.is_finite()
+        || !bounds.y.is_finite()
+        || !bounds.width.is_finite()
+        || !bounds.height.is_finite()
+        || bounds.width <= 0.0
+        || bounds.height <= 0.0
+    {
+        return None;
+    }
+    let rx0 = (bounds.x * scale).round();
+    let ry0 = (bounds.y * scale).round();
+    let rx1 = (bounds.right() * scale).round();
+    let ry1 = (bounds.bottom() * scale).round();
+    if rx1 <= 0.0 || ry1 <= 0.0 || rx0 >= full.width as f64 || ry0 >= full.height as f64 {
+        return None;
+    }
+    let x0 = rx0.max(0.0) as u32;
+    let y0 = ry0.max(0.0) as u32;
+    let x1 = (rx1.max(0.0) as u32).min(full.width);
+    let y1 = (ry1.max(0.0) as u32).min(full.height);
     if x1 <= x0 || y1 <= y0 {
-        return full.clone();
+        return None;
     }
     let w = x1 - x0;
     let h = y1 - y0;
@@ -3621,11 +3907,11 @@ pub(crate) fn crop_image(
         let len = (w as usize) * 4;
         pixels[dst_off..dst_off + len].copy_from_slice(&full.pixels[src_off..src_off + len]);
     }
-    ImageBuffer {
+    Some(ImageBuffer {
         width: w,
         height: h,
         pixels,
-    }
+    })
 }
 
 fn css_to_ferroui_property(css: &str) -> &str {
@@ -3692,11 +3978,18 @@ pub(crate) fn automation_err_to_w3c(err: AutomationError) -> HttpResponse {
         WebDriverErrorCode::ElementNotInteractable
     } else if low.contains("invalid xpath")
         || low.contains("invalid selector")
+        || low.contains("invalid css")
         || low.contains("invalid predicate")
         || low.contains("invalid uiautomator")
         || low.contains("invalid class chain")
         || low.contains("unknown selector key")
         || low.contains("empty selector")
+        || low.contains("unsupported css")
+        || low.contains("css attribute selector")
+        || low.contains("unclosed '['")
+        || low.contains("unclosed '('")
+        || low.contains("unterminated")
+        || low.contains("missing closing")
     {
         WebDriverErrorCode::InvalidSelector
     } else {

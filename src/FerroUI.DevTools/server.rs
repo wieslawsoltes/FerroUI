@@ -92,7 +92,23 @@ fn run(server: u64, port: u16, request: Request) {
         .detach();
         return;
     };
-    let is_message = matches!(request.operation, Operation::Message(_, _));
+    let (is_message, is_poll, req_id, req_session) = match &request.operation {
+        Operation::Message(_, raw) => {
+            let parsed = serde_json::from_str::<Value>(raw).ok();
+            let id = parsed
+                .as_ref()
+                .map(|v| v["id"].clone())
+                .unwrap_or(Value::Null);
+            let session = parsed
+                .as_ref()
+                .and_then(|v| v["sessionId"].as_str())
+                .filter(|s| !s.is_empty())
+                .map(str::to_owned);
+            (true, false, id, session)
+        }
+        Operation::Poll(_) => (false, true, Value::Null, None),
+        _ => (false, false, Value::Null, None),
+    };
     let outcome = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| match request.operation {
         Operation::List => browser.discovery(port),
         Operation::Connect(target) => match browser.connect(target.as_deref()) {
@@ -110,9 +126,16 @@ fn run(server: u64, port: u16, request: Request) {
         Ok(v) => v,
         Err(_) => {
             if is_message {
-                json!([{"id":null,"error":{"code":-32603,"message":"Internal UI thread error"}}])
+                let mut err =
+                    json!({"id":req_id,"error":{"code":-32603,"message":"Internal UI thread error"}});
+                if let Some(session) = req_session {
+                    err["sessionId"] = json!(session);
+                }
+                Value::Array(vec![err])
+            } else if is_poll {
+                json!([])
             } else {
-                json!({"error":"Internal UI thread error"})
+                json!({"error":"Internal UI thread error","status":500})
             }
         }
     };
@@ -389,7 +412,12 @@ fn serve(mut stream: TcpStream, port: u16, transport: &Transport) -> io::Result<
         };
         let result = transport.request(Operation::Connect(target))?;
         let Some(connection) = result["connection"].as_u64() else {
-            return http(&mut stream, 404, result);
+            let status = if result["status"].as_u64() == Some(500) {
+                500
+            } else {
+                404
+            };
+            return http(&mut stream, status, result);
         };
         let stream = PrefixedStream {
             prefix: Cursor::new(header),
@@ -414,7 +442,8 @@ fn serve(mut stream: TcpStream, port: u16, transport: &Transport) -> io::Result<
     } else {
         match path {
             "/json" | "/json/list" => match transport.request(Operation::List) {
-                Ok(list) => http(&mut stream, 200, list),
+                Ok(list) if list.is_array() => http(&mut stream, 200, list),
+                Ok(err) => http(&mut stream, 500, err),
                 Err(_) => http(
                     &mut stream,
                     503,
@@ -435,6 +464,7 @@ fn http_raw(stream: &mut TcpStream, status: u16, body: &str) -> io::Result<()> {
         404 => "Not Found",
         405 => "Method Not Allowed",
         431 => "Request Header Fields Too Large",
+        500 => "Internal Server Error",
         503 => "Service Unavailable",
         _ => "Error",
     };
