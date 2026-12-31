@@ -886,6 +886,9 @@ opt-level = 3
 [profile.dist.package.ferroui-rendering-contracts]
 opt-level = 3
 
+[profile.dist.package.ferroui-windowing-contracts]
+opt-level = 3
+
 [profile.dist.package.hashbrown]
 opt-level = 3
 
@@ -904,6 +907,9 @@ opt-level = 3
 [profile.dist.package.skia-safe]
 opt-level = 3
 
+[profile.dist.package.skia-bindings]
+opt-level = 3
+
 [profile.dist.package.ferroui-skia]
 opt-level = 3
 
@@ -920,6 +926,9 @@ opt-level = 3
 opt-level = 3
 
 [profile.dist.package.ferroui-harfbuzz]
+opt-level = 3
+
+[profile.dist.package.harfbuzz-sys]
 opt-level = 3
 
 [profile.dist.package.ferroui-vello]
@@ -953,6 +962,9 @@ opt-level = 3
 opt-level = 3
 
 [profile.dist.package.ferroui-progpu]
+opt-level = 3
+
+[profile.dist.package.progpu-native-sys]
 opt-level = 3
 
 [profile.dist.package.ferroui-progpu-rust]
@@ -989,6 +1001,9 @@ opt-level = 3
 opt-level = 3
 
 [profile.dist.package.objc2-foundation]
+opt-level = 3
+
+[profile.dist.package.objc2-core-foundation]
 opt-level = 3
 
 [profile.dist.package.objc2-metal]
@@ -1037,6 +1052,20 @@ opt-level = 3
 opt-level = 3
 
 [profile.dist.package.roxmltree]
+opt-level = 3
+
+# Benchmark harnesses (not shipped in application binaries; keep at opt-level = 3 so
+# per-frame scene builders and microbenchmark loops match release/main codegen).
+[profile.dist.package.ferroui-frame-benchmarks]
+opt-level = 3
+
+[profile.dist.package.ferroui-benchmarks]
+opt-level = 3
+
+[profile.dist.package.ferroui-treedatagrid-benchmarks]
+opt-level = 3
+
+[profile.dist.package.ferroui-style-benchmarks]
 opt-level = 3
 
 # Compiled theme markup runs once, when a theme is constructed, and is a large share of an
@@ -1204,6 +1233,9 @@ opt-level = 3
 [profile.dist-pgo.package.ferroui-rendering-contracts]
 opt-level = 3
 
+[profile.dist-pgo.package.ferroui-windowing-contracts]
+opt-level = 3
+
 [profile.dist-pgo.package.hashbrown]
 opt-level = 3
 
@@ -1217,6 +1249,9 @@ opt-level = 3
 opt-level = 3
 
 [profile.dist-pgo.package.skia-safe]
+opt-level = 3
+
+[profile.dist-pgo.package.skia-bindings]
 opt-level = 3
 
 [profile.dist-pgo.package.ferroui-skia]
@@ -1235,6 +1270,9 @@ opt-level = 3
 opt-level = 3
 
 [profile.dist-pgo.package.ferroui-harfbuzz]
+opt-level = 3
+
+[profile.dist-pgo.package.harfbuzz-sys]
 opt-level = 3
 
 [profile.dist-pgo.package.ferroui-vello]
@@ -1268,6 +1306,9 @@ opt-level = 3
 opt-level = 3
 
 [profile.dist-pgo.package.ferroui-progpu]
+opt-level = 3
+
+[profile.dist-pgo.package.progpu-native-sys]
 opt-level = 3
 
 [profile.dist-pgo.package.ferroui-progpu-rust]
@@ -1304,6 +1345,9 @@ opt-level = 3
 opt-level = 3
 
 [profile.dist-pgo.package.objc2-foundation]
+opt-level = 3
+
+[profile.dist-pgo.package.objc2-core-foundation]
 opt-level = 3
 
 [profile.dist-pgo.package.objc2-metal]
@@ -1349,6 +1393,20 @@ opt-level = 3
 opt-level = 3
 
 [profile.dist-pgo.package.roxmltree]
+opt-level = 3
+
+# Benchmark harnesses (not shipped in application binaries; keep at opt-level = 3 so
+# per-frame scene builders and microbenchmark loops match release/main codegen).
+[profile.dist-pgo.package.ferroui-frame-benchmarks]
+opt-level = 3
+
+[profile.dist-pgo.package.ferroui-benchmarks]
+opt-level = 3
+
+[profile.dist-pgo.package.ferroui-treedatagrid-benchmarks]
+opt-level = 3
+
+[profile.dist-pgo.package.ferroui-style-benchmarks]
 opt-level = 3
 
 # Compiled theme markup runs once at startup: keep theme crates optimised for size in `dist-pgo`
