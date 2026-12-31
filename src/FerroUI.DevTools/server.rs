@@ -47,7 +47,7 @@ impl Transport {
             return Err(io::Error::other("UI dispatcher unavailable"));
         }
         loop {
-            if self.stop.load(Ordering::Relaxed) || Instant::now() >= deadline {
+            if self.stop.load(Ordering::Acquire) || Instant::now() >= deadline {
                 return Err(io::Error::new(
                     io::ErrorKind::TimedOut,
                     "UI dispatcher unavailable",
@@ -78,7 +78,7 @@ fn run(server: u64, port: u16, request: Request) {
     let Some(browser) = BROWSERS.with(|b| b.borrow().get(&server).and_then(Weak::upgrade)) else {
         return;
     };
-    let Ok(mut browser) = browser.try_borrow_mut() else {
+    if browser.try_borrow_mut().is_err() {
         let request = RefCell::new(Some(request));
         DispatcherTimer::run_once(
             move || {
@@ -91,7 +91,7 @@ fn run(server: u64, port: u16, request: Request) {
         )
         .detach();
         return;
-    };
+    }
     let (is_message, is_poll, req_id, req_session) = match &request.operation {
         Operation::Message(_, raw) => {
             let parsed = serde_json::from_str::<Value>(raw).ok();
@@ -110,15 +110,17 @@ fn run(server: u64, port: u16, request: Request) {
         _ => (false, false, Value::Null, None),
     };
     let outcome = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| match request.operation {
-        Operation::List => browser.discovery(port),
-        Operation::Connect(target) => match browser.connect(target.as_deref()) {
+        Operation::List => browser.borrow_mut().discovery(port),
+        Operation::Connect(target) => match browser.borrow_mut().connect(target.as_deref()) {
             Ok(id) => json!({"connection":id}),
             Err(e) => json!({"error":e}),
         },
-        Operation::Message(id, message) => json!(browser.handle(id, &message)),
-        Operation::Poll(id) => json!(browser.poll(id)),
+        Operation::Message(id, message) => {
+            json!(Browser::handle_reentrant(&browser, id, &message))
+        }
+        Operation::Poll(id) => json!(browser.borrow_mut().poll(id)),
         Operation::Disconnect(id) => {
-            browser.disconnect(id);
+            browser.borrow_mut().disconnect(id);
             Value::Null
         }
     }));
@@ -203,7 +205,7 @@ impl DevToolsServer {
             .spawn(move || {
                 let mut workers: Vec<JoinHandle<()>> = Vec::new();
                 let mut next = 1;
-                while !transport.stop.load(Ordering::Relaxed) {
+                while !transport.stop.load(Ordering::Acquire) {
                     let mut index = 0;
                     while index < workers.len() {
                         if workers[index].is_finished() {
@@ -226,6 +228,14 @@ impl DevToolsServer {
                                     .lock()
                                     .unwrap_or_else(|e| e.into_inner())
                                     .insert(id, clone);
+                            }
+                            if transport.stop.load(Ordering::Acquire) {
+                                active
+                                    .lock()
+                                    .unwrap_or_else(|e| e.into_inner())
+                                    .remove(&id);
+                                let _ = stream.shutdown(Shutdown::Both);
+                                break;
                             }
                             let active = active.clone();
                             let transport = transport.clone();
@@ -269,7 +279,7 @@ impl DevToolsServer {
 }
 impl Drop for DevToolsServer {
     fn drop(&mut self) {
-        self.stop.store(true, Ordering::Relaxed);
+        self.stop.store(true, Ordering::Release);
         BROWSERS.with(|b| b.borrow_mut().remove(&self.id));
         for socket in self
             .sockets
@@ -315,7 +325,7 @@ fn find_header_end(buf: &[u8]) -> Option<usize> {
 
 fn serve(mut stream: TcpStream, port: u16, transport: &Transport) -> io::Result<()> {
     stream.set_nonblocking(false)?;
-    stream.set_read_timeout(Some(Duration::from_secs(2)))?;
+    stream.set_read_timeout(Some(Duration::from_millis(200)))?;
     stream.set_write_timeout(Some(Duration::from_secs(2)))?;
     let mut header = Vec::with_capacity(512);
     let mut chunk = [0u8; 4096];
@@ -324,6 +334,12 @@ fn serve(mut stream: TcpStream, port: u16, transport: &Transport) -> io::Result<
     let header_end = loop {
         if let Some(end) = find_header_end(&header) {
             break end;
+        }
+        if transport.stop.load(Ordering::Acquire) {
+            return Err(io::Error::new(
+                io::ErrorKind::Interrupted,
+                "Server stopping",
+            ));
         }
         if header.len() >= 16 * 1024 {
             return http(&mut stream, 431, json!({"error":"Headers too large"}));
@@ -335,14 +351,21 @@ fn serve(mut stream: TcpStream, port: u16, transport: &Transport) -> io::Result<
             ));
         }
         let max_read = (16 * 1024 - header.len()).min(chunk.len());
-        let n = stream.read(&mut chunk[..max_read])?;
-        if n == 0 {
-            return Err(io::Error::new(
-                io::ErrorKind::UnexpectedEof,
-                "EOF while reading request head",
-            ));
+        match stream.read(&mut chunk[..max_read]) {
+            Ok(0) => {
+                return Err(io::Error::new(
+                    io::ErrorKind::UnexpectedEof,
+                    "EOF while reading request head",
+                ));
+            }
+            Ok(n) => header.extend_from_slice(&chunk[..n]),
+            Err(e)
+                if matches!(
+                    e.kind(),
+                    io::ErrorKind::WouldBlock | io::ErrorKind::TimedOut
+                ) => {}
+            Err(e) => return Err(e),
         }
-        header.extend_from_slice(&chunk[..n]);
     };
     let text = std::str::from_utf8(&header[..header_end]).map_err(io::Error::other)?;
     let mut lines = text.split("\r\n");
@@ -419,6 +442,23 @@ fn serve(mut stream: TcpStream, port: u16, transport: &Transport) -> io::Result<
             };
             return http(&mut stream, status, result);
         };
+        struct DisconnectGuard<'a> {
+            connection: u64,
+            transport: &'a Transport,
+        }
+        impl Drop for DisconnectGuard<'_> {
+            fn drop(&mut self) {
+                // Always release UI-side session state, even after an unsuccessful handshake or
+                // socket configuration error.
+                let _ = self
+                    .transport
+                    .request(Operation::Disconnect(self.connection));
+            }
+        }
+        let _disconnect_guard = DisconnectGuard {
+            connection,
+            transport,
+        };
         let stream = PrefixedStream {
             prefix: Cursor::new(header),
             stream,
@@ -426,7 +466,7 @@ fn serve(mut stream: TcpStream, port: u16, transport: &Transport) -> io::Result<
         let config = WebSocketConfig::default()
             .max_message_size(Some(MAX_MESSAGE))
             .max_frame_size(Some(MAX_MESSAGE));
-        let result = match tungstenite::accept_with_config(stream, Some(config)) {
+        match tungstenite::accept_with_config(stream, Some(config)) {
             Ok(mut socket) => {
                 socket
                     .get_mut()
@@ -435,10 +475,7 @@ fn serve(mut stream: TcpStream, port: u16, transport: &Transport) -> io::Result<
                 websocket(&mut socket, connection, transport)
             }
             Err(e) => Err(io::Error::other(e.to_string())),
-        };
-        // Always release UI-side session state, even after an unsuccessful handshake.
-        let _ = transport.request(Operation::Disconnect(connection));
-        result
+        }
     } else {
         match path {
             "/json" | "/json/list" => match transport.request(Operation::List) {
@@ -494,7 +531,7 @@ fn websocket(
     transport: &Transport,
 ) -> io::Result<()> {
     let mut last_poll = Instant::now();
-    while !transport.stop.load(Ordering::Relaxed) {
+    while !transport.stop.load(Ordering::Acquire) {
         match socket.read() {
             Ok(Message::Text(message)) => send(
                 socket,

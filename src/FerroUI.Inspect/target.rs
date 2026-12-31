@@ -5,6 +5,7 @@
 //! highlight. Every operation checks that the node is in the current tree, so a control that has
 //! been detached cannot be driven through its ID until it is attached again. UI thread only.
 use crate::{check_visual, display_value, Highlight, Inspector, NodeId, TreeKind};
+use ferroui_base::input::text_input::{TextInputContentType, TextInputOptions};
 use ferroui_base::input::InputElement;
 use ferroui_base::styling::ThemeVariant;
 use ferroui_base::{
@@ -18,7 +19,9 @@ use ferroui_controls::automation::provider::{
     ISelectionItemProvider, ISelectionProvider, ITextProvider, IToggleProvider, IValueProvider,
     ScrollAmount, ToggleState,
 };
-use ferroui_controls::automation::{AutomationError, AutomationProperties, ExpandCollapseState};
+use ferroui_controls::automation::{
+    accessibility_node_for_peer, AutomationError, AutomationProperties, ExpandCollapseState,
+};
 use ferroui_controls::presenters::TextPresenter;
 use ferroui_controls::{
     Control, MenuItem, MenuItemToggleType, ProgressBar, ProgressRing, TextBlock, TextBox,
@@ -281,16 +284,60 @@ pub(crate) fn collect_popup_roots(root_top: &Ref<TopLevel>) -> Vec<PopupEntry> {
     result
 }
 
+fn is_password_content_type(ct: TextInputContentType) -> bool {
+    matches!(
+        ct,
+        TextInputContentType::Password
+            | TextInputContentType::NewPassword
+            | TextInputContentType::Pin
+    )
+}
+
+fn has_nonzero_password_char_property(element: &Ref<StyledElement>) -> bool {
+    let Some(prop) =
+        FerroPropertyRegistry::instance().find_registered(element.get_type(), "PasswordChar")
+    else {
+        return false;
+    };
+    let val = element.get_value_untyped(prop);
+    if let Some(&ch) = val.downcast_ref::<char>() {
+        return ch != '\0';
+    }
+    false
+}
+
 fn is_password_control_self(element: &Ref<StyledElement>, control_type: &str) -> bool {
     if control_type.contains("Password") {
         return true;
     }
-    element
-        .cast::<TextBox>()
-        .is_some_and(|tb| tb.password_char() != '\0')
+    if let Some(tb) = element.cast::<TextBox>() {
+        if tb.password_char() != '\0' {
+            return true;
+        }
+    }
+    let is_presenter = element.cast::<TextPresenter>().is_some();
+    if !is_presenter {
+        if has_nonzero_password_char_property(element) {
+            return true;
+        }
+        if is_password_content_type(TextInputOptions::get_effective_content_type(element))
+            && (element.cast::<TextBox>().is_some()
+                || element.is_set(TextInputOptions::content_type_property())
+                || element.is_set(TextInputOptions::input_scope_names_property()))
+        {
+            return true;
+        }
+        if let Some(control) = element.cast::<Control>() {
+            let peer = ControlAutomationPeer::create_peer_for_element(&control);
+            if accessibility_node_for_peer(&peer).is_password() {
+                return true;
+            }
+        }
+    }
+    false
 }
 
-fn should_redact_password(element: &Ref<StyledElement>, control_type: &str) -> bool {
+pub(crate) fn should_redact_password(element: &Ref<StyledElement>, control_type: &str) -> bool {
     if is_password_control_self(element, control_type) {
         return true;
     }
@@ -300,32 +347,68 @@ fn should_redact_password(element: &Ref<StyledElement>, control_type: &str) -> b
     {
         return true;
     }
-    if let Some(tp_parent) = element
-        .templated_parent()
-        .and_then(|o| o.cast::<StyledElement>())
-    {
-        if is_password_control_self(&tp_parent, tp_parent.get_type().name()) {
+    if is_password_content_type(TextInputOptions::get_effective_content_type(element)) {
+        return true;
+    }
+    let mut visited: HashSet<usize> = HashSet::new();
+    let mut stack: Vec<Ref<StyledElement>> = Vec::new();
+    visited.insert(std::ptr::from_ref::<StyledElement>(&**element) as usize);
+    let push_ancestors = |el: &Ref<StyledElement>,
+                          visited: &mut HashSet<usize>,
+                          stack: &mut Vec<Ref<StyledElement>>| {
+        if let Some(tp) = el.templated_parent().and_then(|o| o.cast::<StyledElement>()) {
+            let ptr = std::ptr::from_ref::<StyledElement>(&*tp) as usize;
+            if visited.insert(ptr) {
+                stack.push(tp);
+            }
+        }
+        if let Some(vp) = el
+            .cast::<Visual>()
+            .and_then(|v| v.visual_parent())
+            .and_then(|p| p.cast::<StyledElement>())
+        {
+            let ptr = std::ptr::from_ref::<StyledElement>(&*vp) as usize;
+            if visited.insert(ptr) {
+                stack.push(vp);
+            }
+        }
+        if let Some(lp) = el.parent() {
+            let ptr = std::ptr::from_ref::<StyledElement>(&*lp) as usize;
+            if visited.insert(ptr) {
+                stack.push(lp);
+            }
+        }
+    };
+    push_ancestors(element, &mut visited, &mut stack);
+    let mut steps = 0usize;
+    while let Some(cur) = stack.pop() {
+        steps += 1;
+        if steps > 4096 {
+            break;
+        }
+        if is_password_control_self(&cur, cur.get_type().name())
+            || cur
+                .cast::<TextPresenter>()
+                .is_some_and(|tp| tp.password_char() != '\0')
+        {
             return true;
         }
-    }
-    if let Some(mut vis) = element.cast::<Visual>() {
-        for _ in 0..8 {
-            let Some(parent) = vis.visual_parent() else {
-                break;
-            };
-            if let Some(se) = parent.cast::<StyledElement>() {
-                if is_password_control_self(&se, se.get_type().name()) {
-                    return true;
-                }
-            }
-            vis = parent;
-        }
+        push_ancestors(&cur, &mut visited, &mut stack);
     }
     false
 }
 
-fn is_sensitive_password_property(name: &str) -> bool {
-    matches!(name, "Text" | "PreeditText" | "SelectedText" | "Value")
+pub(crate) fn is_sensitive_password_property(name: &str) -> bool {
+    let base = name.rsplit('.').next().unwrap_or(name);
+    matches!(base, "Text" | "PreeditText" | "SelectedText" | "Value")
+}
+
+fn is_password_protection_property(name: &str) -> bool {
+    let base = name.rsplit('.').next().unwrap_or(name);
+    matches!(
+        base,
+        "PasswordChar" | "RevealPassword" | "ContentType" | "InputScopeNames"
+    )
 }
 
 fn is_indeterminate_progress(element: &Ref<StyledElement>) -> bool {
@@ -814,11 +897,18 @@ impl Target {
             let is_password = is_password_control_self(&element, &control_type);
             let redact_password =
                 in_password || is_password || should_redact_password(&element, &control_type);
-            let password_is_empty = text_box
-                .as_ref()
-                .is_some_and(|tb| tb.text().is_none_or(|t| t.is_empty()));
-
             let registry = FerroPropertyRegistry::instance();
+            let mut password_is_empty = if let Some(tb) = &text_box {
+                tb.text().is_none_or(|t| t.is_empty())
+            } else if is_password {
+                registry
+                    .find_registered(element.get_type(), "Text")
+                    .map(|p| display_value(Some(&element.get_value_untyped(p))))
+                    .is_none_or(|s| s.is_empty())
+            } else {
+                false
+            };
+
             let prop_text = if redact_password {
                 None
             } else if let Some(tb) = &text_box {
@@ -929,6 +1019,10 @@ impl Target {
                 if let Some(vp) = peer.get_provider::<dyn IValueProvider>() {
                     if !redact_password {
                         value = vp.value();
+                    } else if is_password && text_box.is_none() {
+                        if let Some(v) = vp.value() {
+                            password_is_empty = v.is_empty();
+                        }
                     }
                     if vp.is_read_only() {
                         read_only = true;
@@ -1171,15 +1265,16 @@ impl Target {
             }
         }
         let inspector = self.inspector.borrow();
-        let selector = match inspector.parse_selector(query) {
-            Ok(sel) => sel,
-            Err(err) => {
-                if let Some(empty) = css_matched {
-                    return Ok(empty);
+        let (selector, reads_sensitive_password_prop) =
+            match inspector.parse_selector_with_meta(query) {
+                Ok(parsed) => parsed,
+                Err(err) => {
+                    if let Some(empty) = css_matched {
+                        return Ok(empty);
+                    }
+                    return Err(err);
                 }
-                return Err(err);
-            }
-        };
+            };
         let mut descendants = HashSet::new();
         let mut found = Vec::new();
         for node in nodes {
@@ -1197,6 +1292,11 @@ impl Target {
                 else {
                     continue;
                 };
+                if reads_sensitive_password_prop
+                    && should_redact_password(&element, element.get_type().name())
+                {
+                    continue;
+                }
                 if selector
                     .as_ref()
                     .is_none_or(|s| s.match_(&element, None, false).is_match())
@@ -1254,6 +1354,18 @@ impl Target {
                 Ok(())
             }
             _ => {
+                if should_redact_password(&element, element.get_type().name())
+                    && is_password_protection_property(name)
+                {
+                    let base = name.rsplit('.').next().unwrap_or(name);
+                    let allows_safe_reveal_off = base == "RevealPassword"
+                        && value.trim().eq_ignore_ascii_case("false");
+                    if !allows_safe_reveal_off {
+                        return Err(format!(
+                            "Cannot modify password protection property '{name}' on a password control"
+                        ));
+                    }
+                }
                 Inspector::set_property(&element, name, Some(Rc::new(value.to_owned()))).map(|_| ())
             }
         }
@@ -1262,6 +1374,16 @@ impl Target {
     /// Clears a local property value on a node.
     pub fn clear_property(&mut self, id: NodeId, name: &str) -> InspectResult<()> {
         let element = self.element(id)?;
+        if should_redact_password(&element, element.get_type().name())
+            && is_password_protection_property(name)
+        {
+            let base = name.rsplit('.').next().unwrap_or(name);
+            if base != "RevealPassword" {
+                return Err(format!(
+                    "Cannot clear password protection property '{name}' on a password control"
+                ));
+            }
+        }
         Inspector::clear_property(&element, name).map(|_| ())
     }
 
@@ -1450,6 +1572,19 @@ impl Target {
         range_value: Option<f64>,
     ) -> InspectResult<()> {
         let element = self.element(id)?;
+        Self::invoke_pattern_on_element(&element, pattern, value, range_value)
+    }
+
+    /// Invokes a UI Automation pattern directly on an already-resolved [`StyledElement`] so
+    /// callers such as `ferroui-devtools` can drop mutable session borrows before dispatching
+    /// patterns that may enter a nested UI modal loop.
+    #[doc(hidden)]
+    pub fn invoke_pattern_on_element(
+        element: &Ref<StyledElement>,
+        pattern: &str,
+        value: Option<&str>,
+        range_value: Option<f64>,
+    ) -> InspectResult<()> {
         let control = element
             .cast::<Control>()
             .ok_or("Node has no automation peer")?;
