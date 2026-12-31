@@ -66433,7 +66433,7 @@
       "id": "src.ferro_ui_pro_gpu_rust.dxbc_cache_sm51_binding_and_key_contract",
       "file": "src/ProGPU/FerroUI.ProGPU.Rust/dxbc_cache.rs",
       "law": "FerroLean.Src.ProGPU.FerroUIProGPURust.RootFilesPart02.dxbc_cache_sm51_binding_and_key_contract",
-      "pattern": "pub\\(crate\\) fn hlsl_options_for_layout\\("
+      "pattern": "pub\\(crate\\) fn hlsl_options_for_groups\\("
     },
     {
       "id": "src.ferro_ui_pro_gpu_rust.dxbc_libraries_fdz_magic_and_slice_contract",
@@ -66675,6 +66675,66 @@
       "file": "src/ProGPU/FerroUI.ProGPU.Rust/drawing_context.rs",
       "law": "FerroLean.Src.ProGPU.FerroUIProGPURust.Root.progpu_rust_advanced_blend_region_mask_elision_sound",
       "pattern": "if !is_advanced_group_blend\\(blend_mode\\)"
+    },
+    {
+      "id": "src.ferro_ui_pro_gpu_rust.dxbc_libraries_v2_header_and_prewarm_worker_bounds",
+      "file": "src/ProGPU/FerroUI.ProGPU.Rust/dxbc_libraries.rs",
+      "law": "FerroLean.Src.ProGPU.FerroUIProGPURust.RootFilesPart02.dxbc_libraries_v2_header_and_prewarm_worker_bounds",
+      "pattern": "pub\\(crate\\) const COMPRESSED_MAGIC_V2: &\\[u8; 8\\] = b\"FDZ2\\\\x02\\\\x00\\\\x00\\\\x00\";"
+    },
+    {
+      "id": "src.ferro_ui_pro_gpu_rust.dxbc_cache_v2_zero_naga_stats_contract",
+      "file": "src/ProGPU/FerroUI.ProGPU.Rust/dxbc_cache.rs",
+      "law": "FerroLean.Src.ProGPU.FerroUIProGPURust.RootFilesPart02.dxbc_libraries_v2_header_and_prewarm_worker_bounds",
+      "pattern": "pub fn dxbc_cache_stats\\(\\) -> DxbcCacheStats"
+    },
+    {
+      "id": "src.ferro_ui_pro_gpu_rust.window_surface_hdr_mode_and_present_override_discriminants",
+      "file": "src/ProGPU/FerroUI.ProGPU.Rust/window_surface.rs",
+      "law": "FerroLean.Src.ProGPU.FerroUIProGPURust.RootFilesPart02.window_surface_hdr_mode_and_present_override_discriminants",
+      "pattern": "fn select_surface_format\\("
+    },
+    {
+      "id": "src.ferro_ui_uwp.uwp_platform_hdmi_fps_clamp_and_memory_pressure_threshold",
+      "file": "src/Windows/FerroUI.Uwp/uwp_platform.rs",
+      "law": "FerroLean.Src.Windows.FerroUIUwp.RootFiles.uwp_platform_hdmi_fps_clamp_and_memory_pressure_threshold",
+      "pattern": "pub fn render_fps_from_refresh_hz\\(refresh_hz: Option<f64>\\) -> i32"
+    },
+    {
+      "id": "src.ferro_ui_uwp.app_data_high_memory_pressure_threshold_contract",
+      "file": "src/Windows/FerroUI.Uwp/app_data.rs",
+      "law": "FerroLean.Src.Windows.FerroUIUwp.RootFiles.uwp_platform_hdmi_fps_clamp_and_memory_pressure_threshold",
+      "pattern": "pub const HIGH_MEMORY_PRESSURE_LEVEL: i32 = 2;"
+    },
+    {
+      "id": "src.ferro_ui_pro_gpu.dxbc_libraries_v2_header_and_slice_contract",
+      "file": "src/ProGPU/FerroUI.ProGPU/dxbc_libraries.rs",
+      "law": "FerroLean.Src.ProGPU.FerroUIProGPU.RootFilesPart02.dxbc_libraries_v2_header_and_slice_contract",
+      "pattern": "pub\\(crate\\) const COMPRESSED_MAGIC_V2: &\\[u8; 8\\] = b\"FDZ2\\\\x02\\\\x00\\\\x00\\\\x00\";"
+    },
+    {
+      "id": "src.ferro_ui_pro_gpu.dxbc_cache_sm51_binding_and_key_contract",
+      "file": "src/ProGPU/FerroUI.ProGPU/dxbc_cache.rs",
+      "law": "FerroLean.Src.ProGPU.FerroUIProGPU.RootFilesPart02.dxbc_cache_sm51_binding_and_key_contract",
+      "pattern": "pub fn dxbc_cache_stats\\(\\) -> DxbcCacheStats"
+    },
+    {
+      "id": "src.ferro_ui_pro_gpu.window_surface_hdr_mode_and_present_override_discriminants",
+      "file": "src/ProGPU/FerroUI.ProGPU/window_surface.rs",
+      "law": "FerroLean.Src.ProGPU.FerroUIProGPU.RootFilesPart02.window_surface_hdr_mode_and_present_override_discriminants",
+      "pattern": "fn select_surface_format\\("
+    },
+    {
+      "id": "src.ferro_ui_pro_gpu.device_passthrough_feature_and_factory_contract",
+      "file": "src/ProGPU/FerroUI.ProGPU/device.rs",
+      "law": "FerroLean.Src.ProGPU.FerroUIProGPU.RootFilesPart02.dxbc_cache_sm51_binding_and_key_contract",
+      "pattern": "WGPUNativeFeature_PassthroughShaders"
+    },
+    {
+      "id": "src.ferro_ui_pro_gpu.lib_dxbc_exports_contract",
+      "file": "src/ProGPU/FerroUI.ProGPU/lib.rs",
+      "law": "FerroLean.Src.ProGPU.FerroUIProGPU.RootFilesPart02.dxbc_libraries_v2_header_and_slice_contract",
+      "pattern": "pub use dxbc_cache::\\{dxbc_cache_stats, DxbcCacheStats\\};"
     }
   ]
 }
