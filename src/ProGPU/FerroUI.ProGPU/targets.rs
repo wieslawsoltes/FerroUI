@@ -201,10 +201,14 @@ mod browser_webgpu {
     use progpu_native_sys::webgpu::{WGPUTexture, WGPUTextureView};
     use std::cell::Cell;
     use std::collections::{HashMap, VecDeque};
+    #[cfg(feature = "browser-wasm-bindgen")]
     use wasm_bindgen::closure::Closure;
+    #[cfg(feature = "browser-wasm-bindgen")]
     use wasm_bindgen::prelude::wasm_bindgen;
+    #[cfg(feature = "browser-wasm-bindgen")]
     use wasm_bindgen::JsValue;
 
+    #[cfg(feature = "browser-wasm-bindgen")]
     #[wasm_bindgen(inline_js = "
 export function progpuSubmitPacket(targetId, data, length) {
     const bridge = globalThis.__ferrouiProGpuBridge;
@@ -310,6 +314,50 @@ export function progpuCancelIdleTick(handle) {
         fn js_cancel_idle_tick(handle: u32);
     }
 
+    #[cfg(not(feature = "browser-wasm-bindgen"))]
+    unsafe extern "C" {
+        fn progpu_browser_js_max_texture_dim_2d() -> u32;
+        fn progpu_browser_read_texture_rgba8(texture_handle: u32, width: u32, height: u32, dst_ptr: u32) -> i32;
+        fn progpu_browser_js_is_device_lost() -> i32;
+        fn progpu_browser_js_is_fallback_adapter() -> i32;
+        fn progpu_browser_js_pending_async_pipeline_count() -> u32;
+        fn progpu_browser_js_supports_compute() -> i32;
+    }
+
+    #[cfg(not(feature = "browser-wasm-bindgen"))]
+    #[inline]
+    fn js_max_texture_dim_2d() -> u32 {
+        unsafe { progpu_browser_js_max_texture_dim_2d() }
+    }
+    #[cfg(not(feature = "browser-wasm-bindgen"))]
+    #[inline]
+    fn js_read_texture_rgba8(texture_handle: u32, width: u32, height: u32, dst_ptr: u32) -> i32 {
+        unsafe { progpu_browser_read_texture_rgba8(texture_handle, width, height, dst_ptr) }
+    }
+    #[cfg(not(feature = "browser-wasm-bindgen"))]
+    #[inline]
+    fn js_is_device_lost() -> i32 {
+        unsafe { progpu_browser_js_is_device_lost() }
+    }
+    #[cfg(not(feature = "browser-wasm-bindgen"))]
+    #[inline]
+    fn js_is_fallback_adapter() -> i32 {
+        unsafe { progpu_browser_js_is_fallback_adapter() }
+    }
+    #[cfg(not(feature = "browser-wasm-bindgen"))]
+    #[inline]
+    fn js_pending_async_pipeline_count() -> u32 {
+        unsafe { progpu_browser_js_pending_async_pipeline_count() }
+    }
+    #[cfg(not(feature = "browser-wasm-bindgen"))]
+    #[inline]
+    fn js_supports_compute() -> i32 {
+        unsafe { progpu_browser_js_supports_compute() }
+    }
+    #[cfg(not(feature = "browser-wasm-bindgen"))]
+    #[inline]
+    fn js_cancel_idle_tick(_handle: u32) {}
+
     static NEEDS_BRIDGE_RESET: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
     pub(crate) fn is_device_lost() -> bool {
@@ -343,11 +391,13 @@ export function progpuCancelIdleTick(handle) {
         js_read_texture_rgba8(texture_handle, width, height, out.as_mut_ptr() as u32) != 0
     }
 
+    #[cfg(feature = "browser-wasm-bindgen")]
     #[unsafe(no_mangle)]
     pub extern "C" fn progpu_browser_submit_packet(target_id: u32, data: *const u8, length: usize) -> i32 {
         js_submit_packet(target_id, data as u32, length as u32)
     }
 
+    #[cfg(feature = "browser-wasm-bindgen")]
     #[unsafe(no_mangle)]
     pub extern "C" fn progpu_browser_write_buffer(
         handle: u32,
@@ -359,36 +409,43 @@ export function progpuCancelIdleTick(handle) {
         js_write_buffer(handle, offset_lo, offset_hi, data as u32, size as u32)
     }
 
+    #[cfg(feature = "browser-wasm-bindgen")]
     #[unsafe(no_mangle)]
     pub extern "C" fn progpu_browser_js_is_ready() -> i32 {
         js_is_ready()
     }
 
+    #[cfg(feature = "browser-wasm-bindgen")]
     #[unsafe(no_mangle)]
     pub extern "C" fn progpu_browser_js_preferred_format() -> u32 {
         js_preferred_format()
     }
 
+    #[cfg(feature = "browser-wasm-bindgen")]
     #[unsafe(no_mangle)]
     pub extern "C" fn progpu_browser_js_max_texture_dim_2d() -> u32 {
         js_max_texture_dim_2d()
     }
 
+    #[cfg(feature = "browser-wasm-bindgen")]
     #[unsafe(no_mangle)]
     pub extern "C" fn progpu_browser_js_max_buffer_mb() -> u32 {
         js_max_buffer_mb()
     }
 
+    #[cfg(feature = "browser-wasm-bindgen")]
     #[unsafe(no_mangle)]
     pub extern "C" fn progpu_browser_js_max_storage_mb() -> u32 {
         js_max_storage_mb()
     }
 
+    #[cfg(feature = "browser-wasm-bindgen")]
     #[unsafe(no_mangle)]
     pub extern "C" fn progpu_browser_js_max_bind_groups() -> u32 {
         js_max_bind_groups()
     }
 
+    #[cfg(feature = "browser-wasm-bindgen")]
     #[unsafe(no_mangle)]
     pub extern "C" fn progpu_browser_js_supports_compute() -> i32 {
         js_supports_compute()
@@ -396,12 +453,14 @@ export function progpuCancelIdleTick(handle) {
 
     type PrewarmTask = Box<dyn FnMut() -> bool>;
 
+    #[cfg(feature = "browser-wasm-bindgen")]
     const PREWARM_TICK_DELAY_MS: u32 = 25;
 
     ferroui_rendering_contracts::ferro_thread_local! {
         static NEXT_PREWARM_TOKEN: Cell<u32> = const { Cell::new(1) };
         static PREWARM_TASKS: RefCell<HashMap<u32, (Rc<BrowserPrewarmState>, PrewarmTask)>> =
             RefCell::new(HashMap::new());
+        #[cfg(feature = "browser-wasm-bindgen")]
         static PREWARM_DISPATCHER: RefCell<Option<Closure<dyn FnMut(u32)>>> = const { RefCell::new(None) };
     }
 
@@ -413,6 +472,7 @@ export function progpuCancelIdleTick(handle) {
         })
     }
 
+    #[cfg(feature = "browser-wasm-bindgen")]
     fn schedule_prewarm_token(token: u32) -> u32 {
         PREWARM_DISPATCHER.with(|slot| {
             let mut slot = slot.borrow_mut();
@@ -421,6 +481,12 @@ export function progpuCancelIdleTick(handle) {
         })
     }
 
+    #[cfg(not(feature = "browser-wasm-bindgen"))]
+    fn schedule_prewarm_token(_token: u32) -> u32 {
+        0
+    }
+
+    #[cfg(feature = "browser-wasm-bindgen")]
     fn run_prewarm_token(token: u32) {
         let entry = PREWARM_TASKS.with(|tasks| tasks.borrow_mut().remove(&token));
         let Some((prewarm, mut task)) = entry else {

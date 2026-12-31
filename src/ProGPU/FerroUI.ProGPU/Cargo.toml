@@ -17,7 +17,11 @@ publish = false
 path = "lib.rs"
 
 [features]
-default = []
+default = ["browser-wasm-bindgen"]
+# Bridge browser WebGPU packets via `wasm-bindgen` inline JS (used by `FerroUI.Browser`).
+# Disable default features (e.g. from `ferroui-host-capi` staticlibs linked into .NET WASM/Emscripten)
+# to import the `progpu_browser_*` extern "C" symbols from an Emscripten JS library with zero wasm-bindgen.
+browser-wasm-bindgen = ["dep:wasm-bindgen"]
 # The example that compares the text of the backend with the text of the Skia backend
 # (examples/progpu_text_quality.rs), on macOS: the only build of this crate that links Skia. The
 # tests and the other examples do not.
@@ -57,11 +61,12 @@ ferroui-opengl.workspace = true
 naga31 = { workspace = true, features = ["wgsl-in", "hlsl-out"] }
 windows-sys = { workspace = true, features = ["Win32_Foundation", "Win32_System_LibraryLoader"] }
 
-# On wasm32-unknown-emscripten, bridge JS-WebGPU packet submission via wasm-bindgen instead of
-# Emscripten EM_JS so both single-threaded and threaded (--threads) WASM modules link cleanly.
+# On wasm32-unknown-emscripten, bridge JS-WebGPU packet submission via external `progpu_browser_*`
+# symbols (provided by `wasm-bindgen` inline JS when `browser-wasm-bindgen` is enabled, or by an
+# Emscripten `--js-library` for C-ABI staticlibs like `.NET` browser-wasm).
 [target.'cfg(target_os = "emscripten")'.dependencies]
 progpu-native-sys = { workspace = true, features = ["external-browser-js"] }
-wasm-bindgen.workspace = true
+wasm-bindgen = { workspace = true, optional = true }
 
 [dev-dependencies]
 ferroui-base = { path = "../../FerroUI.Base", features = ["testing"] }
