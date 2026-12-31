@@ -144,3 +144,4 @@
 143	ferroboard_controls
 144	ferroui_physics
 145	ferroui_nodegraph
+146	ferroui_freedesktop

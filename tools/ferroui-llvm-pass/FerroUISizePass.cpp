@@ -1186,6 +1186,7 @@ struct FerroVfeWpdPass : public PassInfoMixin<FerroVfeWpdPass> {
     // Track offsets read from any VTable pointer and detect any opaque escape (e.g. passed
     // to an external function or dynamically indexed GEP) that makes VFE unsafe.
     DenseSet<uint64_t> LiveOffsets;
+    DenseSet<uint64_t> NonCallLiveOffsets;
     bool OpaqueVTableEscape = false;
     SmallVector<std::pair<CallBase *, uint64_t>, 32> VirtualCalls;
 
@@ -1202,13 +1203,16 @@ struct FerroVfeWpdPass : public PassInfoMixin<FerroVfeWpdPass> {
           }
           for (const User *GU : GEP->users()) {
             if (auto *LI = dyn_cast<LoadInst>(GU)) {
-              LiveOffsets.insert(static_cast<uint64_t>(Off));
+              uint64_t UOff = static_cast<uint64_t>(Off);
+              LiveOffsets.insert(UOff);
               for (const User *LU : LI->users()) {
                 if (auto *CB = dyn_cast<CallBase>(LU)) {
-                  if (CB->getCalledOperand() == LI)
-                    VirtualCalls.push_back({const_cast<CallBase *>(CB),
-                                            static_cast<uint64_t>(Off)});
+                  if (CB->getCalledOperand() == LI) {
+                    VirtualCalls.push_back({const_cast<CallBase *>(CB), UOff});
+                    continue;
+                  }
                 }
+                NonCallLiveOffsets.insert(UOff);
               }
             } else {
               OpaqueVTableEscape = true;
@@ -1218,9 +1222,12 @@ struct FerroVfeWpdPass : public PassInfoMixin<FerroVfeWpdPass> {
           LiveOffsets.insert(0);
           for (const User *LU : LI->users()) {
             if (auto *CB = dyn_cast<CallBase>(LU)) {
-              if (CB->getCalledOperand() == LI)
+              if (CB->getCalledOperand() == LI) {
                 VirtualCalls.push_back({const_cast<CallBase *>(CB), 0});
+                continue;
+              }
             }
+            NonCallLiveOffsets.insert(0);
           }
         } else if (auto *SI = dyn_cast<StoreInst>(U)) {
           if (SI->getValueOperand() == VRoot) {
@@ -1233,11 +1240,16 @@ struct FerroVfeWpdPass : public PassInfoMixin<FerroVfeWpdPass> {
             }
           }
         } else if (isa<Constant>(U)) {
-          // Reference from another constant (e.g. StaticType::TYPE or parent VTable):
-          // conservatively mark as escaping if the enclosing constant is not internal.
-          if (auto *ParentGV = dyn_cast<GlobalVariable>(U)) {
+          // Reference from another constant (e.g. StaticType::TYPE, ConstantStruct, or parent
+          // VTable embedding a cold sub-table): conservatively mark as escaping because loads
+          // through the enclosing aggregate are not traced here.
+          if (isa<ConstantAggregate>(U) || isa<ConstantExpr>(U)) {
+            OpaqueVTableEscape = true;
+          } else if (auto *ParentGV = dyn_cast<GlobalVariable>(U)) {
             if (!ParentGV->hasLocalLinkage())
               OpaqueVTableEscape = true;
+          } else {
+            OpaqueVTableEscape = true;
           }
         } else if (auto *Sel = dyn_cast<SelectInst>(U)) {
           if (Sel->getTrueValue() == VRoot || Sel->getFalseValue() == VRoot)
@@ -1314,10 +1326,10 @@ struct FerroVfeWpdPass : public PassInfoMixin<FerroVfeWpdPass> {
       for (CallBase *CB : CallsToErase)
         CB->eraseFromParent();
 
-      // Recompute live offsets after devirtualization/noop elision so newly unreferenced
-      // slots can be eliminated immediately in the same pass!
+      // Recompute live offsets after devirtualization/noop elision while ALWAYS preserving
+      // slots observed by non-call reads (e.g. function-pointer identity comparisons).
       if (Changed) {
-        LiveOffsets.clear();
+        LiveOffsets = NonCallLiveOffsets;
         for (auto &[CB, Off] : VirtualCalls) {
           if (std::find(CallsToErase.begin(), CallsToErase.end(), CB) != CallsToErase.end())
             continue;
@@ -1364,23 +1376,37 @@ struct FerroVfeWpdPass : public PassInfoMixin<FerroVfeWpdPass> {
 
 struct FerroRelativeVTablePass : public PassInfoMixin<FerroRelativeVTablePass> {
   PreservedAnalyses run(Module &M, ModuleAnalysisManager &) {
+    // PC-relative 32-bit VTables rely on ELF PC-relative relocations and small/medium code
+    // model (<= +-2 GiB displacement); skip Mach-O (ARM64e PAC / Mach-O relocs) and COFF.
+    Triple TT(M.getTargetTriple());
+    if (!TT.isOSBinFormatELF())
+      return PreservedAnalyses::all();
+    if (auto CM = M.getCodeModel(); CM && *CM == CodeModel::Large)
+      return PreservedAnalyses::all();
+
     const DataLayout &DL = M.getDataLayout();
     LLVMContext &Ctx = M.getContext();
     Type *I32Ty = Type::getInt32Ty(Ctx);
     Type *I64Ty = Type::getInt64Ty(Ctx);
-    Type *I8Ty = Type::getInt8Ty(Ctx);
     uint64_t PtrSize = DL.getPointerSize();
     if (PtrSize != 8)
       return PreservedAnalyses::all();
+
+    auto isEligibleSlot = [](Constant *Op) -> bool {
+      if (isa<ConstantPointerNull>(Op))
+        return true;
+      auto *Fn = dyn_cast<Function>(Op->stripPointerCasts());
+      return Fn && Fn->isDSOLocal() && !Fn->isDeclaration();
+    };
 
     SmallVector<GlobalVariable *, 32> Candidates;
     for (GlobalVariable &GV : M.globals()) {
       if (!isFerroVTableGlobal(GV))
         continue;
-      if (GV.hasSection() || GV.isExternallyInitialized())
+      if (GV.hasSection() || GV.isExternallyInitialized() || !GV.isDSOLocal())
         continue;
       auto *Init = GV.getInitializer();
-      // Only lower flat constant structs/arrays of pointer-typed function/null slots.
+      // Only lower flat constant structs/arrays of dso_local function/null slots.
       SmallVector<Constant *, 32> Slots;
       bool FlatPtrTable = true;
       if (auto *CS = dyn_cast<ConstantStruct>(Init)) {
@@ -1391,7 +1417,7 @@ struct FerroRelativeVTablePass : public PassInfoMixin<FerroRelativeVTablePass> {
           Constant *Op = CS->getOperand(i);
           if (SL->getElementOffset(i) != i * PtrSize || !Op->getType()->isPointerTy())
             FlatPtrTable = false;
-          else if (!isa<Function>(Op->stripPointerCasts()) && !isa<ConstantPointerNull>(Op))
+          else if (!isEligibleSlot(Op))
             FlatPtrTable = false;
           else
             Slots.push_back(Op);
@@ -1401,7 +1427,7 @@ struct FerroRelativeVTablePass : public PassInfoMixin<FerroRelativeVTablePass> {
           FlatPtrTable = false;
         for (unsigned i = 0, E = CA->getNumOperands(); i < E && FlatPtrTable; ++i) {
           Constant *Op = CA->getOperand(i);
-          if (!isa<Function>(Op->stripPointerCasts()) && !isa<ConstantPointerNull>(Op))
+          if (!isEligibleSlot(Op))
             FlatPtrTable = false;
           else
             Slots.push_back(Op);
@@ -1483,14 +1509,16 @@ struct FerroRelativeVTablePass : public PassInfoMixin<FerroRelativeVTablePass> {
       }
       RelGV->setInitializer(ConstantArray::get(RelArrTy, RelEntries));
 
+      Function *LoadRelFn = Intrinsic::getOrInsertDeclaration(
+          &M, Intrinsic::load_relative, {I32Ty});
       auto rewriteLoad = [&](LoadInst *LI, uint64_t SlotIdx) {
         IRBuilder<> B(LI);
         Value *Idx[] = {ConstantInt::get(I64Ty, 0), ConstantInt::get(I64Ty, SlotIdx)};
         Value *ElemPtr = B.CreateInBoundsGEP(RelArrTy, RelGV, Idx, "relvt.slot");
         LoadInst *RelOff = B.CreateLoad(I32Ty, ElemPtr, "relvt.off");
         RelOff->setAlignment(Align(4));
-        Value *RelOff64 = B.CreateSExt(RelOff, I64Ty, "relvt.off64");
-        Value *TargetPtr = B.CreateGEP(I8Ty, RelGV, RelOff64, "relvt.fn");
+        Value *ByteOffset = ConstantInt::get(I32Ty, static_cast<uint32_t>(SlotIdx * 4));
+        Value *TargetPtr = B.CreateCall(LoadRelFn, {RelGV, ByteOffset}, "relvt.fn");
         Value *IsNull = B.CreateICmpEQ(RelOff, ConstantInt::get(I32Ty, 0), "relvt.isnull");
         Value *Resolved = B.CreateSelect(
             IsNull, ConstantPointerNull::get(cast<PointerType>(LI->getType())),

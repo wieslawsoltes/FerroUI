@@ -65,7 +65,7 @@ pub unsafe extern "C" fn ferro_dotnet_input_element_next_element(this: FerroHand
         let (handled, next) = unsafe { (shim::out(handled)?, shim::out(next)?) };
         let (this, element) = (shim::object::<InputElement>(this)?, shim::object::<InputElement>(element)?);
         let direction = enums::navigation_direction_from(direction)?;
-        let navigates = (original(&*this).as_custom_keyboard_navigation)(&this);
+        let navigates = (original(&*this).cold.as_custom_keyboard_navigation)(&this);
         let (is_handled, found) = navigates.map_or((false, None), |navigates| navigates.get_next(&element, direction));
         handled.set(is_handled);
         next.set(shim::optional_handle(found.as_ref())?);

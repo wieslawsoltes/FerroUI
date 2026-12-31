@@ -48130,6 +48130,18 @@
       "pattern": "let\\ pix_length\\ =\\ usize::try_from\\(w\\)\\.ok\\(\\)\\?\\.checked_mul\\(usize::try_from\\(h\\)\\.ok\\(\\)\\?\\)\\?;"
     },
     {
+      "id": "src.ferro_ui_free_desktop.dbus_wire_frame_budget_bounded",
+      "file": "src/FerroUI.FreeDesktop/dbus_wire.rs",
+      "law": "FerroLean.Src.FerroUIFreeDesktop.DbusWire.dbus_wire_frame_budget_bounded",
+      "pattern": "const\\ MAX_DBUS_MESSAGE_BYTES:\\ usize\\ =\\ 16\\ \\*\\ 1024\\ \\*\\ 1024;"
+    },
+    {
+      "id": "src.ferro_ui_free_desktop.dbus_wire_array_progress_strictly_decreases_remaining",
+      "file": "src/FerroUI.FreeDesktop/dbus_wire.rs",
+      "law": "FerroLean.Src.FerroUIFreeDesktop.DbusWire.dbus_wire_array_progress_strictly_decreases_remaining",
+      "pattern": "if\\ self\\.pos\\ <=\\ before\\ \\{"
+    },
+    {
       "id": "src.ferro_ui_free_desktop.event_event_type_contract",
       "file": "src/FerroUI.FreeDesktop/event.rs",
       "law": "FerroLean.Src.FerroUIFreeDesktop.RootFiles.event_event_type_contract",

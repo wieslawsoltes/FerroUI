@@ -50739,6 +50739,23 @@ pub unsafe extern "C" fn ferro_routed_event_handler_token_value_hash(this: Ferro
     })
 }
 
+/// Calls `ferroui_base::media::imaging::AsyncBitmapImage::value_equals` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_async_bitmap_image_value_equals(this: FerroHandle, other: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        crate::opaque::with::<::ferroui_base::media::imaging::AsyncBitmapImage, _>(this, |receiver| {
+            crate::opaque::with::<::ferroui_base::media::imaging::AsyncBitmapImage, _>(other, |other| {
+                let result = ::std::cmp::PartialEq::eq(receiver, other);
+                out.set(result);
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_base::media::imaging::ImageCacheKey::value_equals` (generated; see `include/ferroui_base.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_image_cache_key_value_equals(this: FerroHandle, other: FerroHandle, out: *mut bool) -> FerroStatus {

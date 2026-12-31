@@ -513,6 +513,10 @@ struct WireReader<'a> {
     le: bool,
 }
 
+/// Maximum total D-Bus wire message size accepted by [`read_message`] (16 MiB, well below
+/// the 128 MiB D-Bus protocol cap and protective against OOM allocations on adversarial input).
+const MAX_DBUS_MESSAGE_BYTES: usize = 16 * 1024 * 1024;
+
 impl<'a> WireReader<'a> {
     fn new(buf: &'a [u8], le: bool) -> Self {
         Self { buf, pos: 0, le }
@@ -521,7 +525,10 @@ impl<'a> WireReader<'a> {
     fn align(&mut self, n: usize) -> io::Result<()> {
         let rem = self.pos % n;
         if rem != 0 {
-            let next = self.pos + (n - rem);
+            let next = self
+                .pos
+                .checked_add(n - rem)
+                .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidData, "D-Bus padding overflow"))?;
             if next > self.buf.len() {
                 return Err(io::Error::new(io::ErrorKind::UnexpectedEof, "truncated padding"));
             }
@@ -531,11 +538,15 @@ impl<'a> WireReader<'a> {
     }
 
     fn take(&mut self, n: usize) -> io::Result<&'a [u8]> {
-        if self.pos + n > self.buf.len() {
+        let end = self
+            .pos
+            .checked_add(n)
+            .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidData, "D-Bus field length overflow"))?;
+        if end > self.buf.len() {
             return Err(io::Error::new(io::ErrorKind::UnexpectedEof, "truncated D-Bus field"));
         }
-        let slice = &self.buf[self.pos..self.pos + n];
-        self.pos += n;
+        let slice = &self.buf[self.pos..end];
+        self.pos = end;
         Ok(slice)
     }
 
@@ -607,13 +618,23 @@ impl<'a> WireReader<'a> {
                 let elem_sig = &sig[1..];
                 let byte_len = self.read_u32()? as usize;
                 self.align(sig_alignment(elem_sig))?;
-                let end = self.pos + byte_len;
+                let end = self
+                    .pos
+                    .checked_add(byte_len)
+                    .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidData, "D-Bus array length overflow"))?;
                 if end > self.buf.len() {
                     return Err(io::Error::new(io::ErrorKind::UnexpectedEof, "array exceeds buffer"));
                 }
                 let mut items = Vec::new();
                 while self.pos < end {
+                    let before = self.pos;
                     items.push(self.read_value(elem_sig, depth + 1)?);
+                    if self.pos <= before {
+                        return Err(io::Error::new(
+                            io::ErrorKind::InvalidData,
+                            "zero-byte D-Bus array element made no progress",
+                        ));
+                    }
                 }
                 Ok(DBusVal::Array(items))
             }
@@ -657,7 +678,19 @@ pub fn read_message(reader: &mut impl Read) -> io::Result<DBusMessage> {
     let fields_len = read_u32(fixed[12..16].try_into().unwrap()) as usize;
 
     let pad = (8 - (fields_len % 8)) % 8;
-    let mut fields_buf = vec![0u8; fields_len + pad];
+    let header_padded = fields_len
+        .checked_add(pad)
+        .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidData, "D-Bus header length overflow"))?;
+    let total_payload = header_padded
+        .checked_add(body_len)
+        .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidData, "D-Bus message length overflow"))?;
+    if total_payload > MAX_DBUS_MESSAGE_BYTES {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidData,
+            "D-Bus message exceeds maximum allowed size",
+        ));
+    }
+    let mut fields_buf = vec![0u8; header_padded];
     reader.read_exact(&mut fields_buf)?;
 
     let mut body_buf = vec![0u8; body_len];
@@ -930,7 +963,7 @@ pub struct ThinDBusPlatformSettings {
     stop: Arc<AtomicBool>,
 }
 
-thread_local! {
+ferroui_system::ferro_thread_local! {
     static UI_SETTINGS_LISTENERS: std::cell::RefCell<std::collections::HashMap<u64, std::rc::Weak<ThinDBusPlatformSettings>>> =
         std::cell::RefCell::new(std::collections::HashMap::new());
 }
@@ -1356,5 +1389,34 @@ mod tests {
         assert_eq!(val_to_color_scheme(&sig.body[2]), Some(PlatformThemeVariant::Light));
 
         server.join().unwrap();
+    }
+
+    #[test]
+    fn read_message_rejects_oversized_wire_lengths_without_oom() {
+        // Adversarial header declaring 0xFFFF_FFF0 header bytes and 0xFFFF_FFF0 body bytes.
+        let mut hdr = [0u8; 16];
+        hdr[0] = b'l';
+        hdr[1] = MSG_METHOD_RETURN;
+        hdr[4..8].copy_from_slice(&0xFFFF_FFF0u32.to_le_bytes());
+        hdr[8..12].copy_from_slice(&1u32.to_le_bytes());
+        hdr[12..16].copy_from_slice(&0xFFFF_FFF0u32.to_le_bytes());
+        let err = read_message(&mut &hdr[..]).expect_err("oversized frame must be rejected");
+        assert_eq!(err.kind(), io::ErrorKind::InvalidData);
+    }
+
+    #[test]
+    fn wire_reader_rejects_integer_overflow_and_zero_byte_arrays() {
+        let mut r = WireReader::new(&[0u8; 8], true);
+        r.pos = usize::MAX - 2;
+        assert_eq!(r.take(4).unwrap_err().kind(), io::ErrorKind::InvalidData);
+        assert_eq!(r.align(8).unwrap_err().kind(), io::ErrorKind::InvalidData);
+
+        // Array of empty struct `()` with non-zero byte length must fail instead of looping forever.
+        let mut buf = Vec::new();
+        buf.extend_from_slice(&8u32.to_le_bytes()); // byte_len = 8
+        buf.extend_from_slice(&[0u8; 12]);
+        let mut arr = WireReader::new(&buf, true);
+        let err = arr.read_value("a()", 0).expect_err("zero-byte element must fail");
+        assert_eq!(err.kind(), io::ErrorKind::InvalidData);
     }
 }

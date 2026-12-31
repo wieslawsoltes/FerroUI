@@ -20,6 +20,13 @@
 extern "C" {
 #endif
 
+// The environment variable that chooses the input method module of an application of this
+// framework, before the ones of the other toolkits. Any thread.
+//
+// Calls `ferroui_freedesktop::IM_MODULE_VARIABLE`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_freedesktop_im_module_variable(char* buffer, int64_t capacity, int64_t* length);
+
 #ifdef __cplusplus
 }
 #endif

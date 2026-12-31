@@ -636,7 +636,6 @@ fn patched(original: *const FerroObjectVTable, size: usize, hooks: u32, class: *
         std::ptr::copy_nonoverlapping(original as *const u8, table, size);
         (*(table as *mut FerroObjectVTable)).on_property_changed_core = if class.is_null() { crate::store::made_slot } else { crate::store::changed_slot };
         if !class.is_null() {
-            (*(table as *mut FerroObjectVTable)).type_info = (*class).type_info;
             if object.is::<StyledElement>() {
                 (*(table as *mut StyledTable)).style_key_override = style_key_slot;
                 if hooks & HOOK_DATA_CONTEXT != 0 {
@@ -723,8 +722,13 @@ fn give_table(object: &FerroObject, hooks: u32, class: *const ManagedClass) -> b
     };
     let table = patched(original, size, hooks, class, object);
     // SAFETY: the table is a copy of the one of the most-derived class of the object, which is
-    // instantiated: its reference to itself is set, and the one given here is not kept.
-    unsafe { object.attach(Weak::<()>::new(), table) };
+    // instantiated, and `class` (when non-null) lives as long as the process.
+    unsafe {
+        if !class.is_null() {
+            object.set_type_info((*class).type_info);
+        }
+        object.set_vtable(table);
+    }
     true
 }
 
@@ -870,7 +874,7 @@ fn make_first(made_as: &'static TypeInfo, managed: Option<&'static ManagedClass>
     match managed {
         Some(class) if std::ptr::eq(class.made_as, object.get_type()) && give_table(&object, class.hooks.get().unwrap_or(0), class) => {
             let table = FerroObject::vtable_of::<FerroObject>(&object) as *const FerroObjectVTable as *const ();
-            class.maker.set(Some(Maker { make, table, size: object.memory().len() + 2 * std::mem::size_of::<usize>() }));
+            class.maker.set(Some(Maker { make, table, size: object.memory().len() + 3 * std::mem::size_of::<usize>() }));
         }
         _ => {
             give_table(&object, 0, std::ptr::null());
@@ -937,8 +941,13 @@ pub unsafe extern "C" fn ferro_dotnet_make(class: *const TypeInfo, count: i32, m
                 Some(maker) => {
                     let object = (maker.make)();
                     // SAFETY: the table is the one of the class for what this constructor makes, as `give_table` gave it to the first;
-                    // the object is already instantiated by `(maker.make)()`.
-                    unsafe { object.set_vtable(maker.table) };
+                    // the object is already instantiated by `(maker.make)()`, and `class.type_info` lives as long as the process.
+                    unsafe {
+                        if let Some(class) = managed {
+                            object.set_type_info(class.type_info);
+                        }
+                        object.set_vtable(maker.table);
+                    }
                     object
                 }
                 None => {

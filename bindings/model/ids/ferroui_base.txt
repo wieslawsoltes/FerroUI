@@ -13275,3 +13275,4 @@
 13274	const ferroui_base::metadata::attributes::PHONE
 13275	const ferroui_base::metadata::attributes::URL
 13276	const ferroui_base::metadata::attributes::CREDIT_CARD
+13277	method ferroui_base::media::imaging::AsyncBitmapImage::value_equals

@@ -33,12 +33,12 @@ pub(crate) fn navigates() {
     impl ICustomKeyboardNavigation for Navigates {
         fn get_next(&self, element: &Ref<InputElement>, direction: NavigationDirection) -> (bool, Option<Ref<InputElement>>) {
             let Self(own) = self;
-            (original(&**own).as_custom_keyboard_navigation)(own).map_or((false, None), |own| own.get_next(element, direction))
+            (original(&**own).cold.as_custom_keyboard_navigation)(own).map_or((false, None), |own| own.get_next(element, direction))
         }
     }
     register_view::<dyn ICustomKeyboardNavigation>(|object| {
         let element = object.downcast_ref::<InputElement>()?;
-        (original(element).as_custom_keyboard_navigation)(element)?;
+        (original(element).cold.as_custom_keyboard_navigation)(element)?;
         Some(Seen::Shared(Rc::new(Navigates(element.to_ref()))))
     });
 }

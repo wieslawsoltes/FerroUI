@@ -2960,6 +2960,16 @@ In `release` (thin LTO, 16 CGU, stripped), Round 2A + 2B saved an additional `-1
 | `hello-world` (`vello` CPU) + `DT_RELR + ONE_BODY + --icf=safe + Outliner` | **14,701,752 B** | -1,322,456 B (-8.25%) | — | 10,408,866 B | 16,544 B (-98.5%) |
 | **`control-catalog-desktop` + `DT_RELR + ONE_BODY + --icf=safe + Outliner`** | **64,280,008 B** | **-9,558,128 B (-12.94%)** | **-22,227,248 B (-25.69%)** | **37,640,752 B** | **89,480 B (-98.8%)** |
 
+### 4.47 Round 3: Intrusive `Ref<T>`, cold VTables, `#[ferro_override]`, thin D-Bus, and LLVM size pass (2026-12-31)
+
+Round 3 (`#2613`) removes structural OOP, generic, and Linux D-Bus overhead while keeping the zero-regression performance bar intact:
+
+1. **Intrusive `Ref<T>` (`ObjectHeader` + non-null VTable + `ferro_ref_drop_slow`):** Replaces `Rc`-backed `Ref<T>` / `WeakRef<T>` with an 8-byte intrusive pointer over a 24-byte `ObjectHeader` (`strong`, `weak`, `drop_fn`) and non-null `vtable` / `type_info` cells on `FerroObject`. Collapses thousands of monomorphized drop glues onto one shared `ferro_ref_drop_slow`, cuts `startup/tiles` heap by ~50–60 MB, and speeds up tree attach/clear/propagation workloads.
+2. **Cold VTable splitting (`InputElement`, `AutomationPeer`) & `#[ferro_override]`:** Splits infrequently overridden virtual slots into shared `&'static *ColdVTable` sub-tables via `ferro_class! { ... cold { ... } }`, updates `scripts/generate_dotnet_bridge.py` to auto-discover cold VTable blocks for `bindings/dotnet/native`, and applies `#[ferro_override]` across framework subclasses with item-start-aware macro scanning (ignoring `fn` in type/const/parameter contexts and bailing safely on item-level macros).
+3. **`StoredRc` reverted in favor of zero-copy inline/16-byte storage:** `SharedForm` keeps `const`-evaluated `TypeId::of::<T>()`, while `Rc<T>` / `Option<Rc<T>>` stay in their native 8/16-byte storage without arena spills or re-entrancy regressions.
+4. **Opt-in thin Unix-socket D-Bus wire client (`ferroui-freedesktop`, `dbus_wire`, `--features thin-dbus`):** Eliminates `zbus` / `zvariant` from minimal Linux desktop apps when full portal/IME/AT-SPI D-Bus services are not needed, keeping `dbus_wire` crate-internal (`pub(crate)`) with 16 MiB frame bounds, checked arithmetic, forward-progress array guards, `ferro_thread_local!`, and Lean 4 proofs (`FerroLean.Src.FerroUIFreeDesktop.DbusWire`).
+5. **Custom LLVM size pass (`tools/ferroui-llvm-pass`):** Preserves non-call VTable loads across monomorphic devirtualization, tracks opaque `ConstantAggregate`/`ConstantExpr` VTable escapes, and gates `FerroRelativeVTablePass` to ELF non-Large `dso_local` defined functions lowered via `@llvm.load.relative.i32`.
+
 ## 5. What an executable is made of
 
 ### 5.1 Sections (macOS, release, unstripped)

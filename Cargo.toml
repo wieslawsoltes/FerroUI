@@ -1018,6 +1018,9 @@ opt-level = 3
 [profile.dist.package.ferroui-controls-treedatagrid]
 opt-level = 3
 
+[profile.dist.package.ferroui-view]
+opt-level = 3
+
 [profile.dist.package.ferroui-edit-core]
 opt-level = 3
 
@@ -1325,6 +1328,9 @@ opt-level = 3
 opt-level = 3
 
 [profile.dist-pgo.package.ferroui-controls-treedatagrid]
+opt-level = 3
+
+[profile.dist-pgo.package.ferroui-view]
 opt-level = 3
 
 [profile.dist-pgo.package.ferroui-edit-core]
