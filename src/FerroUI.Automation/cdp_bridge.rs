@@ -1509,7 +1509,8 @@ impl BridgeBackend {
             let ev_type = params.get("type").and_then(Value::as_str).unwrap_or("");
             let mods = params.get("modifiers").and_then(Value::as_u64).unwrap_or(0);
             let key = params.get("key").and_then(Value::as_str).unwrap_or("");
-            if ev_type == "keyDown" && (mods == 2 || mods == 4) && key.eq_ignore_ascii_case("a") {
+            let is_key_down = matches!(ev_type, "keyDown" | "rawKeyDown");
+            if is_key_down && (mods == 2 || mods == 4) && key.eq_ignore_ascii_case("a") {
                 let js = "(function(){const el=document.activeElement;if(!el||el.tagName!=='INPUT'||el.type!=='password')return;window.__ferrouiSyncing=true;try{el.select();}finally{window.__ferrouiSyncing=false;}})()";
                 let _ = self.ctrl.call("Runtime.evaluate", json!({ "expression": js }));
                 return;
@@ -1517,10 +1518,10 @@ impl BridgeBackend {
             if (mods & !8) != 0 {
                 return;
             }
-            if ev_type == "keyDown" && key == "Backspace" {
+            if is_key_down && key == "Backspace" {
                 let js = "(function(){const el=document.activeElement;if(!el||el.tagName!=='INPUT'||el.type!=='password')return;window.__ferrouiSyncing=true;try{const s=el.selectionStart??el.value.length;const e=el.selectionEnd??el.value.length;if(s!==e){el.setRangeText('',s,e,'end');}else if(s>0){el.setRangeText('',s-1,s,'end');}}finally{window.__ferrouiSyncing=false;}})()";
                 let _ = self.ctrl.call("Runtime.evaluate", json!({ "expression": js }));
-            } else if ev_type == "keyDown" && key == "Delete" {
+            } else if is_key_down && key == "Delete" {
                 let js = "(function(){const el=document.activeElement;if(!el||el.tagName!=='INPUT'||el.type!=='password')return;window.__ferrouiSyncing=true;try{const s=el.selectionStart??el.value.length;const e=el.selectionEnd??el.value.length;if(s!==e){el.setRangeText('',s,e,'end');}else if(s<el.value.length){el.setRangeText('',s,s+1,'end');}}finally{window.__ferrouiSyncing=false;}})()";
                 let _ = self.ctrl.call("Runtime.evaluate", json!({ "expression": js }));
             } else if matches!(ev_type, "keyDown" | "char") {
@@ -2173,8 +2174,21 @@ fn run_cdp_ws_proxy(
                                         .map(ToOwned::to_owned)
                                 })
                                 .flatten();
+                            let is_text_input =
+                                matches!(method, "Input.insertText" | "Input.dispatchKeyEvent");
+                            let pre_actions = if is_text_input {
+                                std::mem::take(&mut state.pending_binding_actions)
+                            } else {
+                                Vec::new()
+                            };
                             let reply = {
                                 let Ok(mut b) = backend.lock() else { break };
+                                if is_text_input {
+                                    if !pre_actions.is_empty() {
+                                        let _ = b.execute_dom_actions(&pre_actions);
+                                    }
+                                    b.drain_dom_actions_and_mark_dirty();
+                                }
                                 b.execute_ferroui_only(method, params)
                             };
                             let nav_ok = reply.as_ref().ok().cloned();
@@ -2998,6 +3012,31 @@ pub const PROJECTION_RUNTIME_JS: &str = r#"
       return origExecCommand.apply(document, arguments);
     };
   }
+  function maybeQueueSelectAll(el) {
+    if (!el || !el.dataset || !el.dataset.ferrouiNodeId || window.__ferrouiSyncing) return;
+    const isTextControl =
+      el.tagName === 'TEXTAREA' ||
+      (el.tagName === 'INPUT' &&
+        (el.type === 'text' ||
+          el.type === 'password' ||
+          el.type === 'search' ||
+          el.type === 'email' ||
+          el.type === 'url'));
+    if (!isTextControl) return;
+    const val = typeof el.value === 'string' ? el.value : '';
+    if (val.length === 0) return;
+    try {
+      if (el.selectionStart === 0 && el.selectionEnd === val.length) {
+        queueAction('selectAll', el, {});
+      }
+    } catch (_) {}
+  }
+  document.addEventListener('select', function(ev) {
+    maybeQueueSelectAll(ev.target);
+  }, true);
+  document.addEventListener('selectionchange', function() {
+    maybeQueueSelectAll(document.activeElement);
+  }, true);
 
   document.addEventListener('input', function(ev) {
     const el = ev.target;
