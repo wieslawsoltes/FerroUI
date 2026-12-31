@@ -585,12 +585,13 @@ fn register_showcase_actions(handles: &Rc<ShowcaseHandles>) {
     {
         let handles = handles.clone();
         ferroui_inspect::register_action("showcase.set_counter", move |args| {
-            let next = args
+            let raw = args
                 .get("value")
                 .and_then(Value::as_u64)
                 .or_else(|| args.as_u64())
-                .ok_or_else(|| "showcase.set_counter expects integer `value`".to_owned())?
-                as u32;
+                .ok_or_else(|| "showcase.set_counter expects integer `value`".to_owned())?;
+            let next = u32::try_from(raw)
+                .map_err(|_| "showcase.set_counter `value` exceeds u32::MAX".to_owned())?;
             handles.counter.set(next);
             handles.counter_text.set_text(Some(&format!("Count: {next}")));
             Ok(json!({ "count": next }))
@@ -649,6 +650,7 @@ fn start_servers_from_env() {
             let require_auth = !no_auth;
             let fixed_token = std::env::var("FERROUI_AUTOMATION_TOKEN")
                 .ok()
+                .map(|t| t.trim().to_owned())
                 .filter(|t| !t.is_empty());
             let server = ferroui_automation::server::AutomationServer::start_with_options(
                 ferroui_automation::server::ServerOptions {

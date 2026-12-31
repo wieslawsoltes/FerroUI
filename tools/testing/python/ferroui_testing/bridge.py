@@ -19,6 +19,42 @@ from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 _LIVE_PROCS_LOCK = threading.Lock()
 _LIVE_PROCS: set[subprocess.Popen[str]] = set()
 _ATEXIT_REGISTERED = False
+_SIGNALS_REGISTERED = False
+
+
+def _install_signal_handlers() -> None:
+    global _SIGNALS_REGISTERED
+    if _SIGNALS_REGISTERED or threading.current_thread() is not threading.main_thread():
+        return
+    _SIGNALS_REGISTERED = True
+    for sig_name in ("SIGINT", "SIGTERM"):
+        sig = getattr(signal, sig_name, None)
+        if sig is None:
+            continue
+        try:
+            prev = signal.getsignal(sig)
+        except (ValueError, OSError):
+            continue
+
+        def _make_handler(target_sig: int, previous: Any) -> Any:
+            def _handler(signum: int, frame: Any) -> None:
+                _cleanup_all_live_procs()
+                if callable(previous):
+                    previous(signum, frame)
+                elif previous == signal.SIG_IGN:
+                    return
+                elif target_sig == signal.SIGINT:
+                    raise KeyboardInterrupt()
+                else:
+                    signal.signal(target_sig, signal.SIG_DFL)
+                    os.kill(os.getpid(), target_sig)
+
+            return _handler
+
+        try:
+            signal.signal(sig, _make_handler(sig, prev))
+        except (ValueError, OSError):
+            pass
 
 
 def _register_live_proc(proc: subprocess.Popen[str]) -> None:
@@ -28,6 +64,7 @@ def _register_live_proc(proc: subprocess.Popen[str]) -> None:
         if not _ATEXIT_REGISTERED:
             atexit.register(_cleanup_all_live_procs)
             _ATEXIT_REGISTERED = True
+    _install_signal_handlers()
 
 
 def _unregister_live_proc(proc: subprocess.Popen[str]) -> None:
@@ -152,6 +189,15 @@ def _terminate(proc: subprocess.Popen[str] | None) -> None:
     try:
         if proc.poll() is None:
             if sys.platform == "win32":
+                # Give Rust Drop cleanup a brief chance to remove temp profile dirs before taskkill /F.
+                ctrl_break = getattr(signal, "CTRL_BREAK_EVENT", None)
+                if ctrl_break is not None:
+                    try:
+                        proc.send_signal(ctrl_break)
+                        proc.wait(timeout=1.5)
+                        return
+                    except (OSError, ValueError, subprocess.TimeoutExpired):
+                        pass
                 try:
                     res = subprocess.run(
                         ["taskkill", "/PID", str(proc.pid), "/T", "/F"],
@@ -200,10 +246,16 @@ def _spawn_and_wait(
         "stdout": subprocess.PIPE,
         "stderr": subprocess.PIPE,
         "text": True,
+        "encoding": "utf-8",
+        "errors": "replace",
         "bufsize": 1,
     }
     if sys.platform != "win32":
         popen_kwargs["start_new_session"] = True
+    else:
+        create_group = getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
+        if create_group:
+            popen_kwargs["creationflags"] = create_group
 
     proc = subprocess.Popen(list(cmd), **popen_kwargs)
     _register_live_proc(proc)

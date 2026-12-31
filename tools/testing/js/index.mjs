@@ -26,7 +26,11 @@ function killProcessTree(child, signal = "SIGTERM") {
   if (process.platform === "win32") {
     if (child.pid) {
       try {
-        const res = spawnSync("taskkill", ["/PID", String(child.pid), "/T", "/F"], {
+        const args =
+          signal === "SIGKILL"
+            ? ["/PID", String(child.pid), "/T", "/F"]
+            : ["/PID", String(child.pid), "/T"];
+        const res = spawnSync("taskkill", args, {
           stdio: "ignore",
         });
         if (res.status === 0) return;
@@ -56,15 +60,34 @@ function killProcessTree(child, signal = "SIGTERM") {
   }
 }
 
+function cleanupAllLiveChildren(signal = "SIGKILL") {
+  for (const child of Array.from(liveChildren)) {
+    killProcessTree(child, signal);
+  }
+  liveChildren.clear();
+}
+
 function registerExitCleanup() {
   if (exitHookRegistered) return;
   exitHookRegistered = true;
   process.once("exit", () => {
-    for (const child of liveChildren) {
-      killProcessTree(child, "SIGKILL");
-    }
-    liveChildren.clear();
+    cleanupAllLiveChildren("SIGKILL");
   });
+  for (const sig of ["SIGINT", "SIGTERM"]) {
+    const onSignal = () => {
+      cleanupAllLiveChildren("SIGTERM");
+      cleanupAllLiveChildren("SIGKILL");
+      if (process.listenerCount(sig) <= 1) {
+        process.off(sig, onSignal);
+        try {
+          process.kill(process.pid, sig);
+        } catch {
+          process.exit(sig === "SIGINT" ? 130 : 143);
+        }
+      }
+    };
+    process.on(sig, onSignal);
+  }
 }
 
 function resolveCargoBinary(name, explicitBin, options = {}) {
@@ -176,6 +199,13 @@ function spawnAndWaitForLines(bin, args, options, matchers, optionalMatchers = {
       if (err) {
         rl.close();
         killProcessTree(child, "SIGTERM");
+        const escalate = setTimeout(() => {
+          killProcessTree(child, "SIGKILL");
+        }, 1_500);
+        if (typeof escalate.unref === "function") {
+          escalate.unref();
+        }
+        child.once("close", () => clearTimeout(escalate));
         rejectPromise(err);
       } else {
         // Keep draining stdout/stderr without unbounded memory growth after startup.

@@ -50,4 +50,31 @@ theorem inspect_union_schema_blocks_object_and_oversize_string :
     inspectUnionTypeAllows [0, 1, 3, 4] 3 1024 = true := by
   decide
 
+/-- Redacting text/value fields whenever a node or any ancestor is a password control
+    guarantees `text = none` and `value = none`, while clamped clip bounds stay within the image. -/
+def redactPasswordField (isPassword : Bool) (raw : Option String) : Option String :=
+  if isPassword then none else raw
+
+def clipSpan (start len limit : Nat) : Nat × Nat :=
+  let s := min start limit
+  let e := min (s + len) limit
+  (s, e - s)
+
+theorem semantic_snapshot_password_redacted_and_bounds_nonneg (raw : Option String)
+    (isPwd : Bool) :
+    redactPasswordField true raw = none ∧
+    redactPasswordField false raw = raw ∧
+    (isPwd = true → redactPasswordField isPwd raw = none) := by
+  refine ⟨rfl, rfl, ?_⟩
+  intro h
+  subst h
+  rfl
+
+theorem screenshot_clipped_bounds_within_viewport (x w imgW y h imgH : Nat) :
+    let cx := clipSpan x w imgW
+    let cy := clipSpan y h imgH
+    cx.1 + cx.2 ≤ imgW ∧ cy.1 + cy.2 ≤ imgH := by
+  simp only [clipSpan]
+  omega
+
 end FerroLean.Src.FerroUIInspect.Root

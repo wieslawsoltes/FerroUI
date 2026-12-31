@@ -26,20 +26,41 @@ export function withAccessibilityQuery(url) {
  */
 export async function enableBrowserAccessibility(page, options = {}) {
   const timeout = options.timeoutMs ?? 10_000;
-  await page.evaluate(() => {
-    if (typeof window.ferroui?.enableAccessibility === "function") {
-      window.ferroui.enableAccessibility();
-      return;
+  const deadline = Date.now() + timeout;
+  let triggered = false;
+  while (Date.now() < deadline) {
+    triggered = await page.evaluate(() => {
+      if (typeof window.ferroui?.enableAccessibility === "function") {
+        window.ferroui.enableAccessibility();
+        return true;
+      }
+      const btn = document.querySelector(".ferroui-enable-accessibility");
+      if (btn instanceof HTMLElement) {
+        btn.click();
+        return true;
+      }
+      return document.querySelector(".ferroui-accessibility-host [role]") !== null;
+    });
+    if (triggered) {
+      break;
     }
-    const btn = document.querySelector(".ferroui-enable-accessibility");
-    if (btn instanceof HTMLElement) {
-      btn.click();
+    await new Promise((r) => setTimeout(r, 50));
+  }
+  const remaining = Math.max(100, deadline - Date.now());
+  try {
+    await page.waitForSelector(".ferroui-accessibility-host [role]", {
+      timeout: remaining,
+      state: "attached",
+    });
+  } catch (err) {
+    if (!triggered) {
+      throw err;
     }
-  });
-  await page.waitForSelector(".ferroui-accessibility-host [role]", {
-    timeout,
-    state: "attached",
-  });
+    // Fallback for strict non-Playwright page adapters that reject unknown option keys.
+    await page.waitForSelector(".ferroui-accessibility-host [role]", {
+      timeout: Math.max(100, deadline - Date.now()),
+    });
+  }
 }
 
 /**

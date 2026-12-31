@@ -84,8 +84,8 @@ export interface FerroFrameStats {
   layoutTimingAvailable: boolean;
   layoutMs: number;
   renderUpdates: number;
-  lastFrameIntervalMs?: number;
-  sinceLastFrameMs?: number;
+  lastFrameIntervalMs?: number | null;
+  sinceLastFrameMs?: number | null;
 }
 
 export interface FerroWebDriverVisualFinding {

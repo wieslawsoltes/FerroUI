@@ -2,7 +2,7 @@ export interface BrowserPageLike {
   evaluate<R>(fn: () => R): Promise<R>;
   waitForSelector(
     selector: string,
-    options?: { timeout?: number; state?: "attached" | "detached" | "visible" | "hidden" }
+    options?: { timeout?: number }
   ): Promise<unknown>;
 }
 

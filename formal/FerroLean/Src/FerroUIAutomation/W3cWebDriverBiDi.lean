@@ -136,4 +136,63 @@ theorem bidi_subscription_empty_and_monotone
     rw [List.any_append]
     simp [h]
 
+/-- Structured BiDi subscription entry matching `BidiSubscription` in `bidi.rs`,
+    including optional browsing-context scoping (`contexts`). -/
+structure BidiSubscriptionEntry where
+  id : Nat
+  events : List String
+  contexts : Option (List String)
+  deriving DecidableEq, Repr
+
+def maxBidiSubscriptions : Nat := 256
+
+def contextMatches (contexts : Option (List String)) (ctxId : String) : Bool :=
+  match contexts with
+  | none => true
+  | some cs => cs.any (fun c => c == ctxId)
+
+def subscriptionEntryMatches (entry : BidiSubscriptionEntry)
+    (eventModule eventName ctxId : String) : Bool :=
+  subscriptionMatches entry.events eventModule eventName && contextMatches entry.contexts ctxId
+
+def anySubscriptionMatches (subs : List BidiSubscriptionEntry)
+    (eventModule eventName ctxId : String) : Bool :=
+  subs.any (fun s => subscriptionEntryMatches s eventModule eventName ctxId)
+
+def unsubscribeById (subs : List BidiSubscriptionEntry) (targetId : Nat) :
+    List BidiSubscriptionEntry :=
+  subs.filter (fun s => s.id != targetId)
+
+def canAddSubscription (currentCount : Nat) : Bool :=
+  currentCount < maxBidiSubscriptions
+
+/-- Context-scoped subscription matching obeys context isolation (none = global, some [] = never matches),
+    unsubscribe never grows the subscription list, and the 256-subscription cap fails closed at 256. -/
+theorem bidi_subscription_context_filter_and_cap_sound
+    (entry : BidiSubscriptionEntry) (subs : List BidiSubscriptionEntry)
+    (m ev ctx : String) (tid : Nat) :
+    (contextMatches none ctx = true) ∧
+    (contextMatches (some []) ctx = false) ∧
+    (entry.contexts = some [] → subscriptionEntryMatches entry m ev ctx = false) ∧
+    ((unsubscribeById subs tid).length ≤ subs.length) ∧
+    (canAddSubscription maxBidiSubscriptions = false) := by
+  refine ⟨rfl, rfl, ?_, ?_, by decide⟩
+  · intro h
+    simp [subscriptionEntryMatches, h, contextMatches]
+  · unfold unsubscribeById
+    exact List.length_filter_le _ _
+
+/-- Strict HTTP/WebSocket Origin policy for `AppiumServer` (`appium/server.rs`):
+    no-Origin, exact same-origin loopback port, `devtools://`, or explicit allowlist. -/
+def originAllowed (isAbsent isSameOriginLoopback isDevtools isExplicitAllow : Bool) : Bool :=
+  isAbsent || isSameOriginLoopback || isDevtools || isExplicitAllow
+
+theorem bidi_origin_and_host_policy_sound :
+    originAllowed false false false false = false ∧
+    originAllowed true false false false = true ∧
+    originAllowed false true false false = true ∧
+    originAllowed false false true false = true ∧
+    originAllowed false false false true = true := by
+  decide
+
 end FerroLean.Src.FerroUIAutomation.W3cWebDriverBiDi
