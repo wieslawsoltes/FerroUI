@@ -1,6 +1,7 @@
 use crate::animation::animators::{interpolate_erased, ErasedAnimator};
-use crate::animation::easings::Easing;
 use crate::animation::clock_rows::{ClockRow, RowPlace, Tick};
+use crate::animation::dispose_animation_instance_subject::DisposeAnimationInstanceSubject;
+use crate::animation::easings::Easing;
 use crate::animation::{
     Animatable, Animation, ClockTime, FillMode, IClock, IterationType, PlayState, PlaybackDirection,
     SignedDuration,
@@ -95,6 +96,7 @@ pub(crate) struct AnimationInstance {
     // instance.
     target_control: WeakRef<Animatable>,
     visual_target: Option<WeakRef<Visual>>,
+    restart_on_reattach: Option<Weak<DisposeAnimationInstanceSubject>>,
     on_complete_action: Option<Rc<dyn Fn()>>,
     /// The run is a row of the table of its clock, as long as it goes on.
     place: RowPlace,
@@ -154,6 +156,7 @@ impl AnimationInstance {
         on_complete: Option<Rc<dyn Fn()>>,
         should_pause_on_invisible: bool,
         visual_target: Option<&Ref<Visual>>,
+        restart_on_reattach: Option<Weak<DisposeAnimationInstanceSubject>>,
     ) -> Rc<Self> {
         let ease_func = animation.easing();
         let instance = Rc::new_cyclic(|this| Self {
@@ -163,6 +166,7 @@ impl AnimationInstance {
             animation,
             target_control: control.downgrade(),
             visual_target: visual_target.map(Ref::downgrade),
+            restart_on_reattach,
             on_complete_action: on_complete,
             place: RowPlace::default(),
             property_changed_sub: RefCell::new(None),
@@ -307,9 +311,19 @@ impl AnimationInstance {
 
             // Stop and dispose the animation when detached from the visual tree.
             let this = self.this.clone();
+            let weak_visual = visual.downgrade();
             let subscription = visual.detached_from_visual_tree(move |_| {
                 if let Some(this) = this.upgrade() {
+                    let was_running = this.place.number() != 0;
                     this.do_complete(false);
+                    if was_running {
+                        if let (Some(subject), Some(visual)) = (
+                            this.restart_on_reattach.as_ref().and_then(Weak::upgrade),
+                            weak_visual.upgrade(),
+                        ) {
+                            subject.on_detached_while_running(&visual);
+                        }
+                    }
                 }
             });
             *self.detached_sub.borrow_mut() = Some(subscription);

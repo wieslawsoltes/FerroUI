@@ -7,6 +7,7 @@
 use crate::interop;
 use ferroui_platform_core::threading::{
     DispatcherImplEvent, IDispatcherImpl, IDispatcherImplWithExplicitBackgroundProcessing, IDispatcherSignal,
+    IHostPumpedDispatcherImpl,
 };
 use std::cell::{Cell, RefCell};
 use std::ffi::c_void;
@@ -232,6 +233,22 @@ impl IDispatcherImpl for DispatcherImpl {
 
     fn as_explicit_background_processing(&self) -> Option<&dyn IDispatcherImplWithExplicitBackgroundProcessing> {
         Some(self)
+    }
+
+    fn as_host_pumped(&self) -> Option<&dyn IHostPumpedDispatcherImpl> {
+        Some(self)
+    }
+}
+
+impl IHostPumpedDispatcherImpl for DispatcherImpl {
+    fn pump(&self, timeout_ms: i64) {
+        let secs = if timeout_ms > 0 { (timeout_ms as f64) / 1000.0 } else { 0.0 };
+        // SAFETY: runs the main thread's CoreFoundation run loop in the default mode for at most
+        // `secs` seconds, returning promptly after handling a ready source.
+        unsafe {
+            interop::CFRunLoopRunInMode(interop::kCFRunLoopDefaultMode, secs, 1);
+        }
+        self.check_signaled();
     }
 }
 

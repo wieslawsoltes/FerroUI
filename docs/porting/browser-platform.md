@@ -49,7 +49,7 @@ Reasons for the order:
 
 Toolchain consequences: Emscripten 6.0.10 or newer is the floor (set by `wasm-bindgen`, above rust-skia's 5.0 floor). rust-skia's prebuilt binaries link cleanly under emsdk 6.0.10 **[M]**, so Skia is never built from source: CI downloads a 15 MB archive. The panic strategy stays `unwind` (the only one that builds with the pinned toolchain), so the `catch_unwind` uses of the core keep working in the browser.
 
-Pinned toolchain **[M]**: Emscripten 6.0.10, Rust 1.99.0 with the `wasm32-unknown-emscripten` target (1.90.0 until 2026-10-06, see below), `skia-safe` 0.153.3, `harfbuzz-sys` 0.8.0, `wasm-bindgen` crate and command-line tool 0.2.129. The pins live in `scripts/browser/setup.sh` (Emscripten, Rust) and `Cargo.toml` (`wasm-bindgen`, whose command-line tool `setup.sh` installs at the version of the crate); CI reads them from there (`.github/actions/browser-toolchain`). The desktop builds use the stable toolchain of rustup and do not read them.
+Pinned toolchain **[M]**: Emscripten 6.0.10, Rust 1.101.0 with the `wasm32-unknown-emscripten` target (1.90.0 until 2026-10-06, 1.99.0 until 2026-12-31, see below), `skia-safe` 0.153.3, `harfbuzz-sys` 0.8.0, `wasm-bindgen` crate and command-line tool 0.2.129. The pins live in `scripts/browser/setup.sh` (Emscripten, Rust) and `Cargo.toml` (`wasm-bindgen`, whose command-line tool `setup.sh` installs at the version of the crate); CI reads them from there (`.github/actions/browser-toolchain`). The desktop builds use the stable toolchain of rustup and do not read them.
 
 ### Exception handling (2026-10-06)
 
@@ -59,7 +59,7 @@ What the toolchain does **[V]**:
 
 - Rust 1.93.0 (2026-01-22) changed the unwinding ABI of `wasm32-unknown-emscripten` from JavaScript exceptions to WebAssembly exceptions: the standard library is built for it and rustc links with `-fwasm-exceptions`. Release notes of 1.93.0, compatibility notes: "On Emscripten, the unwinding ABI used when compiling with `panic=unwind` was changed from the JS exception handling ABI to the wasm exception handling ABI. If linking C/C++ object files with Rust objects, `-fwasm-exceptions` must be passed to the linker now." Pull request rust-lang/rust#147224 ("Emscripten: Turn wasm-eh on by default", merged 2025-12-05, milestone 1.93.0), after the accepted major change proposal rust-lang/compiler-team#920 ("Turn emscripten-wasm-eh unwinding ABI on by default").
 - Rust 1.98.0 (2026-08-20) removed the way back: "On Emscripten the WASM exception handling ABI is now unconditionally used. The `-Zemscripten-wasm-eh=false` flag to switch back to JS exceptions has been removed." (release notes, rust-lang/rust#156928).
-- The pin is the latest stable release, 1.99.0 (2026-10-01). `src/Skia/FerroUI.Skia/build.rs` refuses a release before 1.93 for the browser target with a message that names `setup.sh`.
+- The pin is Rust 1.101.0 (matching the workspace MSRV). `src/Skia/FerroUI.Skia/build.rs` refuses a release before 1.93 for the browser target with a message that names `setup.sh`.
 
 What the module is now **[M]** (ControlCatalog site, `main` of 2026-10-06, Linux, `browser` profile; imports read from the module and the import map of its script, instructions counted in the `wasm-dis` text of the module):
 
@@ -561,7 +561,7 @@ Done and in the repository: the toolchain spike (B0), core enablement (B1), the 
 ### Working on the browser platform from a fresh machine
 
 ```
-scripts/browser/setup.sh                 # emsdk 6.0.10, Rust 1.99.0 + wasm32-unknown-emscripten, wasm-bindgen CLI (pins in the script and Cargo.toml)
+scripts/browser/setup.sh                 # emsdk 6.0.10, Rust 1.101.0 + wasm32-unknown-emscripten, wasm-bindgen CLI (pins in the script and Cargo.toml)
 source .tools/env.sh
 scripts/build-browser.sh themed_view     # npm ci, type check, lint, bundle, release build, site in target/browser/themed_view
 node scripts/browser/tests/themed_view.test.mjs                               # behaviour and key matrix, headless Chrome
@@ -1155,7 +1155,7 @@ Section 6 decided against threads for the first backend, and the default build i
 | `-sENVIRONMENT=web,worker` | The script of the module is also what each worker loads; the default build leaves worker support out | the same |
 | A cross-origin isolated page | Shared memory (`SharedArrayBuffer`) exists only in a page served with `Cross-Origin-Opener-Policy: same-origin` and `Cross-Origin-Embedder-Policy: require-corp` (or `credentialless`) | the server, or the service worker `ferroui-sw.js?coi=1` (below) |
 
-The nightly is pinned to `nightly-2026-07-01`. The measurement of B0 used the nightly of 2025-10-31 that happened to be installed; it reports 1.93.0 but is older than the change of the unwinding ABI (merged 2025-12-05, section 3), so it would build the module with JavaScript exceptions, which `ferroui-skia` and Skia's setjmp bridge no longer support, while passing the version check of `src/Skia/FerroUI.Skia/build.rs` (which reads the minor version only). The pinned date lies in the last days of the 1.99 development cycle, so the compiler is as close to the stable pin (1.99.0) as a nightly gets. The date was chosen from the release calendar and has not been installed: if it has no nightly or lacks `rust-src`, take the nearest date that has both and change the pin. `FERROUI_BROWSER_NIGHTLY` overrides it for one build.
+The nightly is pinned to `nightly-2026-12-30` (post-1.101, verified with both `rust-src` and `wasm32-unknown-emscripten` so it parses `trim-paths = "object"` in `Cargo.toml` and keeps WebAssembly exception unwinding). The measurement of B0 used the nightly of 2025-10-31 that happened to be installed; it reports 1.93.0 but is older than the change of the unwinding ABI (merged 2025-12-05, section 3), so it would build the module with JavaScript exceptions, which `ferroui-skia` and Skia's setjmp bridge no longer support, while passing the version check of `src/Skia/FerroUI.Skia/build.rs` (which reads the minor version only). `FERROUI_BROWSER_NIGHTLY` overrides it for one build.
 
 ### Commands
 

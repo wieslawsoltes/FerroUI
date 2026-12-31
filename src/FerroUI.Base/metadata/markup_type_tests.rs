@@ -2073,3 +2073,45 @@ fn paired_instance_events_keep_receiver_dispatch_and_do_not_require_a_constructo
     assert_eq!((MetaPairedInstance::MARKUP.find_methods("remove_Changed").next().unwrap().invoke)(&[object,None]),Ok(None));
     assert_eq!(count.get(),-1);
 }
+
+#[derive(Default)]
+struct MetaIndeiModel {
+    errors_changed: crate::data::model::Event<str>,
+}
+
+impl PartialEq for MetaIndeiModel {
+    fn eq(&self, other: &Self) -> bool {
+        std::ptr::eq(self, other)
+    }
+}
+
+impl crate::data::model::INotifyDataErrorInfo for MetaIndeiModel {
+    fn has_errors(&self) -> bool {
+        true
+    }
+
+    fn get_errors(&self, _property_name: Option<&str>) -> Vec<BoxedValue> {
+        vec![Rc::new("boom".to_string()) as BoxedValue]
+    }
+
+    fn errors_changed(&self) -> &crate::data::model::Event<str> {
+        &self.errors_changed
+    }
+}
+
+ferro_markup_type!(class MetaIndeiModel {
+    this: Rc<MetaIndeiModel>,
+    handles: [MetaIndeiModel, Rc<MetaIndeiModel>, Option<Rc<MetaIndeiModel>>],
+    notify_data_error_info: MetaIndeiModel,
+});
+
+#[test]
+fn notify_data_error_info_downcasts_both_object_and_handle() {
+    let getter = MetaIndeiModel::MARKUP.notify_data_error_info.expect("notify_data_error_info fn");
+    let model = Rc::new(MetaIndeiModel::default());
+    let as_object: BoxedValue = model.clone();
+    let as_handle: BoxedValue = Rc::new(model.clone());
+    assert!(getter(&*as_object).is_some_and(|n| n.has_errors()));
+    assert!(getter(&*as_handle).is_some_and(|n| n.has_errors()));
+    assert!(getter(&42i32).is_none());
+}

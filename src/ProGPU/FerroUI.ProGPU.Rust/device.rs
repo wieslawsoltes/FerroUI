@@ -341,6 +341,12 @@ fn device_descriptor(adapter: &wgpu::Adapter) -> wgpu::DeviceDescriptor<'static>
     if adapter.features().contains(wgpu::Features::PIPELINE_CACHE) {
         required_features |= wgpu::Features::PIPELINE_CACHE;
     }
+    if adapter.get_info().backend == wgpu::Backend::Dx12
+        && adapter.features().contains(wgpu::Features::PASSTHROUGH_SHADERS)
+        && !shader_cache_disabled()
+    {
+        required_features |= wgpu::Features::PASSTHROUGH_SHADERS;
+    }
     let adapter_limits = adapter.limits();
     let mut limits = progpu::ray_tracing::recommended_device_limits(adapter, experimental_features);
     limits.max_buffer_size = limits
@@ -439,6 +445,7 @@ impl ProGpuDevice {
             .map_err(|e| ProGpuDeviceError::NoDevice(e.to_string()))?;
         let (pipeline_cache, pipeline_cache_path) = open_pipeline_cache(&device, &info);
         let pipelines = SharedPipelineCache::with_pipeline_cache(&device, pipeline_cache.clone());
+        crate::dxbc_cache::install(&device, &pipelines, &info, shader_cache_disabled());
         Ok(Self {
             instance,
             adapter,
@@ -554,6 +561,7 @@ impl ProGpuDevice {
 
         let (pipeline_cache, pipeline_cache_path) = open_pipeline_cache(&device, &info);
         let pipelines = SharedPipelineCache::with_pipeline_cache(&device, pipeline_cache.clone());
+        crate::dxbc_cache::install(&device, &pipelines, &info, shader_cache_disabled());
         Ok(Self {
             instance,
             adapter,
@@ -1235,10 +1243,25 @@ impl ProGpuEngine {
         !bytes.is_empty() && self.engine.borrow().read_pipeline_record(bytes) > 0
     }
 
-    /// Starts asynchronous worker-thread compilation of the pipelines listed in the loaded record
-    /// (or the hot-first common UI pipeline set when no record was loaded).
+    /// Starts asynchronous bounded multi-worker compilation of the pipelines listed in the loaded
+    /// record (or the hot-first common UI pipeline set when no record was loaded).
+    ///
+    /// Worker count defaults to `clamp(available_parallelism / 2, 1, 4)` (overridable via
+    /// `FERROUI_PROGPU_PREWARM_WORKERS`, clamped to `1..=4`, and fixed to `1` on Emscripten).
     pub fn prewarm(&self) -> bool {
-        self.engine.borrow().start_prewarm()
+        #[cfg(target_os = "emscripten")]
+        let workers = 1usize;
+        #[cfg(not(target_os = "emscripten"))]
+        let workers = std::env::var("FERROUI_PROGPU_PREWARM_WORKERS")
+            .ok()
+            .and_then(|raw| raw.trim().parse::<usize>().ok())
+            .map(|n| n.clamp(1, 4))
+            .unwrap_or_else(|| {
+                std::thread::available_parallelism()
+                    .map(|n| (n.get() / 2).clamp(1, 4))
+                    .unwrap_or(2)
+            });
+        self.engine.borrow().start_prewarm_with_workers(workers)
     }
 
     /// Queries the progress of background pipeline prewarming.

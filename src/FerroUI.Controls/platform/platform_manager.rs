@@ -12,11 +12,14 @@ pub fn platform_manager_can_make(class: &'static ferroui_base::TypeInfo) -> bool
     if !class.derives_from(TopLevel::IDENTITY) {
         return true;
     }
-    if FerroLocator::current().get_service::<dyn IWindowingPlatform>().is_none() {
+    let Some(platform) = FerroLocator::current().get_service::<dyn IWindowingPlatform>() else {
         ferroui_base::refuse!(State, return false, "Unable to locate '{}'.", std::any::type_name::<dyn IWindowingPlatform>());
-    }
-    // The view of an application is made with the part it has there; the platforms have no windows.
-    if cfg!(any(target_os = "ios", target_os = "android")) && class.derives_from(Window::IDENTITY) {
+    };
+    // The view of an application is made with the part it has there; platforms without windows
+    // refuse Window creation up front before allocating managed/native state.
+    if (cfg!(any(target_os = "ios", target_os = "android")) || !platform.supports_windows())
+        && class.derives_from(Window::IDENTITY)
+    {
         ferroui_base::refuse!(NotSupported, return false, "Specified method is not supported.");
     }
     true

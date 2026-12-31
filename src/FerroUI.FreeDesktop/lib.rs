@@ -41,7 +41,7 @@ pub mod dbus_system_dialog;
 #[cfg(all(unix, feature = "zbus"))]
 pub mod dbus_tray_icon_impl;
 #[cfg(unix)]
-pub mod dbus_wire;
+pub(crate) mod dbus_wire;
 #[cfg(unix)]
 pub mod i_portal_parent_lease;
 #[cfg(unix)]

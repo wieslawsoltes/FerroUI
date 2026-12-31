@@ -249,109 +249,109 @@ pub(crate) fn number_of(owner: &str, name: &str) -> Option<i32> {
 
 fn getting_focus_slot(this: &InputElement, e: &FocusChangingEventArgs) {
     if !overridden(this.upcast(), e, GETTING_FOCUS) {
-        (original_table(this).on_getting_focus)(this, e);
+        (original_table(this).cold.on_getting_focus)(this, e);
     }
 }
 
 fn losing_focus_slot(this: &InputElement, e: &FocusChangingEventArgs) {
     if !overridden(this.upcast(), e, LOSING_FOCUS) {
-        (original_table(this).on_losing_focus)(this, e);
+        (original_table(this).cold.on_losing_focus)(this, e);
     }
 }
 
 fn got_focus_slot(this: &InputElement, e: &FocusChangedEventArgs) {
     if !overridden(this.upcast(), e, GOT_FOCUS) {
-        (original_table(this).on_got_focus)(this, e);
+        (original_table(this).cold.on_got_focus)(this, e);
     }
 }
 
 fn lost_focus_slot(this: &InputElement, e: &FocusChangedEventArgs) {
     if !overridden(this.upcast(), e, LOST_FOCUS) {
-        (original_table(this).on_lost_focus)(this, e);
+        (original_table(this).cold.on_lost_focus)(this, e);
     }
 }
 
 fn key_down_slot(this: &InputElement, e: &KeyEventArgs) {
     if !overridden(this.upcast(), e, KEY_DOWN) {
-        (original_table(this).on_key_down)(this, e);
+        (original_table(this).cold.on_key_down)(this, e);
     }
 }
 
 fn key_up_slot(this: &InputElement, e: &KeyEventArgs) {
     if !overridden(this.upcast(), e, KEY_UP) {
-        (original_table(this).on_key_up)(this, e);
+        (original_table(this).cold.on_key_up)(this, e);
     }
 }
 
 fn text_input_slot(this: &InputElement, e: &TextInputEventArgs) {
     if !overridden(this.upcast(), e, TEXT_INPUT) {
-        (original_table(this).on_text_input)(this, e);
+        (original_table(this).cold.on_text_input)(this, e);
     }
 }
 
 fn pointer_entered_slot(this: &InputElement, e: &PointerEventArgs) {
     if !overridden(this.upcast(), e, POINTER_ENTERED) {
-        (original_table(this).on_pointer_entered)(this, e);
+        (original_table(this).cold.on_pointer_entered)(this, e);
     }
 }
 
 fn pointer_exited_slot(this: &InputElement, e: &PointerEventArgs) {
     if !overridden(this.upcast(), e, POINTER_EXITED) {
-        (original_table(this).on_pointer_exited)(this, e);
+        (original_table(this).cold.on_pointer_exited)(this, e);
     }
 }
 
 fn pointer_moved_slot(this: &InputElement, e: &PointerEventArgs) {
     if !overridden(this.upcast(), e, POINTER_MOVED) {
-        (original_table(this).on_pointer_moved)(this, e);
+        (original_table(this).cold.on_pointer_moved)(this, e);
     }
 }
 
 fn pointer_pressed_slot(this: &InputElement, e: &PointerPressedEventArgs) {
     if !overridden(this.upcast(), e, POINTER_PRESSED) {
-        (original_table(this).on_pointer_pressed)(this, e);
+        (original_table(this).cold.on_pointer_pressed)(this, e);
     }
 }
 
 fn pointer_released_slot(this: &InputElement, e: &PointerReleasedEventArgs) {
     if !overridden(this.upcast(), e, POINTER_RELEASED) {
-        (original_table(this).on_pointer_released)(this, e);
+        (original_table(this).cold.on_pointer_released)(this, e);
     }
 }
 
 fn pointer_capture_lost_slot(this: &InputElement, e: &PointerCaptureLostEventArgs) {
     if !overridden(this.upcast(), e, POINTER_CAPTURE_LOST) {
-        (original_table(this).on_pointer_capture_lost)(this, e);
+        (original_table(this).cold.on_pointer_capture_lost)(this, e);
     }
 }
 
 fn pointer_wheel_changed_slot(this: &InputElement, e: &PointerWheelEventArgs) {
     if !overridden(this.upcast(), e, POINTER_WHEEL_CHANGED) {
-        (original_table(this).on_pointer_wheel_changed)(this, e);
+        (original_table(this).cold.on_pointer_wheel_changed)(this, e);
     }
 }
 
 fn tapped_slot(this: &InputElement, e: &TappedEventArgs) {
     if !overridden(this.upcast(), e, TAPPED) {
-        (original_table(this).on_tapped)(this, e);
+        (original_table(this).cold.on_tapped)(this, e);
     }
 }
 
 fn right_tapped_slot(this: &InputElement, e: &TappedEventArgs) {
     if !overridden(this.upcast(), e, RIGHT_TAPPED) {
-        (original_table(this).on_right_tapped)(this, e);
+        (original_table(this).cold.on_right_tapped)(this, e);
     }
 }
 
 fn double_tapped_slot(this: &InputElement, e: &TappedEventArgs) {
     if !overridden(this.upcast(), e, DOUBLE_TAPPED) {
-        (original_table(this).on_double_tapped)(this, e);
+        (original_table(this).cold.on_double_tapped)(this, e);
     }
 }
 
 fn holding_slot(this: &InputElement, e: &HoldingRoutedEventArgs) {
     if !overridden(this.upcast(), e, HOLDING) {
-        (original_table(this).on_holding)(this, e);
+        (original_table(this).cold.on_holding)(this, e);
     }
 }
 
@@ -375,31 +375,33 @@ fn size_changed_slot(this: &Control, e: &SizeChangedEventArgs) {
 
 fn access_key_slot(this: &InputElement, e: &dyn IRoutedEventArgs) {
     if !overridden(this.upcast(), e, ACCESS_KEY) {
-        (original_table(this).on_access_key)(this, e);
+        (original_table(this).cold.on_access_key)(this, e);
     }
 }
 
 /// Replaces the members of the input in a table.
 pub(crate) fn patch(table: &mut InputTable) {
-    table.on_getting_focus = getting_focus_slot;
-    table.on_losing_focus = losing_focus_slot;
-    table.on_got_focus = got_focus_slot;
-    table.on_lost_focus = lost_focus_slot;
-    table.on_key_down = key_down_slot;
-    table.on_key_up = key_up_slot;
-    table.on_text_input = text_input_slot;
-    table.on_pointer_entered = pointer_entered_slot;
-    table.on_pointer_exited = pointer_exited_slot;
-    table.on_pointer_moved = pointer_moved_slot;
-    table.on_pointer_pressed = pointer_pressed_slot;
-    table.on_pointer_released = pointer_released_slot;
-    table.on_pointer_capture_lost = pointer_capture_lost_slot;
-    table.on_pointer_wheel_changed = pointer_wheel_changed_slot;
-    table.on_tapped = tapped_slot;
-    table.on_right_tapped = right_tapped_slot;
-    table.on_double_tapped = double_tapped_slot;
-    table.on_holding = holding_slot;
-    table.on_access_key = access_key_slot;
+    let mut cold = *table.cold;
+    cold.on_getting_focus = getting_focus_slot;
+    cold.on_losing_focus = losing_focus_slot;
+    cold.on_got_focus = got_focus_slot;
+    cold.on_lost_focus = lost_focus_slot;
+    cold.on_key_down = key_down_slot;
+    cold.on_key_up = key_up_slot;
+    cold.on_text_input = text_input_slot;
+    cold.on_pointer_entered = pointer_entered_slot;
+    cold.on_pointer_exited = pointer_exited_slot;
+    cold.on_pointer_moved = pointer_moved_slot;
+    cold.on_pointer_pressed = pointer_pressed_slot;
+    cold.on_pointer_released = pointer_released_slot;
+    cold.on_pointer_capture_lost = pointer_capture_lost_slot;
+    cold.on_pointer_wheel_changed = pointer_wheel_changed_slot;
+    cold.on_tapped = tapped_slot;
+    cold.on_right_tapped = right_tapped_slot;
+    cold.on_double_tapped = double_tapped_slot;
+    cold.on_holding = holding_slot;
+    cold.on_access_key = access_key_slot;
+    table.cold = Box::leak(Box::new(cold));
 }
 
 /// Replaces the members of a table for `HOOK_LOAD`.
@@ -415,92 +417,92 @@ pub(crate) fn call_original(this: &InputElement, args: &dyn IRoutedEventArgs, ki
     match kind {
         GETTING_FOCUS => {
             if let Some(e) = args.downcast_ref::<FocusChangingEventArgs>() {
-                (table.on_getting_focus)(this, e);
+                (table.cold.on_getting_focus)(this, e);
             }
         }
         LOSING_FOCUS => {
             if let Some(e) = args.downcast_ref::<FocusChangingEventArgs>() {
-                (table.on_losing_focus)(this, e);
+                (table.cold.on_losing_focus)(this, e);
             }
         }
         GOT_FOCUS => {
             if let Some(e) = args.downcast_ref::<FocusChangedEventArgs>() {
-                (table.on_got_focus)(this, e);
+                (table.cold.on_got_focus)(this, e);
             }
         }
         LOST_FOCUS => {
             if let Some(e) = args.downcast_ref::<FocusChangedEventArgs>() {
-                (table.on_lost_focus)(this, e);
+                (table.cold.on_lost_focus)(this, e);
             }
         }
         KEY_DOWN => {
             if let Some(e) = args.downcast_ref::<KeyEventArgs>() {
-                (table.on_key_down)(this, e);
+                (table.cold.on_key_down)(this, e);
             }
         }
         KEY_UP => {
             if let Some(e) = args.downcast_ref::<KeyEventArgs>() {
-                (table.on_key_up)(this, e);
+                (table.cold.on_key_up)(this, e);
             }
         }
         TEXT_INPUT => {
             if let Some(e) = args.downcast_ref::<TextInputEventArgs>() {
-                (table.on_text_input)(this, e);
+                (table.cold.on_text_input)(this, e);
             }
         }
         POINTER_ENTERED => {
             if let Some(e) = args.downcast_ref::<PointerEventArgs>() {
-                (table.on_pointer_entered)(this, e);
+                (table.cold.on_pointer_entered)(this, e);
             }
         }
         POINTER_EXITED => {
             if let Some(e) = args.downcast_ref::<PointerEventArgs>() {
-                (table.on_pointer_exited)(this, e);
+                (table.cold.on_pointer_exited)(this, e);
             }
         }
         POINTER_MOVED => {
             if let Some(e) = args.downcast_ref::<PointerEventArgs>() {
-                (table.on_pointer_moved)(this, e);
+                (table.cold.on_pointer_moved)(this, e);
             }
         }
         POINTER_PRESSED => {
             if let Some(e) = args.downcast_ref::<PointerPressedEventArgs>() {
-                (table.on_pointer_pressed)(this, e);
+                (table.cold.on_pointer_pressed)(this, e);
             }
         }
         POINTER_RELEASED => {
             if let Some(e) = args.downcast_ref::<PointerReleasedEventArgs>() {
-                (table.on_pointer_released)(this, e);
+                (table.cold.on_pointer_released)(this, e);
             }
         }
         POINTER_CAPTURE_LOST => {
             if let Some(e) = args.downcast_ref::<PointerCaptureLostEventArgs>() {
-                (table.on_pointer_capture_lost)(this, e);
+                (table.cold.on_pointer_capture_lost)(this, e);
             }
         }
         POINTER_WHEEL_CHANGED => {
             if let Some(e) = args.downcast_ref::<PointerWheelEventArgs>() {
-                (table.on_pointer_wheel_changed)(this, e);
+                (table.cold.on_pointer_wheel_changed)(this, e);
             }
         }
         TAPPED => {
             if let Some(e) = args.downcast_ref::<TappedEventArgs>() {
-                (table.on_tapped)(this, e);
+                (table.cold.on_tapped)(this, e);
             }
         }
         RIGHT_TAPPED => {
             if let Some(e) = args.downcast_ref::<TappedEventArgs>() {
-                (table.on_right_tapped)(this, e);
+                (table.cold.on_right_tapped)(this, e);
             }
         }
         DOUBLE_TAPPED => {
             if let Some(e) = args.downcast_ref::<TappedEventArgs>() {
-                (table.on_double_tapped)(this, e);
+                (table.cold.on_double_tapped)(this, e);
             }
         }
         HOLDING => {
             if let Some(e) = args.downcast_ref::<HoldingRoutedEventArgs>() {
-                (table.on_holding)(this, e);
+                (table.cold.on_holding)(this, e);
             }
         }
         LOADED => {
@@ -521,7 +523,7 @@ pub(crate) fn call_original(this: &InputElement, args: &dyn IRoutedEventArgs, ki
                 (original(this).on_size_changed)(this, e);
             }
         }
-        ACCESS_KEY => (table.on_access_key)(this, args),
+        ACCESS_KEY => (table.cold.on_access_key)(this, args),
         _ => {}
     }
 }
@@ -1138,27 +1140,27 @@ fn layoutable_arrange_core_slot(this: &Layoutable, final_rect: ferroui_base::Rec
 
 fn input_element_get_next_tab_stop_override_slot(this: &InputElement) -> Option<ferroui_base::Ref<ferroui_base::input::InputElement>> {
     crate::managed_input::asked_with(this.upcast(), MEMBER_INPUT_ELEMENT_GET_NEXT_TAB_STOP_OVERRIDE, ())
-        .unwrap_or_else(|| (original_table(this).get_next_tab_stop_override)(this))
+        .unwrap_or_else(|| (original_table(this).cold.get_next_tab_stop_override)(this))
 }
 
 fn input_element_get_previous_tab_stop_override_slot(this: &InputElement) -> Option<ferroui_base::Ref<ferroui_base::input::InputElement>> {
     crate::managed_input::asked_with(this.upcast(), MEMBER_INPUT_ELEMENT_GET_PREVIOUS_TAB_STOP_OVERRIDE, ())
-        .unwrap_or_else(|| (original_table(this).get_previous_tab_stop_override)(this))
+        .unwrap_or_else(|| (original_table(this).cold.get_previous_tab_stop_override)(this))
 }
 
 fn input_element_get_first_focusable_element_override_slot(this: &InputElement) -> Option<ferroui_base::Ref<ferroui_base::input::InputElement>> {
     crate::managed_input::asked_with(this.upcast(), MEMBER_INPUT_ELEMENT_GET_FIRST_FOCUSABLE_ELEMENT_OVERRIDE, ())
-        .unwrap_or_else(|| (original_table(this).get_first_focusable_element_override)(this))
+        .unwrap_or_else(|| (original_table(this).cold.get_first_focusable_element_override)(this))
 }
 
 fn input_element_get_last_focusable_element_override_slot(this: &InputElement) -> Option<ferroui_base::Ref<ferroui_base::input::InputElement>> {
     crate::managed_input::asked_with(this.upcast(), MEMBER_INPUT_ELEMENT_GET_LAST_FOCUSABLE_ELEMENT_OVERRIDE, ())
-        .unwrap_or_else(|| (original_table(this).get_last_focusable_element_override)(this))
+        .unwrap_or_else(|| (original_table(this).cold.get_last_focusable_element_override)(this))
 }
 
 fn input_element_process_tab_stop_override_slot(this: &InputElement, focused_element: Option<&ferroui_base::Ref<ferroui_base::input::InputElement>>, candidate_tab_stop_element: Option<&ferroui_base::Ref<ferroui_base::input::InputElement>>, is_reverse: bool, did_cycle_focus_at_root_visual: bool, new_tab_stop: &mut Option<ferroui_base::Ref<ferroui_base::input::InputElement>>) -> bool {
     let Some((answer, new_tab_stop_now)) = crate::managed_input::asked_with(this.upcast(), MEMBER_INPUT_ELEMENT_PROCESS_TAB_STOP_OVERRIDE, (focused_element.cloned(), candidate_tab_stop_element.cloned(), is_reverse, did_cycle_focus_at_root_visual, new_tab_stop.clone(),)) else {
-        return (original_table(this).process_tab_stop_override)(this, focused_element, candidate_tab_stop_element, is_reverse, did_cycle_focus_at_root_visual, new_tab_stop);
+        return (original_table(this).cold.process_tab_stop_override)(this, focused_element, candidate_tab_stop_element, is_reverse, did_cycle_focus_at_root_visual, new_tab_stop);
     };
     *new_tab_stop = new_tab_stop_now;
     answer
@@ -1166,7 +1168,7 @@ fn input_element_process_tab_stop_override_slot(this: &InputElement, focused_ele
 
 fn input_element_process_candidate_tab_stop_override_slot(this: &InputElement, focused_element: Option<&ferroui_base::Ref<ferroui_base::input::InputElement>>, candidate_tab_stop_element: Option<&ferroui_base::Ref<ferroui_base::input::InputElement>>, overriden_candidate_tab_stop_element: Option<&ferroui_base::Ref<ferroui_base::input::InputElement>>, is_reverse: bool, new_tab_stop: &mut Option<ferroui_base::Ref<ferroui_base::input::InputElement>>) -> bool {
     let Some((answer, new_tab_stop_now)) = crate::managed_input::asked_with(this.upcast(), MEMBER_INPUT_ELEMENT_PROCESS_CANDIDATE_TAB_STOP_OVERRIDE, (focused_element.cloned(), candidate_tab_stop_element.cloned(), overriden_candidate_tab_stop_element.cloned(), is_reverse, new_tab_stop.clone(),)) else {
-        return (original_table(this).process_candidate_tab_stop_override)(this, focused_element, candidate_tab_stop_element, overriden_candidate_tab_stop_element, is_reverse, new_tab_stop);
+        return (original_table(this).cold.process_candidate_tab_stop_override)(this, focused_element, candidate_tab_stop_element, overriden_candidate_tab_stop_element, is_reverse, new_tab_stop);
     };
     *new_tab_stop = new_tab_stop_now;
     answer
@@ -1424,12 +1426,14 @@ pub(crate) unsafe fn patch_members(table: *mut u8, object: &FerroObject) {
     if object.is::<InputElement>() {
         // SAFETY: a table starts with the one of its base class.
         let table = unsafe { &mut *(table as *mut <InputElement as ObjectType>::VTable) };
-        table.get_next_tab_stop_override = input_element_get_next_tab_stop_override_slot;
-        table.get_previous_tab_stop_override = input_element_get_previous_tab_stop_override_slot;
-        table.get_first_focusable_element_override = input_element_get_first_focusable_element_override_slot;
-        table.get_last_focusable_element_override = input_element_get_last_focusable_element_override_slot;
-        table.process_tab_stop_override = input_element_process_tab_stop_override_slot;
-        table.process_candidate_tab_stop_override = input_element_process_candidate_tab_stop_override_slot;
+        let mut cold = *table.cold;
+        cold.get_next_tab_stop_override = input_element_get_next_tab_stop_override_slot;
+        cold.get_previous_tab_stop_override = input_element_get_previous_tab_stop_override_slot;
+        cold.get_first_focusable_element_override = input_element_get_first_focusable_element_override_slot;
+        cold.get_last_focusable_element_override = input_element_get_last_focusable_element_override_slot;
+        cold.process_tab_stop_override = input_element_process_tab_stop_override_slot;
+        cold.process_candidate_tab_stop_override = input_element_process_candidate_tab_stop_override_slot;
+        table.cold = Box::leak(Box::new(cold));
     }
     if object.is::<TextBlock>() {
         // SAFETY: a table starts with the one of its base class.
@@ -2019,7 +2023,7 @@ pub unsafe extern "C" fn ferro_dotnet_member_layoutable_arrange_core(element: Fe
 #[no_mangle]
 pub unsafe extern "C" fn ferro_dotnet_member_input_element_get_next_tab_stop_override(element: FerroHandle, value: *mut c_void) -> FerroStatus {
     // SAFETY: the caller's: .NET has the room for all of them.
-    unsafe { crate::managed_input::run_member_with(element, value, |object, value| object.downcast_ref::<InputElement>().map(|this| crate::managed_input::answer_with(value, |(): ()| (original(this).get_next_tab_stop_override)(this))).is_some()) }
+    unsafe { crate::managed_input::run_member_with(element, value, |object, value| object.downcast_ref::<InputElement>().map(|this| crate::managed_input::answer_with(value, |(): ()| (original(this).cold.get_next_tab_stop_override)(this))).is_some()) }
 }
 
 /// `get_previous_tab_stop_override` of the class `InputElement` of FerroUI, whatever overrides it in .NET. UI thread only.
@@ -2029,7 +2033,7 @@ pub unsafe extern "C" fn ferro_dotnet_member_input_element_get_next_tab_stop_ove
 #[no_mangle]
 pub unsafe extern "C" fn ferro_dotnet_member_input_element_get_previous_tab_stop_override(element: FerroHandle, value: *mut c_void) -> FerroStatus {
     // SAFETY: the caller's: .NET has the room for all of them.
-    unsafe { crate::managed_input::run_member_with(element, value, |object, value| object.downcast_ref::<InputElement>().map(|this| crate::managed_input::answer_with(value, |(): ()| (original(this).get_previous_tab_stop_override)(this))).is_some()) }
+    unsafe { crate::managed_input::run_member_with(element, value, |object, value| object.downcast_ref::<InputElement>().map(|this| crate::managed_input::answer_with(value, |(): ()| (original(this).cold.get_previous_tab_stop_override)(this))).is_some()) }
 }
 
 /// `get_first_focusable_element_override` of the class `InputElement` of FerroUI, whatever overrides it in .NET. UI thread only.
@@ -2039,7 +2043,7 @@ pub unsafe extern "C" fn ferro_dotnet_member_input_element_get_previous_tab_stop
 #[no_mangle]
 pub unsafe extern "C" fn ferro_dotnet_member_input_element_get_first_focusable_element_override(element: FerroHandle, value: *mut c_void) -> FerroStatus {
     // SAFETY: the caller's: .NET has the room for all of them.
-    unsafe { crate::managed_input::run_member_with(element, value, |object, value| object.downcast_ref::<InputElement>().map(|this| crate::managed_input::answer_with(value, |(): ()| (original(this).get_first_focusable_element_override)(this))).is_some()) }
+    unsafe { crate::managed_input::run_member_with(element, value, |object, value| object.downcast_ref::<InputElement>().map(|this| crate::managed_input::answer_with(value, |(): ()| (original(this).cold.get_first_focusable_element_override)(this))).is_some()) }
 }
 
 /// `get_last_focusable_element_override` of the class `InputElement` of FerroUI, whatever overrides it in .NET. UI thread only.
@@ -2049,7 +2053,7 @@ pub unsafe extern "C" fn ferro_dotnet_member_input_element_get_first_focusable_e
 #[no_mangle]
 pub unsafe extern "C" fn ferro_dotnet_member_input_element_get_last_focusable_element_override(element: FerroHandle, value: *mut c_void) -> FerroStatus {
     // SAFETY: the caller's: .NET has the room for all of them.
-    unsafe { crate::managed_input::run_member_with(element, value, |object, value| object.downcast_ref::<InputElement>().map(|this| crate::managed_input::answer_with(value, |(): ()| (original(this).get_last_focusable_element_override)(this))).is_some()) }
+    unsafe { crate::managed_input::run_member_with(element, value, |object, value| object.downcast_ref::<InputElement>().map(|this| crate::managed_input::answer_with(value, |(): ()| (original(this).cold.get_last_focusable_element_override)(this))).is_some()) }
 }
 
 /// `process_tab_stop_override` of the class `InputElement` of FerroUI, whatever overrides it in .NET. UI thread only.
@@ -2059,7 +2063,7 @@ pub unsafe extern "C" fn ferro_dotnet_member_input_element_get_last_focusable_el
 #[no_mangle]
 pub unsafe extern "C" fn ferro_dotnet_member_input_element_process_tab_stop_override(element: FerroHandle, value: *mut c_void) -> FerroStatus {
     // SAFETY: the caller's: .NET has the room for all of them.
-    unsafe { crate::managed_input::run_member_with(element, value, |object, value| object.downcast_ref::<InputElement>().map(|this| crate::managed_input::answer_with(value, |(focused_element, candidate_tab_stop_element, is_reverse, did_cycle_focus_at_root_visual, mut new_tab_stop,): (Option<ferroui_base::Ref<ferroui_base::input::InputElement>>, Option<ferroui_base::Ref<ferroui_base::input::InputElement>>, bool, bool, Option<ferroui_base::Ref<ferroui_base::input::InputElement>>,)| { let answer = (original(this).process_tab_stop_override)(this, focused_element.as_ref(), candidate_tab_stop_element.as_ref(), is_reverse, did_cycle_focus_at_root_visual, &mut new_tab_stop); (answer, new_tab_stop) })).is_some()) }
+    unsafe { crate::managed_input::run_member_with(element, value, |object, value| object.downcast_ref::<InputElement>().map(|this| crate::managed_input::answer_with(value, |(focused_element, candidate_tab_stop_element, is_reverse, did_cycle_focus_at_root_visual, mut new_tab_stop,): (Option<ferroui_base::Ref<ferroui_base::input::InputElement>>, Option<ferroui_base::Ref<ferroui_base::input::InputElement>>, bool, bool, Option<ferroui_base::Ref<ferroui_base::input::InputElement>>,)| { let answer = (original(this).cold.process_tab_stop_override)(this, focused_element.as_ref(), candidate_tab_stop_element.as_ref(), is_reverse, did_cycle_focus_at_root_visual, &mut new_tab_stop); (answer, new_tab_stop) })).is_some()) }
 }
 
 /// `process_candidate_tab_stop_override` of the class `InputElement` of FerroUI, whatever overrides it in .NET. UI thread only.
@@ -2069,7 +2073,7 @@ pub unsafe extern "C" fn ferro_dotnet_member_input_element_process_tab_stop_over
 #[no_mangle]
 pub unsafe extern "C" fn ferro_dotnet_member_input_element_process_candidate_tab_stop_override(element: FerroHandle, value: *mut c_void) -> FerroStatus {
     // SAFETY: the caller's: .NET has the room for all of them.
-    unsafe { crate::managed_input::run_member_with(element, value, |object, value| object.downcast_ref::<InputElement>().map(|this| crate::managed_input::answer_with(value, |(focused_element, candidate_tab_stop_element, overriden_candidate_tab_stop_element, is_reverse, mut new_tab_stop,): (Option<ferroui_base::Ref<ferroui_base::input::InputElement>>, Option<ferroui_base::Ref<ferroui_base::input::InputElement>>, Option<ferroui_base::Ref<ferroui_base::input::InputElement>>, bool, Option<ferroui_base::Ref<ferroui_base::input::InputElement>>,)| { let answer = (original(this).process_candidate_tab_stop_override)(this, focused_element.as_ref(), candidate_tab_stop_element.as_ref(), overriden_candidate_tab_stop_element.as_ref(), is_reverse, &mut new_tab_stop); (answer, new_tab_stop) })).is_some()) }
+    unsafe { crate::managed_input::run_member_with(element, value, |object, value| object.downcast_ref::<InputElement>().map(|this| crate::managed_input::answer_with(value, |(focused_element, candidate_tab_stop_element, overriden_candidate_tab_stop_element, is_reverse, mut new_tab_stop,): (Option<ferroui_base::Ref<ferroui_base::input::InputElement>>, Option<ferroui_base::Ref<ferroui_base::input::InputElement>>, Option<ferroui_base::Ref<ferroui_base::input::InputElement>>, bool, Option<ferroui_base::Ref<ferroui_base::input::InputElement>>,)| { let answer = (original(this).cold.process_candidate_tab_stop_override)(this, focused_element.as_ref(), candidate_tab_stop_element.as_ref(), overriden_candidate_tab_stop_element.as_ref(), is_reverse, &mut new_tab_stop); (answer, new_tab_stop) })).is_some()) }
 }
 
 /// `apply_template` of the class `Layoutable` of FerroUI, whatever overrides it in .NET. UI thread only.

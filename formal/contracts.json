@@ -14172,7 +14172,7 @@
       "id": "src.ferro_ui_controls.primitives_popup_bounded_clamp_order_safe",
       "file": "src/FerroUI.Controls/primitives/popup.rs",
       "law": "FerroLean.Src.FerroUIControls.PrimitivesFilesPart01.primitives_popup_bounded_clamp_order_safe",
-      "pattern": "\\.fetch_update\\(Ordering::Relaxed,\\ Ordering::Relaxed,\\ \\|value\\|\\ value\\.checked_add\\(1\\)\\)"
+      "pattern": "\\.try_update\\(Ordering::Relaxed,\\ Ordering::Relaxed,\\ \\|value\\|\\ value\\.checked_add\\(1\\)\\)"
     },
     {
       "id": "src.ferro_ui_controls.primitives_popup_hosts_module_exports_contract",
@@ -19322,6 +19322,12 @@
       "file": "src/FerroUI.Base/data/core/plugins/i_stream_plugin.rs",
       "law": "FerroLean.Src.FerroUIBase.DataFilesPart02.data_core_plugins_i_stream_plugin_istream_plugin_type_contract",
       "pattern": "pub\\ trait\\ IStreamPlugin\\ \\{"
+    },
+    {
+      "id": "src.ferro_ui_base.data_core_plugins_data_annotations_validation_plugin_lifecycle_close_fail_closed",
+      "file": "src/FerroUI.Base/data/core/plugins/data_annotations_validation_plugin.rs",
+      "law": "FerroLean.Src.FerroUIBase.DataFilesPart02.data_core_plugins_data_annotations_validation_plugin_lifecycle_close_fail_closed",
+      "pattern": "pub\\ struct\\ DataAnnotationsValidationPlugin;"
     },
     {
       "id": "src.ferro_ui_base.data_core_plugins_indei_validation_plugin_lifecycle_close_fail_closed",
@@ -48124,6 +48130,18 @@
       "pattern": "let\\ pix_length\\ =\\ usize::try_from\\(w\\)\\.ok\\(\\)\\?\\.checked_mul\\(usize::try_from\\(h\\)\\.ok\\(\\)\\?\\)\\?;"
     },
     {
+      "id": "src.ferro_ui_free_desktop.dbus_wire_frame_budget_bounded",
+      "file": "src/FerroUI.FreeDesktop/dbus_wire.rs",
+      "law": "FerroLean.Src.FerroUIFreeDesktop.DbusWire.dbus_wire_frame_budget_bounded",
+      "pattern": "const\\ MAX_DBUS_MESSAGE_BYTES:\\ usize\\ =\\ 16\\ \\*\\ 1024\\ \\*\\ 1024;"
+    },
+    {
+      "id": "src.ferro_ui_free_desktop.dbus_wire_array_progress_strictly_decreases_remaining",
+      "file": "src/FerroUI.FreeDesktop/dbus_wire.rs",
+      "law": "FerroLean.Src.FerroUIFreeDesktop.DbusWire.dbus_wire_array_progress_strictly_decreases_remaining",
+      "pattern": "if\\ self\\.pos\\ <=\\ before\\ \\{"
+    },
+    {
       "id": "src.ferro_ui_free_desktop.event_event_type_contract",
       "file": "src/FerroUI.FreeDesktop/event.rs",
       "law": "FerroLean.Src.FerroUIFreeDesktop.RootFiles.event_event_type_contract",
@@ -66398,6 +66416,355 @@
       "file": "src/FerroUI.AnimatedVisuals/progress_ring_host.rs",
       "law": "FerroLean.Src.FerroUIAnimatedVisuals.Root.progress_ring_host_active_and_brush_alpha_sound",
       "pattern": "let active = ring\\.is_active\\(\\) && ring\\.is_effectively_visible\\(\\);"
+    },
+    {
+      "id": "src.ferro_ui_controls.app_builder_with_data_annotations_validation_idempotent",
+      "file": "src/FerroUI.Controls/app_builder.rs",
+      "law": "FerroLean.Src.FerroUIControls.RootFilesPart01.app_builder_with_data_annotations_validation_idempotent",
+      "pattern": "pub fn with_data_annotations_validation\\(&self\\) -> AppBuilder"
+    },
+    {
+      "id": "src.ferro_ui_build_scan.model_notify_data_error_info_field",
+      "file": "src/FerroUI.Build.Scan/model.rs",
+      "law": "FerroLean.Src.FerroUIBuildScan.RootFiles.model_type_kind_discriminants_valid",
+      "pattern": "pub notify_data_error_info: Option<RustType>,"
+    },
+    {
+      "id": "src.ferro_ui_c_api_base.data_annotations_validation_exports",
+      "file": "src/FerroUI.CApi.Base/generated.rs",
+      "law": "FerroLean.Src.FerroUICApiBase.Root.capi_base_generated_enum_roundtrip",
+      "pattern": "pub unsafe extern \"C\" fn ferro_base_email_address\\("
+    },
+    {
+      "id": "src.ferro_ui_c_api_controls.app_builder_with_data_annotations_validation_export",
+      "file": "src/FerroUI.CApi.Controls/generated.rs",
+      "law": "FerroLean.Src.FerroUICApiControls.Root.capi_controls_generated_enum_conversion_sound",
+      "pattern": "pub unsafe extern \"C\" fn ferro_app_builder_with_data_annotations_validation\\("
+    },
+    {
+      "id": "src.ferro_ui_pro_gpu_rust.dxbc_cache_sm51_binding_and_key_contract",
+      "file": "src/ProGPU/FerroUI.ProGPU.Rust/dxbc_cache.rs",
+      "law": "FerroLean.Src.ProGPU.FerroUIProGPURust.RootFilesPart02.dxbc_cache_sm51_binding_and_key_contract",
+      "pattern": "pub\\(crate\\) fn hlsl_options_for_groups\\("
+    },
+    {
+      "id": "src.ferro_ui_pro_gpu_rust.dxbc_libraries_fdz_magic_and_slice_contract",
+      "file": "src/ProGPU/FerroUI.ProGPU.Rust/dxbc_libraries.rs",
+      "law": "FerroLean.Src.ProGPU.FerroUIProGPURust.RootFilesPart02.dxbc_libraries_fdz_magic_and_slice_contract",
+      "pattern": "pub fn register_dxbc_libraries\\("
+    },
+    {
+      "id": "src.ferro_ui_uwp.composition_surface_swapchain_panel_lifecycle_contract",
+      "file": "src/Windows/FerroUI.Uwp/composition_surface.rs",
+      "law": "FerroLean.Src.Windows.FerroUIUwp.RootFiles.composition_surface_swapchain_panel_lifecycle_contract",
+      "pattern": "pub const SWAP_CHAIN_PANEL_DESCRIPTOR: &str = \"SwapChainPanel\";"
+    },
+    {
+      "id": "src.ferro_ui_progpu.windows_swapchain_panel_surface_contract",
+      "file": "src/ProGPU/FerroUI.ProGPU/window_surface.rs",
+      "law": "FerroLean.Src.ProGPU.FerroUIProGPU.Root.progpu_windows_surface_descriptor_sound",
+      "pattern": "matches!\\(descriptor, Some\\(\"HWND\"\\) \\| Some\\(\"SwapChainPanel\"\\)\\)"
+    },
+    {
+      "id": "src.ferro_ui_direct2d.core_window_dispatch_and_dynamic_dcomp_contract",
+      "file": "src/Windows/FerroUI.Direct2D/presentation.rs",
+      "law": "FerroLean.Src.Windows.FerroUIDirect2D.Root.direct2d_core_window_and_teardown_sound",
+      "pattern": "fn classify_handle_descriptor\\([\\s\\S]*?Some\\(\"CoreWindow\"\\) => Some\\(SurfaceHandleKind::CoreWindow\\)",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_direct2d.native_core_window_no_set_root_null_contract",
+      "file": "src/Windows/FerroUI.Direct2D/native.cpp",
+      "law": "FerroLean.Src.Windows.FerroUIDirect2D.Root.direct2d_core_window_and_teardown_sound",
+      "pattern": "API Ptr d2_window_core_window\\(intptr_t core_window\\)"
+    },
+    {
+      "id": "src.ferro_ui_windowing_contracts.i_windowing_platform_supports_windows",
+      "file": "src/FerroUI.Windowing.Contracts/platform/i_windowing_platform.rs",
+      "law": "FerroLean.Src.FerroUIWindowingContracts.ModuleFilesPart03.platform_windowing_supports_windows_capability_gate",
+      "pattern": "fn supports_windows\\(&self\\) -> bool"
+    },
+    {
+      "id": "src.ferro_ui_windowing_contracts.platform_manager_supports_windows",
+      "file": "src/FerroUI.Windowing.Contracts/platform/platform_manager.rs",
+      "law": "FerroLean.Src.FerroUIWindowingContracts.ModuleFilesPart03.platform_windowing_supports_windows_capability_gate",
+      "pattern": "pub fn supports_windows\\(\\) -> bool"
+    },
+    {
+      "id": "src.ferro_ui_controls.platform_manager_can_make_supports_windows",
+      "file": "src/FerroUI.Controls/platform/platform_manager.rs",
+      "law": "FerroLean.Src.FerroUIControls.PlatformFilesPart02.platform_manager_can_make_requires_window_support",
+      "pattern": "!platform\\.supports_windows\\(\\)"
+    },
+    {
+      "id": "src.ferro_ui_browser.windowing_platform_supports_windows",
+      "file": "src/Browser/FerroUI.Browser/windowing_platform.rs",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.RootFilesPart02.browser_window_capability_and_downcast_invariants",
+      "pattern": "fn supports_windows\\(&self\\) -> bool"
+    },
+    {
+      "id": "src.ferro_ui_browser.browser_window_impl_downcasts",
+      "file": "src/Browser/FerroUI.Browser/browser_window_impl.rs",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.RootFilesPart02.browser_window_capability_and_downcast_invariants",
+      "pattern": "fn as_window_base_impl\\(&self\\) -> Option<&dyn IWindowBaseImpl>"
+    },
+    {
+      "id": "src.ferro_ui_browser.browser_windows_popup_opener_resolution",
+      "file": "src/Browser/FerroUI.Browser/webapp/modules/ferroui/browserWindows.ts",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.RootFilesPart02.browser_window_capability_and_downcast_invariants",
+      "pattern": "private static resolvePopupOpener\\("
+    },
+    {
+      "id": "src.ferro_ui_android.stubs_supports_windows_false",
+      "file": "src/Android/FerroUI.Android/stubs.rs",
+      "law": "FerroLean.Src.Android.FerroUIAndroid.RootFiles.android_windowing_platform_stub_reports_no_windows",
+      "pattern": "fn supports_windows\\(&self\\) -> bool"
+    },
+    {
+      "id": "src.ferro_ui_ios.stubs_supports_windows_false",
+      "file": "src/iOS/FerroUI.iOS/stubs.rs",
+      "law": "FerroLean.Src.IOS.FerroUIIOS.RootFiles.ios_windowing_platform_stub_reports_no_windows",
+      "pattern": "fn supports_windows\\(&self\\) -> bool"
+    },
+    {
+      "id": "src.ferro_ui_c_api_controls.supports_windows_exports",
+      "file": "src/FerroUI.CApi.Controls/generated.rs",
+      "law": "FerroLean.Src.FerroUICApiControls.Root.capi_controls_supports_windows_exports_fail_closed",
+      "pattern": "pub unsafe extern \"C\" fn ferro_platform_manager_supports_windows\\("
+    },
+    {
+      "id": "src.ferro_ui_base.animation_reattach_restart_on_detach",
+      "file": "src/FerroUI.Base/animation/dispose_animation_instance_subject.rs",
+      "law": "FerroLean.Src.FerroUIBase.AnimationFilesPart02.animation_dispose_animation_instance_subject_lifecycle_close_fail_closed",
+      "pattern": "pub\\(crate\\) fn on_detached_while_running\\(&self, visual: &Ref<Visual>\\)"
+    },
+    {
+      "id": "src.ferro_ui_base.animation_duplicate_cue_zero_span_guard",
+      "file": "src/FerroUI.Base/animation/animators/animator.rs",
+      "law": "FerroLean.Src.FerroUIBase.AnimationFilesPart01.animation_animation_instance_lifecycle_close_fail_closed",
+      "pattern": "if span == 0\\.0 \\{ 1\\.0 \\}"
+    },
+    {
+      "id": "src.ferro_ui_controls.progress_bar_default_length_clamp",
+      "file": "src/FerroUI.Controls/progress_bar.rs",
+      "law": "FerroLean.Src.FerroUIControls.RootFilesPart05.progress_bar_property_slot_precedence",
+      "pattern": "const DEFAULT_LENGTH: f64 = 200\\.0;"
+    },
+    {
+      "id": "src.ferro_ui_themes_win_ui.compiled_xaml_progress_bar_horizontal_min_height",
+      "file": "src/FerroUI.Themes.WinUI/compiled_xaml.rs",
+      "law": "FerroLean.Src.FerroUIThemesWinUI.RootFiles.compiled_xaml_buffer_capacity_and_subslice_safe",
+      "pattern": "ProgressBarMinHeight"
+    },
+    {
+      "id": "src.ferro_ui_themes_mac_os.compiled_xaml_progress_bar_orientation_thickness",
+      "file": "src/FerroUI.Themes.MacOS/compiled_xaml.rs",
+      "law": "FerroLean.Src.FerroUIThemesMacOS.RootFiles.compiled_xaml_buffer_capacity_and_subslice_safe",
+      "pattern": "MacOSIndeterminateFill"
+    },
+    {
+      "id": "src.ferro_ui_themes_simple.compiled_xaml_progress_bar_clip_to_bounds",
+      "file": "src/FerroUI.Themes.Simple/compiled_xaml.rs",
+      "law": "FerroLean.Src.FerroUIThemesSimple.RootFiles.compiled_xaml_buffer_capacity_and_subslice_safe",
+      "pattern": "PART_IndeterminateIndicator"
+    },
+    {
+      "id": "src.ferro_ui_host_c_api.ttc_face_index_extraction",
+      "file": "src/FerroUI.Host.CApi/src/renderer.rs",
+      "law": "FerroLean.Src.FerroUIHostCApi.Root.host_capi_ttc_face_offset_alignment",
+      "pattern": "pub\\(crate\\) fn extract_ttc_face"
+    },
+    {
+      "id": "src.ferro_ui_host_c_api.drop_shadow_unit_opacity_and_clip",
+      "file": "src/FerroUI.Host.CApi/src/compositor.rs",
+      "law": "FerroLean.Src.FerroUIHostCApi.Root.host_capi_drop_shadow_unit_opacity_and_clip_inflation",
+      "pattern": "FERRO_HOST_RAW_WIN_METAL_LAYER =>"
+    },
+    {
+      "id": "src.ferro_ui_skia_core.gradient_stop_monotonic_sort",
+      "file": "src/Skia/FerroUI.Skia.Core/drawing_context_impl.rs",
+      "law": "FerroLean.Src.Skia.FerroUISkiaCore.Root.skia_gradient_stop_clamp_and_order_bounds",
+      "pattern": "if needs_sort \\{"
+    },
+    {
+      "id": "src.ferro_ui_browser.webapp_register_sw_preserves_coi",
+      "file": "src/Browser/FerroUI.Browser/webapp/modules/ferroui.ts",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.Webapp.browser_coi_sw_preservation_sound",
+      "pattern": "targetUrl\\.searchParams\\.set\\(\"coi\", \"1\"\\);"
+    },
+    {
+      "id": "src.ferro_ui_pro_gpu.browser_worker_prewarm_and_bitmap_decoder",
+      "file": "src/ProGPU/FerroUI.ProGPU/targets.rs",
+      "law": "FerroLean.Src.ProGPU.FerroUIProGPU.Root.progpu_browser_worker_prewarm_and_bitmap_decoder_sound",
+      "pattern": "static PREWARM_TASKS: RefCell<HashMap<u32,"
+    },
+    {
+      "id": "src.ferro_ui_pro_gpu.off_worker_bitmap_guard",
+      "file": "src/ProGPU/FerroUI.ProGPU/bitmap.rs",
+      "law": "FerroLean.Src.ProGPU.FerroUIProGPU.Root.progpu_browser_worker_prewarm_and_bitmap_decoder_sound",
+      "pattern": "progpu_native_browser_bridge_is_ready\\(\\) \\} == 0"
+    },
+    {
+      "id": "src.ferro_ui_pro_gpu.backend_bitmap_decoder_hook",
+      "file": "src/ProGPU/FerroUI.ProGPU/platform.rs",
+      "law": "FerroLean.Src.ProGPU.FerroUIProGPU.Root.progpu_browser_worker_prewarm_and_bitmap_decoder_sound",
+      "pattern": "set_backend_bitmap_decoder\\(&BITMAP_DECODER\\);"
+    },
+    {
+      "id": "src.ferro_ui_pro_gpu_rust.backend_bitmap_decoder_hook",
+      "file": "src/ProGPU/FerroUI.ProGPU.Rust/platform.rs",
+      "law": "FerroLean.Src.ProGPU.FerroUIProGPURust.Root.progpu_rust_backend_bitmap_decoder_registered",
+      "pattern": "set_backend_bitmap_decoder\\(&BITMAP_DECODER\\);"
+    },
+    {
+      "id": "src.ferro_ui_pro_gpu.browser_quantized_atlas_and_region_wrapper",
+      "file": "src/ProGPU/FerroUI.ProGPU/drawing_context.rs",
+      "law": "FerroLean.Src.ProGPU.FerroUIProGPU.Root.progpu_atlas_quantization_region_wrap_and_corrupted_layer_sound",
+      "pattern": "fn effective_path_raster_scale\\("
+    },
+    {
+      "id": "src.ferro_ui_pro_gpu.temporary_layer_immediate_present_and_corrupted_guard",
+      "file": "src/ProGPU/FerroUI.ProGPU/layer.rs",
+      "law": "FerroLean.Src.ProGPU.FerroUIProGPU.Root.progpu_atlas_quantization_region_wrap_and_corrupted_layer_sound",
+      "pattern": "if self\\.inner\\.failed\\.get\\(\\) \\{"
+    },
+    {
+      "id": "src.ferro_ui_compositor.effect_brush_corrupted_layer_fails_closed",
+      "file": "src/FerroUI.Compositor/brushes/server_composition_effect_brush.rs",
+      "law": "FerroLean.Src.FerroUICompositor.Root.compositor_corrupted_effect_layer_triggers_fallback_sound",
+      "pattern": "if layer\\.is_corrupted\\(\\) \\{"
+    },
+    {
+      "id": "src.ferro_ui_compositor.xaml_brush_fallback_on_failed_effect",
+      "file": "src/FerroUI.Compositor/brushes/server_xaml_composition_brush.rs",
+      "law": "FerroLean.Src.FerroUICompositor.Root.compositor_corrupted_effect_layer_triggers_fallback_sound",
+      "pattern": "effect\\.try_paint\\(canvas, rect\\)"
+    },
+    {
+      "id": "src.ferro_ui_controls_repeater.layout_scoped_deferred_pool_trim",
+      "file": "src/FerroUI.Controls.Repeater/recycle_pool.rs",
+      "law": "FerroLean.Src.FerroUIControlsRepeater.Layouts.repeater_deferred_pool_trim_and_viewport_hysteresis_sound",
+      "pattern": "pub\\(crate\\) fn begin_layout_recycling\\(\\) -> LayoutRecyclingGuard"
+    },
+    {
+      "id": "src.ferro_ui_controls_repeater.viewport_hysteresis_guard",
+      "file": "src/FerroUI.Controls.Repeater/viewport_manager.rs",
+      "law": "FerroLean.Src.FerroUIControlsRepeater.Layouts.repeater_deferred_pool_trim_and_viewport_hysteresis_sound",
+      "pattern": "owner\\.supports_viewport_hysteresis\\(\\)"
+    },
+    {
+      "id": "src.ferro_ui_controls_repeater.transition_provider_o1_cancel_index",
+      "file": "src/FerroUI.Controls.Repeater/item_collection_transition_provider.rs",
+      "law": "FerroLean.Src.FerroUIControlsRepeater.Layouts.repeater_deferred_pool_trim_and_viewport_hysteresis_sound",
+      "pattern": "by_element: RefCell<FxHashMap<usize,"
+    },
+    {
+      "id": "src.ferro_ui_themes_win_ui.scroll_viewer_non_autohide_column_span",
+      "file": "src/FerroUI.Themes.WinUI/compiled_xaml.rs",
+      "law": "FerroLean.Src.FerroUIThemesWinUI.RootPart02.winui_scroll_viewer_non_autohide_span_separation_sound",
+      "pattern": "ScrollViewer::allow_auto_hide_property\\(\\)"
+    },
+    {
+      "id": "src.ferro_ui_compositor.render_scope_backdrop_union",
+      "file": "src/FerroUI.Compositor/server/render_scope.rs",
+      "law": "FerroLean.Src.FerroUICompositor.Root.compositor_backdrop_region_union_preserves_both",
+      "pattern": "\\*existing = existing\\.union\\(area\\)"
+    },
+    {
+      "id": "src.ferro_ui_controls.date_time_picker_panel_euclidean_and_wheel",
+      "file": "src/FerroUI.Controls/date_time_pickers/date_time_picker_panel.rs",
+      "law": "FerroLean.Src.FerroUIControls.DateTimePickers.date_time_picker_euclidean_slot_and_clamp_sound",
+      "pattern": "fn on_pointer_wheel_changed\\(this: &Self, e: &PointerWheelEventArgs\\)"
+    },
+    {
+      "id": "src.progpu.drawing_context_advanced_blend_mask_elision",
+      "file": "src/ProGPU/FerroUI.ProGPU/drawing_context.rs",
+      "law": "FerroLean.Src.ProGPU.FerroUIProGPU.Root.progpu_advanced_blend_region_mask_elision_sound",
+      "pattern": "if !is_advanced_group_blend\\(blend_mode\\)"
+    },
+    {
+      "id": "src.progpu_rust.drawing_context_advanced_blend_mask_elision",
+      "file": "src/ProGPU/FerroUI.ProGPU.Rust/drawing_context.rs",
+      "law": "FerroLean.Src.ProGPU.FerroUIProGPURust.Root.progpu_rust_advanced_blend_region_mask_elision_sound",
+      "pattern": "if !is_advanced_group_blend\\(blend_mode\\)"
+    },
+    {
+      "id": "src.ferro_ui_pro_gpu_rust.dxbc_libraries_v2_header_and_prewarm_worker_bounds",
+      "file": "src/ProGPU/FerroUI.ProGPU.Rust/dxbc_libraries.rs",
+      "law": "FerroLean.Src.ProGPU.FerroUIProGPURust.RootFilesPart02.dxbc_libraries_v2_header_and_prewarm_worker_bounds",
+      "pattern": "pub\\(crate\\) const COMPRESSED_MAGIC_V2: &\\[u8; 8\\] = b\"FDZ2\\\\x02\\\\x00\\\\x00\\\\x00\";"
+    },
+    {
+      "id": "src.ferro_ui_pro_gpu_rust.dxbc_cache_v2_zero_naga_stats_contract",
+      "file": "src/ProGPU/FerroUI.ProGPU.Rust/dxbc_cache.rs",
+      "law": "FerroLean.Src.ProGPU.FerroUIProGPURust.RootFilesPart02.dxbc_libraries_v2_header_and_prewarm_worker_bounds",
+      "pattern": "pub fn dxbc_cache_stats\\(\\) -> DxbcCacheStats"
+    },
+    {
+      "id": "src.ferro_ui_pro_gpu_rust.window_surface_hdr_mode_and_present_override_discriminants",
+      "file": "src/ProGPU/FerroUI.ProGPU.Rust/window_surface.rs",
+      "law": "FerroLean.Src.ProGPU.FerroUIProGPURust.RootFilesPart02.window_surface_hdr_mode_and_present_override_discriminants",
+      "pattern": "fn select_surface_format\\("
+    },
+    {
+      "id": "src.ferro_ui_uwp.uwp_platform_hdmi_fps_clamp_and_memory_pressure_threshold",
+      "file": "src/Windows/FerroUI.Uwp/uwp_platform.rs",
+      "law": "FerroLean.Src.Windows.FerroUIUwp.RootFiles.uwp_platform_hdmi_fps_clamp_and_memory_pressure_threshold",
+      "pattern": "pub fn render_fps_from_refresh_hz\\(refresh_hz: Option<f64>\\) -> i32"
+    },
+    {
+      "id": "src.ferro_ui_uwp.app_data_high_memory_pressure_threshold_contract",
+      "file": "src/Windows/FerroUI.Uwp/app_data.rs",
+      "law": "FerroLean.Src.Windows.FerroUIUwp.RootFiles.uwp_platform_hdmi_fps_clamp_and_memory_pressure_threshold",
+      "pattern": "pub const HIGH_MEMORY_PRESSURE_LEVEL: i32 = 2;"
+    },
+    {
+      "id": "src.ferro_ui_pro_gpu.dxbc_libraries_v2_header_and_slice_contract",
+      "file": "src/ProGPU/FerroUI.ProGPU/dxbc_libraries.rs",
+      "law": "FerroLean.Src.ProGPU.FerroUIProGPU.RootFilesPart02.dxbc_libraries_v2_header_and_slice_contract",
+      "pattern": "pub\\(crate\\) const COMPRESSED_MAGIC_V2: &\\[u8; 8\\] = b\"FDZ2\\\\x02\\\\x00\\\\x00\\\\x00\";"
+    },
+    {
+      "id": "src.ferro_ui_pro_gpu.dxbc_cache_sm51_binding_and_key_contract",
+      "file": "src/ProGPU/FerroUI.ProGPU/dxbc_cache.rs",
+      "law": "FerroLean.Src.ProGPU.FerroUIProGPU.RootFilesPart02.dxbc_cache_sm51_binding_and_key_contract",
+      "pattern": "pub fn dxbc_cache_stats\\(\\) -> DxbcCacheStats"
+    },
+    {
+      "id": "src.ferro_ui_pro_gpu.window_surface_hdr_mode_and_present_override_discriminants",
+      "file": "src/ProGPU/FerroUI.ProGPU/window_surface.rs",
+      "law": "FerroLean.Src.ProGPU.FerroUIProGPU.RootFilesPart02.window_surface_hdr_mode_and_present_override_discriminants",
+      "pattern": "fn select_surface_format\\("
+    },
+    {
+      "id": "src.ferro_ui_pro_gpu.device_passthrough_feature_and_factory_contract",
+      "file": "src/ProGPU/FerroUI.ProGPU/device.rs",
+      "law": "FerroLean.Src.ProGPU.FerroUIProGPU.RootFilesPart02.dxbc_cache_sm51_binding_and_key_contract",
+      "pattern": "WGPUNativeFeature_PassthroughShaders"
+    },
+    {
+      "id": "src.ferro_ui_pro_gpu.lib_dxbc_exports_contract",
+      "file": "src/ProGPU/FerroUI.ProGPU/lib.rs",
+      "law": "FerroLean.Src.ProGPU.FerroUIProGPU.RootFilesPart02.dxbc_libraries_v2_header_and_slice_contract",
+      "pattern": "pub use dxbc_cache::\\{dxbc_cache_stats, DxbcCacheStats\\};"
+    },
+    {
+      "id": "src.ferro_ui_pro_gpu.emscripten_browser_webgpu_target_contract",
+      "file": "src/ProGPU/FerroUI.ProGPU/targets.rs",
+      "law": "FerroLean.Src.ProGPU.FerroUIProGPU.RootFilesPart02.targets_browser_no_compute_fallback_flag_disjoint",
+      "pattern": "fn progpu_browser_js_supports_compute\\(\\) -> i32;"
+    },
+    {
+      "id": "src.ferro_ui_host_c_api.emscripten_browser_surface_adapter_contract",
+      "file": "src/FerroUI.Host.CApi/src/compositor.rs",
+      "law": "FerroLean.Src.FerroUIHostCApi.Root.host_capi_drop_shadow_unit_opacity_and_clip_inflation",
+      "pattern": "impl ferroui_progpu::IBrowserWebGpuPlatformSurface for ExternalRawSurface"
+    },
+    {
+      "id": "src.ferro_ui_host_c_api.skia_ganesh_explicit_backend_selection",
+      "file": "src/FerroUI.Host.CApi/src/renderer.rs",
+      "law": "FerroLean.Src.FerroUIHostCApi.Root.host_capi_ttc_face_offset_alignment",
+      "pattern": "opts\\.gpu_backend = ferroui_render::skia::SkiaGpuBackendPreference::Ganesh;"
     }
   ]
 }

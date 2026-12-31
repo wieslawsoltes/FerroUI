@@ -201,15 +201,22 @@ export async function open(siteDirectory, { query = "", width = 460, height = 52
     const workers = []; const listeners = [];
     socket.addEventListener("message", (event) => {
         const message = JSON.parse(event.data);
-        if (message.id && pending.has(message.id)) { pending.get(message.id)(message.result ?? { error: message.error }); pending.delete(message.id); return; }
+        if (message.id && pending.has(message.id)) { pending.get(message.id).resolve(message.result ?? { error: message.error }); pending.delete(message.id); return; }
         for (const listener of listeners) { if (listener.method === message.method) { listener.handler(message.params, message.sessionId); } }
         if (message.method === "Target.attachedToTarget") {
             workers.push({ sessionId: message.params.sessionId, type: message.params.targetInfo.type, url: message.params.targetInfo.url });
             return;
         }
         if (message.method === "Target.detachedFromTarget") {
-            const i = workers.findIndex((worker) => worker.sessionId === message.params.sessionId);
+            const detachedId = message.params.sessionId;
+            const i = workers.findIndex((worker) => worker.sessionId === detachedId);
             if (i >= 0) { workers.splice(i, 1); }
+            for (const [reqId, entry] of pending) {
+                if (entry.sessionId === detachedId) {
+                    pending.delete(reqId);
+                    entry.resolve({ error: { message: "Target detached" } });
+                }
+            }
             return;
         }
         // The events of the sessions of the workers are for the listeners only.
@@ -232,9 +239,15 @@ export async function open(siteDirectory, { query = "", width = 460, height = 52
             requests.push(message.params.request.url);
         }
     });
+    socket.addEventListener("close", () => {
+        for (const [reqId, entry] of pending) {
+            pending.delete(reqId);
+            entry.resolve({ error: { message: "CDP socket closed" } });
+        }
+    });
     // `sessionId` addresses a worker of the page (`attachWorkers`); without one the page itself.
     const send = (method, params = {}, sessionId) => new Promise((resolve) => {
-        pending.set(++id, resolve); socket.send(JSON.stringify({ id, method, params, ...(sessionId ? { sessionId } : {}) }));
+        pending.set(++id, { resolve, sessionId }); socket.send(JSON.stringify({ id, method, params, ...(sessionId ? { sessionId } : {}) }));
     });
     await send("Runtime.enable"); await send("Log.enable"); await send("Page.enable");
     // A fixed viewport. With a scale factor other than 1 the override would report unscaled device
@@ -256,6 +269,12 @@ export async function open(siteDirectory, { query = "", width = 460, height = 52
             browserSocket.addEventListener("message", (event) => {
                 const message = JSON.parse(event.data);
                 if (message.id && browserPending.has(message.id)) { browserPending.get(message.id)(message.result ?? { error: message.error }); browserPending.delete(message.id); }
+            });
+            browserSocket.addEventListener("close", () => {
+                for (const [reqId, resolve] of browserPending) {
+                    browserPending.delete(reqId);
+                    resolve({ error: { message: "CDP browser socket closed" } });
+                }
             });
         }
         return new Promise((resolve) => { browserPending.set(++browserId, resolve); browserSocket.send(JSON.stringify({ id: browserId, method, params })); });

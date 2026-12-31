@@ -733,6 +733,8 @@ pub struct TypeModel {
     pub property_attributes: Vec<(String, Vec<AttributeModel>)>,
     /// `notify_property_changed: T`.
     pub notify_property_changed: Option<RustType>,
+    /// `notify_data_error_info: T`.
+    pub notify_data_error_info: Option<RustType>,
     /// The classes the code of the class constructs (#568, step 4 of
     /// docs/porting/theme-trimming.md): the namespace-qualified names of the classes of the
     /// object model, of this crate or of the crates it is built on, that the file of the class
@@ -787,6 +789,7 @@ impl TypeModel {
             attributes: Vec::new(),
             property_attributes: Vec::new(),
             notify_property_changed: None,
+            notify_data_error_info: None,
             creates: Vec::new(),
             not_created_on: Vec::new(),
         }
@@ -862,7 +865,10 @@ impl TypeModel {
         for type_ in self.handles.iter_mut().chain(&mut self.interfaces) {
             visit(type_);
         }
-        for type_ in [&mut self.this, &mut self.base, &mut self.type_info, &mut self.notify_property_changed].into_iter().flatten() {
+        for type_ in [&mut self.this, &mut self.base, &mut self.type_info, &mut self.notify_property_changed, &mut self.notify_data_error_info]
+            .into_iter()
+            .flatten()
+        {
             visit(type_);
         }
         if let Some(generic) = &mut self.generic {
@@ -958,6 +964,7 @@ impl TypeModel {
                     Json::Array(vec![Json::string(name), Json::Array(attributes.iter().map(AttributeModel::to_json).collect())])
                 })
                 .optional("notify_property_changed", optional_type(&self.notify_property_changed))
+                .optional("notify_data_error_info", optional_type(&self.notify_data_error_info))
                 .list("creates", &self.creates, |name| Json::string(name))
                 .list("not_created_on", &self.not_created_on, |condition| Json::string(condition)),
         )
@@ -1014,6 +1021,7 @@ impl TypeModel {
                 _ => Err("the attributes of a registered property are not a pair".to_string()),
             })?,
             notify_property_changed: fields.optional("notify_property_changed", RustType::from_json)?,
+            notify_data_error_info: fields.optional("notify_data_error_info", RustType::from_json)?,
             creates: fields.list("creates", |name| text_of(name, "a class a type creates"))?,
             not_created_on: fields.list("not_created_on", |condition| text_of(condition, "a target a class is not created on"))?,
         })

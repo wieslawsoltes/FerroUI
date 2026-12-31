@@ -736,12 +736,29 @@ impl IDrawingContextImpl for DrawingContext {
     }
     fn draw_color(&mut self, c: Color, mode: BitmapBlendingMode) {
         // Destination keeps what is already there, so nothing is composed.
-        if blend(mode).is_none() {
+        let Some(blend_code) = blend(mode) else {
             return;
-        }
+        };
         let [r, g, b, a] = color(c, 1.);
         let size = self.bitmap.pixel_size();
         let (w, h) = (size.width as f64, size.height as f64);
+        // Fast path for SourceOver (0), Source/Copy (17), and Plus/Add (27): fill directly with
+        // the native D2D primitive blend mode instead of allocating 4 full-window offscreen
+        // surfaces + 2 ID2D1Composite effects on every dirty-rect clear.
+        if matches!(blend_code, 0 | 17 | 27) {
+            let transform = std::mem::replace(&mut self.transform, Matrix::IDENTITY);
+            let handled = if self.prepare() {
+                self.bitmap.context(|ctx| unsafe {
+                    ffi::d2_fill_rect_blend(ctx, 0., 0., w, h, r, g, b, a, blend_code) != 0
+                })
+            } else {
+                true
+            };
+            self.transform = transform;
+            if handled {
+                return;
+            }
+        }
         // The fill covers the current clip whatever the transform is.
         let transform = std::mem::replace(&mut self.transform, Matrix::IDENTITY);
         if self.try_push_compositing_layer(mode, 1., Rect::new(0., 0., w, h)) {

@@ -54,7 +54,7 @@ pub use subscription::Subscription;
 pub use i_observable::{IObservable, IObserver, ObservableError, SubscribeGuard};
 pub use i_progress::IProgress;
 pub use styled_value::{
-    CloneRunsNoProgramCode, EnumMembers, EnumValue, StoredRc, StoredShared, StoredSharedPure, StyledValue,
+    CloneRunsNoProgramCode, EnumMembers, EnumValue, StoredShared, StoredSharedPure, StyledValue,
     UnboxedShared,
 };
 pub use xml_nesting::xml_nesting_is_within;

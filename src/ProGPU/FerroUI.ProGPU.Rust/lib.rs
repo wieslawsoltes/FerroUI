@@ -16,6 +16,8 @@ mod context;
 mod device;
 mod direct_ot_shaper;
 mod drawing_context;
+mod dxbc_cache;
+mod dxbc_libraries;
 mod effects;
 mod font;
 mod font_manager;
@@ -64,6 +66,8 @@ pub use geometry::{
 };
 pub use glyph_run::{ProGpuGlyphRun, RunGlyph};
 pub use layer::ProGpuLayer;
+pub use dxbc_cache::{dxbc_cache_stats, DxbcCacheStats};
+pub use dxbc_libraries::register_dxbc_libraries;
 pub use metal_libraries::register_metal_libraries;
 pub use platform::ProGpuPlatformRenderInterface;
 /// Zero-locator alias for [`ProGpuPlatformRenderInterface`].

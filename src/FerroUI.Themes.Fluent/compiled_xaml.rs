@@ -2260,10 +2260,10 @@ fn populate_fluenttheme_xaml_unit_79(
     rt::add_deferred_resource(&resource_dictionary_0, "FluentDateTimePickerItem", ::ferroui_base::data::core::ValueType::object(), &context, populate_fluenttheme_xaml_deferred_1696, 24, 4)?;
     // FluentTheme.xaml(46,4) Content (resource)
     rt::add_deferred_resource(&resource_dictionary_0, "FluentDateTimePickerButton", ::ferroui_base::data::core::ValueType::object(), &context, populate_fluenttheme_xaml_deferred_1697, 46, 4)?;
-    // FluentTheme.xaml(86,4) Content (resource)
-    rt::add_deferred_resource(&resource_dictionary_0, "FluentDateTimePickerUpButton", ::ferroui_base::data::core::ValueType::object(), &context, populate_fluenttheme_xaml_deferred_1699, 86, 4)?;
-    // FluentTheme.xaml(102,4) Content (resource)
-    rt::add_deferred_resource(&resource_dictionary_0, "FluentDateTimePickerDownButton", ::ferroui_base::data::core::ValueType::object(), &context, populate_fluenttheme_xaml_deferred_1701, 102, 4)?;
+    // FluentTheme.xaml(93,4) Content (resource)
+    rt::add_deferred_resource(&resource_dictionary_0, "FluentDateTimePickerUpButton", ::ferroui_base::data::core::ValueType::object(), &context, populate_fluenttheme_xaml_deferred_1699, 93, 4)?;
+    // FluentTheme.xaml(109,4) Content (resource)
+    rt::add_deferred_resource(&resource_dictionary_0, "FluentDateTimePickerDownButton", ::ferroui_base::data::core::ValueType::object(), &context, populate_fluenttheme_xaml_deferred_1701, 109, 4)?;
     ::core::result::Result::Ok(())
 }
 
@@ -20341,17 +20341,17 @@ fn populate_fluenttheme_xaml_deferred_1696_value_4() -> ::ferroui_base::metadata
 
 /// The template bindings of a run of `FluentTheme.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static POPULATE_FLUENTTHEME_XAML_BINDINGS_230: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_10, source: populate_fluenttheme_xaml_property_11, line: 64, position: 19 },
-    rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_12, source: populate_fluenttheme_xaml_property_13, line: 65, position: 19 },
-    rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_14, source: populate_fluenttheme_xaml_property_15, line: 66, position: 19 },
-    rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_16, source: populate_fluenttheme_xaml_property_17, line: 67, position: 19 },
-    rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_6, source: populate_fluenttheme_xaml_property_7, line: 68, position: 19 },
+    rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_10, source: populate_fluenttheme_xaml_property_11, line: 65, position: 19 },
+    rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_12, source: populate_fluenttheme_xaml_property_13, line: 66, position: 19 },
+    rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_14, source: populate_fluenttheme_xaml_property_15, line: 67, position: 19 },
+    rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_16, source: populate_fluenttheme_xaml_property_17, line: 68, position: 19 },
+    rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_6, source: populate_fluenttheme_xaml_property_7, line: 69, position: 19 },
 ];
 
 /// The dynamic resources of a run of `FluentTheme.xaml`, bound in order by `rt::bind_dynamic_resources` (#568).
 static POPULATE_FLUENTTHEME_XAML_RESOURCES_231: &[rt::DynamicResourceRow] = &[
-    rt::DynamicResourceRow { property: populate_fluenttheme_xaml_property_2, key: "DateTimePickerFlyoutButtonBorderBrush", line: 60, position: 19 },
-    rt::DynamicResourceRow { property: populate_fluenttheme_xaml_property_4, key: "DateTimeFlyoutButtonBorderThickness", line: 61, position: 19 },
+    rt::DynamicResourceRow { property: populate_fluenttheme_xaml_property_2, key: "DateTimePickerFlyoutButtonBorderBrush", line: 61, position: 19 },
+    rt::DynamicResourceRow { property: populate_fluenttheme_xaml_property_4, key: "DateTimeFlyoutButtonBorderThickness", line: 62, position: 19 },
 ];
 
 /// The control theme built by `populate_fluenttheme_xaml_deferred_1697`, interpreted by `rt::build_control_theme` (#568).
@@ -20360,30 +20360,49 @@ static POPULATE_FLUENTTHEME_XAML_DEFERRED_1697_THEME: rt::ControlThemeTable = rt
     members: &[
         rt::StyleMember::TargetType(<::ferroui_controls::Button as ::ferroui_base::StaticType>::TYPE),
         rt::StyleMember::Setter(rt::ThemeSetter { property: populate_fluenttheme_xaml_property_1, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("DateTimePickerFlyoutButtonBackground") }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: populate_fluenttheme_xaml_property_18, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("SystemControlHighlightAltBaseHighBrush") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: populate_fluenttheme_xaml_property_79, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("DateTimePickerButtonHeight") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: populate_fluenttheme_xaml_property_15, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(populate_fluenttheme_xaml_deferred_1697_value_0) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: populate_fluenttheme_xaml_property_17, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(populate_fluenttheme_xaml_deferred_1697_value_1) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: populate_fluenttheme_xaml_property_23, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: populate_fluenttheme_xaml_deferred_1698, parent: true, line: 57, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: populate_fluenttheme_xaml_property_23, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: populate_fluenttheme_xaml_deferred_1698, parent: true, line: 58, position: 10 }) }),
         rt::StyleMember::Style {
             parent: true,
-            selector: ::core::option::Option::Some(POPULATE_FLUENTTHEME_XAML_SELECTOR_27),
-            line: 73,
+            selector: ::core::option::Option::Some(POPULATE_FLUENTTHEME_XAML_SELECTOR_11),
+            line: 74,
             position: 6,
             members: &[
-                rt::StyleMember::Setter(rt::ThemeSetter { property: populate_fluenttheme_xaml_property_0, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("DateTimePickerFlyoutButtonBackgroundPointerOver") }),
-                rt::StyleMember::Setter(rt::ThemeSetter { property: populate_fluenttheme_xaml_property_2, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("DateTimePickerFlyoutButtonBorderBrushPointerOver") }),
-                rt::StyleMember::Setter(rt::ThemeSetter { property: populate_fluenttheme_xaml_property_25, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("DateTimePickerFlyoutButtonForegroundPointerOver") }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: populate_fluenttheme_xaml_property_18, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("DateTimePickerFlyoutButtonForegroundPointerOver") }),
+                rt::StyleMember::Style {
+                    parent: true,
+                    selector: ::core::option::Option::Some(POPULATE_FLUENTTHEME_XAML_SELECTOR_30),
+                    line: 76,
+                    position: 8,
+                    members: &[
+                        rt::StyleMember::Setter(rt::ThemeSetter { property: populate_fluenttheme_xaml_property_0, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("DateTimePickerFlyoutButtonBackgroundPointerOver") }),
+                        rt::StyleMember::Setter(rt::ThemeSetter { property: populate_fluenttheme_xaml_property_2, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("DateTimePickerFlyoutButtonBorderBrushPointerOver") }),
+                        rt::StyleMember::Setter(rt::ThemeSetter { property: populate_fluenttheme_xaml_property_25, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("DateTimePickerFlyoutButtonForegroundPointerOver") }),
+                    ],
+                },
             ],
         },
         rt::StyleMember::Style {
             parent: true,
-            selector: ::core::option::Option::Some(POPULATE_FLUENTTHEME_XAML_SELECTOR_29),
-            line: 79,
+            selector: ::core::option::Option::Some(POPULATE_FLUENTTHEME_XAML_SELECTOR_2),
+            line: 83,
             position: 6,
             members: &[
-                rt::StyleMember::Setter(rt::ThemeSetter { property: populate_fluenttheme_xaml_property_0, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("DateTimePickerFlyoutButtonBackgroundPressed") }),
-                rt::StyleMember::Setter(rt::ThemeSetter { property: populate_fluenttheme_xaml_property_2, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("DateTimePickerFlyoutButtonBorderBrushPressed") }),
-                rt::StyleMember::Setter(rt::ThemeSetter { property: populate_fluenttheme_xaml_property_25, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("DateTimePickerFlyoutButtonForegroundPressed") }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: populate_fluenttheme_xaml_property_18, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("DateTimePickerFlyoutButtonForegroundPressed") }),
+                rt::StyleMember::Style {
+                    parent: true,
+                    selector: ::core::option::Option::Some(POPULATE_FLUENTTHEME_XAML_SELECTOR_30),
+                    line: 85,
+                    position: 8,
+                    members: &[
+                        rt::StyleMember::Setter(rt::ThemeSetter { property: populate_fluenttheme_xaml_property_0, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("DateTimePickerFlyoutButtonBackgroundPressed") }),
+                        rt::StyleMember::Setter(rt::ThemeSetter { property: populate_fluenttheme_xaml_property_2, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("DateTimePickerFlyoutButtonBorderBrushPressed") }),
+                        rt::StyleMember::Setter(rt::ThemeSetter { property: populate_fluenttheme_xaml_property_25, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("DateTimePickerFlyoutButtonForegroundPressed") }),
+                    ],
+                },
             ],
         },
     ],
@@ -20406,7 +20425,7 @@ static POPULATE_FLUENTTHEME_XAML_DEFERRED_1699_THEME: rt::ControlThemeTable = rt
     parent: true,
     members: &[
         rt::StyleMember::TargetType(<::ferroui_controls::RepeatButton as ::ferroui_base::StaticType>::TYPE),
-        rt::StyleMember::BasedOn { key: rt::ThemeKey::Text("FluentDateTimePickerButton"), line: 86, position: 80 },
+        rt::StyleMember::BasedOn { key: rt::ThemeKey::Text("FluentDateTimePickerButton"), line: 93, position: 80 },
         rt::StyleMember::Setter(rt::ThemeSetter { property: populate_fluenttheme_xaml_property_20, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(populate_fluenttheme_xaml_deferred_1699_value_0) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: populate_fluenttheme_xaml_property_79, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("DateTimePickerButtonHeight") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: populate_fluenttheme_xaml_property_19, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(populate_fluenttheme_xaml_deferred_1699_value_1) }),
@@ -20436,7 +20455,7 @@ fn populate_fluenttheme_xaml_deferred_1699_value_2(
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
     let template_0 = ::ferroui_markup_xaml::templates::Template::__markup_new_0();
     context.push_parent(rt::to_value(template_0.clone()));
-    let deferred_0 = rt::defer(rt::class_handle(<::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE), &context, populate_fluenttheme_xaml_deferred_1700, 95, 10)?;
+    let deferred_0 = rt::defer(rt::class_handle(<::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE), &context, populate_fluenttheme_xaml_deferred_1700, 102, 10)?;
     ::ferroui_markup_xaml::templates::Template::__markup_set_Content(&template_0, rt::to_object(::core::clone::Clone::clone(&deferred_0)));
     context.pop_parent();
     ::core::result::Result::Ok(rt::to_object(::core::clone::Clone::clone(&template_0)))
@@ -20447,7 +20466,7 @@ static POPULATE_FLUENTTHEME_XAML_DEFERRED_1701_THEME: rt::ControlThemeTable = rt
     parent: true,
     members: &[
         rt::StyleMember::TargetType(<::ferroui_controls::RepeatButton as ::ferroui_base::StaticType>::TYPE),
-        rt::StyleMember::BasedOn { key: rt::ThemeKey::Text("FluentDateTimePickerButton"), line: 102, position: 82 },
+        rt::StyleMember::BasedOn { key: rt::ThemeKey::Text("FluentDateTimePickerButton"), line: 109, position: 82 },
         rt::StyleMember::Setter(rt::ThemeSetter { property: populate_fluenttheme_xaml_property_20, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(populate_fluenttheme_xaml_deferred_1701_value_0) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: populate_fluenttheme_xaml_property_79, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("DateTimePickerButtonHeight") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: populate_fluenttheme_xaml_property_19, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(populate_fluenttheme_xaml_deferred_1701_value_1) }),
@@ -20477,7 +20496,7 @@ fn populate_fluenttheme_xaml_deferred_1701_value_2(
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
     let template_0 = ::ferroui_markup_xaml::templates::Template::__markup_new_0();
     context.push_parent(rt::to_value(template_0.clone()));
-    let deferred_0 = rt::defer(rt::class_handle(<::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE), &context, populate_fluenttheme_xaml_deferred_1702, 111, 10)?;
+    let deferred_0 = rt::defer(rt::class_handle(<::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE), &context, populate_fluenttheme_xaml_deferred_1702, 118, 10)?;
     ::ferroui_markup_xaml::templates::Template::__markup_set_Content(&template_0, rt::to_object(::core::clone::Clone::clone(&deferred_0)));
     context.pop_parent();
     ::core::result::Result::Ok(rt::to_object(::core::clone::Clone::clone(&template_0)))
@@ -20679,13 +20698,13 @@ static POPULATE_FLUENTTHEME_XAML_DEFERRED_1707_THEME: rt::ControlThemeTable = rt
         rt::StyleMember::Style {
             parent: false,
             selector: ::core::option::Option::Some(POPULATE_FLUENTTHEME_XAML_SELECTOR_322),
-            line: 258,
+            line: 260,
             position: 6,
             members: &[
                 rt::StyleMember::Style {
                     parent: false,
                     selector: ::core::option::Option::Some(POPULATE_FLUENTTHEME_XAML_SELECTOR_323),
-                    line: 259,
+                    line: 261,
                     position: 8,
                     members: &[
                         rt::StyleMember::Setter(rt::ThemeSetter { property: populate_fluenttheme_xaml_property_132, form: rt::SetterForm::Plain, value: rt::ThemeValue::Bool(true) }),
@@ -20878,13 +20897,13 @@ static POPULATE_FLUENTTHEME_XAML_DEFERRED_1713_THEME: rt::ControlThemeTable = rt
         rt::StyleMember::Style {
             parent: false,
             selector: ::core::option::Option::Some(POPULATE_FLUENTTHEME_XAML_SELECTOR_322),
-            line: 323,
+            line: 325,
             position: 6,
             members: &[
                 rt::StyleMember::Style {
                     parent: false,
                     selector: ::core::option::Option::Some(POPULATE_FLUENTTHEME_XAML_SELECTOR_323),
-                    line: 324,
+                    line: 326,
                     position: 8,
                     members: &[
                         rt::StyleMember::Setter(rt::ThemeSetter { property: populate_fluenttheme_xaml_property_132, form: rt::SetterForm::Plain, value: rt::ThemeValue::Bool(true) }),
@@ -36060,146 +36079,146 @@ fn populate_fluenttheme_xaml_deferred_1697(
     rt::build_control_theme(&context, &POPULATE_FLUENTTHEME_XAML_DEFERRED_1697_THEME)
 }
 
-/// Builds the deferred content at `FluentTheme.xaml(57,10)` (a template or a deferred resource).
+/// Builds the deferred content at `FluentTheme.xaml(58,10)` (a template or a deferred resource).
 #[optimize(size)]
 fn populate_fluenttheme_xaml_deferred_1698(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
     let context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: POPULATE_FLUENTTHEME_XAML_DOCUMENT.base_uri, namespaces: POPULATE_FLUENTTHEME_XAML_XML_NAMESPACES_0 });
     let name_scope = context.name_scope_field();
-    // FluentTheme.xaml(57,10) Border
+    // FluentTheme.xaml(58,10) Border
     let border_0 = ::ferroui_controls::Border::new();
     rt::set_intermediate_root(&context, &border_0);
     border_0.begin_init();
     rt::push_parent(&context, &border_0);
-    // FluentTheme.xaml(57,17) Background
-    rt::bind_template_binding(border_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::Border::background_property(), rt::property(::ferroui_controls::primitives::TemplatedControl::background_property()), 57, 17)?;
-    // FluentTheme.xaml(58,12) Child
-    // FluentTheme.xaml(58,12) ContentPresenter
+    // FluentTheme.xaml(58,17) Background
+    rt::bind_template_binding(border_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::Border::background_property(), rt::property(::ferroui_controls::primitives::TemplatedControl::background_property()), 58, 17)?;
+    // FluentTheme.xaml(59,12) Child
+    // FluentTheme.xaml(59,12) ContentPresenter
     let content_presenter_0 = ::ferroui_controls::presenters::ContentPresenter::new();
     content_presenter_0.begin_init();
     border_0.set_value(::ferroui_controls::Decorator::child_property(), ::core::option::Option::Some(::core::clone::Clone::clone(&content_presenter_0).upcast::<::ferroui_controls::Control>()));
     rt::push_parent(&context, &content_presenter_0);
-    // FluentTheme.xaml(58,29) Name
-    rt::name_element(name_scope.as_ref(), &content_presenter_0, &content_presenter_0, "PART_ContentPresenter", 58, 29)?;
-    // FluentTheme.xaml(59,19) Background
-    rt::bind_template_binding(content_presenter_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::presenters::ContentPresenter::background_property(), rt::property(::ferroui_controls::primitives::TemplatedControl::background_property()), 59, 19)?;
-    // FluentTheme.xaml(60,19) BorderBrush
+    // FluentTheme.xaml(59,29) Name
+    rt::name_element(name_scope.as_ref(), &content_presenter_0, &content_presenter_0, "PART_ContentPresenter", 59, 29)?;
+    // FluentTheme.xaml(60,19) Background
+    rt::bind_template_binding(content_presenter_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::presenters::ContentPresenter::background_property(), rt::property(::ferroui_controls::primitives::TemplatedControl::background_property()), 60, 19)?;
+    // FluentTheme.xaml(61,19) BorderBrush
     rt::bind_dynamic_resources(&context, content_presenter_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_RESOURCES_231)?;
-    // FluentTheme.xaml(62,19) Content (setter chosen at run time)
-    rt::bind_template_binding(content_presenter_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::presenters::ContentPresenter::content_property(), rt::property(::ferroui_controls::ContentControl::content_property()), 62, 19)?;
-    // FluentTheme.xaml(63,19) Foreground
-    rt::bind_dynamic_resource(&context, content_presenter_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::presenters::ContentPresenter::foreground_property(), "SystemControlHighlightAltBaseHighBrush", 63, 19)?;
-    // FluentTheme.xaml(64,19) ContentTemplate
+    // FluentTheme.xaml(63,19) Content (setter chosen at run time)
+    rt::bind_template_binding(content_presenter_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::presenters::ContentPresenter::content_property(), rt::property(::ferroui_controls::ContentControl::content_property()), 63, 19)?;
+    // FluentTheme.xaml(64,19) Foreground
+    rt::bind_dynamic_resource(&context, content_presenter_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::presenters::ContentPresenter::foreground_property(), "SystemControlHighlightAltBaseHighBrush", 64, 19)?;
+    // FluentTheme.xaml(65,19) ContentTemplate
     rt::bind_template_bindings(content_presenter_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_230)?;
-    rt::pop_parent_end_init(&context, &content_presenter_0, 58, 12)?;
-    rt::pop_parent_end_init(&context, &border_0, 57, 10)?;
+    rt::pop_parent_end_init(&context, &content_presenter_0, 59, 12)?;
+    rt::pop_parent_end_init(&context, &border_0, 58, 10)?;
     ::core::result::Result::Ok(rt::to_value(border_0.clone()))
 }
 
-/// Builds the deferred content at `FluentTheme.xaml(86,4)` (a template or a deferred resource).
+/// Builds the deferred content at `FluentTheme.xaml(93,4)` (a template or a deferred resource).
 #[optimize(size)]
 fn populate_fluenttheme_xaml_deferred_1699(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
     let context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: POPULATE_FLUENTTHEME_XAML_DOCUMENT.base_uri, namespaces: POPULATE_FLUENTTHEME_XAML_XML_NAMESPACES_0 });
-    // FluentTheme.xaml(86,4) ControlTheme
+    // FluentTheme.xaml(93,4) ControlTheme
     rt::build_control_theme(&context, &POPULATE_FLUENTTHEME_XAML_DEFERRED_1699_THEME)
 }
 
-/// Builds the deferred content at `FluentTheme.xaml(95,10)` (a template or a deferred resource).
+/// Builds the deferred content at `FluentTheme.xaml(102,10)` (a template or a deferred resource).
 #[optimize(size)]
 fn populate_fluenttheme_xaml_deferred_1700(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
     let context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: POPULATE_FLUENTTHEME_XAML_DOCUMENT.base_uri, namespaces: POPULATE_FLUENTTHEME_XAML_XML_NAMESPACES_0 });
-    // FluentTheme.xaml(95,10) Viewbox
+    // FluentTheme.xaml(102,10) Viewbox
     let viewbox_0 = ::ferroui_controls::Viewbox::new();
     rt::set_intermediate_root(&context, &viewbox_0);
     viewbox_0.begin_init();
     rt::push_parent(&context, &viewbox_0);
-    // FluentTheme.xaml(95,10) Height
+    // FluentTheme.xaml(102,10) Height
     viewbox_0.set_template_value(::ferroui_base::layout::Layoutable::height_property(), 10.0_f64);
-    // FluentTheme.xaml(95,10) Width
+    // FluentTheme.xaml(102,10) Width
     viewbox_0.set_template_value(::ferroui_base::layout::Layoutable::width_property(), 10.0_f64);
-    // FluentTheme.xaml(95,10) HorizontalAlignment
+    // FluentTheme.xaml(102,10) HorizontalAlignment
     viewbox_0.set_template_value(::ferroui_base::layout::Layoutable::horizontal_alignment_property(), ::ferroui_base::layout::HorizontalAlignment::Center);
-    // FluentTheme.xaml(95,10) VerticalAlignment
+    // FluentTheme.xaml(102,10) VerticalAlignment
     viewbox_0.set_template_value(::ferroui_base::layout::Layoutable::vertical_alignment_property(), ::ferroui_base::layout::VerticalAlignment::Center);
-    // FluentTheme.xaml(96,12) Child
-    // FluentTheme.xaml(96,12) Path
+    // FluentTheme.xaml(103,12) Child
+    // FluentTheme.xaml(103,12) Path
     let path_0 = ::ferroui_controls::shapes::Path::new();
     path_0.begin_init();
     viewbox_0.set_value(::ferroui_controls::Viewbox::child_property(), ::core::option::Option::Some(::core::clone::Clone::clone(&path_0).upcast::<::ferroui_controls::Control>()));
     rt::push_parent(&context, &path_0);
-    // FluentTheme.xaml(96,17) Stroke
+    // FluentTheme.xaml(103,17) Stroke
     let path_1 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::RepeatButton as ::ferroui_base::StaticType>::TYPE), 0);
         let builder = builder.ferro_property(rt::property(::ferroui_controls::primitives::TemplatedControl::foreground_property()));
         builder.build()
     };
-    rt::bind_compiled_binding(&context, path_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Shape::stroke_property(), path_1.clone(), 96, 17)?;
-    // FluentTheme.xaml(96,12) StrokeThickness
+    rt::bind_compiled_binding(&context, path_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Shape::stroke_property(), path_1.clone(), 103, 17)?;
+    // FluentTheme.xaml(103,12) StrokeThickness
     path_0.set_template_value(::ferroui_controls::shapes::Shape::stroke_thickness_property(), 1.0_f64);
-    // FluentTheme.xaml(96,12) Data
+    // FluentTheme.xaml(103,12) Data
     let value_0 = { const COMMANDS: &[::ferroui_base::media::PathCommand] = &[::ferroui_base::media::PathCommand::BeginFigure(::ferroui_base::Point::new(0.0_f64, 9.0_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(9.0_f64, 0.0_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(18.0_f64, 9.0_f64), true), ::ferroui_base::media::PathCommand::EndFigure(false)]; ::ferroui_base::media::Geometry::from_commands(COMMANDS) };
     path_0.set_template_value(::ferroui_controls::shapes::Path::data_property(), ::core::option::Option::Some(::core::clone::Clone::clone(&value_0)));
-    rt::pop_parent_end_init(&context, &path_0, 96, 12)?;
-    rt::pop_parent_end_init(&context, &viewbox_0, 95, 10)?;
+    rt::pop_parent_end_init(&context, &path_0, 103, 12)?;
+    rt::pop_parent_end_init(&context, &viewbox_0, 102, 10)?;
     ::core::result::Result::Ok(rt::to_value(viewbox_0.clone()))
 }
 
-/// Builds the deferred content at `FluentTheme.xaml(102,4)` (a template or a deferred resource).
+/// Builds the deferred content at `FluentTheme.xaml(109,4)` (a template or a deferred resource).
 #[optimize(size)]
 fn populate_fluenttheme_xaml_deferred_1701(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
     let context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: POPULATE_FLUENTTHEME_XAML_DOCUMENT.base_uri, namespaces: POPULATE_FLUENTTHEME_XAML_XML_NAMESPACES_0 });
-    // FluentTheme.xaml(102,4) ControlTheme
+    // FluentTheme.xaml(109,4) ControlTheme
     rt::build_control_theme(&context, &POPULATE_FLUENTTHEME_XAML_DEFERRED_1701_THEME)
 }
 
-/// Builds the deferred content at `FluentTheme.xaml(111,10)` (a template or a deferred resource).
+/// Builds the deferred content at `FluentTheme.xaml(118,10)` (a template or a deferred resource).
 #[optimize(size)]
 fn populate_fluenttheme_xaml_deferred_1702(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
     let context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: POPULATE_FLUENTTHEME_XAML_DOCUMENT.base_uri, namespaces: POPULATE_FLUENTTHEME_XAML_XML_NAMESPACES_0 });
-    // FluentTheme.xaml(111,10) Viewbox
+    // FluentTheme.xaml(118,10) Viewbox
     let viewbox_0 = ::ferroui_controls::Viewbox::new();
     rt::set_intermediate_root(&context, &viewbox_0);
     viewbox_0.begin_init();
     rt::push_parent(&context, &viewbox_0);
-    // FluentTheme.xaml(111,10) Height
+    // FluentTheme.xaml(118,10) Height
     viewbox_0.set_template_value(::ferroui_base::layout::Layoutable::height_property(), 10.0_f64);
-    // FluentTheme.xaml(111,10) Width
+    // FluentTheme.xaml(118,10) Width
     viewbox_0.set_template_value(::ferroui_base::layout::Layoutable::width_property(), 10.0_f64);
-    // FluentTheme.xaml(111,10) HorizontalAlignment
+    // FluentTheme.xaml(118,10) HorizontalAlignment
     viewbox_0.set_template_value(::ferroui_base::layout::Layoutable::horizontal_alignment_property(), ::ferroui_base::layout::HorizontalAlignment::Center);
-    // FluentTheme.xaml(111,10) VerticalAlignment
+    // FluentTheme.xaml(118,10) VerticalAlignment
     viewbox_0.set_template_value(::ferroui_base::layout::Layoutable::vertical_alignment_property(), ::ferroui_base::layout::VerticalAlignment::Center);
-    // FluentTheme.xaml(112,12) Child
-    // FluentTheme.xaml(112,12) Path
+    // FluentTheme.xaml(119,12) Child
+    // FluentTheme.xaml(119,12) Path
     let path_0 = ::ferroui_controls::shapes::Path::new();
     path_0.begin_init();
     viewbox_0.set_value(::ferroui_controls::Viewbox::child_property(), ::core::option::Option::Some(::core::clone::Clone::clone(&path_0).upcast::<::ferroui_controls::Control>()));
     rt::push_parent(&context, &path_0);
-    // FluentTheme.xaml(112,17) Stroke
+    // FluentTheme.xaml(119,17) Stroke
     let path_1 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::RepeatButton as ::ferroui_base::StaticType>::TYPE), 0);
         let builder = builder.ferro_property(rt::property(::ferroui_controls::primitives::TemplatedControl::foreground_property()));
         builder.build()
     };
-    rt::bind_compiled_binding(&context, path_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Shape::stroke_property(), path_1.clone(), 112, 17)?;
-    // FluentTheme.xaml(112,12) StrokeThickness
+    rt::bind_compiled_binding(&context, path_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Shape::stroke_property(), path_1.clone(), 119, 17)?;
+    // FluentTheme.xaml(119,12) StrokeThickness
     path_0.set_template_value(::ferroui_controls::shapes::Shape::stroke_thickness_property(), 1.0_f64);
-    // FluentTheme.xaml(112,12) Data
+    // FluentTheme.xaml(119,12) Data
     let value_0 = { const COMMANDS: &[::ferroui_base::media::PathCommand] = &[::ferroui_base::media::PathCommand::BeginFigure(::ferroui_base::Point::new(0.0_f64, 0.0_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(9.0_f64, 9.0_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(18.0_f64, 0.0_f64), true), ::ferroui_base::media::PathCommand::EndFigure(false)]; ::ferroui_base::media::Geometry::from_commands(COMMANDS) };
     path_0.set_template_value(::ferroui_controls::shapes::Path::data_property(), ::core::option::Option::Some(::core::clone::Clone::clone(&value_0)));
-    rt::pop_parent_end_init(&context, &path_0, 112, 12)?;
-    rt::pop_parent_end_init(&context, &viewbox_0, 111, 10)?;
+    rt::pop_parent_end_init(&context, &path_0, 119, 12)?;
+    rt::pop_parent_end_init(&context, &viewbox_0, 118, 10)?;
     ::core::result::Result::Ok(rt::to_value(viewbox_0.clone()))
 }
 
@@ -36469,433 +36488,444 @@ fn populate_fluenttheme_xaml_deferred_1708(
     // FluentTheme.xaml(165,33) CornerRadius
     rt::bind_template_binding(border_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::Border::corner_radius_property(), rt::property(::ferroui_controls::primitives::TemplatedControl::corner_radius_property()), 165, 33)?;
     // FluentTheme.xaml(166,12) Child
-    // FluentTheme.xaml(166,12) Grid
+    // FluentTheme.xaml(166,12) Border
+    let border_1 = ::ferroui_controls::Border::new();
+    border_1.begin_init();
+    border_0.set_value(::ferroui_controls::Decorator::child_property(), ::core::option::Option::Some(::core::clone::Clone::clone(&border_1).upcast::<::ferroui_controls::Control>()));
+    rt::push_parent(&context, &border_1);
+    // FluentTheme.xaml(166,19) CornerRadius
+    rt::bind_template_binding(border_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::Border::corner_radius_property(), rt::property(::ferroui_controls::primitives::TemplatedControl::corner_radius_property()), 166, 19)?;
+    // FluentTheme.xaml(166,12) ClipToBounds
+    border_1.set_template_value(::ferroui_base::Visual::clip_to_bounds_property(), ::core::clone::Clone::clone(&true));
+    // FluentTheme.xaml(167,14) Child
+    // FluentTheme.xaml(167,14) Grid
     let grid_0 = ::ferroui_controls::Grid::new();
     grid_0.begin_init();
-    border_0.set_value(::ferroui_controls::Decorator::child_property(), ::core::option::Option::Some(::core::clone::Clone::clone(&grid_0).upcast::<::ferroui_controls::Control>()));
+    border_1.set_value(::ferroui_controls::Decorator::child_property(), ::core::option::Option::Some(::core::clone::Clone::clone(&grid_0).upcast::<::ferroui_controls::Control>()));
     rt::push_parent(&context, &grid_0);
-    // FluentTheme.xaml(166,17) Name
-    rt::name_element(name_scope.as_ref(), &grid_0, &grid_0, "ContentRoot", 166, 17)?;
-    // FluentTheme.xaml(166,12) RowDefinitions
+    // FluentTheme.xaml(167,19) Name
+    rt::name_element(name_scope.as_ref(), &grid_0, &grid_0, "ContentRoot", 167, 19)?;
+    // FluentTheme.xaml(167,14) RowDefinitions
     let row_definitions_0 = ::ferroui_controls::RowDefinitions::__markup_new_0();
-    rt::invoked(<::ferroui_controls::FerroListOf<::ferroui_base::Ref<::ferroui_controls::RowDefinition>>>::__markup_set_Capacity(&row_definitions_0, 2_i32), 166, 36)?;
-    // FluentTheme.xaml(166,36) RowDefinition
+    rt::invoked(<::ferroui_controls::FerroListOf<::ferroui_base::Ref<::ferroui_controls::RowDefinition>>>::__markup_set_Capacity(&row_definitions_0, 2_i32), 167, 38)?;
+    // FluentTheme.xaml(167,38) RowDefinition
     let row_definition_0 = ::ferroui_controls::RowDefinition::__markup_new_1(::ferroui_controls::GridLength::__markup_new_2(1.0_f64, ::ferroui_controls::GridUnitType::Star));
     ::ferroui_controls::RowDefinitions::__markup_Add_0(&row_definitions_0, ::core::clone::Clone::clone(&row_definition_0));
-    // FluentTheme.xaml(166,36) RowDefinition
+    // FluentTheme.xaml(167,38) RowDefinition
     let row_definition_1 = ::ferroui_controls::RowDefinition::__markup_new_1(::ferroui_controls::GridLength::__markup_new_2(0.0_f64, ::ferroui_controls::GridUnitType::Auto));
     ::ferroui_controls::RowDefinitions::__markup_Add_0(&row_definitions_0, ::core::clone::Clone::clone(&row_definition_1));
     ::ferroui_controls::Grid::__markup_set_RowDefinitions(&grid_0, ::core::clone::Clone::clone(&row_definitions_0));
-    // FluentTheme.xaml(167,14) Children
+    // FluentTheme.xaml(168,14) Children
     let children_collection_0 = ::ferroui_controls::Panel::__markup_get_Children(grid_0.upcast_ref::<::ferroui_controls::Panel>());
-    // FluentTheme.xaml(167,14) Grid
+    // FluentTheme.xaml(168,14) Grid
     let grid_1 = ::ferroui_controls::Grid::new();
     grid_1.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_0, ::core::clone::Clone::clone(&grid_1).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &grid_1);
-    // FluentTheme.xaml(167,19) Name
-    rt::name_element(name_scope.as_ref(), &grid_1, &grid_1, "PART_PickerContainer", 167, 19)?;
-    // FluentTheme.xaml(169,18) Styles
+    // FluentTheme.xaml(168,19) Name
+    rt::name_element(name_scope.as_ref(), &grid_1, &grid_1, "PART_PickerContainer", 168, 19)?;
+    // FluentTheme.xaml(170,18) Styles
     let styles_collection_0 = ::ferroui_base::StyledElement::__markup_get_Styles(grid_1.upcast_ref::<::ferroui_base::StyledElement>());
-    // FluentTheme.xaml(169,18) Style
+    // FluentTheme.xaml(170,18) Style
     let style_0 = ::ferroui_base::styling::Style::new();
     context.push_parent(rt::to_value(style_0.clone()));
-    // FluentTheme.xaml(169,18) Selector
+    // FluentTheme.xaml(170,18) Selector
     let selector_0 = ::ferroui_base::styling::Selectors::of_type_identity(::core::option::Option::None, <::ferroui_controls::date_time_pickers::DateTimePickerPanel as ::ferroui_base::ObjectType>::IDENTITY);
     let selector_1 = ::ferroui_base::styling::Selectors::child(::core::option::Option::Some(selector_0));
     let selector_2 = ::ferroui_base::styling::Selectors::of_type_identity(::core::option::Option::Some(selector_1), <::ferroui_controls::ListBoxItem as ::ferroui_base::ObjectType>::IDENTITY);
     ::ferroui_base::styling::Style::__markup_set_Selector(&style_0, ::core::option::Option::Some(selector_2.clone()));
-    // FluentTheme.xaml(170,20) Content
+    // FluentTheme.xaml(171,20) Content
     let setter_0 = rt::new_setter_with_parent(&context, rt::property(::ferroui_base::StyledElement::theme_property()));
-    // FluentTheme.xaml(170,44) Value
+    // FluentTheme.xaml(171,44) Value
     let static_resource_extension_0 = ::ferroui_markup_xaml::markup_extensions::StaticResourceExtension::__markup_new_1(rt::string_object("FluentDateTimePickerItem"));
-    let provided_5 = rt::provide_value_invoked(&context, rt::setter_value_property(), &static_resource_extension_0, ::ferroui_markup_xaml::markup_extensions::StaticResourceExtension::__markup_ProvideValue_0, 170, 44)?;
-    rt::add_setter_value_with_parent(&context, style_0.upcast_ref::<::ferroui_base::styling::StyleBase>(), &setter_0, ::core::clone::Clone::clone(&provided_5));
+    let provided_6 = rt::provide_value_invoked(&context, rt::setter_value_property(), &static_resource_extension_0, ::ferroui_markup_xaml::markup_extensions::StaticResourceExtension::__markup_ProvideValue_0, 171, 44)?;
+    rt::add_setter_value_with_parent(&context, style_0.upcast_ref::<::ferroui_base::styling::StyleBase>(), &setter_0, ::core::clone::Clone::clone(&provided_6));
     context.pop_parent();
-    rt::invoked(::ferroui_base::styling::Styles::__markup_Add_0(&styles_collection_0, rt::cast(style_0.clone(), 169, 18)?), 169, 18)?;
-    // FluentTheme.xaml(174,16) Children
+    rt::invoked(::ferroui_base::styling::Styles::__markup_Add_0(&styles_collection_0, rt::cast(style_0.clone(), 170, 18)?), 170, 18)?;
+    // FluentTheme.xaml(175,16) Children
     let children_collection_1 = ::ferroui_controls::Panel::__markup_get_Children(grid_1.upcast_ref::<::ferroui_controls::Panel>());
-    // FluentTheme.xaml(174,16) Panel
+    // FluentTheme.xaml(175,16) Panel
     let panel_0 = ::ferroui_controls::Panel::new();
     panel_0.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_1, ::core::clone::Clone::clone(&panel_0).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &panel_0);
-    // FluentTheme.xaml(174,22) Name
-    rt::name_element(name_scope.as_ref(), &panel_0, &panel_0, "PART_MonthHost", 174, 22)?;
-    // FluentTheme.xaml(175,18) Children
+    // FluentTheme.xaml(175,22) Name
+    rt::name_element(name_scope.as_ref(), &panel_0, &panel_0, "PART_MonthHost", 175, 22)?;
+    // FluentTheme.xaml(176,18) Children
     let children_collection_2 = ::ferroui_controls::Panel::__markup_get_Children(&panel_0);
-    // FluentTheme.xaml(175,18) ScrollViewer
+    // FluentTheme.xaml(176,18) ScrollViewer
     let scroll_viewer_0 = ::ferroui_controls::ScrollViewer::new();
     scroll_viewer_0.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_2, ::core::clone::Clone::clone(&scroll_viewer_0).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &scroll_viewer_0);
-    // FluentTheme.xaml(175,18) HorizontalScrollBarVisibility
+    // FluentTheme.xaml(176,18) HorizontalScrollBarVisibility
     scroll_viewer_0.set_template_value(::ferroui_controls::ScrollViewer::horizontal_scroll_bar_visibility_property(), ::ferroui_controls::primitives::ScrollBarVisibility::Disabled);
-    // FluentTheme.xaml(175,18) VerticalScrollBarVisibility
+    // FluentTheme.xaml(176,18) VerticalScrollBarVisibility
     scroll_viewer_0.set_template_value(::ferroui_controls::ScrollViewer::vertical_scroll_bar_visibility_property(), ::ferroui_controls::primitives::ScrollBarVisibility::Hidden);
-    // FluentTheme.xaml(177,20) Content
-    // FluentTheme.xaml(177,20) DateTimePickerPanel
+    // FluentTheme.xaml(178,20) Content
+    // FluentTheme.xaml(178,20) DateTimePickerPanel
     let date_time_picker_panel_0 = ::ferroui_controls::date_time_pickers::DateTimePickerPanel::new();
     date_time_picker_panel_0.begin_init();
     scroll_viewer_0.set_value(::ferroui_controls::ContentControl::content_property(), rt::to_object(::core::clone::Clone::clone(&date_time_picker_panel_0)));
     rt::push_parent(&context, &date_time_picker_panel_0);
-    // FluentTheme.xaml(177,40) Name
-    rt::name_element(name_scope.as_ref(), &date_time_picker_panel_0, &date_time_picker_panel_0, "PART_MonthSelector", 177, 40)?;
-    // FluentTheme.xaml(177,20) PanelType
+    // FluentTheme.xaml(178,40) Name
+    rt::name_element(name_scope.as_ref(), &date_time_picker_panel_0, &date_time_picker_panel_0, "PART_MonthSelector", 178, 40)?;
+    // FluentTheme.xaml(178,20) PanelType
     date_time_picker_panel_0.set_template_value(::ferroui_controls::date_time_pickers::DateTimePickerPanel::panel_type_property(), ::ferroui_controls::date_time_pickers::DateTimePickerPanelType::Month);
-    // FluentTheme.xaml(179,40) ItemHeight
-    rt::bind_dynamic_resource(&context, date_time_picker_panel_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::date_time_pickers::DateTimePickerPanel::item_height_property(), "DatePickerFlyoutPresenterItemHeight", 179, 40)?;
-    // FluentTheme.xaml(177,20) ShouldLoop
+    // FluentTheme.xaml(180,40) ItemHeight
+    rt::bind_dynamic_resource(&context, date_time_picker_panel_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::date_time_pickers::DateTimePickerPanel::item_height_property(), "DatePickerFlyoutPresenterItemHeight", 180, 40)?;
+    // FluentTheme.xaml(178,20) ShouldLoop
     date_time_picker_panel_0.set_template_value(::ferroui_controls::date_time_pickers::DateTimePickerPanel::should_loop_property(), ::core::clone::Clone::clone(&true));
-    rt::pop_parent_end_init(&context, &date_time_picker_panel_0, 177, 20)?;
-    rt::pop_parent_end_init(&context, &scroll_viewer_0, 175, 18)?;
-    // FluentTheme.xaml(182,18) Children
+    rt::pop_parent_end_init(&context, &date_time_picker_panel_0, 178, 20)?;
+    rt::pop_parent_end_init(&context, &scroll_viewer_0, 176, 18)?;
+    // FluentTheme.xaml(183,18) Children
     let children_collection_3 = ::ferroui_controls::Panel::__markup_get_Children(&panel_0);
-    // FluentTheme.xaml(182,18) RepeatButton
+    // FluentTheme.xaml(183,18) RepeatButton
     let repeat_button_0 = ::ferroui_controls::RepeatButton::new();
     repeat_button_0.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_3, ::core::clone::Clone::clone(&repeat_button_0).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &repeat_button_0);
-    // FluentTheme.xaml(182,31) Name
-    rt::name_element(name_scope.as_ref(), &repeat_button_0, &repeat_button_0, "PART_MonthUpButton", 182, 31)?;
-    // FluentTheme.xaml(182,57) Theme (setter chosen at run time)
-    let priority_5 = ::ferroui_base::data::BindingPriority::Template;
-    let value_0: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::StyledElement::theme_property(), "FluentDateTimePickerUpButton", 182, 57)?;
-    rt::assign_resource_value(repeat_button_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::StyledElement::theme_property(), value_0, &rt::ResourceChoice { name: "Theme", member: "StyledElement.Theme", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::styling::ControlTheme as ::ferroui_base::StaticType>::TYPE), null: true, line: 182, position: 57 }, ::core::option::Option::Some(priority_5))?;
-    rt::pop_parent_end_init(&context, &repeat_button_0, 182, 18)?;
-    // FluentTheme.xaml(183,18) Children
+    // FluentTheme.xaml(183,31) Name
+    rt::name_element(name_scope.as_ref(), &repeat_button_0, &repeat_button_0, "PART_MonthUpButton", 183, 31)?;
+    // FluentTheme.xaml(183,57) Theme (setter chosen at run time)
+    let priority_6 = ::ferroui_base::data::BindingPriority::Template;
+    let value_0: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::StyledElement::theme_property(), "FluentDateTimePickerUpButton", 183, 57)?;
+    rt::assign_resource_value(repeat_button_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::StyledElement::theme_property(), value_0, &rt::ResourceChoice { name: "Theme", member: "StyledElement.Theme", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::styling::ControlTheme as ::ferroui_base::StaticType>::TYPE), null: true, line: 183, position: 57 }, ::core::option::Option::Some(priority_6))?;
+    rt::pop_parent_end_init(&context, &repeat_button_0, 183, 18)?;
+    // FluentTheme.xaml(184,18) Children
     let children_collection_4 = ::ferroui_controls::Panel::__markup_get_Children(&panel_0);
-    // FluentTheme.xaml(183,18) RepeatButton
+    // FluentTheme.xaml(184,18) RepeatButton
     let repeat_button_1 = ::ferroui_controls::RepeatButton::new();
     repeat_button_1.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_4, ::core::clone::Clone::clone(&repeat_button_1).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &repeat_button_1);
-    // FluentTheme.xaml(183,31) Name
-    rt::name_element(name_scope.as_ref(), &repeat_button_1, &repeat_button_1, "PART_MonthDownButton", 183, 31)?;
-    // FluentTheme.xaml(183,59) Theme (setter chosen at run time)
-    let priority_6 = ::ferroui_base::data::BindingPriority::Template;
-    let value_1: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::StyledElement::theme_property(), "FluentDateTimePickerDownButton", 183, 59)?;
-    rt::assign_resource_value(repeat_button_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::StyledElement::theme_property(), value_1, &rt::ResourceChoice { name: "Theme", member: "StyledElement.Theme", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::styling::ControlTheme as ::ferroui_base::StaticType>::TYPE), null: true, line: 183, position: 59 }, ::core::option::Option::Some(priority_6))?;
-    rt::pop_parent_end_init(&context, &repeat_button_1, 183, 18)?;
-    rt::pop_parent_end_init(&context, &panel_0, 174, 16)?;
-    // FluentTheme.xaml(185,16) Children
+    // FluentTheme.xaml(184,31) Name
+    rt::name_element(name_scope.as_ref(), &repeat_button_1, &repeat_button_1, "PART_MonthDownButton", 184, 31)?;
+    // FluentTheme.xaml(184,59) Theme (setter chosen at run time)
+    let priority_7 = ::ferroui_base::data::BindingPriority::Template;
+    let value_1: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::StyledElement::theme_property(), "FluentDateTimePickerDownButton", 184, 59)?;
+    rt::assign_resource_value(repeat_button_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::StyledElement::theme_property(), value_1, &rt::ResourceChoice { name: "Theme", member: "StyledElement.Theme", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::styling::ControlTheme as ::ferroui_base::StaticType>::TYPE), null: true, line: 184, position: 59 }, ::core::option::Option::Some(priority_7))?;
+    rt::pop_parent_end_init(&context, &repeat_button_1, 184, 18)?;
+    rt::pop_parent_end_init(&context, &panel_0, 175, 16)?;
+    // FluentTheme.xaml(186,16) Children
     let children_collection_5 = ::ferroui_controls::Panel::__markup_get_Children(grid_1.upcast_ref::<::ferroui_controls::Panel>());
-    // FluentTheme.xaml(185,16) Panel
+    // FluentTheme.xaml(186,16) Panel
     let panel_1 = ::ferroui_controls::Panel::new();
     panel_1.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_5, ::core::clone::Clone::clone(&panel_1).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &panel_1);
-    // FluentTheme.xaml(185,22) Name
-    rt::name_element(name_scope.as_ref(), &panel_1, &panel_1, "PART_DayHost", 185, 22)?;
-    // FluentTheme.xaml(186,18) Children
+    // FluentTheme.xaml(186,22) Name
+    rt::name_element(name_scope.as_ref(), &panel_1, &panel_1, "PART_DayHost", 186, 22)?;
+    // FluentTheme.xaml(187,18) Children
     let children_collection_6 = ::ferroui_controls::Panel::__markup_get_Children(&panel_1);
-    // FluentTheme.xaml(186,18) ScrollViewer
+    // FluentTheme.xaml(187,18) ScrollViewer
     let scroll_viewer_1 = ::ferroui_controls::ScrollViewer::new();
     scroll_viewer_1.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_6, ::core::clone::Clone::clone(&scroll_viewer_1).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &scroll_viewer_1);
-    // FluentTheme.xaml(186,18) HorizontalScrollBarVisibility
+    // FluentTheme.xaml(187,18) HorizontalScrollBarVisibility
     scroll_viewer_1.set_template_value(::ferroui_controls::ScrollViewer::horizontal_scroll_bar_visibility_property(), ::ferroui_controls::primitives::ScrollBarVisibility::Disabled);
-    // FluentTheme.xaml(186,18) VerticalScrollBarVisibility
+    // FluentTheme.xaml(187,18) VerticalScrollBarVisibility
     scroll_viewer_1.set_template_value(::ferroui_controls::ScrollViewer::vertical_scroll_bar_visibility_property(), ::ferroui_controls::primitives::ScrollBarVisibility::Hidden);
-    // FluentTheme.xaml(188,20) Content
-    // FluentTheme.xaml(188,20) DateTimePickerPanel
+    // FluentTheme.xaml(189,20) Content
+    // FluentTheme.xaml(189,20) DateTimePickerPanel
     let date_time_picker_panel_1 = ::ferroui_controls::date_time_pickers::DateTimePickerPanel::new();
     date_time_picker_panel_1.begin_init();
     scroll_viewer_1.set_value(::ferroui_controls::ContentControl::content_property(), rt::to_object(::core::clone::Clone::clone(&date_time_picker_panel_1)));
     rt::push_parent(&context, &date_time_picker_panel_1);
-    // FluentTheme.xaml(188,40) Name
-    rt::name_element(name_scope.as_ref(), &date_time_picker_panel_1, &date_time_picker_panel_1, "PART_DaySelector", 188, 40)?;
-    // FluentTheme.xaml(188,20) PanelType
+    // FluentTheme.xaml(189,40) Name
+    rt::name_element(name_scope.as_ref(), &date_time_picker_panel_1, &date_time_picker_panel_1, "PART_DaySelector", 189, 40)?;
+    // FluentTheme.xaml(189,20) PanelType
     date_time_picker_panel_1.set_template_value(::ferroui_controls::date_time_pickers::DateTimePickerPanel::panel_type_property(), ::ferroui_controls::date_time_pickers::DateTimePickerPanelType::Day);
-    // FluentTheme.xaml(190,40) ItemHeight
-    rt::bind_dynamic_resource(&context, date_time_picker_panel_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::date_time_pickers::DateTimePickerPanel::item_height_property(), "DatePickerFlyoutPresenterItemHeight", 190, 40)?;
-    // FluentTheme.xaml(188,20) ShouldLoop
+    // FluentTheme.xaml(191,40) ItemHeight
+    rt::bind_dynamic_resource(&context, date_time_picker_panel_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::date_time_pickers::DateTimePickerPanel::item_height_property(), "DatePickerFlyoutPresenterItemHeight", 191, 40)?;
+    // FluentTheme.xaml(189,20) ShouldLoop
     date_time_picker_panel_1.set_template_value(::ferroui_controls::date_time_pickers::DateTimePickerPanel::should_loop_property(), ::core::clone::Clone::clone(&true));
-    rt::pop_parent_end_init(&context, &date_time_picker_panel_1, 188, 20)?;
-    rt::pop_parent_end_init(&context, &scroll_viewer_1, 186, 18)?;
-    // FluentTheme.xaml(193,18) Children
+    rt::pop_parent_end_init(&context, &date_time_picker_panel_1, 189, 20)?;
+    rt::pop_parent_end_init(&context, &scroll_viewer_1, 187, 18)?;
+    // FluentTheme.xaml(194,18) Children
     let children_collection_7 = ::ferroui_controls::Panel::__markup_get_Children(&panel_1);
-    // FluentTheme.xaml(193,18) RepeatButton
+    // FluentTheme.xaml(194,18) RepeatButton
     let repeat_button_2 = ::ferroui_controls::RepeatButton::new();
     repeat_button_2.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_7, ::core::clone::Clone::clone(&repeat_button_2).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &repeat_button_2);
-    // FluentTheme.xaml(193,31) Name
-    rt::name_element(name_scope.as_ref(), &repeat_button_2, &repeat_button_2, "PART_DayUpButton", 193, 31)?;
-    // FluentTheme.xaml(193,55) Theme (setter chosen at run time)
-    let priority_11 = ::ferroui_base::data::BindingPriority::Template;
-    let value_2: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::StyledElement::theme_property(), "FluentDateTimePickerUpButton", 193, 55)?;
-    rt::assign_resource_value(repeat_button_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::StyledElement::theme_property(), value_2, &rt::ResourceChoice { name: "Theme", member: "StyledElement.Theme", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::styling::ControlTheme as ::ferroui_base::StaticType>::TYPE), null: true, line: 193, position: 55 }, ::core::option::Option::Some(priority_11))?;
-    rt::pop_parent_end_init(&context, &repeat_button_2, 193, 18)?;
-    // FluentTheme.xaml(194,18) Children
+    // FluentTheme.xaml(194,31) Name
+    rt::name_element(name_scope.as_ref(), &repeat_button_2, &repeat_button_2, "PART_DayUpButton", 194, 31)?;
+    // FluentTheme.xaml(194,55) Theme (setter chosen at run time)
+    let priority_12 = ::ferroui_base::data::BindingPriority::Template;
+    let value_2: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::StyledElement::theme_property(), "FluentDateTimePickerUpButton", 194, 55)?;
+    rt::assign_resource_value(repeat_button_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::StyledElement::theme_property(), value_2, &rt::ResourceChoice { name: "Theme", member: "StyledElement.Theme", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::styling::ControlTheme as ::ferroui_base::StaticType>::TYPE), null: true, line: 194, position: 55 }, ::core::option::Option::Some(priority_12))?;
+    rt::pop_parent_end_init(&context, &repeat_button_2, 194, 18)?;
+    // FluentTheme.xaml(195,18) Children
     let children_collection_8 = ::ferroui_controls::Panel::__markup_get_Children(&panel_1);
-    // FluentTheme.xaml(194,18) RepeatButton
+    // FluentTheme.xaml(195,18) RepeatButton
     let repeat_button_3 = ::ferroui_controls::RepeatButton::new();
     repeat_button_3.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_8, ::core::clone::Clone::clone(&repeat_button_3).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &repeat_button_3);
-    // FluentTheme.xaml(194,31) Name
-    rt::name_element(name_scope.as_ref(), &repeat_button_3, &repeat_button_3, "PART_DayDownButton", 194, 31)?;
-    // FluentTheme.xaml(194,57) Theme (setter chosen at run time)
-    let priority_12 = ::ferroui_base::data::BindingPriority::Template;
-    let value_3: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::StyledElement::theme_property(), "FluentDateTimePickerDownButton", 194, 57)?;
-    rt::assign_resource_value(repeat_button_3.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::StyledElement::theme_property(), value_3, &rt::ResourceChoice { name: "Theme", member: "StyledElement.Theme", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::styling::ControlTheme as ::ferroui_base::StaticType>::TYPE), null: true, line: 194, position: 57 }, ::core::option::Option::Some(priority_12))?;
-    rt::pop_parent_end_init(&context, &repeat_button_3, 194, 18)?;
-    rt::pop_parent_end_init(&context, &panel_1, 185, 16)?;
-    // FluentTheme.xaml(196,16) Children
+    // FluentTheme.xaml(195,31) Name
+    rt::name_element(name_scope.as_ref(), &repeat_button_3, &repeat_button_3, "PART_DayDownButton", 195, 31)?;
+    // FluentTheme.xaml(195,57) Theme (setter chosen at run time)
+    let priority_13 = ::ferroui_base::data::BindingPriority::Template;
+    let value_3: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::StyledElement::theme_property(), "FluentDateTimePickerDownButton", 195, 57)?;
+    rt::assign_resource_value(repeat_button_3.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::StyledElement::theme_property(), value_3, &rt::ResourceChoice { name: "Theme", member: "StyledElement.Theme", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::styling::ControlTheme as ::ferroui_base::StaticType>::TYPE), null: true, line: 195, position: 57 }, ::core::option::Option::Some(priority_13))?;
+    rt::pop_parent_end_init(&context, &repeat_button_3, 195, 18)?;
+    rt::pop_parent_end_init(&context, &panel_1, 186, 16)?;
+    // FluentTheme.xaml(197,16) Children
     let children_collection_9 = ::ferroui_controls::Panel::__markup_get_Children(grid_1.upcast_ref::<::ferroui_controls::Panel>());
-    // FluentTheme.xaml(196,16) Panel
+    // FluentTheme.xaml(197,16) Panel
     let panel_2 = ::ferroui_controls::Panel::new();
     panel_2.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_9, ::core::clone::Clone::clone(&panel_2).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &panel_2);
-    // FluentTheme.xaml(196,22) Name
-    rt::name_element(name_scope.as_ref(), &panel_2, &panel_2, "PART_YearHost", 196, 22)?;
-    // FluentTheme.xaml(197,18) Children
+    // FluentTheme.xaml(197,22) Name
+    rt::name_element(name_scope.as_ref(), &panel_2, &panel_2, "PART_YearHost", 197, 22)?;
+    // FluentTheme.xaml(198,18) Children
     let children_collection_10 = ::ferroui_controls::Panel::__markup_get_Children(&panel_2);
-    // FluentTheme.xaml(197,18) ScrollViewer
+    // FluentTheme.xaml(198,18) ScrollViewer
     let scroll_viewer_2 = ::ferroui_controls::ScrollViewer::new();
     scroll_viewer_2.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_10, ::core::clone::Clone::clone(&scroll_viewer_2).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &scroll_viewer_2);
-    // FluentTheme.xaml(197,18) HorizontalScrollBarVisibility
+    // FluentTheme.xaml(198,18) HorizontalScrollBarVisibility
     scroll_viewer_2.set_template_value(::ferroui_controls::ScrollViewer::horizontal_scroll_bar_visibility_property(), ::ferroui_controls::primitives::ScrollBarVisibility::Disabled);
-    // FluentTheme.xaml(197,18) VerticalScrollBarVisibility
+    // FluentTheme.xaml(198,18) VerticalScrollBarVisibility
     scroll_viewer_2.set_template_value(::ferroui_controls::ScrollViewer::vertical_scroll_bar_visibility_property(), ::ferroui_controls::primitives::ScrollBarVisibility::Hidden);
-    // FluentTheme.xaml(199,20) Content
-    // FluentTheme.xaml(199,20) DateTimePickerPanel
+    // FluentTheme.xaml(200,20) Content
+    // FluentTheme.xaml(200,20) DateTimePickerPanel
     let date_time_picker_panel_2 = ::ferroui_controls::date_time_pickers::DateTimePickerPanel::new();
     date_time_picker_panel_2.begin_init();
     scroll_viewer_2.set_value(::ferroui_controls::ContentControl::content_property(), rt::to_object(::core::clone::Clone::clone(&date_time_picker_panel_2)));
     rt::push_parent(&context, &date_time_picker_panel_2);
-    // FluentTheme.xaml(199,40) Name
-    rt::name_element(name_scope.as_ref(), &date_time_picker_panel_2, &date_time_picker_panel_2, "PART_YearSelector", 199, 40)?;
-    // FluentTheme.xaml(199,20) PanelType
+    // FluentTheme.xaml(200,40) Name
+    rt::name_element(name_scope.as_ref(), &date_time_picker_panel_2, &date_time_picker_panel_2, "PART_YearSelector", 200, 40)?;
+    // FluentTheme.xaml(200,20) PanelType
     date_time_picker_panel_2.set_template_value(::ferroui_controls::date_time_pickers::DateTimePickerPanel::panel_type_property(), ::ferroui_controls::date_time_pickers::DateTimePickerPanelType::Year);
-    // FluentTheme.xaml(201,40) ItemHeight
-    rt::bind_dynamic_resource(&context, date_time_picker_panel_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::date_time_pickers::DateTimePickerPanel::item_height_property(), "DatePickerFlyoutPresenterItemHeight", 201, 40)?;
-    // FluentTheme.xaml(199,20) ShouldLoop
+    // FluentTheme.xaml(202,40) ItemHeight
+    rt::bind_dynamic_resource(&context, date_time_picker_panel_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::date_time_pickers::DateTimePickerPanel::item_height_property(), "DatePickerFlyoutPresenterItemHeight", 202, 40)?;
+    // FluentTheme.xaml(200,20) ShouldLoop
     date_time_picker_panel_2.set_template_value(::ferroui_controls::date_time_pickers::DateTimePickerPanel::should_loop_property(), ::core::clone::Clone::clone(&false));
-    rt::pop_parent_end_init(&context, &date_time_picker_panel_2, 199, 20)?;
-    rt::pop_parent_end_init(&context, &scroll_viewer_2, 197, 18)?;
-    // FluentTheme.xaml(204,18) Children
+    rt::pop_parent_end_init(&context, &date_time_picker_panel_2, 200, 20)?;
+    rt::pop_parent_end_init(&context, &scroll_viewer_2, 198, 18)?;
+    // FluentTheme.xaml(205,18) Children
     let children_collection_11 = ::ferroui_controls::Panel::__markup_get_Children(&panel_2);
-    // FluentTheme.xaml(204,18) RepeatButton
+    // FluentTheme.xaml(205,18) RepeatButton
     let repeat_button_4 = ::ferroui_controls::RepeatButton::new();
     repeat_button_4.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_11, ::core::clone::Clone::clone(&repeat_button_4).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &repeat_button_4);
-    // FluentTheme.xaml(204,31) Name
-    rt::name_element(name_scope.as_ref(), &repeat_button_4, &repeat_button_4, "PART_YearUpButton", 204, 31)?;
-    // FluentTheme.xaml(204,56) Theme (setter chosen at run time)
-    let priority_17 = ::ferroui_base::data::BindingPriority::Template;
-    let value_4: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::StyledElement::theme_property(), "FluentDateTimePickerUpButton", 204, 56)?;
-    rt::assign_resource_value(repeat_button_4.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::StyledElement::theme_property(), value_4, &rt::ResourceChoice { name: "Theme", member: "StyledElement.Theme", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::styling::ControlTheme as ::ferroui_base::StaticType>::TYPE), null: true, line: 204, position: 56 }, ::core::option::Option::Some(priority_17))?;
-    rt::pop_parent_end_init(&context, &repeat_button_4, 204, 18)?;
-    // FluentTheme.xaml(205,18) Children
+    // FluentTheme.xaml(205,31) Name
+    rt::name_element(name_scope.as_ref(), &repeat_button_4, &repeat_button_4, "PART_YearUpButton", 205, 31)?;
+    // FluentTheme.xaml(205,56) Theme (setter chosen at run time)
+    let priority_18 = ::ferroui_base::data::BindingPriority::Template;
+    let value_4: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::StyledElement::theme_property(), "FluentDateTimePickerUpButton", 205, 56)?;
+    rt::assign_resource_value(repeat_button_4.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::StyledElement::theme_property(), value_4, &rt::ResourceChoice { name: "Theme", member: "StyledElement.Theme", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::styling::ControlTheme as ::ferroui_base::StaticType>::TYPE), null: true, line: 205, position: 56 }, ::core::option::Option::Some(priority_18))?;
+    rt::pop_parent_end_init(&context, &repeat_button_4, 205, 18)?;
+    // FluentTheme.xaml(206,18) Children
     let children_collection_12 = ::ferroui_controls::Panel::__markup_get_Children(&panel_2);
-    // FluentTheme.xaml(205,18) RepeatButton
+    // FluentTheme.xaml(206,18) RepeatButton
     let repeat_button_5 = ::ferroui_controls::RepeatButton::new();
     repeat_button_5.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_12, ::core::clone::Clone::clone(&repeat_button_5).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &repeat_button_5);
-    // FluentTheme.xaml(205,31) Name
-    rt::name_element(name_scope.as_ref(), &repeat_button_5, &repeat_button_5, "PART_YearDownButton", 205, 31)?;
-    // FluentTheme.xaml(205,58) Theme (setter chosen at run time)
-    let priority_18 = ::ferroui_base::data::BindingPriority::Template;
-    let value_5: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::StyledElement::theme_property(), "FluentDateTimePickerDownButton", 205, 58)?;
-    rt::assign_resource_value(repeat_button_5.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::StyledElement::theme_property(), value_5, &rt::ResourceChoice { name: "Theme", member: "StyledElement.Theme", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::styling::ControlTheme as ::ferroui_base::StaticType>::TYPE), null: true, line: 205, position: 58 }, ::core::option::Option::Some(priority_18))?;
-    rt::pop_parent_end_init(&context, &repeat_button_5, 205, 18)?;
-    rt::pop_parent_end_init(&context, &panel_2, 196, 16)?;
-    // FluentTheme.xaml(207,16) Children
+    // FluentTheme.xaml(206,31) Name
+    rt::name_element(name_scope.as_ref(), &repeat_button_5, &repeat_button_5, "PART_YearDownButton", 206, 31)?;
+    // FluentTheme.xaml(206,58) Theme (setter chosen at run time)
+    let priority_19 = ::ferroui_base::data::BindingPriority::Template;
+    let value_5: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::StyledElement::theme_property(), "FluentDateTimePickerDownButton", 206, 58)?;
+    rt::assign_resource_value(repeat_button_5.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::StyledElement::theme_property(), value_5, &rt::ResourceChoice { name: "Theme", member: "StyledElement.Theme", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::styling::ControlTheme as ::ferroui_base::StaticType>::TYPE), null: true, line: 206, position: 58 }, ::core::option::Option::Some(priority_19))?;
+    rt::pop_parent_end_init(&context, &repeat_button_5, 206, 18)?;
+    rt::pop_parent_end_init(&context, &panel_2, 197, 16)?;
+    // FluentTheme.xaml(208,16) Children
     let children_collection_13 = ::ferroui_controls::Panel::__markup_get_Children(grid_1.upcast_ref::<::ferroui_controls::Panel>());
-    // FluentTheme.xaml(207,16) Rectangle
+    // FluentTheme.xaml(208,16) Rectangle
     let rectangle_0 = ::ferroui_controls::shapes::Rectangle::new();
     rectangle_0.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_13, ::core::clone::Clone::clone(&rectangle_0).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &rectangle_0);
-    // FluentTheme.xaml(207,26) Name
-    rt::name_element(name_scope.as_ref(), &rectangle_0, &rectangle_0, "HighlightRect", 207, 26)?;
-    // FluentTheme.xaml(207,16) IsHitTestVisible
+    // FluentTheme.xaml(208,26) Name
+    rt::name_element(name_scope.as_ref(), &rectangle_0, &rectangle_0, "HighlightRect", 208, 26)?;
+    // FluentTheme.xaml(208,16) IsHitTestVisible
     rectangle_0.set_template_value(::ferroui_base::input::InputElement::is_hit_test_visible_property(), ::core::clone::Clone::clone(&false));
-    // FluentTheme.xaml(207,16) ZIndex
+    // FluentTheme.xaml(208,16) ZIndex
     rectangle_0.set_template_value(::ferroui_base::Visual::z_index_property(), -1_i32);
-    // FluentTheme.xaml(208,26) Fill
-    rt::bind_dynamic_resource(&context, rectangle_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Shape::fill_property(), "DatePickerFlyoutPresenterHighlightFill", 208, 26)?;
-    // FluentTheme.xaml(207,16) Column
+    // FluentTheme.xaml(209,26) Fill
+    rt::bind_dynamic_resource(&context, rectangle_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Shape::fill_property(), "DatePickerFlyoutPresenterHighlightFill", 209, 26)?;
+    // FluentTheme.xaml(208,16) Column
     rectangle_0.set_template_value(::ferroui_controls::Grid::column_property(), 0_i32);
-    // FluentTheme.xaml(207,16) ColumnSpan
+    // FluentTheme.xaml(208,16) ColumnSpan
     rectangle_0.set_template_value(::ferroui_controls::Grid::column_span_property(), 5_i32);
-    // FluentTheme.xaml(207,16) VerticalAlignment
+    // FluentTheme.xaml(208,16) VerticalAlignment
     rectangle_0.set_template_value(::ferroui_base::layout::Layoutable::vertical_alignment_property(), ::ferroui_base::layout::VerticalAlignment::Center);
-    // FluentTheme.xaml(210,26) Height
-    rt::bind_dynamic_resource(&context, rectangle_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::layout::Layoutable::height_property(), "DatePickerFlyoutPresenterHighlightHeight", 210, 26)?;
-    rt::pop_parent_end_init(&context, &rectangle_0, 207, 16)?;
-    // FluentTheme.xaml(211,16) Children
+    // FluentTheme.xaml(211,26) Height
+    rt::bind_dynamic_resource(&context, rectangle_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::layout::Layoutable::height_property(), "DatePickerFlyoutPresenterHighlightHeight", 211, 26)?;
+    rt::pop_parent_end_init(&context, &rectangle_0, 208, 16)?;
+    // FluentTheme.xaml(212,16) Children
     let children_collection_14 = ::ferroui_controls::Panel::__markup_get_Children(grid_1.upcast_ref::<::ferroui_controls::Panel>());
-    // FluentTheme.xaml(211,16) Rectangle
+    // FluentTheme.xaml(212,16) Rectangle
     let rectangle_1 = ::ferroui_controls::shapes::Rectangle::new();
     rectangle_1.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_14, ::core::clone::Clone::clone(&rectangle_1).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &rectangle_1);
-    // FluentTheme.xaml(211,26) Name
-    rt::name_element(name_scope.as_ref(), &rectangle_1, &rectangle_1, "PART_FirstSpacer", 211, 26)?;
-    // FluentTheme.xaml(212,26) Fill
-    rt::bind_dynamic_resource(&context, rectangle_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Shape::fill_property(), "DatePickerFlyoutPresenterSpacerFill", 212, 26)?;
-    // FluentTheme.xaml(211,16) HorizontalAlignment
+    // FluentTheme.xaml(212,26) Name
+    rt::name_element(name_scope.as_ref(), &rectangle_1, &rectangle_1, "PART_FirstSpacer", 212, 26)?;
+    // FluentTheme.xaml(213,26) Fill
+    rt::bind_dynamic_resource(&context, rectangle_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Shape::fill_property(), "DatePickerFlyoutPresenterSpacerFill", 213, 26)?;
+    // FluentTheme.xaml(212,16) HorizontalAlignment
     rectangle_1.set_template_value(::ferroui_base::layout::Layoutable::horizontal_alignment_property(), ::ferroui_base::layout::HorizontalAlignment::Center);
-    // FluentTheme.xaml(214,26) Width
-    rt::bind_dynamic_resource(&context, rectangle_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::layout::Layoutable::width_property(), "DatePickerSpacerThemeWidth", 214, 26)?;
-    // FluentTheme.xaml(211,16) Column
+    // FluentTheme.xaml(215,26) Width
+    rt::bind_dynamic_resource(&context, rectangle_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::layout::Layoutable::width_property(), "DatePickerSpacerThemeWidth", 215, 26)?;
+    // FluentTheme.xaml(212,16) Column
     rectangle_1.set_template_value(::ferroui_controls::Grid::column_property(), 1_i32);
-    rt::pop_parent_end_init(&context, &rectangle_1, 211, 16)?;
-    // FluentTheme.xaml(216,16) Children
+    rt::pop_parent_end_init(&context, &rectangle_1, 212, 16)?;
+    // FluentTheme.xaml(217,16) Children
     let children_collection_15 = ::ferroui_controls::Panel::__markup_get_Children(grid_1.upcast_ref::<::ferroui_controls::Panel>());
-    // FluentTheme.xaml(216,16) Rectangle
+    // FluentTheme.xaml(217,16) Rectangle
     let rectangle_2 = ::ferroui_controls::shapes::Rectangle::new();
     rectangle_2.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_15, ::core::clone::Clone::clone(&rectangle_2).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &rectangle_2);
-    // FluentTheme.xaml(216,26) Name
-    rt::name_element(name_scope.as_ref(), &rectangle_2, &rectangle_2, "PART_SecondSpacer", 216, 26)?;
-    // FluentTheme.xaml(217,26) Fill
-    rt::bind_dynamic_resource(&context, rectangle_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Shape::fill_property(), "DatePickerFlyoutPresenterSpacerFill", 217, 26)?;
-    // FluentTheme.xaml(216,16) HorizontalAlignment
+    // FluentTheme.xaml(217,26) Name
+    rt::name_element(name_scope.as_ref(), &rectangle_2, &rectangle_2, "PART_SecondSpacer", 217, 26)?;
+    // FluentTheme.xaml(218,26) Fill
+    rt::bind_dynamic_resource(&context, rectangle_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Shape::fill_property(), "DatePickerFlyoutPresenterSpacerFill", 218, 26)?;
+    // FluentTheme.xaml(217,16) HorizontalAlignment
     rectangle_2.set_template_value(::ferroui_base::layout::Layoutable::horizontal_alignment_property(), ::ferroui_base::layout::HorizontalAlignment::Center);
-    // FluentTheme.xaml(219,26) Width
-    rt::bind_dynamic_resource(&context, rectangle_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::layout::Layoutable::width_property(), "DatePickerSpacerThemeWidth", 219, 26)?;
-    // FluentTheme.xaml(216,16) Column
+    // FluentTheme.xaml(220,26) Width
+    rt::bind_dynamic_resource(&context, rectangle_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::layout::Layoutable::width_property(), "DatePickerSpacerThemeWidth", 220, 26)?;
+    // FluentTheme.xaml(217,16) Column
     rectangle_2.set_template_value(::ferroui_controls::Grid::column_property(), 3_i32);
-    rt::pop_parent_end_init(&context, &rectangle_2, 216, 16)?;
-    rt::pop_parent_end_init(&context, &grid_1, 167, 14)?;
-    // FluentTheme.xaml(223,14) Children
+    rt::pop_parent_end_init(&context, &rectangle_2, 217, 16)?;
+    rt::pop_parent_end_init(&context, &grid_1, 168, 14)?;
+    // FluentTheme.xaml(224,14) Children
     let children_collection_16 = ::ferroui_controls::Panel::__markup_get_Children(grid_0.upcast_ref::<::ferroui_controls::Panel>());
-    // FluentTheme.xaml(223,14) Grid
+    // FluentTheme.xaml(224,14) Grid
     let grid_2 = ::ferroui_controls::Grid::new();
     grid_2.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_16, ::core::clone::Clone::clone(&grid_2).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &grid_2);
-    // FluentTheme.xaml(223,19) Name
-    rt::name_element(name_scope.as_ref(), &grid_2, &grid_2, "AcceptDismissGrid", 223, 19)?;
-    // FluentTheme.xaml(223,14) Row
+    // FluentTheme.xaml(224,19) Name
+    rt::name_element(name_scope.as_ref(), &grid_2, &grid_2, "AcceptDismissGrid", 224, 19)?;
+    // FluentTheme.xaml(224,14) Row
     grid_2.set_template_value(::ferroui_controls::Grid::row_property(), 1_i32);
-    // FluentTheme.xaml(223,14) ColumnDefinitions
+    // FluentTheme.xaml(224,14) ColumnDefinitions
     let column_definitions_0 = ::ferroui_controls::ColumnDefinitions::__markup_new_0();
-    rt::invoked(<::ferroui_controls::FerroListOf<::ferroui_base::Ref<::ferroui_controls::ColumnDefinition>>>::__markup_set_Capacity(&column_definitions_0, 2_i32), 225, 19)?;
-    // FluentTheme.xaml(225,19) ColumnDefinition
+    rt::invoked(<::ferroui_controls::FerroListOf<::ferroui_base::Ref<::ferroui_controls::ColumnDefinition>>>::__markup_set_Capacity(&column_definitions_0, 2_i32), 226, 19)?;
+    // FluentTheme.xaml(226,19) ColumnDefinition
     let column_definition_0 = ::ferroui_controls::ColumnDefinition::__markup_new_1(::ferroui_controls::GridLength::__markup_new_2(1.0_f64, ::ferroui_controls::GridUnitType::Star));
     ::ferroui_controls::ColumnDefinitions::__markup_Add_0(&column_definitions_0, ::core::clone::Clone::clone(&column_definition_0));
-    // FluentTheme.xaml(225,19) ColumnDefinition
+    // FluentTheme.xaml(226,19) ColumnDefinition
     let column_definition_1 = ::ferroui_controls::ColumnDefinition::__markup_new_1(::ferroui_controls::GridLength::__markup_new_2(1.0_f64, ::ferroui_controls::GridUnitType::Star));
     ::ferroui_controls::ColumnDefinitions::__markup_Add_0(&column_definitions_0, ::core::clone::Clone::clone(&column_definition_1));
     ::ferroui_controls::Grid::__markup_set_ColumnDefinitions(&grid_2, ::core::clone::Clone::clone(&column_definitions_0));
-    // FluentTheme.xaml(226,16) Children
+    // FluentTheme.xaml(227,16) Children
     let children_collection_17 = ::ferroui_controls::Panel::__markup_get_Children(grid_2.upcast_ref::<::ferroui_controls::Panel>());
-    // FluentTheme.xaml(226,16) Rectangle
+    // FluentTheme.xaml(227,16) Rectangle
     let rectangle_3 = ::ferroui_controls::shapes::Rectangle::new();
     rectangle_3.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_17, ::core::clone::Clone::clone(&rectangle_3).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &rectangle_3);
-    // FluentTheme.xaml(226,26) Height
-    rt::bind_dynamic_resource(&context, rectangle_3.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::layout::Layoutable::height_property(), "DatePickerSpacerThemeWidth", 226, 26)?;
-    // FluentTheme.xaml(226,16) VerticalAlignment
+    // FluentTheme.xaml(227,26) Height
+    rt::bind_dynamic_resource(&context, rectangle_3.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::layout::Layoutable::height_property(), "DatePickerSpacerThemeWidth", 227, 26)?;
+    // FluentTheme.xaml(227,16) VerticalAlignment
     rectangle_3.set_template_value(::ferroui_base::layout::Layoutable::vertical_alignment_property(), ::ferroui_base::layout::VerticalAlignment::Top);
-    // FluentTheme.xaml(228,26) Fill
-    rt::bind_dynamic_resource(&context, rectangle_3.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Shape::fill_property(), "DatePickerFlyoutPresenterSpacerFill", 228, 26)?;
-    // FluentTheme.xaml(226,16) ColumnSpan
+    // FluentTheme.xaml(229,26) Fill
+    rt::bind_dynamic_resource(&context, rectangle_3.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Shape::fill_property(), "DatePickerFlyoutPresenterSpacerFill", 229, 26)?;
+    // FluentTheme.xaml(227,16) ColumnSpan
     rectangle_3.set_template_value(::ferroui_controls::Grid::column_span_property(), 2_i32);
-    rt::pop_parent_end_init(&context, &rectangle_3, 226, 16)?;
-    // FluentTheme.xaml(230,16) Children
+    rt::pop_parent_end_init(&context, &rectangle_3, 227, 16)?;
+    // FluentTheme.xaml(231,16) Children
     let children_collection_18 = ::ferroui_controls::Panel::__markup_get_Children(grid_2.upcast_ref::<::ferroui_controls::Panel>());
-    // FluentTheme.xaml(230,16) Button
+    // FluentTheme.xaml(231,16) Button
     let button_0 = ::ferroui_controls::Button::new();
     button_0.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_18, ::core::clone::Clone::clone(&button_0).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &button_0);
-    // FluentTheme.xaml(230,23) Name
-    rt::name_element(name_scope.as_ref(), &button_0, &button_0, "PART_AcceptButton", 230, 23)?;
-    // FluentTheme.xaml(230,16) Column
+    // FluentTheme.xaml(231,23) Name
+    rt::name_element(name_scope.as_ref(), &button_0, &button_0, "PART_AcceptButton", 231, 23)?;
+    // FluentTheme.xaml(231,16) Column
     button_0.set_template_value(::ferroui_controls::Grid::column_property(), 0_i32);
-    // FluentTheme.xaml(232,23) Theme (setter chosen at run time)
-    let priority_32 = ::ferroui_base::data::BindingPriority::Template;
-    let value_6: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::StyledElement::theme_property(), "FluentDateTimePickerButton", 232, 23)?;
-    rt::assign_resource_value(button_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::StyledElement::theme_property(), value_6, &rt::ResourceChoice { name: "Theme", member: "StyledElement.Theme", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::styling::ControlTheme as ::ferroui_base::StaticType>::TYPE), null: true, line: 232, position: 23 }, ::core::option::Option::Some(priority_32))?;
-    // FluentTheme.xaml(233,23) Height
-    rt::bind_dynamic_resource(&context, button_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::layout::Layoutable::height_property(), "DatePickerFlyoutPresenterAcceptDismissHostGridHeight", 233, 23)?;
-    // FluentTheme.xaml(230,16) HorizontalAlignment
+    // FluentTheme.xaml(233,23) Theme (setter chosen at run time)
+    let priority_33 = ::ferroui_base::data::BindingPriority::Template;
+    let value_6: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::StyledElement::theme_property(), "FluentDateTimePickerButton", 233, 23)?;
+    rt::assign_resource_value(button_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::StyledElement::theme_property(), value_6, &rt::ResourceChoice { name: "Theme", member: "StyledElement.Theme", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::styling::ControlTheme as ::ferroui_base::StaticType>::TYPE), null: true, line: 233, position: 23 }, ::core::option::Option::Some(priority_33))?;
+    // FluentTheme.xaml(234,23) Height
+    rt::bind_dynamic_resource(&context, button_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::layout::Layoutable::height_property(), "DatePickerFlyoutPresenterAcceptDismissHostGridHeight", 234, 23)?;
+    // FluentTheme.xaml(231,16) HorizontalAlignment
     button_0.set_template_value(::ferroui_base::layout::Layoutable::horizontal_alignment_property(), ::ferroui_base::layout::HorizontalAlignment::Stretch);
-    // FluentTheme.xaml(230,16) VerticalAlignment
+    // FluentTheme.xaml(231,16) VerticalAlignment
     button_0.set_template_value(::ferroui_base::layout::Layoutable::vertical_alignment_property(), ::ferroui_base::layout::VerticalAlignment::Stretch);
-    // FluentTheme.xaml(236,18) Content
-    // FluentTheme.xaml(236,18) Path
+    // FluentTheme.xaml(237,18) Content
+    // FluentTheme.xaml(237,18) Path
     let path_0 = ::ferroui_controls::shapes::Path::new();
     path_0.begin_init();
     button_0.set_value(::ferroui_controls::ContentControl::content_property(), rt::to_object(::core::clone::Clone::clone(&path_0)));
     rt::push_parent(&context, &path_0);
-    // FluentTheme.xaml(236,23) Stroke
+    // FluentTheme.xaml(237,23) Stroke
     let path_1 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::Button as ::ferroui_base::StaticType>::TYPE), 0);
         let builder = builder.ferro_property(rt::property(::ferroui_controls::primitives::TemplatedControl::foreground_property()));
         builder.build()
     };
-    rt::bind_compiled_binding(&context, path_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Shape::stroke_property(), path_1.clone(), 236, 23)?;
-    // FluentTheme.xaml(236,18) StrokeLineCap
+    rt::bind_compiled_binding(&context, path_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Shape::stroke_property(), path_1.clone(), 237, 23)?;
+    // FluentTheme.xaml(237,18) StrokeLineCap
     path_0.set_template_value(::ferroui_controls::shapes::Shape::stroke_line_cap_property(), ::ferroui_base::media::PenLineCap::Round);
-    // FluentTheme.xaml(236,18) StrokeThickness
+    // FluentTheme.xaml(237,18) StrokeThickness
     path_0.set_template_value(::ferroui_controls::shapes::Shape::stroke_thickness_property(), 0.75_f64);
-    // FluentTheme.xaml(236,18) Data
+    // FluentTheme.xaml(237,18) Data
     let value_7 = { const COMMANDS: &[::ferroui_base::media::PathCommand] = &[::ferroui_base::media::PathCommand::BeginFigure(::ferroui_base::Point::new(0.5_f64, 8.5_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(5.0_f64, 13.5_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(15.5_f64, 3.0_f64), true), ::ferroui_base::media::PathCommand::EndFigure(false)]; ::ferroui_base::media::Geometry::from_commands(COMMANDS) };
     path_0.set_template_value(::ferroui_controls::shapes::Path::data_property(), ::core::option::Option::Some(::core::clone::Clone::clone(&value_7)));
-    rt::pop_parent_end_init(&context, &path_0, 236, 18)?;
-    rt::pop_parent_end_init(&context, &button_0, 230, 16)?;
-    // FluentTheme.xaml(241,16) Children
+    rt::pop_parent_end_init(&context, &path_0, 237, 18)?;
+    rt::pop_parent_end_init(&context, &button_0, 231, 16)?;
+    // FluentTheme.xaml(242,16) Children
     let children_collection_19 = ::ferroui_controls::Panel::__markup_get_Children(grid_2.upcast_ref::<::ferroui_controls::Panel>());
-    // FluentTheme.xaml(241,16) Button
+    // FluentTheme.xaml(242,16) Button
     let button_1 = ::ferroui_controls::Button::new();
     button_1.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_19, ::core::clone::Clone::clone(&button_1).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &button_1);
-    // FluentTheme.xaml(241,23) Name
-    rt::name_element(name_scope.as_ref(), &button_1, &button_1, "PART_DismissButton", 241, 23)?;
-    // FluentTheme.xaml(241,16) Column
+    // FluentTheme.xaml(242,23) Name
+    rt::name_element(name_scope.as_ref(), &button_1, &button_1, "PART_DismissButton", 242, 23)?;
+    // FluentTheme.xaml(242,16) Column
     button_1.set_template_value(::ferroui_controls::Grid::column_property(), 1_i32);
-    // FluentTheme.xaml(243,23) Theme (setter chosen at run time)
-    let priority_39 = ::ferroui_base::data::BindingPriority::Template;
-    let value_8: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::StyledElement::theme_property(), "FluentDateTimePickerButton", 243, 23)?;
-    rt::assign_resource_value(button_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::StyledElement::theme_property(), value_8, &rt::ResourceChoice { name: "Theme", member: "StyledElement.Theme", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::styling::ControlTheme as ::ferroui_base::StaticType>::TYPE), null: true, line: 243, position: 23 }, ::core::option::Option::Some(priority_39))?;
-    // FluentTheme.xaml(244,23) Height
-    rt::bind_dynamic_resource(&context, button_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::layout::Layoutable::height_property(), "DatePickerFlyoutPresenterAcceptDismissHostGridHeight", 244, 23)?;
-    // FluentTheme.xaml(241,16) HorizontalAlignment
+    // FluentTheme.xaml(244,23) Theme (setter chosen at run time)
+    let priority_40 = ::ferroui_base::data::BindingPriority::Template;
+    let value_8: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::StyledElement::theme_property(), "FluentDateTimePickerButton", 244, 23)?;
+    rt::assign_resource_value(button_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::StyledElement::theme_property(), value_8, &rt::ResourceChoice { name: "Theme", member: "StyledElement.Theme", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::styling::ControlTheme as ::ferroui_base::StaticType>::TYPE), null: true, line: 244, position: 23 }, ::core::option::Option::Some(priority_40))?;
+    // FluentTheme.xaml(245,23) Height
+    rt::bind_dynamic_resource(&context, button_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::layout::Layoutable::height_property(), "DatePickerFlyoutPresenterAcceptDismissHostGridHeight", 245, 23)?;
+    // FluentTheme.xaml(242,16) HorizontalAlignment
     button_1.set_template_value(::ferroui_base::layout::Layoutable::horizontal_alignment_property(), ::ferroui_base::layout::HorizontalAlignment::Stretch);
-    // FluentTheme.xaml(241,16) VerticalAlignment
+    // FluentTheme.xaml(242,16) VerticalAlignment
     button_1.set_template_value(::ferroui_base::layout::Layoutable::vertical_alignment_property(), ::ferroui_base::layout::VerticalAlignment::Stretch);
-    // FluentTheme.xaml(247,18) Content
-    // FluentTheme.xaml(247,18) Path
+    // FluentTheme.xaml(248,18) Content
+    // FluentTheme.xaml(248,18) Path
     let path_2 = ::ferroui_controls::shapes::Path::new();
     path_2.begin_init();
     button_1.set_value(::ferroui_controls::ContentControl::content_property(), rt::to_object(::core::clone::Clone::clone(&path_2)));
     rt::push_parent(&context, &path_2);
-    // FluentTheme.xaml(247,23) Stroke
+    // FluentTheme.xaml(248,23) Stroke
     let path_3 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::Button as ::ferroui_base::StaticType>::TYPE), 0);
         let builder = builder.ferro_property(rt::property(::ferroui_controls::primitives::TemplatedControl::foreground_property()));
         builder.build()
     };
-    rt::bind_compiled_binding(&context, path_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Shape::stroke_property(), path_3.clone(), 247, 23)?;
-    // FluentTheme.xaml(247,18) StrokeLineCap
+    rt::bind_compiled_binding(&context, path_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Shape::stroke_property(), path_3.clone(), 248, 23)?;
+    // FluentTheme.xaml(248,18) StrokeLineCap
     path_2.set_template_value(::ferroui_controls::shapes::Shape::stroke_line_cap_property(), ::ferroui_base::media::PenLineCap::Round);
-    // FluentTheme.xaml(247,18) StrokeThickness
+    // FluentTheme.xaml(248,18) StrokeThickness
     path_2.set_template_value(::ferroui_controls::shapes::Shape::stroke_thickness_property(), 0.75_f64);
-    // FluentTheme.xaml(247,18) Data
+    // FluentTheme.xaml(248,18) Data
     let value_9 = { const COMMANDS: &[::ferroui_base::media::PathCommand] = &[::ferroui_base::media::PathCommand::BeginFigure(::ferroui_base::Point::new(2.0_f64, 2.0_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(14.0_f64, 14.0_f64), true), ::ferroui_base::media::PathCommand::EndFigure(false), ::ferroui_base::media::PathCommand::BeginFigure(::ferroui_base::Point::new(2.0_f64, 14.0_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(14.0_f64, 2.0_f64), true), ::ferroui_base::media::PathCommand::EndFigure(false)]; ::ferroui_base::media::Geometry::from_commands(COMMANDS) };
     path_2.set_template_value(::ferroui_controls::shapes::Path::data_property(), ::core::option::Option::Some(::core::clone::Clone::clone(&value_9)));
-    rt::pop_parent_end_init(&context, &path_2, 247, 18)?;
-    rt::pop_parent_end_init(&context, &button_1, 241, 16)?;
-    rt::pop_parent_end_init(&context, &grid_2, 223, 14)?;
-    rt::pop_parent_end_init(&context, &grid_0, 166, 12)?;
+    rt::pop_parent_end_init(&context, &path_2, 248, 18)?;
+    rt::pop_parent_end_init(&context, &button_1, 242, 16)?;
+    rt::pop_parent_end_init(&context, &grid_2, 224, 14)?;
+    rt::pop_parent_end_init(&context, &grid_0, 167, 14)?;
+    rt::pop_parent_end_init(&context, &border_1, 166, 12)?;
     rt::pop_parent_end_init(&context, &border_0, 161, 10)?;
     ::core::result::Result::Ok(rt::to_value(border_0.clone()))
 }
@@ -37235,524 +37265,535 @@ fn populate_fluenttheme_xaml_deferred_1714(
     // FluentTheme.xaml(201,10) MaxHeight
     border_0.set_template_value(::ferroui_base::layout::Layoutable::max_height_property(), 398.0_f64);
     // FluentTheme.xaml(208,12) Child
-    // FluentTheme.xaml(208,12) Grid
+    // FluentTheme.xaml(208,12) Border
+    let border_1 = ::ferroui_controls::Border::new();
+    border_1.begin_init();
+    border_0.set_value(::ferroui_controls::Decorator::child_property(), ::core::option::Option::Some(::core::clone::Clone::clone(&border_1).upcast::<::ferroui_controls::Control>()));
+    rt::push_parent(&context, &border_1);
+    // FluentTheme.xaml(208,19) CornerRadius
+    rt::bind_template_binding(border_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::Border::corner_radius_property(), rt::property(::ferroui_controls::primitives::TemplatedControl::corner_radius_property()), 208, 19)?;
+    // FluentTheme.xaml(208,12) ClipToBounds
+    border_1.set_template_value(::ferroui_base::Visual::clip_to_bounds_property(), ::core::clone::Clone::clone(&true));
+    // FluentTheme.xaml(209,14) Child
+    // FluentTheme.xaml(209,14) Grid
     let grid_0 = ::ferroui_controls::Grid::new();
     grid_0.begin_init();
-    border_0.set_value(::ferroui_controls::Decorator::child_property(), ::core::option::Option::Some(::core::clone::Clone::clone(&grid_0).upcast::<::ferroui_controls::Control>()));
+    border_1.set_value(::ferroui_controls::Decorator::child_property(), ::core::option::Option::Some(::core::clone::Clone::clone(&grid_0).upcast::<::ferroui_controls::Control>()));
     rt::push_parent(&context, &grid_0);
-    // FluentTheme.xaml(208,17) Name
-    rt::name_element(name_scope.as_ref(), &grid_0, &grid_0, "ContentPanel", 208, 17)?;
-    // FluentTheme.xaml(208,12) RowDefinitions
+    // FluentTheme.xaml(209,19) Name
+    rt::name_element(name_scope.as_ref(), &grid_0, &grid_0, "ContentPanel", 209, 19)?;
+    // FluentTheme.xaml(209,14) RowDefinitions
     let row_definitions_0 = ::ferroui_controls::RowDefinitions::__markup_new_0();
-    rt::invoked(<::ferroui_controls::FerroListOf<::ferroui_base::Ref<::ferroui_controls::RowDefinition>>>::__markup_set_Capacity(&row_definitions_0, 2_i32), 208, 37)?;
-    // FluentTheme.xaml(208,37) RowDefinition
+    rt::invoked(<::ferroui_controls::FerroListOf<::ferroui_base::Ref<::ferroui_controls::RowDefinition>>>::__markup_set_Capacity(&row_definitions_0, 2_i32), 209, 39)?;
+    // FluentTheme.xaml(209,39) RowDefinition
     let row_definition_0 = ::ferroui_controls::RowDefinition::__markup_new_1(::ferroui_controls::GridLength::__markup_new_2(1.0_f64, ::ferroui_controls::GridUnitType::Star));
     ::ferroui_controls::RowDefinitions::__markup_Add_0(&row_definitions_0, ::core::clone::Clone::clone(&row_definition_0));
-    // FluentTheme.xaml(208,37) RowDefinition
+    // FluentTheme.xaml(209,39) RowDefinition
     let row_definition_1 = ::ferroui_controls::RowDefinition::__markup_new_1(::ferroui_controls::GridLength::__markup_new_2(0.0_f64, ::ferroui_controls::GridUnitType::Auto));
     ::ferroui_controls::RowDefinitions::__markup_Add_0(&row_definitions_0, ::core::clone::Clone::clone(&row_definition_1));
     ::ferroui_controls::Grid::__markup_set_RowDefinitions(&grid_0, ::core::clone::Clone::clone(&row_definitions_0));
-    // FluentTheme.xaml(209,14) Children
+    // FluentTheme.xaml(210,14) Children
     let children_collection_0 = ::ferroui_controls::Panel::__markup_get_Children(grid_0.upcast_ref::<::ferroui_controls::Panel>());
-    // FluentTheme.xaml(209,14) Grid
+    // FluentTheme.xaml(210,14) Grid
     let grid_1 = ::ferroui_controls::Grid::new();
     grid_1.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_0, ::core::clone::Clone::clone(&grid_1).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &grid_1);
-    // FluentTheme.xaml(209,19) Name
-    rt::name_element(name_scope.as_ref(), &grid_1, &grid_1, "PART_PickerContainer", 209, 19)?;
-    // FluentTheme.xaml(211,18) Styles
+    // FluentTheme.xaml(210,19) Name
+    rt::name_element(name_scope.as_ref(), &grid_1, &grid_1, "PART_PickerContainer", 210, 19)?;
+    // FluentTheme.xaml(212,18) Styles
     let styles_collection_0 = ::ferroui_base::StyledElement::__markup_get_Styles(grid_1.upcast_ref::<::ferroui_base::StyledElement>());
-    // FluentTheme.xaml(211,18) Style
+    // FluentTheme.xaml(212,18) Style
     let style_0 = ::ferroui_base::styling::Style::new();
     context.push_parent(rt::to_value(style_0.clone()));
-    // FluentTheme.xaml(211,18) Selector
+    // FluentTheme.xaml(212,18) Selector
     let selector_0 = ::ferroui_base::styling::Selectors::of_type_identity(::core::option::Option::None, <::ferroui_controls::date_time_pickers::DateTimePickerPanel as ::ferroui_base::ObjectType>::IDENTITY);
     let selector_1 = ::ferroui_base::styling::Selectors::child(::core::option::Option::Some(selector_0));
     let selector_2 = ::ferroui_base::styling::Selectors::of_type_identity(::core::option::Option::Some(selector_1), <::ferroui_controls::ListBoxItem as ::ferroui_base::ObjectType>::IDENTITY);
     ::ferroui_base::styling::Style::__markup_set_Selector(&style_0, ::core::option::Option::Some(selector_2.clone()));
-    // FluentTheme.xaml(212,20) Content
+    // FluentTheme.xaml(213,20) Content
     let setter_0 = rt::new_setter_with_parent(&context, rt::property(::ferroui_base::StyledElement::theme_property()));
-    // FluentTheme.xaml(212,44) Value
+    // FluentTheme.xaml(213,44) Value
     let static_resource_extension_0 = ::ferroui_markup_xaml::markup_extensions::StaticResourceExtension::__markup_new_1(rt::string_object("FluentDateTimePickerItem"));
-    let provided_5 = rt::provide_value_invoked(&context, rt::setter_value_property(), &static_resource_extension_0, ::ferroui_markup_xaml::markup_extensions::StaticResourceExtension::__markup_ProvideValue_0, 212, 44)?;
-    rt::add_setter_value_with_parent(&context, style_0.upcast_ref::<::ferroui_base::styling::StyleBase>(), &setter_0, ::core::clone::Clone::clone(&provided_5));
+    let provided_6 = rt::provide_value_invoked(&context, rt::setter_value_property(), &static_resource_extension_0, ::ferroui_markup_xaml::markup_extensions::StaticResourceExtension::__markup_ProvideValue_0, 213, 44)?;
+    rt::add_setter_value_with_parent(&context, style_0.upcast_ref::<::ferroui_base::styling::StyleBase>(), &setter_0, ::core::clone::Clone::clone(&provided_6));
     context.pop_parent();
-    rt::invoked(::ferroui_base::styling::Styles::__markup_Add_0(&styles_collection_0, rt::cast(style_0.clone(), 211, 18)?), 211, 18)?;
-    // FluentTheme.xaml(216,16) Children
+    rt::invoked(::ferroui_base::styling::Styles::__markup_Add_0(&styles_collection_0, rt::cast(style_0.clone(), 212, 18)?), 212, 18)?;
+    // FluentTheme.xaml(217,16) Children
     let children_collection_1 = ::ferroui_controls::Panel::__markup_get_Children(grid_1.upcast_ref::<::ferroui_controls::Panel>());
-    // FluentTheme.xaml(216,16) Panel
+    // FluentTheme.xaml(217,16) Panel
     let panel_0 = ::ferroui_controls::Panel::new();
     panel_0.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_1, ::core::clone::Clone::clone(&panel_0).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &panel_0);
-    // FluentTheme.xaml(216,22) Name
-    rt::name_element(name_scope.as_ref(), &panel_0, &panel_0, "PART_HourHost", 216, 22)?;
-    // FluentTheme.xaml(216,16) Column
+    // FluentTheme.xaml(217,22) Name
+    rt::name_element(name_scope.as_ref(), &panel_0, &panel_0, "PART_HourHost", 217, 22)?;
+    // FluentTheme.xaml(217,16) Column
     panel_0.set_template_value(::ferroui_controls::Grid::column_property(), 0_i32);
-    // FluentTheme.xaml(217,18) Children
+    // FluentTheme.xaml(218,18) Children
     let children_collection_2 = ::ferroui_controls::Panel::__markup_get_Children(&panel_0);
-    // FluentTheme.xaml(217,18) ScrollViewer
+    // FluentTheme.xaml(218,18) ScrollViewer
     let scroll_viewer_0 = ::ferroui_controls::ScrollViewer::new();
     scroll_viewer_0.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_2, ::core::clone::Clone::clone(&scroll_viewer_0).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &scroll_viewer_0);
-    // FluentTheme.xaml(217,18) HorizontalScrollBarVisibility
+    // FluentTheme.xaml(218,18) HorizontalScrollBarVisibility
     scroll_viewer_0.set_template_value(::ferroui_controls::ScrollViewer::horizontal_scroll_bar_visibility_property(), ::ferroui_controls::primitives::ScrollBarVisibility::Disabled);
-    // FluentTheme.xaml(217,18) VerticalScrollBarVisibility
+    // FluentTheme.xaml(218,18) VerticalScrollBarVisibility
     scroll_viewer_0.set_template_value(::ferroui_controls::ScrollViewer::vertical_scroll_bar_visibility_property(), ::ferroui_controls::primitives::ScrollBarVisibility::Hidden);
-    // FluentTheme.xaml(219,20) Content
-    // FluentTheme.xaml(219,20) DateTimePickerPanel
+    // FluentTheme.xaml(220,20) Content
+    // FluentTheme.xaml(220,20) DateTimePickerPanel
     let date_time_picker_panel_0 = ::ferroui_controls::date_time_pickers::DateTimePickerPanel::new();
     date_time_picker_panel_0.begin_init();
     scroll_viewer_0.set_value(::ferroui_controls::ContentControl::content_property(), rt::to_object(::core::clone::Clone::clone(&date_time_picker_panel_0)));
     rt::push_parent(&context, &date_time_picker_panel_0);
-    // FluentTheme.xaml(219,40) Name
-    rt::name_element(name_scope.as_ref(), &date_time_picker_panel_0, &date_time_picker_panel_0, "PART_HourSelector", 219, 40)?;
-    // FluentTheme.xaml(219,20) PanelType
+    // FluentTheme.xaml(220,40) Name
+    rt::name_element(name_scope.as_ref(), &date_time_picker_panel_0, &date_time_picker_panel_0, "PART_HourSelector", 220, 40)?;
+    // FluentTheme.xaml(220,20) PanelType
     date_time_picker_panel_0.set_template_value(::ferroui_controls::date_time_pickers::DateTimePickerPanel::panel_type_property(), ::ferroui_controls::date_time_pickers::DateTimePickerPanelType::Hour);
-    // FluentTheme.xaml(219,20) ShouldLoop
+    // FluentTheme.xaml(220,20) ShouldLoop
     date_time_picker_panel_0.set_template_value(::ferroui_controls::date_time_pickers::DateTimePickerPanel::should_loop_property(), ::core::clone::Clone::clone(&true));
-    // FluentTheme.xaml(222,40) ItemHeight
-    rt::bind_dynamic_resource(&context, date_time_picker_panel_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::date_time_pickers::DateTimePickerPanel::item_height_property(), "TimePickerFlyoutPresenterItemHeight", 222, 40)?;
-    rt::pop_parent_end_init(&context, &date_time_picker_panel_0, 219, 20)?;
-    rt::pop_parent_end_init(&context, &scroll_viewer_0, 217, 18)?;
-    // FluentTheme.xaml(224,18) Children
+    // FluentTheme.xaml(223,40) ItemHeight
+    rt::bind_dynamic_resource(&context, date_time_picker_panel_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::date_time_pickers::DateTimePickerPanel::item_height_property(), "TimePickerFlyoutPresenterItemHeight", 223, 40)?;
+    rt::pop_parent_end_init(&context, &date_time_picker_panel_0, 220, 20)?;
+    rt::pop_parent_end_init(&context, &scroll_viewer_0, 218, 18)?;
+    // FluentTheme.xaml(225,18) Children
     let children_collection_3 = ::ferroui_controls::Panel::__markup_get_Children(&panel_0);
-    // FluentTheme.xaml(224,18) RepeatButton
+    // FluentTheme.xaml(225,18) RepeatButton
     let repeat_button_0 = ::ferroui_controls::RepeatButton::new();
     repeat_button_0.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_3, ::core::clone::Clone::clone(&repeat_button_0).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &repeat_button_0);
-    // FluentTheme.xaml(224,31) Name
-    rt::name_element(name_scope.as_ref(), &repeat_button_0, &repeat_button_0, "PART_HourUpButton", 224, 31)?;
-    // FluentTheme.xaml(224,56) Theme (setter chosen at run time)
-    let priority_6 = ::ferroui_base::data::BindingPriority::Template;
-    let value_0: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::StyledElement::theme_property(), "FluentDateTimePickerUpButton", 224, 56)?;
-    rt::assign_resource_value(repeat_button_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::StyledElement::theme_property(), value_0, &rt::ResourceChoice { name: "Theme", member: "StyledElement.Theme", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::styling::ControlTheme as ::ferroui_base::StaticType>::TYPE), null: true, line: 224, position: 56 }, ::core::option::Option::Some(priority_6))?;
-    rt::pop_parent_end_init(&context, &repeat_button_0, 224, 18)?;
-    // FluentTheme.xaml(225,18) Children
+    // FluentTheme.xaml(225,31) Name
+    rt::name_element(name_scope.as_ref(), &repeat_button_0, &repeat_button_0, "PART_HourUpButton", 225, 31)?;
+    // FluentTheme.xaml(225,56) Theme (setter chosen at run time)
+    let priority_7 = ::ferroui_base::data::BindingPriority::Template;
+    let value_0: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::StyledElement::theme_property(), "FluentDateTimePickerUpButton", 225, 56)?;
+    rt::assign_resource_value(repeat_button_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::StyledElement::theme_property(), value_0, &rt::ResourceChoice { name: "Theme", member: "StyledElement.Theme", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::styling::ControlTheme as ::ferroui_base::StaticType>::TYPE), null: true, line: 225, position: 56 }, ::core::option::Option::Some(priority_7))?;
+    rt::pop_parent_end_init(&context, &repeat_button_0, 225, 18)?;
+    // FluentTheme.xaml(226,18) Children
     let children_collection_4 = ::ferroui_controls::Panel::__markup_get_Children(&panel_0);
-    // FluentTheme.xaml(225,18) RepeatButton
+    // FluentTheme.xaml(226,18) RepeatButton
     let repeat_button_1 = ::ferroui_controls::RepeatButton::new();
     repeat_button_1.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_4, ::core::clone::Clone::clone(&repeat_button_1).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &repeat_button_1);
-    // FluentTheme.xaml(225,31) Name
-    rt::name_element(name_scope.as_ref(), &repeat_button_1, &repeat_button_1, "PART_HourDownButton", 225, 31)?;
-    // FluentTheme.xaml(225,58) Theme (setter chosen at run time)
-    let priority_7 = ::ferroui_base::data::BindingPriority::Template;
-    let value_1: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::StyledElement::theme_property(), "FluentDateTimePickerDownButton", 225, 58)?;
-    rt::assign_resource_value(repeat_button_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::StyledElement::theme_property(), value_1, &rt::ResourceChoice { name: "Theme", member: "StyledElement.Theme", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::styling::ControlTheme as ::ferroui_base::StaticType>::TYPE), null: true, line: 225, position: 58 }, ::core::option::Option::Some(priority_7))?;
-    rt::pop_parent_end_init(&context, &repeat_button_1, 225, 18)?;
-    rt::pop_parent_end_init(&context, &panel_0, 216, 16)?;
-    // FluentTheme.xaml(228,16) Children
+    // FluentTheme.xaml(226,31) Name
+    rt::name_element(name_scope.as_ref(), &repeat_button_1, &repeat_button_1, "PART_HourDownButton", 226, 31)?;
+    // FluentTheme.xaml(226,58) Theme (setter chosen at run time)
+    let priority_8 = ::ferroui_base::data::BindingPriority::Template;
+    let value_1: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::StyledElement::theme_property(), "FluentDateTimePickerDownButton", 226, 58)?;
+    rt::assign_resource_value(repeat_button_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::StyledElement::theme_property(), value_1, &rt::ResourceChoice { name: "Theme", member: "StyledElement.Theme", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::styling::ControlTheme as ::ferroui_base::StaticType>::TYPE), null: true, line: 226, position: 58 }, ::core::option::Option::Some(priority_8))?;
+    rt::pop_parent_end_init(&context, &repeat_button_1, 226, 18)?;
+    rt::pop_parent_end_init(&context, &panel_0, 217, 16)?;
+    // FluentTheme.xaml(229,16) Children
     let children_collection_5 = ::ferroui_controls::Panel::__markup_get_Children(grid_1.upcast_ref::<::ferroui_controls::Panel>());
-    // FluentTheme.xaml(228,16) Panel
+    // FluentTheme.xaml(229,16) Panel
     let panel_1 = ::ferroui_controls::Panel::new();
     panel_1.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_5, ::core::clone::Clone::clone(&panel_1).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &panel_1);
-    // FluentTheme.xaml(228,22) Name
-    rt::name_element(name_scope.as_ref(), &panel_1, &panel_1, "PART_MinuteHost", 228, 22)?;
-    // FluentTheme.xaml(228,16) Column
+    // FluentTheme.xaml(229,22) Name
+    rt::name_element(name_scope.as_ref(), &panel_1, &panel_1, "PART_MinuteHost", 229, 22)?;
+    // FluentTheme.xaml(229,16) Column
     panel_1.set_template_value(::ferroui_controls::Grid::column_property(), 2_i32);
-    // FluentTheme.xaml(229,18) Children
+    // FluentTheme.xaml(230,18) Children
     let children_collection_6 = ::ferroui_controls::Panel::__markup_get_Children(&panel_1);
-    // FluentTheme.xaml(229,18) ScrollViewer
+    // FluentTheme.xaml(230,18) ScrollViewer
     let scroll_viewer_1 = ::ferroui_controls::ScrollViewer::new();
     scroll_viewer_1.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_6, ::core::clone::Clone::clone(&scroll_viewer_1).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &scroll_viewer_1);
-    // FluentTheme.xaml(229,18) HorizontalScrollBarVisibility
+    // FluentTheme.xaml(230,18) HorizontalScrollBarVisibility
     scroll_viewer_1.set_template_value(::ferroui_controls::ScrollViewer::horizontal_scroll_bar_visibility_property(), ::ferroui_controls::primitives::ScrollBarVisibility::Disabled);
-    // FluentTheme.xaml(229,18) VerticalScrollBarVisibility
+    // FluentTheme.xaml(230,18) VerticalScrollBarVisibility
     scroll_viewer_1.set_template_value(::ferroui_controls::ScrollViewer::vertical_scroll_bar_visibility_property(), ::ferroui_controls::primitives::ScrollBarVisibility::Hidden);
-    // FluentTheme.xaml(231,20) Content
-    // FluentTheme.xaml(231,20) DateTimePickerPanel
+    // FluentTheme.xaml(232,20) Content
+    // FluentTheme.xaml(232,20) DateTimePickerPanel
     let date_time_picker_panel_1 = ::ferroui_controls::date_time_pickers::DateTimePickerPanel::new();
     date_time_picker_panel_1.begin_init();
     scroll_viewer_1.set_value(::ferroui_controls::ContentControl::content_property(), rt::to_object(::core::clone::Clone::clone(&date_time_picker_panel_1)));
     rt::push_parent(&context, &date_time_picker_panel_1);
-    // FluentTheme.xaml(231,40) Name
-    rt::name_element(name_scope.as_ref(), &date_time_picker_panel_1, &date_time_picker_panel_1, "PART_MinuteSelector", 231, 40)?;
-    // FluentTheme.xaml(231,20) PanelType
+    // FluentTheme.xaml(232,40) Name
+    rt::name_element(name_scope.as_ref(), &date_time_picker_panel_1, &date_time_picker_panel_1, "PART_MinuteSelector", 232, 40)?;
+    // FluentTheme.xaml(232,20) PanelType
     date_time_picker_panel_1.set_template_value(::ferroui_controls::date_time_pickers::DateTimePickerPanel::panel_type_property(), ::ferroui_controls::date_time_pickers::DateTimePickerPanelType::Minute);
-    // FluentTheme.xaml(231,20) ShouldLoop
+    // FluentTheme.xaml(232,20) ShouldLoop
     date_time_picker_panel_1.set_template_value(::ferroui_controls::date_time_pickers::DateTimePickerPanel::should_loop_property(), ::core::clone::Clone::clone(&true));
-    // FluentTheme.xaml(234,40) ItemHeight
-    rt::bind_dynamic_resource(&context, date_time_picker_panel_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::date_time_pickers::DateTimePickerPanel::item_height_property(), "TimePickerFlyoutPresenterItemHeight", 234, 40)?;
-    rt::pop_parent_end_init(&context, &date_time_picker_panel_1, 231, 20)?;
-    rt::pop_parent_end_init(&context, &scroll_viewer_1, 229, 18)?;
-    // FluentTheme.xaml(236,18) Children
+    // FluentTheme.xaml(235,40) ItemHeight
+    rt::bind_dynamic_resource(&context, date_time_picker_panel_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::date_time_pickers::DateTimePickerPanel::item_height_property(), "TimePickerFlyoutPresenterItemHeight", 235, 40)?;
+    rt::pop_parent_end_init(&context, &date_time_picker_panel_1, 232, 20)?;
+    rt::pop_parent_end_init(&context, &scroll_viewer_1, 230, 18)?;
+    // FluentTheme.xaml(237,18) Children
     let children_collection_7 = ::ferroui_controls::Panel::__markup_get_Children(&panel_1);
-    // FluentTheme.xaml(236,18) RepeatButton
+    // FluentTheme.xaml(237,18) RepeatButton
     let repeat_button_2 = ::ferroui_controls::RepeatButton::new();
     repeat_button_2.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_7, ::core::clone::Clone::clone(&repeat_button_2).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &repeat_button_2);
-    // FluentTheme.xaml(236,31) Name
-    rt::name_element(name_scope.as_ref(), &repeat_button_2, &repeat_button_2, "PART_MinuteUpButton", 236, 31)?;
-    // FluentTheme.xaml(236,58) Theme (setter chosen at run time)
-    let priority_13 = ::ferroui_base::data::BindingPriority::Template;
-    let value_2: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::StyledElement::theme_property(), "FluentDateTimePickerUpButton", 236, 58)?;
-    rt::assign_resource_value(repeat_button_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::StyledElement::theme_property(), value_2, &rt::ResourceChoice { name: "Theme", member: "StyledElement.Theme", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::styling::ControlTheme as ::ferroui_base::StaticType>::TYPE), null: true, line: 236, position: 58 }, ::core::option::Option::Some(priority_13))?;
-    rt::pop_parent_end_init(&context, &repeat_button_2, 236, 18)?;
-    // FluentTheme.xaml(237,18) Children
+    // FluentTheme.xaml(237,31) Name
+    rt::name_element(name_scope.as_ref(), &repeat_button_2, &repeat_button_2, "PART_MinuteUpButton", 237, 31)?;
+    // FluentTheme.xaml(237,58) Theme (setter chosen at run time)
+    let priority_14 = ::ferroui_base::data::BindingPriority::Template;
+    let value_2: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::StyledElement::theme_property(), "FluentDateTimePickerUpButton", 237, 58)?;
+    rt::assign_resource_value(repeat_button_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::StyledElement::theme_property(), value_2, &rt::ResourceChoice { name: "Theme", member: "StyledElement.Theme", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::styling::ControlTheme as ::ferroui_base::StaticType>::TYPE), null: true, line: 237, position: 58 }, ::core::option::Option::Some(priority_14))?;
+    rt::pop_parent_end_init(&context, &repeat_button_2, 237, 18)?;
+    // FluentTheme.xaml(238,18) Children
     let children_collection_8 = ::ferroui_controls::Panel::__markup_get_Children(&panel_1);
-    // FluentTheme.xaml(237,18) RepeatButton
+    // FluentTheme.xaml(238,18) RepeatButton
     let repeat_button_3 = ::ferroui_controls::RepeatButton::new();
     repeat_button_3.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_8, ::core::clone::Clone::clone(&repeat_button_3).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &repeat_button_3);
-    // FluentTheme.xaml(237,31) Name
-    rt::name_element(name_scope.as_ref(), &repeat_button_3, &repeat_button_3, "PART_MinuteDownButton", 237, 31)?;
-    // FluentTheme.xaml(237,60) Theme (setter chosen at run time)
-    let priority_14 = ::ferroui_base::data::BindingPriority::Template;
-    let value_3: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::StyledElement::theme_property(), "FluentDateTimePickerDownButton", 237, 60)?;
-    rt::assign_resource_value(repeat_button_3.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::StyledElement::theme_property(), value_3, &rt::ResourceChoice { name: "Theme", member: "StyledElement.Theme", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::styling::ControlTheme as ::ferroui_base::StaticType>::TYPE), null: true, line: 237, position: 60 }, ::core::option::Option::Some(priority_14))?;
-    rt::pop_parent_end_init(&context, &repeat_button_3, 237, 18)?;
-    rt::pop_parent_end_init(&context, &panel_1, 228, 16)?;
-    // FluentTheme.xaml(240,16) Children
+    // FluentTheme.xaml(238,31) Name
+    rt::name_element(name_scope.as_ref(), &repeat_button_3, &repeat_button_3, "PART_MinuteDownButton", 238, 31)?;
+    // FluentTheme.xaml(238,60) Theme (setter chosen at run time)
+    let priority_15 = ::ferroui_base::data::BindingPriority::Template;
+    let value_3: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::StyledElement::theme_property(), "FluentDateTimePickerDownButton", 238, 60)?;
+    rt::assign_resource_value(repeat_button_3.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::StyledElement::theme_property(), value_3, &rt::ResourceChoice { name: "Theme", member: "StyledElement.Theme", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::styling::ControlTheme as ::ferroui_base::StaticType>::TYPE), null: true, line: 238, position: 60 }, ::core::option::Option::Some(priority_15))?;
+    rt::pop_parent_end_init(&context, &repeat_button_3, 238, 18)?;
+    rt::pop_parent_end_init(&context, &panel_1, 229, 16)?;
+    // FluentTheme.xaml(241,16) Children
     let children_collection_9 = ::ferroui_controls::Panel::__markup_get_Children(grid_1.upcast_ref::<::ferroui_controls::Panel>());
-    // FluentTheme.xaml(240,16) Panel
+    // FluentTheme.xaml(241,16) Panel
     let panel_2 = ::ferroui_controls::Panel::new();
     panel_2.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_9, ::core::clone::Clone::clone(&panel_2).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &panel_2);
-    // FluentTheme.xaml(240,22) Name
-    rt::name_element(name_scope.as_ref(), &panel_2, &panel_2, "PART_SecondHost", 240, 22)?;
-    // FluentTheme.xaml(240,16) Column
+    // FluentTheme.xaml(241,22) Name
+    rt::name_element(name_scope.as_ref(), &panel_2, &panel_2, "PART_SecondHost", 241, 22)?;
+    // FluentTheme.xaml(241,16) Column
     panel_2.set_template_value(::ferroui_controls::Grid::column_property(), 4_i32);
-    // FluentTheme.xaml(241,18) Children
+    // FluentTheme.xaml(242,18) Children
     let children_collection_10 = ::ferroui_controls::Panel::__markup_get_Children(&panel_2);
-    // FluentTheme.xaml(241,18) ScrollViewer
+    // FluentTheme.xaml(242,18) ScrollViewer
     let scroll_viewer_2 = ::ferroui_controls::ScrollViewer::new();
     scroll_viewer_2.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_10, ::core::clone::Clone::clone(&scroll_viewer_2).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &scroll_viewer_2);
-    // FluentTheme.xaml(241,18) HorizontalScrollBarVisibility
+    // FluentTheme.xaml(242,18) HorizontalScrollBarVisibility
     scroll_viewer_2.set_template_value(::ferroui_controls::ScrollViewer::horizontal_scroll_bar_visibility_property(), ::ferroui_controls::primitives::ScrollBarVisibility::Disabled);
-    // FluentTheme.xaml(241,18) VerticalScrollBarVisibility
+    // FluentTheme.xaml(242,18) VerticalScrollBarVisibility
     scroll_viewer_2.set_template_value(::ferroui_controls::ScrollViewer::vertical_scroll_bar_visibility_property(), ::ferroui_controls::primitives::ScrollBarVisibility::Hidden);
-    // FluentTheme.xaml(243,20) Content
-    // FluentTheme.xaml(243,20) DateTimePickerPanel
+    // FluentTheme.xaml(244,20) Content
+    // FluentTheme.xaml(244,20) DateTimePickerPanel
     let date_time_picker_panel_2 = ::ferroui_controls::date_time_pickers::DateTimePickerPanel::new();
     date_time_picker_panel_2.begin_init();
     scroll_viewer_2.set_value(::ferroui_controls::ContentControl::content_property(), rt::to_object(::core::clone::Clone::clone(&date_time_picker_panel_2)));
     rt::push_parent(&context, &date_time_picker_panel_2);
-    // FluentTheme.xaml(243,40) Name
-    rt::name_element(name_scope.as_ref(), &date_time_picker_panel_2, &date_time_picker_panel_2, "PART_SecondSelector", 243, 40)?;
-    // FluentTheme.xaml(243,20) PanelType
+    // FluentTheme.xaml(244,40) Name
+    rt::name_element(name_scope.as_ref(), &date_time_picker_panel_2, &date_time_picker_panel_2, "PART_SecondSelector", 244, 40)?;
+    // FluentTheme.xaml(244,20) PanelType
     date_time_picker_panel_2.set_template_value(::ferroui_controls::date_time_pickers::DateTimePickerPanel::panel_type_property(), ::ferroui_controls::date_time_pickers::DateTimePickerPanelType::Second);
-    // FluentTheme.xaml(243,20) ShouldLoop
+    // FluentTheme.xaml(244,20) ShouldLoop
     date_time_picker_panel_2.set_template_value(::ferroui_controls::date_time_pickers::DateTimePickerPanel::should_loop_property(), ::core::clone::Clone::clone(&true));
-    // FluentTheme.xaml(246,40) ItemHeight
-    rt::bind_dynamic_resource(&context, date_time_picker_panel_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::date_time_pickers::DateTimePickerPanel::item_height_property(), "TimePickerFlyoutPresenterItemHeight", 246, 40)?;
-    rt::pop_parent_end_init(&context, &date_time_picker_panel_2, 243, 20)?;
-    rt::pop_parent_end_init(&context, &scroll_viewer_2, 241, 18)?;
-    // FluentTheme.xaml(248,18) Children
+    // FluentTheme.xaml(247,40) ItemHeight
+    rt::bind_dynamic_resource(&context, date_time_picker_panel_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::date_time_pickers::DateTimePickerPanel::item_height_property(), "TimePickerFlyoutPresenterItemHeight", 247, 40)?;
+    rt::pop_parent_end_init(&context, &date_time_picker_panel_2, 244, 20)?;
+    rt::pop_parent_end_init(&context, &scroll_viewer_2, 242, 18)?;
+    // FluentTheme.xaml(249,18) Children
     let children_collection_11 = ::ferroui_controls::Panel::__markup_get_Children(&panel_2);
-    // FluentTheme.xaml(248,18) RepeatButton
+    // FluentTheme.xaml(249,18) RepeatButton
     let repeat_button_4 = ::ferroui_controls::RepeatButton::new();
     repeat_button_4.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_11, ::core::clone::Clone::clone(&repeat_button_4).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &repeat_button_4);
-    // FluentTheme.xaml(248,31) Name
-    rt::name_element(name_scope.as_ref(), &repeat_button_4, &repeat_button_4, "PART_SecondUpButton", 248, 31)?;
-    // FluentTheme.xaml(248,58) Theme (setter chosen at run time)
-    let priority_20 = ::ferroui_base::data::BindingPriority::Template;
-    let value_4: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::StyledElement::theme_property(), "FluentDateTimePickerUpButton", 248, 58)?;
-    rt::assign_resource_value(repeat_button_4.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::StyledElement::theme_property(), value_4, &rt::ResourceChoice { name: "Theme", member: "StyledElement.Theme", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::styling::ControlTheme as ::ferroui_base::StaticType>::TYPE), null: true, line: 248, position: 58 }, ::core::option::Option::Some(priority_20))?;
-    rt::pop_parent_end_init(&context, &repeat_button_4, 248, 18)?;
-    // FluentTheme.xaml(249,18) Children
+    // FluentTheme.xaml(249,31) Name
+    rt::name_element(name_scope.as_ref(), &repeat_button_4, &repeat_button_4, "PART_SecondUpButton", 249, 31)?;
+    // FluentTheme.xaml(249,58) Theme (setter chosen at run time)
+    let priority_21 = ::ferroui_base::data::BindingPriority::Template;
+    let value_4: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::StyledElement::theme_property(), "FluentDateTimePickerUpButton", 249, 58)?;
+    rt::assign_resource_value(repeat_button_4.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::StyledElement::theme_property(), value_4, &rt::ResourceChoice { name: "Theme", member: "StyledElement.Theme", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::styling::ControlTheme as ::ferroui_base::StaticType>::TYPE), null: true, line: 249, position: 58 }, ::core::option::Option::Some(priority_21))?;
+    rt::pop_parent_end_init(&context, &repeat_button_4, 249, 18)?;
+    // FluentTheme.xaml(250,18) Children
     let children_collection_12 = ::ferroui_controls::Panel::__markup_get_Children(&panel_2);
-    // FluentTheme.xaml(249,18) RepeatButton
+    // FluentTheme.xaml(250,18) RepeatButton
     let repeat_button_5 = ::ferroui_controls::RepeatButton::new();
     repeat_button_5.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_12, ::core::clone::Clone::clone(&repeat_button_5).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &repeat_button_5);
-    // FluentTheme.xaml(249,31) Name
-    rt::name_element(name_scope.as_ref(), &repeat_button_5, &repeat_button_5, "PART_SecondDownButton", 249, 31)?;
-    // FluentTheme.xaml(249,60) Theme (setter chosen at run time)
-    let priority_21 = ::ferroui_base::data::BindingPriority::Template;
-    let value_5: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::StyledElement::theme_property(), "FluentDateTimePickerDownButton", 249, 60)?;
-    rt::assign_resource_value(repeat_button_5.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::StyledElement::theme_property(), value_5, &rt::ResourceChoice { name: "Theme", member: "StyledElement.Theme", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::styling::ControlTheme as ::ferroui_base::StaticType>::TYPE), null: true, line: 249, position: 60 }, ::core::option::Option::Some(priority_21))?;
-    rt::pop_parent_end_init(&context, &repeat_button_5, 249, 18)?;
-    rt::pop_parent_end_init(&context, &panel_2, 240, 16)?;
-    // FluentTheme.xaml(252,16) Children
+    // FluentTheme.xaml(250,31) Name
+    rt::name_element(name_scope.as_ref(), &repeat_button_5, &repeat_button_5, "PART_SecondDownButton", 250, 31)?;
+    // FluentTheme.xaml(250,60) Theme (setter chosen at run time)
+    let priority_22 = ::ferroui_base::data::BindingPriority::Template;
+    let value_5: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::StyledElement::theme_property(), "FluentDateTimePickerDownButton", 250, 60)?;
+    rt::assign_resource_value(repeat_button_5.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::StyledElement::theme_property(), value_5, &rt::ResourceChoice { name: "Theme", member: "StyledElement.Theme", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::styling::ControlTheme as ::ferroui_base::StaticType>::TYPE), null: true, line: 250, position: 60 }, ::core::option::Option::Some(priority_22))?;
+    rt::pop_parent_end_init(&context, &repeat_button_5, 250, 18)?;
+    rt::pop_parent_end_init(&context, &panel_2, 241, 16)?;
+    // FluentTheme.xaml(253,16) Children
     let children_collection_13 = ::ferroui_controls::Panel::__markup_get_Children(grid_1.upcast_ref::<::ferroui_controls::Panel>());
-    // FluentTheme.xaml(252,16) Panel
+    // FluentTheme.xaml(253,16) Panel
     let panel_3 = ::ferroui_controls::Panel::new();
     panel_3.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_13, ::core::clone::Clone::clone(&panel_3).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &panel_3);
-    // FluentTheme.xaml(252,22) Name
-    rt::name_element(name_scope.as_ref(), &panel_3, &panel_3, "PART_PeriodHost", 252, 22)?;
-    // FluentTheme.xaml(252,16) Column
+    // FluentTheme.xaml(253,22) Name
+    rt::name_element(name_scope.as_ref(), &panel_3, &panel_3, "PART_PeriodHost", 253, 22)?;
+    // FluentTheme.xaml(253,16) Column
     panel_3.set_template_value(::ferroui_controls::Grid::column_property(), 6_i32);
-    // FluentTheme.xaml(253,18) Children
+    // FluentTheme.xaml(254,18) Children
     let children_collection_14 = ::ferroui_controls::Panel::__markup_get_Children(&panel_3);
-    // FluentTheme.xaml(253,18) ScrollViewer
+    // FluentTheme.xaml(254,18) ScrollViewer
     let scroll_viewer_3 = ::ferroui_controls::ScrollViewer::new();
     scroll_viewer_3.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_14, ::core::clone::Clone::clone(&scroll_viewer_3).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &scroll_viewer_3);
-    // FluentTheme.xaml(253,18) HorizontalScrollBarVisibility
+    // FluentTheme.xaml(254,18) HorizontalScrollBarVisibility
     scroll_viewer_3.set_template_value(::ferroui_controls::ScrollViewer::horizontal_scroll_bar_visibility_property(), ::ferroui_controls::primitives::ScrollBarVisibility::Disabled);
-    // FluentTheme.xaml(253,18) VerticalScrollBarVisibility
+    // FluentTheme.xaml(254,18) VerticalScrollBarVisibility
     scroll_viewer_3.set_template_value(::ferroui_controls::ScrollViewer::vertical_scroll_bar_visibility_property(), ::ferroui_controls::primitives::ScrollBarVisibility::Hidden);
-    // FluentTheme.xaml(255,20) Content
-    // FluentTheme.xaml(255,20) DateTimePickerPanel
+    // FluentTheme.xaml(256,20) Content
+    // FluentTheme.xaml(256,20) DateTimePickerPanel
     let date_time_picker_panel_3 = ::ferroui_controls::date_time_pickers::DateTimePickerPanel::new();
     date_time_picker_panel_3.begin_init();
     scroll_viewer_3.set_value(::ferroui_controls::ContentControl::content_property(), rt::to_object(::core::clone::Clone::clone(&date_time_picker_panel_3)));
     rt::push_parent(&context, &date_time_picker_panel_3);
-    // FluentTheme.xaml(255,40) Name
-    rt::name_element(name_scope.as_ref(), &date_time_picker_panel_3, &date_time_picker_panel_3, "PART_PeriodSelector", 255, 40)?;
-    // FluentTheme.xaml(255,20) PanelType
+    // FluentTheme.xaml(256,40) Name
+    rt::name_element(name_scope.as_ref(), &date_time_picker_panel_3, &date_time_picker_panel_3, "PART_PeriodSelector", 256, 40)?;
+    // FluentTheme.xaml(256,20) PanelType
     date_time_picker_panel_3.set_template_value(::ferroui_controls::date_time_pickers::DateTimePickerPanel::panel_type_property(), ::ferroui_controls::date_time_pickers::DateTimePickerPanelType::TimePeriod);
-    // FluentTheme.xaml(255,20) ShouldLoop
+    // FluentTheme.xaml(256,20) ShouldLoop
     date_time_picker_panel_3.set_template_value(::ferroui_controls::date_time_pickers::DateTimePickerPanel::should_loop_property(), ::core::clone::Clone::clone(&false));
-    // FluentTheme.xaml(258,40) ItemHeight
-    rt::bind_dynamic_resource(&context, date_time_picker_panel_3.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::date_time_pickers::DateTimePickerPanel::item_height_property(), "TimePickerFlyoutPresenterItemHeight", 258, 40)?;
-    rt::pop_parent_end_init(&context, &date_time_picker_panel_3, 255, 20)?;
-    rt::pop_parent_end_init(&context, &scroll_viewer_3, 253, 18)?;
-    // FluentTheme.xaml(260,18) Children
+    // FluentTheme.xaml(259,40) ItemHeight
+    rt::bind_dynamic_resource(&context, date_time_picker_panel_3.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::date_time_pickers::DateTimePickerPanel::item_height_property(), "TimePickerFlyoutPresenterItemHeight", 259, 40)?;
+    rt::pop_parent_end_init(&context, &date_time_picker_panel_3, 256, 20)?;
+    rt::pop_parent_end_init(&context, &scroll_viewer_3, 254, 18)?;
+    // FluentTheme.xaml(261,18) Children
     let children_collection_15 = ::ferroui_controls::Panel::__markup_get_Children(&panel_3);
-    // FluentTheme.xaml(260,18) RepeatButton
+    // FluentTheme.xaml(261,18) RepeatButton
     let repeat_button_6 = ::ferroui_controls::RepeatButton::new();
     repeat_button_6.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_15, ::core::clone::Clone::clone(&repeat_button_6).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &repeat_button_6);
-    // FluentTheme.xaml(260,31) Name
-    rt::name_element(name_scope.as_ref(), &repeat_button_6, &repeat_button_6, "PART_PeriodUpButton", 260, 31)?;
-    // FluentTheme.xaml(260,58) Theme (setter chosen at run time)
-    let priority_27 = ::ferroui_base::data::BindingPriority::Template;
-    let value_6: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::StyledElement::theme_property(), "FluentDateTimePickerUpButton", 260, 58)?;
-    rt::assign_resource_value(repeat_button_6.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::StyledElement::theme_property(), value_6, &rt::ResourceChoice { name: "Theme", member: "StyledElement.Theme", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::styling::ControlTheme as ::ferroui_base::StaticType>::TYPE), null: true, line: 260, position: 58 }, ::core::option::Option::Some(priority_27))?;
-    rt::pop_parent_end_init(&context, &repeat_button_6, 260, 18)?;
-    // FluentTheme.xaml(261,18) Children
+    // FluentTheme.xaml(261,31) Name
+    rt::name_element(name_scope.as_ref(), &repeat_button_6, &repeat_button_6, "PART_PeriodUpButton", 261, 31)?;
+    // FluentTheme.xaml(261,58) Theme (setter chosen at run time)
+    let priority_28 = ::ferroui_base::data::BindingPriority::Template;
+    let value_6: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::StyledElement::theme_property(), "FluentDateTimePickerUpButton", 261, 58)?;
+    rt::assign_resource_value(repeat_button_6.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::StyledElement::theme_property(), value_6, &rt::ResourceChoice { name: "Theme", member: "StyledElement.Theme", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::styling::ControlTheme as ::ferroui_base::StaticType>::TYPE), null: true, line: 261, position: 58 }, ::core::option::Option::Some(priority_28))?;
+    rt::pop_parent_end_init(&context, &repeat_button_6, 261, 18)?;
+    // FluentTheme.xaml(262,18) Children
     let children_collection_16 = ::ferroui_controls::Panel::__markup_get_Children(&panel_3);
-    // FluentTheme.xaml(261,18) RepeatButton
+    // FluentTheme.xaml(262,18) RepeatButton
     let repeat_button_7 = ::ferroui_controls::RepeatButton::new();
     repeat_button_7.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_16, ::core::clone::Clone::clone(&repeat_button_7).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &repeat_button_7);
-    // FluentTheme.xaml(261,31) Name
-    rt::name_element(name_scope.as_ref(), &repeat_button_7, &repeat_button_7, "PART_PeriodDownButton", 261, 31)?;
-    // FluentTheme.xaml(261,60) Theme (setter chosen at run time)
-    let priority_28 = ::ferroui_base::data::BindingPriority::Template;
-    let value_7: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::StyledElement::theme_property(), "FluentDateTimePickerDownButton", 261, 60)?;
-    rt::assign_resource_value(repeat_button_7.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::StyledElement::theme_property(), value_7, &rt::ResourceChoice { name: "Theme", member: "StyledElement.Theme", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::styling::ControlTheme as ::ferroui_base::StaticType>::TYPE), null: true, line: 261, position: 60 }, ::core::option::Option::Some(priority_28))?;
-    rt::pop_parent_end_init(&context, &repeat_button_7, 261, 18)?;
-    rt::pop_parent_end_init(&context, &panel_3, 252, 16)?;
-    // FluentTheme.xaml(264,16) Children
+    // FluentTheme.xaml(262,31) Name
+    rt::name_element(name_scope.as_ref(), &repeat_button_7, &repeat_button_7, "PART_PeriodDownButton", 262, 31)?;
+    // FluentTheme.xaml(262,60) Theme (setter chosen at run time)
+    let priority_29 = ::ferroui_base::data::BindingPriority::Template;
+    let value_7: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::StyledElement::theme_property(), "FluentDateTimePickerDownButton", 262, 60)?;
+    rt::assign_resource_value(repeat_button_7.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::StyledElement::theme_property(), value_7, &rt::ResourceChoice { name: "Theme", member: "StyledElement.Theme", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::styling::ControlTheme as ::ferroui_base::StaticType>::TYPE), null: true, line: 262, position: 60 }, ::core::option::Option::Some(priority_29))?;
+    rt::pop_parent_end_init(&context, &repeat_button_7, 262, 18)?;
+    rt::pop_parent_end_init(&context, &panel_3, 253, 16)?;
+    // FluentTheme.xaml(265,16) Children
     let children_collection_17 = ::ferroui_controls::Panel::__markup_get_Children(grid_1.upcast_ref::<::ferroui_controls::Panel>());
-    // FluentTheme.xaml(264,16) Rectangle
+    // FluentTheme.xaml(265,16) Rectangle
     let rectangle_0 = ::ferroui_controls::shapes::Rectangle::new();
     rectangle_0.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_17, ::core::clone::Clone::clone(&rectangle_0).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &rectangle_0);
-    // FluentTheme.xaml(264,26) Name
-    rt::name_element(name_scope.as_ref(), &rectangle_0, &rectangle_0, "HighlightRect", 264, 26)?;
-    // FluentTheme.xaml(264,16) ZIndex
+    // FluentTheme.xaml(265,26) Name
+    rt::name_element(name_scope.as_ref(), &rectangle_0, &rectangle_0, "HighlightRect", 265, 26)?;
+    // FluentTheme.xaml(265,16) ZIndex
     rectangle_0.set_template_value(::ferroui_base::Visual::z_index_property(), -1_i32);
-    // FluentTheme.xaml(265,26) Fill
-    rt::bind_dynamic_resource(&context, rectangle_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Shape::fill_property(), "TimePickerFlyoutPresenterHighlightFill", 265, 26)?;
-    // FluentTheme.xaml(264,16) Column
+    // FluentTheme.xaml(266,26) Fill
+    rt::bind_dynamic_resource(&context, rectangle_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Shape::fill_property(), "TimePickerFlyoutPresenterHighlightFill", 266, 26)?;
+    // FluentTheme.xaml(265,16) Column
     rectangle_0.set_template_value(::ferroui_controls::Grid::column_property(), 0_i32);
-    // FluentTheme.xaml(264,16) ColumnSpan
+    // FluentTheme.xaml(265,16) ColumnSpan
     rectangle_0.set_template_value(::ferroui_controls::Grid::column_span_property(), 7_i32);
-    // FluentTheme.xaml(264,16) VerticalAlignment
+    // FluentTheme.xaml(265,16) VerticalAlignment
     rectangle_0.set_template_value(::ferroui_base::layout::Layoutable::vertical_alignment_property(), ::ferroui_base::layout::VerticalAlignment::Center);
-    // FluentTheme.xaml(269,26) Height
-    rt::bind_dynamic_resource(&context, rectangle_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::layout::Layoutable::height_property(), "TimePickerFlyoutPresenterHighlightHeight", 269, 26)?;
-    rt::pop_parent_end_init(&context, &rectangle_0, 264, 16)?;
-    // FluentTheme.xaml(270,16) Children
+    // FluentTheme.xaml(270,26) Height
+    rt::bind_dynamic_resource(&context, rectangle_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::layout::Layoutable::height_property(), "TimePickerFlyoutPresenterHighlightHeight", 270, 26)?;
+    rt::pop_parent_end_init(&context, &rectangle_0, 265, 16)?;
+    // FluentTheme.xaml(271,16) Children
     let children_collection_18 = ::ferroui_controls::Panel::__markup_get_Children(grid_1.upcast_ref::<::ferroui_controls::Panel>());
-    // FluentTheme.xaml(270,16) Rectangle
+    // FluentTheme.xaml(271,16) Rectangle
     let rectangle_1 = ::ferroui_controls::shapes::Rectangle::new();
     rectangle_1.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_18, ::core::clone::Clone::clone(&rectangle_1).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &rectangle_1);
-    // FluentTheme.xaml(270,26) Name
-    rt::name_element(name_scope.as_ref(), &rectangle_1, &rectangle_1, "PART_FirstSpacer", 270, 26)?;
-    // FluentTheme.xaml(271,26) Fill
-    rt::bind_dynamic_resource(&context, rectangle_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Shape::fill_property(), "TimePickerFlyoutPresenterSpacerFill", 271, 26)?;
-    // FluentTheme.xaml(270,16) HorizontalAlignment
+    // FluentTheme.xaml(271,26) Name
+    rt::name_element(name_scope.as_ref(), &rectangle_1, &rectangle_1, "PART_FirstSpacer", 271, 26)?;
+    // FluentTheme.xaml(272,26) Fill
+    rt::bind_dynamic_resource(&context, rectangle_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Shape::fill_property(), "TimePickerFlyoutPresenterSpacerFill", 272, 26)?;
+    // FluentTheme.xaml(271,16) HorizontalAlignment
     rectangle_1.set_template_value(::ferroui_base::layout::Layoutable::horizontal_alignment_property(), ::ferroui_base::layout::HorizontalAlignment::Center);
-    // FluentTheme.xaml(273,26) Width
-    rt::bind_dynamic_resource(&context, rectangle_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::layout::Layoutable::width_property(), "TimePickerSpacerThemeWidth", 273, 26)?;
-    // FluentTheme.xaml(270,16) Column
+    // FluentTheme.xaml(274,26) Width
+    rt::bind_dynamic_resource(&context, rectangle_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::layout::Layoutable::width_property(), "TimePickerSpacerThemeWidth", 274, 26)?;
+    // FluentTheme.xaml(271,16) Column
     rectangle_1.set_template_value(::ferroui_controls::Grid::column_property(), 1_i32);
-    rt::pop_parent_end_init(&context, &rectangle_1, 270, 16)?;
-    // FluentTheme.xaml(275,16) Children
+    rt::pop_parent_end_init(&context, &rectangle_1, 271, 16)?;
+    // FluentTheme.xaml(276,16) Children
     let children_collection_19 = ::ferroui_controls::Panel::__markup_get_Children(grid_1.upcast_ref::<::ferroui_controls::Panel>());
-    // FluentTheme.xaml(275,16) Rectangle
+    // FluentTheme.xaml(276,16) Rectangle
     let rectangle_2 = ::ferroui_controls::shapes::Rectangle::new();
     rectangle_2.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_19, ::core::clone::Clone::clone(&rectangle_2).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &rectangle_2);
-    // FluentTheme.xaml(275,26) Name
-    rt::name_element(name_scope.as_ref(), &rectangle_2, &rectangle_2, "PART_SecondSpacer", 275, 26)?;
-    // FluentTheme.xaml(276,26) Fill
-    rt::bind_dynamic_resource(&context, rectangle_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Shape::fill_property(), "TimePickerFlyoutPresenterSpacerFill", 276, 26)?;
-    // FluentTheme.xaml(275,16) HorizontalAlignment
+    // FluentTheme.xaml(276,26) Name
+    rt::name_element(name_scope.as_ref(), &rectangle_2, &rectangle_2, "PART_SecondSpacer", 276, 26)?;
+    // FluentTheme.xaml(277,26) Fill
+    rt::bind_dynamic_resource(&context, rectangle_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Shape::fill_property(), "TimePickerFlyoutPresenterSpacerFill", 277, 26)?;
+    // FluentTheme.xaml(276,16) HorizontalAlignment
     rectangle_2.set_template_value(::ferroui_base::layout::Layoutable::horizontal_alignment_property(), ::ferroui_base::layout::HorizontalAlignment::Center);
-    // FluentTheme.xaml(278,26) Width
-    rt::bind_dynamic_resource(&context, rectangle_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::layout::Layoutable::width_property(), "TimePickerSpacerThemeWidth", 278, 26)?;
-    // FluentTheme.xaml(275,16) Column
+    // FluentTheme.xaml(279,26) Width
+    rt::bind_dynamic_resource(&context, rectangle_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::layout::Layoutable::width_property(), "TimePickerSpacerThemeWidth", 279, 26)?;
+    // FluentTheme.xaml(276,16) Column
     rectangle_2.set_template_value(::ferroui_controls::Grid::column_property(), 3_i32);
-    rt::pop_parent_end_init(&context, &rectangle_2, 275, 16)?;
-    // FluentTheme.xaml(280,16) Children
+    rt::pop_parent_end_init(&context, &rectangle_2, 276, 16)?;
+    // FluentTheme.xaml(281,16) Children
     let children_collection_20 = ::ferroui_controls::Panel::__markup_get_Children(grid_1.upcast_ref::<::ferroui_controls::Panel>());
-    // FluentTheme.xaml(280,16) Rectangle
+    // FluentTheme.xaml(281,16) Rectangle
     let rectangle_3 = ::ferroui_controls::shapes::Rectangle::new();
     rectangle_3.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_20, ::core::clone::Clone::clone(&rectangle_3).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &rectangle_3);
-    // FluentTheme.xaml(280,26) Name
-    rt::name_element(name_scope.as_ref(), &rectangle_3, &rectangle_3, "PART_ThirdSpacer", 280, 26)?;
-    // FluentTheme.xaml(281,26) Fill
-    rt::bind_dynamic_resource(&context, rectangle_3.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Shape::fill_property(), "TimePickerFlyoutPresenterSpacerFill", 281, 26)?;
-    // FluentTheme.xaml(280,16) HorizontalAlignment
+    // FluentTheme.xaml(281,26) Name
+    rt::name_element(name_scope.as_ref(), &rectangle_3, &rectangle_3, "PART_ThirdSpacer", 281, 26)?;
+    // FluentTheme.xaml(282,26) Fill
+    rt::bind_dynamic_resource(&context, rectangle_3.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Shape::fill_property(), "TimePickerFlyoutPresenterSpacerFill", 282, 26)?;
+    // FluentTheme.xaml(281,16) HorizontalAlignment
     rectangle_3.set_template_value(::ferroui_base::layout::Layoutable::horizontal_alignment_property(), ::ferroui_base::layout::HorizontalAlignment::Center);
-    // FluentTheme.xaml(283,26) Width
-    rt::bind_dynamic_resource(&context, rectangle_3.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::layout::Layoutable::width_property(), "TimePickerSpacerThemeWidth", 283, 26)?;
-    // FluentTheme.xaml(280,16) Column
+    // FluentTheme.xaml(284,26) Width
+    rt::bind_dynamic_resource(&context, rectangle_3.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::layout::Layoutable::width_property(), "TimePickerSpacerThemeWidth", 284, 26)?;
+    // FluentTheme.xaml(281,16) Column
     rectangle_3.set_template_value(::ferroui_controls::Grid::column_property(), 5_i32);
-    rt::pop_parent_end_init(&context, &rectangle_3, 280, 16)?;
-    rt::pop_parent_end_init(&context, &grid_1, 209, 14)?;
-    // FluentTheme.xaml(287,14) Children
+    rt::pop_parent_end_init(&context, &rectangle_3, 281, 16)?;
+    rt::pop_parent_end_init(&context, &grid_1, 210, 14)?;
+    // FluentTheme.xaml(288,14) Children
     let children_collection_21 = ::ferroui_controls::Panel::__markup_get_Children(grid_0.upcast_ref::<::ferroui_controls::Panel>());
-    // FluentTheme.xaml(287,14) Grid
+    // FluentTheme.xaml(288,14) Grid
     let grid_2 = ::ferroui_controls::Grid::new();
     grid_2.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_21, ::core::clone::Clone::clone(&grid_2).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &grid_2);
-    // FluentTheme.xaml(287,19) Name
-    rt::name_element(name_scope.as_ref(), &grid_2, &grid_2, "AcceptDismissGrid", 287, 19)?;
-    // FluentTheme.xaml(287,14) Row
+    // FluentTheme.xaml(288,19) Name
+    rt::name_element(name_scope.as_ref(), &grid_2, &grid_2, "AcceptDismissGrid", 288, 19)?;
+    // FluentTheme.xaml(288,14) Row
     grid_2.set_template_value(::ferroui_controls::Grid::row_property(), 1_i32);
-    // FluentTheme.xaml(287,14) ColumnDefinitions
+    // FluentTheme.xaml(288,14) ColumnDefinitions
     let column_definitions_0 = ::ferroui_controls::ColumnDefinitions::__markup_new_0();
-    rt::invoked(<::ferroui_controls::FerroListOf<::ferroui_base::Ref<::ferroui_controls::ColumnDefinition>>>::__markup_set_Capacity(&column_definitions_0, 2_i32), 289, 19)?;
-    // FluentTheme.xaml(289,19) ColumnDefinition
+    rt::invoked(<::ferroui_controls::FerroListOf<::ferroui_base::Ref<::ferroui_controls::ColumnDefinition>>>::__markup_set_Capacity(&column_definitions_0, 2_i32), 290, 19)?;
+    // FluentTheme.xaml(290,19) ColumnDefinition
     let column_definition_0 = ::ferroui_controls::ColumnDefinition::__markup_new_1(::ferroui_controls::GridLength::__markup_new_2(1.0_f64, ::ferroui_controls::GridUnitType::Star));
     ::ferroui_controls::ColumnDefinitions::__markup_Add_0(&column_definitions_0, ::core::clone::Clone::clone(&column_definition_0));
-    // FluentTheme.xaml(289,19) ColumnDefinition
+    // FluentTheme.xaml(290,19) ColumnDefinition
     let column_definition_1 = ::ferroui_controls::ColumnDefinition::__markup_new_1(::ferroui_controls::GridLength::__markup_new_2(1.0_f64, ::ferroui_controls::GridUnitType::Star));
     ::ferroui_controls::ColumnDefinitions::__markup_Add_0(&column_definitions_0, ::core::clone::Clone::clone(&column_definition_1));
     ::ferroui_controls::Grid::__markup_set_ColumnDefinitions(&grid_2, ::core::clone::Clone::clone(&column_definitions_0));
-    // FluentTheme.xaml(290,16) Children
+    // FluentTheme.xaml(291,16) Children
     let children_collection_22 = ::ferroui_controls::Panel::__markup_get_Children(grid_2.upcast_ref::<::ferroui_controls::Panel>());
-    // FluentTheme.xaml(290,16) Rectangle
+    // FluentTheme.xaml(291,16) Rectangle
     let rectangle_4 = ::ferroui_controls::shapes::Rectangle::new();
     rectangle_4.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_22, ::core::clone::Clone::clone(&rectangle_4).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &rectangle_4);
-    // FluentTheme.xaml(290,26) Height
-    rt::bind_dynamic_resource(&context, rectangle_4.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::layout::Layoutable::height_property(), "TimePickerSpacerThemeWidth", 290, 26)?;
-    // FluentTheme.xaml(290,16) VerticalAlignment
+    // FluentTheme.xaml(291,26) Height
+    rt::bind_dynamic_resource(&context, rectangle_4.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::layout::Layoutable::height_property(), "TimePickerSpacerThemeWidth", 291, 26)?;
+    // FluentTheme.xaml(291,16) VerticalAlignment
     rectangle_4.set_template_value(::ferroui_base::layout::Layoutable::vertical_alignment_property(), ::ferroui_base::layout::VerticalAlignment::Top);
-    // FluentTheme.xaml(292,26) Fill
-    rt::bind_dynamic_resource(&context, rectangle_4.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Shape::fill_property(), "TimePickerFlyoutPresenterSpacerFill", 292, 26)?;
-    // FluentTheme.xaml(290,16) ColumnSpan
+    // FluentTheme.xaml(293,26) Fill
+    rt::bind_dynamic_resource(&context, rectangle_4.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Shape::fill_property(), "TimePickerFlyoutPresenterSpacerFill", 293, 26)?;
+    // FluentTheme.xaml(291,16) ColumnSpan
     rectangle_4.set_template_value(::ferroui_controls::Grid::column_span_property(), 2_i32);
-    rt::pop_parent_end_init(&context, &rectangle_4, 290, 16)?;
-    // FluentTheme.xaml(294,16) Children
+    rt::pop_parent_end_init(&context, &rectangle_4, 291, 16)?;
+    // FluentTheme.xaml(295,16) Children
     let children_collection_23 = ::ferroui_controls::Panel::__markup_get_Children(grid_2.upcast_ref::<::ferroui_controls::Panel>());
-    // FluentTheme.xaml(294,16) Button
+    // FluentTheme.xaml(295,16) Button
     let button_0 = ::ferroui_controls::Button::new();
     button_0.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_23, ::core::clone::Clone::clone(&button_0).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &button_0);
-    // FluentTheme.xaml(294,23) Name
-    rt::name_element(name_scope.as_ref(), &button_0, &button_0, "PART_AcceptButton", 294, 23)?;
-    // FluentTheme.xaml(294,16) Column
+    // FluentTheme.xaml(295,23) Name
+    rt::name_element(name_scope.as_ref(), &button_0, &button_0, "PART_AcceptButton", 295, 23)?;
+    // FluentTheme.xaml(295,16) Column
     button_0.set_template_value(::ferroui_controls::Grid::column_property(), 0_i32);
-    // FluentTheme.xaml(296,23) Theme (setter chosen at run time)
-    let priority_43 = ::ferroui_base::data::BindingPriority::Template;
-    let value_8: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::StyledElement::theme_property(), "FluentDateTimePickerButton", 296, 23)?;
-    rt::assign_resource_value(button_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::StyledElement::theme_property(), value_8, &rt::ResourceChoice { name: "Theme", member: "StyledElement.Theme", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::styling::ControlTheme as ::ferroui_base::StaticType>::TYPE), null: true, line: 296, position: 23 }, ::core::option::Option::Some(priority_43))?;
-    // FluentTheme.xaml(297,23) Height
-    rt::bind_dynamic_resource(&context, button_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::layout::Layoutable::height_property(), "TimePickerFlyoutPresenterAcceptDismissHostGridHeight", 297, 23)?;
-    // FluentTheme.xaml(294,16) HorizontalAlignment
+    // FluentTheme.xaml(297,23) Theme (setter chosen at run time)
+    let priority_44 = ::ferroui_base::data::BindingPriority::Template;
+    let value_8: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::StyledElement::theme_property(), "FluentDateTimePickerButton", 297, 23)?;
+    rt::assign_resource_value(button_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::StyledElement::theme_property(), value_8, &rt::ResourceChoice { name: "Theme", member: "StyledElement.Theme", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::styling::ControlTheme as ::ferroui_base::StaticType>::TYPE), null: true, line: 297, position: 23 }, ::core::option::Option::Some(priority_44))?;
+    // FluentTheme.xaml(298,23) Height
+    rt::bind_dynamic_resource(&context, button_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::layout::Layoutable::height_property(), "TimePickerFlyoutPresenterAcceptDismissHostGridHeight", 298, 23)?;
+    // FluentTheme.xaml(295,16) HorizontalAlignment
     button_0.set_template_value(::ferroui_base::layout::Layoutable::horizontal_alignment_property(), ::ferroui_base::layout::HorizontalAlignment::Stretch);
-    // FluentTheme.xaml(294,16) VerticalAlignment
+    // FluentTheme.xaml(295,16) VerticalAlignment
     button_0.set_template_value(::ferroui_base::layout::Layoutable::vertical_alignment_property(), ::ferroui_base::layout::VerticalAlignment::Stretch);
-    // FluentTheme.xaml(300,18) Content
-    // FluentTheme.xaml(300,18) Path
+    // FluentTheme.xaml(301,18) Content
+    // FluentTheme.xaml(301,18) Path
     let path_0 = ::ferroui_controls::shapes::Path::new();
     path_0.begin_init();
     button_0.set_value(::ferroui_controls::ContentControl::content_property(), rt::to_object(::core::clone::Clone::clone(&path_0)));
     rt::push_parent(&context, &path_0);
-    // FluentTheme.xaml(300,23) Stroke
+    // FluentTheme.xaml(301,23) Stroke
     let path_1 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::Button as ::ferroui_base::StaticType>::TYPE), 0);
         let builder = builder.ferro_property(rt::property(::ferroui_controls::primitives::TemplatedControl::foreground_property()));
         builder.build()
     };
-    rt::bind_compiled_binding(&context, path_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Shape::stroke_property(), path_1.clone(), 300, 23)?;
-    // FluentTheme.xaml(300,18) StrokeLineCap
+    rt::bind_compiled_binding(&context, path_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Shape::stroke_property(), path_1.clone(), 301, 23)?;
+    // FluentTheme.xaml(301,18) StrokeLineCap
     path_0.set_template_value(::ferroui_controls::shapes::Shape::stroke_line_cap_property(), ::ferroui_base::media::PenLineCap::Round);
-    // FluentTheme.xaml(300,18) StrokeThickness
+    // FluentTheme.xaml(301,18) StrokeThickness
     path_0.set_template_value(::ferroui_controls::shapes::Shape::stroke_thickness_property(), 0.75_f64);
-    // FluentTheme.xaml(300,18) Data
+    // FluentTheme.xaml(301,18) Data
     let value_9 = { const COMMANDS: &[::ferroui_base::media::PathCommand] = &[::ferroui_base::media::PathCommand::BeginFigure(::ferroui_base::Point::new(0.5_f64, 8.5_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(5.0_f64, 13.5_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(15.5_f64, 3.0_f64), true), ::ferroui_base::media::PathCommand::EndFigure(false)]; ::ferroui_base::media::Geometry::from_commands(COMMANDS) };
     path_0.set_template_value(::ferroui_controls::shapes::Path::data_property(), ::core::option::Option::Some(::core::clone::Clone::clone(&value_9)));
-    rt::pop_parent_end_init(&context, &path_0, 300, 18)?;
-    rt::pop_parent_end_init(&context, &button_0, 294, 16)?;
-    // FluentTheme.xaml(305,16) Children
+    rt::pop_parent_end_init(&context, &path_0, 301, 18)?;
+    rt::pop_parent_end_init(&context, &button_0, 295, 16)?;
+    // FluentTheme.xaml(306,16) Children
     let children_collection_24 = ::ferroui_controls::Panel::__markup_get_Children(grid_2.upcast_ref::<::ferroui_controls::Panel>());
-    // FluentTheme.xaml(305,16) Button
+    // FluentTheme.xaml(306,16) Button
     let button_1 = ::ferroui_controls::Button::new();
     button_1.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_24, ::core::clone::Clone::clone(&button_1).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &button_1);
-    // FluentTheme.xaml(305,23) Name
-    rt::name_element(name_scope.as_ref(), &button_1, &button_1, "PART_DismissButton", 305, 23)?;
-    // FluentTheme.xaml(305,16) Column
+    // FluentTheme.xaml(306,23) Name
+    rt::name_element(name_scope.as_ref(), &button_1, &button_1, "PART_DismissButton", 306, 23)?;
+    // FluentTheme.xaml(306,16) Column
     button_1.set_template_value(::ferroui_controls::Grid::column_property(), 1_i32);
-    // FluentTheme.xaml(307,23) Theme (setter chosen at run time)
-    let priority_50 = ::ferroui_base::data::BindingPriority::Template;
-    let value_10: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::StyledElement::theme_property(), "FluentDateTimePickerButton", 307, 23)?;
-    rt::assign_resource_value(button_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::StyledElement::theme_property(), value_10, &rt::ResourceChoice { name: "Theme", member: "StyledElement.Theme", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::styling::ControlTheme as ::ferroui_base::StaticType>::TYPE), null: true, line: 307, position: 23 }, ::core::option::Option::Some(priority_50))?;
-    // FluentTheme.xaml(308,23) Height
-    rt::bind_dynamic_resource(&context, button_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::layout::Layoutable::height_property(), "TimePickerFlyoutPresenterAcceptDismissHostGridHeight", 308, 23)?;
-    // FluentTheme.xaml(305,16) FontSize
+    // FluentTheme.xaml(308,23) Theme (setter chosen at run time)
+    let priority_51 = ::ferroui_base::data::BindingPriority::Template;
+    let value_10: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::StyledElement::theme_property(), "FluentDateTimePickerButton", 308, 23)?;
+    rt::assign_resource_value(button_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::StyledElement::theme_property(), value_10, &rt::ResourceChoice { name: "Theme", member: "StyledElement.Theme", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::styling::ControlTheme as ::ferroui_base::StaticType>::TYPE), null: true, line: 308, position: 23 }, ::core::option::Option::Some(priority_51))?;
+    // FluentTheme.xaml(309,23) Height
+    rt::bind_dynamic_resource(&context, button_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::layout::Layoutable::height_property(), "TimePickerFlyoutPresenterAcceptDismissHostGridHeight", 309, 23)?;
+    // FluentTheme.xaml(306,16) FontSize
     button_1.set_template_value(::ferroui_controls::primitives::TemplatedControl::font_size_property(), 16.0_f64);
-    // FluentTheme.xaml(305,16) HorizontalAlignment
+    // FluentTheme.xaml(306,16) HorizontalAlignment
     button_1.set_template_value(::ferroui_base::layout::Layoutable::horizontal_alignment_property(), ::ferroui_base::layout::HorizontalAlignment::Stretch);
-    // FluentTheme.xaml(305,16) VerticalAlignment
+    // FluentTheme.xaml(306,16) VerticalAlignment
     button_1.set_template_value(::ferroui_base::layout::Layoutable::vertical_alignment_property(), ::ferroui_base::layout::VerticalAlignment::Stretch);
-    // FluentTheme.xaml(312,18) Content
-    // FluentTheme.xaml(312,18) Path
+    // FluentTheme.xaml(313,18) Content
+    // FluentTheme.xaml(313,18) Path
     let path_2 = ::ferroui_controls::shapes::Path::new();
     path_2.begin_init();
     button_1.set_value(::ferroui_controls::ContentControl::content_property(), rt::to_object(::core::clone::Clone::clone(&path_2)));
     rt::push_parent(&context, &path_2);
-    // FluentTheme.xaml(312,23) Stroke
+    // FluentTheme.xaml(313,23) Stroke
     let path_3 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::Button as ::ferroui_base::StaticType>::TYPE), 0);
         let builder = builder.ferro_property(rt::property(::ferroui_controls::primitives::TemplatedControl::foreground_property()));
         builder.build()
     };
-    rt::bind_compiled_binding(&context, path_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Shape::stroke_property(), path_3.clone(), 312, 23)?;
-    // FluentTheme.xaml(312,18) StrokeLineCap
+    rt::bind_compiled_binding(&context, path_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Shape::stroke_property(), path_3.clone(), 313, 23)?;
+    // FluentTheme.xaml(313,18) StrokeLineCap
     path_2.set_template_value(::ferroui_controls::shapes::Shape::stroke_line_cap_property(), ::ferroui_base::media::PenLineCap::Round);
-    // FluentTheme.xaml(312,18) StrokeThickness
+    // FluentTheme.xaml(313,18) StrokeThickness
     path_2.set_template_value(::ferroui_controls::shapes::Shape::stroke_thickness_property(), 0.75_f64);
-    // FluentTheme.xaml(312,18) Data
+    // FluentTheme.xaml(313,18) Data
     let value_11 = { const COMMANDS: &[::ferroui_base::media::PathCommand] = &[::ferroui_base::media::PathCommand::BeginFigure(::ferroui_base::Point::new(2.0_f64, 2.0_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(14.0_f64, 14.0_f64), true), ::ferroui_base::media::PathCommand::EndFigure(false), ::ferroui_base::media::PathCommand::BeginFigure(::ferroui_base::Point::new(2.0_f64, 14.0_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(14.0_f64, 2.0_f64), true), ::ferroui_base::media::PathCommand::EndFigure(false)]; ::ferroui_base::media::Geometry::from_commands(COMMANDS) };
     path_2.set_template_value(::ferroui_controls::shapes::Path::data_property(), ::core::option::Option::Some(::core::clone::Clone::clone(&value_11)));
-    rt::pop_parent_end_init(&context, &path_2, 312, 18)?;
-    rt::pop_parent_end_init(&context, &button_1, 305, 16)?;
-    rt::pop_parent_end_init(&context, &grid_2, 287, 14)?;
-    rt::pop_parent_end_init(&context, &grid_0, 208, 12)?;
+    rt::pop_parent_end_init(&context, &path_2, 313, 18)?;
+    rt::pop_parent_end_init(&context, &button_1, 306, 16)?;
+    rt::pop_parent_end_init(&context, &grid_2, 288, 14)?;
+    rt::pop_parent_end_init(&context, &grid_0, 209, 14)?;
+    rt::pop_parent_end_init(&context, &border_1, 208, 12)?;
     rt::pop_parent_end_init(&context, &border_0, 201, 10)?;
     ::core::result::Result::Ok(rt::to_value(border_0.clone()))
 }

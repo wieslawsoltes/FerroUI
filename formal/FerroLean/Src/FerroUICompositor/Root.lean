@@ -58,4 +58,46 @@ theorem compositor_shape_transform_ellipse_trim_and_keyframe_sound
   · simp [shapeRotateThenTransform, Int.neg_mul]
   · simp [controllerRevisionAfterProgressAnim]
 
+/-- Models `ServerCompositionEffectBrush::try_paint` and `ServerXamlCompositionBrush::paint`
+    fallback selection (`server_composition_effect_brush.rs`, `server_xaml_composition_brush.rs`). -/
+def effectTryPaintOk (layerCorrupted : Bool) : Bool :=
+  !layerCorrupted
+
+def xamlBrushUsesFallback (layerCorrupted : Bool) : Bool :=
+  !effectTryPaintOk layerCorrupted
+
+/-- **Compositor Corrupted Effect Layer Fallback Law (`server_composition_effect_brush.rs`,
+    `server_xaml_composition_brush.rs`)**:
+    When a temporary effect layer is corrupted (`is_corrupted() = true`), `paint_bounded` /
+    `try_paint` fails closed (`false`) and `ServerXamlCompositionBrush::paint` unconditionally
+    renders its `fallback_color` instead of leaving a transparent hole; healthy layers render
+    the effect without fallback. -/
+theorem compositor_corrupted_effect_layer_triggers_fallback_sound (corrupted : Bool) :
+    effectTryPaintOk true = false ∧
+    xamlBrushUsesFallback true = true ∧
+    effectTryPaintOk false = true ∧
+    xamlBrushUsesFallback false = false ∧
+    (effectTryPaintOk corrupted = false ↔ xamlBrushUsesFallback corrupted = true) := by
+  cases corrupted <;> simp [effectTryPaintOk, xamlBrushUsesFallback]
+
+/-- Union of two `LtrbRect` backdrop areas recorded for the same `painting_visual`
+    in `draw_backdrop` (`server/render_scope.rs`, #2619). -/
+def backdropRectUnion (l1 t1 r1 b1 l2 t2 r2 b2 : Int) : Int × Int × Int × Int :=
+  (min l1 l2, min t1 t2, max r1 r2, max b1 b2)
+
+/-- **Compositor Backdrop Region Union Law (`server/render_scope.rs`, #2619)**:
+    When a visual paints multiple backdrop brushes (e.g. a popup border and flattened
+    navigation buttons sharing the same `ServerDrawItems` visual), unioning their
+    device-pixel areas encloses both regions rather than letting the last child erase
+    the parent's backdrop region. -/
+theorem compositor_backdrop_region_union_preserves_both
+    (l1 t1 r1 b1 l2 t2 r2 b2 : Int) :
+    let u := backdropRectUnion l1 t1 r1 b1 l2 t2 r2 b2
+    u.1 ≤ l1 ∧ u.1 ≤ l2 ∧
+    u.2.1 ≤ t1 ∧ u.2.1 ≤ t2 ∧
+    r1 ≤ u.2.2.1 ∧ r2 ≤ u.2.2.1 ∧
+    b1 ≤ u.2.2.2 ∧ b2 ≤ u.2.2.2 := by
+  dsimp [backdropRectUnion]
+  omega
+
 end FerroLean.Src.FerroUICompositor.Root

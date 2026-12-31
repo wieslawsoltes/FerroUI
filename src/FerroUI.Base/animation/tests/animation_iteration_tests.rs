@@ -990,3 +990,70 @@ fn fill_mode_applies_final_value_when_visual_detached_during_animation() {
     assert!(animation_run.is_completed());
     assert_eq!(border.width(), 300.0);
 }
+
+#[test]
+fn run_async_with_infinite_iteration_count_errors_without_subscribing_to_clock() {
+    let animation = Animation::new();
+    animation.set_duration(seconds(1.0));
+    animation.set_iteration_count(IterationCount::INFINITE);
+    animation.children().add(width_key_frame(100.0, 0.0));
+    animation.children().add(width_key_frame(200.0, 1.0));
+
+    let border = border(50.0);
+    let clock = TestClock::new();
+    let animation_run = run(&animation, &border, &clock);
+
+    assert!(animation_run.is_completed());
+    assert!(matches!(animation_run.result(), Some(Err(_))));
+    assert!(!clock.has_observer(), "rejected infinite animation must not subscribe to the clock");
+
+    clock.step(SignedDuration::ZERO);
+    clock.step(seconds(0.5));
+    assert_eq!(border.width(), 50.0);
+}
+
+#[test]
+fn duplicate_keyframe_cues_produce_finite_interpolated_values() {
+    use crate::media::TranslateTransform;
+
+    // Duplicate cues on a SimpleAnimator property (`Width`).
+    let width_anim = Animation::new();
+    width_anim.set_duration(seconds(2.0));
+    width_anim.set_iteration_count(IterationCount::new(1));
+    width_anim.children().add(width_key_frame(10.0, 0.0));
+    width_anim.children().add(width_key_frame(20.0, 0.0));
+    width_anim.children().add(width_key_frame(100.0, 1.0));
+
+    let target = border(5.0);
+    let clock = TestClock::new();
+    let _run = run(&width_anim, &target, &clock);
+    for t in [0.0, 0.5, 1.0, 2.0] {
+        clock.step(seconds(t));
+        assert!(target.width().is_finite(), "width became non-finite at t={t}: {}", target.width());
+    }
+
+    // Duplicate cues on a TransformAnimator property (`TranslateTransform.X`).
+    let x_anim = Animation::new();
+    x_anim.set_duration(seconds(2.0));
+    x_anim.set_iteration_count(IterationCount::new(1));
+    for (cue, value) in [(0.0, -40.0_f64), (0.0, -10.0_f64), (1.0, 80.0_f64)] {
+        x_anim.children().add(KeyFrame::with_cue(
+            Cue::new(cue),
+            [Setter::new(TranslateTransform::x_property(), value) as _],
+        ));
+    }
+
+    let visual = border(50.0);
+    let clock2 = TestClock::new();
+    let _run2 = run(&x_anim, &visual, &clock2);
+    for t in [0.0, 0.5, 1.0, 2.0] {
+        clock2.step(seconds(t));
+        let tx = visual
+            .render_transform()
+            .and_then(|tr| tr.as_object().map(|o| o.to_ref()))
+            .and_then(|o| o.cast::<TransformGroup>())
+            .and_then(|g| g.children().iter().find_map(|c| c.cast::<TranslateTransform>()))
+            .expect("transform group with translate transform");
+        assert!(tx.x().is_finite(), "translate X became non-finite at t={t}: {}", tx.x());
+    }
+}

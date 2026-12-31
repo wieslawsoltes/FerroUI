@@ -275,6 +275,8 @@ async function exercise(mode) {
         state = await shown(page, "reset restores the original source", (s) => counters(s)?.items === ITEM_COUNT && visibleItems(s)[0]?.text === "Item 00000");
         await capture(page, mode, "reset", state, modeReport);
         assert(page.errors.length === 0, `browser errors were logged:\n${page.errors.join("\n")}`);
+        const progpuErrors = page.log.filter((line) => line.includes("a layer was not drawn") || line.includes("status 2"));
+        assert(progpuErrors.length === 0, `ProGPU rendering errors were logged:\n${progpuErrors.join("\n")}`);
         assert((await page.rendering()).panics === "0", "the render thread reported a panic");
         modeReport.passed = true;
     } catch (error) {

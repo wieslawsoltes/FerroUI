@@ -102,53 +102,9 @@ pub fn ferro_override(attribute: TokenStream, item: TokenStream) -> TokenStream 
         return item;
     }
     let body_tokens: Vec<TokenTree> = body.stream().into_iter().collect();
-    let mut methods: Vec<String> = Vec::new();
-    let mut has_cfg_fn = false;
-    let mut saw_cfg_attr = false;
-    let mut i = 0;
-    while i < body_tokens.len() {
-        match &body_tokens[i] {
-            TokenTree::Punct(p) if p.as_char() == '#' => {
-                if let Some(TokenTree::Group(attr)) = body_tokens.get(i + 1) {
-                    if attr.delimiter() == Delimiter::Bracket {
-                        let first = attr.stream().into_iter().next();
-                        if matches!(first, Some(TokenTree::Ident(ref id)) if id.to_string() == "cfg") {
-                            saw_cfg_attr = true;
-                        }
-                    }
-                }
-                i += 1;
-            }
-            TokenTree::Ident(id) if id.to_string() == "__OVERRIDES" => {
-                return item;
-            }
-            TokenTree::Ident(id) if id.to_string() == "fn" => {
-                if saw_cfg_attr {
-                    has_cfg_fn = true;
-                }
-                if let Some(TokenTree::Ident(name)) = body_tokens.get(i + 1) {
-                    let s = name.to_string();
-                    methods.push(s.strip_prefix("r#").unwrap_or(&s).to_string());
-                }
-                saw_cfg_attr = false;
-                i += 1;
-            }
-            TokenTree::Punct(p) if p.as_char() == ';' => {
-                saw_cfg_attr = false;
-                i += 1;
-            }
-            TokenTree::Group(g) if g.delimiter() == Delimiter::Brace => {
-                saw_cfg_attr = false;
-                i += 1;
-            }
-            _ => {
-                i += 1;
-            }
-        }
-    }
-    if has_cfg_fn {
+    let Some(methods) = scan_impl_override_methods(&body_tokens) else {
         return item;
-    }
+    };
     let names_literal = methods
         .iter()
         .map(|m| format!("\"{m}\""))
@@ -169,6 +125,121 @@ pub fn ferro_override(attribute: TokenStream, item: TokenStream) -> TokenStream 
     new_group.set_span(body.span());
     out.extend(std::iter::once(TokenTree::Group(new_group)));
     out
+}
+
+/// Scans top-level items inside an `impl` body and returns all declared method names,
+/// or `None` when the block already defines `__OVERRIDES`, has a `#[cfg(...)]`-gated method,
+/// or contains an item-level macro invocation that could expand to additional methods.
+fn scan_impl_override_methods(body_tokens: &[TokenTree]) -> Option<Vec<String>> {
+    let mut methods: Vec<String> = Vec::new();
+    let mut saw_cfg_attr = false;
+    let mut at_item_start = true;
+    let mut in_item_body = false;
+    let mut i = 0;
+    while i < body_tokens.len() {
+        match &body_tokens[i] {
+            TokenTree::Punct(p) if p.as_char() == '#' => {
+                if let Some(TokenTree::Group(attr)) = body_tokens.get(i + 1) {
+                    if attr.delimiter() == Delimiter::Bracket {
+                        let first = attr.stream().into_iter().next();
+                        if matches!(first, Some(TokenTree::Ident(ref id)) if id.to_string() == "cfg") {
+                            saw_cfg_attr = true;
+                        }
+                        i += 2;
+                        continue;
+                    }
+                }
+                i += 1;
+            }
+            TokenTree::Punct(p) if p.as_char() == ';' => {
+                saw_cfg_attr = false;
+                at_item_start = true;
+                in_item_body = false;
+                i += 1;
+            }
+            TokenTree::Group(g) if g.delimiter() == Delimiter::Brace => {
+                saw_cfg_attr = false;
+                at_item_start = true;
+                in_item_body = false;
+                i += 1;
+            }
+            TokenTree::Ident(id) if at_item_start => {
+                let s = id.to_string();
+                match s.as_str() {
+                    "pub" | "default" | "unsafe" | "async" => {
+                        i += 1;
+                        if s == "pub" {
+                            if matches!(body_tokens.get(i), Some(TokenTree::Group(g)) if g.delimiter() == Delimiter::Parenthesis) {
+                                i += 1;
+                            }
+                        }
+                    }
+                    "extern" => {
+                        i += 1;
+                        if matches!(body_tokens.get(i), Some(TokenTree::Literal(_))) {
+                            i += 1;
+                        }
+                    }
+                    "const" => {
+                        // `const fn foo(...)` vs `const __OVERRIDES: ...` / `const X: fn() = ...`
+                        if matches!(body_tokens.get(i + 1), Some(TokenTree::Ident(next)) if next.to_string() == "fn") {
+                            i += 1;
+                        } else {
+                            if matches!(body_tokens.get(i + 1), Some(TokenTree::Ident(next)) if next.to_string() == "__OVERRIDES") {
+                                return None;
+                            }
+                            at_item_start = false;
+                            in_item_body = true;
+                            i += 1;
+                        }
+                    }
+                    "fn" => {
+                        if saw_cfg_attr {
+                            return None;
+                        }
+                        if let Some(TokenTree::Ident(name)) = body_tokens.get(i + 1) {
+                            let n = name.to_string();
+                            methods.push(n.strip_prefix("r#").unwrap_or(&n).to_string());
+                        }
+                        saw_cfg_attr = false;
+                        at_item_start = false;
+                        in_item_body = true;
+                        i += 2;
+                    }
+                    "type" => {
+                        at_item_start = false;
+                        in_item_body = true;
+                        i += 1;
+                    }
+                    _ => {
+                        // Item-level macro invocation (e.g. `my_methods!(...);` or `path::mac! { ... }`):
+                        // bail out conservatively so macro-expanded overrides are never skipped.
+                        let mut j = i + 1;
+                        while j + 2 < body_tokens.len()
+                            && matches!(&body_tokens[j], TokenTree::Punct(p) if p.as_char() == ':')
+                            && matches!(&body_tokens[j + 1], TokenTree::Punct(p) if p.as_char() == ':')
+                            && matches!(&body_tokens[j + 2], TokenTree::Ident(_))
+                        {
+                            j += 3;
+                        }
+                        if matches!(body_tokens.get(j), Some(TokenTree::Punct(p)) if p.as_char() == '!') {
+                            return None;
+                        }
+                        at_item_start = false;
+                        in_item_body = true;
+                        i += 1;
+                    }
+                }
+            }
+            TokenTree::Ident(id) if !in_item_body && id.to_string() == "__OVERRIDES" => {
+                return None;
+            }
+            _ => {
+                i += 1;
+            }
+        }
+    }
+    Some(methods)
 }
 
 /// A message for `compile_error!` and where it applies.

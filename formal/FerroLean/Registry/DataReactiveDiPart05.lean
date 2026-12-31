@@ -130,7 +130,8 @@ def laws : List LawEntry := [
   LawEntry.mk "FerroLean.Src.FerroUICApiBase.Root.capi_base_p010_and_bt2020_discriminants_valid" "CApi/Base" "src/FerroUI.CApi.Base/generated.rs" "L5890-L5985" "FerroUI.CApi.Base FrameFormat::P010 (3) and FrameColor::Bt2020Pq (4..5) C ABI conversions fail closed out of range.",
   LawEntry.mk "FerroLean.Src.FerroUICApi.Root.capi_engine_host_types_backends_and_masks_disjoint" "CApi/EngineHost" "src/FerroUI.CApi/engine_host_types.rs" "L1-L60" "Windowless engine-host backend IDs (0..4) are distinct and 5 consumed-input bitmasks are bit-disjoint.",
   LawEntry.mk "FerroLean.Src.FerroUICApi.Root.capi_engine_host_handle_and_offscreen_stride_safe" "CApi/EngineHost" "src/FerroUI.CApi/engine_host.rs" "L1-L210" "Tagged external engine view handles (>= 2^62) are non-zero/disjoint and RGBA8 offscreen buffers are 4B-aligned.",
-  LawEntry.mk "FerroLean.Src.FerroUICApiControlsExtra.Root.capi_controls_extra_media3d_diegetic_pointer_discriminants_sound" "CApi/ControlsExtra" "src/FerroUI.CApi.Controls.Extra/generated/media3d.rs" "L1-L120" "Generated media3d C ABI DiegeticPointerKind discriminants [0, 4] fail closed out of range."
+  LawEntry.mk "FerroLean.Src.FerroUICApiControlsExtra.Root.capi_controls_extra_media3d_diegetic_pointer_discriminants_sound" "CApi/ControlsExtra" "src/FerroUI.CApi.Controls.Extra/generated/media3d.rs" "L1-L120" "Generated media3d C ABI DiegeticPointerKind discriminants [0, 4] fail closed out of range.",
+  LawEntry.mk "FerroLean.Src.FerroUICApiControls.Root.capi_controls_supports_windows_exports_fail_closed" "CApi/Controls" "src/FerroUI.CApi.Controls/generated.rs" "L79960-L80820" "Generated supports_windows C ABI exports reject handle 0 fail-closed and encode booleans in [0, 1]."
 ]
 
 end FerroLean.Registry.DataReactiveDiPart05

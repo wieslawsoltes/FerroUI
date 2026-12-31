@@ -24,16 +24,30 @@ default = ["headless", "vello-cpu"]
 # Windowing backends (forwarded to `ferroui-window`, strictly ADR-1 Layer 3).
 headless = ["ferroui-window/headless"]
 x11 = ["ferroui-window/x11"]
+x11-vulkan = ["x11", "ferroui-window/x11-vulkan"]
 wayland = ["ferroui-window/wayland"]
+wayland-vulkan = ["wayland", "ferroui-window/wayland-vulkan"]
+linuxframebuffer = ["ferroui-window/linuxframebuffer"]
 win32 = ["ferroui-window/win32"]
+win32-vulkan = ["win32", "ferroui-window/win32-vulkan"]
+win32-angle = ["win32", "ferroui-window/win32-angle"]
+win32-native-d3d11 = ["win32", "ferroui-window/win32-native-d3d11"]
 macos = ["ferroui-window/macos"]
+ios = ["ferroui-window/ios"]
+android = ["ferroui-window/android"]
+browser = ["ferroui-window/browser"]
 vnc = ["headless", "ferroui-window/vnc"]
 
 # Rendering & text-shaping backends (strictly ADR-1 Layer 2-3).
 vello-cpu = ["ferroui-render/vello-cpu"]
 vello-hybrid = ["vello-cpu", "ferroui-render/vello-hybrid"]
+vello-hybrid-webgl = ["vello-cpu", "ferroui-render/vello-hybrid-webgl"]
 vello-gpu = ["vello-cpu", "ferroui-render/vello-gpu"]
 skia = ["ferroui-render/skia"]
+skia-vulkan = ["skia", "ferroui-render/skia-vulkan"]
+skia-graphite = ["skia", "ferroui-render/skia-graphite"]
+skia-graphite-vulkan = ["skia-graphite", "ferroui-render/skia-graphite-vulkan", "ferroui-window/win32-vulkan", "ferroui-window/x11-vulkan", "ferroui-window/wayland-vulkan"]
+skia-graphite-dawn = ["skia-graphite", "ferroui-render/skia-graphite-dawn"]
 direct2d = ["ferroui-render/direct2d"]
 quartz = ["ferroui-render/quartz"]
 harfbuzz = ["ferroui-render/harfbuzz"]
@@ -54,7 +68,8 @@ raw-window-handle.workspace = true
 rustc-hash.workspace = true
 smallvec.workspace = true
 futures-executor.workspace = true
-ferroui-progpu = { workspace = true, optional = true }
+url.workspace = true
+ferroui-progpu = { path = "../ProGPU/FerroUI.ProGPU", default-features = false, optional = true }
 ferroui-progpu-rust = { workspace = true, optional = true }
 
 [package.metadata.release]

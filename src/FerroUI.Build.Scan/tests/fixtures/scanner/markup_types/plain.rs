@@ -15,6 +15,7 @@ ferro_markup_type!(class Setter {
     constructors: [() => Setter::empty],
     content: Value,
     notify_property_changed: Setter,
+    notify_data_error_info: Setter,
 });
 
 ferro_markup_type!(static Layout {

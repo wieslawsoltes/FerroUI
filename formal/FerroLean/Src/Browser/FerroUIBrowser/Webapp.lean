@@ -88,4 +88,20 @@ theorem browser_a11y_mirror_stacking_and_click_dedup
     have hd : (detail > 0) = true := by simpa using h
     simp [mirrorClickDispatchesAction, hd]
 
+/-- Service worker COI isolation preservation (`ferroui.ts::registerServiceWorker`, #2609):
+    when a site carries both modules (`isBothSite`) or already has an active `?coi=1` worker
+    (`hasExistingCoi`), registering a plain worker URL (`hasRequestedCoi = false`) preserves
+    `?coi=1` instead of downgrading cross-origin isolation to single-threaded mode. -/
+def resolvedSwHasCoi (hasRequestedCoi hasExistingCoi isBothSite : Bool) : Bool :=
+  hasRequestedCoi || hasExistingCoi || isBothSite
+
+theorem browser_coi_sw_preservation_sound
+    (hasRequestedCoi hasExistingCoi isBothSite : Bool) :
+    resolvedSwHasCoi true hasExistingCoi isBothSite = true ∧
+    resolvedSwHasCoi hasRequestedCoi true isBothSite = true ∧
+    resolvedSwHasCoi hasRequestedCoi hasExistingCoi true = true ∧
+    resolvedSwHasCoi false false false = false := by
+  unfold resolvedSwHasCoi
+  refine ⟨by simp, by simp, by simp, rfl⟩
+
 end FerroLean.Src.Browser.FerroUIBrowser.Webapp

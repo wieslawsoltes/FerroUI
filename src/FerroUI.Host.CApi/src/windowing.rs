@@ -5,9 +5,23 @@ use crate::abi::*;
 use crate::renderer::HostRenderer;
 use crate::store::set_last_error;
 use ferroui_geometry::{PixelPoint, Rect, Size};
+use ferroui_platform_core::{FerroLocator, LocatorExtensions};
 use ferroui_window::{
-    BackendKind, ElementState, Event, EventLoop, EventLoopOptions, ImeEvent, InputDeviceKind, MouseButton,
-    StandardCursorType, Window, WindowBuilder, WindowDecorations, WindowEvent, WindowId, WindowState,
+    BackendKind, DragDropEventKind, ElementState, Event, EventLoop, EventLoopOptions, ImeEvent,
+    InputDeviceKind, MouseButton, PlatformThemeVariant, StandardCursorType, TouchPhase, Window,
+    WindowBuilder, WindowDecorations, WindowEvent, WindowId, WindowState,
+};
+use ferroui_windowing_contracts::input::text_input::{
+    TextInputContentType, TextInputOptionsData, TextInputReturnKeyType,
+};
+use ferroui_windowing_contracts::platform::{
+    FeedbackAction, FeedbackType, IInputPane, IPlatformAccessibilitySettings, IPlatformSettings,
+    ISystemNavigationManagerImpl, InputPaneState, PlatformContrast,
+};
+use ferroui_windowing_contracts::storage::{FilePickerFileType, ILauncher, IStorageProvider};
+#[cfg(not(target_arch = "wasm32"))]
+use ferroui_windowing_contracts::storage::{
+    FilePickerOpenOptions, FilePickerSaveOptions, FolderPickerOpenOptions,
 };
 use raw_window_handle::{RawDisplayHandle, RawWindowHandle};
 use rustc_hash::FxHashMap;
@@ -30,6 +44,8 @@ pub struct HostEventLoop {
     pub focus_updates: Vec<(FerroHostHandle, bool)>,
     pub pointer_entered_window: Option<FerroHostHandle>,
     pub fallback_clipboard: String,
+    pub async_results: FxHashMap<u64, Vec<u8>>,
+    pub next_async_id: u64,
 }
 
 pub struct HostWindow {
@@ -65,7 +81,283 @@ impl HostEventLoop {
             focus_updates: Vec::with_capacity(8),
             pointer_entered_window: None,
             fallback_clipboard: String::new(),
+            async_results: FxHashMap::default(),
+            next_async_id: 1,
         })
+    }
+
+    pub fn inject_events(&mut self, events: &[FerroHostEventRecord]) {
+        self.pending_events.reserve(events.len());
+        for &ev in events {
+            self.pending_events.push_back(ev);
+        }
+    }
+
+    #[allow(dead_code)]
+    pub fn store_async_result(&mut self, request_id: u64, status: FerroHostStatus, payload: Vec<u8>) {
+        let byte_len = payload.len().min(i32::MAX as usize) as i32;
+        self.async_results.insert(request_id, payload);
+        self.pending_events.push_back(FerroHostEventRecord {
+            kind: FERRO_HOST_EVT_ASYNC_RESULT,
+            u64_0: request_id,
+            i32_0: status,
+            i32_1: byte_len,
+            ..Default::default()
+        });
+    }
+
+    pub fn read_async_result(
+        &mut self,
+        request_id: u64,
+        out_buf: *mut u8,
+        cap: u32,
+        out_len: *mut u32,
+    ) -> FerroHostStatus {
+        let Some(bytes) = self.async_results.get(&request_id) else {
+            set_last_error(format!("unknown or already-consumed async request id {request_id}"));
+            return FERRO_HOST_ERR_INVALID_HANDLE;
+        };
+        let needed = bytes.len().min(u32::MAX as usize) as u32;
+        if !out_len.is_null() {
+            unsafe { *out_len = needed };
+        }
+        if out_buf.is_null() || (cap as usize) < bytes.len() {
+            if bytes.is_empty() {
+                self.async_results.remove(&request_id);
+                return FERRO_HOST_OK;
+            }
+            return FERRO_HOST_ERR_BUFFER_TOO_SMALL;
+        }
+        if !bytes.is_empty() {
+            unsafe {
+                ptr::copy_nonoverlapping(bytes.as_ptr(), out_buf, bytes.len());
+                if (cap as usize) > bytes.len() {
+                    out_buf.add(bytes.len()).write(0);
+                }
+            }
+        }
+        self.async_results.remove(&request_id);
+        FERRO_HOST_OK
+    }
+
+    pub fn get_theme(&self) -> FerroHostThemeInfo {
+        let mut info = FerroHostThemeInfo {
+            struct_size: size_of::<FerroHostThemeInfo>() as u32,
+            flags: FERRO_HOST_THEME_FLAG_TRANSPARENCY_ENABLED | FERRO_HOST_THEME_FLAG_AUTO_HIDE_SCROLLBARS,
+            accent_rgba8: pack_rgba8(0, 120, 215, 255),
+            accent2_rgba8: pack_rgba8(0, 120, 215, 255),
+            accent3_rgba8: pack_rgba8(0, 120, 215, 255),
+            text_scale_factor: 1.0,
+            contrast_level: 0,
+            _reserved: 0,
+        };
+        if let Some(settings) = FerroLocator::current().get_service::<dyn IPlatformSettings>() {
+            let colors = settings.get_color_values();
+            let mut flags = 0u32;
+            if colors.theme_variant() == PlatformThemeVariant::Dark {
+                flags |= FERRO_HOST_THEME_FLAG_DARK;
+            }
+            if colors.is_high_contrast() {
+                flags |= FERRO_HOST_THEME_FLAG_HIGH_CONTRAST;
+            }
+            if !settings.animations_enabled() {
+                flags |= FERRO_HOST_THEME_FLAG_REDUCED_MOTION;
+            }
+            if settings.transparency_enabled() {
+                flags |= FERRO_HOST_THEME_FLAG_TRANSPARENCY_ENABLED;
+            }
+            if settings.energy_saver_enabled() {
+                flags |= FERRO_HOST_THEME_FLAG_ENERGY_SAVER;
+            }
+            let a1 = colors.accent_color1();
+            let a2 = colors.accent_color2();
+            let a3 = colors.accent_color3();
+            info.accent_rgba8 = pack_rgba8(a1.r, a1.g, a1.b, a1.a);
+            info.accent2_rgba8 = pack_rgba8(a2.r, a2.g, a2.b, a2.a);
+            info.accent3_rgba8 = pack_rgba8(a3.r, a3.g, a3.b, a3.a);
+            info.contrast_level = match settings.contrast() {
+                PlatformContrast::Normal => 0,
+                PlatformContrast::More => 1,
+                PlatformContrast::ForcedColors => 2,
+            };
+            if let Some(a11y) = <dyn IPlatformAccessibilitySettings>::current() {
+                let vals = a11y.get_accessibility_values();
+                info.text_scale_factor = vals.text_scale_factor.max(0.25) as f32;
+                if vals.bold_text_enabled {
+                    flags |= FERRO_HOST_THEME_FLAG_BOLD_TEXT;
+                }
+                if vals.auto_hide_scroll_bars {
+                    flags |= FERRO_HOST_THEME_FLAG_AUTO_HIDE_SCROLLBARS;
+                }
+            } else {
+                flags |= FERRO_HOST_THEME_FLAG_AUTO_HIDE_SCROLLBARS;
+            }
+            info.flags = flags;
+        }
+        info
+    }
+
+    pub fn launch_uri_utf8(&self, uri_str: &str) -> FerroHostStatus {
+        let parsed = match url::Url::parse(uri_str) {
+            Ok(u) => u,
+            Err(err) => {
+                set_last_error(format!("invalid URI '{uri_str}': {err}"));
+                return FERRO_HOST_ERR_INVALID_ARG;
+            }
+        };
+        if let Some(launcher) = FerroLocator::current().get_service::<dyn ILauncher>() {
+            #[cfg(not(target_arch = "wasm32"))]
+            {
+                let launched = futures_executor::block_on(launcher.launch_uri_async(&parsed));
+                return if launched { FERRO_HOST_OK } else { FERRO_HOST_ERR_UNSUPPORTED };
+            }
+            #[cfg(target_arch = "wasm32")]
+            {
+                let _ = (launcher, parsed);
+                return FERRO_HOST_ERR_UNSUPPORTED;
+            }
+        }
+        set_last_error("platform URI launcher service is unavailable on the active backend");
+        FERRO_HOST_ERR_UNSUPPORTED
+    }
+
+    pub fn open_file_dialog_async(
+        &mut self,
+        provider_override: Option<std::rc::Rc<dyn IStorageProvider>>,
+        desc: Option<&FerroHostFileDialogDesc>,
+    ) -> Result<u64, FerroHostStatus> {
+        let provider = provider_override
+            .or_else(|| FerroLocator::current().get_service::<dyn IStorageProvider>());
+        let Some(provider) = provider else {
+            set_last_error("platform file dialog provider is unavailable on the active backend");
+            return Err(FERRO_HOST_ERR_UNSUPPORTED);
+        };
+
+        let request_id = self.next_async_id;
+        self.next_async_id = self.next_async_id.wrapping_add(1).max(1);
+
+        let kind = desc.map(|d| d.kind).unwrap_or(FERRO_HOST_FILE_DIALOG_OPEN_FILE);
+        let flags = desc.map(|d| d.flags).unwrap_or(0);
+        let title = desc.and_then(|d| {
+            if d.title_utf8.is_null() || d.title_len == 0 {
+                None
+            } else {
+                let slice = unsafe { std::slice::from_raw_parts(d.title_utf8, d.title_len as usize) };
+                Some(String::from_utf8_lossy(slice).into_owned())
+            }
+        });
+        let suggested_name = desc.and_then(|d| {
+            if d.suggested_name_utf8.is_null() || d.suggested_name_len == 0 {
+                None
+            } else {
+                let slice = unsafe {
+                    std::slice::from_raw_parts(d.suggested_name_utf8, d.suggested_name_len as usize)
+                };
+                Some(String::from_utf8_lossy(slice).into_owned())
+            }
+        });
+        let filters = desc.and_then(|d| {
+            if d.filters_utf8.is_null() || d.filters_len == 0 {
+                None
+            } else {
+                let slice = unsafe { std::slice::from_raw_parts(d.filters_utf8, d.filters_len as usize) };
+                let text = String::from_utf8_lossy(slice);
+                let mut out = Vec::new();
+                for line in text.lines() {
+                    let trimmed = line.trim();
+                    if trimmed.is_empty() {
+                        continue;
+                    }
+                    let (name, pats) = match trimmed.split_once('|') {
+                        Some((n, p)) => (n.trim(), p.trim()),
+                        None => (trimmed, "*.*"),
+                    };
+                    let ft = FilePickerFileType::new(Some(name));
+                    ft.set_patterns(Some(
+                        pats.split([';', ','])
+                            .map(|p| p.trim().to_string())
+                            .filter(|p| !p.is_empty())
+                            .collect(),
+                    ));
+                    out.push(ft);
+                }
+                (!out.is_empty()).then_some(out)
+            }
+        });
+
+        #[cfg(target_arch = "wasm32")]
+        {
+            let _ = (request_id, provider, kind, flags, title, suggested_name, filters);
+            set_last_error("synchronous file picker execution is handled by the browser host");
+            return Err(FERRO_HOST_ERR_UNSUPPORTED);
+        }
+
+        #[cfg(not(target_arch = "wasm32"))]
+        {
+            let (status, payload) = match kind {
+                FERRO_HOST_FILE_DIALOG_OPEN_FILE | FERRO_HOST_FILE_DIALOG_OPEN_FILES => {
+                    if !provider.can_open() {
+                        return Err(FERRO_HOST_ERR_UNSUPPORTED);
+                    }
+                    let mut opts = FilePickerOpenOptions::default();
+                    opts.set_title(title);
+                    opts.set_allow_multiple(
+                        kind == FERRO_HOST_FILE_DIALOG_OPEN_FILES || (flags & 1) != 0,
+                    );
+                    opts.set_file_type_filter(filters);
+                    match futures_executor::block_on(provider.open_file_picker_async(opts)) {
+                        Ok(files) => {
+                            let joined = files
+                                .into_iter()
+                                .map(|f| f.path().to_string())
+                                .collect::<Vec<_>>()
+                                .join("\n");
+                            (FERRO_HOST_OK, joined.into_bytes())
+                        }
+                        Err(_) => (FERRO_HOST_ERR_BACKEND_ERROR, Vec::new()),
+                    }
+                }
+                FERRO_HOST_FILE_DIALOG_SAVE_FILE => {
+                    if !provider.can_save() {
+                        return Err(FERRO_HOST_ERR_UNSUPPORTED);
+                    }
+                    let mut opts = FilePickerSaveOptions::default();
+                    opts.set_title(title);
+                    opts.set_suggested_file_name(suggested_name);
+                    opts.set_file_type_choices(filters);
+                    match futures_executor::block_on(provider.save_file_picker_async(opts)) {
+                        Ok(Some(file)) => (FERRO_HOST_OK, file.path().to_string().into_bytes()),
+                        Ok(None) => (FERRO_HOST_OK, Vec::new()),
+                        Err(_) => (FERRO_HOST_ERR_BACKEND_ERROR, Vec::new()),
+                    }
+                }
+                FERRO_HOST_FILE_DIALOG_PICK_FOLDER => {
+                    if !provider.can_pick_folder() {
+                        return Err(FERRO_HOST_ERR_UNSUPPORTED);
+                    }
+                    let mut opts = FolderPickerOpenOptions::default();
+                    opts.set_title(title);
+                    opts.set_allow_multiple((flags & 1) != 0);
+                    match futures_executor::block_on(provider.open_folder_picker_async(opts)) {
+                        Ok(folders) => {
+                            let joined = folders
+                                .into_iter()
+                                .map(|f| f.path().to_string())
+                                .collect::<Vec<_>>()
+                                .join("\n");
+                            (FERRO_HOST_OK, joined.into_bytes())
+                        }
+                        Err(_) => (FERRO_HOST_ERR_BACKEND_ERROR, Vec::new()),
+                    }
+                }
+                _ => {
+                    set_last_error(format!("unknown file dialog kind: {kind}"));
+                    return Err(FERRO_HOST_ERR_INVALID_ARG);
+                }
+            };
+            self.store_async_result(request_id, status, payload);
+            Ok(request_id)
+        }
     }
 
     pub fn register_window(&mut self, id: WindowId, handle: FerroHostHandle) {
@@ -186,7 +478,19 @@ impl HostEventLoop {
                     .unwrap_or(FERRO_HOST_HANDLE_NULL);
                 self.encode_window_event(win_handle, event);
             }
-            Event::AboutToWait | Event::Suspended | Event::MemoryWarning => {}
+            Event::Suspended => {
+                self.pending_events.push_back(FerroHostEventRecord {
+                    kind: FERRO_HOST_EVT_SUSPENDED,
+                    ..Default::default()
+                });
+            }
+            Event::MemoryWarning => {
+                self.pending_events.push_back(FerroHostEventRecord {
+                    kind: FERRO_HOST_EVT_MEMORY_WARNING,
+                    ..Default::default()
+                });
+            }
+            Event::AboutToWait => {}
         }
     }
 
@@ -487,10 +791,72 @@ impl HostEventLoop {
                     );
                 }
             },
-            WindowEvent::Touch(_)
-            | WindowEvent::PinchGesture(_)
-            | WindowEvent::DragDrop(_)
-            | WindowEvent::ThemeChanged(_) => {}
+            WindowEvent::Touch(t) => {
+                let phase_code: u32 = match t.phase {
+                    TouchPhase::Started => 0,
+                    TouchPhase::Moved => 1,
+                    TouchPhase::Ended => 2,
+                    TouchPhase::Cancelled => 3,
+                };
+                let mods = (t.modifiers.bits() as u32) & 0x0FFF_FFFF;
+                self.pending_events.push_back(FerroHostEventRecord {
+                    kind: FERRO_HOST_EVT_TOUCH,
+                    flags: phase_code | (mods << 4),
+                    window,
+                    timestamp_ms: t.timestamp,
+                    u64_0: t.pointer_id as u64,
+                    f32_0: t.position.x as f32,
+                    f32_1: t.position.y as f32,
+                    f32_2: t.point.pressure,
+                    i32_0: 2, // InputDeviceKind::Touch
+                    ..Default::default()
+                });
+            }
+            WindowEvent::PinchGesture(g) => {
+                self.pending_events.push_back(FerroHostEventRecord {
+                    kind: FERRO_HOST_EVT_PINCH_GESTURE,
+                    flags: g.modifiers.bits() as u32,
+                    window,
+                    timestamp_ms: g.timestamp,
+                    f32_0: g.position.x as f32,
+                    f32_1: g.position.y as f32,
+                    f32_2: g.delta.x as f32,
+                    f32_3: g.delta.y as f32,
+                    i32_0: g.kind as i32,
+                    ..Default::default()
+                });
+            }
+            WindowEvent::ThemeChanged(variant) => {
+                let theme_flag = match variant {
+                    PlatformThemeVariant::Dark => 1u32,
+                    PlatformThemeVariant::Light => 0u32,
+                };
+                self.pending_events.push_back(FerroHostEventRecord {
+                    kind: FERRO_HOST_EVT_THEME_CHANGED,
+                    flags: theme_flag,
+                    window,
+                    ..Default::default()
+                });
+            }
+            WindowEvent::DragDrop(d) => {
+                let kind_code: u32 = match d.kind {
+                    DragDropEventKind::Entered => 0,
+                    DragDropEventKind::Moved => 1,
+                    DragDropEventKind::Left => 2,
+                    DragDropEventKind::Dropped => 3,
+                };
+                let effects_bits = (d.effects.bits() as u32) & 0x0FFF_FFFF;
+                self.pending_events.push_back(FerroHostEventRecord {
+                    kind: FERRO_HOST_EVT_DRAG_DROP,
+                    flags: kind_code | (effects_bits << 4),
+                    window,
+                    timestamp_ms: d.timestamp,
+                    f32_0: d.position.x as f32,
+                    f32_1: d.position.y as f32,
+                    i32_0: d.modifiers.bits() as i32,
+                    ..Default::default()
+                });
+            }
         }
     }
 
@@ -644,14 +1010,23 @@ impl HostEventLoop {
         cap: u32,
         out_len: *mut u32,
     ) -> FerroHostStatus {
-        let text = if let Some(cb) = self.event_loop.active().clipboard() {
-            match futures_executor::block_on(cb.get_text_async()) {
-                Ok(Some(s)) => s,
-                Ok(None) => self.fallback_clipboard.clone(),
-                Err(_) => self.fallback_clipboard.clone(),
+        let text = {
+            #[cfg(not(target_arch = "wasm32"))]
+            {
+                if let Some(cb) = self.event_loop.active().clipboard() {
+                    match futures_executor::block_on(cb.get_text_async()) {
+                        Ok(Some(s)) => s,
+                        Ok(None) => self.fallback_clipboard.clone(),
+                        Err(_) => self.fallback_clipboard.clone(),
+                    }
+                } else {
+                    self.fallback_clipboard.clone()
+                }
             }
-        } else {
-            self.fallback_clipboard.clone()
+            #[cfg(target_arch = "wasm32")]
+            {
+                self.fallback_clipboard.clone()
+            }
         };
 
         let bytes = text.as_bytes();
@@ -679,6 +1054,7 @@ impl HostEventLoop {
     pub fn clipboard_set_text_utf8(&mut self, text: &str) -> FerroHostStatus {
         self.fallback_clipboard.clear();
         self.fallback_clipboard.push_str(text);
+        #[cfg(not(target_arch = "wasm32"))]
         if let Some(cb) = self.event_loop.active().clipboard() {
             let _ = futures_executor::block_on(cb.set_text_async(Some(text)));
         }
@@ -808,6 +1184,86 @@ impl HostWindow {
     pub fn set_ime_rect(&self, x: f32, y: f32, w: f32, h: f32) {
         self.window
             .set_ime_cursor_rect(Rect::new(x as f64, y as f64, w as f64, h as f64));
+    }
+
+    pub fn get_insets(&self) -> FerroHostInsets {
+        let mut out = FerroHostInsets {
+            struct_size: size_of::<FerroHostInsets>() as u32,
+            ..Default::default()
+        };
+        if let Some(insets) = self.window.safe_area_insets() {
+            let pad = insets.padding();
+            out.safe_left = pad.left as f32;
+            out.safe_top = pad.top as f32;
+            out.safe_right = pad.right as f32;
+            out.safe_bottom = pad.bottom as f32;
+            if insets.displays_edge_to_edge() {
+                out.flags |= FERRO_HOST_INSETS_FLAG_EDGE_TO_EDGE;
+            }
+            if insets.is_system_bar_visible() == Some(true) {
+                out.flags |= FERRO_HOST_INSETS_FLAG_SYSTEM_BAR_VISIBLE;
+            }
+            if let Some(c) = insets.system_bar_color() {
+                out.system_bar_rgba8 = pack_rgba8(c.r, c.g, c.b, c.a);
+            }
+        }
+        if let Some(pane) = self.window.try_get_feature::<dyn IInputPane>() {
+            if pane.state() == InputPaneState::Open {
+                out.flags |= FERRO_HOST_INSETS_FLAG_INPUT_PANE_OPEN;
+            }
+            let r = pane.occluded_rect();
+            out.ime_x = r.x as f32;
+            out.ime_y = r.y as f32;
+            out.ime_width = r.width as f32;
+            out.ime_height = r.height as f32;
+        }
+        out
+    }
+
+    pub fn set_text_input_options(&self, opts: &FerroHostTextInputOptions) {
+        let content_type = map_text_input_content_type(opts.content_type);
+        let return_key_type = map_text_input_return_key(opts.return_key_type);
+        let show_suggestions = if (opts.flags & FERRO_HOST_TEXT_INPUT_FLAG_HAS_SUGGESTIONS) != 0 {
+            Some((opts.flags & FERRO_HOST_TEXT_INPUT_FLAG_SHOW_SUGGESTIONS) != 0)
+        } else {
+            None
+        };
+        let data = TextInputOptionsData {
+            content_type,
+            return_key_type,
+            multiline: (opts.flags & FERRO_HOST_TEXT_INPUT_FLAG_MULTILINE) != 0,
+            lowercase: (opts.flags & FERRO_HOST_TEXT_INPUT_FLAG_LOWERCASE) != 0,
+            uppercase: (opts.flags & FERRO_HOST_TEXT_INPUT_FLAG_UPPERCASE) != 0,
+            auto_capitalization: (opts.flags & FERRO_HOST_TEXT_INPUT_FLAG_AUTO_CAP) != 0,
+            is_sensitive: (opts.flags & FERRO_HOST_TEXT_INPUT_FLAG_SENSITIVE) != 0,
+            show_suggestions,
+            locale_hints: None,
+            input_scope_names: None,
+        };
+        self.window.set_ime_options(&data);
+        if opts.caret_w > 0.0 || opts.caret_h > 0.0 {
+            self.set_ime_rect(opts.caret_x, opts.caret_y, opts.caret_w, opts.caret_h);
+        }
+    }
+
+    pub fn set_back_handled(&self, can_go_back: bool) -> FerroHostStatus {
+        if let Some(nav) = self
+            .window
+            .try_get_feature::<dyn ISystemNavigationManagerImpl>()
+            .or_else(|| FerroLocator::current().get_service::<dyn ISystemNavigationManagerImpl>())
+        {
+            nav.set_can_go_back(can_go_back);
+        }
+        FERRO_HOST_OK
+    }
+
+    pub fn haptic_feedback(&self, action_code: u32, feedback_type: u32) -> FerroHostStatus {
+        let action = map_feedback_action(action_code);
+        let kind = map_feedback_type(feedback_type);
+        if let Some(haptics) = self.window.haptics() {
+            let _ = haptics.perform(action, kind);
+        }
+        FERRO_HOST_OK
     }
 
     pub fn set_custom_cursor_rgba(
@@ -1000,5 +1456,73 @@ fn push_chunked_text_events(
             ..Default::default()
         });
         remaining = &remaining[split..];
+    }
+}
+
+fn map_text_input_content_type(code: u32) -> TextInputContentType {
+    match code {
+        1 => TextInputContentType::Alpha,
+        2 => TextInputContentType::Digits,
+        3 => TextInputContentType::Pin,
+        4 => TextInputContentType::Number,
+        5 => TextInputContentType::Email,
+        6 => TextInputContentType::Url,
+        7 => TextInputContentType::Name,
+        8 => TextInputContentType::Password,
+        9 => TextInputContentType::Social,
+        10 => TextInputContentType::Search,
+        11 => TextInputContentType::UserName,
+        12 => TextInputContentType::NewPassword,
+        13 => TextInputContentType::OneTimeCode,
+        14 => TextInputContentType::TelephoneNumber,
+        15 => TextInputContentType::GivenName,
+        16 => TextInputContentType::MiddleName,
+        17 => TextInputContentType::FamilyName,
+        18 => TextInputContentType::StreetAddress,
+        19 => TextInputContentType::AddressLine1,
+        20 => TextInputContentType::AddressLine2,
+        21 => TextInputContentType::AddressCity,
+        22 => TextInputContentType::AddressState,
+        23 => TextInputContentType::PostalCode,
+        24 => TextInputContentType::CountryName,
+        _ => TextInputContentType::Normal,
+    }
+}
+
+fn map_text_input_return_key(code: u32) -> TextInputReturnKeyType {
+    match code {
+        1 => TextInputReturnKeyType::Return,
+        2 => TextInputReturnKeyType::Done,
+        3 => TextInputReturnKeyType::Go,
+        4 => TextInputReturnKeyType::Send,
+        5 => TextInputReturnKeyType::Search,
+        6 => TextInputReturnKeyType::Next,
+        7 => TextInputReturnKeyType::Previous,
+        _ => TextInputReturnKeyType::Default,
+    }
+}
+
+fn map_feedback_action(code: u32) -> FeedbackAction {
+    match code {
+        1 => FeedbackAction::hold(),
+        2 => FeedbackAction::selection_changed(),
+        3 => FeedbackAction::toggle_on(),
+        4 => FeedbackAction::toggle_off(),
+        5 => FeedbackAction::confirm(),
+        6 => FeedbackAction::reject(),
+        7 => FeedbackAction::threshold_reached(),
+        8 => FeedbackAction::alignment(),
+        9 => FeedbackAction::level_changed(),
+        10 => FeedbackAction::text_handle_move(),
+        _ => FeedbackAction::click(),
+    }
+}
+
+fn map_feedback_type(code: u32) -> FeedbackType {
+    match code {
+        0 => FeedbackType::None,
+        1 => FeedbackType::Auto,
+        2 => FeedbackType::Sound,
+        _ => FeedbackType::Haptic,
     }
 }

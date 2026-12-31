@@ -17,12 +17,54 @@ use ferroui_base::{Ref, Visual, WeakRef};
 use rustc_hash::FxHashMap;
 use std::cell::{Cell, RefCell};
 
+/// Inline single-entry bucket for `ViewManager::by_index` so steady-state virtualization
+/// allocates zero per-index `Vec`s while still supporting transient duplicate indices.
+enum TrackedElements {
+    One(WeakRef<Control>),
+    Many(Vec<WeakRef<Control>>),
+}
+
+impl TrackedElements {
+    fn push_unique(&mut self, weak: WeakRef<Control>) {
+        match self {
+            Self::One(existing) => {
+                if !existing.ptr_eq(&weak) {
+                    let prev = existing.clone();
+                    *self = Self::Many(vec![prev, weak]);
+                }
+            }
+            Self::Many(list) => {
+                if !list.iter().any(|entry| entry.ptr_eq(&weak)) {
+                    list.push(weak);
+                }
+            }
+        }
+    }
+
+    /// Removes `weak` (and any expired handles); returns `true` if the bucket is now empty.
+    fn remove_matching(&mut self, weak: &WeakRef<Control>) -> bool {
+        match self {
+            Self::One(existing) => existing.ptr_eq(weak) || existing.upgrade().is_none(),
+            Self::Many(list) => {
+                list.retain(|entry| !entry.ptr_eq(weak) && entry.upgrade().is_some());
+                if list.len() == 1 {
+                    let only = list.pop().unwrap();
+                    *self = Self::One(only);
+                    false
+                } else {
+                    list.is_empty()
+                }
+            }
+        }
+    }
+}
+
 /// Element ownership and source-index bookkeeping for an ItemsRepeater.
 /// Index lookups use a hash table of weak handles; source notifications touch
 /// only realized elements, never all source items.
 #[derive(Default)]
 pub(crate) struct ViewManager {
-    by_index: RefCell<FxHashMap<i32, Vec<WeakRef<Control>>>>,
+    by_index: RefCell<FxHashMap<i32, TrackedElements>>,
     reset_pool: UniqueIdElementPool,
     stable_reset_pending: Cell<bool>,
     pinned: RefCell<Vec<Ref<Control>>>,
@@ -31,50 +73,55 @@ pub(crate) struct ViewManager {
 
 impl ViewManager {
     fn track(&self, index: i32, element: &Ref<Control>) {
+        let weak = element.downgrade();
         let mut map = self.by_index.borrow_mut();
-        let entries = map.entry(index).or_default();
-        if !entries
-            .iter()
-            .any(|entry| entry.upgrade().as_ref() == Some(element))
-        {
-            entries.push(element.downgrade());
+        match map.get_mut(&index) {
+            Some(bucket) => bucket.push_unique(weak),
+            None => {
+                map.insert(index, TrackedElements::One(weak));
+            }
         }
     }
 
     fn untrack(&self, index: i32, element: &Ref<Control>) {
+        let weak = element.downgrade();
         let mut map = self.by_index.borrow_mut();
-        if let Some(entries) = map.get_mut(&index) {
-            entries.retain(|entry| {
-                entry
-                    .upgrade()
-                    .as_ref()
-                    .is_some_and(|entry| entry != element)
-            });
-            if entries.is_empty() {
+        if let Some(bucket) = map.get_mut(&index) {
+            if bucket.remove_matching(&weak) {
                 map.remove(&index);
             }
         }
     }
 
-    pub fn try_get_element(&self, index: i32, layout_only: bool) -> Option<Ref<Control>> {
-        let candidates = self
-            .by_index
+    pub fn realized_count(&self) -> usize {
+        self.by_index
             .borrow()
-            .get(&index)
-            .cloned()
-            .unwrap_or_default();
-        candidates
-            .into_iter()
-            .filter_map(|entry| entry.upgrade())
-            .find(|element| {
-                let info = ItemsRepeater::get_virtualization_info(element);
-                info.index() == index
-                    && if layout_only {
-                        info.is_held_by_layout()
-                    } else {
-                        info.is_realized()
-                    }
+            .values()
+            .map(|bucket| match bucket {
+                TrackedElements::One(_) => 1,
+                TrackedElements::Many(list) => list.len(),
             })
+            .sum()
+    }
+
+    pub fn try_get_element(&self, index: i32, layout_only: bool) -> Option<Ref<Control>> {
+        let map = self.by_index.borrow();
+        let bucket = map.get(&index)?;
+        let matches = |entry: &WeakRef<Control>| -> Option<Ref<Control>> {
+            let element = entry.upgrade()?;
+            let info = ItemsRepeater::get_virtualization_info(&element);
+            (info.index() == index
+                && if layout_only {
+                    info.is_held_by_layout()
+                } else {
+                    info.is_realized()
+                })
+            .then_some(element)
+        };
+        match bucket {
+            TrackedElements::One(entry) => matches(entry),
+            TrackedElements::Many(list) => list.iter().find_map(matches),
+        }
     }
 
     pub fn get_element(
@@ -90,10 +137,15 @@ impl ViewManager {
             index >= 0 && (index as usize) < items.count(),
             "Argument index is invalid."
         );
+        let mut already_tracked = false;
+        let mut info_opt = None;
         let mut element = if options.contains(ElementRealizationOptions::FORCE_CREATE) {
             None
+        } else if let Some(found) = self.try_get_element(index, true) {
+            already_tracked = true;
+            Some(found)
         } else {
-            self.try_get_element(index, true)
+            None
         };
         if element.is_none() {
             element = owner.viewport_manager.made_anchor().filter(|anchor| {
@@ -107,9 +159,11 @@ impl ViewManager {
                 let info = ItemsRepeater::get_virtualization_info(element);
                 info.move_ownership_to_layout_from_unique_id_reset_pool();
                 self.update_element_index(owner, element, index);
+                already_tracked = true;
+                info_opt = Some(info);
             }
         }
-        if element.is_none() {
+        if element.is_none() && !self.pinned.borrow().is_empty() {
             let pinned = self
                 .pinned
                 .borrow()
@@ -126,27 +180,45 @@ impl ViewManager {
             }
         }
         if let Some(element) = &element {
-            let info = ItemsRepeater::get_virtualization_info(element);
+            let info = info_opt
+                .take()
+                .unwrap_or_else(|| ItemsRepeater::get_virtualization_info(element));
             if info.is_in_pinned_pool() {
                 self.pinned.borrow_mut().retain(|pinned| pinned != element);
                 info.move_ownership_to_layout_from_pinned_pool();
             }
+            info_opt = Some(info);
         }
-        let element = element.unwrap_or_else(|| self.get_element_from_factory(owner, index));
-        let info = ItemsRepeater::get_virtualization_info(&element);
+        let (element, info) = match element {
+            Some(element) => (
+                element,
+                info_opt.expect("info fetched for existing element"),
+            ),
+            None => {
+                already_tracked = true;
+                self.get_element_from_factory(owner, index)
+            }
+        };
         if options.contains(ElementRealizationOptions::SUPPRESS_AUTO_RECYCLE) {
             info.set_auto_recycle_candidate(false);
         } else {
             info.set_auto_recycle_candidate(true);
             info.set_keep_alive(true);
+            owner.mark_has_auto_recycle_candidates();
         }
         assert_eq!(info.owner(), ElementOwner::Layout);
-        self.track(index, &element);
+        if !already_tracked {
+            self.track(index, &element);
+        }
         super::diagnostics::element_lifecycle(owner, index, "realized", info.owner());
         element
     }
 
-    fn get_element_from_factory(&self, owner: &ItemsRepeater, index: i32) -> Ref<Control> {
+    fn get_element_from_factory(
+        &self,
+        owner: &ItemsRepeater,
+        index: i32,
+    ) -> (Ref<Control>, std::rc::Rc<super::VirtualizationInfo>) {
         let items = owner
             .items_source_view()
             .expect("ItemsSource doesn't have a value.");
@@ -176,14 +248,15 @@ impl ViewManager {
         };
         info.move_ownership_to_layout_from_element_factory(index, key);
         info.set_must_clear_data_context(false);
-        if data_control.as_ref() != Some(&element) {
+        let is_data_control = data_control.as_ref() == Some(&element);
+        let mut phased = false;
+        if !is_data_control {
             // Phase zero precedes DataContext, as in WinUI, so an x:Bind
             // component does not run every phase in a DataContext handler.
-            let phased = Phaser::get_data_template_component(&element).is_some();
+            phased = Phaser::get_data_template_component(&element).is_some();
             if phased {
                 Phaser::initialize_phase_zero(&element, &info, data.clone(), index);
-            }
-            if !phased {
+            } else {
                 let context = data_control
                     .as_ref()
                     .and_then(|control| control.data_context())
@@ -203,16 +276,19 @@ impl ViewManager {
         self.track(index, &element);
         owner.viewport_manager.on_element_prepared(&element);
         owner.transition_manager().on_element_prepared(&element);
-        owner.raise_element_prepared(&ItemsRepeaterElementPreparedEventArgs {
-            element: element.clone(),
-            index,
-        });
-        if data_control.as_ref() != Some(&element) {
+        let had_prepared_handlers = owner.has_element_prepared_handlers();
+        if had_prepared_handlers {
+            owner.raise_element_prepared(&ItemsRepeaterElementPreparedEventArgs {
+                element: element.clone(),
+                index,
+            });
+        }
+        if !is_data_control && (phased || had_prepared_handlers) {
             // ElementPrepared can install a phased binding component. Queue
             // deferred work only after that callback has returned.
             owner.phaser().phase_element(&element, &info);
         }
-        element
+        (element, info)
     }
 
     pub fn clear_element(
@@ -243,13 +319,18 @@ impl ViewManager {
                 info.move_ownership_to_unique_id_reset_pool_from_layout();
             }
             self.untrack(index, element);
+            owner.viewport_manager.on_element_cleared(element);
         } else if !info.is_in_pinned_pool() && owner.transition_manager().clear_element(element) {
             self.untrack(index, element);
-            self.pinned.borrow_mut().retain(|pinned| pinned != element);
+            if !self.pinned.borrow().is_empty() {
+                self.pinned.borrow_mut().retain(|pinned| pinned != element);
+            }
             info.move_ownership_to_animator();
-            Self::forget_tab_once_active_element(element);
-            let navigation = Self::focus_navigation(owner);
-            if self.release_focus_from_cleared_element(element) {
+            owner.viewport_manager.on_element_cleared(element);
+            Self::forget_tab_once_active_element(owner, element);
+            let was_focused = self.release_focus_from_cleared_element(element);
+            if was_focused {
+                let navigation = Self::focus_navigation(owner);
                 self.move_focus_from_cleared_index(owner, element, index, navigation);
             }
         } else if !collection_change && info.is_pinned() {
@@ -257,8 +338,9 @@ impl ViewManager {
                 self.pinned.borrow_mut().push(element.clone());
                 info.move_ownership_to_pinned_pool();
             }
+            owner.viewport_manager.on_element_cleared(element);
         } else {
-            self.clear_element_to_element_factory(owner, element);
+            self.clear_element_to_element_factory_with_info(owner, element, &info);
             return;
         }
         super::diagnostics::element_lifecycle(owner, index, "retained", info.owner());
@@ -266,26 +348,43 @@ impl ViewManager {
 
     pub fn clear_element_to_element_factory(&self, owner: &ItemsRepeater, element: &Ref<Control>) {
         let info = ItemsRepeater::get_virtualization_info(element);
+        self.clear_element_to_element_factory_with_info(owner, element, &info);
+    }
+
+    fn clear_element_to_element_factory_with_info(
+        &self,
+        owner: &ItemsRepeater,
+        element: &Ref<Control>,
+        info: &std::rc::Rc<super::VirtualizationInfo>,
+    ) {
         if info.owner() == ElementOwner::ElementFactory {
             return;
         }
         owner.transition_manager().on_element_clearing(element);
         let index = info.index();
         // The event observes the original DataContext and source index.
-        owner.raise_element_clearing(&ItemsRepeaterElementClearingEventArgs {
-            element: element.clone(),
-        });
+        if owner.has_element_clearing_handlers() {
+            owner.raise_element_clearing(&ItemsRepeaterElementClearingEventArgs {
+                element: element.clone(),
+            });
+        }
         self.untrack(index, element);
-        self.pinned.borrow_mut().retain(|pinned| pinned != element);
+        if !self.pinned.borrow().is_empty() {
+            self.pinned.borrow_mut().retain(|pinned| pinned != element);
+        }
         owner.viewport_manager.on_element_cleared(element);
-        owner.phaser().stop_phasing(element, &info);
+        owner.phaser().stop_phasing(element, info);
         info.move_ownership_to_element_factory();
-        Self::forget_tab_once_active_element(element);
+        Self::forget_tab_once_active_element(owner, element);
         // Recycling factories and direct-control removal may detach the row.
         // Release its propagated focus pins while its ancestors are reachable,
         // but preserve event/recycle ordering before choosing replacement focus.
-        let navigation = Self::focus_navigation(owner);
         let was_focused = self.release_focus_from_cleared_element(element);
+        let navigation = if was_focused {
+            Self::focus_navigation(owner)
+        } else {
+            NavigationMethod::Unspecified
+        };
         if info.must_clear_data_context() {
             element.set_data_context(None);
             info.set_must_clear_data_context(false);
@@ -307,6 +406,9 @@ impl ViewManager {
     }
 
     pub fn prune_pinned_elements(&self, owner: &ItemsRepeater) {
+        if self.pinned.borrow().is_empty() {
+            return;
+        }
         let expired: Vec<_> = self
             .pinned
             .borrow()
@@ -370,11 +472,13 @@ impl ViewManager {
         self.untrack(old_index, element);
         info.update_index(index);
         self.track(index, element);
-        owner.raise_element_index_changed(&ItemsRepeaterElementIndexChangedEventArgs {
-            element: element.clone(),
-            old_index,
-            new_index: index,
-        });
+        if owner.has_element_index_changed_handlers() {
+            owner.raise_element_index_changed(&ItemsRepeaterElementIndexChangedEventArgs {
+                element: element.clone(),
+                old_index,
+                new_index: index,
+            });
+        }
     }
 
     pub fn on_items_source_changed(&self, owner: &ItemsRepeater, args: &ItemsChangedEventArgs<'_>) {
@@ -553,7 +657,19 @@ impl ViewManager {
         }
     }
 
-    fn forget_tab_once_active_element(element: &Ref<Control>) {
+    fn forget_tab_once_active_element(owner: &ItemsRepeater, element: &Ref<Control>) {
+        // Fast path for non-nested repeaters: check only the owning repeater in O(1)
+        // instead of walking every ancestor up to the visual root on every recycled row.
+        if !owner.has_outer_repeater() {
+            if let Some(active) = KeyboardNavigation::get_tab_once_active_element(owner) {
+                let element_vis = element.clone().upcast::<Visual>();
+                let active = active.upcast::<Visual>();
+                if element_vis.ptr_eq(&active) || element_vis.is_visual_ancestor_of(&active) {
+                    KeyboardNavigation::set_tab_once_active_element(owner, None);
+                }
+            }
+            return;
+        }
         let element = element.clone().upcast::<Visual>();
         let mut parent = element.visual_parent();
         while let Some(ancestor) = parent {

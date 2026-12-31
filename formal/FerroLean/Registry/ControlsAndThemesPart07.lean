@@ -314,7 +314,8 @@ def laws : List LawEntry := [
   LawEntry.mk "FerroLean.Src.FerroUIControls.RootFilesPart05.radio_button_property_slot_precedence" "controlsAndThemes" "src/FerroUI.Controls/radio_button.rs" "L11-L31" "radio_button.rs: 2 distinct property/event keys satisfy local-over-default precedence and idempotent clear.",
   LawEntry.mk "FerroLean.Src.FerroUIControls.RootFilesPart05.radio_button_group_manager_lifecycle_close_fail_closed" "controlsAndThemes" "src/FerroUI.Controls/radio_button_group_manager.rs" "L79-L99" "radio_button_group_manager.rs: resource lifecycle closes fail-closed, strictly advances generation, and keeps repeated close closed.",
   LawEntry.mk "FerroLean.Src.FerroUIControls.RootFilesPart05.radio_buttons_property_slot_precedence" "controlsAndThemes" "src/FerroUI.Controls/radio_buttons.rs" "L24-L44" "radio_buttons.rs: 2 distinct property/event keys satisfy local-over-default precedence and idempotent clear.",
-  LawEntry.mk "FerroLean.Src.FerroUIControls.RootFilesPart05.rating_control_clamp_bounds_and_mono" "controlsAndThemes" "src/FerroUI.Controls/rating_control.rs" "L788-L792" "rating_control.rs: clamping into [0, 1] (scale 1x) preserves interval bounds, idempotence, and monotonicity."
+  LawEntry.mk "FerroLean.Src.FerroUIControls.RootFilesPart05.rating_control_clamp_bounds_and_mono" "controlsAndThemes" "src/FerroUI.Controls/rating_control.rs" "L788-L792" "rating_control.rs: clamping into [0, 1] (scale 1x) preserves interval bounds, idempotence, and monotonicity.",
+  LawEntry.mk "FerroLean.Src.FerroUIControls.PlatformFilesPart02.platform_manager_can_make_requires_window_support" "controlsAndThemes" "src/FerroUI.Controls/platform/platform_manager.rs" "L1-L40" "platform_manager_can_make permits Window subclasses iff a windowing platform is registered and supports windows."
 ]
 
 end FerroLean.Registry.ControlsAndThemesPart07
