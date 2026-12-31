@@ -66653,6 +66653,30 @@
       "pattern": "ScrollViewer::allow_auto_hide_property\\(\\)"
     },
     {
+      "id": "src.ferro_ui_compositor.render_scope_backdrop_union",
+      "file": "src/FerroUI.Compositor/server/render_scope.rs",
+      "law": "FerroLean.Src.FerroUICompositor.Root.compositor_backdrop_region_union_preserves_both",
+      "pattern": "\\*existing = existing\\.union\\(area\\)"
+    },
+    {
+      "id": "src.ferro_ui_controls.date_time_picker_panel_euclidean_and_wheel",
+      "file": "src/FerroUI.Controls/date_time_pickers/date_time_picker_panel.rs",
+      "law": "FerroLean.Src.FerroUIControls.DateTimePickers.date_time_picker_euclidean_slot_and_clamp_sound",
+      "pattern": "fn on_pointer_wheel_changed\\(this: &Self, e: &PointerWheelEventArgs\\)"
+    },
+    {
+      "id": "src.progpu.drawing_context_advanced_blend_mask_elision",
+      "file": "src/ProGPU/FerroUI.ProGPU/drawing_context.rs",
+      "law": "FerroLean.Src.ProGPU.FerroUIProGPU.Root.progpu_advanced_blend_region_mask_elision_sound",
+      "pattern": "if !is_advanced_group_blend\\(blend_mode\\)"
+    },
+    {
+      "id": "src.progpu_rust.drawing_context_advanced_blend_mask_elision",
+      "file": "src/ProGPU/FerroUI.ProGPU.Rust/drawing_context.rs",
+      "law": "FerroLean.Src.ProGPU.FerroUIProGPURust.Root.progpu_rust_advanced_blend_region_mask_elision_sound",
+      "pattern": "if !is_advanced_group_blend\\(blend_mode\\)"
+    },
+    {
       "id": "src.ferro_ui_pro_gpu_rust.dxbc_libraries_v2_header_and_prewarm_worker_bounds",
       "file": "src/ProGPU/FerroUI.ProGPU.Rust/dxbc_libraries.rs",
       "law": "FerroLean.Src.ProGPU.FerroUIProGPURust.RootFilesPart02.dxbc_libraries_v2_header_and_prewarm_worker_bounds",

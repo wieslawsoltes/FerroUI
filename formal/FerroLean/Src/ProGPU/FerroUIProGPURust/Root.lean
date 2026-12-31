@@ -107,4 +107,18 @@ theorem progpu_rust_backend_bitmap_decoder_registered (prev : Bool) :
   unfold backendDecoderRegisteredAfterInit
   cases prev <;> rfl
 
+/-- Models `push_scene_layer_with_flags` region-mask attachment (`drawing_context.rs`, #2619). -/
+def rustAttachLayerRegionMask (isAdvancedBlend multiRegion : Bool) : Bool :=
+  multiRegion && !isAdvancedBlend
+
+def rustW3cAdvancedBlendOut (srcAlpha dst : Nat) : Nat :=
+  if srcAlpha == 0 then dst else srcAlpha
+
+theorem progpu_rust_advanced_blend_region_mask_elision_sound
+    (dst : Nat) (multiRegion : Bool) :
+    rustAttachLayerRegionMask true multiRegion = false ∧
+    rustAttachLayerRegionMask false true = true ∧
+    rustW3cAdvancedBlendOut 0 dst = dst := by
+  cases multiRegion <;> simp [rustAttachLayerRegionMask, rustW3cAdvancedBlendOut]
+
 end FerroLean.Src.ProGPU.FerroUIProGPURust.Root

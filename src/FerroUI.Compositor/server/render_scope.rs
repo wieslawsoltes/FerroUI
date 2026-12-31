@@ -188,10 +188,22 @@ pub fn draw_backdrop(canvas: &mut dyn IDrawingContextImpl, rect: Rect) -> bool {
     let device = device_rect(rect, saved);
     BACKDROP_REGIONS.with(|regions| {
         let mut regions = regions.borrow_mut();
-        regions.retain(|(existing, _)| existing.upgrade().is_some_and(|existing| !Rc::ptr_eq(&existing, &visual)));
+        regions.retain(|(existing, _)| existing.upgrade().is_some());
         let origin = root.device_origin;
-        regions.push((Rc::downgrade(&visual), LtrbRect::new(device.left + origin.x, device.top + origin.y,
-            device.right + origin.x, device.bottom + origin.y)));
+        let area = LtrbRect::new(
+            device.left + origin.x,
+            device.top + origin.y,
+            device.right + origin.x,
+            device.bottom + origin.y,
+        );
+        if let Some((_, existing)) = regions
+            .iter_mut()
+            .find(|(existing, _)| existing.upgrade().is_some_and(|existing| Rc::ptr_eq(&existing, &visual)))
+        {
+            *existing = existing.union(area);
+        } else {
+            regions.push((Rc::downgrade(&visual), area));
+        }
     });
 
     canvas.push_clip(rect);
@@ -214,7 +226,7 @@ pub fn draw_backdrop(canvas: &mut dyn IDrawingContextImpl, rect: Rect) -> bool {
 
 /// Takes the backdrops drawn since the last call: the visual that painted
 /// each and its area in device pixels. A visual that painted several times
-/// keeps its last area.
+/// keeps the union of its areas.
 pub fn take_backdrop_regions() -> Vec<(Weak<ServerCompositionVisual>, LtrbRect)> {
     BACKDROP_REGIONS.try_with(|regions| std::mem::take(&mut *regions.borrow_mut())).unwrap_or_default()
 }
