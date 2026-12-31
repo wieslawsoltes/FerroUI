@@ -25,11 +25,11 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 #[cfg(target_os = "linux")]
-const WINDOW_HANDLE_DESCRIPTOR: &str = "XID";
+const WINDOW_HANDLE_DESCRIPTORS: &[&str] = &["XID", "wl_surface"];
 #[cfg(windows)]
-const WINDOW_HANDLE_DESCRIPTOR: &str = "HWND";
+const WINDOW_HANDLE_DESCRIPTORS: &[&str] = &["HWND", "SwapChainPanel"];
 #[cfg(target_os = "android")]
-const WINDOW_HANDLE_DESCRIPTOR: &str = "SurfaceView";
+const WINDOW_HANDLE_DESCRIPTORS: &[&str] = &["SurfaceView"];
 
 fn native_handle(
     surface: &dyn IPlatformRenderSurface,
@@ -38,12 +38,34 @@ fn native_handle(
     let handle = kind
         .downcast_ref::<Rc<dyn INativePlatformHandleSurface>>()?
         .clone();
-    (handle.handle_descriptor() == Some(WINDOW_HANDLE_DESCRIPTOR) && handle.handle() != 0)
-        .then_some(handle)
+    let desc = handle.handle_descriptor()?;
+    (WINDOW_HANDLE_DESCRIPTORS.contains(&desc) && handle.handle() != 0).then_some(handle)
+}
+
+fn select_window_surface(
+    surfaces: &[Arc<dyn IPlatformRenderSurface>],
+) -> Option<&Arc<dyn IPlatformRenderSurface>> {
+    // FerroUI.Wayland supplies configure-gated window surfaces alongside `WaylandPlatformHandle`.
+    // Only bind a raw wgpu surface directly to `wl_surface` when the caller supplied a standalone
+    // pre-configured external handle (single handle surface with no framebuffer surface).
+    let allow_raw_wayland =
+        surfaces.len() == 1 && surfaces.iter().all(|s| s.as_framebuffer_surface().is_none());
+    surfaces.iter().find(|surface| {
+        let Some(handle) = native_handle(&***surface) else {
+            return false;
+        };
+        if cfg!(target_os = "linux")
+            && handle.handle_descriptor() == Some("wl_surface")
+            && !allow_raw_wayland
+        {
+            return false;
+        }
+        true
+    })
 }
 
 pub(crate) fn has_window(surfaces: &[Arc<dyn IPlatformRenderSurface>]) -> bool {
-    surfaces.iter().any(|surface| native_handle(&**surface).is_some())
+    select_window_surface(surfaces).is_some()
 }
 
 fn scene_fits_window(scene: PixelSize, window: PixelSize) -> bool {
@@ -51,44 +73,51 @@ fn scene_fits_window(scene: PixelSize, window: PixelSize) -> bool {
 }
 
 #[cfg(target_os = "linux")]
-pub(crate) struct WindowDisplay {
+struct XlibConnection {
     xlib: x11_dl::xlib::Xlib,
     display: NonNull<x11_dl::xlib::Display>,
+}
+
+#[cfg(target_os = "linux")]
+impl Drop for XlibConnection {
+    fn drop(&mut self) {
+        // SAFETY: opened by `WindowDisplay::open()` and closed once after all surfaces drop.
+        unsafe { (self.xlib.XCloseDisplay)(self.display.as_ptr()) };
+    }
+}
+
+#[cfg(target_os = "linux")]
+pub(crate) struct WindowDisplay {
+    xlib: Option<XlibConnection>,
 }
 
 #[cfg(target_os = "linux")]
 impl WindowDisplay {
     pub(crate) fn open() -> Option<Rc<Self>> {
         let xlib = match x11_dl::xlib::Xlib::open() {
-            Ok(xlib) => xlib,
-            Err(error) => {
-                notes::note_once(
-                    "no-x11",
-                    &format!("libX11 was not loaded, windows are read back: {error}"),
-                );
-                return None;
+            Ok(xlib) => {
+                // SAFETY: null opens the environment's X display; closed once in Drop after surfaces drop.
+                NonNull::new(unsafe { (xlib.XOpenDisplay)(std::ptr::null()) })
+                    .map(|display| XlibConnection { xlib, display })
             }
+            Err(_) => None,
         };
-        // SAFETY: null opens the environment's X display; closed once in Drop after surfaces drop.
-        let display = NonNull::new(unsafe { (xlib.XOpenDisplay)(std::ptr::null()) });
-        match display {
-            Some(display) => Some(Rc::new(Self { xlib, display })),
-            None => {
-                notes::note_once(
-                    "no-x11",
-                    "the X server refused a connection, windows are read back",
-                );
-                None
-            }
-        }
+        // Even without an X11 display connection, Wayland (`wl_surface`) carries its own
+        // `wl_display` handle, so always allow Linux WindowDisplay construction.
+        Some(Rc::new(Self { xlib }))
     }
 
     fn raw_handles(
         &self,
         handle: &dyn INativePlatformHandleSurface,
     ) -> Option<(wgpu::rwh::RawDisplayHandle, wgpu::rwh::RawWindowHandle)> {
-        let mut display_handle = wgpu::rwh::XlibDisplayHandle::new(Some(self.display.cast()), 0);
-        let _ = &mut display_handle;
+        if handle.handle_descriptor() == Some("wl_surface") {
+            let display = handle.raw_display_handle()?;
+            let window = handle.raw_window_handle()?;
+            return Some((display, window));
+        }
+        let conn = self.xlib.as_ref()?;
+        let display_handle = wgpu::rwh::XlibDisplayHandle::new(Some(conn.display.cast()), 0);
         let window_handle = wgpu::rwh::XlibWindowHandle::new(handle.handle() as std::ffi::c_ulong);
         Some((
             wgpu::rwh::RawDisplayHandle::Xlib(display_handle),
@@ -100,8 +129,7 @@ impl WindowDisplay {
 #[cfg(target_os = "linux")]
 impl Drop for WindowDisplay {
     fn drop(&mut self) {
-        // SAFETY: opened by `open()` and closed once after all surfaces referencing it drop.
-        unsafe { (self.xlib.XCloseDisplay)(self.display.as_ptr()) };
+        self.xlib.take();
     }
 }
 
@@ -114,16 +142,23 @@ impl WindowDisplay {
         Some(Rc::new(Self))
     }
 
-    fn raw_handles(
+    fn surface_target(
         &self,
         handle: &dyn INativePlatformHandleSurface,
-    ) -> Option<(wgpu::rwh::RawDisplayHandle, wgpu::rwh::RawWindowHandle)> {
-        let hwnd = NonZeroIsize::new(handle.handle())?;
-        let window_handle = wgpu::rwh::Win32WindowHandle::new(hwnd);
-        Some((
-            wgpu::rwh::RawDisplayHandle::Windows(wgpu::rwh::WindowsDisplayHandle::new()),
-            wgpu::rwh::RawWindowHandle::Win32(window_handle),
-        ))
+    ) -> Option<wgpu::SurfaceTargetUnsafe> {
+        let raw = NonZeroIsize::new(handle.handle())?;
+        if handle.handle_descriptor() == Some("SwapChainPanel") {
+            return Some(wgpu::SurfaceTargetUnsafe::SwapChainPanel(
+                raw.get() as *mut std::ffi::c_void,
+            ));
+        }
+        let window_handle = wgpu::rwh::Win32WindowHandle::new(raw);
+        Some(wgpu::SurfaceTargetUnsafe::RawHandle {
+            raw_display_handle: Some(wgpu::rwh::RawDisplayHandle::Windows(
+                wgpu::rwh::WindowsDisplayHandle::new(),
+            )),
+            raw_window_handle: wgpu::rwh::RawWindowHandle::Win32(window_handle),
+        })
     }
 }
 
@@ -193,6 +228,79 @@ fn groups_on() -> bool {
     *ON.get_or_init(|| std::env::var("FERROUI_PROGPU_GROUPS").is_ok_and(|value| value.trim() == "1"))
 }
 
+/// Opt-in HDR swapchain format request controlled by `FERROUI_PROGPU_HDR`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum RequestedHdrMode {
+    /// Standard 8-bit SDR (`BGRA8Unorm` / `RGBA8Unorm`).
+    Sdr,
+    /// 10-bit HDR10 BT.2100 PQ (`RGB10A2Unorm`) when exposed by the surface, else SDR fallback.
+    Hdr10,
+    /// 16-bit linear extended-range scRGB (`RGBA16Float`) when exposed by the surface, else SDR fallback.
+    ScRgb,
+}
+
+fn parse_hdr_mode(raw: Option<&str>) -> RequestedHdrMode {
+    match raw.map(|s| s.trim().to_ascii_lowercase()).as_deref() {
+        Some("hdr10" | "pq" | "bt2100" | "rgb10a2") => RequestedHdrMode::Hdr10,
+        Some("scrgb" | "fp16" | "rgba16f" | "rgba16float" | "extended") => RequestedHdrMode::ScRgb,
+        _ => RequestedHdrMode::Sdr,
+    }
+}
+
+fn requested_hdr_mode() -> RequestedHdrMode {
+    static MODE: std::sync::OnceLock<RequestedHdrMode> = std::sync::OnceLock::new();
+    *MODE.get_or_init(|| parse_hdr_mode(std::env::var("FERROUI_PROGPU_HDR").ok().as_deref()))
+}
+
+fn select_surface_format(
+    available: &[wgpu::TextureFormat],
+    hdr: RequestedHdrMode,
+) -> Option<(wgpu::TextureFormat, TargetFormat)> {
+    match hdr {
+        RequestedHdrMode::Hdr10 if available.contains(&wgpu::TextureFormat::Rgb10a2Unorm) => {
+            return Some((wgpu::TextureFormat::Rgb10a2Unorm, TargetFormat::Rgb10A2Unorm));
+        }
+        RequestedHdrMode::ScRgb if available.contains(&wgpu::TextureFormat::Rgba16Float) => {
+            return Some((wgpu::TextureFormat::Rgba16Float, TargetFormat::Rgba16Float));
+        }
+        _ => {}
+    }
+    if available.contains(&wgpu::TextureFormat::Bgra8Unorm) {
+        Some((wgpu::TextureFormat::Bgra8Unorm, TargetFormat::Bgra8))
+    } else if available.contains(&wgpu::TextureFormat::Rgba8Unorm) {
+        Some((wgpu::TextureFormat::Rgba8Unorm, TargetFormat::Rgba8))
+    } else {
+        None
+    }
+}
+
+fn select_present_mode(
+    available: &[wgpu::PresentMode],
+    override_raw: Option<&str>,
+) -> wgpu::PresentMode {
+    if let Some(requested) = override_raw
+        .map(|s| s.trim().to_ascii_lowercase())
+        .and_then(|s| match s.as_str() {
+            "fifo" | "vsync" => Some(wgpu::PresentMode::Fifo),
+            "fifo_relaxed" | "fiforelaxed" | "adaptive" => Some(wgpu::PresentMode::FifoRelaxed),
+            "mailbox" | "triple" => Some(wgpu::PresentMode::Mailbox),
+            "immediate" | "tearing" => Some(wgpu::PresentMode::Immediate),
+            _ => None,
+        })
+    {
+        if available.contains(&requested) {
+            return requested;
+        }
+    }
+    if available.contains(&wgpu::PresentMode::Mailbox) {
+        wgpu::PresentMode::Mailbox
+    } else if available.contains(&wgpu::PresentMode::FifoRelaxed) {
+        wgpu::PresentMode::FifoRelaxed
+    } else {
+        wgpu::PresentMode::Fifo
+    }
+}
+
 #[derive(Clone)]
 struct SurfaceCaps {
     base_config: wgpu::SurfaceConfiguration,
@@ -205,21 +313,11 @@ fn query_surface_caps(
     adapter: &wgpu::Adapter,
 ) -> Option<SurfaceCaps> {
     let capabilities = surface.get_capabilities(adapter);
-    let format = [wgpu::TextureFormat::Bgra8Unorm, wgpu::TextureFormat::Rgba8Unorm]
-        .into_iter()
-        .find(|format| capabilities.formats.contains(format))?;
-    let target_format = if format == wgpu::TextureFormat::Bgra8Unorm {
-        TargetFormat::Bgra8
-    } else {
-        TargetFormat::Rgba8
-    };
-    let present_mode = if capabilities.present_modes.contains(&wgpu::PresentMode::Mailbox) {
-        wgpu::PresentMode::Mailbox
-    } else if capabilities.present_modes.contains(&wgpu::PresentMode::FifoRelaxed) {
-        wgpu::PresentMode::FifoRelaxed
-    } else {
-        wgpu::PresentMode::Fifo
-    };
+    let (format, target_format) = select_surface_format(&capabilities.formats, requested_hdr_mode())?;
+    let present_mode = select_present_mode(
+        &capabilities.present_modes,
+        std::env::var("FERROUI_PROGPU_PRESENT_MODE").ok().as_deref(),
+    );
     let alpha_mode = if capabilities
         .alpha_modes
         .contains(&wgpu::CompositeAlphaMode::Opaque)
@@ -289,17 +387,19 @@ impl WindowState {
     ) -> Option<SwapChain> {
         #[cfg(target_os = "android")]
         let native_window = android_native_window::RetainedNativeWindow::acquire(raw_handle)?;
-        let (raw_display_handle, raw_window_handle) = self.display.raw_handles(handle)?;
+        #[cfg(windows)]
+        let target = self.display.surface_target(handle)?;
+        #[cfg(not(windows))]
+        let target = {
+            let (raw_display_handle, raw_window_handle) = self.display.raw_handles(handle)?;
+            wgpu::SurfaceTargetUnsafe::RawHandle {
+                raw_display_handle: Some(raw_display_handle),
+                raw_window_handle,
+            }
+        };
         // SAFETY: the window/surface handle outlives the render target (or is retained by
         // `native_window` on Android), and `WindowDisplay` outlives `SwapChain` via `WindowState`.
-        let surface = match unsafe {
-            self.gpu.device().instance().create_surface_unsafe(
-                wgpu::SurfaceTargetUnsafe::RawHandle {
-                    raw_display_handle: Some(raw_display_handle),
-                    raw_window_handle,
-                },
-            )
-        } {
+        let surface = match unsafe { self.gpu.device().instance().create_surface_unsafe(target) } {
             Ok(surface) => surface,
             Err(error) => {
                 notes::failure(&format!(
@@ -358,16 +458,24 @@ impl WindowState {
             .as_ref()
             .is_none_or(|(fmt, _)| *fmt != config.format)
         {
-            let engine = if target_format == TargetFormat::Bgra8 {
-                if groups_on() {
-                    self.gpu.engine(TargetFormat::Bgra8)
-                } else {
-                    self.gpu.bgra_layer().cloned()
+            let engine = match target_format {
+                TargetFormat::Bgra8 => {
+                    if groups_on() {
+                        self.gpu.engine(TargetFormat::Bgra8)
+                    } else {
+                        self.gpu.bgra_layer().cloned()
+                    }
                 }
-            } else if groups_on() {
-                self.gpu.engine(TargetFormat::Rgba8)
-            } else {
-                self.gpu.offscreen().cloned()
+                TargetFormat::Rgba8 => {
+                    if groups_on() {
+                        self.gpu.engine(TargetFormat::Rgba8)
+                    } else {
+                        self.gpu.offscreen().cloned()
+                    }
+                }
+                TargetFormat::Rgb10A2Unorm | TargetFormat::Rgba16Float => {
+                    self.gpu.engine(target_format)
+                }
             };
             let Some(engine) = engine else {
                 return false;
@@ -594,9 +702,7 @@ impl WindowRenderTarget {
         display: &Rc<WindowDisplay>,
         surfaces: &[Arc<dyn IPlatformRenderSurface>],
     ) -> Option<Self> {
-        let surface = surfaces
-            .iter()
-            .find(|surface| native_handle(&***surface).is_some())?;
+        let surface = select_window_surface(surfaces)?;
         Some(Self {
             state: Rc::new(WindowState {
                 gpu: gpu.clone(),
@@ -716,5 +822,73 @@ impl IRenderTarget for WindowRenderTarget {
         self.state.disposed.set(true);
         *self.scene.borrow_mut() = None;
         *self.state.swap_chain.borrow_mut() = None;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn hdr_mode_parsing_and_surface_format_fallback() {
+        assert_eq!(parse_hdr_mode(None), RequestedHdrMode::Sdr);
+        assert_eq!(parse_hdr_mode(Some("sdr")), RequestedHdrMode::Sdr);
+        assert_eq!(parse_hdr_mode(Some("HDR10")), RequestedHdrMode::Hdr10);
+        assert_eq!(parse_hdr_mode(Some("pq")), RequestedHdrMode::Hdr10);
+        assert_eq!(parse_hdr_mode(Some("scRGB")), RequestedHdrMode::ScRgb);
+        assert_eq!(parse_hdr_mode(Some("fp16")), RequestedHdrMode::ScRgb);
+
+        let all = [
+            wgpu::TextureFormat::Bgra8Unorm,
+            wgpu::TextureFormat::Rgba8Unorm,
+            wgpu::TextureFormat::Rgb10a2Unorm,
+            wgpu::TextureFormat::Rgba16Float,
+        ];
+        assert_eq!(
+            select_surface_format(&all, RequestedHdrMode::Sdr),
+            Some((wgpu::TextureFormat::Bgra8Unorm, TargetFormat::Bgra8))
+        );
+        assert_eq!(
+            select_surface_format(&all, RequestedHdrMode::Hdr10),
+            Some((wgpu::TextureFormat::Rgb10a2Unorm, TargetFormat::Rgb10A2Unorm))
+        );
+        assert_eq!(
+            select_surface_format(&all, RequestedHdrMode::ScRgb),
+            Some((wgpu::TextureFormat::Rgba16Float, TargetFormat::Rgba16Float))
+        );
+
+        // Safe SDR fallback when HDR format is absent from surface capabilities.
+        let sdr_only = [wgpu::TextureFormat::Rgba8Unorm];
+        assert_eq!(
+            select_surface_format(&sdr_only, RequestedHdrMode::Hdr10),
+            Some((wgpu::TextureFormat::Rgba8Unorm, TargetFormat::Rgba8))
+        );
+        assert_eq!(
+            select_surface_format(&sdr_only, RequestedHdrMode::ScRgb),
+            Some((wgpu::TextureFormat::Rgba8Unorm, TargetFormat::Rgba8))
+        );
+    }
+
+    #[test]
+    fn present_mode_selection_honors_supported_override_and_defaults() {
+        let modes = [
+            wgpu::PresentMode::Fifo,
+            wgpu::PresentMode::FifoRelaxed,
+            wgpu::PresentMode::Mailbox,
+        ];
+        assert_eq!(select_present_mode(&modes, None), wgpu::PresentMode::Mailbox);
+        assert_eq!(
+            select_present_mode(&modes, Some("fifo")),
+            wgpu::PresentMode::Fifo
+        );
+        assert_eq!(
+            select_present_mode(&modes, Some("fifo_relaxed")),
+            wgpu::PresentMode::FifoRelaxed
+        );
+        // Unsupported override falls back cleanly to default preference.
+        assert_eq!(
+            select_present_mode(&modes, Some("immediate")),
+            wgpu::PresentMode::Mailbox
+        );
     }
 }

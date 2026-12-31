@@ -9,9 +9,7 @@
 //! With `FERROUI_SMOKE_EXIT_MS=<n>` the main window is closed after `n` milliseconds, which
 //! ends the main loop; the process exits with the exit code the lifetime returns.
 //!
-//! Not ported: the validation by data annotations the builder of the managed original turns
-//! on (`.WithDataAnnotationsValidation()`), which the framework does not have (`GAPS.md`,
-//! B001), and the developer tools of a debug build, which do not exist in the port.
+//! Not ported: the developer tools of a debug build, which do not exist in the port.
 
 use binding_demo::App;
 use ferroui_base::logging::LogEventLevel;
@@ -28,6 +26,7 @@ fn main() -> std::process::ExitCode {
 fn build_ferro_app() -> AppBuilder {
     AppBuilder::configure::<App>()
         .use_platform_detect()
+        .with_data_annotations_validation()
         .after_setup(|_| sample_support::smoke_run())
         .log_to_trace(LogEventLevel::Warning, &[])
 }

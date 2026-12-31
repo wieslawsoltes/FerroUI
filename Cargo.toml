@@ -270,6 +270,7 @@ members = [
     "tests/FerroUI.FrameBenchmarks.Android",
     "tests/FerroUI.FrameBenchmarks.iOS",
     "tests/FerroUI.TreeDataGrid.Benchmarks",
+    "tests/FerroUI.Repeater.Benchmarks",
     "tests/FerroUI.LeakTests",
     "tests/FerroUI.IntegrationTests.Appium",
     "tests/FerroUI.IntegrationTests.ControlCatalog",
@@ -732,6 +733,7 @@ wgpu = { version = "=30.0.1", default-features = false, features = ["std", "wgsl
 # wgpu 31 for the pure-Rust ProGPU backend (`ferroui-progpu-rust` and `progpu`, including
 # wgpu 31 ray tracing pipelines and hardware ray queries), kept independent of `vello`'s wgpu 30 pin.
 wgpu31 = { package = "wgpu", version = "=31.0.1", default-features = false, features = ["std", "wgsl", "metal"] }
+naga31 = { package = "naga", version = "=31.0.1", default-features = false }
 # The shader translator of `wgpu`, at its version: `ferroui-build` translates the WGSL of the runtime
 # shader effects to GLSL ES 3.0 for WebGL2 at build time (its features `wgsl-in` and `glsl-out`).
 naga = { version = "=30.0.1", default-features = false }
@@ -784,6 +786,9 @@ trim-paths = "object"
 # string table when the indirect symbol count is odd, which ld and dyld on macOS 27 refuse.
 # Stripping of the cdylib is passed directly to the linker by src/FerroUI.CApi/build.rs.
 [profile.release.package.ferroui-capi]
+strip = "none"
+
+[profile.release.package.ferroui-host-capi]
 strip = "none"
 
 # `release` with unwinding, for a program that catches panics to carry on (a plug-in host, a tool
@@ -849,10 +854,18 @@ panic = "abort"
 inherits = "dist"
 panic = "unwind"
 
-# Hot desktop framework core (object model, property store, styling, layout, geometry, reactive
-# observables, compositor scene graph, task executor, and platform/rendering contracts): runs on
-# every frame, style pass, and layout walk (`ferroui-frame-benchmarks` + `ferroui-style-benchmarks`).
+# Hot desktop framework core (object model, property store, styling, layout, geometry, media/text,
+# controls, reactive observables, compositor scene graph, task executor, and platform/rendering
+# contracts): runs on every frame, style pass, and layout walk (`ferroui-frame-benchmarks`,
+# `ferroui-style-benchmarks`, `ferroui-benchmarks`, `ferroui-treedatagrid-benchmarks`). Cold
+# constructors and setup paths inside `ferroui-controls` still carry function-level `#[optimize(size)]`.
 [profile.dist.package.ferroui-base]
+opt-level = 3
+
+[profile.dist.package.ferroui-controls]
+opt-level = 3
+
+[profile.dist.package.ferroui-media]
 opt-level = 3
 
 [profile.dist.package.ferroui-compositor]
@@ -873,9 +886,24 @@ opt-level = 3
 [profile.dist.package.ferroui-rendering-contracts]
 opt-level = 3
 
-# Hot rendering, text shaping, vector/SIMD rasterization, GPU driver, and simulation inner loops:
-# per-pixel, per-glyph, per-path, and per-frame scene submission work across Skia, Vello, ProGPU,
-# Quartz, Direct2D, Metal, HarfBuzz, Pretext, and Physics backends.
+[profile.dist.package.hashbrown]
+opt-level = 3
+
+[profile.dist.package.smallvec]
+opt-level = 3
+
+[profile.dist.package.rustc-hash]
+opt-level = 3
+
+[profile.dist.package.unicode-bidi]
+opt-level = 3
+
+# Hot rendering, text shaping, vector/SIMD rasterization, GPU driver, platform presentation, and
+# simulation inner loops: per-pixel, per-glyph, per-path, and per-frame scene submission work across
+# Skia, Vello, ProGPU, Quartz, Direct2D, Metal, Vulkan, OpenGL, HarfBuzz, Pretext, and Physics.
+[profile.dist.package.skia-safe]
+opt-level = 3
+
 [profile.dist.package.ferroui-skia]
 opt-level = 3
 
@@ -939,6 +967,42 @@ opt-level = 3
 [profile.dist.package.ferroui-metal]
 opt-level = 3
 
+[profile.dist.package.ferroui-vulkan]
+opt-level = 3
+
+[profile.dist.package.ferroui-opengl]
+opt-level = 3
+
+[profile.dist.package.ferroui-native]
+opt-level = 3
+
+[profile.dist.package.ferroui-win32]
+opt-level = 3
+
+[profile.dist.package.ferroui-x11]
+opt-level = 3
+
+[profile.dist.package.ferroui-wayland]
+opt-level = 3
+
+[profile.dist.package.objc2]
+opt-level = 3
+
+[profile.dist.package.objc2-foundation]
+opt-level = 3
+
+[profile.dist.package.objc2-metal]
+opt-level = 3
+
+[profile.dist.package.objc2-quartz-core]
+opt-level = 3
+
+[profile.dist.package.objc2-core-graphics]
+opt-level = 3
+
+[profile.dist.package.objc2-core-text]
+opt-level = 3
+
 [profile.dist.package.ferroui-pretext-layout]
 opt-level = 3
 
@@ -949,6 +1013,9 @@ opt-level = 3
 # `[profile.browser]` so startup and runtime XAML parsing do not slow down; cold reflective
 # metadata invokers and compiled XAML builders carry function-level `#[optimize(size)]`).
 [profile.dist.package.ferroui-treedatagrid-core]
+opt-level = 3
+
+[profile.dist.package.ferroui-controls-treedatagrid]
 opt-level = 3
 
 [profile.dist.package.ferroui-edit-core]
@@ -1028,9 +1095,6 @@ opt-level = "z"
 [profile.dist.package.x11-dl]
 opt-level = "z"
 
-[profile.dist.package.ash]
-opt-level = "z"
-
 [profile.dist.package.sysinfo]
 opt-level = "z"
 
@@ -1092,6 +1156,9 @@ opt-level = "z"
 [profile.dist.package.ferroui-capi]
 strip = "none"
 
+[profile.dist.package.ferroui-host-capi]
+strip = "none"
+
 # Hybrid thin-LTO + LLVM IRPGO release profile (#2235, docs/binary-size.md, section 4.37):
 # defaults to `opt-level = "s"` with hot core/rendering/text/SIMD/markup-startup crates pinned
 # to `opt-level = 3`, parallel thin LTO (`codegen-units = 16`) for 3x-8x faster builds than
@@ -1110,6 +1177,12 @@ panic = "abort"
 [profile.dist-pgo.package.ferroui-base]
 opt-level = 3
 
+[profile.dist-pgo.package.ferroui-controls]
+opt-level = 3
+
+[profile.dist-pgo.package.ferroui-media]
+opt-level = 3
+
 [profile.dist-pgo.package.ferroui-compositor]
 opt-level = 3
 
@@ -1126,6 +1199,21 @@ opt-level = 3
 opt-level = 3
 
 [profile.dist-pgo.package.ferroui-rendering-contracts]
+opt-level = 3
+
+[profile.dist-pgo.package.hashbrown]
+opt-level = 3
+
+[profile.dist-pgo.package.smallvec]
+opt-level = 3
+
+[profile.dist-pgo.package.rustc-hash]
+opt-level = 3
+
+[profile.dist-pgo.package.unicode-bidi]
+opt-level = 3
+
+[profile.dist-pgo.package.skia-safe]
 opt-level = 3
 
 [profile.dist-pgo.package.ferroui-skia]
@@ -1191,6 +1279,42 @@ opt-level = 3
 [profile.dist-pgo.package.ferroui-metal]
 opt-level = 3
 
+[profile.dist-pgo.package.ferroui-vulkan]
+opt-level = 3
+
+[profile.dist-pgo.package.ferroui-opengl]
+opt-level = 3
+
+[profile.dist-pgo.package.ferroui-native]
+opt-level = 3
+
+[profile.dist-pgo.package.ferroui-win32]
+opt-level = 3
+
+[profile.dist-pgo.package.ferroui-x11]
+opt-level = 3
+
+[profile.dist-pgo.package.ferroui-wayland]
+opt-level = 3
+
+[profile.dist-pgo.package.objc2]
+opt-level = 3
+
+[profile.dist-pgo.package.objc2-foundation]
+opt-level = 3
+
+[profile.dist-pgo.package.objc2-metal]
+opt-level = 3
+
+[profile.dist-pgo.package.objc2-quartz-core]
+opt-level = 3
+
+[profile.dist-pgo.package.objc2-core-graphics]
+opt-level = 3
+
+[profile.dist-pgo.package.objc2-core-text]
+opt-level = 3
+
 [profile.dist-pgo.package.ferroui-pretext-layout]
 opt-level = 3
 
@@ -1198,6 +1322,9 @@ opt-level = 3
 opt-level = 3
 
 [profile.dist-pgo.package.ferroui-treedatagrid-core]
+opt-level = 3
+
+[profile.dist-pgo.package.ferroui-controls-treedatagrid]
 opt-level = 3
 
 [profile.dist-pgo.package.ferroui-edit-core]
@@ -1273,9 +1400,6 @@ opt-level = "z"
 [profile.dist-pgo.package.x11-dl]
 opt-level = "z"
 
-[profile.dist-pgo.package.ash]
-opt-level = "z"
-
 [profile.dist-pgo.package.sysinfo]
 opt-level = "z"
 
@@ -1335,6 +1459,9 @@ opt-level = "z"
 [profile.dist-pgo.package.ferroui-capi]
 strip = "none"
 
+[profile.dist-pgo.package.ferroui-host-capi]
+strip = "none"
+
 # The Ribbon gallery in the browser: a debug build keeps within Chromium's limit of the size of a
 # WebAssembly module without its debug information.
 [profile.dev.package.ferroribbon-browser]
@@ -1381,6 +1508,9 @@ opt-level = "s"
 opt-level = "s"
 
 [profile.browser.package.ferroui-compositor]
+opt-level = "s"
+
+[profile.browser.package.ferroui-host-capi]
 opt-level = "s"
 
 [profile.browser.package.ferroui-browser]

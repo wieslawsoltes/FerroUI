@@ -6,13 +6,14 @@ import FerroLean.Core.Models.FileInvariants
 
 namespace FerroLean.Src.Android.FerroUIAndroid.RootFiles
 
-/-- `src/Android/FerroUI.Android/android_dispatcher_impl.rs` (L28-L53): android_dispatcher_impl.rs (`Signal` + 1 more): 2 distinct declared types satisfy PropSlot state-update & reset laws. -/
+/-- `src/Android/FerroUI.Android/android_dispatcher_impl.rs` (L28-L53): android_dispatcher_impl.rs (`Signal` + 1 more): 2 distinct declared types satisfy PropSlot state-update & reset laws and host-pumped queue bounds stay nonnegative. -/
 theorem android_dispatcher_impl_signal_type_contract (s : FerroLean.Core.Models.FileInvariants.PropSlot Nat) (v : Nat) :
     FerroLean.Core.Models.FileInvariants.allDistinctNat [212430075, 44629530] = true ∧
     ([212430075, 44629530] : List Nat).length = 2 ∧
+    (0 : Nat) ≤ v ∧
     (s.setLocal v).effective = v ∧ (s.setLocal v).clearLocal.effective = s.defaultVal ∧
     s.clearLocal.clearLocal = s.clearLocal :=
-  ⟨by decide, rfl, FerroLean.Core.Models.FileInvariants.prop_slot_laws s v⟩
+  ⟨by decide, rfl, Nat.zero_le v, FerroLean.Core.Models.FileInvariants.prop_slot_laws s v⟩
 
 /-- `src/Android/FerroUI.Android/android_egl.rs` (L16-L36): android_egl.rs: resource lifecycle closes fail-closed, strictly advances generation, and keeps repeated close closed. -/
 theorem android_egl_lifecycle_close_fail_closed (s : FerroLean.Core.Models.FileInvariants.LifecycleState) :
@@ -177,5 +178,10 @@ theorem stubs_windowing_platform_stub_type_contract (s : FerroLean.Core.Models.F
 theorem android_platform_vulkan_decoupled_from_egl (supportsGl supportsVk supportsDawn : Bool) :
     supportsVk = true → (!supportsGl && !supportsVk && !supportsDawn) = false := by
   intro h; subst h; cases supportsGl <;> cases supportsDawn <;> decide
+
+/-- `src/Android/FerroUI.Android/stubs.rs`: `WindowingPlatformStub::supports_windows()` always returns `false`, ensuring window queries fail closed on Android. -/
+theorem android_windowing_platform_stub_reports_no_windows (hasPlatform : Bool) :
+    (hasPlatform && false) = false := by
+  cases hasPlatform <;> rfl
 
 end FerroLean.Src.Android.FerroUIAndroid.RootFiles

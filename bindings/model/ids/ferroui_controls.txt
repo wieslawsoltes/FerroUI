@@ -6985,3 +6985,6 @@
 6984	constructor ferroui_controls::templates::ContentOnDemand::new
 6985	method ferroui_controls::templates::ContentOnDemand::is_waiting
 6986	trait_method ferroui_controls::documents::IInlineHost::invalidate_styles
+6987	method ferroui_controls::AppBuilder::with_data_annotations_validation
+6988	trait_method ferroui_controls::platform::IWindowingPlatform::supports_windows
+6989	static_method ferroui_controls::platform::PlatformManager::supports_windows

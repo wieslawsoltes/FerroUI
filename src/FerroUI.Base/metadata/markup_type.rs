@@ -1459,6 +1459,13 @@ pub struct MarkupType {
     /// properties of the type are read once.
     pub notify_property_changed:
         Option<fn(&dyn crate::AnyValue) -> Option<&dyn crate::data::model::INotifyPropertyChanged>>,
+    /// Views an untyped value of this type as a source of data validation error
+    /// notifications (the `INotifyDataErrorInfo` of the managed original), for
+    /// types that are not classes of the object model: view models and models.
+    /// `IndeiValidationPlugin` observes it without needing a separate
+    /// `ModelTypes` registration.
+    pub notify_data_error_info:
+        Option<fn(&dyn crate::AnyValue) -> Option<&dyn crate::data::model::INotifyDataErrorInfo>>,
     /// The Rust type instance members receive (`&This`): the `this:` of the
     /// declaration, else the declared type (`Ref<Class>` for a class). The
     /// typed functions of the instance members ([`MarkupEmit`]) take it.
@@ -1512,6 +1519,7 @@ impl MarkupType {
             enum_i32_factory: not_recorded(),
             attributes: &[],
             notify_property_changed: None,
+            notify_data_error_info: None,
             this: not_recorded(),
             value: not_recorded(),
             owner_rust_name: not_recorded(),
@@ -2035,4 +2043,22 @@ pub mod attributes {
     pub const CONTENT: &str = "Content";
     /// On a constructor parameter or property of a markup extension.
     pub const CONSTRUCTOR_ARGUMENT: &str = "ConstructorArgument";
+    /// Data validation attribute: value must not be null or (by default) empty/whitespace.
+    pub const REQUIRED: &str = "Required";
+    /// Data validation attribute: numeric value must fall within `[minimum, maximum]`.
+    pub const RANGE: &str = "Range";
+    /// Data validation attribute: string or collection length must be at most `length`.
+    pub const MAX_LENGTH: &str = "MaxLength";
+    /// Data validation attribute: string or collection length must be at least `length`.
+    pub const MIN_LENGTH: &str = "MinLength";
+    /// Data validation attribute: string length must fall within `[MinimumLength, maximum_length]`.
+    pub const STRING_LENGTH: &str = "StringLength";
+    /// Data validation attribute: string must be a valid e-mail address.
+    pub const EMAIL_ADDRESS: &str = "EmailAddress";
+    /// Data validation attribute: string must be a valid phone number.
+    pub const PHONE: &str = "Phone";
+    /// Data validation attribute: string must be a valid http, https, or ftp URL.
+    pub const URL: &str = "Url";
+    /// Data validation attribute: string must be a valid credit card number (Luhn check).
+    pub const CREDIT_CARD: &str = "CreditCard";
 }

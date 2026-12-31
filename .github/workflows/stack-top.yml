@@ -133,6 +133,11 @@ jobs:
     if: contains(needs.plan.outputs.workflows, ' graphite-vulkan.yml ')
     uses: ./.github/workflows/graphite-vulkan.yml
 
+  host-capi:
+    needs: plan
+    if: contains(needs.plan.outputs.workflows, ' host-capi.yml ')
+    uses: ./.github/workflows/host-capi.yml
+
   inking:
     needs: plan
     if: contains(needs.plan.outputs.workflows, ' inking.yml ')

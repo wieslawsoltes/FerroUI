@@ -1,6 +1,7 @@
 use crate::interop::thread_proxy::{self, RunOnThread};
 use ferroui_platform_core::threading::{
     DispatcherImplEvent, IDispatcherImpl, IDispatcherImplWithExplicitBackgroundProcessing, IDispatcherSignal,
+    IHostPumpedDispatcherImpl,
 };
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
@@ -215,6 +216,21 @@ impl IDispatcherImpl for BrowserSingleThreadedDispatcherImpl {
 
     fn as_explicit_background_processing(&self) -> Option<&dyn IDispatcherImplWithExplicitBackgroundProcessing> {
         Some(self)
+    }
+
+    fn as_host_pumped(&self) -> Option<&dyn IHostPumpedDispatcherImpl> {
+        Some(self)
+    }
+}
+
+impl IHostPumpedDispatcherImpl for BrowserSingleThreadedDispatcherImpl {
+    fn pump(&self, _timeout_ms: i64) {
+        if self.signaled_flag.replace(false) {
+            self.signaled.raise();
+        }
+        if self.background_requested.replace(false) {
+            self.ready_for_background_processing.raise();
+        }
     }
 }
 

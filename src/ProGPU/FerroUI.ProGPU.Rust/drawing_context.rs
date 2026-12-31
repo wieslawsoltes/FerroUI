@@ -240,6 +240,31 @@ fn native_blend(mode: BitmapBlendingMode) -> u32 {
     }
 }
 
+/// Whether `blend_mode` uses the shader-based advanced group blend pipeline in ProGPU
+/// (W3C separable and non-separable blends). Transparent source `(0, 0, 0, 0)` is an exact
+/// identity for every mode in this set, so draws clipped to `clip_region` inside the layer
+/// do not need a redundant layer-level `region_vector_mask`.
+const fn is_advanced_group_blend(blend_mode: u32) -> bool {
+    matches!(
+        blend_mode,
+        PROGPU_NATIVE_BLEND_MULTIPLY
+            | PROGPU_NATIVE_BLEND_SCREEN
+            | PROGPU_NATIVE_BLEND_OVERLAY
+            | PROGPU_NATIVE_BLEND_DARKEN
+            | PROGPU_NATIVE_BLEND_LIGHTEN
+            | PROGPU_NATIVE_BLEND_COLOR_DODGE
+            | PROGPU_NATIVE_BLEND_COLOR_BURN
+            | PROGPU_NATIVE_BLEND_HARD_LIGHT
+            | PROGPU_NATIVE_BLEND_SOFT_LIGHT
+            | PROGPU_NATIVE_BLEND_DIFFERENCE
+            | PROGPU_NATIVE_BLEND_EXCLUSION
+            | PROGPU_NATIVE_BLEND_HUE
+            | PROGPU_NATIVE_BLEND_SATURATION
+            | PROGPU_NATIVE_BLEND_COLOR
+            | PROGPU_NATIVE_BLEND_LUMINOSITY
+    )
+}
+
 fn axis_aligned(matrix: &Matrix) -> bool {
     matrix.m12 == 0.0 && matrix.m21 == 0.0 && matrix.m13 == 0.0 && matrix.m23 == 0.0
 }
@@ -3874,10 +3899,12 @@ impl ProGpuDrawingContext {
                     });
                 }
                 RegionHits::Many(hits) => {
-                    if let Some(mask) = self.region_vector_mask(&hits) {
-                        mask_resource_index = mask;
-                    } else if let Some(mask) = self.region_vector_mask(&rects) {
-                        mask_resource_index = mask;
+                    if !is_advanced_group_blend(blend_mode) {
+                        if let Some(mask) = self.region_vector_mask(&hits) {
+                            mask_resource_index = mask;
+                        } else if let Some(mask) = self.region_vector_mask(&rects) {
+                            mask_resource_index = mask;
+                        }
                     }
                 }
             }
@@ -4143,7 +4170,37 @@ impl IDrawingContextImpl for ProGpuDrawingContext {
                 return;
             }
         }
+        if self.clip_region.is_some() {
+            let probe = layer_bounds.unwrap_or_else(|| Rect::new(0.0, 0.0, self.viewport.width as f64, self.viewport.height as f64));
+            match self.region_hits(probe) {
+                RegionHits::Empty => return,
+                RegionHits::Single(r) => {
+                    layer_bounds = Some(match layer_bounds {
+                        Some(current) => intersect(current, r),
+                        None => r,
+                    });
+                    if let Some(bounds) = layer_bounds {
+                        if !has_area(bounds) {
+                            return;
+                        }
+                    }
+                }
+                RegionHits::Many(hits) => {
+                    self.with_region_slices(hits, |ctx| ctx.draw_color(color, blend));
+                    return;
+                }
+            }
+        }
         let Some(mask_resource_index) = self.resolve_analytic_mask() else { return };
+        let fill_rect_for_masked_advanced = if is_advanced_group_blend(blend_mode) && mask_resource_index != NO_INDEX {
+            layer_bounds.or_else(|| {
+                (self.viewport != UNKNOWN_VIEWPORT)
+                    .then(|| Rect::new(0.0, 0.0, self.viewport.width as f64, self.viewport.height as f64))
+            })
+        } else {
+            None
+        };
+        let layer_mask = if fill_rect_for_masked_advanced.is_some() { NO_INDEX } else { mask_resource_index };
         let layer = progpu_native_scene_layer {
             struct_size: std::mem::size_of::<progpu_native_scene_layer>() as u32,
             flags: if layer_bounds.is_some() { PROGPU_NATIVE_SCENE_LAYER_BOUNDS } else { 0 },
@@ -4152,7 +4209,7 @@ impl IDrawingContextImpl for ProGpuDrawingContext {
                 .unwrap_or(progpu_native_image_rect { x: 0.0, y: 0.0, width: 0.0, height: 0.0 }),
             opacity: 1.0,
             blend_mode,
-            mask_resource_index,
+            mask_resource_index: layer_mask,
             effect_resource_index: NO_INDEX,
             content_revision: 0,
             composite_revision: 0,
@@ -4163,15 +4220,29 @@ impl IDrawingContextImpl for ProGpuDrawingContext {
         if self.record(result).is_none() {
             return;
         }
+        let saved_transform = self.current.transform;
         let saved_clip = self.current.clip_rect;
+        let saved_region = self.clip_region.take();
         if let Some(bounds) = layer_bounds {
             self.current.clip_rect = Some(bounds);
         }
         let mask = std::mem::replace(&mut self.current.mask, NO_INDEX);
         let analytic = std::mem::take(&mut self.analytic);
-        self.changed();
-        self.clear(color);
+        if let Some(fill_rect) = fill_rect_for_masked_advanced {
+            if let Some(brush_index) = self.solid_color_brush_index(native_color(color, 1.0)) {
+                self.current.transform = Matrix::IDENTITY;
+                self.current.mask = mask_resource_index;
+                self.changed();
+                let primitive = Self::primitive(PROGPU_NATIVE_PRIMITIVE_RECTANGLE, fill_rect, 0.0, 0.0);
+                self.analytic_with_family(primitive, brush_index, fill_rect, 0);
+            }
+        } else {
+            self.changed();
+            self.clear(color);
+        }
+        self.current.transform = saved_transform;
         self.current.clip_rect = saved_clip;
+        self.clip_region = saved_region;
         self.current.mask = mask;
         self.analytic = analytic;
         self.changed();

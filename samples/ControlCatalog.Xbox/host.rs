@@ -10,25 +10,93 @@ use ferroui_base::{Ref, Thickness};
 use ferroui_controls::primitives::{OverlayPopupHost, Popup, PopupOverlayLayer};
 use ferroui_controls::{AppBuilder, Application, Page, PageNavigationHost};
 use ferroui_fonts_inter::AppBuilderExtension;
+#[cfg(feature = "direct2d")]
+use ferroui_platform_integration::Direct2DApplicationExtensions;
+#[cfg(feature = "angle")]
 use ferroui_platform_integration::{HarfBuzzApplicationExtensions, SkiaApplicationExtensions};
+#[cfg(feature = "progpu")]
+use ferroui_progpu_integration::ProGpuApplicationExtensions;
+#[cfg(feature = "progpu-rust")]
+use ferroui_progpu_integration::ProGpuRustApplicationExtensions;
+#[cfg(feature = "angle")]
 use ferroui_skia::SkiaOptions;
-use ferroui_uwp::{virtual_keys, UwpLifetime};
+use ferroui_uwp::{virtual_keys, UwpLifetime, UwpSurfaceKind};
 use std::cell::Cell;
 use std::rc::Rc;
 use std::time::Duration;
 
-pub(crate) fn create_app_builder() -> AppBuilder {
-    let mut skia = SkiaOptions::default();
-    if let Some(bytes) =
-        ferroui_uwp::suggested_gpu_cache_bytes(ferroui_uwp::app_memory_usage_limit())
+pub(crate) fn renderer_name() -> &'static str {
+    #[cfg(feature = "progpu-rust")]
     {
-        skia.max_gpu_resource_size_bytes = Some(bytes);
+        "progpu-rust"
     }
+    #[cfg(all(not(feature = "progpu-rust"), feature = "progpu"))]
+    {
+        "progpu"
+    }
+    #[cfg(all(not(feature = "progpu-rust"), not(feature = "progpu"), feature = "direct2d"))]
+    {
+        "direct2d"
+    }
+    #[cfg(all(
+        not(feature = "progpu-rust"),
+        not(feature = "progpu"),
+        not(feature = "direct2d")
+    ))]
+    {
+        "skia-angle"
+    }
+}
 
-    AppBuilder::configure::<App>()
-        .use_skia()
-        .use_harfbuzz()
-        .with(Rc::new(skia))
+pub(crate) fn surface_kind() -> UwpSurfaceKind {
+    #[cfg(feature = "progpu-rust")]
+    {
+        UwpSurfaceKind::CompositionSwapChainPanel
+    }
+    #[cfg(all(not(feature = "progpu-rust"), feature = "progpu"))]
+    {
+        UwpSurfaceKind::CompositionSwapChainPanel
+    }
+    #[cfg(all(not(feature = "progpu-rust"), not(feature = "progpu"), feature = "direct2d"))]
+    {
+        UwpSurfaceKind::DirectCoreWindow
+    }
+    #[cfg(all(
+        not(feature = "progpu-rust"),
+        not(feature = "progpu"),
+        not(feature = "direct2d")
+    ))]
+    {
+        UwpSurfaceKind::AngleCoreWindow
+    }
+}
+
+pub(crate) fn create_app_builder() -> AppBuilder {
+    let builder = AppBuilder::configure::<App>();
+    #[cfg(feature = "progpu-rust")]
+    let builder = builder.use_progpu_rust();
+    #[cfg(all(not(feature = "progpu-rust"), feature = "progpu"))]
+    let builder = builder.use_progpu();
+    #[cfg(all(not(feature = "progpu-rust"), not(feature = "progpu"), feature = "direct2d"))]
+    let builder = builder.use_direct2d();
+    #[cfg(all(
+        not(feature = "progpu-rust"),
+        not(feature = "progpu"),
+        not(feature = "direct2d"),
+        feature = "angle"
+    ))]
+    let builder = {
+        let mut skia = SkiaOptions::default();
+        if let Some(bytes) =
+            ferroui_uwp::suggested_gpu_cache_bytes(ferroui_uwp::app_memory_usage_limit())
+        {
+            skia.max_gpu_resource_size_bytes = Some(bytes);
+        }
+        builder.use_skia().use_harfbuzz().with(Rc::new(skia))
+    };
+
+    builder
+        .with_data_annotations_validation()
         .with_inter_font()
         .with(Rc::new(FontManagerOptions {
             default_family_name: Some("fonts:Inter#Inter".to_owned()),

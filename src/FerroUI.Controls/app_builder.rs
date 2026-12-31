@@ -283,6 +283,17 @@ impl AppBuilder {
         self.clone()
     }
 
+    /// Adds support for validation using data annotation attributes declared on
+    /// markup metadata properties ([`DataAnnotationsValidationPlugin`](ferroui_base::data::core::plugins::DataAnnotationsValidationPlugin)).
+    pub fn with_data_annotations_validation(&self) -> AppBuilder {
+        ferroui_base::data::core::plugins::BindingPlugins::update_data_validators(|validators| {
+            if !validators.iter().any(|validator| validator.is_data_annotations_validation()) {
+                validators.insert(0, Rc::new(ferroui_base::data::core::plugins::DataAnnotationsValidationPlugin));
+            }
+        });
+        self.clone()
+    }
+
     /// Registers an action that is executed with the current font manager.
     pub fn configure_fonts(&self, action: impl Fn(&Rc<FontManager>) + 'static) -> AppBuilder {
         self.after_setup(move |_| action(&FontManager::current()))

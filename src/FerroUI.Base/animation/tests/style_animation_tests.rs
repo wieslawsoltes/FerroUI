@@ -953,3 +953,131 @@ fn an_animator_that_rejects_its_property_is_an_error_of_apply_without_a_panic() 
     assert!(target.width().is_nan(), "nothing is applied");
     applied.dispose();
 }
+
+#[test]
+fn style_animation_stops_on_visual_detach_and_restarts_on_reattach() {
+    use crate::animation::IterationCount;
+    use crate::media::{TransformGroup, TranslateTransform};
+
+    let clock = start();
+
+    // Infinite opacity animation and infinite TranslateTransform.X animation
+    // driven by a style class (the same pattern as ProgressBar :indeterminate).
+    let opacity_anim = Animation::new();
+    opacity_anim.set_duration(seconds(1.0));
+    opacity_anim.set_iteration_count(IterationCount::INFINITE);
+    opacity_anim.children().add(KeyFrame::with_cue(
+        Cue::new(0.0),
+        [Setter::new(Visual::opacity_property(), 0.2_f64) as _],
+    ));
+    opacity_anim.children().add(KeyFrame::with_cue(
+        Cue::new(1.0),
+        [Setter::new(Visual::opacity_property(), 1.0_f64) as _],
+    ));
+
+    let translate_anim = Animation::new();
+    translate_anim.set_duration(seconds(2.0));
+    translate_anim.set_iteration_count(IterationCount::INFINITE);
+    translate_anim.children().add(KeyFrame::with_cue(
+        Cue::new(0.0),
+        [Setter::new(TranslateTransform::x_property(), 0.0_f64) as _],
+    ));
+    translate_anim.children().add(KeyFrame::with_cue(
+        Cue::new(1.0),
+        [Setter::new(TranslateTransform::x_property(), 200.0_f64) as _],
+    ));
+
+    let style = Style::with_selector(Selectors::of_type::<Border>().class("pulse"));
+    style.add_animation(&opacity_anim);
+    style.add_animation(&translate_anim);
+
+    let root = TestRoot::new();
+    root.styles().add(style);
+    let target = Border::new();
+    root.set_child(&target);
+
+    let read_x = |b: &Border| -> f64 {
+        b.render_transform()
+            .and_then(|tr| tr.as_object().map(|o| o.to_ref()))
+            .and_then(|o| o.cast::<TransformGroup>())
+            .and_then(|g| g.children().iter().find_map(|c| c.cast::<TranslateTransform>()))
+            .expect("transform group with translate transform")
+            .x()
+    };
+
+    target.classes().add("pulse");
+    assert!(clock.has_observers());
+    clock.pulse(seconds(0.0));
+    assert!((target.opacity() - 0.2).abs() < 1e-6);
+    assert!((read_x(&target) - 0.0).abs() < 1e-6);
+
+    clock.pulse(seconds(0.5));
+    assert!((target.opacity() - 0.6).abs() < 1e-6);
+    assert!((read_x(&target) - 50.0).abs() < 1e-6);
+
+    // Detach ONLY from visual tree (keeping logical tree + style match intact,
+    // as TabControl / ContentControl / Popup do).
+    root.visual_children().remove(&target.clone().upcast());
+    // Tick once to allow ClockRows::is_ending to leave the clock cleanly.
+    clock.pulse(seconds(1.0));
+    assert!(!clock.has_observers(), "detached visual must not keep ticking the clock");
+
+    // Re-attach to visual tree without touching classes or styles: both
+    // animations must automatically restart and advance on ticks.
+    root.visual_children().add(target.clone().upcast());
+    assert!(clock.has_observers(), "re-attached visual must restart active style animations");
+    clock.pulse(seconds(2.0));
+    assert!((target.opacity() - 0.2).abs() < 1e-6);
+    assert!((read_x(&target) - 0.0).abs() < 1e-6);
+    clock.pulse(seconds(2.5));
+    assert!((target.opacity() - 0.6).abs() < 1e-6);
+    assert!((read_x(&target) - 50.0).abs() < 1e-6);
+
+    // Second detach/re-attach cycle must also resume cleanly.
+    root.visual_children().remove(&target.clone().upcast());
+    clock.pulse(seconds(3.0));
+    assert!(!clock.has_observers());
+    root.visual_children().add(target.clone().upcast());
+    assert!(clock.has_observers());
+    clock.pulse(seconds(4.0));
+    clock.pulse(seconds(4.5));
+    assert!((read_x(&target) - 50.0).abs() < 1e-6);
+
+    // Removing the matching class while detached prevents restart on re-attach.
+    root.visual_children().remove(&target.clone().upcast());
+    target.classes().remove("pulse");
+    clock.pulse(seconds(5.0));
+    assert!(!clock.has_observers());
+    root.visual_children().add(target.clone().upcast());
+    assert!(!clock.has_observers(), "unmatched style animation must not restart on re-attach");
+}
+
+#[test]
+fn completed_finite_style_animation_does_not_replay_on_reattach() {
+    let clock = start();
+    let animation = create_opacity_animation(
+        SetterValue::Value(Rc::new(0.2_f64)),
+        SetterValue::Value(Rc::new(0.8_f64)),
+    );
+    animation.set_fill_mode(FillMode::Forward);
+    let style = Style::with_selector(Selectors::of_type::<Border>().class("once"));
+    style.add_animation(&animation);
+
+    let root = TestRoot::new();
+    root.styles().add(style);
+    let target = Border::new();
+    root.set_child(&target);
+
+    target.classes().add("once");
+    clock.pulse(seconds(0.0));
+    clock.pulse(seconds(1.0));
+    clock.pulse(seconds(2.0));
+    assert!((target.opacity() - 0.8).abs() < 1e-6);
+    assert!(!clock.has_observers());
+
+    // Detach and re-attach after natural completion: must not replay.
+    root.visual_children().remove(&target.clone().upcast());
+    root.visual_children().add(target.clone().upcast());
+    assert!(!clock.has_observers(), "already-completed finite animation must not replay on re-attach");
+    assert!((target.opacity() - 0.8).abs() < 1e-6);
+}

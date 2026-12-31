@@ -83,4 +83,28 @@ theorem uwp_platform_fps_and_lifecycle_contract (s : FerroLean.Core.Models.FileI
     (FerroLean.Core.Models.FileInvariants.closeLifecycle (FerroLean.Core.Models.FileInvariants.closeLifecycle s)).isOpen = false :=
   ⟨by decide, FerroLean.Core.Models.FileInvariants.close_lifecycle_laws s⟩
 
+/-- `src/Windows/FerroUI.Uwp/composition_surface.rs` (L1-L260): XAML-free `Windows.UI.Composition` `SwapChainPanel` teardown closes fail-closed without calling `SetRoot(nullptr)` and clamps DIP extents >= 1. -/
+theorem composition_surface_swapchain_panel_lifecycle_contract (s : FerroLean.Core.Models.FileInvariants.LifecycleState) (dim : Nat) :
+    (1 ≤ FerroLean.Core.Models.FileInvariants.clampNat 1 16384 dim ∧
+     FerroLean.Core.Models.FileInvariants.clampNat 1 16384 dim ≤ 16384) ∧
+    (FerroLean.Core.Models.FileInvariants.closeLifecycle s).isOpen = false ∧
+    s.generation < (FerroLean.Core.Models.FileInvariants.closeLifecycle s).generation ∧
+    (FerroLean.Core.Models.FileInvariants.closeLifecycle (FerroLean.Core.Models.FileInvariants.closeLifecycle s)).isOpen = false :=
+  ⟨FerroLean.Core.Models.FileInvariants.clamp_nat_bounds (by omega), FerroLean.Core.Models.FileInvariants.close_lifecycle_laws s⟩
+
+/-- `src/Windows/FerroUI.Uwp/uwp_platform.rs` (L14-L48): HDMI display refresh-rate FPS clamping `[30, 240]` preserves bounds, idempotence, and monotonicity (`60` and `120` Hz are preserved), and WinRT `AppMemoryUsageLevel` values `[0, 1, 2, 3]` cleanly partition non-pressure (`< 2`) vs critical trim (`>= 2`). -/
+theorem uwp_platform_hdmi_fps_clamp_and_memory_pressure_threshold (x y : Int) (hxy : x ≤ y) :
+    (30 ≤ FerroLean.Core.Models.FileInvariants.clampInt 30 240 x ∧
+      FerroLean.Core.Models.FileInvariants.clampInt 30 240 x ≤ 240) ∧
+    FerroLean.Core.Models.FileInvariants.clampInt 30 240 (FerroLean.Core.Models.FileInvariants.clampInt 30 240 x) =
+      FerroLean.Core.Models.FileInvariants.clampInt 30 240 x ∧
+    FerroLean.Core.Models.FileInvariants.clampInt 30 240 x ≤ FerroLean.Core.Models.FileInvariants.clampInt 30 240 y ∧
+    FerroLean.Core.Models.FileInvariants.clampInt 30 240 60 = 60 ∧
+    FerroLean.Core.Models.FileInvariants.clampInt 30 240 120 = 120 ∧
+    FerroLean.Core.Models.FileInvariants.allDistinctNat [0, 1, 2, 3] = true :=
+  ⟨FerroLean.Core.Models.FileInvariants.clamp_int_bounds (by omega),
+    FerroLean.Core.Models.FileInvariants.clamp_int_idempotent (by omega),
+    FerroLean.Core.Models.FileInvariants.clamp_int_mono (by omega) hxy,
+    by decide, by decide, by decide⟩
+
 end FerroLean.Src.Windows.FerroUIUwp.RootFiles

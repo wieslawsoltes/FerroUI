@@ -368,3 +368,27 @@ fn with_system_font_source_adds_the_fonts_of_the_source_to_the_system_fonts() {
         .try_get_glyph_typeface("Missing Sans", FontStyle::Normal, FontWeight::Normal, FontStretch::Normal)
         .is_none());
 }
+
+#[test]
+fn with_data_annotations_validation_registers_the_plugin_once_at_the_front() {
+    use ferroui_base::data::core::plugins::BindingPlugins;
+
+    let _scope = scope();
+    let previous = BindingPlugins::data_validators();
+    BindingPlugins::update_data_validators(|validators| {
+        validators.retain(|plugin| !plugin.is_data_annotations_validation());
+    });
+    let initial_len = BindingPlugins::data_validators().len();
+
+    let builder = configured().with_data_annotations_validation().with_data_annotations_validation();
+    let after = BindingPlugins::data_validators();
+    assert_eq!(after.len(), initial_len + 1);
+    assert!(after[0].is_data_annotations_validation());
+    builder.setup_without_starting();
+
+    let after_setup = BindingPlugins::data_validators();
+    assert_eq!(after_setup.len(), initial_len + 1);
+    assert!(after_setup[0].is_data_annotations_validation());
+
+    BindingPlugins::update_data_validators(|validators| *validators = previous);
+}

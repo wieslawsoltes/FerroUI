@@ -496,6 +496,8 @@ pub(super) const TYPES: &[&MarkupType] = &[
 /// first used ([`ValueTypeRegistration`](crate::data::core::ValueTypeRegistration)).
 pub(super) fn register_value_types() {
     ValueTypes::register_nullable::<crate::data::BindingError>();
+    ValueTypes::register_display::<crate::data::BindingError>();
+    ValueTypes::register_display::<crate::data::DataValidationError>();
     // A data validation exception is an exception: the error that wraps it.
     ValueTypes::register_cast::<crate::data::DataValidationError, crate::data::BindingError>(|error| {
         crate::data::BindingError::new(error.clone())

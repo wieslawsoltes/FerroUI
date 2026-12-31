@@ -9,8 +9,72 @@ use ferroui_base::layout::Layoutable;
 use ferroui_base::reactive::Subscription;
 use ferroui_base::threading::{Dispatcher, DispatcherPriority};
 use ferroui_base::{Matrix, Point, Rect, Ref, Size, Visual, WeakRef};
+use rustc_hash::FxHashMap;
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
+
+/// O(1) insert/remove set of weak control references keyed by object address.
+#[derive(Default)]
+struct WeakControlSet {
+    items: Vec<(usize, WeakRef<Control>)>,
+    positions: FxHashMap<usize, usize>,
+}
+
+impl WeakControlSet {
+    #[inline]
+    fn key(element: &Ref<Control>) -> usize {
+        std::ptr::from_ref::<Control>(&**element) as usize
+    }
+
+    fn insert(&mut self, element: &Ref<Control>) -> bool {
+        let key = Self::key(element);
+        if self.positions.contains_key(&key) {
+            return false;
+        }
+        let pos = self.items.len();
+        self.items.push((key, element.downgrade()));
+        self.positions.insert(key, pos);
+        true
+    }
+
+    fn insert_entry(&mut self, key: usize, weak: WeakRef<Control>) {
+        if self.positions.contains_key(&key) {
+            return;
+        }
+        let pos = self.items.len();
+        self.items.push((key, weak));
+        self.positions.insert(key, pos);
+    }
+
+    fn remove(&mut self, element: &Ref<Control>) -> bool {
+        if self.items.is_empty() {
+            return false;
+        }
+        let key = Self::key(element);
+        let Some(pos) = self.positions.remove(&key) else {
+            return false;
+        };
+        self.items.swap_remove(pos);
+        if let Some((moved_key, _)) = self.items.get(pos) {
+            self.positions.insert(*moved_key, pos);
+        }
+        true
+    }
+
+    fn is_empty(&self) -> bool {
+        self.items.is_empty()
+    }
+
+    fn clear(&mut self) {
+        self.items.clear();
+        self.positions.clear();
+    }
+
+    fn take_items(&mut self) -> Vec<(usize, WeakRef<Control>)> {
+        self.positions.clear();
+        std::mem::take(&mut self.items)
+    }
+}
 
 /// Effective viewport, gradual cache growth, and scroll-anchor registration.
 /// The state lives with the control; queued work holds only a weak reference.
@@ -31,11 +95,12 @@ pub(crate) struct ViewportManager {
     vertical_cache: Cell<f64>,
     cache_pending: Cell<bool>,
     virtualizing: Cell<bool>,
-    prepared: RefCell<Vec<WeakRef<Control>>>,
-    arranged: RefCell<Vec<WeakRef<Control>>>,
+    prepared: RefCell<WeakControlSet>,
+    arranged: RefCell<WeakControlSet>,
     anchor: RefCell<Option<WeakRef<Control>>>,
     anchor_outside: Cell<bool>,
     anchor_release_pending: Cell<bool>,
+    anchors_dirty: Cell<bool>,
     #[cfg(test)]
     test_viewport: Cell<Option<Rect>>,
 }
@@ -59,11 +124,12 @@ impl Default for ViewportManager {
             vertical_cache: Cell::new(0.0),
             cache_pending: Cell::new(false),
             virtualizing: Cell::new(true),
-            prepared: RefCell::new(Vec::new()),
-            arranged: RefCell::new(Vec::new()),
+            prepared: RefCell::new(WeakControlSet::default()),
+            arranged: RefCell::new(WeakControlSet::default()),
             anchor: RefCell::new(None),
             anchor_outside: Cell::new(false),
             anchor_release_pending: Cell::new(false),
+            anchors_dirty: Cell::new(false),
             #[cfg(test)]
             test_viewport: Cell::new(None),
         }
@@ -160,6 +226,7 @@ impl ViewportManager {
             self.unregister_candidates(owner, None);
             self.prepared.borrow_mut().clear();
             self.arranged.borrow_mut().clear();
+            self.anchors_dirty.set(true);
             if provider.is_some() {
                 // Reparenting preserves layout-owned controls, so they need
                 // not pass through ElementPrepared again. Queue them for the
@@ -228,22 +295,15 @@ impl ViewportManager {
     }
 
     pub fn on_element_prepared(&self, element: &Ref<Control>) {
-        let mut prepared = self.prepared.borrow_mut();
-        if !prepared
-            .iter()
-            .any(|item| item.upgrade().as_ref() == Some(element))
-        {
-            prepared.push(element.downgrade());
+        if self.prepared.borrow_mut().insert(element) {
+            self.anchors_dirty.set(true);
         }
     }
 
     pub fn on_element_cleared(&self, element: &Ref<Control>) {
-        self.prepared
-            .borrow_mut()
-            .retain(|item| item.upgrade().as_ref().is_some_and(|item| item != element));
-        self.arranged
-            .borrow_mut()
-            .retain(|item| item.upgrade().as_ref().is_some_and(|item| item != element));
+        self.prepared.borrow_mut().remove(element);
+        self.arranged.borrow_mut().remove(element);
+        self.anchors_dirty.set(true);
         if let Some(scroller) = self.scroller() {
             if let Some(provider) = as_scroll_anchor_provider(&scroller) {
                 provider.unregister_anchor_candidate(element);
@@ -254,12 +314,10 @@ impl ViewportManager {
             self.anchor_outside.set(false);
             // The other prepared items become candidates again at the next measure, as when
             // the anchor is released after a bring-into-view.
-            let prepared = self.prepared.borrow().clone();
+            let prepared = self.prepared.borrow();
             let mut arranged = self.arranged.borrow_mut();
-            for element in prepared {
-                if !arranged.iter().any(|item| item.ptr_eq(&element)) {
-                    arranged.push(element);
-                }
+            for (key, weak) in &prepared.items {
+                arranged.insert_entry(*key, weak.clone());
             }
         }
     }
@@ -280,12 +338,18 @@ impl ViewportManager {
     }
 
     fn register_arranged_candidates(&self) {
-        let arranged = std::mem::take(&mut *self.arranged.borrow_mut());
+        if self.arranged.borrow().is_empty() {
+            return;
+        }
+        let arranged = self.arranged.borrow_mut().take_items();
         if let Some(scroller) = self.scroller() {
             if let Some(provider) = as_scroll_anchor_provider(&scroller) {
                 let anchor = self.made_anchor();
                 let mut deferred = Vec::new();
-                for element in arranged.into_iter().filter_map(|element| element.upgrade()) {
+                for (key, weak) in arranged {
+                    let Some(element) = weak.upgrade() else {
+                        continue;
+                    };
                     if ItemsRepeater::get_virtualization_info(&element).owner()
                         != ElementOwner::Layout
                     {
@@ -295,10 +359,15 @@ impl ViewportManager {
                         provider.register_anchor_candidate(&element);
                     } else {
                         // Registered once the made anchor is released, not lost.
-                        deferred.push(element.downgrade());
+                        deferred.push((key, weak));
                     }
                 }
-                self.arranged.borrow_mut().extend(deferred);
+                if !deferred.is_empty() {
+                    let mut arranged = self.arranged.borrow_mut();
+                    for (key, weak) in deferred {
+                        arranged.insert_entry(key, weak);
+                    }
+                }
             }
         }
     }
@@ -313,18 +382,27 @@ impl ViewportManager {
         let shift = Point::new(shift.x + old.x - extent.x, shift.y + old.y - extent.y);
         self.expected_shift.set(shift);
         self.pending_shift.set(shift);
-        // Anchor registrations can change even when the extent does not.
-        if let Some(scroller) = self
-            .scroller()
-            .and_then(|visual| visual.cast::<Layoutable>())
-        {
-            scroller.invalidate_arrange();
+        // Anchor registrations can change even when the extent does not; only invalidate the
+        // scroller arrange when extent, shift, or anchor candidate membership actually changed.
+        let anchors_changed = self.anchors_dirty.replace(false);
+        if old != extent || shift != Point::default() || anchors_changed {
+            if let Some(scroller) = self
+                .scroller()
+                .and_then(|visual| visual.cast::<Layoutable>())
+            {
+                scroller.invalidate_arrange();
+            }
         }
     }
 
     pub fn on_owner_arranged(&self, owner: &ItemsRepeater) {
-        let prepared = std::mem::take(&mut *self.prepared.borrow_mut());
-        self.arranged.borrow_mut().extend(prepared);
+        if !self.prepared.borrow().is_empty() {
+            let prepared = self.prepared.borrow_mut().take_items();
+            let mut arranged = self.arranged.borrow_mut();
+            for (key, weak) in prepared {
+                arranged.insert_entry(key, weak);
+            }
+        }
         // Native scroll presenters select their anchor after child arrange.
         // With a zero-length cache there need not be another measure before
         // scrolling, so publish the now-valid candidates in this same pass.
@@ -451,14 +529,64 @@ impl ViewportManager {
         if viewport == Rect::default() {
             self.extent.set(Rect::default());
         }
-        if (old.x - viewport.x).abs() > 0.01
-            || (old.y - viewport.y).abs() > 0.01
-            || (old.width - viewport.width).abs() > 0.01
-            || (old.height - viewport.height).abs() > 0.01
+        let dx = (old.x - viewport.x).abs();
+        let dy = (old.y - viewport.y).abs();
+        let dw = (old.width - viewport.width).abs();
+        let dh = (old.height - viewport.height).abs();
+        if dx > 0.01
+            || dy > 0.01
+            || dw > 0.01
+            || dh > 0.01
             || pending != Point::default()
             || unshiftable != Point::default()
         {
-            self.try_invalidate_measure(owner);
+            // For built-in virtualizing layouts with an active pre-realized cache buffer, skip
+            // redundant measure/arrange passes on small smooth scrolls while the new visible
+            // viewport remains comfortably inside the already-realized window (at least 50% of
+            // the cache margin intact on both leading and trailing edges, or clamped to extent).
+            let can_skip = dw <= 0.01
+                && dh <= 0.01
+                && pending == Point::default()
+                && unshiftable == Point::default()
+                && !self.cache_pending.get()
+                && self.made_anchor().is_none()
+                && viewport != Rect::default()
+                && owner.supports_viewport_hysteresis()
+                && {
+                    let hx = self.horizontal_cache.get();
+                    let hy = self.vertical_cache.get();
+                    let last = self.last_realization.get();
+                    if (hx > 0.0 || hy > 0.0) && last.width > 0.0 && last.height > 0.0 {
+                        let visible = self.visible_window();
+                        let extent = self.extent.get();
+                        let x_ok = if dx <= 0.01 {
+                            true
+                        } else if hx > 0.0 {
+                            let margin_x = hx * 0.5;
+                            (last.x <= visible.x - margin_x || last.x <= extent.x)
+                                && (last.right() >= visible.right() + margin_x
+                                    || last.right() >= extent.right())
+                        } else {
+                            false
+                        };
+                        let y_ok = if dy <= 0.01 {
+                            true
+                        } else if hy > 0.0 {
+                            let margin_y = hy * 0.5;
+                            (last.y <= visible.y - margin_y || last.y <= extent.y)
+                                && (last.bottom() >= visible.bottom() + margin_y
+                                    || last.bottom() >= extent.bottom())
+                        } else {
+                            false
+                        };
+                        x_ok && y_ok
+                    } else {
+                        false
+                    }
+                };
+            if !can_skip {
+                self.try_invalidate_measure(owner);
+            }
         }
     }
 
@@ -486,6 +614,7 @@ impl ViewportManager {
 
     pub fn make_anchor(&self, owner: &ItemsRepeater, element: &Ref<Control>, outside: bool) {
         self.anchor_release_pending.set(false);
+        self.anchors_dirty.set(true);
         *self.anchor.borrow_mut() = Some(element.downgrade());
         self.anchor_outside.set(outside);
         self.unregister_candidates(owner, Some(element));

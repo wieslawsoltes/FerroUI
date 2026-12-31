@@ -83,7 +83,7 @@ def main():
                 'frame': frame,
                 'save_to_render_us': rendered_elapsed / 1000,
                 'watch_debounce_included': False,
-                'compiler': 'rust-1.93.0-dx-0.7.10',
+                'compiler': 'rust-1.101.0-dx-0.7.10',
             }), flush=True)
             current = app.command({'op': 'click'})
             assert current['counter'] == 5 and current['spacing'] == 24, current

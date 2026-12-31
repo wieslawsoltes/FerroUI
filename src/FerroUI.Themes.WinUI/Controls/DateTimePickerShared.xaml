@@ -153,6 +153,7 @@
 
     <!-- PointerOver -->
     <Style Selector="^:pointerover">
+      <Setter Property="Foreground" Value="{DynamicResource LoopingSelectorUpDownButtonForegroundPointerOver}" />
       <Style Selector="^ /template/ Border#RootBorder">
         <Setter Property="Background" Value="{DynamicResource LoopingSelectorUpDownButtonBackgroundPointerOver}" />
       </Style>
@@ -162,6 +163,7 @@
     </Style>
     <!-- Pressed -->
     <Style Selector="^:pressed">
+      <Setter Property="Foreground" Value="{DynamicResource LoopingSelectorUpDownButtonForegroundPressed}" />
       <Style Selector="^ /template/ Border#RootBorder">
         <Setter Property="Background" Value="{DynamicResource LoopingSelectorUpDownButtonBackgroundPressed}" />
       </Style>

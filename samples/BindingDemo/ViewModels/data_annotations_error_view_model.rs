@@ -1,9 +1,4 @@
 //! Port of `ViewModels/DataAnnotationsErrorViewModel.cs`.
-//!
-//! Not ported: the validation attributes of the two properties (`[Phone]` and `[MaxLength(10)]`
-//! on `PhoneNumber`, `[Range(0, 9)]` on `LessThan10`). The framework has no validation by data
-//! annotations, and the markup metadata of a member has no attribute a validator reads
-//! (`GAPS.md`, B001): the two text boxes of the page accept every value.
 
 use ferroui_base::ferro_markup_type;
 use std::cell::{Cell, RefCell};
@@ -51,10 +46,10 @@ ferro_markup_type!(class DataAnnotationsErrorViewModel {
         PhoneNumber: Option<String> {
             get: |this: &Rc<DataAnnotationsErrorViewModel>| this.phone_number(),
             set: |this: &Rc<DataAnnotationsErrorViewModel>, value: Option<String>| this.set_phone_number(value)
-        },
+        } [Phone, MaxLength(10)],
         LessThan10: i32 {
             get: |this: &Rc<DataAnnotationsErrorViewModel>| this.less_than_10(),
             set: |this: &Rc<DataAnnotationsErrorViewModel>, value: i32| this.set_less_than_10(value)
-        },
+        } [Range(0, 9)],
     ],
 });

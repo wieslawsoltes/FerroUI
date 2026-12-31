@@ -94,23 +94,31 @@ impl WindowMetrics {
 /// `IDXGIDevice2` (3) come before it.
 pub(crate) const TRIM_SLOT: usize = 3 + 4 + 5 + 2 + 3;
 
+/// Platform handle descriptor for direct `CoreWindow` swap-chain backends (e.g. `ferroui-direct2d`).
+pub const CORE_WINDOW_DESCRIPTOR: &str = "CoreWindow";
+
 #[cfg(windows)]
 pub use imp::trim_graphics_device;
 #[cfg(windows)]
-pub(crate) use imp::{create_surface, set_window, trim_device};
+pub(crate) use imp::{create_core_window_native_surface, create_surface, set_window, trim_device, CoreWindowNativeSurface};
 
 #[cfg(windows)]
 mod imp {
-    use super::{WindowMetrics, TRIM_SLOT};
+    use super::{WindowMetrics, CORE_WINDOW_DESCRIPTOR, TRIM_SLOT};
     use crate::uwp_log;
     use ferroui_base::PixelSize;
     use ferroui_microcom::{ComPtr, Guid, IUnknown, Interface};
+    use ferroui_rendering_contracts::platform::surfaces::IPlatformRenderSurface;
+    use ferroui_rendering_contracts::platform::{INativePlatformHandleSurface, IPlatformHandle};
     use ferroui_win32::direct_x::{
         IDXGIFactory2, IDXGISwapChain1, DXGI_ALPHA_MODE, DXGI_SCALING, DXGI_SWAP_CHAIN_DESC1,
     };
     use ferroui_win32::open_gl::angle::SwapChainGlSurface;
+    use std::any::{Any, TypeId};
     use std::cell::RefCell;
     use std::ffi::c_void;
+    use std::rc::Rc;
+    use std::sync::atomic::{AtomicIsize, Ordering};
     use std::sync::Arc;
 
     /// `IDXGIDevice3` (dxgi1_3.h).
@@ -185,6 +193,112 @@ mod imp {
         }
         let _ = DEVICE.try_with(|slot| *slot.borrow_mut() = device3);
         Ok(swap_chain)
+    }
+
+    /// Direct `CoreWindow` handle surface (`"CoreWindow"`) for native DXGI swap-chain renderers
+    /// such as `ferroui-direct2d` that call `IDXGIFactory2::CreateSwapChainForCoreWindow`.
+    pub(crate) struct CoreWindowNativeSurface {
+        window_raw: Arc<AtomicIsize>,
+        metrics: Arc<WindowMetrics>,
+    }
+
+    impl CoreWindowNativeSurface {
+        pub(crate) fn invalidate(&self) {
+            self.window_raw.store(0, Ordering::Release);
+        }
+    }
+
+    struct NativeCoreWindowHandle {
+        surface: Arc<CoreWindowNativeSurface>,
+    }
+
+    impl IPlatformHandle for NativeCoreWindowHandle {
+        fn handle(&self) -> isize {
+            self.surface.window_raw.load(Ordering::Acquire)
+        }
+
+        fn handle_descriptor(&self) -> Option<&str> {
+            Some(CORE_WINDOW_DESCRIPTOR)
+        }
+
+        fn as_any(&self) -> &(dyn Any + 'static) {
+            self
+        }
+    }
+
+    impl IPlatformRenderSurface for NativeCoreWindowHandle {
+        fn try_get_surface_kind(&self, kind: TypeId) -> Option<Rc<dyn Any>> {
+            self.surface.try_get_surface_kind(kind)
+        }
+
+        fn is_ready(&self) -> bool {
+            self.handle() != 0
+        }
+
+        fn as_any(&self) -> &dyn Any {
+            self
+        }
+    }
+
+    impl INativePlatformHandleSurface for NativeCoreWindowHandle {
+        fn size(&self) -> PixelSize {
+            let (w, h) = self.surface.metrics.pixel_size();
+            PixelSize::new(w, h)
+        }
+
+        fn scaling(&self) -> f64 {
+            self.surface.metrics.scale()
+        }
+    }
+
+    impl IPlatformHandle for CoreWindowNativeSurface {
+        fn handle(&self) -> isize {
+            self.window_raw.load(Ordering::Acquire)
+        }
+
+        fn handle_descriptor(&self) -> Option<&str> {
+            Some(CORE_WINDOW_DESCRIPTOR)
+        }
+
+        fn as_any(&self) -> &(dyn Any + 'static) {
+            self
+        }
+    }
+
+    impl IPlatformRenderSurface for CoreWindowNativeSurface {
+        fn try_get_surface_kind(&self, kind: TypeId) -> Option<Rc<dyn Any>> {
+            if kind != TypeId::of::<dyn INativePlatformHandleSurface>() {
+                return None;
+            }
+            let handle: Rc<dyn INativePlatformHandleSurface> = Rc::new(NativeCoreWindowHandle {
+                surface: Arc::new(Self {
+                    window_raw: self.window_raw.clone(),
+                    metrics: self.metrics.clone(),
+                }),
+            });
+            Some(Rc::new(handle) as Rc<dyn Any>)
+        }
+
+        fn is_ready(&self) -> bool {
+            self.window_raw.load(Ordering::Acquire) != 0
+        }
+
+        fn as_any(&self) -> &dyn Any {
+            self
+        }
+    }
+
+    pub(crate) fn create_core_window_native_surface(
+        window: &crate::interop::ICoreWindow,
+        metrics: Arc<WindowMetrics>,
+    ) -> Arc<CoreWindowNativeSurface> {
+        let unknown: &IUnknown = window;
+        let raw = unknown.as_raw() as isize;
+        uwp_log::info("created direct CoreWindow native handle surface");
+        Arc::new(CoreWindowNativeSurface {
+            window_raw: Arc::new(AtomicIsize::new(raw)),
+            metrics,
+        })
     }
 
     /// The surface the top-level renders into, over the metrics of the

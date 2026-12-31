@@ -969,3 +969,217 @@ fn quantized_isolated_layer_clips_composite_to_exact_bounds() {
     assert_eq!(surface.rgba(45, 25), [255, 255, 255, 255], "outside exact bounds inside 64px bucket must remain untouched white");
     assert_eq!(surface.rgba(25, 45), [255, 255, 255, 255], "below exact bounds inside 64px bucket must remain untouched white");
 }
+
+#[test]
+fn advanced_and_porter_duff_blends_match_under_multi_rect_clip_region_at_nonzero_origin() {
+    use crate::region::ProGpuRegion;
+    use ferroui_base::media::imaging::BitmapBlendingMode;
+    use ferroui_base::platform::{IPlatformRenderInterfaceRegion, LtrbPixelRect};
+
+    let Some(ctx_iface) = context() else {
+        return;
+    };
+
+    for &(label, mode) in &[
+        ("Luminosity", BitmapBlendingMode::Luminosity),
+        ("Color", BitmapBlendingMode::Color),
+        ("Multiply", BitmapBlendingMode::Multiply),
+        ("Screen", BitmapBlendingMode::Screen),
+        ("Overlay", BitmapBlendingMode::Overlay),
+        ("Darken", BitmapBlendingMode::Darken),
+        ("Lighten", BitmapBlendingMode::Lighten),
+        ("Hue", BitmapBlendingMode::Hue),
+        ("Saturation", BitmapBlendingMode::Saturation),
+        ("DestinationIn", BitmapBlendingMode::DestinationIn),
+        ("Source", BitmapBlendingMode::Source),
+        ("DestinationOut", BitmapBlendingMode::DestinationOut),
+        ("Plus", BitmapBlendingMode::Plus),
+    ] {
+        let render = |multi: bool| {
+            let surface = MemorySurface::new(400, 400);
+            let target = ctx_iface.create_render_target(&[surface.clone() as Arc<dyn IPlatformRenderSurface>]);
+            let info = RenderTargetSceneInfo::new(PixelSize::new(400, 400), 1.0, CompositionTransparencyLevel::None);
+            let (mut ctx, _) = target.create_drawing_context(&info);
+            ctx.clear(Color::from_rgb(240, 240, 240));
+            if multi {
+                let region = ProGpuRegion::default();
+                region.add_rect(LtrbPixelRect::new(140, 140, 200, 180));
+                region.add_rect(LtrbPixelRect::new(260, 250, 320, 290));
+                ctx.push_clip_region(&region);
+            }
+            let rect = Rect::new(120.0, 110.0, 240.0, 220.0);
+            ctx.push_layer(rect);
+            fill(&mut *ctx, &solid(200, 100, 50), rect);
+            ctx.as_drawing_context_impl_with_layer_effects().unwrap().push_blend_layer(rect, mode);
+            let brush = ImmutableSolidColorBrush::new(Color::from_argb(180, 50, 150, 250));
+            fill(&mut *ctx, &brush, rect);
+            ctx.as_drawing_context_impl_with_layer_effects().unwrap().pop_blend_layer();
+            ctx.pop_layer();
+            if multi {
+                ctx.pop_clip();
+            }
+            ctx.dispose();
+            target.dispose();
+            (surface.rgba(170, 160), surface.rgba(290, 270), surface.rgba(230, 220))
+        };
+
+        let (full_a, full_b, _) = render(false);
+        let (multi_a, multi_b, outside) = render(true);
+        assert!(
+            near(full_a, multi_a, 1),
+            "{label}: first clip rect mismatch: full={full_a:?} multi={multi_a:?}"
+        );
+        assert!(
+            near(full_b, multi_b, 1),
+            "{label}: second clip rect mismatch: full={full_b:?} multi={multi_b:?}"
+        );
+        assert_eq!(
+            outside,
+            [240, 240, 240, 255],
+            "{label}: outside multi-rect clip region must stay untouched"
+        );
+    }
+}
+
+#[test]
+fn acrylic_recipe_matches_under_multi_rect_clip_region_light_and_dark() {
+    use crate::region::ProGpuRegion;
+    use ferroui_base::media::imaging::BitmapBlendingMode;
+    use ferroui_base::platform::{IPlatformRenderInterfaceRegion, LtrbPixelRect};
+
+    let Some(ctx_iface) = context() else {
+        return;
+    };
+
+    let recipes = [
+        ("Light", Color::from_argb(217, 252, 252, 252), Color::from_argb(0, 252, 252, 252), Color::from_rgb(180, 180, 180)),
+        ("Dark", Color::from_argb(245, 44, 44, 44), Color::from_argb(38, 44, 44, 44), Color::from_rgb(90, 90, 90)),
+    ];
+
+    for (theme, luminosity, tint, page_bg) in recipes {
+        for scale in [1.0f64, 2.0f64] {
+            let w = (420.0 * scale) as i32;
+            let h = (420.0 * scale) as i32;
+            let render = |multi: bool| {
+                let surface = MemorySurface::new(w, h);
+                let target = ctx_iface.create_render_target(&[surface.clone() as Arc<dyn IPlatformRenderSurface>]);
+                let info = RenderTargetSceneInfo::new(PixelSize::new(w, h), scale, CompositionTransparencyLevel::None);
+                let (mut ctx, _) = target.create_drawing_context(&info);
+                ctx.clear(page_bg);
+                if multi {
+                    let region = ProGpuRegion::default();
+                    let s = scale as i32;
+                    region.add_rect(LtrbPixelRect::new(140 * s, 140 * s, 210 * s, 180 * s));
+                    region.add_rect(LtrbPixelRect::new(260 * s, 250 * s, 340 * s, 290 * s));
+                    ctx.push_clip_region(&region);
+                }
+                ctx.set_transform(Matrix::create_scale(scale, scale));
+                let popup = Rect::new(120.0, 110.0, 250.0, 220.0);
+                ctx.push_layer(popup);
+                ctx.as_drawing_context_impl_with_effects()
+                    .unwrap()
+                    .push_effect(Some(popup), &ImmutableBlurEffect::new(30.0));
+                fill(&mut *ctx, &ImmutableSolidColorBrush::new(page_bg), popup);
+                ctx.as_drawing_context_impl_with_effects().unwrap().pop_effect();
+
+                ctx.as_drawing_context_impl_with_layer_effects()
+                    .unwrap()
+                    .push_blend_layer(popup, BitmapBlendingMode::Luminosity);
+                fill(&mut *ctx, &ImmutableSolidColorBrush::new(luminosity), popup);
+                ctx.as_drawing_context_impl_with_layer_effects().unwrap().pop_blend_layer();
+
+                if tint.a > 0 {
+                    ctx.as_drawing_context_impl_with_layer_effects()
+                        .unwrap()
+                        .push_blend_layer(popup, BitmapBlendingMode::Color);
+                    fill(&mut *ctx, &ImmutableSolidColorBrush::new(tint), popup);
+                    ctx.as_drawing_context_impl_with_layer_effects().unwrap().pop_blend_layer();
+                }
+                ctx.pop_layer();
+                if multi {
+                    ctx.pop_clip();
+                }
+                ctx.dispose();
+                target.dispose();
+                let s = scale as i32;
+                (surface.rgba(175 * s, 160 * s), surface.rgba(300 * s, 270 * s), surface.rgba(235 * s, 220 * s))
+            };
+
+            let (full_a, full_b, _) = render(false);
+            let (multi_a, multi_b, outside) = render(true);
+            assert!(
+                near(full_a, multi_a, 2),
+                "{theme} @{scale}x first rect mismatch: full={full_a:?} multi={multi_a:?}"
+            );
+            assert!(
+                near(full_b, multi_b, 2),
+                "{theme} @{scale}x second rect mismatch: full={full_b:?} multi={multi_b:?}"
+            );
+            assert_eq!(
+                outside,
+                [page_bg.r, page_bg.g, page_bg.b, 255],
+                "{theme} @{scale}x outside clip region must remain untouched"
+            );
+        }
+    }
+}
+
+#[test]
+fn draw_color_respects_multi_rect_clip_region_and_masked_advanced_blend() {
+    use crate::region::ProGpuRegion;
+    use ferroui_base::media::imaging::BitmapBlendingMode;
+    use ferroui_base::platform::{IPlatformRenderInterfaceRegion, LtrbPixelRect};
+
+    let Some(ctx_iface) = context() else {
+        return;
+    };
+
+    // 1. Multi-rect clip_region with both fixed-function and advanced blends.
+    for &(label, mode) in &[("Source", BitmapBlendingMode::Source), ("Luminosity", BitmapBlendingMode::Luminosity)] {
+        let surface = MemorySurface::new(320, 320);
+        let target = ctx_iface.create_render_target(&[surface.clone() as Arc<dyn IPlatformRenderSurface>]);
+        let info = RenderTargetSceneInfo::new(PixelSize::new(320, 320), 1.0, CompositionTransparencyLevel::None);
+        let (mut ctx, _) = target.create_drawing_context(&info);
+        ctx.clear(Color::from_rgb(100, 100, 100));
+        let region = ProGpuRegion::default();
+        region.add_rect(LtrbPixelRect::new(40, 40, 100, 100));
+        region.add_rect(LtrbPixelRect::new(180, 180, 240, 240));
+        ctx.push_clip_region(&region);
+        ctx.draw_color(Color::from_rgb(240, 240, 240), mode);
+        ctx.pop_clip();
+        ctx.dispose();
+        target.dispose();
+
+        assert!(surface.rgba(70, 70)[0] > 230, "{label}: first rect must be blended: {:?}", surface.rgba(70, 70));
+        assert!(surface.rgba(210, 210)[0] > 230, "{label}: second rect must be blended: {:?}", surface.rgba(210, 210));
+        assert_eq!(surface.rgba(140, 140), [100, 100, 100, 255], "{label}: outside clip region must stay untouched");
+    }
+
+    // 2. Rounded clip at non-zero origin + advanced blend draw_color.
+    let surface = MemorySurface::new(320, 320);
+    let target = ctx_iface.create_render_target(&[surface.clone() as Arc<dyn IPlatformRenderSurface>]);
+    let info = RenderTargetSceneInfo::new(PixelSize::new(320, 320), 1.0, CompositionTransparencyLevel::None);
+    let (mut ctx, _) = target.create_drawing_context(&info);
+    ctx.clear(Color::from_rgb(100, 100, 100));
+    ctx.push_clip_rounded(RoundedRect::from_radii(Rect::new(120.0, 120.0, 100.0, 100.0), 20.0, 20.0, 20.0, 20.0));
+    ctx.draw_color(Color::from_rgb(240, 240, 240), BitmapBlendingMode::Luminosity);
+    ctx.pop_clip();
+    ctx.dispose();
+    target.dispose();
+
+    assert!(
+        surface.rgba(170, 170)[0] > 230,
+        "inside non-zero-origin rounded clip must apply Luminosity: {:?}",
+        surface.rgba(170, 170)
+    );
+    assert_eq!(
+        surface.rgba(121, 121),
+        [100, 100, 100, 255],
+        "rounded corner outside clip must stay untouched"
+    );
+    assert_eq!(
+        surface.rgba(50, 50),
+        [100, 100, 100, 255],
+        "outside rounded clip bounds must stay untouched"
+    );
+}

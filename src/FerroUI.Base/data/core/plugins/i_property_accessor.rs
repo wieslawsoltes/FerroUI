@@ -50,6 +50,13 @@ pub trait IDataValidationPlugin {
     /// object, wrapping `inner`.
     fn start(&self, reference: &WeakValue, property_name: &str, inner: Rc<dyn IPropertyAccessor>)
         -> Rc<dyn IPropertyAccessor>;
+
+    /// Identifies [`DataAnnotationsValidationPlugin`](super::DataAnnotationsValidationPlugin)
+    /// for idempotent registration by `AppBuilder::with_data_annotations_validation`.
+    #[doc(hidden)]
+    fn is_data_annotations_validation(&self) -> bool {
+        false
+    }
 }
 
 /// Handles compare by identity (reference equality), so that they can be

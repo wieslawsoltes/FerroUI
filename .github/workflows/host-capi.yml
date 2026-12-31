@@ -1,0 +1,85 @@
+name: Host C ABI
+
+on:
+  # Called by stack-top.yml for the top part of a stack (docs/ci.md).
+  workflow_call:
+  pull_request:
+    # Based on main only: a part of a stack runs these jobs through stack-top.yml.
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths:
+      - 'src/FerroUI.Host.CApi/**'
+      - 'bindings/dotnet/FerroUI.Host.Interop/**'
+      - 'scripts/release/host_capi_package.py'
+      - '.github/workflows/host-capi.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: host-capi-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  # The pull request gate (.github/actions/pr-gate, docs/ci.md): nothing for a draft, nothing for
+  # a part of a stack with a pull request above it (the top part runs this workflow through
+  # stack-top.yml); every other event runs the jobs below.
+  gate:
+    name: Pull request gate
+    if: ${{ !github.event.pull_request.draft }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      run: ${{ github.event_name != 'pull_request' || steps.gate.outputs.run == 'true' }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        if: github.event_name == 'pull_request'
+        with:
+          sparse-checkout: .github/actions
+      - id: gate
+        if: github.event_name == 'pull_request'
+        uses: ./.github/actions/pr-gate
+
+  host-capi-tests:
+    needs: gate
+    if: needs.gate.outputs.run == 'true'
+    name: Host C ABI Tests (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Install Linux fontconfig/windowing dev headers
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y pkg-config libfontconfig1-dev libfreetype6-dev libx11-dev libxcb1-dev libxkbcommon-dev libwayland-dev
+      - name: Run ferroui-host-capi unit and E2E tests
+        run: cargo test -p ferroui-host-capi --locked
+      - name: Verify host_capi_package.py export list discovery (dry-run)
+        run: python scripts/release/host_capi_package.py --rid osx-arm64 --rid linux-x64 --rid win-x64 --rid android-arm64 --rid browser-wasm --dry-run
+
+  host-capi-wasm-check:
+    needs: gate
+    if: needs.gate.outputs.run == 'true'
+    name: Host C ABI Browser WASM Check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-emscripten
+      - name: Type-check ferroui-host-capi for wasm32-unknown-emscripten
+        run: cargo check -p ferroui-host-capi --target wasm32-unknown-emscripten --no-default-features --features headless,vello-cpu --locked

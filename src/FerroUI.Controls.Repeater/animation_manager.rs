@@ -18,8 +18,8 @@ use ferroui_base::{
     FerroObjectImplExt, FerroProperty, FerroPropertyChangedEventArgs, LocatorExtensions, Matrix,
     Point, Ref, RelativePoint, StyledProperty, Visual,
 };
+use rustc_hash::FxHashMap;
 use std::cell::{Cell, RefCell};
-use std::collections::HashMap;
 use std::rc::Rc;
 
 pub(crate) const QUICK_DURATION_MS: f64 = 167.0;
@@ -114,19 +114,22 @@ impl TransitionTimeline {
 /// application's original bindings and styles without rewriting them.
 pub(crate) struct AnimationManager {
     next_id: Cell<u64>,
-    current: RefCell<HashMap<Ref<Control>, (u64, Rc<RunningTransition>)>>,
+    current: RefCell<FxHashMap<Ref<Control>, (u64, Rc<RunningTransition>)>>,
 }
 impl AnimationManager {
     pub(crate) fn new() -> Rc<Self> {
         Rc::new(Self {
             next_id: Cell::new(0),
-            current: RefCell::new(HashMap::new()),
+            current: RefCell::new(FxHashMap::default()),
         })
     }
     pub(crate) fn active_count(&self) -> usize {
         self.current.borrow().len()
     }
     pub(crate) fn cancel_for_element(&self, element: &Ref<Control>) {
+        if self.current.borrow().is_empty() {
+            return;
+        }
         let state = self.current.borrow_mut().remove(element);
         if let Some((_, state)) = state {
             if let Some(transition) = state.progress.transition() {

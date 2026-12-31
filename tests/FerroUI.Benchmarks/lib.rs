@@ -15,40 +15,69 @@
 
 pub mod harness;
 
+#[cfg(feature = "suites")]
 pub mod control_hierarchy_creator;
+#[cfg(feature = "suites")]
 pub mod test_binding_observable;
+#[cfg(feature = "suites")]
 pub mod test_root;
+#[cfg(feature = "suites")]
 pub mod test_styles;
+#[cfg(feature = "suites")]
 pub mod test_types;
 
+#[cfg(feature = "suites")]
 pub mod animations;
+#[cfg(feature = "suites")]
 pub mod base;
+#[cfg(feature = "suites")]
 pub mod compositor;
+#[cfg(feature = "suites")]
 pub mod data;
+#[cfg(feature = "suites")]
 pub mod declarative;
+#[cfg(feature = "suites")]
 pub mod layout;
+#[cfg(feature = "suites")]
 pub mod layout_subsystem;
+#[cfg(feature = "suites")]
 pub mod property_subsystem;
+#[cfg(feature = "suites")]
 pub mod markup;
+#[cfg(feature = "suites")]
 pub mod navigation;
+#[cfg(feature = "suites")]
 pub mod rendering;
+#[cfg(feature = "suites")]
 pub mod styling;
+#[cfg(feature = "suites")]
 pub mod styling_subsystem;
+#[cfg(feature = "suites")]
 pub mod text;
+#[cfg(feature = "suites")]
 pub mod themes;
+#[cfg(feature = "suites")]
 pub mod threading;
+#[cfg(feature = "suites")]
 pub mod traversal;
+#[cfg(feature = "suites")]
 pub mod trees;
+#[cfg(feature = "suites")]
 pub mod utilities;
+#[cfg(feature = "suites")]
 pub mod visuals;
 
+#[cfg(feature = "suites")]
 mod program;
 
+#[cfg(feature = "suites")]
 pub use program::{profile_text_layout, run};
 
+#[cfg(feature = "suites")]
 use harness::Registry;
 
 /// Registers every benchmark of the crate, folder by folder.
+#[cfg(feature = "suites")]
 pub fn register(registry: &mut Registry) {
     animations::register(registry);
     base::register(registry);
