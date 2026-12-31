@@ -66735,6 +66735,24 @@
       "file": "src/ProGPU/FerroUI.ProGPU/lib.rs",
       "law": "FerroLean.Src.ProGPU.FerroUIProGPU.RootFilesPart02.dxbc_libraries_v2_header_and_slice_contract",
       "pattern": "pub use dxbc_cache::\\{dxbc_cache_stats, DxbcCacheStats\\};"
+    },
+    {
+      "id": "src.ferro_ui_pro_gpu.emscripten_browser_webgpu_target_contract",
+      "file": "src/ProGPU/FerroUI.ProGPU/targets.rs",
+      "law": "FerroLean.Src.ProGPU.FerroUIProGPU.RootFilesPart02.targets_browser_no_compute_fallback_flag_disjoint",
+      "pattern": "fn progpu_browser_js_supports_compute\\(\\) -> i32;"
+    },
+    {
+      "id": "src.ferro_ui_host_c_api.emscripten_browser_surface_adapter_contract",
+      "file": "src/FerroUI.Host.CApi/src/compositor.rs",
+      "law": "FerroLean.Src.FerroUIHostCApi.Root.host_capi_drop_shadow_unit_opacity_and_clip_inflation",
+      "pattern": "impl ferroui_progpu::IBrowserWebGpuPlatformSurface for ExternalRawSurface"
+    },
+    {
+      "id": "src.ferro_ui_host_c_api.skia_ganesh_explicit_backend_selection",
+      "file": "src/FerroUI.Host.CApi/src/renderer.rs",
+      "law": "FerroLean.Src.FerroUIHostCApi.Root.host_capi_ttc_face_offset_alignment",
+      "pattern": "opts\\.gpu_backend = ferroui_render::skia::SkiaGpuBackendPreference::Ganesh;"
     }
   ]
 }

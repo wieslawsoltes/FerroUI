@@ -295,6 +295,7 @@ impl HostRenderer {
         #[cfg(feature = "skia")]
         {
             let mut opts = ferroui_render::skia::SkiaOptions::default();
+            opts.gpu_backend = ferroui_render::skia::SkiaGpuBackendPreference::Ganesh;
             if max_gpu_cache > 0 {
                 opts.max_gpu_resource_size_bytes = Some(max_gpu_cache.min(i64::MAX as u64) as i64);
             }

@@ -37,7 +37,7 @@ RID_CONFIG: dict[str, dict[str, object]] = {
         "output_name": "libferroui_host_capi.dylib",
         "artifact_path": "runtimes/osx-arm64/native/libferroui_host_capi.dylib",
         "lean_features": ["macos", "headless", "vello-cpu", "vello-hybrid", "harfbuzz"],
-        "full_features": ["macos", "headless", "vello-cpu", "vello-hybrid", "vello-gpu", "skia", "skia-graphite", "quartz", "progpu-rust", "harfbuzz"],
+        "full_features": ["macos", "headless", "vello-cpu", "vello-hybrid", "vello-gpu", "skia", "skia-graphite", "quartz", "progpu", "progpu-rust", "harfbuzz"],
     },
     "osx-x64": {
         "target": "x86_64-apple-darwin",
@@ -46,7 +46,7 @@ RID_CONFIG: dict[str, dict[str, object]] = {
         "output_name": "libferroui_host_capi.dylib",
         "artifact_path": "runtimes/osx-x64/native/libferroui_host_capi.dylib",
         "lean_features": ["macos", "headless", "vello-cpu", "vello-hybrid", "harfbuzz"],
-        "full_features": ["macos", "headless", "vello-cpu", "vello-hybrid", "vello-gpu", "skia", "skia-graphite", "quartz", "progpu-rust", "harfbuzz"],
+        "full_features": ["macos", "headless", "vello-cpu", "vello-hybrid", "vello-gpu", "skia", "skia-graphite", "quartz", "progpu", "progpu-rust", "harfbuzz"],
     },
     "win-x64": {
         "target": "x86_64-pc-windows-msvc",
@@ -55,7 +55,7 @@ RID_CONFIG: dict[str, dict[str, object]] = {
         "output_name": "ferroui_host_capi.dll",
         "artifact_path": "runtimes/win-x64/native/ferroui_host_capi.dll",
         "lean_features": ["win32", "headless", "vello-cpu", "direct2d", "harfbuzz"],
-        "full_features": ["win32", "win32-vulkan", "headless", "vello-cpu", "vello-hybrid", "vello-gpu", "skia", "skia-graphite-vulkan", "direct2d", "progpu-rust", "harfbuzz"],
+        "full_features": ["win32", "win32-vulkan", "headless", "vello-cpu", "vello-hybrid", "vello-gpu", "skia", "skia-graphite-vulkan", "direct2d", "progpu", "progpu-rust", "harfbuzz"],
     },
     "win-arm64": {
         "target": "aarch64-pc-windows-msvc",
@@ -64,7 +64,7 @@ RID_CONFIG: dict[str, dict[str, object]] = {
         "output_name": "ferroui_host_capi.dll",
         "artifact_path": "runtimes/win-arm64/native/ferroui_host_capi.dll",
         "lean_features": ["win32", "headless", "vello-cpu", "direct2d", "harfbuzz"],
-        "full_features": ["win32", "win32-vulkan", "headless", "vello-cpu", "vello-hybrid", "vello-gpu", "skia", "skia-graphite-vulkan", "direct2d", "progpu-rust", "harfbuzz"],
+        "full_features": ["win32", "win32-vulkan", "headless", "vello-cpu", "vello-hybrid", "vello-gpu", "skia", "skia-graphite-vulkan", "direct2d", "progpu", "progpu-rust", "harfbuzz"],
     },
     "linux-x64": {
         "target": "x86_64-unknown-linux-gnu",
@@ -73,7 +73,7 @@ RID_CONFIG: dict[str, dict[str, object]] = {
         "output_name": "libferroui_host_capi.so",
         "artifact_path": "runtimes/linux-x64/native/libferroui_host_capi.so",
         "lean_features": ["x11", "wayland", "headless", "vello-cpu", "vello-hybrid", "harfbuzz"],
-        "full_features": ["x11", "x11-vulkan", "wayland", "wayland-vulkan", "headless", "vello-cpu", "vello-hybrid", "vello-gpu", "skia", "skia-graphite-vulkan", "progpu-rust", "harfbuzz"],
+        "full_features": ["x11", "x11-vulkan", "wayland", "wayland-vulkan", "headless", "vello-cpu", "vello-hybrid", "vello-gpu", "skia", "skia-graphite-vulkan", "progpu", "progpu-rust", "harfbuzz"],
     },
     "linux-arm64": {
         "target": "aarch64-unknown-linux-gnu",
@@ -82,7 +82,7 @@ RID_CONFIG: dict[str, dict[str, object]] = {
         "output_name": "libferroui_host_capi.so",
         "artifact_path": "runtimes/linux-arm64/native/libferroui_host_capi.so",
         "lean_features": ["x11", "wayland", "headless", "vello-cpu", "vello-hybrid", "harfbuzz"],
-        "full_features": ["x11", "x11-vulkan", "wayland", "wayland-vulkan", "headless", "vello-cpu", "vello-hybrid", "vello-gpu", "skia", "skia-graphite-vulkan", "progpu-rust", "harfbuzz"],
+        "full_features": ["x11", "x11-vulkan", "wayland", "wayland-vulkan", "headless", "vello-cpu", "vello-hybrid", "vello-gpu", "skia", "skia-graphite-vulkan", "progpu", "progpu-rust", "harfbuzz"],
     },
     "android-arm64": {
         "target": "aarch64-linux-android",
@@ -128,7 +128,7 @@ RID_CONFIG: dict[str, dict[str, object]] = {
         "profile": "browser",
         "output_name": "libferroui_host_capi.a",
         "artifact_path": "buildTransitive/browser-wasm/libferroui_host_capi.a",
-        "lean_features": ["headless", "progpu"],
+        "lean_features": ["headless", "progpu", "vello-cpu"],
         "full_features": ["headless", "progpu", "vello-cpu"],
     },
 }
