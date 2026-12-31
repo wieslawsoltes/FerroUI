@@ -47610,6 +47610,20 @@ pub unsafe extern "C" fn ferro_app_builder_use_standard_runtime_platform_subsyst
     })
 }
 
+/// Calls `ferroui_controls::AppBuilder::with_data_annotations_validation` (generated; see `include/ferroui_controls.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_app_builder_with_data_annotations_validation(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_controls::AppBuilder, _>(this, |receiver| {
+            let result = ::ferroui_controls::AppBuilder::with_data_annotations_validation(receiver);
+            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_controls::AppBuilder>(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_controls::AppBuilder::with_back_navigation` (generated; see `include/ferroui_controls.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_app_builder_with_back_navigation(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
@@ -79951,6 +79965,21 @@ pub extern "C" fn ferro_i_window_impl_set_shadow_extents(this: FerroHandle, exte
     })
 }
 
+/// Calls `ferroui_controls::platform::IWindowingPlatform::supports_windows` (generated; see `include/ferroui_controls.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_i_windowing_platform_supports_windows(this: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_controls::platform::IWindowingPlatform, _>(this, |receiver| {
+            let result = ::ferroui_controls::platform::IWindowingPlatform::supports_windows(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_controls::platform::IWindowingPlatform::create_window` (generated; see `include/ferroui_controls.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_i_windowing_platform_create_window(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
@@ -80747,6 +80776,17 @@ pub unsafe extern "C" fn ferro_platform_manager_create_tray_icon(out: *mut Ferro
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_controls::platform::PlatformManager::create_tray_icon();
         out.set(::ferroui_capi_base::opaque::optional_insert_rc_dyn::<dyn ::ferroui_controls::platform::ITrayIconImpl>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::platform::PlatformManager::supports_windows` (generated; see `include/ferroui_controls.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_platform_manager_supports_windows(out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_controls::platform::PlatformManager::supports_windows();
+        out.set(result);
         Ok(())
     })
 }

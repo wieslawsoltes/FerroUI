@@ -5,7 +5,9 @@ use crate::headless_platform_stubs::{HeadlessClipboardImplStub, HeadlessCursorFa
 use crate::headless_render_timer::HeadlessRenderTimer;
 use crate::headless_window_impl::HeadlessWindowImpl;
 use ferroui_graphics_contracts::platform::{IPlatformGraphics, PixelFormat, PixelFormats};
-use ferroui_platform_core::rendering::{IRenderLoop, IRenderTimer, RenderLoop, SleepLoopRenderTimer};
+use ferroui_platform_core::rendering::{IRenderLoop, IRenderTimer, RenderLoop};
+#[cfg(not(target_family = "wasm"))]
+use ferroui_platform_core::rendering::SleepLoopRenderTimer;
 use ferroui_platform_core::FerroLocator;
 use ferroui_windowing_contracts::input::platform::{
     Clipboard, IClipboard, IClipboardImpl, KeyGestureFormatInfo, PlatformHotkeyConfiguration,
@@ -126,13 +128,23 @@ impl HeadlessWindowingPlatform {
             let opts = shared.read();
             (opts.fps, opts.should_render_on_ui_thread)
         };
-        let (render_timer, headless_render_timer): (Arc<dyn IRenderTimer>, Option<Arc<HeadlessRenderTimer>>) =
-            if should_render_on_ui_thread {
+        let (render_timer, headless_render_timer): (Arc<dyn IRenderTimer>, Option<Arc<HeadlessRenderTimer>>) = {
+            #[cfg(not(target_family = "wasm"))]
+            {
+                if should_render_on_ui_thread {
+                    let timer = Arc::new(HeadlessRenderTimer::new(fps));
+                    (timer.clone(), Some(timer))
+                } else {
+                    (Arc::new(SleepLoopRenderTimer::new(fps)), None)
+                }
+            }
+            #[cfg(target_family = "wasm")]
+            {
+                let _ = should_render_on_ui_thread;
                 let timer = Arc::new(HeadlessRenderTimer::new(fps));
                 (timer.clone(), Some(timer))
-            } else {
-                (Arc::new(SleepLoopRenderTimer::new(fps)), None)
-            };
+            }
+        };
         let render_loop: Arc<dyn IRenderLoop> = RenderLoop::from_timer(render_timer);
         Rc::new(Self {
             options: shared,
@@ -309,13 +321,23 @@ impl FerroHeadlessPlatform {
         let clipboard_impl: Rc<dyn IClipboardImpl> = Rc::new(HeadlessClipboardImplStub::default());
         let clipboard: Rc<dyn IClipboard> = Clipboard::new(clipboard_impl.clone());
 
-        let (render_timer, headless_render_timer): (Arc<dyn IRenderTimer>, Option<Arc<HeadlessRenderTimer>>) =
-            if should_render_on_ui_thread {
+        let (render_timer, headless_render_timer): (Arc<dyn IRenderTimer>, Option<Arc<HeadlessRenderTimer>>) = {
+            #[cfg(not(target_family = "wasm"))]
+            {
+                if should_render_on_ui_thread {
+                    let timer = Arc::new(HeadlessRenderTimer::new(fps));
+                    (timer.clone(), Some(timer))
+                } else {
+                    (Arc::new(SleepLoopRenderTimer::new(fps)), None)
+                }
+            }
+            #[cfg(target_family = "wasm")]
+            {
+                let _ = should_render_on_ui_thread;
                 let timer = Arc::new(HeadlessRenderTimer::new(fps));
                 (timer.clone(), Some(timer))
-            } else {
-                (Arc::new(SleepLoopRenderTimer::new(fps)), None)
-            };
+            }
+        };
         HEADLESS_RENDER_TIMER.with(|slot| *slot.borrow_mut() = headless_render_timer.clone());
 
         let render_loop: Arc<dyn IRenderLoop> = RenderLoop::from_timer(render_timer);

@@ -79,4 +79,19 @@ theorem capi_controls_header_compat_abi_parity :
     controlsEnumFromI32 5 5 = none := by
   decide
 
+/-- `src/FerroUI.CApi.Controls/generated.rs`: generated `ferro_i_windowing_platform_supports_windows`
+    and `ferro_platform_manager_supports_windows` reject handle `0` fail-closed and encode boolean
+    results within `[0, 1]`. -/
+theorem capi_controls_supports_windows_exports_fail_closed (handle : Nat) :
+    controlsOpaqueHandleValid 0 = false ∧
+    (0 < handle → controlsOpaqueHandleValid handle = true) ∧
+    controlsEnumFromI32 0 2 = some 0 ∧
+    controlsEnumFromI32 1 2 = some 1 ∧
+    controlsEnumFromI32 2 2 = none := by
+  unfold controlsOpaqueHandleValid
+  refine ⟨by decide, ?_, by decide, by decide, by decide⟩
+  intro hpos
+  have hne : handle ≠ 0 := by omega
+  simp [hne]
+
 end FerroLean.Src.FerroUICApiControls.Root

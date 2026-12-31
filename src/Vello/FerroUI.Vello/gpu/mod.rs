@@ -32,7 +32,7 @@ pub mod gl_external_objects;
 pub mod dma_buf_external_objects;
 #[cfg(windows)]
 pub mod d3d12_external_objects;
-#[cfg(any(target_os = "linux", windows))]
+#[cfg(any(target_os = "linux", target_os = "android", windows))]
 pub mod window_surface;
 
 
@@ -102,20 +102,69 @@ pub fn create_gpu(graphics_context: &Rc<dyn IPlatformGraphicsContext>) -> Option
 
     #[cfg(target_os = "android")]
     {
+        let mut reasons = Vec::new();
+        match window_surface::VelloSurfaceGpu::new(graphics_context.clone(), window_surface::PRIMARY_BACKENDS) {
+            Ok(gpu) => return Some(gpu),
+            Err(error) => reasons.push(error.reason),
+        }
         let features: &dyn ferroui_rendering_contracts::platform::IOptionalFeatureProvider = &**graphics_context;
         if let Some(gl_context) = features.try_get::<dyn ferroui_opengl::IGlContext>() {
             match gl_context_gpu::VelloGlGpu::new(gl_context) {
                 Ok(gpu) => return Some(gpu),
-                Err(error) => {
-                    if let Some(logger) = Logger::try_get(LogEventLevel::Warning, LogArea::VISUAL) {
-                        logger.log_with_values(
-                            None,
-                            "The Vello backend draws Android windows in software: {Reason}",
-                            &[&error.reason.as_str()],
-                        );
-                    }
-                }
+                Err(error) => reasons.push(error.reason),
             }
+        }
+        if let Some(logger) = Logger::try_get(LogEventLevel::Warning, LogArea::VISUAL) {
+            let reasons = reasons.join("; ");
+            logger.log_with_values(
+                None,
+                "The Vello backend draws Android windows in software: {Reason}",
+                &[&reasons.as_str()],
+            );
+        }
+        return None;
+    }
+
+    #[allow(unreachable_code)]
+    None
+}
+
+/// Returns a standalone marker [`IPlatformGraphicsContext`] on Windows and Linux so callers
+/// that explicitly request Vello GPU/Hybrid without an ANGLE/GL `IPlatformGraphics` provider
+/// can pass `Some(ctx)` into `create_backend_context`, preserving `create_backend_context(None)`
+/// as the strict software-rendering contract.
+pub fn standalone_graphics_context() -> Option<Rc<dyn IPlatformGraphicsContext>> {
+    #[cfg(any(target_os = "linux", target_os = "android", windows))]
+    {
+        return Some(Rc::new(window_surface::StandaloneSurfaceGraphicsContext));
+    }
+    #[allow(unreachable_code)]
+    None
+}
+
+/// Creates a standalone `wgpu` surface GPU device on Windows, Linux, or Android when the windowing
+/// platform did not register an OpenGL/ANGLE/Vulkan `IPlatformGraphicsContext` (for example
+/// Win32 without ANGLE, Android raw `ANativeWindow`, or a host C ABI session with `VelloHybrid`/`VelloGpu`).
+pub fn create_surface_gpu_standalone() -> Option<Rc<dyn IVelloGpu>> {
+    #[cfg(any(target_os = "linux", target_os = "android", windows))]
+    {
+        let mut reasons = Vec::new();
+        match window_surface::VelloSurfaceGpu::new_standalone(window_surface::PRIMARY_BACKENDS) {
+            Ok(gpu) => return Some(gpu),
+            Err(error) => reasons.push(error.reason),
+        }
+        #[cfg(any(target_os = "linux", target_os = "android"))]
+        match window_surface::VelloSurfaceGpu::new_standalone(wgpu::Backends::GL) {
+            Ok(gpu) => return Some(gpu),
+            Err(error) => reasons.push(error.reason),
+        }
+        if let Some(logger) = Logger::try_get(LogEventLevel::Warning, LogArea::VISUAL) {
+            let reasons = reasons.join("; ");
+            logger.log_with_values(
+                None,
+                "The Vello backend draws standalone windows in software: {Reason}",
+                &[&reasons.as_str()],
+            );
         }
         return None;
     }

@@ -456,6 +456,95 @@ fn headless_event_loop_window_fhe1_ring_and_clipboard() {
     assert!(saw_redraw, "expected FHE1 redraw requested event");
     assert!(saw_state, "expected FHE1 window state changed event");
 
+    // v1.3 platform services & injected events (same UI thread as the single headless dispatcher).
+    let caps = (api.capabilities)();
+    assert_ne!(caps & FERRO_HOST_CAP_MOBILE_NATIVE, 0);
+    assert_ne!(caps & FERRO_HOST_CAP_ASYNC_DIALOGS, 0);
+    assert_ne!(caps & FERRO_HOST_CAP_DRAG_DROP, 0);
+    assert_ne!(caps & FERRO_HOST_CAP_RAW_SURFACE_REBIND, 0);
+
+    let mut theme = FerroHostThemeInfo::default();
+    assert_eq!(unsafe { (api.platform_get_theme)(loop_h, &mut theme) }, FERRO_HOST_OK);
+    assert_eq!(theme.struct_size as usize, size_of::<FerroHostThemeInfo>());
+    assert!(theme.text_scale_factor >= 0.25);
+
+    let mut insets = FerroHostInsets::default();
+    assert_eq!(unsafe { (api.window_get_insets)(win_h, &mut insets) }, FERRO_HOST_OK);
+    assert_eq!(insets.struct_size as usize, size_of::<FerroHostInsets>());
+
+    let ime_opts = FerroHostTextInputOptions {
+        struct_size: size_of::<FerroHostTextInputOptions>() as u32,
+        content_type: 5,
+        return_key_type: 2,
+        flags: FERRO_HOST_TEXT_INPUT_FLAG_MULTILINE,
+        caret_x: 12.0,
+        caret_y: 24.0,
+        caret_w: 2.0,
+        caret_h: 18.0,
+    };
+    assert_eq!(unsafe { (api.window_set_text_input_options)(win_h, &ime_opts) }, FERRO_HOST_OK);
+    assert_eq!((api.window_set_back_handled)(win_h, 1), FERRO_HOST_OK);
+    assert_eq!((api.window_haptic_feedback)(win_h, 0, 3), FERRO_HOST_OK);
+
+    let bad_uri = b"not a valid url";
+    assert_eq!(
+        unsafe { (api.platform_launch_uri_utf8)(loop_h, bad_uri.as_ptr(), bad_uri.len() as u32) },
+        FERRO_HOST_ERR_INVALID_ARG
+    );
+
+    let injected = [
+        FerroHostEventRecord {
+            kind: FERRO_HOST_EVT_INSETS_CHANGED,
+            flags: FERRO_HOST_INSETS_FLAG_EDGE_TO_EDGE,
+            window: win_h,
+            f32_0: 0.0,
+            f32_1: 24.0,
+            f32_2: 0.0,
+            f32_3: 48.0,
+            ..Default::default()
+        },
+        FerroHostEventRecord {
+            kind: FERRO_HOST_EVT_BACK_REQUESTED,
+            flags: 0,
+            window: win_h,
+            ..Default::default()
+        },
+    ];
+    assert_eq!(
+        unsafe { (api.event_loop_inject_events)(loop_h, injected.as_ptr(), injected.len() as u32) },
+        FERRO_HOST_OK
+    );
+    let mut ring_buf2 = vec![0u8; 4096];
+    let mut written2 = 0u32;
+    assert_eq!(
+        unsafe { (api.event_loop_pump)(loop_h, 0, ring_buf2.as_mut_ptr(), ring_buf2.len() as u32, &mut written2) },
+        FERRO_HOST_OK
+    );
+    let hdr2 = unsafe { ptr::read_unaligned(ring_buf2.as_ptr() as *const FerroHostEventRingHeader) };
+    let mut saw_insets = false;
+    let mut saw_back = false;
+    for i in 0..hdr2.event_count as usize {
+        let off = size_of::<FerroHostEventRingHeader>() + i * size_of::<FerroHostEventRecord>();
+        let rec = unsafe { ptr::read_unaligned(ring_buf2.as_ptr().add(off) as *const FerroHostEventRecord) };
+        if rec.kind == FERRO_HOST_EVT_INSETS_CHANGED
+            && (rec.f32_1 - 24.0).abs() < 0.01
+            && (rec.f32_3 - 48.0).abs() < 0.01
+        {
+            saw_insets = true;
+        }
+        if rec.kind == FERRO_HOST_EVT_BACK_REQUESTED {
+            saw_back = true;
+        }
+    }
+    assert!(saw_insets, "expected injected INSETS_CHANGED event in ring");
+    assert!(saw_back, "expected injected BACK_REQUESTED event in ring");
+
+    let mut out_len = 0u32;
+    assert_eq!(
+        unsafe { (api.async_result_read)(loop_h, 9999, ptr::null_mut(), 0, &mut out_len) },
+        FERRO_HOST_ERR_INVALID_HANDLE
+    );
+
     (api.release_any)(win_h);
     (api.release_any)(loop_h);
 }
@@ -1169,4 +1258,361 @@ fn additive_scene_opcodes_hierarchical_group_opacity_and_rotation_scale() {
     (api.release_any)(target_h);
     (api.release_any)(comp_h);
     (api.release_any)(ren_h);
+}
+
+#[test]
+fn fused_submit_render_polyline_batch_destroy_and_raw_handle_validation() {
+    let _guard = lock_test();
+    let api = unsafe { &*ferro_host_get_api(FERRO_HOST_ABI_VERSION) };
+    assert!(api.struct_size as usize >= size_of::<FerroHostApi>());
+
+    let mut ren_h = FERRO_HOST_HANDLE_NULL;
+    assert_eq!(
+        unsafe { (api.renderer_create)(FERRO_HOST_REN_VELLO_CPU, ptr::null(), &mut ren_h) },
+        FERRO_HOST_OK
+    );
+    let mut comp_h = FERRO_HOST_HANDLE_NULL;
+    assert_eq!(
+        unsafe { (api.compositor_create)(ren_h, ptr::null(), &mut comp_h) },
+        FERRO_HOST_OK
+    );
+    let mut target_h = FERRO_HOST_HANDLE_NULL;
+    assert_eq!(
+        unsafe { (api.target_create_offscreen)(comp_h, 160, 120, 1.0, &mut target_h) },
+        FERRO_HOST_OK
+    );
+
+    // Build a ring containing a solid visual + a polyline draw command (both 2-pt line and 4-pt polyline).
+    let mut ring = TestSceneRing::new();
+    ring.set_clear_color(pack_rgba8(10, 12, 16, 255))
+        .create_visual(1, FERRO_HOST_VISUAL_CONTAINER)
+        .set_root(1)
+        .set_bounds(1, 0.0, 0.0, 160.0, 120.0)
+        .create_visual(2, FERRO_HOST_VISUAL_DRAW_LIST)
+        .set_bounds(2, 0.0, 0.0, 160.0, 120.0)
+        .add_child(1, 2, 0)
+        .begin_draw_list(2);
+
+    // 4-point horizontal-ish zigzag polyline in bright cyan (stroke_w = 6.0).
+    let pts: [f32; 8] = [10.0, 40.0, 60.0, 40.0, 110.0, 40.0, 150.0, 40.0];
+    ring.begin_cmd(OP_DRAW_POLYLINE, 16 + pts.len() * 4);
+    ring.push_u32(pack_rgba8(0, 240, 255, 255));
+    ring.push_f32(6.0);
+    ring.push_u32(1 | (2 << 2)); // round cap, round join, open
+    ring.push_u32(4);
+    for p in pts {
+        ring.push_f32(p);
+    }
+
+    // 2-point fast-path line in bright yellow at y=80.
+    let seg: [f32; 4] = [20.0, 80.0, 140.0, 80.0];
+    ring.begin_cmd(OP_DRAW_POLYLINE, 16 + seg.len() * 4);
+    ring.push_u32(pack_rgba8(255, 230, 0, 255));
+    ring.push_f32(6.0);
+    ring.push_u32(0);
+    ring.push_u32(2);
+    for p in seg {
+        ring.push_f32(p);
+    }
+
+    ring.end_draw_list();
+    let bytes = ring.finish();
+
+    // Fused single-crossing submit + render.
+    let mut stats = FerroHostFrameStats::default();
+    assert_eq!(
+        unsafe {
+            (api.compositor_submit_and_render_ring)(
+                comp_h,
+                target_h,
+                bytes.as_ptr(),
+                bytes.len() as u32,
+                0.016,
+                &mut stats,
+            )
+        },
+        FERRO_HOST_OK
+    );
+    assert!(stats.visuals_rendered >= 1);
+    assert!(stats.draw_ops_executed >= 2);
+
+    let mut pixels = vec![0u8; 160 * 120 * 4];
+    let (mut w, mut h, mut stride) = (0, 0, 0);
+    assert_eq!(
+        unsafe {
+            (api.target_read_pixels_rgba)(
+                target_h,
+                pixels.as_mut_ptr(),
+                pixels.len() as u32,
+                &mut w,
+                &mut h,
+                &mut stride,
+            )
+        },
+        FERRO_HOST_OK
+    );
+    // Cyan polyline at (80, 40)
+    let cyan = pixel_at(&pixels, stride, 80, 40);
+    assert!(cyan[1] > 200 && cyan[2] > 200, "expected cyan polyline pixel, got {cyan:?}");
+    // Yellow 2-point line at (80, 80)
+    let yellow = pixel_at(&pixels, stride, 80, 80);
+    assert!(yellow[0] > 200 && yellow[1] > 180, "expected yellow line pixel, got {yellow:?}");
+
+    // Validate `target_create_for_raw_handle` rejects null/empty handles cleanly.
+    let empty_raw = FerroHostRawHandles::default();
+    let mut bad_target = FERRO_HOST_HANDLE_NULL;
+    assert_eq!(
+        unsafe { (api.target_create_for_raw_handle)(comp_h, &empty_raw, 100, 100, 1.0, &mut bad_target) },
+        FERRO_HOST_ERR_INVALID_ARG
+    );
+
+    // Validate `destroy_batch` releases multiple handles in a single call.
+    let mut bmp_a = FERRO_HOST_HANDLE_NULL;
+    let mut bmp_b = FERRO_HOST_HANDLE_NULL;
+    let px4 = [255u8; 16];
+    assert_eq!(
+        unsafe { (api.bitmap_create_rgba)(ren_h, 2, 2, 8, px4.as_ptr(), 16, &mut bmp_a) },
+        FERRO_HOST_OK
+    );
+    assert_eq!(
+        unsafe { (api.bitmap_create_rgba)(ren_h, 2, 2, 8, px4.as_ptr(), 16, &mut bmp_b) },
+        FERRO_HOST_OK
+    );
+    let batch = [bmp_a, bmp_b, target_h, comp_h, ren_h];
+    assert_eq!(
+        unsafe { (api.destroy_batch)(batch.as_ptr(), batch.len() as u32) },
+        FERRO_HOST_OK
+    );
+    // Double-check handles are invalidated after batch destroy.
+    let (mut bw, mut bh) = (0u32, 0u32);
+    assert_eq!(
+        unsafe { (api.bitmap_get_size)(bmp_a, &mut bw, &mut bh) },
+        FERRO_HOST_ERR_INVALID_HANDLE
+    );
+}
+
+#[cfg(feature = "vello-cpu")]
+#[test]
+fn v1_3_raw_handle_detach_and_rebind_preserves_retained_tree() {
+    let _guard = lock_test();
+    let api = unsafe { &*ferro_host_get_api(FERRO_HOST_ABI_VERSION) };
+
+    let mut ren_h = FERRO_HOST_HANDLE_NULL;
+    let mut comp_h = FERRO_HOST_HANDLE_NULL;
+    let mut target_h = FERRO_HOST_HANDLE_NULL;
+    assert_eq!(
+        unsafe { (api.renderer_create)(FERRO_HOST_REN_VELLO_CPU, ptr::null(), &mut ren_h) },
+        FERRO_HOST_OK
+    );
+    assert_eq!(
+        unsafe { (api.compositor_create)(ren_h, ptr::null(), &mut comp_h) },
+        FERRO_HOST_OK
+    );
+    let web_raw = FerroHostRawHandles {
+        window_kind: FERRO_HOST_RAW_WIN_WEB_CANVAS,
+        display_kind: FERRO_HOST_RAW_DISP_WEB,
+        window_ptr: 1,
+        extra_ptr: 0,
+        display_ptr: 0,
+    };
+    assert_eq!(
+        unsafe { (api.target_create_for_raw_handle)(comp_h, &web_raw, 64, 64, 1.0, &mut target_h) },
+        FERRO_HOST_OK
+    );
+
+    let mut scene = TestSceneRing::new();
+    scene
+        .set_clear_color(pack_rgba8(0, 0, 0, 255))
+        .create_visual(1, FERRO_HOST_VISUAL_SOLID_COLOR)
+        .set_root(1)
+        .set_bounds(1, 0.0, 0.0, 64.0, 64.0)
+        .set_solid_color(1, pack_rgba8(0, 220, 40, 255));
+    let sbytes = scene.finish();
+    let mut stats = FerroHostFrameStats::default();
+    assert_eq!(
+        unsafe {
+            (api.compositor_submit_and_render_ring)(
+                comp_h,
+                target_h,
+                sbytes.as_ptr(),
+                sbytes.len() as u32,
+                0.0,
+                &mut stats,
+            )
+        },
+        FERRO_HOST_OK
+    );
+
+    // Detach surface (simulating Android `surfaceDestroyed`), render no-op cleanly.
+    assert_eq!(
+        unsafe { (api.target_set_raw_handle)(target_h, ptr::null(), 0, 0, 1.0) },
+        FERRO_HOST_OK
+    );
+    assert_eq!(
+        unsafe { (api.compositor_render_frame)(comp_h, target_h, 0.016, &mut stats) },
+        FERRO_HOST_OK
+    );
+
+    // Rebind surface at new size (simulating `surfaceCreated`), verify retained green visual survives!
+    assert_eq!(
+        unsafe { (api.target_set_raw_handle)(target_h, &web_raw, 80, 80, 1.0) },
+        FERRO_HOST_OK
+    );
+    assert_eq!(
+        unsafe { (api.compositor_render_frame)(comp_h, target_h, 0.032, &mut stats) },
+        FERRO_HOST_OK
+    );
+    let mut px = vec![0u8; 80 * 80 * 4];
+    let (mut w, mut h, mut stride) = (0, 0, 0);
+    assert_eq!(
+        unsafe {
+            (api.target_read_pixels_rgba)(target_h, px.as_mut_ptr(), px.len() as u32, &mut w, &mut h, &mut stride)
+        },
+        FERRO_HOST_OK
+    );
+    assert_eq!((w, h), (80, 80));
+    let c = pixel_at(&px, stride, 40, 40);
+    assert!(c[1] > 200 && c[0] < 30, "retained green visual must survive detach/rebind, got {c:?}");
+
+    let batch = [target_h, comp_h, ren_h];
+    assert_eq!(unsafe { (api.destroy_batch)(batch.as_ptr(), batch.len() as u32) }, FERRO_HOST_OK);
+}
+
+#[test]
+fn all_compiled_render_backends_render_pixels_and_hit_test() {
+    let _guard = lock_test();
+    let api = unsafe { &*ferro_host_get_api(FERRO_HOST_ABI_VERSION) };
+    let caps = (api.capabilities)();
+
+    let mut backends: Vec<(u32, Option<u32>, &str)> = vec![(FERRO_HOST_REN_AUTO, None, "Auto")];
+    if (caps & FERRO_HOST_CAP_REN_VELLO_CPU) != 0 {
+        backends.push((FERRO_HOST_REN_VELLO_CPU, Some(FERRO_HOST_REN_VELLO_CPU), "VelloCpu"));
+    }
+    if (caps & FERRO_HOST_CAP_REN_VELLO_HYBRID) != 0 {
+        backends.push((FERRO_HOST_REN_VELLO_HYBRID, Some(FERRO_HOST_REN_VELLO_HYBRID), "VelloHybrid"));
+    }
+    if (caps & FERRO_HOST_CAP_REN_VELLO_GPU) != 0 {
+        backends.push((FERRO_HOST_REN_VELLO_GPU, Some(FERRO_HOST_REN_VELLO_GPU), "VelloGpu"));
+    }
+    if (caps & FERRO_HOST_CAP_REN_SKIA) != 0 {
+        backends.push((FERRO_HOST_REN_SKIA, Some(FERRO_HOST_REN_SKIA), "Skia"));
+    }
+    if (caps & FERRO_HOST_CAP_REN_SKIA_GRAPHITE) != 0 {
+        backends.push((
+            FERRO_HOST_REN_SKIA_GRAPHITE,
+            Some(FERRO_HOST_REN_SKIA_GRAPHITE),
+            "SkiaGraphite",
+        ));
+    }
+    if (caps & FERRO_HOST_CAP_REN_DIRECT2D) != 0 {
+        backends.push((FERRO_HOST_REN_DIRECT2D, Some(FERRO_HOST_REN_DIRECT2D), "Direct2D"));
+    }
+    if (caps & FERRO_HOST_CAP_REN_QUARTZ) != 0 {
+        backends.push((FERRO_HOST_REN_QUARTZ, Some(FERRO_HOST_REN_QUARTZ), "Quartz"));
+    }
+    if (caps & FERRO_HOST_CAP_REN_PROGPU) != 0 {
+        backends.push((FERRO_HOST_REN_PROGPU, Some(FERRO_HOST_REN_PROGPU), "ProGpu"));
+    }
+    if (caps & FERRO_HOST_CAP_REN_PROGPU_RUST) != 0 {
+        backends.push((FERRO_HOST_REN_PROGPU_RUST, Some(FERRO_HOST_REN_PROGPU_RUST), "ProGpuRust"));
+    }
+    if (caps & (FERRO_HOST_CAP_REN_VELLO_CPU | FERRO_HOST_CAP_REN_SKIA)) != 0 {
+        backends.push((
+            FERRO_HOST_REN_SOFTWARE_HEADLESS,
+            Some(FERRO_HOST_REN_SOFTWARE_HEADLESS),
+            "SoftwareHeadless",
+        ));
+    }
+
+    let mut ring = TestSceneRing::new();
+    ring.set_clear_color(pack_rgba8(12, 18, 28, 255))
+        .create_visual(1, FERRO_HOST_VISUAL_CONTAINER)
+        .set_root(1)
+        .set_bounds(1, 0.0, 0.0, 128.0, 64.0)
+        .create_visual(2, FERRO_HOST_VISUAL_SOLID_COLOR)
+        .set_bounds(2, 8.0, 8.0, 48.0, 48.0)
+        .set_solid_color(2, pack_rgba8(230, 25, 25, 255))
+        .set_hit_test_visible(2, true)
+        .set_tag(2, 0xCAFE_0002)
+        .add_child(1, 2, 0)
+        .create_visual(3, FERRO_HOST_VISUAL_SOLID_COLOR)
+        .set_bounds(3, 68.0, 8.0, 48.0, 48.0)
+        .set_solid_color(3, pack_rgba8(25, 80, 235, 255))
+        .set_hit_test_visible(3, true)
+        .set_tag(3, 0xCAFE_0003)
+        .add_child(1, 3, 1);
+    let ring_bytes = ring.finish();
+
+    for (requested, expected_active, name) in backends {
+        let mut ren_h = FERRO_HOST_HANDLE_NULL;
+        let st = unsafe { (api.renderer_create)(requested, ptr::null(), &mut ren_h) };
+        assert_eq!(st, FERRO_HOST_OK, "renderer_create failed for {name}");
+
+        let mut active = 0u32;
+        assert_eq!(unsafe { (api.renderer_get_backend)(ren_h, &mut active) }, FERRO_HOST_OK);
+        if let Some(exp) = expected_active {
+            assert_eq!(active, exp, "active backend mismatch for {name}");
+        }
+
+        let mut comp_h = FERRO_HOST_HANDLE_NULL;
+        assert_eq!(unsafe { (api.compositor_create)(ren_h, ptr::null(), &mut comp_h) }, FERRO_HOST_OK);
+
+        let mut target_h = FERRO_HOST_HANDLE_NULL;
+        assert_eq!(
+            unsafe { (api.target_create_offscreen)(comp_h, 128, 64, 1.0, &mut target_h) },
+            FERRO_HOST_OK,
+            "target_create_offscreen failed for {name}"
+        );
+
+        let mut stats = FerroHostFrameStats::default();
+        assert_eq!(
+            unsafe {
+                (api.compositor_submit_and_render_ring)(
+                    comp_h,
+                    target_h,
+                    ring_bytes.as_ptr(),
+                    ring_bytes.len() as u32,
+                    0.0,
+                    &mut stats,
+                )
+            },
+            FERRO_HOST_OK,
+            "submit_and_render failed for {name}"
+        );
+
+        let mut pixels = vec![0u8; 128 * 64 * 4];
+        let (mut w, mut h, mut stride) = (0u32, 0u32, 0u32);
+        assert_eq!(
+            unsafe {
+                (api.target_read_pixels_rgba)(
+                    target_h,
+                    pixels.as_mut_ptr(),
+                    pixels.len() as u32,
+                    &mut w,
+                    &mut h,
+                    &mut stride,
+                )
+            },
+            FERRO_HOST_OK,
+            "read_pixels failed for {name}"
+        );
+        assert_eq!((w, h), (128, 64));
+
+        let red = pixel_at(&pixels, stride, 32, 32);
+        assert!(red[0] > 180 && red[1] < 80 && red[2] < 80, "{name}: expected red pixel, got {red:?}");
+
+        let blue = pixel_at(&pixels, stride, 92, 32);
+        assert!(blue[0] < 80 && blue[2] > 180, "{name}: expected blue pixel, got {blue:?}");
+
+        let mut hits = [FerroHostHitResult::default(); 4];
+        let mut hit_count = 0u32;
+        assert_eq!(
+            unsafe { (api.target_hit_test_point)(target_h, 32.0, 32.0, hits.as_mut_ptr(), 4, &mut hit_count) },
+            FERRO_HOST_OK
+        );
+        assert!(hit_count >= 1 && hits[0].user_tag == 0xCAFE_0002, "{name}: hit-test mismatch");
+
+        let batch = [target_h, comp_h, ren_h];
+        assert_eq!(unsafe { (api.destroy_batch)(batch.as_ptr(), batch.len() as u32) }, FERRO_HOST_OK);
+    }
 }

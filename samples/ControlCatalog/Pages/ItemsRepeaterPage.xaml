@@ -30,7 +30,7 @@
     <Border Grid.Row="3" BorderThickness="1" BorderBrush="{DynamicResource CatalogBaseLowColor}"
             Padding="12" CornerRadius="4">
       <ScrollViewer Name="RepeaterScroller" HorizontalScrollBarVisibility="Disabled"
-                    VerticalScrollBarVisibility="Auto">
+                    VerticalScrollBarVisibility="Auto" AllowAutoHide="False">
         <ItemsRepeater Name="Repeater" HorizontalCacheLength="1" VerticalCacheLength="2">
           <ItemsRepeater.Layout><StackLayout Spacing="8"/></ItemsRepeater.Layout>
           <DataTemplate>

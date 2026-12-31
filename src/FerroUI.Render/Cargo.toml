@@ -24,12 +24,22 @@ vello-cpu = ["dep:ferroui-vello"]
 vello = ["vello-cpu"]
 # Enable Vello hybrid sparse-strips GPU rendering over wgpu.
 vello-hybrid = ["vello-cpu", "ferroui-vello/hybrid"]
+# Enable Vello hybrid sparse-strips GPU rendering over WebGL2 on browser wasm32.
+vello-hybrid-webgl = ["vello-cpu", "ferroui-vello/hybrid-webgl"]
 # Enable Vello compute GPU rendering over wgpu.
 vello-gpu = ["vello-cpu", "ferroui-vello/gpu"]
 # Enable the Skia rendering backend standalone without pulling in `ferroui-controls`.
 skia = ["dep:ferroui-skia"]
+# Prefer Skia Graphite GPU backend (Metal on Apple, Vulkan/Dawn when enabled on other platforms).
+skia-graphite = ["skia"]
+# Enable Skia Graphite over Vulkan (Windows, Linux, Android).
+skia-graphite-vulkan = ["skia-graphite", "ferroui-skia/graphite-vulkan"]
+# Enable Skia Graphite over Google Dawn / WebGPU.
+skia-graphite-dawn = ["skia-graphite", "ferroui-skia/graphite-dawn"]
+# Enable Skia Ganesh Vulkan interop on non-Linux targets.
+skia-vulkan = ["skia", "ferroui-skia/vulkan"]
 # Enable the Apple Quartz/Metal backend standalone on macOS/iOS without pulling in `ferroui-controls`.
-quartz = ["dep:ferroui-quartz"]
+quartz = ["dep:ferroui-quartz", "ferroui-quartz?/metal"]
 # Enable the Windows Direct2D/DirectWrite backend standalone on Windows without pulling in `ferroui-controls`.
 direct2d = ["dep:ferroui-direct2d"]
 # Enable direct `ferroui-window::Window` surface integration (`Renderer::create_window_surface`).

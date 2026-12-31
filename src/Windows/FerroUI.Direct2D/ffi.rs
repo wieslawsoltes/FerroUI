@@ -167,6 +167,20 @@ extern "C" {
     pub fn d2_save(ctx: Ptr);
     pub fn d2_restore(ctx: Ptr);
     pub fn d2_clear(ctx: Ptr, w: f64, h: f64, r: f64, g: f64, b: f64, a: f64);
+    /// Direct clipped solid-color fill for primitive blend modes (`0`=SourceOver, `17`=Copy, `27`=Add).
+    /// Returns 1 when handled directly without allocating temporary compositing surfaces, 0 otherwise.
+    pub fn d2_fill_rect_blend(
+        ctx: Ptr,
+        x: f64,
+        y: f64,
+        w: f64,
+        h: f64,
+        r: f64,
+        g: f64,
+        b: f64,
+        a: f64,
+        blend: i32,
+    ) -> i32;
     pub fn d2_clip(ctx: Ptr, path: Ptr, evenodd: i32);
     pub fn d2_gradient(
         ctx: Ptr,
@@ -390,6 +404,7 @@ extern "C" {
 extern "C" {
     pub fn d2_finish(surface: Ptr);
     pub fn d2_window(hwnd: isize) -> Ptr;
+    pub fn d2_window_core_window(core_window: isize) -> Ptr;
     pub fn d2_window_state(window: Ptr) -> i32;
     pub fn d2_window_dispose(window: Ptr);
     pub fn d2_window_frame_begin(window: Ptr);

@@ -1194,5 +1194,29 @@ fn open_filled_figure_closes_implicitly_when_filled() {
     locked.dispose();
 }
 
+#[test]
+fn platform_render_interface_registers_off_thread_bitmap_decoder() {
+    let _interface = ProGpuPlatformRenderInterface::new();
+    let decoder = ferroui_rendering_contracts::platform::current_backend_bitmap_decoder()
+        .expect("ProGpuPlatformRenderInterface must register the off-thread bitmap decoder");
+    let pixels: Vec<u8> = [12u8, 34, 56, 255, 78, 90, 123, 255, 200, 150, 100, 255, 10, 20, 30, 255].into();
+    let encoded = png(2, 2, &pixels);
+    let decoded = std::thread::spawn(move || decoder.decode(&encoded, 0, 0, BitmapInterpolationMode::Unspecified))
+        .join()
+        .expect("off-thread decode panicked")
+        .expect("off-thread PNG decode must succeed");
+    assert_eq!(PixelSize::new(2, 2), decoded.pixel_size());
+    let resized = std::thread::spawn(move || {
+        let encoded_resized = png(2, 2, &pixels);
+        decoder.decode(&encoded_resized, 4, 0, BitmapInterpolationMode::None)
+    })
+    .join()
+    .expect("off-thread resized decode panicked")
+    .expect("off-thread resized PNG decode must succeed");
+    assert_eq!(PixelSize::new(4, 4), resized.pixel_size());
+    decoded.dispose();
+    resized.dispose();
+}
+
 #[path = "scene3d_tests.rs"]
 mod scene3d_tests;

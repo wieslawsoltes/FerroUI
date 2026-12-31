@@ -8,9 +8,12 @@ use ferroui_base::{
     ferro_class, ferro_class_info, ferro_properties, instantiate, AttachedProperty, FerroObject,
     FerroObjectImpl, FerroProperty, Ref, WeakRef,
 };
-use std::cell::RefCell;
-use std::collections::HashMap;
+use rustc_hash::FxHashMap;
+use std::cell::{Cell, RefCell};
+use std::collections::VecDeque;
 use std::rc::{Rc, Weak};
+
+const MAX_POOLED_PER_KEY: usize = 64;
 
 #[derive(Clone)]
 struct OriginTemplate(Rc<OriginTemplateData>);
@@ -29,6 +32,7 @@ impl PartialEq for OriginTemplate {
 struct ElementInfo {
     element: Ref<Control>,
     owner: Option<WeakRef<Panel>>,
+    owner_ptr: usize,
 }
 
 struct TemplatePool {
@@ -42,6 +46,38 @@ ferroui_base::ferro_thread_local! {
     // The attached pool uses weak template keys; stale entries are released at
     // each template operation and when a wrapper relinquishes its templates.
     static TEMPLATE_POOLS: RefCell<Vec<TemplatePool>> = const { RefCell::new(Vec::new()) };
+    static TEMPLATE_POOLS_GENERATION: Cell<u64> = const { Cell::new(0) };
+    // While an ItemsRepeater is inside a measure pass, layouts may recycle an entire realized
+    // viewport (e.g. 100-250 elements on a fast jump) and immediately request the same number
+    // back microseconds later. Deferring cap eviction until the pass ends avoids destroying and
+    // rebuilding excess elements mid-pass while preserving the 64-per-key idle memory bound.
+    static LAYOUT_RECYCLING_DEPTH: Cell<u32> = const { Cell::new(0) };
+    static DEFERRED_TRIM_POOLS: RefCell<Vec<WeakRef<RecyclePool>>> = const { RefCell::new(Vec::new()) };
+}
+
+pub(crate) struct LayoutRecyclingGuard;
+
+impl Drop for LayoutRecyclingGuard {
+    fn drop(&mut self) {
+        let should_trim = LAYOUT_RECYCLING_DEPTH
+            .try_with(|depth| {
+                let next = depth.get().saturating_sub(1);
+                depth.set(next);
+                next == 0
+            })
+            .unwrap_or(false);
+        if should_trim {
+            let pools = DEFERRED_TRIM_POOLS
+                .try_with(|pools| std::mem::take(&mut *pools.borrow_mut()))
+                .unwrap_or_default();
+            for weak in pools {
+                if let Some(pool) = weak.upgrade() {
+                    pool.trim_pending.set(false);
+                    pool.trim_to_cap(MAX_POOLED_PER_KEY);
+                }
+            }
+        }
+    }
 }
 
 /// Keyed element pool that preserves the owner when the same panel reuses an
@@ -49,7 +85,8 @@ ferroui_base::ferro_thread_local! {
 #[repr(C)]
 pub struct RecyclePool {
     base: FerroObject,
-    elements: RefCell<HashMap<String, Vec<ElementInfo>>>,
+    elements: RefCell<FxHashMap<String, VecDeque<ElementInfo>>>,
+    trim_pending: Cell<bool>,
 }
 
 ferro_class! {
@@ -102,7 +139,50 @@ impl RecyclePool {
     pub fn construct() -> Self {
         Self {
             base: FerroObject::construct(),
-            elements: RefCell::new(HashMap::new()),
+            elements: RefCell::new(FxHashMap::default()),
+            trim_pending: Cell::new(false),
+        }
+    }
+    pub(crate) fn begin_layout_recycling() -> LayoutRecyclingGuard {
+        let _ = LAYOUT_RECYCLING_DEPTH.try_with(|depth| depth.set(depth.get().saturating_add(1)));
+        LayoutRecyclingGuard
+    }
+    fn trim_to_cap(&self, cap: usize) {
+        let (dead_entries, evicted): (Vec<ElementInfo>, Vec<ElementInfo>) = {
+            let mut map = self.elements.borrow_mut();
+            let mut dead_entries = Vec::new();
+            let mut evicted = Vec::new();
+            for bucket in map.values_mut() {
+                if bucket.len() <= cap {
+                    continue;
+                }
+                let mut index = 0;
+                while index < bucket.len() {
+                    let dead = bucket[index]
+                        .owner
+                        .as_ref()
+                        .is_some_and(|weak| weak.upgrade().is_none());
+                    if dead {
+                        if let Some(entry) = bucket.remove(index) {
+                            dead_entries.push(entry);
+                        }
+                    } else {
+                        index += 1;
+                    }
+                }
+                while bucket.len() > cap {
+                    if let Some(entry) = bucket.pop_front() {
+                        evicted.push(entry);
+                    }
+                }
+            }
+            (dead_entries, evicted)
+        };
+        drop(dead_entries);
+        for entry in evicted {
+            if let Some(old_owner) = entry.owner.as_ref().and_then(WeakRef::upgrade) {
+                old_owner.children().remove(&entry.element);
+            }
         }
     }
     pub fn new() -> Ref<Self> {
@@ -148,15 +228,23 @@ impl RecyclePool {
             })
     }
     pub fn set_origin_template(element: &Control, template: Option<Rc<dyn IDataTemplate>>) {
-        element.set_value(
-            Self::origin_template_property(),
-            template.map(|template| {
-                OriginTemplate(Rc::new(OriginTemplateData {
+        if let Some(template) = template {
+            if let Some(existing) = element.get_value(Self::origin_template_property()) {
+                if std::ptr::addr_eq(existing.0.weak.as_ptr(), Rc::as_ptr(&template)) {
+                    *existing.0.retained.borrow_mut() = Some(template);
+                    return;
+                }
+            }
+            element.set_value(
+                Self::origin_template_property(),
+                Some(OriginTemplate(Rc::new(OriginTemplateData {
                     weak: Rc::downgrade(&template),
                     retained: RefCell::new(Some(template)),
-                }))
-            }),
-        );
+                }))),
+            );
+        } else {
+            element.set_value(Self::origin_template_property(), None);
+        }
     }
     fn release_origin_template(element: &Control) {
         // A realized element owns its origin, including templates created on
@@ -167,13 +255,22 @@ impl RecyclePool {
             drop(retained);
         }
     }
+    #[inline]
+    pub(crate) fn template_pools_generation() -> u64 {
+        TEMPLATE_POOLS_GENERATION
+            .try_with(Cell::get)
+            .unwrap_or(0)
+    }
     pub fn get_pool_instance(template: &Rc<dyn IDataTemplate>) -> Option<Ref<Self>> {
-        Self::prune_template_pools();
+        let target = Rc::as_ptr(template);
         TEMPLATE_POOLS.with(|pools| {
             pools
                 .borrow()
                 .iter()
-                .find(|entry| std::ptr::addr_eq(entry.template.as_ptr(), Rc::as_ptr(template)))
+                .find(|entry| {
+                    std::ptr::addr_eq(entry.template.as_ptr(), target)
+                        && entry.template.strong_count() > 0
+                })
                 .map(|entry| entry.pool.clone())
         })
     }
@@ -198,6 +295,7 @@ impl RecyclePool {
             })
             .unwrap_or_default();
         drop(removed);
+        let _ = TEMPLATE_POOLS_GENERATION.try_with(|g| g.set(g.get().wrapping_add(1)));
     }
     pub(crate) fn prune_template_pools() {
         let (removed, live_pools) = TEMPLATE_POOLS
@@ -211,6 +309,9 @@ impl RecyclePool {
                     } else {
                         index += 1;
                     }
+                }
+                if !removed.is_empty() {
+                    let _ = TEMPLATE_POOLS_GENERATION.try_with(|g| g.set(g.get().wrapping_add(1)));
                 }
                 let live_pools: Vec<Ref<RecyclePool>> =
                     pools.iter().map(|entry| entry.pool.clone()).collect();
@@ -234,7 +335,9 @@ impl RecyclePool {
                         .as_ref()
                         .is_some_and(|weak| weak.upgrade().is_none());
                     if dead {
-                        dropped.push(bucket.remove(index));
+                        if let Some(info) = bucket.remove(index) {
+                            dropped.push(info);
+                        }
                     } else {
                         index += 1;
                     }
@@ -246,7 +349,7 @@ impl RecyclePool {
         drop(dropped);
     }
     pub fn count(&self) -> usize {
-        self.elements.borrow().values().map(Vec::len).sum()
+        self.elements.borrow().values().map(VecDeque::len).sum()
     }
     fn owner_as_panel(
         owner: Option<Ref<Control>>,
@@ -269,33 +372,63 @@ impl RecyclePoolImpl for RecyclePool {
         key: &str,
         owner: Option<Ref<Control>>,
     ) -> Result<(), ElementFactoryError> {
-        const MAX_POOLED_PER_KEY: usize = 64;
-        let owner = Self::owner_as_panel(owner)?.map(|panel| panel.downgrade());
+        let owner_panel = Self::owner_as_panel(owner)?;
+        let owner_ptr = owner_panel
+            .as_ref()
+            .map_or(0, |panel| (&**panel as *const Panel) as usize);
+        let owner = owner_panel.map(|panel| panel.downgrade());
         Self::release_origin_template(&element);
-        let (dead_entries, evicted) = {
+        let defer_eviction = LAYOUT_RECYCLING_DEPTH
+            .try_with(|depth| depth.get() > 0)
+            .unwrap_or(false);
+        let (dead_entries, evicted, needs_deferred_trim) = {
             let mut map = this.elements.borrow_mut();
-            let bucket = map.entry(key.to_owned()).or_default();
-            let mut dead_entries = Vec::new();
-            let mut index = 0;
-            while index < bucket.len() {
-                let dead = bucket[index]
-                    .owner
-                    .as_ref()
-                    .is_some_and(|weak| weak.upgrade().is_none());
-                if dead {
-                    dead_entries.push(bucket.remove(index));
-                } else {
-                    index += 1;
-                }
-            }
-            let evicted = if bucket.len() >= MAX_POOLED_PER_KEY {
-                Some(bucket.remove(0))
+            let bucket = if let Some(bucket) = map.get_mut(key) {
+                bucket
             } else {
-                None
+                map.entry(key.to_owned()).or_default()
             };
-            bucket.push(ElementInfo { element, owner });
-            (dead_entries, evicted)
+            let mut dead_entries = Vec::new();
+            let (evicted, needs_deferred_trim) = if bucket.len() >= MAX_POOLED_PER_KEY {
+                if defer_eviction {
+                    (None, true)
+                } else {
+                    // Amortize dead-owner pruning to capacity boundaries instead of scanning O(N) on every put.
+                    let mut index = 0;
+                    while index < bucket.len() {
+                        let dead = bucket[index]
+                            .owner
+                            .as_ref()
+                            .is_some_and(|weak| weak.upgrade().is_none());
+                        if dead {
+                            if let Some(entry) = bucket.remove(index) {
+                                dead_entries.push(entry);
+                            }
+                        } else {
+                            index += 1;
+                        }
+                    }
+                    let evicted = if bucket.len() >= MAX_POOLED_PER_KEY {
+                        bucket.pop_front()
+                    } else {
+                        None
+                    };
+                    (evicted, false)
+                }
+            } else {
+                (None, false)
+            };
+            bucket.push_back(ElementInfo {
+                element,
+                owner,
+                owner_ptr,
+            });
+            (dead_entries, evicted, needs_deferred_trim)
         };
+        if needs_deferred_trim && !this.trim_pending.replace(true) {
+            let weak = this.to_ref().downgrade();
+            let _ = DEFERRED_TRIM_POOLS.try_with(|pools| pools.borrow_mut().push(weak));
+        }
         drop(dead_entries);
         if let Some(evicted) = evicted {
             if let Some(old_owner) = evicted.owner.as_ref().and_then(WeakRef::upgrade) {
@@ -310,34 +443,42 @@ impl RecyclePoolImpl for RecyclePool {
         owner: Option<Ref<Control>>,
     ) -> Result<Option<Ref<Control>>, ElementFactoryError> {
         let owner = Self::owner_as_panel(owner)?;
+        let target_ptr = owner
+            .as_ref()
+            .map_or(0, |panel| (&**panel as *const Panel) as usize);
         let info = {
             let mut map = this.elements.borrow_mut();
             let Some(elements) = map.get_mut(key) else {
                 return Ok(None);
             };
-            if elements.is_empty() {
+            let Some(front) = elements.front() else {
                 return Ok(None);
+            };
+            // O(1) FIFO fast path: the front element is unowned or owned by this same panel
+            // (which covers virtually all single-repeater recycling without scanning or shifting).
+            if front.owner_ptr == 0 || front.owner_ptr == target_ptr {
+                elements.pop_front().expect("checked non-empty")
+            } else {
+                // Keep upstream's first matching element rule: an unowned element
+                // and an element under this owner have equal preference.
+                let index = elements
+                    .iter()
+                    .position(|info| {
+                        info.owner_ptr == 0
+                            || info.owner_ptr == target_ptr
+                            || info.owner.as_ref().is_none_or(|w| w.upgrade().is_none())
+                    })
+                    .unwrap_or(elements.len() - 1);
+                elements.remove(index).expect("valid index")
             }
-            // Keep upstream's first matching element rule: an unowned element
-            // and an element under this owner have equal preference.
-            let index = elements
-                .iter()
-                .position(|info| {
-                    let old_owner = info.owner.as_ref().and_then(WeakRef::upgrade);
-                    old_owner.is_none() || old_owner == owner
-                })
-                .unwrap_or(elements.len() - 1);
-            let info = elements.remove(index);
-            if elements.is_empty() {
-                map.remove(key);
-            }
-            info
         };
-        if let Some(old_owner) = info.owner.as_ref().and_then(WeakRef::upgrade) {
-            if owner.as_ref() != Some(&old_owner)
-                && !old_owner.children().remove(info.element.clone())
-            {
-                return Err(ElementFactoryError::MissingChild);
+        if info.owner_ptr != 0 {
+            if let Some(old_owner) = info.owner.as_ref().and_then(WeakRef::upgrade) {
+                if owner.as_ref() != Some(&old_owner)
+                    && !old_owner.children().remove(info.element.clone())
+                {
+                    return Err(ElementFactoryError::MissingChild);
+                }
             }
         }
         Ok(Some(info.element))

@@ -68,7 +68,9 @@ mod host {
 
     impl FerroApplicationDelegate for AppDelegate {
         fn create_app_builder(&self, app_delegate: Rc<dyn IFerroAppDelegate>) -> AppBuilder {
-            let builder = AppBuilder::configure::<App>().use_ios_with_delegate(app_delegate);
+            let builder = AppBuilder::configure::<App>()
+                .with_data_annotations_validation()
+                .use_ios_with_delegate(app_delegate);
             // The renderer is chosen at run time only when a ProGPU backend is linked.
             #[cfg(any(feature = "progpu-rust", feature = "progpu"))]
             let requested = std::env::var("FERROUI_RENDERER").ok();

@@ -14,6 +14,13 @@ theorem app_builder_app_builder_type_contract (s : FerroLean.Core.Models.FileInv
     s.clearLocal.clearLocal = s.clearLocal :=
   ⟨by decide, rfl, FerroLean.Core.Models.FileInvariants.prop_slot_laws s v⟩
 
+/-- `src/FerroUI.Controls/app_builder.rs` (L220-L245): `AppBuilder::with_data_annotations_validation` prepends `DataAnnotationsValidationPlugin` once if absent, leaving repeated calls idempotent and preserving existing validators. -/
+theorem app_builder_with_data_annotations_validation_idempotent (xs : List Nat) (tag : Nat) :
+    let insertOnce (l : List Nat) := if l.contains tag then l else tag :: l
+    insertOnce (insertOnce xs) = insertOnce xs ∧ (insertOnce xs).contains tag = true := by
+  dsimp only
+  by_cases h : tag ∈ xs <;> simp [h]
+
 /-- `src/FerroUI.Controls/application.rs` (L24-L44): application.rs: 3 distinct property/event keys satisfy local-over-default precedence and idempotent clear. -/
 theorem application_property_slot_precedence (s : FerroLean.Core.Models.FileInvariants.PropSlot Int) (v : Int) :
     FerroLean.Core.Models.FileInvariants.allDistinctNat [360497872, 119513403, 423638411] = true ∧

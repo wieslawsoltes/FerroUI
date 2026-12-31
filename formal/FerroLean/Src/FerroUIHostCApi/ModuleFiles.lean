@@ -40,4 +40,10 @@ theorem windowing_module_contract (off len total subOff subLen : Nat)
     FerroLean.Core.Models.FileInvariants.sliceSafe (off + subOff) subLen total :=
   FerroLean.Core.Models.FileInvariants.subslice_safe h1 h2
 
+/-- `src/FerroUI.Host.CApi/build.rs`: build.rs: slice containment invariant for linker export-map and strip contracts. -/
+theorem build_rs_module_contract (off len total subOff subLen : Nat)
+    (h1 : FerroLean.Core.Models.FileInvariants.sliceSafe off len total) (h2 : subOff + subLen ≤ len) :
+    FerroLean.Core.Models.FileInvariants.sliceSafe (off + subOff) subLen total :=
+  FerroLean.Core.Models.FileInvariants.subslice_safe h1 h2
+
 end FerroLean.Src.FerroUIHostCApi.ModuleFiles

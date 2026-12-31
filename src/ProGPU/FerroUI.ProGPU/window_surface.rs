@@ -37,19 +37,25 @@ use std::ptr;
 use std::rc::Rc;
 use std::sync::Arc;
 
-/// The kind of window handle a surface is made from on this platform.
+/// Whether a platform handle descriptor names a window/panel surface supported on this platform.
 #[cfg(target_os = "linux")]
-const WINDOW_HANDLE_DESCRIPTOR: &str = "XID";
+fn is_supported_window_descriptor(descriptor: Option<&str>) -> bool {
+    descriptor == Some("XID")
+}
 #[cfg(windows)]
-const WINDOW_HANDLE_DESCRIPTOR: &str = "HWND";
+fn is_supported_window_descriptor(descriptor: Option<&str>) -> bool {
+    matches!(descriptor, Some("HWND") | Some("SwapChainPanel"))
+}
 #[cfg(target_os = "android")]
-const WINDOW_HANDLE_DESCRIPTOR: &str = "SurfaceView";
+fn is_supported_window_descriptor(descriptor: Option<&str>) -> bool {
+    descriptor == Some("SurfaceView")
+}
 
 /// The handle of the window a render surface is, when it is one of the kind of this platform.
 fn native_handle(surface: &dyn IPlatformRenderSurface) -> Option<Rc<dyn INativePlatformHandleSurface>> {
     let kind = surface.try_get_surface_kind(TypeId::of::<dyn INativePlatformHandleSurface>())?;
     let handle = kind.downcast_ref::<Rc<dyn INativePlatformHandleSurface>>()?.clone();
-    (handle.handle_descriptor() == Some(WINDOW_HANDLE_DESCRIPTOR) && handle.handle() != 0).then_some(handle)
+    (is_supported_window_descriptor(handle.handle_descriptor()) && handle.handle() != 0).then_some(handle)
 }
 
 /// Whether one of the surfaces is a window this module draws.
@@ -112,6 +118,27 @@ impl Drop for WindowDisplay {
     }
 }
 
+/// Native WebGPU surface source chain for Windows (`HWND` or `ISwapChainPanelNative`).
+#[cfg(windows)]
+enum WindowsSurfaceSource {
+    Hwnd(WGPUSurfaceSourceWindowsHWND),
+    SwapChainPanel(WGPUSurfaceSourceSwapChainPanel),
+}
+
+#[cfg(windows)]
+impl WindowsSurfaceSource {
+    fn chain_ptr(&self) -> *mut WGPUChainedStruct {
+        match self {
+            WindowsSurfaceSource::Hwnd(source) => {
+                &source.chain as *const WGPUChainedStruct as *mut WGPUChainedStruct
+            }
+            WindowsSurfaceSource::SwapChainPanel(source) => {
+                &source.chain as *const WGPUChainedStruct as *mut WGPUChainedStruct
+            }
+        }
+    }
+}
+
 /// What the surfaces of a context are made with: nothing on Windows.
 #[cfg(windows)]
 pub(crate) struct WindowDisplay;
@@ -122,11 +149,24 @@ impl WindowDisplay {
         Some(Rc::new(Self))
     }
 
-    fn source(&self, handle: &dyn INativePlatformHandleSurface) -> WGPUSurfaceSourceWindowsHWND {
-        WGPUSurfaceSourceWindowsHWND {
-            chain: WGPUChainedStruct { next: ptr::null_mut(), sType: WGPUSType_SurfaceSourceWindowsHWND },
-            hinstance: ptr::null_mut(),
-            hwnd: handle.handle() as *mut _,
+    fn source(&self, handle: &dyn INativePlatformHandleSurface) -> WindowsSurfaceSource {
+        if handle.handle_descriptor() == Some("SwapChainPanel") {
+            WindowsSurfaceSource::SwapChainPanel(WGPUSurfaceSourceSwapChainPanel {
+                chain: WGPUChainedStruct {
+                    next: ptr::null_mut(),
+                    sType: WGPUSType_SurfaceSourceSwapChainPanel,
+                },
+                panelNative: handle.handle() as *mut _,
+            })
+        } else {
+            WindowsSurfaceSource::Hwnd(WGPUSurfaceSourceWindowsHWND {
+                chain: WGPUChainedStruct {
+                    next: ptr::null_mut(),
+                    sType: WGPUSType_SurfaceSourceWindowsHWND,
+                },
+                hinstance: ptr::null_mut(),
+                hwnd: handle.handle() as *mut _,
+            })
         }
     }
 }
@@ -214,30 +254,114 @@ struct SurfaceCaps {
     supports_copy_dst: bool,
 }
 
-/// The format, the presentation and the alpha of a swap chain out of what a surface offers: four
-/// 8 bit channels that are not sRGB (the engine writes the encoded colors), without waiting for
-/// the display when it can, opaque unless the surface has no opaque mode.
-fn choose_configuration(
+/// Opt-in HDR swapchain format request controlled by `FERROUI_PROGPU_HDR`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum RequestedHdrMode {
+    /// Standard 8-bit SDR (`BGRA8Unorm` / `RGBA8Unorm`).
+    Sdr,
+    /// 10-bit HDR10 BT.2100 PQ (`RGB10A2Unorm`) when exposed by the surface, else SDR fallback.
+    Hdr10,
+    /// 16-bit linear extended-range scRGB (`RGBA16Float`) when exposed by the surface, else SDR fallback.
+    ScRgb,
+}
+
+fn parse_hdr_mode(raw: Option<&str>) -> RequestedHdrMode {
+    match raw.map(|s| s.trim().to_ascii_lowercase()).as_deref() {
+        Some("hdr10" | "pq" | "bt2100" | "rgb10a2") => RequestedHdrMode::Hdr10,
+        Some("scrgb" | "fp16" | "rgba16f" | "rgba16float" | "extended") => RequestedHdrMode::ScRgb,
+        _ => RequestedHdrMode::Sdr,
+    }
+}
+
+fn requested_hdr_mode() -> RequestedHdrMode {
+    static MODE: std::sync::OnceLock<RequestedHdrMode> = std::sync::OnceLock::new();
+    *MODE.get_or_init(|| parse_hdr_mode(std::env::var("FERROUI_PROGPU_HDR").ok().as_deref()))
+}
+
+fn select_surface_format(
     formats: &[WGPUTextureFormat],
+    hdr: RequestedHdrMode,
+) -> Option<(WGPUTextureFormat, TargetFormat)> {
+    match hdr {
+        RequestedHdrMode::Hdr10 if formats.contains(&WGPUTextureFormat_RGB10A2Unorm) => {
+            return Some((WGPUTextureFormat_RGB10A2Unorm, TargetFormat::Rgb10A2Unorm));
+        }
+        RequestedHdrMode::ScRgb if formats.contains(&WGPUTextureFormat_RGBA16Float) => {
+            return Some((WGPUTextureFormat_RGBA16Float, TargetFormat::Rgba16Float));
+        }
+        _ => {}
+    }
+    if formats.contains(&WGPUTextureFormat_BGRA8Unorm) {
+        Some((WGPUTextureFormat_BGRA8Unorm, TargetFormat::Bgra8))
+    } else if formats.contains(&WGPUTextureFormat_RGBA8Unorm) {
+        Some((WGPUTextureFormat_RGBA8Unorm, TargetFormat::Rgba8))
+    } else {
+        None
+    }
+}
+
+fn select_present_mode(
     present_modes: &[WGPUPresentMode],
-    alpha_modes: &[WGPUCompositeAlphaMode],
-) -> Option<Configuration> {
-    let format = [WGPUTextureFormat_BGRA8Unorm, WGPUTextureFormat_RGBA8Unorm]
-        .into_iter()
-        .find(|format| formats.contains(format))?;
-    let present_mode = if present_modes.contains(&WGPUPresentMode_Mailbox) {
+    override_raw: Option<&str>,
+) -> WGPUPresentMode {
+    if let Some(requested) = override_raw
+        .map(|s| s.trim().to_ascii_lowercase())
+        .and_then(|s| match s.as_str() {
+            "fifo" | "vsync" => Some(WGPUPresentMode_Fifo),
+            "fifo_relaxed" | "fiforelaxed" | "adaptive" => Some(WGPUPresentMode_FifoRelaxed),
+            "mailbox" | "triple" => Some(WGPUPresentMode_Mailbox),
+            "immediate" | "tearing" => Some(WGPUPresentMode_Immediate),
+            _ => None,
+        })
+    {
+        if present_modes.contains(&requested) {
+            return requested;
+        }
+    }
+    if present_modes.contains(&WGPUPresentMode_Mailbox) {
         WGPUPresentMode_Mailbox
     } else if present_modes.contains(&WGPUPresentMode_FifoRelaxed) {
         WGPUPresentMode_FifoRelaxed
     } else {
         WGPUPresentMode_Fifo
-    };
+    }
+}
+
+/// The format, the presentation and the alpha of a swap chain out of what a surface offers, with
+/// optional HDR format (`FERROUI_PROGPU_HDR`) and present-mode (`FERROUI_PROGPU_PRESENT_MODE`)
+/// overrides and safe SDR/FIFO fallbacks.
+fn choose_configuration_with_options(
+    formats: &[WGPUTextureFormat],
+    present_modes: &[WGPUPresentMode],
+    alpha_modes: &[WGPUCompositeAlphaMode],
+    hdr: RequestedHdrMode,
+    present_mode_override: Option<&str>,
+) -> Option<(Configuration, TargetFormat)> {
+    let (format, target_format) = select_surface_format(formats, hdr)?;
+    let present_mode = select_present_mode(present_modes, present_mode_override);
     let alpha_mode = if alpha_modes.contains(&WGPUCompositeAlphaMode_Opaque) {
         WGPUCompositeAlphaMode_Opaque
     } else {
         alpha_modes.first().copied().unwrap_or(WGPUCompositeAlphaMode_Auto)
     };
-    Some(Configuration { format, present_mode, alpha_mode })
+    Some((Configuration { format, present_mode, alpha_mode }, target_format))
+}
+
+/// Default SDR swap-chain configuration selection.
+#[cfg(test)]
+fn choose_configuration(
+    formats: &[WGPUTextureFormat],
+    present_modes: &[WGPUPresentMode],
+    alpha_modes: &[WGPUCompositeAlphaMode],
+) -> Option<Configuration> {
+    choose_configuration_with_options(
+        formats,
+        present_modes,
+        alpha_modes,
+        RequestedHdrMode::Sdr,
+        None,
+    )
+    .map(|(configuration, _)| configuration)
 }
 
 /// What to do with the status of a texture asked of a swap chain.
@@ -324,8 +448,12 @@ impl WindowState {
         #[cfg(target_os = "android")]
         let native_window = android_native_window::RetainedNativeWindow::acquire(raw_handle)?;
         let source = self.display.source(handle);
+        #[cfg(windows)]
+        let next_in_chain = source.chain_ptr();
+        #[cfg(not(windows))]
+        let next_in_chain = &source.chain as *const WGPUChainedStruct as *mut WGPUChainedStruct;
         let descriptor = WGPUSurfaceDescriptor {
-            nextInChain: &source.chain as *const WGPUChainedStruct as *mut WGPUChainedStruct,
+            nextInChain: next_in_chain,
             label: WGPUStringView { data: ptr::null(), length: 0 },
         };
         // SAFETY: the handle is the window of a top-level of the platform (and retained on Android
@@ -347,25 +475,23 @@ impl WindowState {
             return None;
         }
         let usages = capabilities.usages;
+        let present_override = std::env::var("FERROUI_PROGPU_PRESENT_MODE").ok();
         // SAFETY: the call succeeded, so each array holds its count of values until it is freed.
         let chosen = unsafe {
-            choose_configuration(
+            choose_configuration_with_options(
                 raw_slice(capabilities.formats, capabilities.formatCount),
                 raw_slice(capabilities.presentModes, capabilities.presentModeCount),
                 raw_slice(capabilities.alphaModes, capabilities.alphaModeCount),
+                requested_hdr_mode(),
+                present_override.as_deref(),
             )
         };
         // SAFETY: the members were allocated by the call above.
         unsafe { wgpuSurfaceCapabilitiesFreeMembers(capabilities) };
-        let Some(configuration) = chosen else {
+        let Some((configuration, target_format)) = chosen else {
             unsafe { wgpuSurfaceRelease(surface) };
-            notes::failure("the surface of the window has no format of four 8 bit channels");
+            notes::failure("the surface of the window has no supported SDR/HDR color format");
             return None;
-        };
-        let target_format = if configuration.format == WGPUTextureFormat_BGRA8Unorm {
-            TargetFormat::Bgra8
-        } else {
-            TargetFormat::Rgba8
         };
         let supports_copy_dst = (usages & WGPUTextureUsage_CopyDst) != 0;
         let mut usage = WGPUTextureUsage_RenderAttachment;
@@ -411,16 +537,22 @@ impl WindowState {
         let configuration = swap_chain.caps.configuration;
         let format = swap_chain.caps.target_format;
         if swap_chain.engine.as_ref().is_none_or(|(engine_format, _)| *engine_format != configuration.format) {
-            let engine = if format == TargetFormat::Bgra8 {
-                if groups_on() {
-                    self.gpu.engine(TargetFormat::Bgra8)
-                } else {
-                    self.gpu.bgra_layer().cloned()
+            let engine = match format {
+                TargetFormat::Bgra8 => {
+                    if groups_on() {
+                        self.gpu.engine(TargetFormat::Bgra8)
+                    } else {
+                        self.gpu.bgra_layer().cloned()
+                    }
                 }
-            } else if groups_on() {
-                self.gpu.engine(TargetFormat::Rgba8)
-            } else {
-                self.gpu.offscreen().cloned()
+                TargetFormat::Rgba8 => {
+                    if groups_on() {
+                        self.gpu.engine(TargetFormat::Rgba8)
+                    } else {
+                        self.gpu.offscreen().cloned()
+                    }
+                }
+                TargetFormat::Rgba16Float | TargetFormat::Rgb10A2Unorm => self.gpu.engine(format),
             };
             let Some(engine) = engine else { return false };
             swap_chain.engine = Some((configuration.format, engine));
@@ -814,5 +946,41 @@ mod tests {
         assert_eq!(Acquired::Skip, acquired(WGPUSurfaceGetCurrentTextureStatus_Timeout));
         assert_eq!(Acquired::Skip, acquired(WGPUSurfaceGetCurrentTextureStatus_Occluded));
         assert_eq!(Acquired::Failed, acquired(WGPUSurfaceGetCurrentTextureStatus_Error));
+    }
+
+    #[test]
+    fn hdr_and_present_mode_selection_fall_back_safely() {
+        assert_eq!(parse_hdr_mode(None), RequestedHdrMode::Sdr);
+        assert_eq!(parse_hdr_mode(Some("hdr10")), RequestedHdrMode::Hdr10);
+        assert_eq!(parse_hdr_mode(Some("pq")), RequestedHdrMode::Hdr10);
+        assert_eq!(parse_hdr_mode(Some("scRGB")), RequestedHdrMode::ScRgb);
+        assert_eq!(parse_hdr_mode(Some("fp16")), RequestedHdrMode::ScRgb);
+
+        let formats = [
+            WGPUTextureFormat_BGRA8Unorm,
+            WGPUTextureFormat_RGB10A2Unorm,
+            WGPUTextureFormat_RGBA16Float,
+        ];
+        assert_eq!(
+            select_surface_format(&formats, RequestedHdrMode::Hdr10),
+            Some((WGPUTextureFormat_RGB10A2Unorm, TargetFormat::Rgb10A2Unorm))
+        );
+        assert_eq!(
+            select_surface_format(&formats, RequestedHdrMode::ScRgb),
+            Some((WGPUTextureFormat_RGBA16Float, TargetFormat::Rgba16Float))
+        );
+        assert_eq!(
+            select_surface_format(&[WGPUTextureFormat_BGRA8Unorm], RequestedHdrMode::Hdr10),
+            Some((WGPUTextureFormat_BGRA8Unorm, TargetFormat::Bgra8))
+        );
+
+        let modes = [
+            WGPUPresentMode_Fifo,
+            WGPUPresentMode_Mailbox,
+            WGPUPresentMode_Immediate,
+        ];
+        assert_eq!(select_present_mode(&modes, Some("vsync")), WGPUPresentMode_Fifo);
+        assert_eq!(select_present_mode(&modes, Some("immediate")), WGPUPresentMode_Immediate);
+        assert_eq!(select_present_mode(&modes, Some("adaptive")), WGPUPresentMode_Mailbox);
     }
 }

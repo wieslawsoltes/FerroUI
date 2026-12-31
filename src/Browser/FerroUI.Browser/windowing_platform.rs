@@ -193,6 +193,10 @@ impl BrowserWindowingPlatform {
 }
 
 impl IWindowingPlatform for BrowserWindowingPlatform {
+    fn supports_windows(&self) -> bool {
+        self.effective_options().enable_browser_windows
+    }
+
     fn create_window(&self) -> Rc<dyn IWindowImpl> {
         let enabled = self.effective_options().enable_browser_windows;
         if !enabled {
@@ -233,6 +237,7 @@ mod tests {
     fn standalone_platform_creates_windows_without_app_builder() {
         let _scope = crate::test_ui_scope();
         let platform = BrowserPlatform::new(BrowserPlatformOptions::default());
+        assert!(platform.supports_windows());
         let window = platform.create_window();
         assert!(window.as_any().downcast_ref::<BrowserWindowImpl>().is_some());
         window.dispose();
@@ -245,6 +250,7 @@ mod tests {
         let mut opts = BrowserPlatformOptions::default();
         opts.enable_browser_windows = false;
         let platform = BrowserPlatform::new(opts);
+        assert!(!platform.supports_windows());
         platform.create_window();
     }
 

@@ -369,6 +369,47 @@ fn creates_through_the_registered_windowing_platform() {
     assert!(is_embeddable(&*PlatformManager::create_embeddable_window()));
     assert!(is_embeddable(&*PlatformManager::create_embeddable_top_level()));
     assert!(PlatformManager::create_tray_icon().is_some());
+    assert!(PlatformManager::supports_windows());
+
+    scope.dispose();
+}
+
+struct NoWindowsPlatform;
+
+impl IWindowingPlatform for NoWindowsPlatform {
+    fn supports_windows(&self) -> bool {
+        false
+    }
+
+    fn create_window(&self) -> Rc<dyn IWindowImpl> {
+        panic!("Specified method is not supported.");
+    }
+
+    fn create_embeddable_top_level(&self) -> Rc<dyn ITopLevelImpl> {
+        TestWindowImpl::new_embeddable()
+    }
+
+    fn create_embeddable_window(&self) -> Rc<dyn IWindowImpl> {
+        panic!("Specified method is not supported.");
+    }
+
+    fn create_tray_icon(&self) -> Option<Rc<dyn ITrayIconImpl>> {
+        None
+    }
+
+    fn get_windows_z_order(&self, _windows: &[Rc<dyn IWindowImpl>], _z_order: &mut [i64]) {}
+}
+
+#[test]
+fn supports_windows_reflects_platform_capability() {
+    let scope = FerroLocator::enter_scope();
+    assert!(!PlatformManager::supports_windows());
+
+    FerroLocator::current_mutable().bind::<dyn IWindowingPlatform>().to_constant(Rc::new(NoWindowsPlatform));
+    assert!(!PlatformManager::supports_windows());
+
+    FerroLocator::current_mutable().bind::<dyn IWindowingPlatform>().to_constant(Rc::new(TestWindowingPlatform));
+    assert!(PlatformManager::supports_windows());
 
     scope.dispose();
 }

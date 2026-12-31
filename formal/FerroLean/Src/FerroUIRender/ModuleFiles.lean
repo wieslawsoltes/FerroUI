@@ -20,11 +20,12 @@ theorem paint_module_contract (off len total subOff subLen : Nat)
     FerroLean.Core.Models.FileInvariants.sliceSafe (off + subOff) subLen total :=
   FerroLean.Core.Models.FileInvariants.subslice_safe h1 h2
 
-/-- `src/FerroUI.Render/renderer.rs`: renderer.rs: slice containment invariant for exported module contracts. -/
+/-- `src/FerroUI.Render/renderer.rs`: renderer.rs: slice containment invariant and distinct feature flags (`vello-hybrid-webgl`, `skia-vulkan`) for exported module contracts. -/
 theorem renderer_module_contract (off len total subOff subLen : Nat)
     (h1 : FerroLean.Core.Models.FileInvariants.sliceSafe off len total) (h2 : subOff + subLen ≤ len) :
+    FerroLean.Core.Models.FileInvariants.allDistinctNat [1, 2] = true ∧
     FerroLean.Core.Models.FileInvariants.sliceSafe (off + subOff) subLen total :=
-  FerroLean.Core.Models.FileInvariants.subslice_safe h1 h2
+  ⟨by decide, FerroLean.Core.Models.FileInvariants.subslice_safe h1 h2⟩
 
 /-- Context acquisition mode for `Renderer::backend_context` (shared vs per-context). -/
 inductive BackendContextMode

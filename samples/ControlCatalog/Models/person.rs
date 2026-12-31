@@ -171,6 +171,7 @@ ferro_markup_type!(class Person {
         HasErrors: bool { get: |this: &Rc<Person>| this.has_errors() },
     ],
     notify_property_changed: Person,
+    notify_data_error_info: Person,
 });
 
 #[cfg(test)]

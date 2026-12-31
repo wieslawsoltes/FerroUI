@@ -130,6 +130,7 @@ pub(crate) struct MarkupBody {
     pub indexers: Vec<RawProperty>,
     pub property_attributes: Vec<(String, Vec<RawAttribute>)>,
     pub notify_property_changed: Option<Tokens>,
+    pub notify_data_error_info: Option<Tokens>,
     pub type_info: Option<Tokens>,
     pub methods: Vec<RawMember>,
     pub fields: Vec<RawMember>,
@@ -443,6 +444,9 @@ pub(crate) fn read_markup_body(tokens: &[TokenTree], line: usize) -> Result<Mark
             "base" => body.base = Some(cursor.take_type(TypeEnd::default(), "the base type")?.to_vec()),
             "notify_property_changed" => {
                 body.notify_property_changed = Some(cursor.take_type(TypeEnd::default(), "the notifying type")?.to_vec());
+            }
+            "notify_data_error_info" => {
+                body.notify_data_error_info = Some(cursor.take_type(TypeEnd::default(), "the error-notifying type")?.to_vec());
             }
             "type_info" => body.type_info = Some(cursor.take_type(TypeEnd::default(), "the runtime type")?.to_vec()),
             "generic" => {

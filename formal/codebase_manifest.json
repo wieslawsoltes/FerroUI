@@ -296,7 +296,7 @@
     {
       "path": "src/FerroUI.Base",
       "domain": "coreFramework",
-      "fileCount": 1021,
+      "fileCount": 1022,
       "primaryLaw": "FerroLean.Src.FerroUIBase.PropertyStorePart01.init_well_formed"
     },
     {
@@ -692,7 +692,7 @@
     {
       "path": "src/FerroUI.Host.CApi",
       "domain": "platformOs",
-      "fileCount": 9,
+      "fileCount": 10,
       "primaryLaw": "FerroLean.Src.FerroUIHostCApi.Root.host_capi_exports_contract"
     },
     {
@@ -1106,7 +1106,7 @@
     {
       "path": "src/FerroUI.Themes.WinUI",
       "domain": "controlsAndThemes",
-      "fileCount": 35,
+      "fileCount": 37,
       "primaryLaw": "FerroLean.Src.FerroUIThemesWinUI.RootPart01.themes_winui_tab_width_min_wins"
     },
     {
@@ -1238,7 +1238,7 @@
     {
       "path": "src/ProGPU/FerroUI.ProGPU",
       "domain": "graphicsAndGpu",
-      "fileCount": 56,
+      "fileCount": 58,
       "primaryLaw": "FerroLean.Src.ProGPU.FerroUIProGPU.Root.progpu_band_count_valid"
     },
     {
@@ -1250,7 +1250,7 @@
     {
       "path": "src/ProGPU/FerroUI.ProGPU.Rust",
       "domain": "graphicsAndGpu",
-      "fileCount": 47,
+      "fileCount": 49,
       "primaryLaw": "FerroLean.Src.ProGPU.FerroUIProGPURust.Root.progpu_rust_bitmap_row_copy_in_bounds"
     },
     {
@@ -1370,7 +1370,7 @@
     {
       "path": "src/Windows/FerroUI.Uwp",
       "domain": "platformOs",
-      "fileCount": 22,
+      "fileCount": 23,
       "primaryLaw": "FerroLean.Src.Windows.FerroUIUwp.Root.uwp_pixel_size_clamped_bounds"
     },
     {
@@ -1418,6 +1418,6 @@
   ],
   "totalUnits": 219,
   "unitCount": 219,
-  "totalSourceFiles": 13108,
-  "totalFiles": 13108
+  "totalSourceFiles": 13109,
+  "totalFiles": 13109
 }

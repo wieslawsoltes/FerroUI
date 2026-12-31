@@ -134,17 +134,6 @@ reason = "LINQ expression trees have no counterpart: binding paths are built wit
 
 [[waive]]
 project = "Avalonia.Base.UnitTests"
-file = "Data/Core/Plugins/DataAnnotationsValidationPluginTests.cs"
-reason = "System.ComponentModel.DataAnnotations has no counterpart"
-
-[[waive]]
-project = "Avalonia.Base.UnitTests"
-file = "Data/Core/BindingExpressionTests.DataValidation.cs"
-test = "*DataAnnotation*"
-reason = "System.ComponentModel.DataAnnotations has no counterpart"
-
-[[waive]]
-project = "Avalonia.Base.UnitTests"
 file = "Data/ReflectionClrPropertyInfoTests.cs"
 reason = "compiles accessors from reflected property information: the port has no reflection; property accessors are declared (markup metadata)"
 

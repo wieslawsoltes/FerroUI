@@ -128,26 +128,31 @@ impl Phaser {
         }
     }
     pub fn stop_phasing(&self, element: &Ref<Control>, info: &Rc<VirtualizationInfo>) {
-        let removed = {
-            let mut pending = self.pending.borrow_mut();
-            pending
-                .iter()
-                .position(|entry| entry.element == *element)
-                .map(|index| pending.remove(index))
-        };
-        drop(removed);
+        let has_pending = !self.pending.borrow().is_empty();
+        if has_pending {
+            let removed = {
+                let mut pending = self.pending.borrow_mut();
+                pending
+                    .iter()
+                    .position(|entry| entry.element == *element)
+                    .map(|index| pending.remove(index))
+            };
+            drop(removed);
+            if self.pending.borrow().is_empty() {
+                let registration = self.registration.borrow_mut().take();
+                if let Some(registration) = registration {
+                    registration.dispose();
+                }
+            }
+        }
         let component = info
             .data_template_component()
             .or_else(|| Self::get_data_template_component(element));
-        info.update_phasing_info(VirtualizationInfo::PHASE_NOT_SPECIFIED, None, None);
+        if info.phase() != VirtualizationInfo::PHASE_NOT_SPECIFIED || component.is_some() {
+            info.update_phasing_info(VirtualizationInfo::PHASE_NOT_SPECIFIED, None, None);
+        }
         if let Some(component) = component {
             component.recycle();
-        }
-        if self.pending.borrow().is_empty() {
-            let registration = self.registration.borrow_mut().take();
-            if let Some(registration) = registration {
-                registration.dispose();
-            }
         }
     }
     pub fn pending_count(&self) -> usize {

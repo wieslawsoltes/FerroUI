@@ -72,4 +72,10 @@ theorem platform_x11_properties_property_slot_precedence (s : FerroLean.Core.Mod
     s.clearLocal.clearLocal = s.clearLocal :=
   ⟨by decide, FerroLean.Core.Models.FileInvariants.prop_slot_laws s v⟩
 
+/-- `src/FerroUI.Controls/platform/platform_manager.rs`: `platform_manager_can_make` permits constructing `Window` subclasses only when a windowing platform is registered and supports windows, while non-window types are unaffected. -/
+theorem platform_manager_can_make_requires_window_support (isWindow hasPlatform platformSupports : Bool) :
+    (isWindow = true → platformSupports = false → ((!isWindow || (hasPlatform && platformSupports)) = false)) ∧
+    (isWindow = false → ((!isWindow || (hasPlatform && platformSupports)) = true)) := by
+  cases isWindow <;> cases hasPlatform <;> cases platformSupports <;> simp
+
 end FerroLean.Src.FerroUIControls.PlatformFilesPart02

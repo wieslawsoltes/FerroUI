@@ -40,6 +40,70 @@ function showMessage(element, reason) {
     console.warn(text);
 }
 
+const SERVICE_WORKER_TIMEOUT = 10000;
+
+function waitForServiceWorkerActive(registration, targetUrl, timeoutMs) {
+    const matchesTarget = (worker) => worker != null && worker.scriptURL === targetUrl;
+    if (matchesTarget(registration?.active) && registration.active.state === "activated") {
+        return Promise.resolve(true);
+    }
+    return new Promise((done) => {
+        let settled = false;
+        const tracked = new Set();
+        let timer;
+        const finish = (value) => {
+            if (settled) { return; }
+            settled = true;
+            clearTimeout(timer);
+            registration?.removeEventListener?.("updatefound", onUpdateFound);
+            for (const [worker, listener] of tracked) {
+                worker.removeEventListener?.("statechange", listener);
+            }
+            tracked.clear();
+            done(value);
+        };
+        const check = () => {
+            if (matchesTarget(registration?.active) && registration.active.state === "activated") {
+                finish(true);
+                return true;
+            }
+            return false;
+        };
+        const watch = (worker) => {
+            if (!matchesTarget(worker)) { return; }
+            if (worker.state === "activated") { finish(true); return; }
+            if (worker.state === "redundant") { check(); return; }
+            for (const [existing] of tracked) { if (existing === worker) { return; } }
+            const onState = () => {
+                if (worker.state === "activated") {
+                    finish(true);
+                } else if (worker.state === "redundant") {
+                    check();
+                }
+            };
+            tracked.add([worker, onState]);
+            worker.addEventListener("statechange", onState);
+        };
+        const onUpdateFound = () => {
+            watch(registration?.installing);
+            watch(registration?.waiting);
+            check();
+        };
+        timer = setTimeout(() => finish(check()), timeoutMs);
+        registration?.addEventListener?.("updatefound", onUpdateFound);
+        watch(registration?.installing);
+        watch(registration?.waiting);
+        watch(registration?.active);
+        if (!check() && !registration?.installing && !registration?.waiting && !registration?.active) {
+            navigator.serviceWorker.ready.then((readyReg) => {
+                if (matchesTarget(readyReg?.active) && readyReg.active.state === "activated") {
+                    finish(true);
+                }
+            }, () => { });
+        }
+    });
+}
+
 // Resolves to true when the page is cross-origin isolated. When it is not, registers the service
 // worker that adds the headers and reloads the page once (the promise then never resolves: the page
 // is going away); when that is not possible or did not help, shows a message in `element` (default:
@@ -70,9 +134,14 @@ export async function ensureCrossOriginIsolated({ serviceWorker = "./ferroui-sw.
         return false;
     }
     try {
-        await navigator.serviceWorker.register(serviceWorker);
-        // Resolves once a worker of the scope is active; the next load of the page goes through it.
-        await navigator.serviceWorker.ready;
+        const targetUrl = new URL(serviceWorker, globalThis.document?.baseURI ?? globalThis.location.href).href;
+        const registration = await navigator.serviceWorker.register(targetUrl);
+        // Wait specifically until the `?coi=1` worker activates so the reload goes through it.
+        const active = await waitForServiceWorkerActive(registration, targetUrl, SERVICE_WORKER_TIMEOUT);
+        if (!active) {
+            showMessage(element, "The service worker that adds the headers did not become active.");
+            return false;
+        }
     } catch (error) {
         showMessage(element, `The service worker that would add the headers could not be registered (${error?.message ?? error}).`);
         return false;

@@ -22,11 +22,13 @@ use ferroui_base::{
     LocatorExtensions, Point, Rect, Ref, Size, StyledElementImpl, StyledProperty, Vector, Visual,
     VisualImpl, VisualImplExt, VisualTreeAttachmentEventArgs, WeakRef,
 };
+use rustc_hash::FxHashSet;
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 #[derive(Clone)]
 struct CandidateInfo {
+    key: usize,
     element: WeakRef<Control>,
     relative_bounds: Option<Rect>,
 }
@@ -133,6 +135,7 @@ struct ScrollAnimation {
 pub struct ItemsRepeaterScrollHost {
     base: Panel,
     candidates: RefCell<Vec<CandidateInfo>>,
+    candidate_keys: RefCell<FxHashSet<usize>>,
     anchor: RefCell<Option<WeakRef<Control>>>,
     anchor_bounds: Cell<Option<Rect>>,
     anchor_dirty: Cell<bool>,
@@ -297,6 +300,7 @@ impl ItemsRepeaterScrollHost {
         Self {
             base: Panel::construct(),
             candidates: RefCell::new(Vec::new()),
+            candidate_keys: RefCell::new(FxHashSet::default()),
             anchor: RefCell::new(None),
             anchor_bounds: Cell::new(None),
             anchor_dirty: Cell::new(true),
@@ -356,12 +360,10 @@ impl ItemsRepeaterScrollHost {
         {
             return;
         }
-        let mut candidates = self.candidates.borrow_mut();
-        if !candidates
-            .iter()
-            .any(|candidate| candidate.element.upgrade().as_ref() == Some(element))
-        {
-            candidates.push(CandidateInfo {
+        let key = std::ptr::from_ref::<Control>(&**element) as usize;
+        if self.candidate_keys.borrow_mut().insert(key) {
+            self.candidates.borrow_mut().push(CandidateInfo {
+                key,
                 element: element.downgrade(),
                 relative_bounds: None,
             });
@@ -369,15 +371,13 @@ impl ItemsRepeaterScrollHost {
         }
     }
     pub fn unregister_anchor_candidate(&self, element: &Ref<Control>) {
+        let key = std::ptr::from_ref::<Control>(&**element) as usize;
+        if !self.candidate_keys.borrow_mut().remove(&key) {
+            return;
+        }
         let mut candidates = self.candidates.borrow_mut();
         let old_count = candidates.len();
-        candidates.retain(|candidate| {
-            candidate
-                .element
-                .upgrade()
-                .as_ref()
-                .is_some_and(|candidate| candidate != element)
-        });
+        candidates.retain(|candidate| candidate.key != key);
         if candidates.len() != old_count {
             self.anchor_dirty.set(true);
         }
@@ -546,6 +546,7 @@ impl ItemsRepeaterScrollHost {
         drop(self.viewer_subscription.take());
         self.pending_bring.borrow_mut().take();
         self.candidates.borrow_mut().clear();
+        self.candidate_keys.borrow_mut().clear();
         *self.anchor.borrow_mut() = None;
         self.anchor_bounds.set(None);
         self.anchor_dirty.set(true);

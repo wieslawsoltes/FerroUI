@@ -263,7 +263,8 @@
                 CornerRadius="{TemplateBinding CornerRadius}"
                 Padding="{DynamicResource DateTimeFlyoutBorderPadding}"
                 MaxHeight="398">
-          <Grid x:Name="ContentPanel" RowDefinitions="*,Auto">
+          <Border CornerRadius="{TemplateBinding CornerRadius}" ClipToBounds="True">
+            <Grid x:Name="ContentPanel" RowDefinitions="*,Auto">
             <!-- The columns are set by the presenter. -->
             <Grid x:Name="PART_PickerContainer">
               <Grid.Styles>
@@ -389,7 +390,8 @@
                       Width="12" />
               </Button>
             </Grid>
-          </Grid>
+            </Grid>
+          </Border>
         </Border>
       </ControlTemplate>
     </Setter>
