@@ -1487,6 +1487,7 @@ pub(crate) fn create_secure_temp_dir(prefix: &str) -> Result<PathBuf> {
             let _ = write!(&mut hex, "{b:02x}");
         }
         let path = base.join(format!("{prefix}-{hex}"));
+        #[cfg_attr(not(unix), allow(unused_mut))]
         let mut builder = std::fs::DirBuilder::new();
         #[cfg(unix)]
         {
