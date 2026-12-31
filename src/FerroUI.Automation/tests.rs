@@ -1503,6 +1503,8 @@ fn cdp_bridge_live_projection_with_headless_chrome() {
 
     let stop_bg = stop_mock.clone();
     let methods_bg = seen_methods.clone();
+    let seen_patterns: Arc<Mutex<Vec<String>>> = Arc::new(Mutex::new(Vec::new()));
+    let patterns_bg = seen_patterns.clone();
     let text_bg = text_value.clone();
     let png_bg = mock_png_b64.clone();
     std::thread::spawn(move || {
@@ -1630,6 +1632,9 @@ fn cdp_bridge_live_projection_with_headless_chrome() {
                         })
                     }
                     "FerroUI.invokePattern" => {
+                        if let Some(pat) = req["params"]["pattern"].as_str() {
+                            patterns_bg.lock().unwrap().push(pat.to_owned());
+                        }
                         if let Some(v) = req["params"]["value"].as_str() {
                             *text_bg.lock().unwrap() = v.to_owned();
                         }
@@ -1643,14 +1648,49 @@ fn cdp_bridge_live_projection_with_headless_chrome() {
         }
     });
 
+    let dirs_before: usize = std::fs::read_dir(std::env::temp_dir())
+        .map(|it| {
+            it.flatten()
+                .filter(|e| {
+                    e.file_name()
+                        .to_string_lossy()
+                        .starts_with("ferroui-cdp-bridge-")
+                })
+                .count()
+        })
+        .unwrap_or(0);
+
     let bridge = CdpBridgeServer::start(CdpBridgeConfig::connect(format!("http://{ferro_addr}")))
         .expect("start CdpBridgeServer");
 
-    // Verify /json/version advertises bridge WebSocket URL
+    // Verify /json/version advertises bridge WebSocket URL and validates Host/Origin strictly
     let ver_raw = crate::driver::http_get_localhost(bridge.local_addr().port(), "/json/version")
         .expect("GET /json/version");
     let ver: Value = serde_json::from_str(&ver_raw).unwrap();
     assert!(ver["Browser"].as_str().unwrap().starts_with("FerroUI-CDP-Bridge/"));
+
+    let raw_http = |req: &str| -> String {
+        let mut s = std::net::TcpStream::connect(bridge.local_addr()).unwrap();
+        s.write_all(req.as_bytes()).unwrap();
+        s.flush().unwrap();
+        let mut out = String::new();
+        let _ = std::io::Read::read_to_string(&mut s, &mut out);
+        out
+    };
+    let portless_host = raw_http("GET /json/version HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n");
+    assert!(portless_host.starts_with("HTTP/1.1 200 OK"));
+    assert!(
+        portless_host.contains(&format!("ws://localhost:{}/devtools/browser", bridge.local_addr().port())),
+        "expected bridge port preserved in webSocketDebuggerUrl, got: {portless_host}"
+    );
+    let dup_host = raw_http(
+        "GET /json/version HTTP/1.1\r\nHost: 127.0.0.1:9222\r\nHost: evil.example\r\nConnection: close\r\n\r\n",
+    );
+    assert!(dup_host.starts_with("HTTP/1.1 400 Bad Request"));
+    let null_origin = raw_http(
+        "GET /json/version HTTP/1.1\r\nHost: 127.0.0.1\r\nOrigin: null\r\nConnection: close\r\n\r\n",
+    );
+    assert!(null_origin.starts_with("HTTP/1.1 403 Forbidden"));
 
     // Connect a CDP page client through the bridge and verify real Chromium V8 DOM projection + routing!
     let list_raw = crate::driver::http_get_localhost(bridge.local_addr().port(), "/json/list")
@@ -1690,18 +1730,22 @@ fn cdp_bridge_live_projection_with_headless_chrome() {
     assert_eq!(val["inputVal"], "Initial");
 
     // 2. Enable Runtime to activate the zero-drain `Runtime.addBinding` (`__ferrouiAction`) push path,
-    //    then perform a Playwright-style DOM fill() + synthetic click() -> both sync back to FerroUI!
+    //    then perform a Playwright-style select() + DOM fill() + synthetic click() -> all sync back to FerroUI!
     let _ = send_cdp(&mut client, 2, "Runtime.enable", json!({}));
     let _ = send_cdp(
         &mut client,
         3,
         "Runtime.evaluate",
         json!({
-            "expression": "(() => { const i = document.querySelector('[data-testid=\"NameInput\"]'); i.value = 'Playwright'; i.dispatchEvent(new Event('input', { bubbles: true })); document.querySelector('[data-testid=\"SubmitBtn\"]').click(); })()",
+            "expression": "(() => { const i = document.querySelector('[data-testid=\"NameInput\"]'); i.focus(); i.select(); i.value = 'Playwright'; i.dispatchEvent(new Event('input', { bubbles: true })); document.querySelector('[data-testid=\"SubmitBtn\"]').click(); })()",
             "returnByValue": true
         }),
     );
     assert_eq!(text_value.lock().unwrap().as_str(), "Playwright");
+    assert!(
+        seen_patterns.lock().unwrap().iter().any(|p| p == "select_all"),
+        "expected input.select() to dispatch FerroUI.invokePattern(select_all)"
+    );
 
     // 2b. Verify incremental delta sync updates projected DOM value after FerroUI mutation!
     let delta_check = send_cdp(
@@ -1715,6 +1759,53 @@ fn cdp_bridge_live_projection_with_headless_chrome() {
     );
     assert_eq!(delta_check["result"]["result"]["value"]["hasDelta"], true);
     assert_eq!(delta_check["result"]["result"]["value"]["val"], "Playwright");
+
+    // 2c. A second client WITHOUT Runtime.enable must still flush DOM mutations via fallback queue
+    //     even though window.__ferrouiAction already exists on the page!
+    let (mut client2, _) = tungstenite::connect(page_ws_url).expect("connect second bridge page WS");
+    let _ = send_cdp(
+        &mut client2,
+        1,
+        "Runtime.evaluate",
+        json!({
+            "expression": "(() => { const i = document.querySelector('[data-testid=\"NameInput\"]'); i.value = 'SecondClient'; i.dispatchEvent(new Event('input', { bubbles: true })); })()",
+            "returnByValue": true
+        }),
+    );
+    assert_eq!(text_value.lock().unwrap().as_str(), "SecondClient");
+    let _ = client2.close(None);
+
+    // 2d. Emulation.setDeviceMetricsOverride DPR must persist across syncs until clearDeviceMetricsOverride.
+    let _ = send_cdp(
+        &mut client,
+        7,
+        "Emulation.setDeviceMetricsOverride",
+        json!({ "width": 500, "height": 400, "deviceScaleFactor": 2, "mobile": false }),
+    );
+    let dpr_check = send_cdp(
+        &mut client,
+        8,
+        "Runtime.evaluate",
+        json!({ "expression": "window.devicePixelRatio", "returnByValue": true }),
+    );
+    assert_eq!(dpr_check["result"]["result"]["value"], json!(2));
+    let _ = send_cdp(&mut client, 9, "Emulation.clearDeviceMetricsOverride", json!({}));
+
+    // 2e. Non-ferroui:// Page.navigate (about:blank) must not corrupt subsequent delta syncs;
+    //     projection & style must self-heal cleanly on the next Runtime.evaluate!
+    let _ = send_cdp(&mut client, 10, "Page.navigate", json!({ "url": "about:blank" }));
+    std::thread::sleep(std::time::Duration::from_millis(80));
+    let recovered = send_cdp(
+        &mut client,
+        11,
+        "Runtime.evaluate",
+        json!({
+            "expression": "(() => ({ hasBtn: Boolean(document.querySelector('[data-testid=\"SubmitBtn\"]')), hasStyle: Boolean(document.getElementById('ferroui-projection-style')) }))()",
+            "returnByValue": true
+        }),
+    );
+    assert_eq!(recovered["result"]["result"]["value"]["hasBtn"], json!(true));
+    assert_eq!(recovered["result"]["result"]["value"]["hasStyle"], json!(true));
 
     // 3. Input.dispatchMouseEvent routes directly to FerroUI!
     let mouse = send_cdp(
@@ -1735,6 +1826,21 @@ fn cdp_bridge_live_projection_with_headless_chrome() {
     assert!(seen_methods.lock().unwrap().iter().any(|m| m == "Input.dispatchMouseEvent"));
     assert!(seen_methods.lock().unwrap().iter().any(|m| m == "Page.captureScreenshot"));
     assert!(seen_methods.lock().unwrap().iter().any(|m| m == "FerroUI.invokePattern"));
+    let dirs_after: usize = std::fs::read_dir(std::env::temp_dir())
+        .map(|it| {
+            it.flatten()
+                .filter(|e| {
+                    e.file_name()
+                        .to_string_lossy()
+                        .starts_with("ferroui-cdp-bridge-")
+                })
+                .count()
+        })
+        .unwrap_or(0);
+    assert!(
+        dirs_after <= dirs_before,
+        "expected CdpBridgeServer::drop to clean up its temp dir ({dirs_before} -> {dirs_after})"
+    );
 }
 
 #[cfg(all(feature = "client", not(target_arch = "wasm32")))]
@@ -1753,6 +1859,15 @@ fn cdp_bridge_round2_roles_and_security_validation() {
     }));
     assert_eq!(non_heading.tag, "span");
     assert_eq!(non_heading.explicit_role, None);
+
+    // Explicit `role: "heading"` without `headingLevel` defaults to `h2`
+    let role_heading = classify_semantic_element(&json!({
+        "controlType": "TextBlock",
+        "role": "heading",
+        "text": "Section Title"
+    }));
+    assert_eq!(role_heading.tag, "h2");
+    assert!(role_heading.is_atomic);
 
     // Expanded WAI-ARIA roles match PROJECTION_RUNTIME_JS
     assert_eq!(
@@ -1778,18 +1893,32 @@ fn cdp_bridge_round2_roles_and_security_validation() {
     );
     assert!(PROJECTION_RUNTIME_JS.contains("__ferrouiApplyDelta"));
     assert!(PROJECTION_RUNTIME_JS.contains("__ferrouiAction"));
+    assert!(PROJECTION_RUNTIME_JS.contains("selectAll"));
 
-    // Loopback Host & Origin validation rejects DNS-rebinding & cross-origin web sites
+    // Loopback Host & Origin validation rejects DNS-rebinding, userinfo, invalid ports & null Origin
     assert!(is_loopback_host("127.0.0.1:9222"));
     assert!(is_loopback_host("localhost:9222"));
+    assert!(is_loopback_host("localhost"));
     assert!(is_loopback_host("[::1]:9222"));
+    assert!(is_loopback_host("[::1]"));
     assert!(!is_loopback_host("evil.com:9222"));
     assert!(!is_loopback_host("127.0.0.1.evil.com"));
     assert!(!is_loopback_host("[::1]evil"));
+    assert!(!is_loopback_host("localhost@evil.com"));
+    assert!(!is_loopback_host("localhost:0"));
+    assert!(!is_loopback_host("localhost:99999"));
+    assert!(!is_loopback_host("localhost:abc"));
+    assert!(!is_loopback_host("localhost:9222:80"));
+    assert!(!is_loopback_host("[::1]:0"));
+    assert!(!is_loopback_host("[::1]:99999"));
 
     assert!(is_loopback_origin("http://127.0.0.1:3000"));
     assert!(is_loopback_origin("http://localhost:8080"));
-    assert!(is_loopback_origin("null"));
+    assert!(is_loopback_origin("ws://[::1]:9222"));
+    assert!(!is_loopback_origin("null"));
+    assert!(!is_loopback_origin(""));
+    assert!(!is_loopback_origin("http://localhost@evil.com"));
+    assert!(!is_loopback_origin("http://localhost:9222/path"));
     assert!(!is_loopback_origin("https://attacker.example"));
     assert!(!is_loopback_origin("javascript:alert(1)"));
 }

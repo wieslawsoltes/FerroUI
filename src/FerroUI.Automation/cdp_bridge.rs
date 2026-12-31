@@ -529,6 +529,13 @@ pub fn classify_semantic_element(node: &Value) -> ProjectedElement {
             is_atomic: false,
             is_interactive: false,
         },
+        "heading" => ProjectedElement {
+            tag: "h2",
+            input_type: None,
+            explicit_role: None,
+            is_atomic: true,
+            is_interactive: false,
+        },
         "list" => ProjectedElement {
             tag: "div",
             input_type: None,
@@ -633,6 +640,31 @@ impl CdpBridgeConfig {
     }
 }
 
+fn kill_child_tree(child: &mut Child) {
+    #[cfg(unix)]
+    {
+        let pid = child.id() as libc::pid_t;
+        if pid > 0 {
+            unsafe {
+                libc::kill(-pid, libc::SIGKILL);
+            }
+        }
+    }
+    let _ = child.kill();
+    let _ = child.wait();
+}
+
+fn remove_dir_with_retries(dir: &PathBuf) {
+    for attempt in 0..8 {
+        match std::fs::remove_dir_all(dir) {
+            Ok(()) => return,
+            Err(e) if e.kind() == io::ErrorKind::NotFound => return,
+            Err(_) if attempt < 7 => thread::sleep(Duration::from_millis(40)),
+            Err(_) => return,
+        }
+    }
+}
+
 struct BridgeChildGuard(Option<Child>);
 
 impl BridgeChildGuard {
@@ -652,8 +684,7 @@ impl BridgeChildGuard {
 impl Drop for BridgeChildGuard {
     fn drop(&mut self) {
         if let Some(mut child) = self.0.take() {
-            let _ = child.kill();
-            let _ = child.wait();
+            kill_child_tree(&mut child);
         }
     }
 }
@@ -673,7 +704,7 @@ impl BridgeTempDirGuard {
 impl Drop for BridgeTempDirGuard {
     fn drop(&mut self) {
         if let Some(dir) = self.0.take() {
-            let _ = std::fs::remove_dir_all(dir);
+            remove_dir_with_retries(&dir);
         }
     }
 }
@@ -708,6 +739,8 @@ pub struct CdpBridgeServer {
     ferro_cdp_url: String,
     chrome_browser_ws: String,
     stop: Arc<AtomicBool>,
+    accept_handle: Mutex<Option<thread::JoinHandle<()>>>,
+    conn_handles: Arc<Mutex<Vec<thread::JoinHandle<()>>>>,
     chrome_child: Option<Child>,
     app_child: Option<Child>,
     user_data_dir: Option<PathBuf>,
@@ -752,10 +785,9 @@ impl CdpBridgeServer {
             Some(Duration::from_secs(30)),
             Some(Duration::from_secs(30)),
         )?;
-        // Enable FerroUI Log & Runtime streams so app logs project to browser console.
+        // Enable FerroUI Log stream so app logs project to browser console.
         let mut ferro_client = SimpleCdpClient::new(ferro_ws, true);
         let _ = ferro_client.call("Log.enable", json!({}));
-        let _ = ferro_client.call("Runtime.enable", json!({}));
         let initial_snapshot = ferro_client
             .call("FerroUI.getSnapshot", json!({}))
             .unwrap_or_else(|_| json!({ "width": 1024, "height": 768, "scale": 1.0, "nodes": [] }));
@@ -811,6 +843,11 @@ impl CdpBridgeServer {
             chrome_cmd.arg("--no-sandbox");
             chrome_cmd.arg("--disable-dev-shm-usage");
         }
+        #[cfg(unix)]
+        {
+            use std::os::unix::process::CommandExt;
+            chrome_cmd.process_group(0);
+        }
         let chrome_child = chrome_cmd.spawn().map_err(|e| {
             AutomationError::transport(format!(
                 "failed to launch headless Chromium ({}): {e}",
@@ -863,6 +900,7 @@ impl CdpBridgeServer {
             sync_interval: config.sync_interval.max(Duration::from_millis(10)),
             last_sync: None,
             last_viewport: (init_w, init_h, (init_scale * 100.0).round() as u32),
+            client_emulation_override: false,
             last_nodes: HashMap::new(),
             last_order: Vec::new(),
             last_meta_sig: String::new(),
@@ -871,6 +909,9 @@ impl CdpBridgeServer {
             next_nav_seq: 1,
             password_node_ids: HashSet::new(),
             focused_is_password: false,
+            focus_sync_needed: false,
+            last_executed_action_epoch: String::new(),
+            last_executed_action_seq: 0,
         };
         let _ = backend.sync_from_ferroui(true);
 
@@ -881,11 +922,14 @@ impl CdpBridgeServer {
         listener.set_nonblocking(true)?;
         let addr = listener.local_addr()?;
         let stop = Arc::new(AtomicBool::new(false));
+        let conn_handles: Arc<Mutex<Vec<thread::JoinHandle<()>>>> =
+            Arc::new(Mutex::new(Vec::new()));
 
         let shared = Arc::new(Mutex::new(backend));
         let stop_bg = stop.clone();
         let shared_bg = shared.clone();
-        thread::Builder::new()
+        let conns_bg = conn_handles.clone();
+        let accept_handle = thread::Builder::new()
             .name("FerroUI CDP Bridge".to_owned())
             .spawn(move || {
                 while !stop_bg.load(Ordering::Acquire) {
@@ -893,11 +937,17 @@ impl CdpBridgeServer {
                         Ok((stream, _)) => {
                             let st = shared_bg.clone();
                             let conn_stop = stop_bg.clone();
-                            let _ = thread::Builder::new()
+                            if let Ok(handle) = thread::Builder::new()
                                 .name("FerroUI CDP Bridge Conn".to_owned())
                                 .spawn(move || {
                                     serve_bridge_conn(stream, addr, chrome_port, st, conn_stop)
-                                });
+                                })
+                            {
+                                if let Ok(mut guard) = conns_bg.lock() {
+                                    guard.retain(|h| !h.is_finished());
+                                    guard.push(handle);
+                                }
+                            }
                         }
                         Err(e) if e.kind() == io::ErrorKind::WouldBlock => {
                             thread::sleep(Duration::from_millis(4));
@@ -914,6 +964,8 @@ impl CdpBridgeServer {
             ferro_cdp_url: ferro_http_url,
             chrome_browser_ws,
             stop,
+            accept_handle: Mutex::new(Some(accept_handle)),
+            conn_handles,
             chrome_child: chrome_guard.disarm(),
             app_child: app_guard.and_then(|mut g| g.disarm()),
             user_data_dir: dir_guard.disarm(),
@@ -940,18 +992,32 @@ impl CdpBridgeServer {
         &self.ferro_cdp_url
     }
 
-    /// Stops accepting new CDP clients.
+    /// Stops accepting new CDP clients and joins the accept and client connection threads.
     pub fn stop(&self) {
         self.stop.store(true, Ordering::Release);
+        if let Ok(mut guard) = self.accept_handle.lock() {
+            if let Some(handle) = guard.take() {
+                let _ = handle.join();
+            }
+        }
+        let handles: Vec<thread::JoinHandle<()>> = self
+            .conn_handles
+            .lock()
+            .ok()
+            .map(|mut guard| guard.drain(..).collect())
+            .unwrap_or_default();
+        for handle in handles {
+            let _ = handle.join();
+        }
     }
 }
 
 impl Drop for CdpBridgeServer {
     fn drop(&mut self) {
-        self.stop.store(true, Ordering::Release);
+        self.stop();
         if let Some(mut child) = self.chrome_child.take() {
-            // Attempt a graceful `Browser.close` before falling back to SIGKILL so Chromium
-            // flushes and releases its user-data-dir locks cleanly.
+            // Attempt a graceful `Browser.close` before falling back to process-group SIGKILL so
+            // Chromium flushes and releases its user-data-dir locks cleanly.
             if let Ok(mut ws) = connect_ws_configured(
                 &self.chrome_browser_ws,
                 Some(Duration::from_millis(300)),
@@ -974,16 +1040,14 @@ impl Drop for CdpBridgeServer {
                 thread::sleep(Duration::from_millis(20));
             }
             if !exited {
-                let _ = child.kill();
-                let _ = child.wait();
+                kill_child_tree(&mut child);
             }
         }
         if let Some(mut app) = self.app_child.take() {
-            let _ = app.kill();
-            let _ = app.wait();
+            kill_child_tree(&mut app);
         }
         if let Some(dir) = self.user_data_dir.take() {
-            let _ = std::fs::remove_dir_all(dir);
+            remove_dir_with_retries(&dir);
         }
     }
 }
@@ -1068,6 +1132,7 @@ struct BridgeBackend {
     sync_interval: Duration,
     last_sync: Option<Instant>,
     last_viewport: (u32, u32, u32),
+    client_emulation_override: bool,
     last_nodes: HashMap<u64, String>,
     last_order: Vec<u64>,
     last_meta_sig: String,
@@ -1076,6 +1141,9 @@ struct BridgeBackend {
     next_nav_seq: u64,
     password_node_ids: HashSet<u64>,
     focused_is_password: bool,
+    focus_sync_needed: bool,
+    last_executed_action_epoch: String,
+    last_executed_action_seq: u64,
 }
 
 impl BridgeBackend {
@@ -1099,35 +1167,38 @@ impl BridgeBackend {
         }
 
         // Bidirectional viewport & DPR sync: when FerroUI finishes initial layout or resizes
-        // natively, keep headless Chromium's layout viewport & deviceScaleFactor aligned.
-        let snap_w = snapshot
-            .get("width")
-            .and_then(Value::as_f64)
-            .filter(|&v| v.is_finite() && v >= 1.0)
-            .map(|v| v.round() as u32);
-        let snap_h = snapshot
-            .get("height")
-            .and_then(Value::as_f64)
-            .filter(|&v| v.is_finite() && v >= 1.0)
-            .map(|v| v.round() as u32);
-        let snap_scale = snapshot
-            .get("scale")
-            .and_then(Value::as_f64)
-            .filter(|s| s.is_finite() && (0.5..=4.0).contains(s))
-            .unwrap_or(1.0);
-        if let (Some(w), Some(h)) = (snap_w, snap_h) {
-            let vp_key = (w, h, (snap_scale * 100.0).round() as u32);
-            if vp_key != self.last_viewport {
-                let _ = self.ctrl.call(
-                    "Emulation.setDeviceMetricsOverride",
-                    json!({
-                        "width": w,
-                        "height": h,
-                        "deviceScaleFactor": snap_scale,
-                        "mobile": false
-                    }),
-                );
-                self.last_viewport = vp_key;
+        // natively, keep headless Chromium's layout viewport & deviceScaleFactor aligned unless
+        // the client explicitly installed `Emulation.setDeviceMetricsOverride`.
+        if !self.client_emulation_override {
+            let snap_w = snapshot
+                .get("width")
+                .and_then(Value::as_f64)
+                .filter(|&v| v.is_finite() && v >= 1.0)
+                .map(|v| v.round() as u32);
+            let snap_h = snapshot
+                .get("height")
+                .and_then(Value::as_f64)
+                .filter(|&v| v.is_finite() && v >= 1.0)
+                .map(|v| v.round() as u32);
+            let snap_scale = snapshot
+                .get("scale")
+                .and_then(Value::as_f64)
+                .filter(|s| s.is_finite() && (0.5..=4.0).contains(s))
+                .unwrap_or(1.0);
+            if let (Some(w), Some(h)) = (snap_w, snap_h) {
+                let vp_key = (w, h, (snap_scale * 100.0).round() as u32);
+                if vp_key != self.last_viewport {
+                    let _ = self.ctrl.call(
+                        "Emulation.setDeviceMetricsOverride",
+                        json!({
+                            "width": w,
+                            "height": h,
+                            "deviceScaleFactor": snap_scale,
+                            "mobile": false
+                        }),
+                    );
+                    self.last_viewport = vp_key;
+                }
             }
         }
 
@@ -1173,6 +1244,7 @@ impl BridgeBackend {
         let any_changed =
             !upsert_nodes.is_empty() || !removed_ids.is_empty() || order_changed || meta_changed;
 
+        let mut projected_ok = true;
         if force || any_changed {
             let use_delta = !force
                 && !self.last_nodes.is_empty()
@@ -1186,12 +1258,12 @@ impl BridgeBackend {
                     "remove": removed_ids,
                 }))?;
                 format!(
-                    "(typeof window.__ferrouiApplyDelta==='function' ? (window.__ferrouiApplyDelta({delta_json}), true) : false)"
+                    "(typeof window.__ferrouiApplyDelta==='function' ? (window.__ferrouiApplyDelta({delta_json}) !== false) : false)"
                 )
             } else {
                 let snap_json = serde_json::to_string(&snapshot)?;
                 format!(
-                    "(typeof window.__ferrouiProject==='function' ? (window.__ferrouiProject({snap_json}), true) : false)"
+                    "(typeof window.__ferrouiProject==='function' ? (window.__ferrouiProject({snap_json}) !== false) : false)"
                 )
             };
             let ok = self
@@ -1201,24 +1273,44 @@ impl BridgeBackend {
                     json!({ "expression": call_js, "returnByValue": true }),
                 )
                 .ok()
-                .and_then(|v| v.get("result").and_then(|r| r.get("value")).and_then(Value::as_bool))
-                .unwrap_or(false);
+                .is_some_and(|v| {
+                    v.get("exceptionDetails").is_none()
+                        && v.get("result")
+                            .and_then(|r| r.get("value"))
+                            .and_then(Value::as_bool)
+                            == Some(true)
+                });
             if !ok {
-                // Page navigated or reloaded without our runtime installed yet: install once and project full snapshot.
+                // Page navigated or reloaded without our runtime installed yet (or delta cache
+                // was invalidated): install runtime if needed and project full snapshot.
                 let _ = self.ctrl.call(
                     "Runtime.evaluate",
                     json!({ "expression": PROJECTION_RUNTIME_JS }),
                 );
                 let snap_json = serde_json::to_string(&snapshot)?;
-                let full_js = format!("window.__ferrouiProject({snap_json})");
-                let _ = self.ctrl.call(
-                    "Runtime.evaluate",
-                    json!({ "expression": full_js, "returnByValue": true }),
+                let full_js = format!(
+                    "(typeof window.__ferrouiProject==='function' ? (window.__ferrouiProject({snap_json}) !== false) : false)"
                 );
+                projected_ok = self
+                    .ctrl
+                    .call(
+                        "Runtime.evaluate",
+                        json!({ "expression": full_js, "returnByValue": true }),
+                    )
+                    .ok()
+                    .is_some_and(|v| {
+                        v.get("exceptionDetails").is_none()
+                            && v.get("result")
+                                .and_then(|r| r.get("value"))
+                                .and_then(Value::as_bool)
+                                == Some(true)
+                    });
             }
-            self.last_nodes = next_nodes;
-            self.last_order = next_order;
-            self.last_meta_sig = meta_sig;
+            if projected_ok {
+                self.last_nodes = next_nodes;
+                self.last_order = next_order;
+                self.last_meta_sig = meta_sig;
+            }
         }
 
         // Batch FerroUI framework logs into a SINGLE Runtime.evaluate so Playwright/Puppeteer
@@ -1247,19 +1339,37 @@ impl BridgeBackend {
             let _ = self.ctrl.call("Runtime.evaluate", json!({ "expression": js }));
         }
 
-        self.dirty = false;
-        self.last_sync = Some(Instant::now());
+        if projected_ok {
+            self.dirty = false;
+            self.focus_sync_needed = false;
+            self.last_sync = Some(Instant::now());
+        } else {
+            self.dirty = true;
+        }
         Ok(())
     }
 
     /// Executes a batch of DOM-initiated actions (`setValue`, `setRangeValue`, `focus`,
-    /// `scrollIntoView`, `invoke`) synchronously on FerroUI and marks the projection dirty.
+    /// `selectAll`, `scrollIntoView`, `click`/`invoke`) synchronously on FerroUI and marks the
+    /// projection dirty. Actions carry a monotonic `(epoch, seq)` pair so dual push/drain paths
+    /// execute each action at most once.
     fn execute_dom_actions(&mut self, actions: &[Value]) -> bool {
         if actions.is_empty() {
             return false;
         }
         let mut executed = false;
         for act in actions {
+            if let Some(seq) = act.get("seq").and_then(Value::as_u64) {
+                let epoch = act.get("epoch").and_then(Value::as_str).unwrap_or("");
+                if !epoch.is_empty() && epoch != self.last_executed_action_epoch {
+                    self.last_executed_action_epoch = epoch.to_owned();
+                    self.last_executed_action_seq = 0;
+                }
+                if seq <= self.last_executed_action_seq {
+                    continue;
+                }
+                self.last_executed_action_seq = seq;
+            }
             let kind = act.get("kind").and_then(Value::as_str).unwrap_or("");
             let Some(node_id) = act.get("nodeId").and_then(Value::as_u64) else {
                 continue;
@@ -1298,6 +1408,17 @@ impl BridgeBackend {
                 "focus" => {
                     let _ = self.ferro.call("DOM.focus", json!({ "nodeId": node_id }));
                     self.focused_is_password = self.password_node_ids.contains(&node_id);
+                    self.focus_sync_needed = false;
+                    executed = true;
+                }
+                "selectAll" => {
+                    let _ = self.ferro.call(
+                        "FerroUI.invokePattern",
+                        json!({
+                            "nodeId": node_id,
+                            "pattern": "select_all"
+                        }),
+                    );
                     executed = true;
                 }
                 "scrollIntoView" => {
@@ -1306,14 +1427,30 @@ impl BridgeBackend {
                         .call("DOM.scrollIntoViewIfNeeded", json!({ "nodeId": node_id }));
                     executed = true;
                 }
-                "invoke" => {
-                    let _ = self.ferro.call(
-                        "FerroUI.invokePattern",
-                        json!({
-                            "nodeId": node_id,
-                            "pattern": "invoke"
-                        }),
-                    );
+                "invoke" | "click" => {
+                    let hint = act.get("hint").and_then(Value::as_str).unwrap_or("");
+                    let patterns: &[&str] = match hint {
+                        "toggle" => &["toggle", "invoke"],
+                        "select" => &["select", "invoke"],
+                        "expand" => &["expand", "invoke"],
+                        "collapse" => &["collapse", "invoke"],
+                        _ => &["invoke", "toggle", "select", "expand"],
+                    };
+                    for pattern in patterns {
+                        if self
+                            .ferro
+                            .call(
+                                "FerroUI.invokePattern",
+                                json!({
+                                    "nodeId": node_id,
+                                    "pattern": pattern
+                                }),
+                            )
+                            .is_ok()
+                        {
+                            break;
+                        }
+                    }
                     executed = true;
                 }
                 _ => {}
@@ -1348,7 +1485,7 @@ impl BridgeBackend {
         let _ = self.execute_dom_actions(actions);
     }
 
-    /// Mirrors text/backspace edits that the automation client itself sent to an active
+    /// Mirrors text/backspace/select-all edits that the automation client itself sent to an active
     /// `<input type="password">` so `expect(pw).toHaveValue(...)` works without `FerroUI.getSnapshot`
     /// ever disclosing plaintext passwords over CDP.
     fn mirror_password_input_to_chrome(&mut self, method: &str, params: &Value) {
@@ -1371,10 +1508,15 @@ impl BridgeBackend {
         if method == "Input.dispatchKeyEvent" && self.focused_is_password {
             let ev_type = params.get("type").and_then(Value::as_str).unwrap_or("");
             let mods = params.get("modifiers").and_then(Value::as_u64).unwrap_or(0);
+            let key = params.get("key").and_then(Value::as_str).unwrap_or("");
+            if ev_type == "keyDown" && (mods == 2 || mods == 4) && key.eq_ignore_ascii_case("a") {
+                let js = "(function(){const el=document.activeElement;if(!el||el.tagName!=='INPUT'||el.type!=='password')return;window.__ferrouiSyncing=true;try{el.select();}finally{window.__ferrouiSyncing=false;}})()";
+                let _ = self.ctrl.call("Runtime.evaluate", json!({ "expression": js }));
+                return;
+            }
             if (mods & !8) != 0 {
                 return;
             }
-            let key = params.get("key").and_then(Value::as_str).unwrap_or("");
             if ev_type == "keyDown" && key == "Backspace" {
                 let js = "(function(){const el=document.activeElement;if(!el||el.tagName!=='INPUT'||el.type!=='password')return;window.__ferrouiSyncing=true;try{const s=el.selectionStart??el.value.length;const e=el.selectionEnd??el.value.length;if(s!==e){el.setRangeText('',s,e,'end');}else if(s>0){el.setRangeText('',s-1,s,'end');}}finally{window.__ferrouiSyncing=false;}})()";
                 let _ = self.ctrl.call("Runtime.evaluate", json!({ "expression": js }));
@@ -1414,7 +1556,7 @@ impl BridgeBackend {
             }));
         }
         if method == "Page.reload" {
-            let _ = self.ferro.call(method, params);
+            let _ = self.ferro.call(method, params)?;
             self.dirty = true;
             let _ = self.sync_from_ferroui(false);
             let seq = self.next_nav_seq;
@@ -1425,8 +1567,20 @@ impl BridgeBackend {
                 "url": self.current_url
             }));
         }
-        let mirror_params = matches!(method, "Input.insertText" | "Input.dispatchKeyEvent")
-            .then(|| params.clone());
+        let is_text_input = matches!(method, "Input.insertText" | "Input.dispatchKeyEvent");
+        if is_text_input && self.focus_sync_needed && !self.password_node_ids.is_empty() {
+            let _ = self.sync_from_ferroui(false);
+        }
+        let mirror_params = is_text_input.then(|| params.clone());
+        let focus_may_move = matches!(
+            method,
+            "Input.dispatchMouseEvent"
+                | "Input.dispatchTouchEvent"
+                | "Input.emulateTouchFromMouseEvent"
+                | "FerroUI.invokeAction"
+                | "FerroUI.invokePattern"
+        ) || (method == "Input.dispatchKeyEvent"
+            && params.get("key").and_then(Value::as_str) == Some("Tab"));
         let res = self.ferro.call(method, params)?;
         if let Some(ref mp) = mirror_params {
             self.mirror_password_input_to_chrome(method, mp);
@@ -1440,6 +1594,9 @@ impl BridgeBackend {
             // Defer snapshot sync until the next ChromiumSynced query (coalescing mouseMoved +
             // mousePressed + mouseReleased or multi-character typing bursts into a single sync).
             self.dirty = true;
+            if focus_may_move {
+                self.focus_sync_needed = true;
+            }
         }
         Ok(res)
     }
@@ -1447,6 +1604,7 @@ impl BridgeBackend {
     fn apply_dual_to_ferroui(&mut self, method: &str, params: &Value) {
         let _ = self.ferro.call(method, params.clone());
         if method == "Emulation.setDeviceMetricsOverride" {
+            self.client_emulation_override = true;
             let w = params.get("width").and_then(Value::as_f64).unwrap_or(0.0);
             let h = params.get("height").and_then(Value::as_f64).unwrap_or(0.0);
             let dpr = params
@@ -1457,6 +1615,9 @@ impl BridgeBackend {
             if w >= 1.0 && h >= 1.0 {
                 self.last_viewport = (w.round() as u32, h.round() as u32, (dpr * 100.0).round() as u32);
             }
+        } else if method == "Emulation.clearDeviceMetricsOverride" {
+            self.client_emulation_override = false;
+            self.last_viewport = (0, 0, 0);
         }
         self.dirty = true;
     }
@@ -1494,21 +1655,45 @@ impl Write for PrefixedStream {
     }
 }
 
+fn is_valid_port(port: &str) -> bool {
+    !port.is_empty()
+        && port.bytes().all(|b| b.is_ascii_digit())
+        && port.parse::<u16>().is_ok_and(|p| p >= 1)
+}
+
 pub(crate) fn is_loopback_host(raw: &str) -> bool {
     let trimmed = raw.trim();
-    if trimmed.is_empty() {
+    if trimmed.is_empty()
+        || trimmed.contains('@')
+        || trimmed.contains('/')
+        || trimmed.contains('?')
+        || trimmed.contains('#')
+        || trimmed
+            .bytes()
+            .any(|b| b.is_ascii_whitespace() || b.is_ascii_control())
+    {
         return false;
     }
     let host = if let Some(rest) = trimmed.strip_prefix('[') {
         let Some((inner, tail)) = rest.split_once(']') else {
             return false;
         };
-        if !tail.is_empty() && !tail.starts_with(':') {
-            return false;
+        if !tail.is_empty() {
+            let Some(port) = tail.strip_prefix(':') else {
+                return false;
+            };
+            if !is_valid_port(port) {
+                return false;
+            }
         }
         inner
+    } else if let Some((h, port)) = trimmed.split_once(':') {
+        if port.contains(':') || !is_valid_port(port) {
+            return false;
+        }
+        h
     } else {
-        trimmed.split(':').next().unwrap_or("")
+        trimmed
     };
     host.eq_ignore_ascii_case("localhost") || host == "127.0.0.1" || host == "::1"
 }
@@ -1516,7 +1701,7 @@ pub(crate) fn is_loopback_host(raw: &str) -> bool {
 pub(crate) fn is_loopback_origin(raw: &str) -> bool {
     let trimmed = raw.trim();
     if trimmed.is_empty() || trimmed.eq_ignore_ascii_case("null") {
-        return true;
+        return false;
     }
     let Some(rest) = trimmed
         .strip_prefix("http://")
@@ -1526,8 +1711,17 @@ pub(crate) fn is_loopback_origin(raw: &str) -> bool {
     else {
         return false;
     };
-    let authority = rest.split('/').next().unwrap_or("");
-    is_loopback_host(authority)
+    if rest.contains('/')
+        || rest.contains('?')
+        || rest.contains('#')
+        || rest.contains('@')
+        || rest
+            .bytes()
+            .any(|b| b.is_ascii_whitespace() || b.is_ascii_control())
+    {
+        return false;
+    }
+    is_loopback_host(rest)
 }
 
 fn read_bounded_line<R: BufRead>(
@@ -1588,6 +1782,7 @@ fn serve_bridge_conn(
 
     let mut is_ws_upgrade = false;
     let mut host_hdr: Option<String> = None;
+    let mut host_count: usize = 0;
     let mut origin_hdr: Option<String> = None;
     loop {
         let mut hline = String::new();
@@ -1615,6 +1810,7 @@ fn serve_bridge_conn(
             if k.eq_ignore_ascii_case("upgrade") && val.to_ascii_lowercase().contains("websocket") {
                 is_ws_upgrade = true;
             } else if k.eq_ignore_ascii_case("host") {
+                host_count += 1;
                 host_hdr = Some(val.to_owned());
             } else if k.eq_ignore_ascii_case("origin") {
                 origin_hdr = Some(val.to_owned());
@@ -1622,6 +1818,15 @@ fn serve_bridge_conn(
         }
     }
 
+    if host_count > 1 {
+        let _ = write_http_json(
+            &mut writer,
+            400,
+            None,
+            &json!({ "error": "duplicate Host header" }),
+        );
+        return;
+    }
     if let Some(ref host) = host_hdr {
         if !is_loopback_host(host) {
             let _ = write_http_json(
@@ -1644,11 +1849,22 @@ fn serve_bridge_conn(
             return;
         }
     }
-    let cors_origin = origin_hdr
-        .as_deref()
-        .filter(|o| !o.is_empty() && !o.eq_ignore_ascii_case("null"));
+    let cors_origin = origin_hdr.as_deref();
     let public_host = host_hdr
         .filter(|h| is_loopback_host(h))
+        .map(|h| {
+            let has_port = if h.starts_with('[') {
+                h.split_once(']')
+                    .is_some_and(|(_, tail)| tail.starts_with(':'))
+            } else {
+                h.contains(':')
+            };
+            if has_port {
+                h
+            } else {
+                format!("{h}:{}", bridge_addr.port())
+            }
+        })
         .unwrap_or_else(|| bridge_addr.to_string());
 
     if method.eq_ignore_ascii_case("GET") && is_ws_upgrade {
@@ -2048,6 +2264,15 @@ fn run_cdp_ws_proxy(
                                         "params": { "timestamp": 0.0 }
                                     }),
                                     json!({
+                                        "method": "Page.lifecycleEvent",
+                                        "params": {
+                                            "frameId": frame_id,
+                                            "loaderId": loader_id,
+                                            "name": "networkIdle",
+                                            "timestamp": 0.0
+                                        }
+                                    }),
+                                    json!({
                                         "method": "Page.frameStoppedLoading",
                                         "params": { "frameId": frame_id }
                                     }),
@@ -2134,6 +2359,7 @@ fn run_cdp_ws_proxy(
                                                                     b.focused_is_password = b
                                                                         .password_node_ids
                                                                         .contains(&ferro_id);
+                                                                    b.focus_sync_needed = false;
                                                                 }
                                                                 b.dirty = true;
                                                                 if ferro_method
@@ -2230,6 +2456,9 @@ fn run_cdp_ws_proxy(
                         CdpRoute::ChromiumPassthrough => {
                             if method == "Page.navigate" {
                                 if let Ok(mut b) = backend.lock() {
+                                    b.last_nodes.clear();
+                                    b.last_order.clear();
+                                    b.last_meta_sig.clear();
                                     b.dirty = true;
                                 }
                             }
@@ -2375,6 +2604,11 @@ fn launch_ferroui_with_cdp(config: LaunchConfig, timeout: Duration) -> Result<(S
     for (k, v) in &config.env {
         cmd.env(k, v);
     }
+    #[cfg(unix)]
+    {
+        use std::os::unix::process::CommandExt;
+        cmd.process_group(0);
+    }
     let mut child = cmd.spawn().map_err(|e| {
         AutomationError::transport(format!(
             "failed to spawn FerroUI app {}: {e}",
@@ -2406,8 +2640,7 @@ fn launch_ferroui_with_cdp(config: LaunchConfig, timeout: Duration) -> Result<(S
             )));
         }
         if started.elapsed() >= timeout {
-            let _ = child.kill();
-            let _ = child.wait();
+            kill_child_tree(&mut child);
             let tail = logs
                 .lock()
                 .unwrap_or_else(|e| e.into_inner())
@@ -2489,7 +2722,13 @@ fn resolve_ferroui_page_ws(
             if let Ok(Value::Array(targets)) = serde_json::from_str::<Value>(&body) {
                 if let Some(ws) = targets
                     .iter()
+                    .filter(|t| t["type"].as_str() == Some("page"))
                     .find_map(|t| t["webSocketDebuggerUrl"].as_str())
+                    .or_else(|| {
+                        targets
+                            .iter()
+                            .find_map(|t| t["webSocketDebuggerUrl"].as_str())
+                    })
                 {
                     return Ok(ws.to_owned());
                 }
@@ -2563,7 +2802,7 @@ const PROJECTION_PAGE_HTML: &str = r#"<!doctype html>
 <head>
 <meta charset="utf-8">
 <title>FerroUI</title>
-<style>
+<style id="ferroui-projection-style">
   html, body {
     margin: 0;
     padding: 0;
@@ -2602,15 +2841,21 @@ const PROJECTION_PAGE_HTML: &str = r#"<!doctype html>
 /// Mirrors every `FerroUI.getSnapshot` node (full snapshots via `window.__ferrouiProject` and
 /// incremental per-node diffs via `window.__ferrouiApplyDelta`) into canonical semantic
 /// HTML/WAI-ARIA elements at exact `position: fixed` DIP geometry while forwarding DOM-initiated
-/// mutations (`fill`, `focus`, `scrollIntoView`, synthetic `click`) synchronously over the
-/// `window.__ferrouiAction` CDP push binding (falling back to `window.__ferrouiPendingActions`).
+/// mutations (`fill`, `selectAll`, `focus`, `scrollIntoView`, synthetic `click`) synchronously
+/// over the `window.__ferrouiAction` CDP push binding AND the `window.__ferrouiPendingActions`
+/// ring queue (deduplicated by `(epoch, seq)`).
 pub const PROJECTION_RUNTIME_JS: &str = r#"
 (function() {
   if (typeof window.__ferrouiProject === 'function' && typeof window.__ferrouiApplyDelta === 'function') return;
   window.__ferrouiPendingActions = [];
+  window.__ferrouiActionEpoch = String(Date.now()) + '-' + Math.random().toString(36).slice(2, 8);
+  window.__ferrouiActionSeq = 0;
   window.__ferrouiSyncing = false;
   window.__ferrouiNodes = new Map();
   window.__ferrouiSnapshotNodes = new Map();
+
+  const PROJECTION_CSS = 'html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:transparent;font-family:system-ui,sans-serif;}#ferroui-root{position:fixed;left:0;top:0;width:100%;height:100%;pointer-events:none;}#ferroui-root *{box-sizing:border-box;margin:0;padding:0;border:0;outline:none;background:transparent;color:transparent;appearance:none;-webkit-appearance:none;}';
+  const SCROLL_CLIP_TYPES = new Set(['ScrollViewer', 'ScrollView', 'ListBox', 'ListView', 'TreeView', 'DataGrid', 'TreeDataGrid']);
 
   function classify(node) {
     const role = (node.role || '').toLowerCase();
@@ -2618,7 +2863,7 @@ pub const PROJECTION_RUNTIME_JS: &str = r#"
     const isPassword = Boolean(node.isPassword) || ct.includes('Password');
     const multiline = Boolean(node.multiline);
     if (node.isDialog) return { tag: 'div', inputType: null, role: 'dialog', atomic: false, interactive: false };
-    if (node.headingLevel && node.headingLevel >= 1) {
+    if (Number.isInteger(node.headingLevel) && node.headingLevel >= 1) {
       const lvl = Math.min(6, Math.max(1, node.headingLevel));
       return { tag: 'h' + lvl, inputType: null, role: null, atomic: true, interactive: false };
     }
@@ -2626,6 +2871,7 @@ pub const PROJECTION_RUNTIME_JS: &str = r#"
       return { tag: 'button', inputType: null, role: 'switch', atomic: false, interactive: true };
     }
     switch (role) {
+      case 'heading': return { tag: 'h2', inputType: null, role: null, atomic: true, interactive: false };
       case 'button': return { tag: 'button', inputType: null, role: null, atomic: false, interactive: true };
       case 'checkbox': return { tag: 'input', inputType: 'checkbox', role: null, atomic: true, interactive: true };
       case 'radio': return { tag: 'input', inputType: 'radio', role: null, atomic: true, interactive: true };
@@ -2701,14 +2947,56 @@ pub const PROJECTION_RUNTIME_JS: &str = r#"
     if (!rawId) return;
     const nodeId = Number(rawId);
     if (!Number.isFinite(nodeId)) return;
-    const payload = Object.assign({ kind, nodeId }, extra || {});
+    const payload = Object.assign(
+      {
+        kind,
+        nodeId,
+        epoch: window.__ferrouiActionEpoch,
+        seq: ++window.__ferrouiActionSeq
+      },
+      extra || {}
+    );
+    window.__ferrouiPendingActions.push(payload);
+    if (window.__ferrouiPendingActions.length > 256) {
+      window.__ferrouiPendingActions.splice(0, window.__ferrouiPendingActions.length - 256);
+    }
     if (typeof window.__ferrouiAction === 'function') {
       try {
         window.__ferrouiAction(JSON.stringify(payload));
-        return;
       } catch (_) {}
     }
-    window.__ferrouiPendingActions.push(payload);
+  }
+
+  function patchSelectProto(proto) {
+    if (!proto) return;
+    const origSelect = proto.select;
+    if (typeof origSelect === 'function') {
+      proto.select = function() {
+        queueAction('selectAll', this, {});
+        return origSelect.apply(this, arguments);
+      };
+    }
+    const origSetSelectionRange = proto.setSelectionRange;
+    if (typeof origSetSelectionRange === 'function') {
+      proto.setSelectionRange = function(start, end) {
+        const valLen = typeof this.value === 'string' ? this.value.length : 0;
+        if (start === 0 && typeof end === 'number' && end >= valLen && valLen > 0) {
+          queueAction('selectAll', this, {});
+        }
+        return origSetSelectionRange.apply(this, arguments);
+      };
+    }
+  }
+  patchSelectProto(typeof HTMLInputElement !== 'undefined' ? HTMLInputElement.prototype : null);
+  patchSelectProto(typeof HTMLTextAreaElement !== 'undefined' ? HTMLTextAreaElement.prototype : null);
+  if (typeof document.execCommand === 'function') {
+    const origExecCommand = document.execCommand.bind(document);
+    document.execCommand = function(cmd) {
+      if (typeof cmd === 'string' && cmd.toLowerCase() === 'selectall' && document.activeElement) {
+        queueAction('selectAll', document.activeElement, {});
+      }
+      return origExecCommand.apply(document, arguments);
+    };
   }
 
   document.addEventListener('input', function(ev) {
@@ -2746,26 +3034,48 @@ pub const PROJECTION_RUNTIME_JS: &str = r#"
   }, true);
 
   document.addEventListener('click', function(ev) {
-    if (ev.isTrusted || window.__ferrouiSyncing) return;
     let el = ev.target;
     while (el && el.nodeType === 1 && !(el.dataset && el.dataset.ferrouiNodeId)) {
       el = el.parentElement;
     }
     if (!el || !el.dataset || !el.dataset.ferrouiNodeId) return;
     const tag = el.tagName;
+    if (tag === 'A') {
+      ev.preventDefault();
+    }
+    if (ev.isTrusted || window.__ferrouiSyncing) return;
     const role = (el.getAttribute('role') || '').toLowerCase();
-    if (
-      tag === 'BUTTON' ||
-      tag === 'A' ||
+    if (tag === 'INPUT' && el.type === 'checkbox') {
+      queueAction('click', el, { hint: 'toggle' });
+    } else if (tag === 'INPUT' && el.type === 'radio') {
+      queueAction('click', el, { hint: 'select' });
+    } else if (
+      role === 'switch' ||
+      role === 'menuitemcheckbox' ||
+      (tag === 'BUTTON' && el.hasAttribute('aria-pressed'))
+    ) {
+      queueAction('click', el, { hint: 'toggle' });
+    } else if (role === 'combobox') {
+      queueAction('click', el, { hint: el.getAttribute('aria-expanded') === 'true' ? 'collapse' : 'expand' });
+    } else if (role === 'treeitem') {
+      const exp = el.getAttribute('aria-expanded');
+      queueAction('click', el, { hint: exp === 'true' ? 'collapse' : (exp === 'false' ? 'expand' : 'select') });
+    } else if (
       role === 'option' ||
       role === 'tab' ||
-      role === 'menuitem' ||
-      role === 'menuitemcheckbox' ||
       role === 'menuitemradio' ||
-      role === 'switch' ||
-      role === 'treeitem'
+      role === 'row' ||
+      role === 'cell' ||
+      role === 'gridcell'
     ) {
-      queueAction('invoke', el, {});
+      queueAction('click', el, { hint: 'select' });
+    } else if (
+      tag === 'BUTTON' ||
+      tag === 'A' ||
+      role === 'menuitem' ||
+      role === 'columnheader'
+    ) {
+      queueAction('click', el, { hint: 'invoke' });
     }
   }, true);
 
@@ -2790,13 +3100,19 @@ pub const PROJECTION_RUNTIME_JS: &str = r#"
   function reconcile(title, focusedNodeId, nodes) {
     window.__ferrouiSyncing = true;
     try {
+      if (!document.getElementById('ferroui-projection-style')) {
+        const style = document.createElement('style');
+        style.id = 'ferroui-projection-style';
+        style.textContent = PROJECTION_CSS;
+        (document.head || document.documentElement).appendChild(style);
+      }
       let root = document.getElementById('ferroui-root');
       if (!root) {
         root = document.createElement('div');
         root.id = 'ferroui-root';
-        document.body.appendChild(root);
+        (document.body || document.documentElement).appendChild(root);
       }
-      if (title && document.title !== title) {
+      if (typeof title === 'string' && document.title !== title) {
         document.title = title;
       }
 
@@ -2857,6 +3173,44 @@ pub const PROJECTION_RUNTIME_JS: &str = r#"
         const joined = out.join(' ').trim();
         textMemo.set(nodeId, joined);
         return joined;
+      }
+
+      // Compute enclosing ScrollViewer/ListBox/DataGrid clip bounds for each node so items
+      // scrolled outside a scroll viewport cannot steal hit-tests from elements behind them.
+      const clipMemo = new Map();
+      function getAncestorClip(nodeId) {
+        if (clipMemo.has(nodeId)) return clipMemo.get(nodeId);
+        clipMemo.set(nodeId, null);
+        const n = byId.get(nodeId);
+        if (!n || n.isDialog || n.controlType === 'PopupRoot' || n.controlType === 'OverlayLayer') {
+          return null;
+        }
+        const pid = n.parentId;
+        if (!pid) return null;
+        const parent = byId.get(pid);
+        if (!parent) return null;
+        let clip = getAncestorClip(pid);
+        if (SCROLL_CLIP_TYPES.has(parent.controlType || '')) {
+          const pb = parent.bounds;
+          if (pb && Number.isFinite(pb.x) && Number.isFinite(pb.y) && Number.isFinite(pb.width) && Number.isFinite(pb.height) && pb.width > 0 && pb.height > 0) {
+            const px1 = pb.x;
+            const py1 = pb.y;
+            const px2 = pb.x + pb.width;
+            const py2 = pb.y + pb.height;
+            if (clip) {
+              clip = {
+                x1: Math.max(clip.x1, px1),
+                y1: Math.max(clip.y1, py1),
+                x2: Math.min(clip.x2, px2),
+                y2: Math.min(clip.y2, py2)
+              };
+            } else {
+              clip = { x1: px1, y1: py1, x2: px2, y2: py2 };
+            }
+          }
+        }
+        clipMemo.set(nodeId, clip);
+        return clip;
       }
 
       // Skip internal template descendants of atomic controls (<input>, <textarea>, headings,
@@ -2936,7 +3290,13 @@ pub const PROJECTION_RUNTIME_JS: &str = r#"
         setOrRemove(el, 'aria-disabled', n.enabled === false ? 'true' : null);
         setOrRemove(el, 'aria-readonly', n.readOnly === true ? 'true' : null);
         setOrRemove(el, 'aria-required', n.required === true ? 'true' : null);
-        setOrRemove(el, 'aria-haspopup', n.hasPopup || null);
+        let hasPopup = n.hasPopup;
+        if (hasPopup === true || hasPopup === 'true') {
+          hasPopup = spec.role === 'combobox' ? 'listbox' : 'menu';
+        } else if (!hasPopup && spec.role === 'combobox') {
+          hasPopup = 'listbox';
+        }
+        setOrRemove(el, 'aria-haspopup', hasPopup || null);
         setOrRemove(el, 'aria-multiselectable', n.multiselectable === true ? 'true' : null);
         setOrRemove(el, 'aria-orientation', n.orientation || null);
         setOrRemove(el, 'aria-modal', n.isDialog === true ? 'true' : null);
@@ -2985,15 +3345,29 @@ pub const PROJECTION_RUNTIME_JS: &str = r#"
           else if (el.placeholder) el.removeAttribute('placeholder');
         } else if (spec.atomic || flattenedInteractive.has(n.nodeId)) {
           const txt = (n.text !== null && n.text !== undefined && n.text !== '')
-            ? n.text
-            : (n.accessibleName || collectDescendantText(n.nodeId) || '');
+            ? String(n.text)
+            : ((n.value !== null && n.value !== undefined && n.value !== '')
+              ? String(n.value)
+              : (n.accessibleName || collectDescendantText(n.nodeId) || ''));
           if (el.textContent !== txt) el.textContent = txt;
         } else if (spec.interactive && (!n.children || n.children.length === 0)) {
-          const txt = n.accessibleName || n.text || '';
+          const txt = (n.text !== null && n.text !== undefined && n.text !== '')
+            ? String(n.text)
+            : ((n.value !== null && n.value !== undefined && n.value !== '')
+              ? String(n.value)
+              : (n.accessibleName || ''));
           if (el.textContent !== txt) el.textContent = txt;
+        } else {
+          // Element is a non-atomic container: clear any stale direct text nodes left behind
+          // from an earlier flattened snapshot (e.g. ComboBox expanding inline options).
+          for (let ch = el.firstChild; ch; ) {
+            const nextCh = ch.nextSibling;
+            if (ch.nodeType === 3) el.removeChild(ch);
+            ch = nextCh;
+          }
         }
 
-        if (spec.tag === 'div') {
+        if (spec.tag === 'div' || spec.tag === 'span' || /^h[1-6]$/.test(spec.tag)) {
           if (n.focusable) {
             if (el.tabIndex < 0) el.tabIndex = 0;
           } else if (el.hasAttribute('tabindex')) {
@@ -3002,14 +3376,39 @@ pub const PROJECTION_RUNTIME_JS: &str = r#"
         }
 
         const b = n.bounds || { x: 0, y: 0, width: 0, height: 0 };
-        const bx = Number.isFinite(b.x) ? b.x : 0;
-        const by = Number.isFinite(b.y) ? b.y : 0;
-        const bw = Number.isFinite(b.width) ? Math.max(0, b.width) : 0;
-        const bh = Number.isFinite(b.height) ? Math.max(0, b.height) : 0;
+        let bx = Number.isFinite(b.x) ? b.x : 0;
+        let by = Number.isFinite(b.y) ? b.y : 0;
+        let bw = Number.isFinite(b.width) ? Math.max(0, b.width) : 0;
+        let bh = Number.isFinite(b.height) ? Math.max(0, b.height) : 0;
+        let fullyClipped = false;
+        const clip = getAncestorClip(n.nodeId);
+        if (clip && bw > 0 && bh > 0) {
+          const ix1 = Math.max(bx, clip.x1);
+          const iy1 = Math.max(by, clip.y1);
+          const ix2 = Math.min(bx + bw, clip.x2);
+          const iy2 = Math.min(by + bh, clip.y2);
+          if (ix2 <= ix1 || iy2 <= iy1) {
+            fullyClipped = true;
+          } else {
+            bx = ix1;
+            by = iy1;
+            bw = ix2 - ix1;
+            bh = iy2 - iy1;
+          }
+        }
         const displayVal = (n.visible === false) ? 'none' : 'block';
-        const opacityVal = String(n.opacity !== undefined ? n.opacity : 1);
-        const zIndexVal = String((n.zIndex || 0) + (spec.interactive ? 10 : 0));
-        const pointerVal = (spec.interactive && n.visible !== false && n.isHitTestVisible !== false) ? 'auto' : 'none';
+        const opacityVal = String(n.opacity !== null && n.opacity !== undefined ? n.opacity : 1);
+        let zIndexVal = 'auto';
+        if (n.isDialog) {
+          zIndexVal = String(Math.max(5000, n.zIndex || 0));
+        } else if (n.controlType === 'PopupRoot' || n.controlType === 'OverlayLayer') {
+          zIndexVal = String(Math.max(4000, n.zIndex || 0));
+        } else if (n.zIndex && n.zIndex !== 0) {
+          zIndexVal = String(n.zIndex);
+        } else if (spec.interactive && (spec.atomic || flattenedInteractive.has(n.nodeId))) {
+          zIndexVal = '1';
+        }
+        const pointerVal = (!fullyClipped && spec.interactive && n.visible !== false && n.isHitTestVisible !== false) ? 'auto' : 'none';
         const styleKey = bx + '|' + by + '|' + bw + '|' + bh + '|' + displayVal + '|' + opacityVal + '|' + zIndexVal + '|' + pointerVal;
         if (el.__fStyleKey !== styleKey) {
           el.__fStyleKey = styleKey;
@@ -3082,23 +3481,29 @@ pub const PROJECTION_RUNTIME_JS: &str = r#"
     for (const n of nodes) {
       snapMap.set(n.nodeId, n);
     }
-    return reconcile(snapshot.title || '', snapshot.focusedNodeId || null, nodes);
+    return reconcile(snapshot.title !== undefined ? snapshot.title : '', snapshot.focusedNodeId || null, nodes);
   };
 
   window.__ferrouiApplyDelta = function(delta) {
     const snapMap = window.__ferrouiSnapshotNodes;
+    const order = delta.order || [];
+    const upsert = delta.upsert || [];
+    if (snapMap.size === 0 && order.length > upsert.length) {
+      return false;
+    }
     for (const id of (delta.remove || [])) {
       snapMap.delete(id);
     }
-    for (const n of (delta.upsert || [])) {
+    for (const n of upsert) {
       snapMap.set(n.nodeId, n);
     }
     const ordered = [];
-    for (const id of (delta.order || [])) {
+    for (const id of order) {
       const n = snapMap.get(id);
-      if (n) ordered.push(n);
+      if (!n) return false;
+      ordered.push(n);
     }
-    return reconcile(delta.title || '', delta.focusedNodeId || null, ordered);
+    return reconcile(delta.title !== undefined ? delta.title : '', delta.focusedNodeId || null, ordered);
   };
 })();
 "#;

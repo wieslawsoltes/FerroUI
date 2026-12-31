@@ -483,40 +483,48 @@ fn run_bridge(args: &[String]) -> ExitCode {
     let mut i = 0;
     while i < args.len() {
         match args[i].as_str() {
-            "--port" => {
-                i += 1;
-                if let Some(p) = args.get(i).and_then(|v| v.parse().ok()) {
-                    port = p;
-                }
+            "-h" | "--help" => {
+                print_usage();
+                return ExitCode::SUCCESS;
             }
+            "--port" => match parse_flag_value::<u16>(args, &mut i, "--port") {
+                Ok(p) => port = p,
+                Err(code) => return code,
+            },
             "--cdp" | "--upstream" => {
-                i += 1;
-                cdp_url = args.get(i).cloned();
+                let flag = args[i].as_str();
+                match next_flag_value(args, &mut i, flag) {
+                    Ok(v) => cdp_url = Some(v.to_owned()),
+                    Err(code) => return code,
+                }
             }
             "--launch" | "--app" => {
-                i += 1;
-                launch_exe = args.get(i).map(PathBuf::from);
-            }
-            "--arg" => {
-                i += 1;
-                if let Some(a) = args.get(i) {
-                    launch_args.push(a.clone());
+                let flag = args[i].as_str();
+                match next_flag_value(args, &mut i, flag) {
+                    Ok(v) => launch_exe = Some(PathBuf::from(v)),
+                    Err(code) => return code,
                 }
             }
+            "--arg" => match next_flag_value(args, &mut i, "--arg") {
+                Ok(v) => launch_args.push(v.to_owned()),
+                Err(code) => return code,
+            },
             "--headless" => {
                 headless = true;
             }
-            "--chrome" => {
-                i += 1;
-                chrome_path = args.get(i).map(PathBuf::from);
+            "--chrome" => match next_flag_value(args, &mut i, "--chrome") {
+                Ok(v) => chrome_path = Some(PathBuf::from(v)),
+                Err(code) => return code,
+            },
+            "--sync-ms" => match parse_flag_value::<u64>(args, &mut i, "--sync-ms") {
+                Ok(ms) => sync_ms = Some(ms.max(10)),
+                Err(code) => return code,
+            },
+            other => {
+                eprintln!("error: unknown bridge argument '{other}'");
+                print_usage();
+                return ExitCode::from(2);
             }
-            "--sync-ms" => {
-                i += 1;
-                if let Some(ms) = args.get(i).and_then(|v| v.parse::<u64>().ok()) {
-                    sync_ms = Some(ms.max(10));
-                }
-            }
-            _ => {}
         }
         i += 1;
     }
