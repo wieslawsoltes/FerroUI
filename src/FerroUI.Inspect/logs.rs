@@ -9,7 +9,7 @@ use std::{
     collections::VecDeque,
     fmt::Display,
     sync::{
-        atomic::{AtomicI32, Ordering},
+        atomic::{AtomicI32, AtomicU64, Ordering},
         Arc, Mutex,
     },
     time::{SystemTime, UNIX_EPOCH},
@@ -62,8 +62,9 @@ static RING: Mutex<Ring> = Mutex::new(Ring {
     last: 0,
     entries: VecDeque::new(),
 });
-/// The installed tee and the number of guards that keep it.
-static INSTALLED: Mutex<Option<(Arc<CaptureSink>, usize)>> = Mutex::new(None);
+/// The installed tee, its monotonic installation generation, and the number of guards keeping it.
+static INSTALLED: Mutex<Option<(u64, Arc<CaptureSink>, usize)>> = Mutex::new(None);
+static NEXT_GENERATION: AtomicU64 = AtomicU64::new(1);
 /// The lowest level that is captured, as the discriminant of [`LogEventLevel`].
 static MINIMUM: AtomicI32 = AtomicI32::new(DEFAULT_MINIMUM as i32);
 
@@ -74,19 +75,20 @@ impl LogCapture {
     /// Installs the tee, or keeps the installed one for one more guard.
     pub fn install() -> LogGuard {
         let mut installed = INSTALLED.lock().unwrap_or_else(|e| e.into_inner());
-        if let Some((sink, owners)) = installed.as_mut() {
+        if let Some((generation, sink, owners)) = installed.as_mut() {
             let ours: Arc<dyn ILogSink + Send + Sync> = sink.clone();
             if Logger::sink().is_some_and(|current| Arc::ptr_eq(&current, &ours)) {
                 *owners += 1;
-                return LogGuard(sink.clone());
+                return LogGuard(*generation);
             }
         }
+        let generation = NEXT_GENERATION.fetch_add(1, Ordering::Relaxed);
         let sink = Arc::new(CaptureSink {
             previous: Logger::sink(),
         });
         Logger::set_sink(Some(sink.clone()));
-        *installed = Some((sink.clone(), 1));
-        LogGuard(sink)
+        *installed = Some((generation, sink, 1));
+        LogGuard(generation)
     }
     /// Captures events from `level` up while the tee is installed (Information by default).
     pub fn capture_from(level: LogEventLevel) {
@@ -119,14 +121,14 @@ impl LogCapture {
 
 /// Keeps the tee installed. The previous sink is restored when the last guard is dropped, if the
 /// tee is still the current sink.
-pub struct LogGuard(Arc<CaptureSink>);
+pub struct LogGuard(u64);
 impl Drop for LogGuard {
     fn drop(&mut self) {
         let mut installed = INSTALLED.lock().unwrap_or_else(|e| e.into_inner());
-        let Some((sink, owners)) = installed.as_mut() else {
+        let Some((generation, sink, owners)) = installed.as_mut() else {
             return;
         };
-        if !Arc::ptr_eq(sink, &self.0) {
+        if *generation != self.0 {
             return;
         }
         *owners -= 1;
@@ -303,5 +305,25 @@ mod tests {
         drop(second);
         assert_eq!(Logger::sink().is_some(), previous.is_some());
         assert!(!captured(LogEventLevel::Debug));
+    }
+
+    #[test]
+    fn log_guard_is_unwind_safe_and_isolated_by_generation() {
+        fn assert_unwind_safe<T: std::panic::UnwindSafe + std::panic::RefUnwindSafe>() {}
+        assert_unwind_safe::<LogGuard>();
+
+        let _lock = LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let previous = Logger::sink();
+        let stale = LogCapture::install();
+        Logger::set_sink(previous.clone());
+        let fresh = LogCapture::install();
+        let fresh_sink = Logger::sink().unwrap();
+        drop(stale);
+        assert!(
+            Arc::ptr_eq(&fresh_sink, &Logger::sink().unwrap()),
+            "dropping a stale LogGuard must not uninstall a newer CaptureSink"
+        );
+        drop(fresh);
+        assert_eq!(Logger::sink().is_some(), previous.is_some());
     }
 }
