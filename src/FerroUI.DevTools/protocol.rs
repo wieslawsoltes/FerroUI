@@ -1,17 +1,20 @@
-use crate::input::Input;
+use crate::input::{Input, PreparedInput};
 use base64::Engine;
+use ferroui_base::input::text_input::{TextInputContentType, TextInputOptions};
 use ferroui_base::input::InputElement;
 use ferroui_base::interactivity::RoutingStrategies;
 use ferroui_base::reactive::{Disposable, Subscription};
-use ferroui_base::{Point, Rect, Ref, StyledElement, Visual};
+use ferroui_base::{FerroPropertyRegistry, Point, Rect, Ref, StyledElement, Visual};
 use ferroui_controls::automation::peers::{AutomationPeer, ControlAutomationPeer};
 use ferroui_controls::automation::provider::{
     IExpandCollapseProvider, IRangeValueProvider, ISelectionItemProvider, ITextProvider,
     IToggleProvider, IValueProvider, ToggleState,
 };
-use ferroui_controls::automation::{AutomationProperties, ExpandCollapseState};
+use ferroui_controls::automation::{
+    accessibility_node_for_peer, AutomationProperties, ExpandCollapseState,
+};
 use ferroui_controls::presenters::TextPresenter;
-use ferroui_controls::{Control, ProgressBar, TextBox, TopLevel, Window};
+use ferroui_controls::{Control, ProgressBar, ProgressRing, TextBox, TopLevel, Window};
 use ferroui_inspect::target::{aria_role_for_peer, Node, Target};
 use ferroui_inspect::{NodeId, TreeKind};
 use serde_json::{json, Value};
@@ -32,11 +35,56 @@ fn epoch_seconds() -> f64 {
         .map_or(0.0, |d| d.as_secs_f64())
 }
 
+fn is_password_content_type(ct: TextInputContentType) -> bool {
+    matches!(
+        ct,
+        TextInputContentType::Password
+            | TextInputContentType::NewPassword
+            | TextInputContentType::Pin
+    )
+}
+
+fn has_nonzero_password_char_property(element: &Ref<StyledElement>) -> bool {
+    let Some(prop) =
+        FerroPropertyRegistry::instance().find_registered(element.get_type(), "PasswordChar")
+    else {
+        return false;
+    };
+    let val = element.get_value_untyped(prop);
+    if let Some(&ch) = val.downcast_ref::<char>() {
+        return ch != '\0';
+    }
+    false
+}
+
 fn is_password_styled_self(element: &Ref<StyledElement>) -> bool {
-    element.get_type().name().contains("Password")
+    if element.get_type().name().contains("Password")
         || element
             .cast::<TextBox>()
             .is_some_and(|tb| tb.password_char() != '\0')
+    {
+        return true;
+    }
+    let is_presenter = element.cast::<TextPresenter>().is_some();
+    if !is_presenter {
+        if has_nonzero_password_char_property(element) {
+            return true;
+        }
+        if is_password_content_type(TextInputOptions::get_effective_content_type(element))
+            && (element.cast::<TextBox>().is_some()
+                || element.is_set(TextInputOptions::content_type_property())
+                || element.is_set(TextInputOptions::input_scope_names_property()))
+        {
+            return true;
+        }
+        if let Some(control) = element.cast::<Control>() {
+            let peer = ControlAutomationPeer::create_peer_for_element(&control);
+            if accessibility_node_for_peer(&peer).is_password() {
+                return true;
+            }
+        }
+    }
+    false
 }
 
 fn is_password_control(control: &Ref<Control>) -> bool {
@@ -50,27 +98,83 @@ fn is_password_control(control: &Ref<Control>) -> bool {
     {
         return true;
     }
-    if let Some(tp_parent) = styled
-        .templated_parent()
-        .and_then(|o| o.cast::<StyledElement>())
-    {
-        if is_password_styled_self(&tp_parent) {
-            return true;
-        }
+    if is_password_content_type(TextInputOptions::get_effective_content_type(&styled)) {
+        return true;
     }
-    let mut vis = control.clone().upcast::<Visual>();
-    for _ in 0..8 {
-        let Some(parent) = vis.visual_parent() else {
-            break;
-        };
-        if let Some(se) = parent.cast::<StyledElement>() {
-            if is_password_styled_self(&se) {
-                return true;
+    let mut visited: HashSet<usize> = HashSet::new();
+    let mut stack: Vec<Ref<StyledElement>> = Vec::new();
+    visited.insert(std::ptr::from_ref::<StyledElement>(&*styled) as usize);
+    let push_ancestors = |el: &Ref<StyledElement>,
+                          visited: &mut HashSet<usize>,
+                          stack: &mut Vec<Ref<StyledElement>>| {
+        if let Some(tp) = el.templated_parent().and_then(|o| o.cast::<StyledElement>()) {
+            let ptr = std::ptr::from_ref::<StyledElement>(&*tp) as usize;
+            if visited.insert(ptr) {
+                stack.push(tp);
             }
         }
-        vis = parent;
+        if let Some(vp) = el
+            .cast::<Visual>()
+            .and_then(|v| v.visual_parent())
+            .and_then(|p| p.cast::<StyledElement>())
+        {
+            let ptr = std::ptr::from_ref::<StyledElement>(&*vp) as usize;
+            if visited.insert(ptr) {
+                stack.push(vp);
+            }
+        }
+        if let Some(lp) = el.parent() {
+            let ptr = std::ptr::from_ref::<StyledElement>(&*lp) as usize;
+            if visited.insert(ptr) {
+                stack.push(lp);
+            }
+        }
+    };
+    push_ancestors(&styled, &mut visited, &mut stack);
+    let mut steps = 0usize;
+    while let Some(cur) = stack.pop() {
+        steps += 1;
+        if steps > 4096 {
+            break;
+        }
+        if is_password_styled_self(&cur)
+            || cur
+                .cast::<TextPresenter>()
+                .is_some_and(|tp| tp.password_char() != '\0')
+        {
+            return true;
+        }
+        push_ancestors(&cur, &mut visited, &mut stack);
     }
     false
+}
+
+pub(crate) fn invoke_optional_page_action(action: &str, args: &Value) -> Result<()> {
+    match ferroui_inspect::invoke_action(action, args) {
+        Ok(_) => Ok(()),
+        Err(e) if e == format!("Unknown action: {action}") => Ok(()),
+        Err(e) => Err(Error::server(e)),
+    }
+}
+
+pub(crate) enum PreparedCommand {
+    Done(Value),
+    Input(PreparedInput),
+    InvokePattern {
+        element: Ref<StyledElement>,
+        pattern: String,
+        value: Option<String>,
+        range_value: Option<f64>,
+    },
+    InvokeAction {
+        name: String,
+        args: Value,
+    },
+    PageAction {
+        action: &'static str,
+        args: Value,
+        reply: Value,
+    },
 }
 
 fn has_non_null(p: &Value, key: &str) -> bool {
@@ -275,6 +379,53 @@ impl CdpSession {
         }
     }
     pub(crate) fn command(&mut self, method: &str, p: &Value) -> Result<Value> {
+        match self.prepare_command(method, p)? {
+            PreparedCommand::Done(v) => Ok(v),
+            PreparedCommand::Input(prepared) => Input::dispatch_prepared(prepared),
+            PreparedCommand::InvokePattern {
+                element,
+                pattern,
+                value,
+                range_value,
+            } => {
+                Target::invoke_pattern_on_element(
+                    &element,
+                    &pattern,
+                    value.as_deref(),
+                    range_value,
+                )?;
+                Ok(json!({}))
+            }
+            PreparedCommand::InvokeAction { name, args } => {
+                let result = ferroui_inspect::invoke_action(&name, &args)?;
+                Ok(json!({"result": result}))
+            }
+            PreparedCommand::PageAction {
+                action,
+                args,
+                reply,
+            } => {
+                invoke_optional_page_action(action, &args)?;
+                self.emit_page_navigation_events();
+                Ok(reply)
+            }
+        }
+    }
+
+    pub(crate) fn emit_page_navigation_events(&mut self) {
+        if self.enabled.contains("Page") {
+            self.events.push(json!({
+                "method": "Page.frameNavigated",
+                "params": { "frame": self.frame_info() }
+            }));
+            self.events.push(json!({
+                "method": "Page.loadEventFired",
+                "params": { "timestamp": epoch_seconds() }
+            }));
+        }
+    }
+
+    pub(crate) fn prepare_command(&mut self, method: &str, p: &Value) -> Result<PreparedCommand> {
         if !p.is_object() {
             return Err(Error::params("params must be an object"));
         }
@@ -298,7 +449,7 @@ impl CdpSession {
             if domain == "Runtime" && newly_enabled {
                 self.events.push(json!({"method":"Runtime.executionContextCreated","params":{"context":{"id":1,"origin":"ferroui://","name":"FerroUI (no JavaScript engine)","uniqueId":format!("ferroui-{}",self.target_id),"auxData":{"isDefault":true,"frameId":self.target_id}}}}));
             }
-            return Ok(json!({}));
+            return Ok(PreparedCommand::Done(json!({})));
         }
         if let Some(domain) = method.strip_suffix(".disable").filter(|d| {
             matches!(
@@ -320,8 +471,106 @@ impl CdpSession {
                 self.stop_inspecting();
                 self.inspector.hide_highlight();
             }
-            return Ok(json!({}));
+            return Ok(PreparedCommand::Done(json!({})));
         }
+        match method {
+            "Page.navigateToHistoryEntry" => {
+                let entry_id = p["entryId"]
+                    .as_u64()
+                    .ok_or_else(|| Error::params("entryId must be an integer"))?;
+                let idx = self
+                    .history
+                    .iter()
+                    .position(|(id, _)| *id == entry_id)
+                    .ok_or_else(|| Error::params("Unknown navigation history entryId"))?;
+                self.history_index = idx;
+                self.current_url = self.history[idx].1.clone();
+                return Ok(PreparedCommand::PageAction {
+                    action: "ferroui.navigate",
+                    args: json!({"url": self.current_url}),
+                    reply: json!({}),
+                });
+            }
+            "Page.navigate" => {
+                let url = string(p, "url")?;
+                if !url.starts_with("ferroui://") {
+                    return Err(Error::params(
+                        "Page.navigate only supports ferroui:// application URLs",
+                    ));
+                }
+                self.current_url = url.to_owned();
+                if self.history_index + 1 < self.history.len() {
+                    self.history.truncate(self.history_index + 1);
+                }
+                if self.history.last().map(|(_, u)| u.as_str()) != Some(url) {
+                    let entry_id = self.next_history_id;
+                    self.next_history_id += 1;
+                    self.history.push((entry_id, url.to_owned()));
+                    if self.history.len() > MAX_HISTORY {
+                        self.history.remove(0);
+                    }
+                    self.history_index = self.history.len() - 1;
+                }
+                return Ok(PreparedCommand::PageAction {
+                    action: "ferroui.navigate",
+                    args: json!({"url": url}),
+                    reply: json!({"frameId": self.target_id, "loaderId": self.target_id}),
+                });
+            }
+            "Page.reload" => {
+                return Ok(PreparedCommand::PageAction {
+                    action: "ferroui.reload",
+                    args: json!({"url": self.current_url}),
+                    reply: json!({}),
+                });
+            }
+            "FerroUI.invokePattern" => {
+                let id = node_id(p)?;
+                let pattern = string(p, "pattern")?.to_owned();
+                let value = match p.get("value") {
+                    None | Some(Value::Null) | Some(Value::Number(_)) => None,
+                    Some(Value::String(s)) => Some(s.clone()),
+                    Some(_) => return Err(Error::params("value must be a string or number")),
+                };
+                let range_value = match p.get("rangeValue") {
+                    None | Some(Value::Null) => match p.get("value") {
+                        Some(Value::Number(n)) => {
+                            let f = n.as_f64().filter(|x| x.is_finite()).ok_or_else(|| {
+                                Error::params("value must be a finite number")
+                            })?;
+                            Some(f)
+                        }
+                        _ => None,
+                    },
+                    Some(v) => Some(
+                        v.as_f64()
+                            .filter(|x| x.is_finite())
+                            .ok_or_else(|| Error::params("rangeValue must be a finite number"))?,
+                    ),
+                };
+                let element = self.inspector.element(id)?;
+                return Ok(PreparedCommand::InvokePattern {
+                    element,
+                    pattern,
+                    value,
+                    range_value,
+                });
+            }
+            "FerroUI.invokeAction" => {
+                let name = string(p, "name")?.to_owned();
+                let args = p.get("args").cloned().unwrap_or(Value::Null);
+                return Ok(PreparedCommand::InvokeAction { name, args });
+            }
+            method if method.starts_with("Input.") => {
+                let root = self.inspector.root()?;
+                return Ok(PreparedCommand::Input(self.input.prepare(&root, method, p)?));
+            }
+            _ => {}
+        }
+        self.immediate_command(method, p).map(PreparedCommand::Done)
+    }
+
+    fn immediate_command(&mut self, method: &str, p: &Value) -> Result<Value> {
         match method {
             "DOM.getDocument" => {
                 self.enabled.insert("DOM".into());
@@ -592,12 +841,12 @@ impl CdpSession {
                 let search_id = string(p, "searchId")?;
                 let from = p["fromIndex"]
                     .as_u64()
-                    .ok_or_else(|| Error::params("fromIndex must be an integer"))?
-                    as usize;
+                    .and_then(|v| usize::try_from(v).ok())
+                    .ok_or_else(|| Error::params("fromIndex must be an integer"))?;
                 let to = p["toIndex"]
                     .as_u64()
-                    .ok_or_else(|| Error::params("toIndex must be an integer"))?
-                    as usize;
+                    .and_then(|v| usize::try_from(v).ok())
+                    .ok_or_else(|| Error::params("toIndex must be an integer"))?;
                 let results = self
                     .searches
                     .get(search_id)
@@ -778,83 +1027,6 @@ impl CdpSession {
                     "entries": entries
                 }))
             }
-            "Page.navigateToHistoryEntry" => {
-                let entry_id = p["entryId"]
-                    .as_u64()
-                    .ok_or_else(|| Error::params("entryId must be an integer"))?;
-                let idx = self
-                    .history
-                    .iter()
-                    .position(|(id, _)| *id == entry_id)
-                    .ok_or_else(|| Error::params("Unknown navigation history entryId"))?;
-                self.history_index = idx;
-                self.current_url = self.history[idx].1.clone();
-                let _ = ferroui_inspect::invoke_action(
-                    "ferroui.navigate",
-                    &json!({"url": self.current_url}),
-                );
-                if self.enabled.contains("Page") {
-                    self.events.push(json!({
-                        "method": "Page.frameNavigated",
-                        "params": { "frame": self.frame_info() }
-                    }));
-                    self.events.push(json!({
-                        "method": "Page.loadEventFired",
-                        "params": { "timestamp": epoch_seconds() }
-                    }));
-                }
-                Ok(json!({}))
-            }
-            "Page.navigate" => {
-                let url = string(p, "url")?;
-                if !url.starts_with("ferroui://") {
-                    return Err(Error::params(
-                        "Page.navigate only supports ferroui:// application URLs",
-                    ));
-                }
-                self.current_url = url.to_owned();
-                if self.history_index + 1 < self.history.len() {
-                    self.history.truncate(self.history_index + 1);
-                }
-                if self.history.last().map(|(_, u)| u.as_str()) != Some(url) {
-                    let entry_id = self.next_history_id;
-                    self.next_history_id += 1;
-                    self.history.push((entry_id, url.to_owned()));
-                    if self.history.len() > MAX_HISTORY {
-                        self.history.remove(0);
-                    }
-                    self.history_index = self.history.len() - 1;
-                }
-                let _ = ferroui_inspect::invoke_action("ferroui.navigate", &json!({"url": url}));
-                if self.enabled.contains("Page") {
-                    self.events.push(json!({
-                        "method": "Page.frameNavigated",
-                        "params": { "frame": self.frame_info() }
-                    }));
-                    self.events.push(json!({
-                        "method": "Page.loadEventFired",
-                        "params": { "timestamp": epoch_seconds() }
-                    }));
-                }
-                Ok(json!({"frameId": self.target_id, "loaderId": self.target_id}))
-            }
-            "Page.reload" => {
-                let _ = ferroui_inspect::invoke_action(
-                    "ferroui.reload",
-                    &json!({"url": self.current_url}),
-                );
-                if self.enabled.contains("Page") {
-                    self.events.push(json!({
-                        "method": "Page.frameNavigated",
-                        "params": { "frame": self.frame_info() }
-                    }));
-                    self.events.push(json!({
-                        "method": "Page.loadEventFired",
-                        "params": { "timestamp": epoch_seconds() }
-                    }));
-                }
-                Ok(json!({}))
-            }
             "Page.getLayoutMetrics" => {
                 let root = self.inspector.root()?;
                 let bounds = self.inspector.bounds()?;
@@ -1021,40 +1193,6 @@ impl CdpSession {
                 }
                 Ok(json!({}))
             }
-            "FerroUI.invokePattern" => {
-                let id = node_id(p)?;
-                let pattern = string(p, "pattern")?;
-                let value = match p.get("value") {
-                    None | Some(Value::Null) | Some(Value::Number(_)) => None,
-                    Some(Value::String(s)) => Some(s.as_str()),
-                    Some(_) => return Err(Error::params("value must be a string or number")),
-                };
-                let range_value = match p.get("rangeValue") {
-                    None | Some(Value::Null) => match p.get("value") {
-                        Some(Value::Number(n)) => {
-                            let f = n.as_f64().filter(|x| x.is_finite()).ok_or_else(|| {
-                                Error::params("value must be a finite number")
-                            })?;
-                            Some(f)
-                        }
-                        _ => None,
-                    },
-                    Some(v) => Some(
-                        v.as_f64()
-                            .filter(|x| x.is_finite())
-                            .ok_or_else(|| Error::params("rangeValue must be a finite number"))?,
-                    ),
-                };
-                self.inspector
-                    .invoke_pattern(id, pattern, value, range_value)?;
-                Ok(json!({}))
-            }
-            "FerroUI.invokeAction" => {
-                let name = string(p, "name")?;
-                let args = p.get("args").unwrap_or(&Value::Null);
-                let result = ferroui_inspect::invoke_action(name, args)?;
-                Ok(json!({"result": result}))
-            }
             "FerroUI.listActions" => Ok(json!({"actions": ferroui_inspect::list_actions()})),
             "FerroUI.getFrameStats" => Ok(self.inspector.frame_stats()?),
             "FerroUI.visualAudit" => Ok(self.inspector.visual_audit()?),
@@ -1101,9 +1239,6 @@ impl CdpSession {
             }
             "Page.addScriptToEvaluateOnNewDocument" => {
                 Err(Error::server("FerroUI has no document scripts"))
-            }
-            method if method.starts_with("Input.") => {
-                self.input.dispatch(&self.inspector.root()?, method, p)
             }
             _ => Err(Error::method(method)),
         }
@@ -1481,7 +1616,10 @@ impl CdpSession {
                 if let Some(range) = peer.get_provider::<dyn IRangeValueProvider>() {
                     let is_indeterminate = owner
                         .cast::<ProgressBar>()
-                        .is_some_and(|pb| pb.is_indeterminate());
+                        .is_some_and(|pb| pb.is_indeterminate())
+                        || owner
+                            .cast::<ProgressRing>()
+                            .is_some_and(|pr| pr.is_indeterminate());
                     props.push(json!({"name":"valuemin","value":{"type":"number","value":range.minimum()}}));
                     props.push(json!({"name":"valuemax","value":{"type":"number","value":range.maximum()}}));
                     if !is_indeterminate {
@@ -1491,10 +1629,14 @@ impl CdpSession {
                         props.push(json!({"name":"readonly","value":{"type":"boolean","value":true}}));
                     }
                 }
-                if let Some(tp) = peer.get_provider::<dyn ITextProvider>() {
-                    if tp.is_multiline() {
-                        props.push(json!({"name":"multiline","value":{"type":"boolean","value":true}}));
-                    }
+                let is_multiline = peer
+                    .get_provider::<dyn ITextProvider>()
+                    .is_some_and(|tp| tp.is_multiline())
+                    || owner
+                        .cast::<TextBox>()
+                        .is_some_and(|tb| tb.accepts_return());
+                if is_multiline {
+                    props.push(json!({"name":"multiline","value":{"type":"boolean","value":true}}));
                 }
                 let level = peer.get_heading_level();
                 if level > 0 {

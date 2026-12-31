@@ -26,12 +26,18 @@ use std::sync::Arc;
 /// WebGPU device; text is the text stack of the engine and image files are read by its image
 /// module (PNG). What the engine does not have (other image formats, saving a bitmap) reports
 /// `Unsupported` and is noted in the log once.
-#[derive(Default)]
 pub struct ProGpuPlatformRenderInterface;
 
 impl ProGpuPlatformRenderInterface {
     pub fn new() -> Self {
+        ferroui_rendering_contracts::platform::set_backend_bitmap_decoder(&BITMAP_DECODER);
         ProGpuPlatformRenderInterface
+    }
+}
+
+impl Default for ProGpuPlatformRenderInterface {
+    fn default() -> Self {
+        Self::new()
     }
 }
 
@@ -284,3 +290,11 @@ impl IPlatformRenderInterface for ProGpuPlatformRenderInterface {
         Rc::new(ProGpuRegion::default())
     }
 }
+
+/// The stateless CPU render interface used by worker threads to decode images directly into
+/// `ProGpuBitmap` instances off the UI thread (#1908), matching Skia, Vello, Quartz, and Direct2D.
+static BITMAP_LOADING: ProGpuPlatformRenderInterface = ProGpuPlatformRenderInterface;
+
+/// Off-UI-thread bitmap decoder backed by [`BITMAP_LOADING`].
+static BITMAP_DECODER: ferroui_rendering_contracts::platform::BitmapDecoder =
+    ferroui_rendering_contracts::platform::BitmapDecoder::RenderInterface(&BITMAP_LOADING);

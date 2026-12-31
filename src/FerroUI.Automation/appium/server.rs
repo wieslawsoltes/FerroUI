@@ -565,6 +565,8 @@ pub struct AppiumDispatcher {
     default_caps: Mutex<Option<Map<String, Value>>>,
     driver_factory: Mutex<Option<DriverFactory>>,
     server_addr: Mutex<Option<SocketAddr>>,
+    allow_arbitrary_launch: AtomicBool,
+    allowed_origins: Mutex<Vec<String>>,
 }
 
 impl Default for AppiumDispatcher {
@@ -581,16 +583,53 @@ impl AppiumDispatcher {
             default_caps: Mutex::new(None),
             driver_factory: Mutex::new(None),
             server_addr: Mutex::new(None),
+            allow_arbitrary_launch: AtomicBool::new(false),
+            allowed_origins: Mutex::new(Vec::new()),
         }
     }
 
     /// Configures default capabilities merged into incoming sessions when clients omit target keys
     /// (e.g., standard Selenium / WebdriverIO / Puppeteer BiDi clients connecting to `ferroui-auto serve`).
+    /// Target launch/connection keys present in `caps` are locked against request overrides.
     pub fn with_default_capabilities(self, caps: Capabilities) -> Self {
         if let Ok(mut guard) = self.default_caps.lock() {
             *guard = Some(caps.always_match);
         }
         self
+    }
+
+    /// Explicitly enables or disables spawning caller-specified executables (`appium:app` /
+    /// `ferroui:options.app`) when the server was not pinned to a default target. Disabled by
+    /// default to prevent arbitrary command execution via local HTTP/WebSocket requests.
+    pub fn with_allow_arbitrary_launch(self, allow: bool) -> Self {
+        self.allow_arbitrary_launch.store(allow, Ordering::Release);
+        self
+    }
+
+    /// Sets whether caller capabilities may spawn arbitrary executables when no target is pinned.
+    pub fn set_allow_arbitrary_launch(&self, allow: bool) {
+        self.allow_arbitrary_launch.store(allow, Ordering::Release);
+    }
+
+    /// Configures additional exact HTTP/WebSocket `Origin` values allowed to connect to this server.
+    pub fn with_allowed_origins(self, origins: Vec<String>) -> Self {
+        if let Ok(mut guard) = self.allowed_origins.lock() {
+            *guard = origins;
+        }
+        self
+    }
+
+    pub(crate) fn is_origin_allowed(&self, origin: &str, bound_port: u16) -> bool {
+        if is_same_origin_loopback(origin, bound_port)
+            || origin == "devtools://devtools"
+            || origin == "chrome-devtools://devtools"
+        {
+            return true;
+        }
+        self.allowed_origins
+            .lock()
+            .ok()
+            .is_some_and(|list| list.iter().any(|allowed| allowed == origin))
     }
 
     /// Configures a custom [`DriverFactory`] used whenever `POST /session` or BiDi `session.new` runs.
@@ -688,21 +727,31 @@ impl AppiumDispatcher {
         force_bidi: bool,
         host_header: Option<&str>,
     ) -> std::result::Result<(String, Map<String, Value>), (WebDriverErrorCode, String)> {
+        let mut server_pinned_target = false;
         if let Ok(guard) = self.default_caps.lock() {
             if let Some(defaults) = guard.as_ref() {
+                server_pinned_target = caps_specify_target(defaults);
+                if server_pinned_target {
+                    validate_request_against_locked_defaults(&caps, defaults)?;
+                }
                 for (k, v) in defaults {
                     if k == "ferroui:options" {
                         match (caps.get_mut("ferroui:options"), v.as_object()) {
                             (Some(Value::Object(existing)), Some(def_obj)) => {
                                 for (dk, dv) in def_obj {
-                                    existing.entry(dk.clone()).or_insert_with(|| dv.clone());
+                                    if server_pinned_target && is_locked_target_option_key(dk) {
+                                        existing.insert(dk.clone(), dv.clone());
+                                    } else {
+                                        existing.entry(dk.clone()).or_insert_with(|| dv.clone());
+                                    }
                                 }
                             }
-                            (None, _) => {
+                            (_, _) => {
                                 caps.insert(k.clone(), v.clone());
                             }
-                            _ => {}
                         }
+                    } else if server_pinned_target && is_locked_top_level_target_key(k) {
+                        caps.insert(k.clone(), v.clone());
                     } else {
                         caps.entry(k.clone()).or_insert_with(|| v.clone());
                     }
@@ -729,7 +778,18 @@ impl AppiumDispatcher {
             .and_then(|g| g.clone());
         let driver_res = match factory {
             Some(f) => f(&caps),
-            None => create_driver_from_capabilities(&caps),
+            None => {
+                if !server_pinned_target
+                    && caps_request_process_launch(&caps)
+                    && !self.allow_arbitrary_launch.load(Ordering::Acquire)
+                {
+                    return Err((
+                        WebDriverErrorCode::SessionNotCreated,
+                        "arbitrary binary launch is disabled; start `ferroui-auto serve` with `--app <exe>` (pinned target) or `--allow-arbitrary-launch`".to_owned(),
+                    ));
+                }
+                create_driver_from_capabilities(&caps)
+            }
         };
         let driver = driver_res.map_err(|err| {
             (
@@ -758,15 +818,16 @@ impl AppiumDispatcher {
             Value::String(driver.driver_name().to_owned()),
         );
         if want_bidi {
+            let bound = self.server_addr.lock().ok().and_then(|g| *g);
             let addr_str = host_header
                 .map(str::trim)
-                .filter(|h| !h.is_empty() && !h.contains('/') && !h.contains(char::is_whitespace))
+                .filter(|h| match bound {
+                    Some(addr) => is_allowed_loopback_host_port(h, addr.port()),
+                    None => is_loopback_host_with_any_port(h),
+                })
                 .map(ToOwned::to_owned)
                 .unwrap_or_else(|| {
-                    self.server_addr
-                        .lock()
-                        .ok()
-                        .and_then(|g| *g)
+                    bound
                         .map(|a| a.to_string())
                         .unwrap_or_else(|| "127.0.0.1:4723".to_owned())
                 });
@@ -2764,7 +2825,7 @@ fn resolve_element_attribute<D: AutomationDriver + ?Sized>(
             )
             .to_string(),
         ),
-        "password" => Some((el.type_name == "PasswordBox").to_string()),
+        "password" => Some((el.is_password || el.type_name.contains("Password")).to_string()),
         "checked" => el.checked.filter(|&b| b).map(|_| "true".to_owned()),
         "aria-checked" => el.checked.map(|b| b.to_string()),
         "selected" => el
@@ -2892,10 +2953,71 @@ fn unwrap_classic_iife(script: &str) -> (String, Option<String>) {
 
     let mut normalized = body.to_owned();
     if let Some(ref p) = first_param {
-        let needle = format!("{p}.");
-        normalized = normalized.replace(&needle, "arguments[0].");
+        normalized = replace_js_ident_member(&normalized, p, "arguments[0]");
     }
     (normalized, first_param)
+}
+
+/// Replaces standalone `<ident>.` property accesses with `<replacement>.` while respecting
+/// JavaScript identifier boundaries and skipping string literals, so e.g. parameter `t` never
+/// corrupts `document.title` into `documenarguments[0].title`.
+fn replace_js_ident_member(src: &str, ident: &str, replacement: &str) -> String {
+    if ident.is_empty() {
+        return src.to_owned();
+    }
+    let is_ident_char = |c: char| c.is_ascii_alphanumeric() || c == '_' || c == '$';
+    let bytes = src.as_bytes();
+    let needle = format!("{ident}.");
+    let mut out = String::with_capacity(src.len());
+    let mut i = 0usize;
+    let mut quote: Option<u8> = None;
+    let mut prev_char: Option<char> = None;
+    while i < bytes.len() {
+        let b = bytes[i];
+        if let Some(q) = quote {
+            if b == b'\\' && i + 1 < bytes.len() {
+                if let Some(ch) = src[i..].chars().next() {
+                    out.push(ch);
+                    i += ch.len_utf8();
+                }
+                if let Some(ch) = src[i..].chars().next() {
+                    out.push(ch);
+                    i += ch.len_utf8();
+                    prev_char = Some(ch);
+                }
+                continue;
+            }
+            if b == q {
+                quote = None;
+            }
+            let ch = src[i..].chars().next().unwrap();
+            out.push(ch);
+            i += ch.len_utf8();
+            prev_char = Some(ch);
+            continue;
+        }
+        if b == b'"' || b == b'\'' || b == b'`' {
+            quote = Some(b);
+            let ch = b as char;
+            out.push(ch);
+            i += 1;
+            prev_char = Some(ch);
+            continue;
+        }
+        let boundary_ok = prev_char.is_none_or(|c| !is_ident_char(c) && c != '.');
+        if boundary_ok && src[i..].starts_with(&needle) {
+            out.push_str(replacement);
+            out.push('.');
+            i += needle.len();
+            prev_char = Some('.');
+            continue;
+        }
+        let ch = src[i..].chars().next().unwrap();
+        out.push(ch);
+        i += ch.len_utf8();
+        prev_char = Some(ch);
+    }
+    out
 }
 
 fn eval_classic_js_snippet<D: AutomationDriver + ?Sized>(
@@ -3097,6 +3219,8 @@ fn eval_classic_js_snippet<D: AutomationDriver + ?Sized>(
 // HTTP/1.1 Server (`AppiumServer`)
 // =============================================================================
 
+const MAX_APPIUM_CLIENTS: usize = 32;
+
 /// Standalone HTTP/1.1 + WebSocket W3C WebDriver (Classic + BiDi) + Appium 2/3 server.
 pub struct AppiumServer {
     addr: SocketAddr,
@@ -3104,6 +3228,7 @@ pub struct AppiumServer {
     stop: Arc<AtomicBool>,
     accept_handle: Mutex<Option<thread::JoinHandle<()>>>,
     conn_handles: Arc<Mutex<Vec<thread::JoinHandle<()>>>>,
+    active_sockets: Arc<Mutex<HashMap<u64, TcpStream>>>,
 }
 
 impl AppiumServer {
@@ -3142,25 +3267,67 @@ impl AppiumServer {
         let stop = Arc::new(AtomicBool::new(false));
         let conn_handles: Arc<Mutex<Vec<thread::JoinHandle<()>>>> =
             Arc::new(Mutex::new(Vec::new()));
+        let active_sockets: Arc<Mutex<HashMap<u64, TcpStream>>> =
+            Arc::new(Mutex::new(HashMap::new()));
 
         let stop_bg = stop.clone();
         let disp_bg = dispatcher.clone();
         let conns_bg = conn_handles.clone();
+        let sockets_bg = active_sockets.clone();
         let accept_handle = thread::Builder::new()
             .name("FerroUI Appium HTTP".to_owned())
             .spawn(move || {
+                let mut next_conn_id: u64 = 1;
                 while !stop_bg.load(Ordering::Acquire) {
+                    if let Ok(mut guard) = conns_bg.lock() {
+                        guard.retain(|h| !h.is_finished());
+                    }
                     match listener.accept() {
                         Ok((stream, _)) => {
+                            let active_count = conns_bg
+                                .lock()
+                                .map(|g| g.len())
+                                .unwrap_or(0);
+                            if active_count >= MAX_APPIUM_CLIENTS {
+                                let _ = stream.shutdown(std::net::Shutdown::Both);
+                                continue;
+                            }
+                            let conn_id = next_conn_id;
+                            next_conn_id = next_conn_id.saturating_add(1);
+                            if let Ok(clone) = stream.try_clone() {
+                                if let Ok(mut map) = sockets_bg.lock() {
+                                    map.insert(conn_id, clone);
+                                }
+                            }
+                            if stop_bg.load(Ordering::Acquire) {
+                                if let Ok(mut map) = sockets_bg.lock() {
+                                    map.remove(&conn_id);
+                                }
+                                let _ = stream.shutdown(std::net::Shutdown::Both);
+                                break;
+                            }
                             let disp = disp_bg.clone();
                             let conn_stop = stop_bg.clone();
-                            if let Ok(handle) = thread::Builder::new()
+                            let sockets_rm = sockets_bg.clone();
+                            match thread::Builder::new()
                                 .name("FerroUI Appium Conn".to_owned())
-                                .spawn(move || serve_http_conn(stream, disp, conn_stop))
+                                .spawn(move || {
+                                    serve_http_conn(stream, addr.port(), disp, conn_stop);
+                                    if let Ok(mut map) = sockets_rm.lock() {
+                                        map.remove(&conn_id);
+                                    }
+                                })
                             {
-                                if let Ok(mut guard) = conns_bg.lock() {
-                                    guard.retain(|h| !h.is_finished());
-                                    guard.push(handle);
+                                Ok(handle) => {
+                                    if let Ok(mut guard) = conns_bg.lock() {
+                                        guard.retain(|h| !h.is_finished());
+                                        guard.push(handle);
+                                    }
+                                }
+                                Err(_) => {
+                                    if let Ok(mut map) = sockets_bg.lock() {
+                                        map.remove(&conn_id);
+                                    }
                                 }
                             }
                         }
@@ -3180,6 +3347,7 @@ impl AppiumServer {
             stop,
             accept_handle: Mutex::new(Some(accept_handle)),
             conn_handles,
+            active_sockets,
         })
     }
 
@@ -3203,12 +3371,18 @@ impl AppiumServer {
         &self.dispatcher
     }
 
-    /// Stops accepting new HTTP requests, joins worker threads, and tears down all active sessions.
+    /// Stops accepting new HTTP requests, shuts down active sockets, joins worker threads,
+    /// and tears down all active sessions.
     pub fn stop(&self) {
         self.stop.store(true, Ordering::Release);
         if let Ok(mut guard) = self.accept_handle.lock() {
             if let Some(handle) = guard.take() {
                 let _ = handle.join();
+            }
+        }
+        if let Ok(map) = self.active_sockets.lock() {
+            for sock in map.values() {
+                let _ = sock.shutdown(std::net::Shutdown::Both);
             }
         }
         let handles: Vec<thread::JoinHandle<()>> = self
@@ -3261,7 +3435,279 @@ impl Write for PrefixedStream {
 
 const MAX_HTTP_HEADER_BYTES: usize = 64 * 1024;
 
-fn serve_http_conn(stream: TcpStream, dispatcher: Arc<AppiumDispatcher>, stop: Arc<AtomicBool>) {
+fn read_bounded_http_line<R: BufRead>(
+    reader: &mut R,
+    out: &mut String,
+    budget: usize,
+) -> io::Result<Option<usize>> {
+    out.clear();
+    let n = reader.take((budget + 1) as u64).read_line(out)?;
+    if n == 0 {
+        return Ok(Some(0));
+    }
+    if n > budget || (!out.ends_with('\n') && n == budget) {
+        return Ok(None);
+    }
+    Ok(Some(n))
+}
+
+fn is_loopback_host_with_any_port(raw: &str) -> bool {
+    let trimmed = raw.trim();
+    if trimmed.is_empty()
+        || trimmed.contains('/')
+        || trimmed.contains('@')
+        || trimmed.contains('?')
+        || trimmed.contains('#')
+        || trimmed
+            .bytes()
+            .any(|b| b.is_ascii_whitespace() || b.is_ascii_control())
+    {
+        return false;
+    }
+    let host = if let Some(rest) = trimmed.strip_prefix('[') {
+        let Some((inner, tail)) = rest.split_once(']') else {
+            return false;
+        };
+        if !tail.is_empty() {
+            let Some(port) = tail.strip_prefix(':') else {
+                return false;
+            };
+            if port.is_empty()
+                || !port.bytes().all(|b| b.is_ascii_digit())
+                || port.parse::<u16>().is_err_and(|_| true)
+                || port.parse::<u16>().ok() == Some(0)
+            {
+                return false;
+            }
+        }
+        inner
+    } else if let Some((h, port)) = trimmed.split_once(':') {
+        if port.contains(':')
+            || port.is_empty()
+            || !port.bytes().all(|b| b.is_ascii_digit())
+            || port.parse::<u16>().ok().is_none_or(|p| p == 0)
+        {
+            return false;
+        }
+        h
+    } else {
+        trimmed
+    };
+    host.eq_ignore_ascii_case("localhost") || host == "127.0.0.1" || host == "::1"
+}
+
+pub(crate) fn is_allowed_loopback_host_port(raw: &str, bound_port: u16) -> bool {
+    let trimmed = raw.trim();
+    let expected = [
+        format!("127.0.0.1:{bound_port}"),
+        format!("localhost:{bound_port}"),
+        format!("[::1]:{bound_port}"),
+    ];
+    if expected.iter().any(|e| trimmed.eq_ignore_ascii_case(e)) {
+        return true;
+    }
+    if bound_port == 80 {
+        return trimmed.eq_ignore_ascii_case("127.0.0.1")
+            || trimmed.eq_ignore_ascii_case("localhost")
+            || trimmed.eq_ignore_ascii_case("[::1]");
+    }
+    false
+}
+
+pub(crate) fn is_same_origin_loopback(raw: &str, bound_port: u16) -> bool {
+    let trimmed = raw.trim();
+    let Some(rest) = trimmed
+        .strip_prefix("http://")
+        .or_else(|| trimmed.strip_prefix("https://"))
+    else {
+        return false;
+    };
+    is_allowed_loopback_host_port(rest, bound_port)
+}
+
+fn is_locked_target_option_key(k: &str) -> bool {
+    matches!(
+        k,
+        "app" | "args" | "appArgs" | "env" | "workingDir" | "addr" | "token" | "siteDir" | "cdpEndpoint" | "udid" | "headless"
+    )
+}
+
+fn is_locked_top_level_target_key(k: &str) -> bool {
+    matches!(
+        k,
+        "app"
+            | "appium:app"
+            | "ferroui:addr"
+            | "ferroui:token"
+            | "ferroui:siteDir"
+            | "ferroui:cdpEndpoint"
+            | "ferroui:args"
+            | "ferroui:appArgs"
+            | "ferroui:env"
+            | "ferroui:headless"
+            | "appium:udid"
+            | "udid"
+    )
+}
+
+fn caps_specify_target(caps: &Map<String, Value>) -> bool {
+    if caps
+        .get("ferroui:options")
+        .and_then(Value::as_object)
+        .is_some_and(|o| o.keys().any(|k| is_locked_target_option_key(k)))
+    {
+        return true;
+    }
+    caps.keys().any(|k| is_locked_top_level_target_key(k))
+}
+
+fn caps_request_process_launch(caps: &Map<String, Value>) -> bool {
+    let opts = caps.get("ferroui:options").and_then(Value::as_object);
+    let has_app = opts.and_then(|o| o.get("app").and_then(Value::as_str)).is_some()
+        || caps.get("appium:app").and_then(Value::as_str).is_some()
+        || caps.get("app").and_then(Value::as_str).is_some();
+    let has_site = opts
+        .and_then(|o| o.get("siteDir").and_then(Value::as_str))
+        .is_some()
+        || caps.get("ferroui:siteDir").and_then(Value::as_str).is_some();
+    has_app || has_site
+}
+
+fn validate_request_against_locked_defaults(
+    req: &Map<String, Value>,
+    defaults: &Map<String, Value>,
+) -> std::result::Result<(), (WebDriverErrorCode, String)> {
+    let def_opts = defaults.get("ferroui:options").and_then(Value::as_object);
+    let def_app = def_opts
+        .and_then(|o| o.get("app").and_then(Value::as_str))
+        .or_else(|| defaults.get("appium:app").and_then(Value::as_str))
+        .or_else(|| defaults.get("app").and_then(Value::as_str));
+    let def_addr = def_opts
+        .and_then(|o| o.get("addr").and_then(Value::as_str))
+        .or_else(|| defaults.get("ferroui:addr").and_then(Value::as_str));
+    let def_site = def_opts
+        .and_then(|o| o.get("siteDir").and_then(Value::as_str))
+        .or_else(|| defaults.get("ferroui:siteDir").and_then(Value::as_str));
+
+    let req_opts = req.get("ferroui:options").and_then(Value::as_object);
+    let check_str = |provided: Option<&str>, pinned: Option<&str>, label: &str| {
+        if let Some(p) = provided {
+            if pinned != Some(p) {
+                return Err((
+                    WebDriverErrorCode::SessionNotCreated,
+                    format!(
+                        "server target is locked; request capability `{label}` cannot override server configuration"
+                    ),
+                ));
+            }
+        }
+        Ok(())
+    };
+
+    check_str(req.get("app").and_then(Value::as_str), def_app, "app")?;
+    check_str(
+        req.get("appium:app").and_then(Value::as_str),
+        def_app,
+        "appium:app",
+    )?;
+    check_str(
+        req_opts.and_then(|o| o.get("app").and_then(Value::as_str)),
+        def_app,
+        "ferroui:options.app",
+    )?;
+    check_str(
+        req.get("ferroui:addr").and_then(Value::as_str),
+        def_addr,
+        "ferroui:addr",
+    )?;
+    check_str(
+        req_opts.and_then(|o| o.get("addr").and_then(Value::as_str)),
+        def_addr,
+        "ferroui:options.addr",
+    )?;
+    check_str(
+        req.get("ferroui:siteDir").and_then(Value::as_str),
+        def_site,
+        "ferroui:siteDir",
+    )?;
+    check_str(
+        req_opts.and_then(|o| o.get("siteDir").and_then(Value::as_str)),
+        def_site,
+        "ferroui:options.siteDir",
+    )?;
+
+    let check_exact_opt = |req_val: Option<&Value>, def_val: Option<&Value>, label: &str| {
+        if let Some(rv) = req_val {
+            if !rv.is_null() && def_val != Some(rv) {
+                return Err((
+                    WebDriverErrorCode::SessionNotCreated,
+                    format!(
+                        "server target is locked; request capability `{label}` cannot override server configuration"
+                    ),
+                ));
+            }
+        }
+        Ok(())
+    };
+
+    let def_args = def_opts
+        .and_then(|o| o.get("args").or_else(|| o.get("appArgs")))
+        .or_else(|| {
+            defaults
+                .get("ferroui:args")
+                .or_else(|| defaults.get("ferroui:appArgs"))
+        });
+    check_exact_opt(req.get("ferroui:args"), def_args, "ferroui:args")?;
+    check_exact_opt(req.get("ferroui:appArgs"), def_args, "ferroui:appArgs")?;
+    check_exact_opt(
+        req_opts.and_then(|o| o.get("args")),
+        def_args,
+        "ferroui:options.args",
+    )?;
+    check_exact_opt(
+        req_opts.and_then(|o| o.get("appArgs")),
+        def_args,
+        "ferroui:options.appArgs",
+    )?;
+
+    let def_env = def_opts
+        .and_then(|o| o.get("env"))
+        .or_else(|| defaults.get("ferroui:env"));
+    check_exact_opt(req.get("ferroui:env"), def_env, "ferroui:env")?;
+    check_exact_opt(
+        req_opts.and_then(|o| o.get("env")),
+        def_env,
+        "ferroui:options.env",
+    )?;
+
+    let def_cwd = def_opts.and_then(|o| o.get("workingDir"));
+    check_exact_opt(
+        req_opts.and_then(|o| o.get("workingDir")),
+        def_cwd,
+        "ferroui:options.workingDir",
+    )?;
+
+    Ok(())
+}
+
+fn write_simple_http_error(writer: &mut TcpStream, status: u16, reason: &str, msg: &str) {
+    let resp = HttpResponse::err(WebDriverErrorCode::InvalidArgument, msg);
+    let json_bytes = serde_json::to_vec(&resp.body).unwrap_or_else(|_| b"{}".to_vec());
+    let header = format!(
+        "HTTP/1.1 {status} {reason}\r\nContent-Type: application/json; charset=utf-8\r\nContent-Length: {}\r\nCache-Control: no-store\r\nConnection: close\r\n\r\n",
+        json_bytes.len()
+    );
+    let _ = writer.write_all(header.as_bytes());
+    let _ = writer.write_all(&json_bytes);
+    let _ = writer.flush();
+}
+
+fn serve_http_conn(
+    stream: TcpStream,
+    bound_port: u16,
+    dispatcher: Arc<AppiumDispatcher>,
+    stop: Arc<AtomicBool>,
+) {
     let _ = stream.set_nonblocking(false);
     let _ = stream.set_nodelay(true);
     let _ = stream.set_write_timeout(Some(Duration::from_secs(30)));
@@ -3281,13 +3727,27 @@ fn serve_http_conn(stream: TcpStream, dispatcher: Arc<AppiumDispatcher>, stop: A
             .set_read_timeout(Some(Duration::from_millis(250)));
         let mut raw_head = Vec::with_capacity(512);
         let mut req_line = String::new();
-        let mut idle_since = Instant::now();
+        let idle_since = Instant::now();
+        let mut header_too_large = false;
         let got_line = loop {
             if stop.load(Ordering::Acquire) {
                 return;
             }
-            match reader.read_line(&mut req_line) {
-                Ok(0) => return,
+            let remaining = MAX_HTTP_HEADER_BYTES.saturating_sub(req_line.len());
+            match (&mut reader).take((remaining + 1) as u64).read_line(&mut req_line) {
+                Ok(0) => {
+                    if req_line.is_empty() {
+                        return;
+                    }
+                    break true;
+                }
+                Ok(_) if req_line.len() > MAX_HTTP_HEADER_BYTES => {
+                    header_too_large = true;
+                    break true;
+                }
+                Ok(_) if !req_line.ends_with('\n') => {
+                    continue;
+                }
                 Ok(_) => break true,
                 Err(e)
                     if matches!(
@@ -3308,7 +3768,15 @@ fn serve_http_conn(stream: TcpStream, dispatcher: Arc<AppiumDispatcher>, stop: A
         if !got_line {
             break;
         }
-        let _ = &mut idle_since;
+        if header_too_large {
+            write_simple_http_error(
+                &mut writer,
+                400,
+                "Bad Request",
+                "HTTP request line exceeds header size limit",
+            );
+            break;
+        }
         let _ = reader
             .get_ref()
             .set_read_timeout(Some(Duration::from_secs(30)));
@@ -3317,42 +3785,36 @@ fn serve_http_conn(stream: TcpStream, dispatcher: Arc<AppiumDispatcher>, stop: A
         if trimmed.is_empty() {
             continue;
         }
-        if req_line.len() > MAX_HTTP_HEADER_BYTES {
-            let resp = HttpResponse::err(
-                WebDriverErrorCode::InvalidArgument,
-                "HTTP request line exceeds header size limit",
-            );
-            let json_bytes = serde_json::to_vec(&resp.body).unwrap_or_else(|_| b"{}".to_vec());
-            let header = format!(
-                "HTTP/1.1 400 Bad Request\r\nContent-Type: application/json; charset=utf-8\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
-                json_bytes.len()
-            );
-            let _ = writer.write_all(header.as_bytes());
-            let _ = writer.write_all(&json_bytes);
-            let _ = writer.flush();
-            break;
-        }
         raw_head.extend_from_slice(req_line.as_bytes());
         let mut parts = trimmed.split_whitespace();
         let method = parts.next().unwrap_or("GET").to_owned();
         let path = parts.next().unwrap_or("/").to_owned();
 
-        let mut content_length: usize = 0;
+        let mut content_length: Option<usize> = None;
+        let mut bad_framing: Option<&'static str> = None;
         let mut is_chunked = false;
         let mut close_conn = false;
         let mut is_ws_upgrade = false;
         let mut host_header: Option<String> = None;
-        let mut header_too_large = false;
+        let mut host_count: usize = 0;
+        let mut origin_header: Option<String> = None;
+        let mut origin_count: usize = 0;
         loop {
             let mut hline = String::new();
-            match reader.read_line(&mut hline) {
-                Ok(0) | Err(_) => return,
-                Ok(_) => {}
-            }
-            if raw_head.len().saturating_add(hline.len()) > MAX_HTTP_HEADER_BYTES {
+            let remaining = MAX_HTTP_HEADER_BYTES.saturating_sub(raw_head.len());
+            if remaining == 0 {
                 header_too_large = true;
                 close_conn = true;
                 break;
+            }
+            match read_bounded_http_line(&mut reader, &mut hline, remaining) {
+                Ok(Some(0)) | Err(_) => return,
+                Ok(None) => {
+                    header_too_large = true;
+                    close_conn = true;
+                    break;
+                }
+                Ok(Some(_)) => {}
             }
             raw_head.extend_from_slice(hline.as_bytes());
             let h = hline.trim();
@@ -3360,41 +3822,96 @@ fn serve_http_conn(stream: TcpStream, dispatcher: Arc<AppiumDispatcher>, stop: A
                 break;
             }
             if let Some((k, v)) = h.split_once(':') {
+                let val = v.trim();
                 if k.eq_ignore_ascii_case("content-length") {
-                    content_length = v.trim().parse::<usize>().unwrap_or(0);
-                } else if k.eq_ignore_ascii_case("transfer-encoding")
-                    && v.to_ascii_lowercase().contains("chunked")
-                {
-                    is_chunked = true;
+                    if content_length.is_some() {
+                        bad_framing = Some("duplicate Content-Length header");
+                    } else if let Ok(parsed) = val.parse::<usize>() {
+                        content_length = Some(parsed);
+                    } else {
+                        bad_framing = Some("invalid Content-Length header");
+                    }
+                } else if k.eq_ignore_ascii_case("transfer-encoding") {
+                    if val.to_ascii_lowercase().contains("chunked") {
+                        is_chunked = true;
+                    } else {
+                        bad_framing = Some("unsupported Transfer-Encoding");
+                    }
                 } else if k.eq_ignore_ascii_case("connection")
-                    && v.split(',').any(|t| t.trim().eq_ignore_ascii_case("close"))
+                    && val.split(',').any(|t| t.trim().eq_ignore_ascii_case("close"))
                 {
                     close_conn = true;
                 } else if k.eq_ignore_ascii_case("upgrade")
-                    && v.to_ascii_lowercase().contains("websocket")
+                    && val.to_ascii_lowercase().contains("websocket")
                 {
                     is_ws_upgrade = true;
                 } else if k.eq_ignore_ascii_case("host") {
-                    host_header = Some(v.trim().to_owned());
+                    host_count += 1;
+                    host_header = Some(val.to_owned());
+                } else if k.eq_ignore_ascii_case("origin") {
+                    origin_count += 1;
+                    origin_header = Some(val.to_owned());
                 }
             }
         }
 
         if header_too_large {
-            let resp = HttpResponse::err(
-                WebDriverErrorCode::InvalidArgument,
+            write_simple_http_error(
+                &mut writer,
+                400,
+                "Bad Request",
                 "HTTP request headers exceed 64 KiB limit",
             );
-            let json_bytes = serde_json::to_vec(&resp.body).unwrap_or_else(|_| b"{}".to_vec());
-            let header = format!(
-                "HTTP/1.1 400 Bad Request\r\nContent-Type: application/json; charset=utf-8\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
-                json_bytes.len()
-            );
-            let _ = writer.write_all(header.as_bytes());
-            let _ = writer.write_all(&json_bytes);
-            let _ = writer.flush();
             break;
         }
+        if is_chunked && content_length.is_some() {
+            bad_framing = Some("conflicting Transfer-Encoding and Content-Length headers");
+        }
+        if let Some(msg) = bad_framing {
+            write_simple_http_error(&mut writer, 400, "Bad Request", msg);
+            break;
+        }
+        if host_count != 1 {
+            write_simple_http_error(
+                &mut writer,
+                400,
+                "Bad Request",
+                "HTTP request requires a single Host header",
+            );
+            break;
+        }
+        if origin_count > 1 {
+            write_simple_http_error(
+                &mut writer,
+                400,
+                "Bad Request",
+                "duplicate Origin header is forbidden",
+            );
+            break;
+        }
+        let validated_host = host_header.as_deref().unwrap_or("");
+        if !is_allowed_loopback_host_port(validated_host, bound_port) {
+            write_simple_http_error(
+                &mut writer,
+                403,
+                "Forbidden",
+                "forbidden Host header (must match bound loopback address and port)",
+            );
+            break;
+        }
+        let validated_origin: Option<&str> = match origin_header.as_deref() {
+            None => None,
+            Some(origin) if dispatcher.is_origin_allowed(origin, bound_port) => Some(origin),
+            Some(_) => {
+                write_simple_http_error(
+                    &mut writer,
+                    403,
+                    "Forbidden",
+                    "forbidden cross-origin Origin header",
+                );
+                break;
+            }
+        };
 
         // W3C WebDriver BiDi WebSocket upgrade on `/session` or `/session/<id>` (also `/wd/hub/...`).
         if method.eq_ignore_ascii_case("GET") && is_ws_upgrade {
@@ -3453,10 +3970,17 @@ fn serve_http_conn(stream: TcpStream, dispatcher: Arc<AppiumDispatcher>, stop: A
             }
         }
 
-        // Standard CORS preflight for Appium Inspector & browser-based W3C WebDriver clients.
+        let cors_headers = match validated_origin {
+            Some(origin) => format!(
+                "Access-Control-Allow-Origin: {origin}\r\nVary: Origin\r\nAccess-Control-Allow-Methods: GET, POST, DELETE, OPTIONS\r\nAccess-Control-Allow-Headers: Content-Type, Authorization, X-Requested-With\r\n"
+            ),
+            None => String::new(),
+        };
+
+        // Same-origin / explicitly allowed CORS preflight.
         if method.eq_ignore_ascii_case("OPTIONS") {
             let header = format!(
-                "HTTP/1.1 204 No Content\r\nAccess-Control-Allow-Origin: *\r\nAccess-Control-Allow-Methods: GET, POST, DELETE, OPTIONS\r\nAccess-Control-Allow-Headers: Content-Type, Authorization, X-Requested-With\r\nContent-Length: 0\r\nConnection: {}\r\n\r\n",
+                "HTTP/1.1 204 No Content\r\n{cors_headers}Content-Length: 0\r\nConnection: {}\r\n\r\n",
                 if close_conn { "close" } else { "keep-alive" }
             );
             if writer.write_all(header.as_bytes()).is_err() || writer.flush().is_err() {
@@ -3469,19 +3993,61 @@ fn serve_http_conn(stream: TcpStream, dispatcher: Arc<AppiumDispatcher>, stop: A
         }
 
         let mut body_too_large = false;
+        let mut chunked_err: Option<&'static str> = None;
         let mut json_parse_err: Option<String> = None;
+        let content_len = content_length.unwrap_or(0);
         let body_val = if is_chunked {
             let mut buf = Vec::new();
             loop {
                 let mut sz_line = String::new();
-                if reader.read_line(&mut sz_line).unwrap_or(0) == 0 {
-                    break;
+                match read_bounded_http_line(&mut reader, &mut sz_line, 1024) {
+                    Ok(Some(0)) | Err(_) => {
+                        chunked_err = Some("unexpected EOF in chunked request body");
+                        close_conn = true;
+                        break;
+                    }
+                    Ok(None) => {
+                        chunked_err = Some("chunk size line too large");
+                        close_conn = true;
+                        break;
+                    }
+                    Ok(Some(_)) => {}
                 }
-                let hex = sz_line.trim().split(';').next().unwrap_or("0");
-                let chunk_sz = usize::from_str_radix(hex, 16).unwrap_or(0);
+                let hex = sz_line.trim().split(';').next().unwrap_or("").trim();
+                let Ok(chunk_sz) = usize::from_str_radix(hex, 16) else {
+                    chunked_err = Some("invalid chunk size hex");
+                    close_conn = true;
+                    break;
+                };
                 if chunk_sz == 0 {
-                    let mut trailing = String::new();
-                    let _ = reader.read_line(&mut trailing);
+                    let mut trailer_bytes = 0usize;
+                    loop {
+                        let mut trailing = String::new();
+                        let rem = MAX_HTTP_HEADER_BYTES.saturating_sub(trailer_bytes);
+                        if rem == 0 {
+                            chunked_err = Some("chunked trailers exceed limit");
+                            close_conn = true;
+                            break;
+                        }
+                        match read_bounded_http_line(&mut reader, &mut trailing, rem) {
+                            Ok(Some(0)) | Err(_) => {
+                                chunked_err = Some("unexpected EOF in chunked trailers");
+                                close_conn = true;
+                                break;
+                            }
+                            Ok(None) => {
+                                chunked_err = Some("chunked trailer line too large");
+                                close_conn = true;
+                                break;
+                            }
+                            Ok(Some(n)) => {
+                                trailer_bytes += n;
+                                if trailing.trim().is_empty() {
+                                    break;
+                                }
+                            }
+                        }
+                    }
                     break;
                 }
                 if buf.len().saturating_add(chunk_sz) > MAX_HTTP_BODY_BYTES {
@@ -3492,13 +4058,18 @@ fn serve_http_conn(stream: TcpStream, dispatcher: Arc<AppiumDispatcher>, stop: A
                 let start = buf.len();
                 buf.resize(start + chunk_sz, 0);
                 if reader.read_exact(&mut buf[start..]).is_err() {
+                    chunked_err = Some("truncated chunk data");
                     close_conn = true;
                     break;
                 }
                 let mut crlf = [0u8; 2];
-                let _ = reader.read_exact(&mut crlf);
+                if reader.read_exact(&mut crlf).is_err() || crlf != *b"\r\n" {
+                    chunked_err = Some("missing CRLF after chunk payload");
+                    close_conn = true;
+                    break;
+                }
             }
-            if body_too_large || buf.iter().all(|b| b.is_ascii_whitespace()) {
+            if body_too_large || chunked_err.is_some() || buf.iter().all(|b| b.is_ascii_whitespace()) {
                 Value::Null
             } else {
                 match serde_json::from_slice::<Value>(&buf) {
@@ -3509,12 +4080,12 @@ fn serve_http_conn(stream: TcpStream, dispatcher: Arc<AppiumDispatcher>, stop: A
                     }
                 }
             }
-        } else if content_length > MAX_HTTP_BODY_BYTES {
+        } else if content_len > MAX_HTTP_BODY_BYTES {
             body_too_large = true;
             close_conn = true;
             Value::Null
-        } else if content_length > 0 {
-            let mut buf = vec![0u8; content_length];
+        } else if content_len > 0 {
+            let mut buf = vec![0u8; content_len];
             if reader.read_exact(&mut buf).is_err() {
                 break;
             }
@@ -3533,7 +4104,9 @@ fn serve_http_conn(stream: TcpStream, dispatcher: Arc<AppiumDispatcher>, stop: A
             Value::Null
         };
 
-        let resp = if body_too_large {
+        let resp = if let Some(msg) = chunked_err {
+            HttpResponse::err(WebDriverErrorCode::InvalidArgument, msg)
+        } else if body_too_large {
             HttpResponse::err(
                 WebDriverErrorCode::InvalidArgument,
                 format!("HTTP request body exceeds {MAX_HTTP_BODY_BYTES} byte limit"),
@@ -3548,12 +4121,13 @@ fn serve_http_conn(stream: TcpStream, dispatcher: Arc<AppiumDispatcher>, stop: A
             200 => "OK",
             204 => "No Content",
             400 => "Bad Request",
+            403 => "Forbidden",
             404 => "Not Found",
             405 => "Method Not Allowed",
             _ => "Internal Server Error",
         };
         let header = format!(
-            "HTTP/1.1 {} {}\r\nContent-Type: application/json; charset=utf-8\r\nContent-Length: {}\r\nCache-Control: no-cache\r\nAccess-Control-Allow-Origin: *\r\nAccess-Control-Allow-Methods: GET, POST, DELETE, OPTIONS\r\nAccess-Control-Allow-Headers: Content-Type, Authorization, X-Requested-With\r\nConnection: {}\r\n\r\n",
+            "HTTP/1.1 {} {}\r\nContent-Type: application/json; charset=utf-8\r\nContent-Length: {}\r\nCache-Control: no-cache\r\n{cors_headers}Connection: {}\r\n\r\n",
             resp.status,
             reason,
             json_bytes.len(),

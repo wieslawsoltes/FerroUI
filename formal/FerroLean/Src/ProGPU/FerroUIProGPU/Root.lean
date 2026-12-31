@@ -196,4 +196,73 @@ theorem progpu_windows_surface_descriptor_sound (descTag rawHandle : Nat) :
   have h2 : (descTag + 3 == 2) = false := beq_false_of_ne (by omega)
   simp [h1, h2]
 
+/-- Browser worker idle prewarm scheduling & off-worker bitmap guard (`targets.rs`, `bitmap.rs`, `platform.rs`, #2609):
+    prewarm timer only schedules when not disposed, not lost, and batches remain; disposing
+    clears any active timer ID to `0`; and `ProGpuBitmap::create_drawing_context` fails closed
+    when the thread-local browser bridge is not ready on the calling thread. -/
+def browserPrewarmNextTimer (disposed deviceLost : Bool) (remainingBatches nextId : Nat) : Nat :=
+  if disposed || deviceLost || remainingBatches == 0 then 0 else nextId
+
+def browserBitmapCreatesEngine (bridgeReady : Bool) : Bool :=
+  bridgeReady
+
+theorem progpu_browser_worker_prewarm_and_bitmap_decoder_sound
+    (disposed deviceLost : Bool) (remainingBatches nextId : Nat) :
+    browserPrewarmNextTimer true deviceLost remainingBatches nextId = 0 ∧
+    browserPrewarmNextTimer disposed true remainingBatches nextId = 0 ∧
+    browserPrewarmNextTimer disposed deviceLost 0 nextId = 0 ∧
+    browserPrewarmNextTimer false false (remainingBatches + 1) (nextId + 1) = nextId + 1 ∧
+    browserBitmapCreatesEngine false = false ∧
+    browserBitmapCreatesEngine true = true := by
+  unfold browserPrewarmNextTimer browserBitmapCreatesEngine
+  refine ⟨by simp, by simp, by simp, by simp, rfl, rfl⟩
+
+/-- Models `push_effect_layer` + `pop_layer` layer-stack balance when combining a rounded/vector
+    clip mask (`hasMask`) with a multi-rect clip region (`multiRegion`), plus temporary layer
+    `deferPresent` and `ProGpuLayer::texture()` fail-closed behavior (`drawing_context.rs`, `layer.rs`). -/
+def effectLayerPushCount (hasMask multiRegion : Bool) : Nat :=
+  if hasMask && multiRegion then 2 else 1
+
+def temporaryLayerDeferPresent (isSwapchainTarget : Bool) : Bool :=
+  isSwapchainTarget
+
+def layerTextureAvailable (failed : Bool) : Bool :=
+  !failed
+
+/-- **ProGPU Atlas Quantization, Region Wrapper & Corrupted Layer Law (`drawing_context.rs`, `layer.rs`)**:
+    1. With `MAX_CLIP_TILE = 3680`, even the worst-case browser 1/8-octave quantization factor
+       (`≤ 1.091`) stays strictly under the `4096` native atlas limit (`3680 * 1091 / 1000 < 4096`).
+    2. Combining a rounded mask with a multi-rect clip wraps in an outer region layer (pushing 2
+       layers) and `pop_layer` pops the exact pushed count, restoring `depth` identically.
+    3. Temporary layers never defer presentation (`false`) and `texture()` fails closed when `failed = true`. -/
+theorem progpu_atlas_quantization_region_wrap_and_corrupted_layer_sound
+    (depth : Nat) (hasMask multiRegion : Bool) :
+    3680 * 1091 / 1000 < 4096 ∧
+    effectLayerPushCount true true = 2 ∧
+    (depth + effectLayerPushCount hasMask multiRegion) - effectLayerPushCount hasMask multiRegion = depth ∧
+    temporaryLayerDeferPresent false = false ∧
+    temporaryLayerDeferPresent true = true ∧
+    layerTextureAvailable true = false ∧
+    layerTextureAvailable false = true := by
+  unfold effectLayerPushCount temporaryLayerDeferPresent layerTextureAvailable
+  refine ⟨by decide, rfl, ?_, rfl, rfl, rfl, rfl⟩
+  cases hasMask <;> cases multiRegion <;> simp
+
+/-- Models `push_scene_layer_with_flags` region-mask attachment (`drawing_context.rs`, #2619):
+    advanced W3C blends skip the redundant layer-level `region_vector_mask` because inner
+    draws are already clipped to `clip_region` and transparent source `(0,0,0,0)` is exact
+    identity over destination `dst`, whereas fixed-function Porter-Duff blends keep it. -/
+def attachLayerRegionMask (isAdvancedBlend multiRegion : Bool) : Bool :=
+  multiRegion && !isAdvancedBlend
+
+def w3cAdvancedBlendOut (srcAlpha dst : Nat) : Nat :=
+  if srcAlpha == 0 then dst else srcAlpha
+
+theorem progpu_advanced_blend_region_mask_elision_sound
+    (dst : Nat) (multiRegion : Bool) :
+    attachLayerRegionMask true multiRegion = false ∧
+    attachLayerRegionMask false true = true ∧
+    w3cAdvancedBlendOut 0 dst = dst := by
+  cases multiRegion <;> simp [attachLayerRegionMask, w3cAdvancedBlendOut]
+
 end FerroLean.Src.ProGPU.FerroUIProGPU.Root

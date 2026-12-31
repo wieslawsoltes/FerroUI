@@ -264,23 +264,57 @@ impl VirtualizingLayoutImpl for UniformGridLayout {
         let Some(state) = Self::state(context) else {
             return Size::default();
         };
-        state.ensure_element_size(available, context, this.parameters());
-        let items_per_line = this.items_per_line(available, &state);
+        let params = this.parameters();
+        state.ensure_element_size(available, context, params);
+        let axis = OrientationBasedMeasures::new(if params.orientation == Orientation::Horizontal {
+            ScrollOrientation::Vertical
+        } else {
+            ScrollOrientation::Horizontal
+        });
+        let min_item_spacing = if params.orientation == Orientation::Horizontal {
+            params.column_spacing
+        } else {
+            params.row_spacing
+        };
+        let line_spacing = if params.orientation == Orientation::Horizontal {
+            params.row_spacing
+        } else {
+            params.column_spacing
+        };
+        let effective_size = state.effective_size();
+        let minor = axis.minor(available);
+        let items_per_line = if minor.is_finite() {
+            (((minor + min_item_spacing) / (axis.minor(effective_size) + min_item_spacing)) as u32)
+                .max(1)
+                .min(params.maximum)
+        } else {
+            params.maximum
+        };
         state
             .flow_algorithm
-            .set_uniform_grid(items_per_line, this.axis().minor(state.effective_size()));
+            .set_uniform_grid(items_per_line, axis.minor(effective_size));
         state.flow_algorithm.measure(
             available,
             context,
             FlowLayoutMeasureOptions {
                 is_wrapping: true,
-                min_item_spacing: this.min_item_spacing(),
-                line_spacing: this.line_spacing(),
+                min_item_spacing,
+                line_spacing,
                 max_items_per_line: items_per_line,
-                orientation: this.axis().orientation,
+                orientation: axis.orientation,
                 is_virtualization_enabled: true,
             },
-            &GridDelegates(this),
+            &GridDelegates {
+                layout: this,
+                state: &state,
+                effective_size,
+                axis,
+                min_item_spacing,
+                line_spacing,
+                stretch: params.stretch,
+                maximum: params.maximum,
+                items_per_line,
+            },
         )
     }
     fn arrange_override(
@@ -309,31 +343,37 @@ impl VirtualizingLayoutImpl for UniformGridLayout {
         this.invalidate_measure();
     }
 }
-struct GridDelegates<'a>(&'a UniformGridLayout);
+struct GridDelegates<'a> {
+    layout: &'a UniformGridLayout,
+    state: &'a UniformGridLayoutState,
+    effective_size: Size,
+    axis: OrientationBasedMeasures,
+    min_item_spacing: f64,
+    line_spacing: f64,
+    stretch: UniformGridLayoutItemsStretch,
+    maximum: u32,
+    items_per_line: u32,
+}
 impl IFlowLayoutAlgorithmDelegates for GridDelegates<'_> {
     fn algorithm_set_anchor_info(&self, index: i32, offset: f64) {
-        self.0.set_layout_anchor_info(index, offset);
+        self.layout.set_layout_anchor_info(index, offset);
     }
     fn algorithm_get_measure_size(
         &self,
         _index: i32,
         _available: Size,
-        context: &Ref<VirtualizingLayoutContext>,
+        _context: &Ref<VirtualizingLayoutContext>,
     ) -> Size {
-        UniformGridLayout::state(context)
-            .expect("Grid state must be initialized")
-            .effective_size()
+        self.effective_size
     }
     fn algorithm_get_provisional_arrange_size(
         &self,
         _index: i32,
         _measure: Size,
         _desired: Size,
-        context: &Ref<VirtualizingLayoutContext>,
+        _context: &Ref<VirtualizingLayoutContext>,
     ) -> Size {
-        UniformGridLayout::state(context)
-            .expect("Grid state must be initialized")
-            .effective_size()
+        self.effective_size
     }
     fn algorithm_should_break_line(&self, _index: i32, remaining: f64) -> bool {
         remaining < 0.0
@@ -344,16 +384,15 @@ impl IFlowLayoutAlgorithmDelegates for GridDelegates<'_> {
         context: &Ref<VirtualizingLayoutContext>,
     ) -> FlowLayoutAnchorInfo {
         let count = context.item_count();
-        let axis = self.0.axis();
+        let axis = self.axis;
         let rect = context.realization_rect();
         if count <= 0 || axis.major_size(rect) <= 0.0 {
             return FlowLayoutAnchorInfo::default();
         }
-        let state = UniformGridLayout::state(context).expect("Grid state must be initialized");
-        let extent = state.flow_algorithm.last_extent();
-        let per_line = self.0.items_per_line(available, &state);
-        let stride = axis.major(state.effective_size()) + self.0.line_spacing();
-        let major = self.0.major_size(count, per_line, stride);
+        let extent = self.state.flow_algorithm.last_extent();
+        let per_line = self.items_per_line;
+        let stride = axis.major(self.effective_size) + self.line_spacing;
+        let major = self.layout.major_size(count, per_line, stride);
         let start = axis.major_start(rect) - axis.major_start(extent);
         if start + axis.major_size(rect) < 0.0 || start > major {
             return FlowLayoutAnchorInfo::default();
@@ -366,7 +405,7 @@ impl IFlowLayoutAlgorithmDelegates for GridDelegates<'_> {
         let index = (line.saturating_mul(per_line as i64)).clamp(0, count as i64 - 1) as i32;
         FlowLayoutAnchorInfo {
             index,
-            offset: axis.major_start(self.0.rect_for_index(available, index, &state)),
+            offset: axis.major_start(self.layout.rect_for_index(available, index, self.state)),
         }
     }
     fn algorithm_get_anchor_for_target_element(
@@ -378,13 +417,11 @@ impl IFlowLayoutAlgorithmDelegates for GridDelegates<'_> {
         if index < 0 || index >= context.item_count() {
             return FlowLayoutAnchorInfo::default();
         }
-        let state = UniformGridLayout::state(context).expect("Grid state must be initialized");
         FlowLayoutAnchorInfo {
             index,
             offset: self
-                .0
-                .axis()
-                .major_start(self.0.rect_for_index(available, index, &state)),
+                .axis
+                .major_start(self.layout.rect_for_index(available, index, self.state)),
         }
     }
     fn algorithm_get_extent(
@@ -398,36 +435,35 @@ impl IFlowLayoutAlgorithmDelegates for GridDelegates<'_> {
         if count == 0 {
             return Rect::default();
         }
-        let state = UniformGridLayout::state(context).expect("Grid state must be initialized");
-        let axis = self.0.axis();
+        let axis = self.axis;
         let available_minor = axis.minor(available);
-        let minor_stride = axis.minor(state.effective_size()) + self.0.min_item_spacing();
-        let major_stride = axis.major(state.effective_size()) + self.0.line_spacing();
+        let minor_stride = axis.minor(self.effective_size) + self.min_item_spacing;
+        let major_stride = axis.major(self.effective_size) + self.line_spacing;
         let per_line = if available_minor.is_finite() {
-            (((available_minor + self.0.min_item_spacing()) / minor_stride) as u32).max(1)
+            (((available_minor + self.min_item_spacing) / minor_stride) as u32).max(1)
         } else {
             count as u32
         }
-        .min(self.0.maximum());
+        .min(self.maximum);
         let minor = if available_minor.is_finite()
-            && self.0.items_stretch() == UniformGridLayoutItemsStretch::Fill
+            && self.stretch == UniformGridLayoutItemsStretch::Fill
         {
             available_minor
         } else {
-            (per_line as f64 * minor_stride - self.0.min_item_spacing()).max(0.0)
+            (per_line as f64 * minor_stride - self.min_item_spacing).max(0.0)
         };
         let mut start = 0.0;
-        let mut major = self.0.major_size(count, per_line, major_stride);
+        let mut major = self.layout.major_size(count, per_line, major_stride);
         if first.element.is_some() {
             start = axis.major_start(first.bounds)
                 - (first.index as u32 / per_line) as f64 * major_stride;
             let remainder_on_line = (count - last.index - 1)
                 .min((per_line - ((last.index as u32 + 1) % per_line)) as i32);
             let remaining = count - last.index - 1 - remainder_on_line;
-            let remaining_major = self.0.major_size(remaining, per_line, major_stride);
+            let remaining_major = self.layout.major_size(remaining, per_line, major_stride);
             major = axis.major_end(last.bounds) - start
                 + if remaining_major > 0.0 {
-                    self.0.line_spacing() + remaining_major
+                    self.line_spacing + remaining_major
                 } else {
                     0.0
                 };

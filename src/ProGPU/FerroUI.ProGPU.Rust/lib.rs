@@ -66,6 +66,7 @@ pub use geometry::{
 };
 pub use glyph_run::{ProGpuGlyphRun, RunGlyph};
 pub use layer::ProGpuLayer;
+pub use dxbc_cache::{dxbc_cache_stats, DxbcCacheStats};
 pub use dxbc_libraries::register_dxbc_libraries;
 pub use metal_libraries::register_metal_libraries;
 pub use platform::ProGpuPlatformRenderInterface;

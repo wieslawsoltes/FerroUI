@@ -122,13 +122,14 @@ function forced() {
 }
 
 // A shared memory can be made. The constructor `SharedArrayBuffer` is hidden in a page that is not
-// isolated yet, which is the page that asks; a shared memory of WebAssembly can be made there all
-// the same when the browser has shared memory at all.
+// isolated yet, which is the page that asks; a shared memory of WebAssembly can be constructed
+// without reading `.buffer` (which emits a Chrome DevTools SharedArrayBuffer/deprecation issue
+// when `crossOriginIsolated === false`) and throws on engines that lack shared memory.
 function hasSharedMemory() {
     if (typeof SharedArrayBuffer === "function") { return true; }
     try {
-        const buffer = new WebAssembly.Memory({ initial: 1, maximum: 1, shared: true }).buffer;
-        return Object.prototype.toString.call(buffer) === "[object SharedArrayBuffer]";
+        new WebAssembly.Memory({ initial: 1, maximum: 1, shared: true });
+        return true;
     } catch { return false; }
 }
 
@@ -173,6 +174,72 @@ function workerHasFrames() {
     });
 }
 
+// Waits until the service worker registered at `targetUrl` is activated on `registration`.
+// Unlike `navigator.serviceWorker.ready` (which resolves immediately if an older non-COI
+// `./ferroui-sw.js` worker is already active for the scope), this waits for the `?coi=1`
+// worker itself to finish installing and activating before reloading the page.
+function waitForServiceWorkerActive(registration, targetUrl, timeoutMs) {
+    const matchesTarget = (worker) => worker != null && worker.scriptURL === targetUrl;
+    if (matchesTarget(registration?.active) && registration.active.state === "activated") {
+        return Promise.resolve(true);
+    }
+    return new Promise((done) => {
+        let settled = false;
+        const tracked = new Set();
+        let timer;
+        const finish = (value) => {
+            if (settled) { return; }
+            settled = true;
+            clearTimeout(timer);
+            registration?.removeEventListener?.("updatefound", onUpdateFound);
+            for (const [worker, listener] of tracked) {
+                worker.removeEventListener?.("statechange", listener);
+            }
+            tracked.clear();
+            done(value);
+        };
+        const check = () => {
+            if (matchesTarget(registration?.active) && registration.active.state === "activated") {
+                finish(true);
+                return true;
+            }
+            return false;
+        };
+        const watch = (worker) => {
+            if (!matchesTarget(worker)) { return; }
+            if (worker.state === "activated") { finish(true); return; }
+            if (worker.state === "redundant") { check(); return; }
+            for (const [existing] of tracked) { if (existing === worker) { return; } }
+            const onState = () => {
+                if (worker.state === "activated") {
+                    finish(true);
+                } else if (worker.state === "redundant") {
+                    check();
+                }
+            };
+            tracked.add([worker, onState]);
+            worker.addEventListener("statechange", onState);
+        };
+        const onUpdateFound = () => {
+            watch(registration?.installing);
+            watch(registration?.waiting);
+            check();
+        };
+        timer = setTimeout(() => finish(check()), timeoutMs);
+        registration?.addEventListener?.("updatefound", onUpdateFound);
+        watch(registration?.installing);
+        watch(registration?.waiting);
+        watch(registration?.active);
+        if (!check() && !registration?.installing && !registration?.waiting && !registration?.active) {
+            globalThis.navigator.serviceWorker.ready.then((readyReg) => {
+                if (matchesTarget(readyReg?.active) && readyReg.active.state === "activated") {
+                    finish(true);
+                }
+            }, () => { });
+        }
+    });
+}
+
 // Makes the page cross-origin isolated. Resolves to null when it is; to the reason when it cannot
 // be; and does not resolve when the service worker was registered and the page is being reloaded,
 // which happens once: the reload is counted as ferroui-threads.js counts it, and a page that is
@@ -192,14 +259,10 @@ async function isolate(base = defaultBase()) {
         return "the page is still not isolated after the reload that follows the registration of the service worker";
     }
     try {
-        await globalThis.navigator.serviceWorker.register(resolve(SERVICE_WORKER, base));
-        // Resolves once a worker of the scope is active; the next load of the page goes through it.
-        let timer;
-        const active = await Promise.race([
-            globalThis.navigator.serviceWorker.ready.then(() => true),
-            new Promise((expired) => { timer = setTimeout(() => expired(false), SERVICE_WORKER_TIMEOUT); })
-        ]);
-        clearTimeout(timer);
+        const targetUrl = resolve(SERVICE_WORKER, base);
+        const registration = await globalThis.navigator.serviceWorker.register(targetUrl);
+        // Wait specifically until the `?coi=1` worker is active so the next load goes through it.
+        const active = await waitForServiceWorkerActive(registration, targetUrl, SERVICE_WORKER_TIMEOUT);
         if (!active) {
             write(NOT_ISOLATED, "1");
             return "the service worker that isolates the page did not become active";
@@ -326,7 +389,13 @@ function keep(address, hash, stream, wasm) {
     }
     const [compiled, kept] = stream.tee();
     globalThis.caches.open(MODULE_CACHE)
-        .then((cache) => cache.put(address, new Response(kept, { headers: { "content-type": "application/wasm", [MODULE_HASH]: hash } })))
+        .then((cache) => cache.put(address, new Response(kept, {
+            headers: {
+                "content-type": "application/wasm",
+                "cross-origin-resource-policy": "cross-origin",
+                [MODULE_HASH]: hash
+            }
+        })))
         .then(() => { wasm.kept = true; }, () => {
             wasm.kept = false;
             kept.cancel().catch(() => { });
@@ -341,7 +410,13 @@ function keepBytes(address, hash, bytes, wasm) {
         return;
     }
     globalThis.caches.open(MODULE_CACHE)
-        .then((cache) => cache.put(address, new Response(bytes, { headers: { "content-type": "application/wasm", [MODULE_HASH]: hash } })))
+        .then((cache) => cache.put(address, new Response(bytes, {
+            headers: {
+                "content-type": "application/wasm",
+                "cross-origin-resource-policy": "cross-origin",
+                [MODULE_HASH]: hash
+            }
+        })))
         .then(() => { wasm.kept = true; }, () => { wasm.kept = false; });
 }
 
@@ -632,7 +707,6 @@ function discardEarlyWebGpu() {
 }
 
 export async function loadModule({ script, element, base } = {}) {
-    startEarlyWebGpu();
     const siteBase = resolveBase(base);
     const assets = fetchSiteAssets(siteBase);
     // Not left unhandled while the module downloads: `createRuntime` rejects with the error.
@@ -648,11 +722,16 @@ export async function loadModule({ script, element, base } = {}) {
         const moduleScript = await import(resolve(script, siteBase));
         const createRuntime = withSiteAssets(pending, assets);
         if (moduleScript.ferrouiThreads !== true) {
+            startEarlyWebGpu();
             return record({ createRuntime, threads: false, reason: "the site has one module, built without threads", site: "one", wasm });
         }
         const { ensureCrossOriginIsolated } = await import(resolve("./ferroui-threads.js", siteBase));
         if (!await ensureCrossOriginIsolated({ element })) { return null; }
-        if (!shouldKeepEarlyWebGpuForThreaded()) { discardEarlyWebGpu(); }
+        if (shouldKeepEarlyWebGpuForThreaded()) {
+            startEarlyWebGpu();
+        } else {
+            discardEarlyWebGpu();
+        }
         return record({ createRuntime, threads: true, reason: "the site has one module, built with threads", site: "one", wasm });
     }
 
@@ -666,6 +745,7 @@ export async function loadModule({ script, element, base } = {}) {
         return (createRuntime) => { factory = createRuntime; return encoded; };
     };
     const plain = async () => {
+        startEarlyWebGpu();
         const encoded = start("");
         return withSiteAssets(encoded((await import(resolve(`./${name}`, siteBase))).default), assets);
     };
@@ -675,7 +755,11 @@ export async function loadModule({ script, element, base } = {}) {
     }
     const threadsDirectory = site.threads.replace(/^\.\//, "");
     const encodedThreaded = start(threadsDirectory);
-    if (!shouldKeepEarlyWebGpuForThreaded()) { discardEarlyWebGpu(); }
+    if (shouldKeepEarlyWebGpuForThreaded()) {
+        startEarlyWebGpu();
+    } else {
+        discardEarlyWebGpu();
+    }
     const threaded = withSiteAssets(encodedThreaded((await import(resolve(site.threads + name, siteBase))).default), assets);
     const loaded = record({ createRuntime: undefined, threads: true, reason, site: "both", wasm });
     // A module with threads that cannot be created after all (its memory, which has its whole size

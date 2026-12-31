@@ -25,6 +25,29 @@ use std::cell::Cell;
 use std::rc::Rc;
 use std::time::Duration;
 
+pub(crate) fn renderer_name() -> &'static str {
+    #[cfg(feature = "progpu-rust")]
+    {
+        "progpu-rust"
+    }
+    #[cfg(all(not(feature = "progpu-rust"), feature = "progpu"))]
+    {
+        "progpu"
+    }
+    #[cfg(all(not(feature = "progpu-rust"), not(feature = "progpu"), feature = "direct2d"))]
+    {
+        "direct2d"
+    }
+    #[cfg(all(
+        not(feature = "progpu-rust"),
+        not(feature = "progpu"),
+        not(feature = "direct2d")
+    ))]
+    {
+        "skia-angle"
+    }
+}
+
 pub(crate) fn surface_kind() -> UwpSurfaceKind {
     #[cfg(feature = "progpu-rust")]
     {

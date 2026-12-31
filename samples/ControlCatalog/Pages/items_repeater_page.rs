@@ -4,16 +4,25 @@
 use crate::markup::{content_page_class, xaml_class};
 use ferroui_base::collections::FerroList;
 use ferroui_base::metadata::from_markup_value;
-use ferroui_base::{ferro_class_info, instantiate, Ref};
+use ferroui_base::{ferro_class_info, instantiate, Ref, WeakRef};
 use ferroui_controls::{Button, ContentPage, ItemsSource, TextBlock};
 use ferroui_controls_repeater::{ItemsRepeater, Layout, LinedFlowLayout};
-use std::cell::Cell;
+use std::cell::{Cell, RefCell};
 use std::rc::Rc;
+
+const DEFAULT_CARD_MIN_WIDTH: f64 = 128.0;
+const INSERTED_CARD_MIN_WIDTH: f64 = 192.0;
+const CARD_LINE_HEIGHT: f64 = 64.0;
 
 #[repr(C)]
 pub struct ItemsRepeaterPage {
     base: ContentPage,
     items: Rc<FerroList<String>>,
+    lined_minimums: RefCell<Vec<f64>>,
+    lined_ratios: RefCell<Vec<f64>>,
+    repeater: RefCell<Option<WeakRef<ItemsRepeater>>>,
+    status_text: RefCell<Option<WeakRef<TextBlock>>>,
+    last_status: Cell<Option<(usize, usize, usize, usize)>>,
     next_item: Cell<usize>,
     prepared_count: Cell<usize>,
     cleared_count: Cell<usize>,
@@ -30,6 +39,11 @@ impl ItemsRepeaterPage {
         Self {
             base: ContentPage::construct(),
             items: Rc::new(FerroList::new()),
+            lined_minimums: RefCell::new(Vec::new()),
+            lined_ratios: RefCell::new(Vec::new()),
+            repeater: RefCell::new(None),
+            status_text: RefCell::new(None),
+            last_status: Cell::new(None),
             next_item: Cell::new(10_000),
             prepared_count: Cell::new(0),
             cleared_count: Cell::new(0),
@@ -41,6 +55,9 @@ impl ItemsRepeaterPage {
         this.initialize_component();
         this.reset_items();
         let repeater = this.get_control::<ItemsRepeater>("Repeater");
+        let status_text = this.get_control::<TextBlock>("RealizationStatus");
+        *this.repeater.borrow_mut() = Some(repeater.downgrade());
+        *this.status_text.borrow_mut() = Some(status_text.downgrade());
         repeater.set_items_source(Some(ItemsSource::from(this.items.clone())));
 
         for name in [
@@ -60,19 +77,8 @@ impl ItemsRepeaterPage {
                         // Supplying the complete source lets the metadata path wrap at those
                         // minimums. The estimated regular path intentionally retains WinUI's
                         // overflowing rows when a hard MinWidth prevents its items from shrinking.
-                        let minimums: Vec<_> = owner
-                            .items
-                            .snapshot()
-                            .iter()
-                            .map(|item| {
-                                if item.starts_with("Inserted item ") {
-                                    192.0
-                                } else {
-                                    128.0
-                                }
-                            })
-                            .collect();
-                        let ratios: Vec<_> = minimums.iter().map(|width| width / 64.0).collect();
+                        let minimums = owner.lined_minimums.borrow();
+                        let ratios = owner.lined_ratios.borrow();
                         args.set_items_range_start_index(0)
                             .expect("the source starts at zero");
                         args.set_desired_aspect_ratios(&ratios)
@@ -85,9 +91,9 @@ impl ItemsRepeaterPage {
             let owner = this.downgrade();
             button.click(move |_, _| {
                 if let Some(owner) = owner.upgrade() {
-                    owner
-                        .get_control::<ItemsRepeater>("Repeater")
-                        .set_layout(Some(layout.clone()));
+                    if let Some(repeater) = owner.repeater() {
+                        repeater.set_layout(Some(layout.clone()));
+                    }
                 }
             });
         }
@@ -97,6 +103,14 @@ impl ItemsRepeaterPage {
                 if let Some(owner) = owner.upgrade() {
                     let index = owner.next_item.get();
                     owner.next_item.set(index + 1);
+                    owner
+                        .lined_minimums
+                        .borrow_mut()
+                        .insert(0, INSERTED_CARD_MIN_WIDTH);
+                    owner
+                        .lined_ratios
+                        .borrow_mut()
+                        .insert(0, INSERTED_CARD_MIN_WIDTH / CARD_LINE_HEIGHT);
                     owner.items.insert(0, format!("Inserted item {index:05}"));
                     owner.refresh_status();
                 }
@@ -106,6 +120,8 @@ impl ItemsRepeaterPage {
             .click(move |_, _| {
                 if let Some(owner) = owner.upgrade() {
                     if owner.items.count() != 0 {
+                        owner.lined_minimums.borrow_mut().remove(0);
+                        owner.lined_ratios.borrow_mut().remove(0);
                         owner.items.remove_at(0);
                     }
                     owner.refresh_status();
@@ -117,6 +133,16 @@ impl ItemsRepeaterPage {
                 if let Some(owner) = owner.upgrade() {
                     let count = owner.items.count();
                     if count > 1 {
+                        {
+                            let mut minimums = owner.lined_minimums.borrow_mut();
+                            let first = minimums.remove(0);
+                            minimums.push(first);
+                        }
+                        {
+                            let mut ratios = owner.lined_ratios.borrow_mut();
+                            let first = ratios.remove(0);
+                            ratios.push(first);
+                        }
                         owner.items.move_item(0, count - 1);
                     }
                 }
@@ -151,23 +177,52 @@ impl ItemsRepeaterPage {
         this
     }
 
+    fn repeater(&self) -> Option<Ref<ItemsRepeater>> {
+        self.repeater.borrow().as_ref().and_then(WeakRef::upgrade)
+    }
+
+    fn status_text(&self) -> Option<Ref<TextBlock>> {
+        self.status_text
+            .borrow()
+            .as_ref()
+            .and_then(WeakRef::upgrade)
+    }
+
     fn reset_items(&self) {
         self.items.clear();
         self.items
             .add_range((0..10_000).map(|index| format!("Item {index:05}")));
+        let mut minimums = self.lined_minimums.borrow_mut();
+        minimums.clear();
+        minimums.resize(10_000, DEFAULT_CARD_MIN_WIDTH);
+        let mut ratios = self.lined_ratios.borrow_mut();
+        ratios.clear();
+        ratios.resize(10_000, DEFAULT_CARD_MIN_WIDTH / CARD_LINE_HEIGHT);
         self.next_item.set(10_000);
     }
 
     fn refresh_status(&self) {
-        let repeater = self.get_control::<ItemsRepeater>("Repeater");
-        let status = format!(
-            "{} items · {} realized · {} prepared · {} cleared",
+        if self.repeater().is_none() {
+            return;
+        }
+        let prepared = self.prepared_count.get();
+        let cleared = self.cleared_count.get();
+        let snapshot = (
             self.items.count(),
-            repeater.realized_elements().len(),
-            self.prepared_count.get(),
-            self.cleared_count.get(),
+            prepared.saturating_sub(cleared),
+            prepared,
+            cleared,
         );
-        self.get_control::<TextBlock>("RealizationStatus")
-            .set_text(Some(&status));
+        if self.last_status.get() == Some(snapshot) {
+            return;
+        }
+        self.last_status.set(Some(snapshot));
+        if let Some(status_text) = self.status_text() {
+            let status = format!(
+                "{} items · {} realized · {} prepared · {} cleared",
+                snapshot.0, snapshot.1, snapshot.2, snapshot.3,
+            );
+            status_text.set_text(Some(&status));
+        }
     }
 }

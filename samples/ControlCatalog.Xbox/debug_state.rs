@@ -63,6 +63,54 @@ fn state(view: &MainView) -> Value {
         Some(focus(&element, &root))
     });
 
+    let hdmi = ferroui_uwp::current_hdmi_mode_summary().map(|mode| {
+        json!({
+            "width": mode.width,
+            "height": mode.height,
+            "refresh_hz": mode.refresh_hz,
+            "bits_per_pixel": mode.bits_per_pixel,
+            "hdr10_supported": mode.hdr10_supported,
+            "render_fps": mode.render_fps,
+        })
+    });
+    let memory = json!({
+        "usage_mib": ferroui_uwp::app_memory_usage().map(ferroui_uwp::mebibytes),
+        "limit_mib": ferroui_uwp::app_memory_usage_limit().map(ferroui_uwp::mebibytes),
+        "level": ferroui_uwp::app_memory_usage_level(),
+    });
+    #[cfg(feature = "progpu-rust")]
+    let dxbc_cache = {
+        let stats = ferroui_progpu_rust::dxbc_cache_stats();
+        json!({
+            "aot_hits": stats.aot_hits,
+            "disk_hits": stats.disk_hits,
+            "fxc_compiles": stats.fxc_compiles,
+            "naga_translations": stats.naga_translations,
+            "wgsl_fallbacks": stats.wgsl_fallbacks,
+            "aot_table_entries": stats.aot_table_entries,
+            "lookup_ms": stats.lookup_nanoseconds as f64 / 1_000_000.0,
+            "fxc_ms": stats.fxc_nanoseconds as f64 / 1_000_000.0,
+            "dxbc_bytes_served": stats.dxbc_bytes_served,
+        })
+    };
+    #[cfg(all(feature = "progpu", not(feature = "progpu-rust")))]
+    let dxbc_cache = {
+        let stats = ferroui_progpu::dxbc_cache_stats();
+        json!({
+            "aot_hits": stats.aot_hits,
+            "disk_hits": stats.disk_hits,
+            "fxc_compiles": stats.fxc_compiles,
+            "naga_translations": stats.naga_translations,
+            "wgsl_fallbacks": stats.wgsl_fallbacks,
+            "aot_table_entries": stats.aot_table_entries,
+            "lookup_ms": stats.lookup_nanoseconds as f64 / 1_000_000.0,
+            "fxc_ms": stats.fxc_nanoseconds as f64 / 1_000_000.0,
+            "dxbc_bytes_served": stats.dxbc_bytes_served,
+        })
+    };
+    #[cfg(not(any(feature = "progpu-rust", feature = "progpu")))]
+    let dxbc_cache = Value::Null;
+
     json!({
         "page": { "name": page, "title": title },
         "focused_element": focused,
@@ -70,6 +118,11 @@ fn state(view: &MainView) -> Value {
         "overlay_open": overlay_open,
         "dialog_open": dialog_open,
         "modal_page_open": modal.is_some(),
+        "renderer": crate::host::renderer_name(),
+        "surface_kind": format!("{:?}", crate::host::surface_kind()),
+        "hdmi": hdmi,
+        "memory": memory,
+        "dxbc_cache": dxbc_cache,
     })
 }
 

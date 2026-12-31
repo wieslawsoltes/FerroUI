@@ -412,6 +412,9 @@ pub struct ElementInfo {
     /// or a verified hit-testable child/glyph point for transparent-background controls like `CheckBox`).
     #[serde(default)]
     pub hit_point: Option<PointF>,
+    /// Whether this control is a password/PIN field whose text/value must remain redacted.
+    #[serde(default)]
+    pub is_password: bool,
     pub child_count: usize,
 }
 

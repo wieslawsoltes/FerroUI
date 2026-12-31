@@ -534,6 +534,13 @@ impl Inspector {
     /// the types of the live nodes. Forms that the selector constructors or the matcher do not
     /// accept outside a style (nesting, a dangling combinator) are refused here.
     pub fn parse_selector(&self, text: &str) -> Result<Option<Selector>, String> {
+        self.parse_selector_with_meta(text).map(|(sel, _)| sel)
+    }
+
+    pub(crate) fn parse_selector_with_meta(
+        &self,
+        text: &str,
+    ) -> Result<(Option<Selector>, bool), String> {
         if text.trim().is_empty() || text.len() > 4096 {
             return Err("Selector must contain 1..4096 bytes".into());
         }
@@ -549,9 +556,12 @@ impl Inspector {
                 nesting = nesting.saturating_sub(1);
             }
         }
-        validate_selector(&SelectorGrammar::parse(text).map_err(|e| e.to_string())?)?;
+        let syntax = SelectorGrammar::parse(text).map_err(|e| e.to_string())?;
+        validate_selector(&syntax)?;
+        let reads_sensitive_password_prop =
+            selector_references_sensitive_password_property(&syntax);
         let type_cache = self.type_cache.clone();
-        SelectorParser::new(move |namespace, name| {
+        let selector = SelectorParser::new(move |namespace, name| {
             if namespace.is_empty() {
                 TypeInfo::find_by_name(name).or_else(|| type_cache.get(name).copied())
             } else {
@@ -559,7 +569,8 @@ impl Inspector {
             }
         })
         .parse(text)
-        .map_err(|e| e.to_string())
+        .map_err(|e| e.to_string())?;
+        Ok((selector, reads_sensitive_password_prop))
     }
 
     /// The content, padding, border and margin boxes of the visual, in the coordinates of
@@ -812,11 +823,14 @@ impl Inspector {
     /// The matches of the filters of `find_elements`, and whether the search stopped at the node
     /// limit before it covered the tree.
     fn find(&mut self, args: &Value) -> Result<(Vec<Ref<FerroObject>>, bool), String> {
-        let selector = args["selector"]
+        let parsed_selector = args["selector"]
             .as_str()
-            .map(|s| self.parse_selector(s))
-            .transpose()?
-            .flatten();
+            .map(|s| self.parse_selector_with_meta(s))
+            .transpose()?;
+        let (selector, reads_sensitive_password_prop) = match parsed_selector {
+            Some((sel, sensitive)) => (sel, sensitive),
+            None => (None, false),
+        };
         let mut stack = self.roots(args)?;
         stack.reverse();
         let mut visited = HashSet::new();
@@ -849,10 +863,14 @@ impl Inspector {
                 continue;
             }
             if let Some(selector) = &selector {
-                if !target
-                    .cast::<StyledElement>()
-                    .is_some_and(|o| selector.match_(&o, None, false).is_match())
-                {
+                if !target.cast::<StyledElement>().is_some_and(|o| {
+                    if reads_sensitive_password_prop
+                        && target::should_redact_password(&o, o.get_type().name())
+                    {
+                        return false;
+                    }
+                    selector.match_(&o, None, false).is_match()
+                }) {
                     continue;
                 }
             }
@@ -1268,6 +1286,19 @@ fn validate_selector(syntax: &[SelectorSyntax]) -> Result<(), String> {
         return Err("Selector requires a final selector term".into());
     }
     Ok(())
+}
+
+fn selector_references_sensitive_password_property(syntax: &[SelectorSyntax]) -> bool {
+    syntax.iter().any(|item| match item {
+        SelectorSyntax::Property { property, .. }
+        | SelectorSyntax::AttachedProperty { property, .. } => {
+            target::is_sensitive_password_property(property)
+        }
+        SelectorSyntax::Not { argument } => {
+            selector_references_sensitive_password_property(argument)
+        }
+        _ => false,
+    })
 }
 
 #[cfg(test)]

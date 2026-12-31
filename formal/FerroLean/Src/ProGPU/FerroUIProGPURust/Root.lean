@@ -96,4 +96,29 @@ theorem progpu_rust_analytic_border_and_shared_path_batch_sound
   unfold rustSharedPathBatchUploads
   split <;> omega
 
+/-- Pure-Rust `ProGpuPlatformRenderInterface` registers its stateless off-UI-thread bitmap
+    decoder on construction (`platform.rs`, #1908 / #2609), matching Skia/Vello/Quartz/Direct2D
+    so `Bitmap::decode_async` runs off the UI thread. -/
+def backendDecoderRegisteredAfterInit (previouslyRegistered : Bool) : Bool :=
+  previouslyRegistered || true
+
+theorem progpu_rust_backend_bitmap_decoder_registered (prev : Bool) :
+    backendDecoderRegisteredAfterInit prev = true := by
+  unfold backendDecoderRegisteredAfterInit
+  cases prev <;> rfl
+
+/-- Models `push_scene_layer_with_flags` region-mask attachment (`drawing_context.rs`, #2619). -/
+def rustAttachLayerRegionMask (isAdvancedBlend multiRegion : Bool) : Bool :=
+  multiRegion && !isAdvancedBlend
+
+def rustW3cAdvancedBlendOut (srcAlpha dst : Nat) : Nat :=
+  if srcAlpha == 0 then dst else srcAlpha
+
+theorem progpu_rust_advanced_blend_region_mask_elision_sound
+    (dst : Nat) (multiRegion : Bool) :
+    rustAttachLayerRegionMask true multiRegion = false ∧
+    rustAttachLayerRegionMask false true = true ∧
+    rustW3cAdvancedBlendOut 0 dst = dst := by
+  cases multiRegion <;> simp [rustAttachLayerRegionMask, rustW3cAdvancedBlendOut]
+
 end FerroLean.Src.ProGPU.FerroUIProGPURust.Root

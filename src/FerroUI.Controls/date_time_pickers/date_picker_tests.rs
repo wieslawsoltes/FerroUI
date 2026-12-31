@@ -869,3 +869,131 @@ fn window_popup_dismiss_leaves_selected_date_unchanged() {
     assert!(!target.popup.is_open());
     assert!(target.popup.host().is_none());
 }
+
+#[test]
+fn fractional_scroll_offset_keeps_centered_item_selected_and_aligned_across_wrap() {
+    use ferroui_base::input::{KeyModifiers, Pointer, PointerType, PointerWheelEventArgs};
+    use ferroui_base::{Point, Vector};
+
+    let _app = start(TestServices::styled_window());
+    let target = WindowTarget::show(date(2026, 7, 28));
+    target.flyout_button.perform_click();
+    Dispatcher::ui_thread().run_jobs(None);
+    let host = target.popup.host().expect("popup host");
+
+    let month_selector = target.part::<DateTimePickerPanel>("PART_MonthSelector");
+    let year_selector = target.part::<DateTimePickerPanel>("PART_YearSelector");
+    let item_height = month_selector.item_height();
+    assert!(item_height > 0.0);
+
+    let selected_item_y = |panel: &Ref<DateTimePickerPanel>| -> Option<(i32, f64)> {
+        for child in panel.children().snapshot().iter() {
+            let item = child.cast::<ListBoxItem>().expect("panel child is ListBoxItem");
+            if item.is_selected() {
+                let tag = item.tag().and_then(|t| t.as_any().downcast_ref::<i32>().copied()).unwrap_or(-1);
+                return Some((tag, item.bounds().y));
+            }
+        }
+        None
+    };
+
+    let flush_layout = || {
+        Dispatcher::ui_thread().run_jobs(None);
+        let _ = &host;
+        target.presenter.update_layout();
+    };
+
+    let center_y = (month_selector.bounds().height / 2.0) - (item_height / 2.0);
+    let base_offset = month_selector.offset().y;
+    assert_eq!(7, month_selector.selected_value());
+
+    // 1. Fractional wheel events (smooth trackpad in browser/desktop) accumulate into snapped
+    // whole-item steps and never leave the wheel parked a few pixels off-center.
+    let send_wheel = |panel: &Ref<DateTimePickerPanel>, dy: f64| {
+        let pointer = Pointer::new(1, PointerType::Mouse, true);
+        let args = PointerWheelEventArgs::new(
+            Some(panel.clone().upcast()),
+            pointer,
+            panel,
+            Point::new(10.0, 10.0),
+            0,
+            ferroui_base::input::PointerPointProperties::default(),
+            KeyModifiers::NONE,
+            Vector::new(0.0, dy),
+        );
+        panel.raise_event(&args);
+        assert!(args.handled());
+    };
+    send_wheel(&month_selector, 0.05);
+    flush_layout();
+    assert_eq!(7, month_selector.selected_value());
+    assert_eq!(base_offset, month_selector.offset().y, "sub-step wheel delta must not drift off-grid");
+    let (sel_val, sel_y) = selected_item_y(&month_selector).expect("selected month item");
+    assert_eq!(7, sel_val);
+    assert!((sel_y - center_y).abs() < 0.5, "July stays centered after tiny trackpad bump");
+
+    // Four -0.25 wheel ticks accumulate cleanly into one full step down to August, centered.
+    for _ in 0..4 {
+        send_wheel(&month_selector, -0.25);
+    }
+    flush_layout();
+    assert_eq!(8, month_selector.selected_value());
+    let (sel_val, sel_y) = selected_item_y(&month_selector).expect("selected Aug item");
+    assert_eq!(8, sel_val);
+    assert!((sel_y - center_y).abs() < 0.5, "August sits snapped at center");
+
+    // Discrete +1.0 wheel tick steps back up cleanly to July.
+    send_wheel(&month_selector, 1.0);
+    flush_layout();
+    assert_eq!(7, month_selector.selected_value());
+
+    // 2. During a mid-gesture fractional offset (-2 px or -19 px), the visual `:selected` item
+    // inside HighlightRect remains July (white-on-blue) rather than shifting white text onto June
+    // above the highlight; past midpoint (-21 px) visual `:selected` transitions cleanly to June.
+    let base_offset = month_selector.offset().y;
+    month_selector.set_offset(Vector::new(0.0, base_offset - 2.0));
+    flush_layout();
+    let (sel_val, sel_y) = selected_item_y(&month_selector).expect("visually centered month item");
+    assert_eq!(7, sel_val);
+    assert!((sel_y - (center_y + 2.0)).abs() < 0.5, "July should shift by +2 px, got {sel_y} vs center {center_y}");
+
+    month_selector.set_offset(Vector::new(0.0, base_offset - 19.0));
+    flush_layout();
+    let (sel_val, _) = selected_item_y(&month_selector).expect("visually centered month item");
+    assert_eq!(7, sel_val);
+
+    month_selector.set_offset(Vector::new(0.0, base_offset - 21.0));
+    flush_layout();
+    let (sel_val, sel_y) = selected_item_y(&month_selector).expect("visually centered month item");
+    assert_eq!(6, sel_val);
+    assert!((sel_y - (center_y - 19.0)).abs() < 0.5, "June should sit at center - 19 px, got {sel_y}");
+
+    // 3. Looping wrap boundary around January (index 0): -2 px above January keeps January
+    // visually selected at center + 2 px (no 1-cycle 480 px jump), and -21 px crosses to December.
+    month_selector.set_selected_value(1);
+    flush_layout();
+    let jan_offset = month_selector.offset().y;
+    month_selector.set_offset(Vector::new(0.0, jan_offset - 2.0));
+    flush_layout();
+    let (sel_val, sel_y) = selected_item_y(&month_selector).expect("visually centered Jan item");
+    assert_eq!(1, sel_val);
+    assert!((sel_y - (center_y + 2.0)).abs() < 0.5, "Jan near wrap must sit at center + 2 px, got {sel_y}");
+
+    month_selector.set_offset(Vector::new(0.0, jan_offset - 21.0));
+    flush_layout();
+    let (sel_val, sel_y) = selected_item_y(&month_selector).expect("visually centered Dec item");
+    assert_eq!(12, sel_val);
+    assert!((sel_y - (center_y - 19.0)).abs() < 0.5, "Dec after wrap must sit at center - 19 px, got {sel_y}");
+
+    // 4. Non-looping Year selector clamps cleanly at minimum and maximum without panicking or wrapping.
+    let min_year = year_selector.minimum_value();
+    let max_year = year_selector.maximum_value();
+    year_selector.set_offset(Vector::new(0.0, -5.0));
+    flush_layout();
+    assert_eq!(min_year, year_selector.selected_value());
+
+    let max_offset = f64::from(max_year - min_year) * year_selector.item_height();
+    year_selector.set_offset(Vector::new(0.0, max_offset + 5.0));
+    flush_layout();
+    assert_eq!(max_year, year_selector.selected_value());
+}

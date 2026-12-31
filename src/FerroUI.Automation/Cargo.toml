@@ -37,7 +37,7 @@ server = ["host", "dep:getrandom"]
 # Browser WASM bridge installing `window.ferroui.automation` (`handle`, `poll`).
 browser-bridge = ["host", "dep:wasm-bindgen", "dep:js-sys"]
 # Out-of-process fluent Rust client, script runner, Chrome CDP, Android ADB, and iOS simctl drivers.
-client = ["protocol", "dep:tungstenite"]
+client = ["protocol", "dep:tungstenite", "dep:getrandom"]
 # Ultra-fast in-process headless driver with real rendering for CI.
 headless = ["host", "client", "dep:ferroui-headless", "dep:ferroui-platform-integration", "ferroui-platform-integration/headless", "ferroui-platform-integration/headless-harfbuzz"]
 # Native zero-hack OS-level interaction & capture backends (macOS CoreGraphics/AX, Windows SendInput/PrintWindow, Linux X11/XTest, Browser CDP, Android ADB, iOS simctl).
@@ -78,6 +78,8 @@ libc.workspace = true
 windows-sys = { workspace = true, features = [
     "Win32_Foundation",
     "Win32_Graphics_Gdi",
+    "Win32_System_JobObjects",
+    "Win32_System_Threading",
     "Win32_UI_Input_KeyboardAndMouse",
     "Win32_UI_WindowsAndMessaging",
 ] }

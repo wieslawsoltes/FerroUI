@@ -5,6 +5,9 @@
 // host callbacks here. All candidate evaluation works on plain measured data.
 
 use std::collections::BTreeMap;
+use std::ops::Deref;
+
+const INLINE_LINE_WIDTHS: usize = 8;
 
 #[derive(Clone, Copy, Debug)]
 pub(super) struct ItemMetrics {
@@ -14,20 +17,78 @@ pub(super) struct ItemMetrics {
     pub maximum: f64,
 }
 
+/// Small inline-first width buffer for a single laid-out line, eliminating
+/// per-line heap allocations for the common case of up to 12 items per line.
+#[derive(Clone, Debug)]
+pub(super) enum LineWidths {
+    Inline {
+        len: u8,
+        data: [f64; INLINE_LINE_WIDTHS],
+    },
+    Heap(Vec<f64>),
+}
+
+impl LineWidths {
+    pub fn from_vec(values: Vec<f64>) -> Self {
+        if values.len() <= INLINE_LINE_WIDTHS {
+            let mut data = [0.0; INLINE_LINE_WIDTHS];
+            data[..values.len()].copy_from_slice(&values);
+            Self::Inline {
+                len: values.len() as u8,
+                data,
+            }
+        } else {
+            Self::Heap(values)
+        }
+    }
+
+    #[inline]
+    pub fn as_slice(&self) -> &[f64] {
+        match self {
+            Self::Inline { len, data } => &data[..*len as usize],
+            Self::Heap(values) => values.as_slice(),
+        }
+    }
+}
+
+impl Deref for LineWidths {
+    type Target = [f64];
+
+    #[inline]
+    fn deref(&self) -> &[f64] {
+        self.as_slice()
+    }
+}
+
+impl PartialEq<Vec<f64>> for LineWidths {
+    #[inline]
+    fn eq(&self, other: &Vec<f64>) -> bool {
+        self.as_slice() == other.as_slice()
+    }
+}
+
+impl PartialEq<[f64]> for LineWidths {
+    #[inline]
+    fn eq(&self, other: &[f64]) -> bool {
+        self.as_slice() == other
+    }
+}
+
 #[derive(Clone, Debug)]
 pub(super) struct LinedFlowLine {
     pub index: i32,
     pub first: i32,
-    pub widths: Vec<f64>,
+    pub widths: LineWidths,
     pub desired_width: f64,
 }
 impl LinedFlowLine {
+    #[inline]
     pub fn end(&self) -> i32 {
         self.first + self.widths.len() as i32
     }
 }
 
-#[derive(Clone)]
+#[derive(Clone, Default)]
 struct Candidate {
     counts: Vec<usize>,
     widths: Vec<f64>,
@@ -38,6 +99,15 @@ struct Candidate {
     smallest_tail: f64,
     best_head: Option<(i32, i32, f64)>,
     best_tail: Option<(i32, i32, f64)>,
+}
+
+#[derive(Default)]
+struct LayoutScratch {
+    head: Vec<Option<usize>>,
+    tail: Vec<Option<usize>>,
+    all_locks: Vec<(i32, i32)>,
+    pub_locks: Vec<(i32, i32)>,
+    line_lock_extrema: Vec<i32>,
 }
 
 #[derive(Clone, Copy)]
@@ -149,6 +219,7 @@ pub(super) fn frozen_line_range(
     (first_displayed - near_frozen, last_displayed + far_frozen)
 }
 
+#[inline]
 fn sum_width(items: &[ItemMetrics], spacing: f64) -> f64 {
     items.iter().map(|item| item.width).sum::<f64>()
         + spacing * items.len().saturating_sub(1) as f64
@@ -157,15 +228,17 @@ fn sum_width(items: &[ItemMetrics], spacing: f64) -> f64 {
 /// Constraint-aware scale calculation. Clamped items are taken out of the
 /// remaining budget and the factor is recomputed for the other items.
 pub(super) fn line_scale(items: &[ItemMetrics], available: f64, spacing: f64, expand: bool) -> f64 {
-    if items.is_empty() {
+    let len = items.len();
+    if len == 0 {
         return 1.0;
     }
-    let mut budget = (available - spacing * items.len().saturating_sub(1) as f64).max(0.0);
+    let mut budget = (available - spacing * (len - 1) as f64).max(0.0);
     let mut desired = items.iter().map(|item| item.width).sum::<f64>();
     if desired <= 0.0 {
         return 1.0;
     }
-    let mut ignored = vec![false; items.len()];
+    let mut ignored_mask: u64 = 0;
+    let mut ignored_heap: Option<Vec<bool>> = None;
     let mut factor = 1.0;
     loop {
         if desired <= 0.0 {
@@ -178,18 +251,29 @@ pub(super) fn line_scale(items: &[ItemMetrics], available: f64, spacing: f64, ex
             };
         }
         factor = budget / desired;
-        let next = items.iter().enumerate().find(|(i, item)| {
-            !ignored[*i]
-                && if expand {
-                    item.maximum < item.width * factor
-                } else {
-                    // ComputeLineShrinkFactor applies MaxWidth before
-                    // MinWidth when probing constraints, unlike the initial
-                    // arrange-width calculation. Preserve that ordering for
-                    // metadata with conflicting limits.
-                    item.minimum > item.width.max(item.minimum) * factor
-                }
-        });
+        let next = if len <= 64 {
+            items.iter().enumerate().find(|(i, item)| {
+                (ignored_mask & (1u64 << *i)) == 0
+                    && if expand {
+                        item.maximum < item.width * factor
+                    } else {
+                        // ComputeLineShrinkFactor applies MaxWidth before
+                        // MinWidth when probing constraints, unlike the initial
+                        // arrange-width calculation. Preserve that ordering for
+                        // metadata with conflicting limits.
+                        item.minimum > item.width.max(item.minimum) * factor
+                    }
+            })
+        } else {
+            items.iter().enumerate().find(|(i, item)| {
+                !ignored_heap.as_ref().is_some_and(|flags| flags[*i])
+                    && if expand {
+                        item.maximum < item.width * factor
+                    } else {
+                        item.minimum > item.width.max(item.minimum) * factor
+                    }
+            })
+        };
         let Some((index, item)) = next else {
             return factor;
         };
@@ -201,25 +285,70 @@ pub(super) fn line_scale(items: &[ItemMetrics], available: f64, spacing: f64, ex
                 item.width.max(item.minimum)
             })
         .max(0.0);
-        ignored[index] = true;
+        if len <= 64 {
+            ignored_mask |= 1u64 << index;
+        } else {
+            ignored_heap.get_or_insert_with(|| vec![false; len])[index] = true;
+        }
         if budget <= 0.0 {
             return if expand { factor } else { 0.0 };
         }
     }
 }
 
-fn apply_scale(items: &[ItemMetrics], factor: f64) -> Vec<f64> {
-    items
-        .iter()
-        .map(|item| {
-            if factor < 1.0 {
+fn apply_scale(items: &[ItemMetrics], factor: f64) -> (LineWidths, f64) {
+    let len = items.len();
+    let mut sum = 0.0;
+    if len <= INLINE_LINE_WIDTHS {
+        let mut data = [0.0; INLINE_LINE_WIDTHS];
+        for (slot, item) in data.iter_mut().zip(items.iter()) {
+            let scaled = if factor < 1.0 {
                 (item.width * factor).max(item.minimum)
             } else {
                 (item.width * factor).min(item.maximum)
             }
-            .max(0.0)
-        })
-        .collect()
+            .max(0.0);
+            *slot = scaled;
+            sum += scaled;
+        }
+        (
+            LineWidths::Inline {
+                len: len as u8,
+                data,
+            },
+            sum,
+        )
+    } else {
+        let mut widths = Vec::with_capacity(len);
+        for item in items {
+            let scaled = if factor < 1.0 {
+                (item.width * factor).max(item.minimum)
+            } else {
+                (item.width * factor).min(item.maximum)
+            }
+            .max(0.0);
+            widths.push(scaled);
+            sum += scaled;
+        }
+        (LineWidths::Heap(widths), sum)
+    }
+}
+
+#[inline]
+fn finish_line_with_factor(
+    items: &[ItemMetrics],
+    index: i32,
+    spacing: f64,
+    factor: f64,
+) -> LinedFlowLine {
+    let (widths, widths_sum) = apply_scale(items, if factor == 0.0 { 1.0 } else { factor });
+    let desired_width = widths_sum + spacing * widths.len().saturating_sub(1) as f64;
+    LinedFlowLine {
+        index,
+        first: items.first().map_or(0, |item| item.index),
+        widths,
+        desired_width,
+    }
 }
 
 pub(super) fn finish_line(
@@ -236,21 +365,20 @@ pub(super) fn finish_line(
     } else {
         1.0
     };
-    let widths = apply_scale(items, if factor == 0.0 { 1.0 } else { factor });
-    let desired_width =
-        widths.iter().sum::<f64>() + options.spacing * widths.len().saturating_sub(1) as f64;
-    LinedFlowLine {
-        index,
-        first: items.first().map_or(0, |item| item.index),
-        widths,
-        desired_width,
-    }
+    finish_line_with_factor(items, index, options.spacing, factor)
 }
 
 /// Fast path: compare the distortion needed to expand the current line with
 /// the distortion needed to include the next item and shrink the line.
 pub(super) fn compute_fast_path(items: &[ItemMetrics], options: LineOptions) -> Vec<LinedFlowLine> {
-    let mut result = Vec::new();
+    let estimated_lines = if options.available > 0.0 && !items.is_empty() {
+        let first_w = (items[0].width + options.spacing).max(1.0);
+        let per_line = ((options.available + options.spacing) / first_w).max(1.0);
+        ((items.len() as f64 / per_line).ceil() as usize).clamp(1, items.len())
+    } else {
+        16
+    };
+    let mut result = Vec::with_capacity(estimated_lines);
     let mut start = 0;
     let mut current = 0.0;
     for index in 0..items.len() {
@@ -270,20 +398,37 @@ pub(super) fn compute_fast_path(items: &[ItemMetrics], options: LineOptions) -> 
                 false,
             );
             if expand - 1.0 < 1.0 - shrink || shrink == 0.0 {
-                result.push(finish_line(
+                let factor = if current > options.available && options.available > 0.0 {
+                    line_scale(
+                        &items[start..index],
+                        options.available,
+                        options.spacing,
+                        false,
+                    )
+                } else if current < options.available && options.stretch && current > 0.0 {
+                    expand
+                } else {
+                    1.0
+                };
+                result.push(finish_line_with_factor(
                     &items[start..index],
                     result.len() as i32,
-                    options,
-                    false,
+                    options.spacing,
+                    factor,
                 ));
                 start = index;
                 current = items[index].width;
             } else {
-                result.push(finish_line(
+                let factor = if options.available > 0.0 {
+                    shrink
+                } else {
+                    1.0
+                };
+                result.push(finish_line_with_factor(
                     &items[start..=index],
                     result.len() as i32,
-                    options,
-                    index + 1 == items.len(),
+                    options.spacing,
+                    factor,
                 ));
                 start = index + 1;
                 current = 0.0;
@@ -316,6 +461,7 @@ pub(super) fn compute_fast_path(items: &[ItemMetrics], options: LineOptions) -> 
     result
 }
 
+#[inline]
 fn penalty(width: f64, available: f64, is_final: bool) -> f64 {
     let delta = width - available;
     if delta > 0.0 {
@@ -326,6 +472,8 @@ fn penalty(width: f64, available: f64, is_final: bool) -> f64 {
         delta * delta
     }
 }
+
+#[inline]
 fn improvement(
     amount: f64,
     available: f64,
@@ -347,45 +495,91 @@ fn improvement(
         - contribution(to + amount, to_final)
 }
 
-fn get_items_layout(
+fn fill_items_layout(
     items: &[ItemMetrics],
     options: LineOptions,
     adjusted: f64,
     average_width: f64,
     public_locks: &BTreeMap<i32, i32>,
     internal_locks: &BTreeMap<i32, i32>,
-) -> Candidate {
+    scratch: &mut LayoutScratch,
+    out: &mut Candidate,
+) {
     let line_count = options.line_count.min(items.len()).max(1);
     let last_line = options.first_line + line_count as i32 - 1;
     let direction = if options.forward { 1 } else { -1 };
-    let mut counts = vec![0; line_count];
-    let mut widths = vec![0.0; line_count];
-    let mut starts = vec![0; line_count];
-    let mut head = vec![None; line_count];
-    let mut tail = vec![None; line_count];
+    out.counts.clear();
+    out.counts.resize(line_count, 0);
+    out.widths.clear();
+    out.widths.resize(line_count, 0.0);
+    out.starts.clear();
+    out.starts.resize(line_count, 0);
+    scratch.head.clear();
+    scratch.head.resize(line_count, None);
+    scratch.tail.clear();
+    scratch.tail.resize(line_count, None);
+
+    let has_locks = !public_locks.is_empty() || !internal_locks.is_empty();
+    let mut all_cursor = 0usize;
+    let mut pub_cursor = 0usize;
+    if has_locks {
+        scratch.all_locks.clear();
+        scratch.pub_locks.clear();
+        scratch.line_lock_extrema.clear();
+        scratch.line_lock_extrema.resize(
+            line_count,
+            if options.forward { i32::MIN } else { i32::MAX },
+        );
+        let in_lines = |line: i32| line >= options.first_line && line <= last_line;
+        for (&item_index, &target_line) in public_locks {
+            if in_lines(target_line) {
+                scratch.pub_locks.push((item_index, target_line));
+                scratch.all_locks.push((item_index, target_line));
+                let slot = (target_line - options.first_line) as usize;
+                if options.forward {
+                    scratch.line_lock_extrema[slot] = scratch.line_lock_extrema[slot].max(item_index);
+                } else {
+                    scratch.line_lock_extrema[slot] = scratch.line_lock_extrema[slot].min(item_index);
+                }
+            }
+        }
+        for (&item_index, &target_line) in internal_locks {
+            if in_lines(target_line) && !public_locks.contains_key(&item_index) {
+                scratch.all_locks.push((item_index, target_line));
+                let slot = (target_line - options.first_line) as usize;
+                if options.forward {
+                    scratch.line_lock_extrema[slot] = scratch.line_lock_extrema[slot].max(item_index);
+                } else {
+                    scratch.line_lock_extrema[slot] = scratch.line_lock_extrema[slot].min(item_index);
+                }
+            }
+        }
+        if options.forward {
+            scratch.all_locks.sort_unstable_by_key(|(idx, _)| *idx);
+        } else {
+            scratch
+                .all_locks
+                .sort_unstable_by(|a, b| b.0.cmp(&a.0));
+            scratch.pub_locks.reverse();
+        }
+    }
+
+    let counts = &mut out.counts;
+    let widths = &mut out.widths;
+    let starts = &mut out.starts;
+    let head = &mut scratch.head;
+    let tail = &mut scratch.tail;
+    let all_locks = scratch.all_locks.as_slice();
+    let pub_locks = scratch.pub_locks.as_slice();
+    let line_lock_extrema = scratch.line_lock_extrema.as_slice();
+
     let mut line = if options.forward { 0 } else { line_count - 1 };
     let mut cumulative_lines = 0.0;
     let mut previous_movable = None;
     let source_final = items
         .last()
         .is_some_and(|item| item.index == options.total_item_count - 1);
-    let in_lines = |line: i32| line >= options.first_line && line <= last_line;
-    let lock_for = |index: i32| {
-        public_locks
-            .get(&index)
-            .or_else(|| internal_locks.get(&index))
-            .copied()
-            .filter(|line| in_lines(*line))
-    };
-    // Merging two ordered lock maps preserves the upstream closest-item rule.
-    let next_lock = |index: i32, include_internal: bool| {
-        public_locks
-            .iter()
-            .chain(internal_locks.iter().filter(|_| include_internal))
-            .filter(|(item, line)| in_lines(**line) && (**item - index) * direction > 0)
-            .min_by_key(|(item, _)| (**item - index) * direction)
-            .map(|(item, line)| (*item, *line))
-    };
+
     for step in 0..items.len() {
         let position = if options.forward {
             step
@@ -394,15 +588,31 @@ fn get_items_layout(
         };
         let item = &items[position];
         let absolute_line = options.first_line + line as i32;
-        let locked_line = lock_for(item.index);
-        let upcoming_lock = next_lock(item.index, true);
-        let same_line_locked_ahead =
-            public_locks
-                .iter()
-                .chain(internal_locks.iter())
-                .any(|(index, target)| {
-                    *target == absolute_line && (*index - item.index) * direction >= 0
-                });
+        let (locked_line, upcoming_lock, same_line_locked_ahead) = if has_locks {
+            while all_cursor < all_locks.len()
+                && (all_locks[all_cursor].0 - item.index) * direction < 0
+            {
+                all_cursor += 1;
+            }
+            let (locked, upcoming) = if all_cursor < all_locks.len()
+                && all_locks[all_cursor].0 == item.index
+            {
+                (
+                    Some(all_locks[all_cursor].1),
+                    all_locks.get(all_cursor + 1).copied(),
+                )
+            } else {
+                (None, all_locks.get(all_cursor).copied())
+            };
+            let same_ahead = if options.forward {
+                line_lock_extrema[line] >= item.index
+            } else {
+                line_lock_extrema[line] <= item.index
+            };
+            (locked, upcoming, same_ahead)
+        } else {
+            (None, None, false)
+        };
         let remaining_lines = if options.forward {
             line_count - line - 1
         } else {
@@ -427,8 +637,13 @@ fn get_items_layout(
                     (next - item.index) * direction < (next_line - absolute_line) * direction
                 });
             if !must_not {
-                if can_cumulate && upcoming_lock.is_some() {
-                    if let Some((next_index, next_line)) = next_lock(item.index, false) {
+                if can_cumulate && upcoming_lock.is_some() && !pub_locks.is_empty() {
+                    while pub_cursor < pub_locks.len()
+                        && (pub_locks[pub_cursor].0 - item.index) * direction <= 0
+                    {
+                        pub_cursor += 1;
+                    }
+                    if let Some(&(next_index, next_line)) = pub_locks.get(pub_cursor) {
                         let lines_to_fill = (next_line - absolute_line) * direction;
                         if lines_to_fill <= options.lines_per_viewport {
                             let items_available =
@@ -498,36 +713,33 @@ fn get_items_layout(
             }
         }
     }
-    let mut candidate = Candidate {
-        counts,
-        widths,
-        starts,
-        available: adjusted,
-        drawback: 0.0,
-        smallest_head: f64::MAX,
-        smallest_tail: f64::MAX,
-        best_head: None,
-        best_tail: None,
-    };
+
+    out.available = adjusted;
+    out.drawback = 0.0;
+    out.smallest_head = f64::MAX;
+    out.smallest_tail = f64::MAX;
+    out.best_head = None;
+    out.best_tail = None;
+
+    // Preserve the pinned implementation's vector-index comparison here:
+    // GetItemDrawbackImprovement receives beginLineVectorIndex + offset
+    // and compares that value with the global final-line index. The main
+    // candidate drawback above independently uses the actual final item.
+    let last_global_line = ((options.total_item_count - 1) as f64
+        / options.average_items_per_line.max(1.0)) as i32;
     for line in 0..line_count {
         let from_final = line + 1 == line_count && source_final;
-        candidate.drawback += penalty(candidate.widths[line], options.available, from_final);
-        // Preserve the pinned implementation's vector-index comparison here:
-        // GetItemDrawbackImprovement receives beginLineVectorIndex + offset
-        // and compares that value with the global final-line index. The main
-        // candidate drawback above independently uses the actual final item.
-        let last_global_line = ((options.total_item_count - 1) as f64
-            / options.average_items_per_line.max(1.0)) as i32;
+        out.drawback += penalty(out.widths[line], options.available, from_final);
         let from_equalization_final =
             options.begin_line_vector_index + line as i32 == last_global_line;
         if let Some(index) = head[line] {
             let width = items[index].width;
             if width > 0.0 {
-                candidate.smallest_head = candidate.smallest_head.min(width);
+                out.smallest_head = out.smallest_head.min(width);
             }
             let destination = line as i32 - direction;
             if width > 0.0
-                && candidate.counts[line] > 1
+                && out.counts[line] > 1
                 && destination >= 0
                 && destination < line_count as i32
             {
@@ -535,27 +747,27 @@ fn get_items_layout(
                 let gain = improvement(
                     width + options.spacing,
                     adjusted,
-                    candidate.widths[line],
-                    candidate.widths[destination as usize],
+                    out.widths[line],
+                    out.widths[destination as usize],
                     from_equalization_final,
                     to_final,
                 );
-                if gain > candidate.best_head.map_or(0.0, |(_, _, gain)| gain) {
-                    candidate.best_head =
+                if gain > out.best_head.map_or(0.0, |(_, _, gain)| gain) {
+                    out.best_head =
                         Some((items[index].index, options.first_line + destination, gain));
                 }
             }
         }
         if let Some(index) = tail[line] {
             let width = items[index].width;
-            if candidate.widths[line] <= adjusted && width > 0.0 {
-                candidate.smallest_tail = candidate
+            if out.widths[line] <= adjusted && width > 0.0 {
+                out.smallest_tail = out
                     .smallest_tail
-                    .min(width + adjusted - candidate.widths[line]);
+                    .min(width + adjusted - out.widths[line]);
             }
             let destination = line as i32 + direction;
             if width > 0.0
-                && candidate.counts[line] > 1
+                && out.counts[line] > 1
                 && destination >= 0
                 && destination < line_count as i32
             {
@@ -563,19 +775,18 @@ fn get_items_layout(
                 let gain = improvement(
                     width + options.spacing,
                     adjusted,
-                    candidate.widths[line],
-                    candidate.widths[destination as usize],
+                    out.widths[line],
+                    out.widths[destination as usize],
                     from_equalization_final,
                     to_final,
                 );
-                if gain > candidate.best_tail.map_or(0.0, |(_, _, gain)| gain) {
-                    candidate.best_tail =
+                if gain > out.best_tail.map_or(0.0, |(_, _, gain)| gain) {
+                    out.best_tail =
                         Some((items[index].index, options.first_line + destination, gain));
                 }
             }
         }
     }
-    candidate
 }
 
 /// The six-phase regular-path optimizer, including the 30% candidate window,
@@ -589,19 +800,40 @@ pub(super) fn compute_regular_path(
         return Vec::new();
     }
     let mut internal = BTreeMap::new();
-    let initial = get_items_layout(items, options, options.available, -1.0, locks, &internal);
-    let average_width = initial.widths.iter().sum::<f64>() / initial.widths.len() as f64;
-    let mut best = initial;
-    let mut processed = vec![options.available];
+    let mut scratch = LayoutScratch::default();
+    let mut best = Candidate::default();
+    let mut candidate = Candidate::default();
+    fill_items_layout(
+        items,
+        options,
+        options.available,
+        -1.0,
+        locks,
+        &internal,
+        &mut scratch,
+        &mut best,
+    );
+    let average_width = best.widths.iter().sum::<f64>() / best.widths.len() as f64;
+    let mut processed = Vec::with_capacity(16);
+    processed.push(options.available);
     if options.line_count > 1 && average_width > 0.0 {
-        let mut pending = vec![average_width];
+        let mut pending = Vec::with_capacity(16);
+        pending.push(average_width);
         let mut lower = average_width;
         let mut upper = average_width;
         while !pending.is_empty() {
             pending.sort_by(f64::total_cmp);
             let adjusted = pending.remove(0);
-            let candidate =
-                get_items_layout(items, options, adjusted, average_width, locks, &internal);
+            fill_items_layout(
+                items,
+                options,
+                adjusted,
+                average_width,
+                locks,
+                &internal,
+                &mut scratch,
+                &mut candidate,
+            );
             processed.push(adjusted);
             let movable = candidate.counts.iter().any(|count| *count > 1);
             if movable
@@ -632,19 +864,32 @@ pub(super) fn compute_regular_path(
                 }
             }
             if candidate.drawback < best.drawback {
-                best = candidate;
+                std::mem::swap(&mut best, &mut candidate);
             }
         }
         let midpoint = (best.available + average_width) / 2.0;
         if !processed.contains(&midpoint) {
-            let candidate =
-                get_items_layout(items, options, midpoint, average_width, locks, &internal);
+            fill_items_layout(
+                items,
+                options,
+                midpoint,
+                average_width,
+                locks,
+                &internal,
+                &mut scratch,
+                &mut candidate,
+            );
             if candidate.drawback < best.drawback {
-                best = candidate;
+                std::mem::swap(&mut best, &mut candidate);
             }
         }
         let mut current = best.clone();
         let mut no_improvement = 0;
+        let total_lines = ((options.total_item_count - 1) as f64
+            / options.average_items_per_line.max(1.0)) as i32
+            + 1;
+        let first_item = items.first().expect("nonempty item range").index;
+        let last_item = items.last().expect("nonempty item range").index;
         loop {
             let next = match (current.best_head, current.best_tail) {
                 (Some(head), Some(tail)) => {
@@ -667,12 +912,7 @@ pub(super) fn compute_regular_path(
             {
                 break;
             }
-            let total_lines = ((options.total_item_count - 1) as f64
-                / options.average_items_per_line.max(1.0)) as i32
-                + 1;
             let last_line = options.first_line + best.counts.len() as i32 - 1;
-            let first_item = items.first().expect("nonempty item range").index;
-            let last_item = items.last().expect("nonempty item range").index;
             if target_line > index
                 || total_lines - target_line > options.total_item_count - index
                 || (options.first_line - target_line).abs() > (first_item - index).abs()
@@ -697,21 +937,34 @@ pub(super) fn compute_regular_path(
                 break;
             }
             internal.insert(index, target_line);
-            let candidate = get_items_layout(
+            fill_items_layout(
                 items,
                 options,
                 current.available,
                 average_width,
                 locks,
                 &internal,
+                &mut scratch,
+                &mut candidate,
             );
             if candidate.drawback < best.drawback {
-                best = candidate.clone();
+                best.counts.clear();
+                best.counts.extend_from_slice(&candidate.counts);
+                best.widths.clear();
+                best.widths.extend_from_slice(&candidate.widths);
+                best.starts.clear();
+                best.starts.extend_from_slice(&candidate.starts);
+                best.available = candidate.available;
+                best.drawback = candidate.drawback;
+                best.smallest_head = candidate.smallest_head;
+                best.smallest_tail = candidate.smallest_tail;
+                best.best_head = candidate.best_head;
+                best.best_tail = candidate.best_tail;
                 no_improvement = 0;
             } else {
                 no_improvement += 1;
             }
-            current = candidate;
+            std::mem::swap(&mut current, &mut candidate);
             if no_improvement >= best.counts.len() / 2 {
                 break;
             }

@@ -11,13 +11,44 @@
 //! without cursors, a keyboard device, the default settings, the hotkeys
 //! and the platform graphics of ANGLE.
 
+/// Default render loop rate when the HDMI display mode cannot be queried.
+pub const DEFAULT_RENDER_FPS: i32 = 60;
+/// Lower bound for display-matched render loop tick rates.
+pub const MIN_RENDER_FPS: i32 = 30;
+/// Upper bound for display-matched render loop tick rates (e.g. 120 Hz / 240 Hz displays).
+pub const MAX_RENDER_FPS: i32 = 240;
+
+/// Snapshot of the active HDMI display mode reported by `HdmiDisplayInformation`.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct HdmiModeSummary {
+    pub width: u32,
+    pub height: u32,
+    pub refresh_hz: f64,
+    pub bits_per_pixel: u16,
+    pub hdr10_supported: bool,
+    pub render_fps: i32,
+}
+
+/// Converts a display refresh rate in Hz (for example `59.94`, `60.0`, `119.88`, `120.0`) into a
+/// clamped integer render-loop tick rate (`30..=240`), falling back to `60` when absent or invalid.
+pub fn render_fps_from_refresh_hz(refresh_hz: Option<f64>) -> i32 {
+    match refresh_hz {
+        Some(hz) if hz.is_finite() && hz > 0.0 => {
+            (hz.round() as i32).clamp(MIN_RENDER_FPS, MAX_RENDER_FPS)
+        }
+        _ => DEFAULT_RENDER_FPS,
+    }
+}
+
 #[cfg(windows)]
 pub(crate) use imp::initialize_platform;
 #[cfg(windows)]
-pub use imp::UwpLifetime;
+pub use imp::{current_hdmi_mode_summary, UwpLifetime};
 
 #[cfg(windows)]
 mod imp {
+    use super::{render_fps_from_refresh_hz, HdmiModeSummary};
+    use crate::framework_view::UwpSurfaceKind;
     use crate::interop::ICoreDispatcher;
     use crate::uwp_dispatcher_impl::UwpDispatcherImpl;
     use crate::uwp_gamepad::{self, GamepadSource};
@@ -57,11 +88,25 @@ mod imp {
     use std::rc::{Rc, Weak};
     use std::sync::Arc;
 
-    /// The frames per second of the render loop at most. The loop runs only
-    /// while something is dirty (`RenderLoop` stops its timer when no task
-    /// asks for the next tick), and the presentation waits for the vertical
-    /// blank (`Present(1, 0)` of the surface).
-    const FRAMES_PER_SECOND: i32 = 60;
+    /// Queries the active HDMI display mode for the current `CoreWindow` view when available
+    /// (Xbox Series X/S HDMI output; returns `None` on desktop Windows or non-HDMI displays).
+    pub fn current_hdmi_mode_summary() -> Option<HdmiModeSummary> {
+        let info = crate::hdmi::Display::current_view()
+            .ok()?
+            .current_mode()
+            .ok()?
+            .info()
+            .ok()?;
+        let render_fps = render_fps_from_refresh_hz(Some(info.refresh_hz));
+        Some(HdmiModeSummary {
+            width: info.width,
+            height: info.height,
+            refresh_hz: info.refresh_hz,
+            bits_per_pixel: info.bits_per_pixel,
+            hdr10_supported: info.hdr10_supported,
+            render_fps,
+        })
+    }
 
     struct CursorStub;
 
@@ -121,38 +166,82 @@ mod imp {
     /// thread (the thread of the view), whose dispatcher becomes the
     /// `CoreDispatcher` of the window.
     ///
+    /// ANGLE Direct3D 11 platform graphics are initialized strictly when
+    /// `surface_kind == UwpSurfaceKind::AngleCoreWindow`; native Direct3D 12
+    /// (`CompositionSwapChainPanel`) and Direct2D (`DirectCoreWindow`) hosts skip ANGLE
+    /// initialization completely so non-ANGLE builds run without `libEGL`/`libGLESv2`.
+    ///
     /// # Panics
-    /// Panics when ANGLE cannot be loaded or no Direct3D 11 device can be
-    /// created: the host has no other renderer.
-    pub(crate) fn initialize_platform(dispatcher: ComPtr<ICoreDispatcher>) {
+    /// Panics when `surface_kind == UwpSurfaceKind::AngleCoreWindow` and ANGLE cannot be loaded or
+    /// no Direct3D 11 device can be created.
+    pub(crate) fn initialize_platform(
+        dispatcher: ComPtr<ICoreDispatcher>,
+        surface_kind: UwpSurfaceKind,
+    ) {
         Dispatcher::initialize_ui_thread_dispatcher(UwpDispatcherImpl::new(dispatcher));
 
-        // ANGLE on Direct3D 11 with the device the backend creates on the
-        // first adapter (feature level 11 on an Xbox Series X|S). The
-        // display of the probe is let go; the context of the compositor
-        // creates its display on this thread, which renders.
-        let graphics: Arc<dyn IPlatformGraphics> = match AngleWin32PlatformGraphicsFactory::try_create(None, None) {
-            Some(AnglePlatformGraphics::D3D11(graphics)) => {
-                uwp_log::info(&format!("ANGLE on Direct3D 11 (adapter {:?})", graphics.adapter_luid()));
-                Arc::new(graphics)
+        let graphics: Option<Arc<dyn IPlatformGraphics>> = match surface_kind {
+            UwpSurfaceKind::AngleCoreWindow => {
+                // ANGLE on Direct3D 11 with the device the backend creates on the first adapter
+                // (feature level 11 on an Xbox Series X|S).
+                match AngleWin32PlatformGraphicsFactory::try_create(None, None) {
+                    Some(AnglePlatformGraphics::D3D11(graphics)) => {
+                        uwp_log::info(&format!(
+                            "ANGLE on Direct3D 11 (adapter {:?})",
+                            graphics.adapter_luid()
+                        ));
+                        Some(Arc::new(graphics))
+                    }
+                    Some(AnglePlatformGraphics::D3D9(_)) => {
+                        panic!("ANGLE gave Direct3D 9, which the host does not render with")
+                    }
+                    None => panic!(
+                        "ANGLE on Direct3D 11 is not available (the reason is logged above); the host has no other renderer for AngleCoreWindow. \
+                         Is the feature `angle` of ferroui-uwp on?"
+                    ),
+                }
             }
-            Some(AnglePlatformGraphics::D3D9(_)) => panic!("ANGLE gave Direct3D 9, which the host does not render with"),
-            None => panic!(
-                "ANGLE on Direct3D 11 is not available (the reason is logged above); the host has no other renderer. \
-                 Is the feature `angle` of ferroui-uwp on?"
-            ),
+            UwpSurfaceKind::CompositionSwapChainPanel | UwpSurfaceKind::DirectCoreWindow => {
+                uwp_log::info(&format!(
+                    "platform graphics: native surface ({surface_kind:?}), skipping ANGLE D3D11"
+                ));
+                None
+            }
         };
 
+        // Match the live HDMI display refresh rate when exposed (e.g. 120 Hz on Xbox Series X),
+        // falling back cleanly to 60 FPS on desktop Windows or non-HDMI displays.
+        let hdmi = current_hdmi_mode_summary();
+        let render_fps = render_fps_from_refresh_hz(hdmi.map(|mode| mode.refresh_hz));
+        if let Some(mode) = hdmi {
+            uwp_log::info(&format!(
+                "HDMI mode: {}x{} @ {:.2} Hz ({} bpp, hdr10={}) -> render loop {} FPS",
+                mode.width,
+                mode.height,
+                mode.refresh_hz,
+                mode.bits_per_pixel,
+                mode.hdr10_supported,
+                render_fps
+            ));
+        } else {
+            uwp_log::info(&format!(
+                "HDMI mode unavailable -> render loop {render_fps} FPS"
+            ));
+        }
+
         // The UI thread renders: the swap chain of the window is created,
-        // resized and presented on the thread that owns the window
-        // (core_window_surface.rs).
-        let timer: Arc<dyn IRenderTimer> = Arc::new(UiThreadRenderTimer::new(FRAMES_PER_SECOND));
+        // resized and presented on the thread that owns the window.
+        let timer: Arc<dyn IRenderTimer> = Arc::new(UiThreadRenderTimer::new(render_fps));
         let render_loop: Arc<dyn IRenderLoop> = RenderLoop::from_timer(timer);
         let keyboard_device: Rc<dyn IKeyboardDevice> = KeyboardDevice::new();
         let platform_settings: Rc<dyn IPlatformSettings> = Rc::new(DefaultPlatformSettings::new());
-        FerroLocator::current_mutable()
-            .bind::<Arc<dyn IPlatformGraphics>>()
-            .to_constant(Rc::new(graphics))
+        let locator = FerroLocator::current_mutable();
+        if let Some(graphics) = graphics {
+            locator
+                .bind::<Arc<dyn IPlatformGraphics>>()
+                .to_constant(Rc::new(graphics));
+        }
+        locator
             .bind::<Arc<dyn IRenderLoop>>()
             .to_constant(Rc::new(render_loop))
             .bind::<dyn ICursorFactory>()
@@ -657,5 +746,26 @@ mod imp {
         fn top_level(&self) -> Option<Ref<TopLevel>> {
             Some(self.ensure_top_level().upcast())
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn render_fps_matches_hdmi_refresh_rate_with_safe_clamping() {
+        assert_eq!(render_fps_from_refresh_hz(None), DEFAULT_RENDER_FPS);
+        assert_eq!(render_fps_from_refresh_hz(Some(0.0)), DEFAULT_RENDER_FPS);
+        assert_eq!(render_fps_from_refresh_hz(Some(-60.0)), DEFAULT_RENDER_FPS);
+        assert_eq!(render_fps_from_refresh_hz(Some(f64::NAN)), DEFAULT_RENDER_FPS);
+        assert_eq!(render_fps_from_refresh_hz(Some(f64::INFINITY)), DEFAULT_RENDER_FPS);
+        assert_eq!(render_fps_from_refresh_hz(Some(24.0)), MIN_RENDER_FPS);
+        assert_eq!(render_fps_from_refresh_hz(Some(59.94)), 60);
+        assert_eq!(render_fps_from_refresh_hz(Some(60.0)), 60);
+        assert_eq!(render_fps_from_refresh_hz(Some(119.88)), 120);
+        assert_eq!(render_fps_from_refresh_hz(Some(120.0)), 120);
+        assert_eq!(render_fps_from_refresh_hz(Some(144.0)), 144);
+        assert_eq!(render_fps_from_refresh_hz(Some(360.0)), MAX_RENDER_FPS);
     }
 }
