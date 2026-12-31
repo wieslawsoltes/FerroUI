@@ -152,6 +152,12 @@ pub(crate) fn read_attributes(node: &dyn IAccessibilityNode, state: &mut NodeSta
     let level = node.heading_level();
     let class_name = node.class_name();
     let is_password = node.is_password() || class_name.contains("Password");
+    let is_radio_menu_item = control_type == AccessibilityRole::MenuItem
+        && (node.as_selection_item().is_some()
+            || node
+                .item_type()
+                .is_some_and(|t| t.to_ascii_lowercase().contains("radio"))
+            || class_name.to_ascii_lowercase().contains("radio"));
     // A landmark (AutomationProperties.LandmarkType) names the region a container is.
     let role = if node.is_dialog() {
         "dialog"
@@ -159,6 +165,10 @@ pub(crate) fn read_attributes(node: &dyn IAccessibilityNode, state: &mut NodeSta
         "heading"
     } else if class_name == "ToggleSwitch" {
         "switch"
+    } else if class_name.eq_ignore_ascii_case("toggleswitch") {
+        "switch"
+    } else if is_radio_menu_item {
+        "menuitemradio"
     } else {
         match (aria_role(control_type, toggle.is_some()), node.landmark_type()) {
             (None | Some("group" | "region"), Some(landmark)) => landmark_role(landmark),
@@ -225,13 +235,14 @@ pub(crate) fn read_attributes(node: &dyn IAccessibilityNode, state: &mut NodeSta
     let selected = node.as_selection_item().map(|provider| provider.is_selected());
     let (checked, pressed) = match (role, toggle_value) {
         ("button", Some(value)) => (None, Some(value)),
-        ("radio", None) => (selected.map(|s| if s { "true" } else { "false" }), None),
+        ("radio" | "menuitemradio", None) => (selected.map(|s| if s { "true" } else { "false" }), None),
         (_, Some(value)) => (Some(value), None),
         _ => (None, None),
     };
     states.push(("aria-checked", checked.unwrap_or_default().to_owned()));
     states.push(("aria-pressed", pressed.unwrap_or_default().to_owned()));
-    let expanded = node.as_expand_collapse().and_then(|provider| {
+    let expand_collapse = node.as_expand_collapse();
+    let expanded = expand_collapse.as_ref().and_then(|provider| {
         match provider.expand_collapse_state() {
             ExpandCollapseState::Expanded | ExpandCollapseState::PartiallyExpanded => Some("true"),
             ExpandCollapseState::Collapsed => Some("false"),
@@ -239,7 +250,7 @@ pub(crate) fn read_attributes(node: &dyn IAccessibilityNode, state: &mut NodeSta
         }
     });
     states.push(("aria-expanded", expanded.unwrap_or_default().to_owned()));
-    let aria_selected = if role == "radio" {
+    let aria_selected = if role == "radio" || role == "menuitemradio" {
         String::new()
     } else {
         selected.map(|selected| selected.to_string()).unwrap_or_default()
@@ -254,7 +265,9 @@ pub(crate) fn read_attributes(node: &dyn IAccessibilityNode, state: &mut NodeSta
     states.push(("aria-modal", flag(node.is_dialog())));
     let has_popup = if role == "combobox" {
         "listbox"
-    } else if role == "button" && expanded.is_some() {
+    } else if expand_collapse.as_ref().is_some_and(|p| p.shows_menu())
+        || (role == "button" && expanded.is_some())
+    {
         "menu"
     } else {
         ""
@@ -280,8 +293,14 @@ pub(crate) fn read_attributes(node: &dyn IAccessibilityNode, state: &mut NodeSta
             states.push(("aria-valuenow", String::new()));
         }
     }
-    let level = node.heading_level();
-    states.push(("aria-level", if level > 0 { level.to_string() } else { String::new() }));
+    states.push((
+        "aria-level",
+        if role == "heading" && level > 0 {
+            level.clamp(1, 6).to_string()
+        } else {
+            String::new()
+        },
+    ));
     states.push((
         "aria-posinset",
         node.position_in_set()
@@ -428,6 +447,7 @@ pub struct BrowserAccessibility {
     // Configured accessibility activation mode (Enabled, OnDemand, or Disabled).
     mode: BrowserAccessibilityMode,
     enabled: Cell<bool>,
+    initial_sync_pending: Cell<bool>,
     root: RefCell<Option<Rc<dyn IAccessibilityNode>>>,
     nodes: RefCell<HashMap<u64, Node>>,
     ids: RefCell<HashMap<u32, u64>>,
@@ -473,6 +493,7 @@ impl BrowserAccessibility {
             host,
             mode,
             enabled: Cell::new(false),
+            initial_sync_pending: Cell::new(false),
             root: RefCell::new(None),
             nodes: RefCell::new(HashMap::new()),
             ids: RefCell::new(HashMap::new()),
@@ -559,11 +580,13 @@ impl BrowserAccessibility {
             *self.subscriptions.borrow_mut() = subscriptions;
             let key = node_key(&*root);
             *self.root.borrow_mut() = Some(root);
+            self.initial_sync_pending.set(true);
             self.structure_dirty.borrow_mut().insert(key);
             self.layout_dirty.set(true);
             self.focus_dirty.set(true);
             self.request();
         } else {
+            self.initial_sync_pending.set(false);
             drop(self.subscriptions.take());
             drop(self.nodes.take());
             self.ids.borrow_mut().clear();
@@ -618,7 +641,8 @@ impl BrowserAccessibility {
         let root = self.root.borrow().clone()?;
         // A frame in which nothing changed does no work (#2215): without this, it would go through
         // every node of the tree to find that nothing is to be sent.
-        if self.structure_dirty.borrow().is_empty()
+        if !self.initial_sync_pending.get()
+            && self.structure_dirty.borrow().is_empty()
             && self.attributes_dirty.borrow().is_empty()
             && !self.layout_dirty.get()
             && self.bounds_queue.borrow().is_empty()
@@ -893,7 +917,8 @@ impl BrowserAccessibility {
                 let _ = write!(focus, ",\"f\":{focused}");
             }
         }
-        if changes.is_empty() && focus.is_empty() {
+        let initial_sync = self.initial_sync_pending.replace(false);
+        if changes.is_empty() && focus.is_empty() && !initial_sync {
             return None;
         }
         let mut batch = String::with_capacity(changes.iter().map(String::len).sum::<usize>() + 16);
@@ -1179,7 +1204,12 @@ impl Drop for BrowserAccessibility {
     fn drop(&mut self) {
         TREES.with(|trees| {
             if let Ok(mut trees) = trees.try_borrow_mut() {
-                trees.remove(&self.top_level_id);
+                if trees
+                    .get(&self.top_level_id)
+                    .is_some_and(|weak| weak.ptr_eq(&self.this))
+                {
+                    trees.remove(&self.top_level_id);
+                }
             }
         });
         drop(std::mem::take(self.subscriptions.get_mut()));
@@ -1266,6 +1296,7 @@ mod tests {
         heading_level: i32,
         help_text: Option<&'static str>,
         full_description: Option<&'static str>,
+        item_type: Option<&'static str>,
         state_flags: AccessibilityState,
         value_text: Option<&'static str>,
         pos_in_set: Option<i32>,
@@ -1290,6 +1321,7 @@ mod tests {
                 heading_level,
                 help_text: None,
                 full_description: None,
+                item_type: None,
                 state_flags: AccessibilityState::ENABLED
                     | AccessibilityState::CONTROL_ELEMENT
                     | AccessibilityState::CONTENT_ELEMENT
@@ -1315,6 +1347,7 @@ mod tests {
         fn heading_level(&self) -> i32 { self.heading_level }
         fn help_text(&self) -> Option<String> { self.help_text.map(str::to_owned) }
         fn full_description(&self) -> Option<String> { self.full_description.map(str::to_owned) }
+        fn item_type(&self) -> Option<String> { self.item_type.map(str::to_owned) }
         fn state(&self) -> AccessibilityState { self.state_flags }
         fn position_in_set(&self) -> Option<i32> { self.pos_in_set }
         fn size_of_set(&self) -> Option<i32> { self.size_of_set }
@@ -1381,6 +1414,59 @@ mod tests {
         assert_eq!(switch_state.role, "switch");
         assert_eq!(switch_state.name, "Dark mode");
         assert_eq!(switch_state.class_name, "ToggleSwitch");
+
+        // Case-insensitive ToggleSwitch, radio MenuItem -> menuitemradio, and heading aria-level alignment
+        let lower_switch = TestA11yNode::basic(
+            5,
+            AccessibilityRole::CheckBox,
+            "toggleswitch",
+            Some("Mute"),
+            None,
+            0,
+        );
+        let mut lower_switch_state = NodeState::default();
+        read_attributes(&lower_switch, &mut lower_switch_state);
+        assert_eq!(lower_switch_state.role, "switch");
+
+        let mut radio_menu = TestA11yNode::basic(
+            6,
+            AccessibilityRole::MenuItem,
+            "MenuItem",
+            Some("Dark"),
+            None,
+            0,
+        );
+        radio_menu.item_type = Some("radio");
+        let mut radio_menu_state = NodeState::default();
+        read_attributes(&radio_menu, &mut radio_menu_state);
+        assert_eq!(radio_menu_state.role, "menuitemradio");
+
+        // Non-heading controls must not emit aria-level even if heading_level > 0, and heading clamps to 1..=6.
+        let btn_with_level = TestA11yNode::basic(
+            7,
+            AccessibilityRole::Button,
+            "Button",
+            Some("Submit"),
+            None,
+            3,
+        );
+        let mut btn_state = NodeState::default();
+        read_attributes(&btn_with_level, &mut btn_state);
+        assert_eq!(btn_state.role, "button");
+        assert!(btn_state.states.iter().any(|(k, v)| *k == "aria-level" && v.is_empty()));
+
+        let clamped_heading = TestA11yNode::basic(
+            8,
+            AccessibilityRole::Text,
+            "TextBlock",
+            Some("Deep"),
+            None,
+            9,
+        );
+        let mut clamped_state = NodeState::default();
+        read_attributes(&clamped_heading, &mut clamped_state);
+        assert_eq!(clamped_state.role, "heading");
+        assert!(clamped_state.states.iter().any(|(k, v)| *k == "aria-level" && v == "6"));
 
         // Password values must never leak into mirrored text, and full_description + help_text merge cleanly.
         let mut password = TestA11yNode::basic(
