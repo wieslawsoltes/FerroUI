@@ -153,6 +153,7 @@
 
     <!-- PointerOver -->
     <Style Selector="^:pointerover">
+      <Setter Property="Foreground" Value="{DynamicResource LoopingSelectorUpDownButtonForegroundPointerOver}" />
       <Style Selector="^ /template/ Border#RootBorder">
         <Setter Property="Background" Value="{DynamicResource LoopingSelectorUpDownButtonBackgroundPointerOver}" />
       </Style>
@@ -162,6 +163,7 @@
     </Style>
     <!-- Pressed -->
     <Style Selector="^:pressed">
+      <Setter Property="Foreground" Value="{DynamicResource LoopingSelectorUpDownButtonForegroundPressed}" />
       <Style Selector="^ /template/ Border#RootBorder">
         <Setter Property="Background" Value="{DynamicResource LoopingSelectorUpDownButtonBackgroundPressed}" />
       </Style>
@@ -182,7 +184,7 @@
     <Setter Property="VerticalAlignment" Value="Top" />
     <Setter Property="HorizontalContentAlignment" Value="Center" />
     <Setter Property="VerticalContentAlignment" Value="Center" />
-    <Setter Property="Background" Value="{DynamicResource LoopingSelectorUpDownButtonBackground}" />
+    <Setter Property="Background" Value="{DynamicResource MaterialSurfaceContainerHighBrush}" />
     <Setter Property="IsTabStop" Value="False" />
     <Setter Property="Focusable" Value="False" />
     <Setter Property="IsVisible" Value="False" />
@@ -210,7 +212,7 @@
     <Setter Property="VerticalAlignment" Value="Bottom" />
     <Setter Property="HorizontalContentAlignment" Value="Center" />
     <Setter Property="VerticalContentAlignment" Value="Center" />
-    <Setter Property="Background" Value="{DynamicResource LoopingSelectorUpDownButtonBackground}" />
+    <Setter Property="Background" Value="{DynamicResource MaterialSurfaceContainerHighBrush}" />
     <Setter Property="IsTabStop" Value="False" />
     <Setter Property="Focusable" Value="False" />
     <Setter Property="IsVisible" Value="False" />
@@ -292,7 +294,7 @@
         <Setter Property="Background" Value="Transparent" />
       </Style>
       <Style Selector="^ /template/ ContentPresenter#PART_ContentPresenter">
-        <Setter Property="Foreground" Value="{DynamicResource TextOnAccentAAFillColorPrimaryBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource MaterialOnSecondaryContainerBrush}" />
       </Style>
     </Style>
   </ControlTheme>

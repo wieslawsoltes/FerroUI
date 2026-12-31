@@ -895,3 +895,46 @@ fn the_groups_and_the_check_boxes_of_a_grid_view() {
     assert!(part(0, "MultiSelectSquare").is_none());
     window.close();
 }
+
+#[test]
+fn date_picker_presenter_hover_foreground_and_dark_selected_contrast() {
+    use ferroui_controls::{DatePickerPresenter, ListBoxItem, RepeatButton};
+
+    let _app = start_themed_application();
+    let presenter = DatePickerPresenter::new();
+    let window = Window::new();
+    window.set_requested_theme_variant(Some(ThemeVariant::dark()));
+    window.set_content(Some(Control::boxed(&presenter)));
+    window.show();
+    window.update_layout();
+
+    let up_btn = presenter
+        .get_template_descendants()
+        .into_iter()
+        .find(|el| el.name().as_deref() == Some("PART_MonthUpButton"))
+        .and_then(|el| el.cast::<RepeatButton>())
+        .expect("PART_MonthUpButton");
+    let normal_fg = up_btn.foreground().and_then(|b| b.as_solid_color_brush().map(|s| s.color())).expect("solid fg");
+    up_btn.pseudo_classes().set(":pointerover", true);
+    window.update_layout();
+    let hover_fg = up_btn.foreground().and_then(|b| b.as_solid_color_brush().map(|s| s.color())).expect("solid hover fg");
+    assert_ne!(normal_fg, hover_fg, "MacOS RepeatButton.Foreground must update on :pointerover");
+
+    let selected_item = presenter
+        .get_visual_descendants()
+        .filter_map(|v| v.cast::<ListBoxItem>())
+        .find(|item| item.is_selected())
+        .expect("a selected DateTimePickerPanel ListBoxItem");
+    let cp = selected_item
+        .get_template_descendants()
+        .into_iter()
+        .find(|el| el.name().as_deref() == Some("PART_ContentPresenter"))
+        .and_then(|el| el.cast::<ferroui_controls::presenters::ContentPresenter>())
+        .expect("PART_ContentPresenter");
+    let sel_color = cp.foreground().and_then(|b| b.as_solid_color_brush().map(|s| s.color())).expect("selected fg color");
+    assert!(
+        sel_color.r >= 240 && sel_color.g >= 240 && sel_color.b >= 240,
+        "MacOS dark mode selected item on blue highlight must use light foreground, got {sel_color:?}"
+    );
+    window.close();
+}

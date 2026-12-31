@@ -25073,12 +25073,12 @@ fn build_controls_winuicontrols_xaml_unit_49(
     rt::add_deferred_resource(&resource_dictionary_0, "DateTimePickerFlyoutButtonStyle", ::ferroui_base::data::core::ValueType::object(), &context, build_controls_winuicontrols_xaml_deferred_180, 66, 4)?;
     // Controls/WinUIControls.xaml(128,4) Content (resource)
     rt::add_deferred_resource(&resource_dictionary_0, "DateTimePickerFlyoutLoopingSelectorNavigationButtonStyle", ::ferroui_base::data::core::ValueType::object(), &context, build_controls_winuicontrols_xaml_deferred_183, 128, 4)?;
-    // Controls/WinUIControls.xaml(177,4) Content (resource)
-    rt::add_deferred_resource(&resource_dictionary_0, "DateTimePickerLoopingSelectorUpButtonStyle", ::ferroui_base::data::core::ValueType::object(), &context, build_controls_winuicontrols_xaml_deferred_185, 177, 4)?;
-    // Controls/WinUIControls.xaml(205,4) Content (resource)
-    rt::add_deferred_resource(&resource_dictionary_0, "DateTimePickerLoopingSelectorDownButtonStyle", ::ferroui_base::data::core::ValueType::object(), &context, build_controls_winuicontrols_xaml_deferred_187, 205, 4)?;
-    // Controls/WinUIControls.xaml(233,4) Content (resource)
-    rt::add_deferred_resource(&resource_dictionary_0, "DateTimePickerLoopingSelectorItemStyle", ::ferroui_base::data::core::ValueType::object(), &context, build_controls_winuicontrols_xaml_deferred_189, 233, 4)?;
+    // Controls/WinUIControls.xaml(179,4) Content (resource)
+    rt::add_deferred_resource(&resource_dictionary_0, "DateTimePickerLoopingSelectorUpButtonStyle", ::ferroui_base::data::core::ValueType::object(), &context, build_controls_winuicontrols_xaml_deferred_185, 179, 4)?;
+    // Controls/WinUIControls.xaml(207,4) Content (resource)
+    rt::add_deferred_resource(&resource_dictionary_0, "DateTimePickerLoopingSelectorDownButtonStyle", ::ferroui_base::data::core::ValueType::object(), &context, build_controls_winuicontrols_xaml_deferred_187, 207, 4)?;
+    // Controls/WinUIControls.xaml(235,4) Content (resource)
+    rt::add_deferred_resource(&resource_dictionary_0, "DateTimePickerLoopingSelectorItemStyle", ::ferroui_base::data::core::ValueType::object(), &context, build_controls_winuicontrols_xaml_deferred_189, 235, 4)?;
     ::core::result::Result::Ok(())
 }
 
@@ -25151,9 +25151,9 @@ fn build_controls_winuicontrols_xaml_unit_53(
     rt::invoked(::ferroui_base::controls::ResourceDictionary::__markup_AddDeferred_1(&resource_dictionary_0, rt::boxed(<::ferroui_controls::DatePicker as ::ferroui_base::StaticType>::TYPE), ::core::clone::Clone::clone(&deferred_114) as ::std::rc::Rc<dyn ::ferroui_base::controls::IDeferredContent>), 229, 4)?;
     // Controls/WinUIControls.xaml(231,4) Content (resource)
     rt::add_deferred_resource(&resource_dictionary_0, "DefaultDatePickerFlyoutPresenterStyle", ::ferroui_base::data::core::ValueType::object(), &context, build_controls_winuicontrols_xaml_deferred_218, 231, 4)?;
-    // Controls/WinUIControls.xaml(381,4) Content (resource)
-    let deferred_116 = rt::defer(::ferroui_base::data::core::ValueType::object(), &context, build_controls_winuicontrols_xaml_deferred_220, 381, 4)?;
-    rt::invoked(::ferroui_base::controls::ResourceDictionary::__markup_AddDeferred_1(&resource_dictionary_0, rt::boxed(<::ferroui_controls::DatePickerPresenter as ::ferroui_base::StaticType>::TYPE), ::core::clone::Clone::clone(&deferred_116) as ::std::rc::Rc<dyn ::ferroui_base::controls::IDeferredContent>), 381, 4)?;
+    // Controls/WinUIControls.xaml(383,4) Content (resource)
+    let deferred_116 = rt::defer(::ferroui_base::data::core::ValueType::object(), &context, build_controls_winuicontrols_xaml_deferred_220, 383, 4)?;
+    rt::invoked(::ferroui_base::controls::ResourceDictionary::__markup_AddDeferred_1(&resource_dictionary_0, rt::boxed(<::ferroui_controls::DatePickerPresenter as ::ferroui_base::StaticType>::TYPE), ::core::clone::Clone::clone(&deferred_116) as ::std::rc::Rc<dyn ::ferroui_base::controls::IDeferredContent>), 383, 4)?;
     ::core::result::Result::Ok(())
 }
 
@@ -35499,10 +35499,11 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_183_THEME: rt::ControlThemeTab
             line: 155,
             position: 6,
             members: &[
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("LoopingSelectorUpDownButtonForegroundPointerOver") }),
                 rt::StyleMember::Style {
                     parent: true,
                     selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_176),
-                    line: 156,
+                    line: 157,
                     position: 8,
                     members: &[
                         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_28, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("LoopingSelectorUpDownButtonBackgroundPointerOver") }),
@@ -35511,7 +35512,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_183_THEME: rt::ControlThemeTab
                 rt::StyleMember::Style {
                     parent: true,
                     selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_13),
-                    line: 159,
+                    line: 160,
                     position: 8,
                     members: &[
                         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_45, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("LoopingSelectorUpDownButtonForegroundPointerOver") }),
@@ -35522,13 +35523,14 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_183_THEME: rt::ControlThemeTab
         rt::StyleMember::Style {
             parent: true,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_4),
-            line: 164,
+            line: 165,
             position: 6,
             members: &[
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("LoopingSelectorUpDownButtonForegroundPressed") }),
                 rt::StyleMember::Style {
                     parent: true,
                     selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_176),
-                    line: 165,
+                    line: 167,
                     position: 8,
                     members: &[
                         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_28, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("LoopingSelectorUpDownButtonBackgroundPressed") }),
@@ -35537,7 +35539,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_183_THEME: rt::ControlThemeTab
                 rt::StyleMember::Style {
                     parent: true,
                     selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_13),
-                    line: 168,
+                    line: 170,
                     position: 8,
                     members: &[
                         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_45, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("LoopingSelectorUpDownButtonForegroundPressed") }),
@@ -35563,7 +35565,7 @@ fn build_controls_winuicontrols_xaml_deferred_183_value_1() -> ::ferroui_base::m
 fn build_controls_winuicontrols_xaml_deferred_183_value_2(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
-    let value_0 = rt::invoked(<dyn ::ferroui_base::media::ITransform>::__markup_parse(::std::string::String::from("scale(0.875)")), 171, 44)?;
+    let value_0 = rt::invoked(<dyn ::ferroui_base::media::ITransform>::__markup_parse(::std::string::String::from("scale(0.875)")), 173, 44)?;
     ::core::result::Result::Ok(rt::to_object(::core::clone::Clone::clone(&value_0)))
 }
 
@@ -35572,7 +35574,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_185_THEME: rt::ControlThemeTab
     parent: true,
     members: &[
         rt::StyleMember::TargetType(<::ferroui_controls::RepeatButton as ::ferroui_base::StaticType>::TYPE),
-        rt::StyleMember::BasedOn { key: rt::ThemeKey::Text("DateTimePickerFlyoutLoopingSelectorNavigationButtonStyle"), line: 177, position: 94 },
+        rt::StyleMember::BasedOn { key: rt::ThemeKey::Text("DateTimePickerFlyoutLoopingSelectorNavigationButtonStyle"), line: 179, position: 94 },
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_76, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("LoopingSelectorUpDownButtonHeight") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_8, form: rt::SetterForm::Plain, value: rt::ThemeValue::Thickness([0.0_f64, 0.0_f64, 0.0_f64, 0.0_f64]) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_7, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("LoopingSelectorUpDownButtonMargin") }),
@@ -35614,7 +35616,7 @@ fn build_controls_winuicontrols_xaml_deferred_185_value_4(
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
     let template_0 = ::ferroui_markup_xaml::templates::Template::__markup_new_0();
     context.push_parent(rt::to_value(template_0.clone()));
-    let deferred_0 = rt::defer(rt::class_handle(<::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE), &context, build_controls_winuicontrols_xaml_deferred_186, 192, 10)?;
+    let deferred_0 = rt::defer(rt::class_handle(<::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE), &context, build_controls_winuicontrols_xaml_deferred_186, 194, 10)?;
     ::ferroui_markup_xaml::templates::Template::__markup_set_Content(&template_0, rt::to_object(::core::clone::Clone::clone(&deferred_0)));
     context.pop_parent();
     ::core::result::Result::Ok(rt::to_object(::core::clone::Clone::clone(&template_0)))
@@ -35625,7 +35627,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_187_THEME: rt::ControlThemeTab
     parent: true,
     members: &[
         rt::StyleMember::TargetType(<::ferroui_controls::RepeatButton as ::ferroui_base::StaticType>::TYPE),
-        rt::StyleMember::BasedOn { key: rt::ThemeKey::Text("DateTimePickerFlyoutLoopingSelectorNavigationButtonStyle"), line: 205, position: 96 },
+        rt::StyleMember::BasedOn { key: rt::ThemeKey::Text("DateTimePickerFlyoutLoopingSelectorNavigationButtonStyle"), line: 207, position: 96 },
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_76, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("LoopingSelectorUpDownButtonHeight") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_8, form: rt::SetterForm::Plain, value: rt::ThemeValue::Thickness([0.0_f64, 0.0_f64, 0.0_f64, 0.0_f64]) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_7, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("LoopingSelectorUpDownButtonMargin") }),
@@ -35667,7 +35669,7 @@ fn build_controls_winuicontrols_xaml_deferred_187_value_4(
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
     let template_0 = ::ferroui_markup_xaml::templates::Template::__markup_new_0();
     context.push_parent(rt::to_value(template_0.clone()));
-    let deferred_0 = rt::defer(rt::class_handle(<::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE), &context, build_controls_winuicontrols_xaml_deferred_188, 220, 10)?;
+    let deferred_0 = rt::defer(rt::class_handle(<::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE), &context, build_controls_winuicontrols_xaml_deferred_188, 222, 10)?;
     ::ferroui_markup_xaml::templates::Template::__markup_set_Content(&template_0, rt::to_object(::core::clone::Clone::clone(&deferred_0)));
     context.pop_parent();
     ::core::result::Result::Ok(rt::to_object(::core::clone::Clone::clone(&template_0)))
@@ -35675,16 +35677,16 @@ fn build_controls_winuicontrols_xaml_deferred_187_value_4(
 
 /// The template bindings of a run of `Controls/WinUIControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_174: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_45, source: build_controls_winuicontrols_xaml_property_9, line: 251, position: 29 },
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_5, source: build_controls_winuicontrols_xaml_property_6, line: 252, position: 29 },
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_3, source: build_controls_winuicontrols_xaml_property_4, line: 253, position: 29 },
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_18, source: build_controls_winuicontrols_xaml_property_8, line: 254, position: 29 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_45, source: build_controls_winuicontrols_xaml_property_9, line: 253, position: 29 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_5, source: build_controls_winuicontrols_xaml_property_6, line: 254, position: 29 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_3, source: build_controls_winuicontrols_xaml_property_4, line: 255, position: 29 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_18, source: build_controls_winuicontrols_xaml_property_8, line: 256, position: 29 },
 ];
 
 /// The template bindings of a run of `Controls/WinUIControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_175: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_24, source: build_controls_winuicontrols_xaml_property_25, line: 256, position: 29 },
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_26, source: build_controls_winuicontrols_xaml_property_27, line: 257, position: 29 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_24, source: build_controls_winuicontrols_xaml_property_25, line: 258, position: 29 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_26, source: build_controls_winuicontrols_xaml_property_27, line: 259, position: 29 },
 ];
 
 /// A selector chain of `Controls/WinUIControls.xaml`, built by `rt::build_selector` (#568).
@@ -35704,39 +35706,39 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_189_THEME: rt::ControlThemeTab
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_14, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ContentControlThemeFontFamily") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_25, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_189_value_2) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_27, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_189_value_3) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_8, form: rt::SetterForm::Parented, value: rt::ThemeValue::Static { key: "DatePickerFlyoutPresenterItemPadding", line: 241, position: 32 } }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_8, form: rt::SetterForm::Parented, value: rt::ThemeValue::Static { key: "DatePickerFlyoutPresenterItemPadding", line: 243, position: 32 } }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_33, form: rt::SetterForm::Plain, value: rt::ThemeValue::Bool(false) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_32, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ControlCornerRadius") }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_16, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_190, parent: true, line: 246, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_16, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_190, parent: true, line: 248, position: 10 }) }),
         rt::StyleMember::Style {
             parent: true,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_177),
-            line: 263,
+            line: 265,
             position: 6,
             members: &[
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_8, form: rt::SetterForm::Parented, value: rt::ThemeValue::Static { key: "DatePickerFlyoutPresenterMonthPadding", line: 264, position: 34 } }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_8, form: rt::SetterForm::Parented, value: rt::ThemeValue::Static { key: "DatePickerFlyoutPresenterMonthPadding", line: 266, position: 34 } }),
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_25, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_189_value_4) }),
             ],
         },
         rt::StyleMember::Style {
             parent: true,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_178),
-            line: 267,
+            line: 269,
             position: 6,
             members: &[
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_8, form: rt::SetterForm::Parented, value: rt::ThemeValue::Static { key: "TimePickerFlyoutPresenterItemPadding", line: 268, position: 34 } }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_8, form: rt::SetterForm::Parented, value: rt::ThemeValue::Static { key: "TimePickerFlyoutPresenterItemPadding", line: 270, position: 34 } }),
             ],
         },
         rt::StyleMember::Style {
             parent: true,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_1),
-            line: 272,
+            line: 274,
             position: 6,
             members: &[
                 rt::StyleMember::Style {
                     parent: true,
                     selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_155),
-                    line: 273,
+                    line: 275,
                     position: 8,
                     members: &[
                         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_28, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("LoopingSelectorItemBackgroundPointerOver") }),
@@ -35745,7 +35747,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_189_THEME: rt::ControlThemeTab
                 rt::StyleMember::Style {
                     parent: true,
                     selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_13),
-                    line: 276,
+                    line: 278,
                     position: 8,
                     members: &[
                         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_45, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("LoopingSelectorItemForegroundPointerOver") }),
@@ -35756,13 +35758,13 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_189_THEME: rt::ControlThemeTab
         rt::StyleMember::Style {
             parent: true,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_4),
-            line: 281,
+            line: 283,
             position: 6,
             members: &[
                 rt::StyleMember::Style {
                     parent: true,
                     selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_155),
-                    line: 282,
+                    line: 284,
                     position: 8,
                     members: &[
                         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_28, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("LoopingSelectorItemBackgroundPressed") }),
@@ -35771,7 +35773,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_189_THEME: rt::ControlThemeTab
                 rt::StyleMember::Style {
                     parent: true,
                     selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_13),
-                    line: 285,
+                    line: 287,
                     position: 8,
                     members: &[
                         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_45, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("LoopingSelectorItemForegroundPressed") }),
@@ -35782,13 +35784,13 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_189_THEME: rt::ControlThemeTab
         rt::StyleMember::Style {
             parent: true,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_17),
-            line: 290,
+            line: 292,
             position: 6,
             members: &[
                 rt::StyleMember::Style {
                     parent: false,
                     selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_155),
-                    line: 291,
+                    line: 293,
                     position: 8,
                     members: &[
                         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_28, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_189_value_5) }),
@@ -35797,7 +35799,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_189_THEME: rt::ControlThemeTab
                 rt::StyleMember::Style {
                     parent: true,
                     selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_13),
-                    line: 294,
+                    line: 296,
                     position: 8,
                     members: &[
                         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_45, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TextOnAccentAAFillColorPrimaryBrush") }),
@@ -37042,7 +37044,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_218_THEME: rt::ControlThemeTab
         rt::StyleMember::Style {
             parent: false,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_191),
-            line: 370,
+            line: 372,
             position: 6,
             members: &[
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_59, form: rt::SetterForm::Plain, value: rt::ThemeValue::Bool(true) }),
@@ -37051,7 +37053,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_218_THEME: rt::ControlThemeTab
         rt::StyleMember::Style {
             parent: false,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_192),
-            line: 373,
+            line: 375,
             position: 6,
             members: &[
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_59, form: rt::SetterForm::Plain, value: rt::ThemeValue::Bool(true) }),
@@ -37060,7 +37062,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_218_THEME: rt::ControlThemeTab
         rt::StyleMember::Style {
             parent: false,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_193),
-            line: 376,
+            line: 378,
             position: 6,
             members: &[
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_59, form: rt::SetterForm::Plain, value: rt::ThemeValue::Bool(true) }),
@@ -37082,7 +37084,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_220_THEME: rt::ControlThemeTab
     parent: true,
     members: &[
         rt::StyleMember::TargetType(<::ferroui_controls::DatePickerPresenter as ::ferroui_base::StaticType>::TYPE),
-        rt::StyleMember::BasedOn { key: rt::ThemeKey::Text("DefaultDatePickerFlyoutPresenterStyle"), line: 381, position: 87 },
+        rt::StyleMember::BasedOn { key: rt::ThemeKey::Text("DefaultDatePickerFlyoutPresenterStyle"), line: 383, position: 87 },
     ],
 };
 
@@ -37358,7 +37360,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_226_THEME: rt::ControlThemeTab
         rt::StyleMember::Style {
             parent: false,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_198),
-            line: 398,
+            line: 400,
             position: 6,
             members: &[
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_59, form: rt::SetterForm::Plain, value: rt::ThemeValue::Bool(true) }),
@@ -37367,7 +37369,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_226_THEME: rt::ControlThemeTab
         rt::StyleMember::Style {
             parent: false,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_199),
-            line: 401,
+            line: 403,
             position: 6,
             members: &[
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_59, form: rt::SetterForm::Plain, value: rt::ThemeValue::Bool(true) }),
@@ -37376,7 +37378,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_226_THEME: rt::ControlThemeTab
         rt::StyleMember::Style {
             parent: false,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_200),
-            line: 404,
+            line: 406,
             position: 6,
             members: &[
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_59, form: rt::SetterForm::Plain, value: rt::ThemeValue::Bool(true) }),
@@ -37385,7 +37387,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_226_THEME: rt::ControlThemeTab
         rt::StyleMember::Style {
             parent: false,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_201),
-            line: 407,
+            line: 409,
             position: 6,
             members: &[
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_59, form: rt::SetterForm::Plain, value: rt::ThemeValue::Bool(true) }),
@@ -69621,161 +69623,161 @@ fn build_controls_winuicontrols_xaml_deferred_184(
     ::core::result::Result::Ok(rt::to_value(panel_0.clone()))
 }
 
-/// Builds the deferred content at `Controls/WinUIControls.xaml(177,4)` (a template or a deferred resource).
+/// Builds the deferred content at `Controls/WinUIControls.xaml(179,4)` (a template or a deferred resource).
 fn build_controls_winuicontrols_xaml_deferred_185(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
     let context = rt::deferred_context(service_provider, &BUILD_CONTROLS_WINUICONTROLS_XAML_DOCUMENT);
-    // Controls/WinUIControls.xaml(177,4) ControlTheme
+    // Controls/WinUIControls.xaml(179,4) ControlTheme
     rt::build_control_theme(&context, &BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_185_THEME)
 }
 
-/// Builds the deferred content at `Controls/WinUIControls.xaml(192,10)` (a template or a deferred resource).
+/// Builds the deferred content at `Controls/WinUIControls.xaml(194,10)` (a template or a deferred resource).
 fn build_controls_winuicontrols_xaml_deferred_186(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
     let context = rt::deferred_context(service_provider, &BUILD_CONTROLS_WINUICONTROLS_XAML_DOCUMENT);
-    // Controls/WinUIControls.xaml(192,10) Panel
+    // Controls/WinUIControls.xaml(194,10) Panel
     let panel_0 = ::ferroui_controls::Panel::new();
     rt::set_intermediate_root(&context, &panel_0);
     panel_0.begin_init();
     rt::push_parent(&context, &panel_0);
-    // Controls/WinUIControls.xaml(192,10) Width
+    // Controls/WinUIControls.xaml(194,10) Width
     panel_0.set_template_value(::ferroui_base::layout::Layoutable::width_property(), 8.0_f64);
-    // Controls/WinUIControls.xaml(192,10) Height
+    // Controls/WinUIControls.xaml(194,10) Height
     panel_0.set_template_value(::ferroui_base::layout::Layoutable::height_property(), 8.0_f64);
-    // Controls/WinUIControls.xaml(193,12) Children
+    // Controls/WinUIControls.xaml(195,12) Children
     let children_collection_0 = ::ferroui_controls::Panel::__markup_get_Children(&panel_0);
-    // Controls/WinUIControls.xaml(193,12) Path
+    // Controls/WinUIControls.xaml(195,12) Path
     let path_0 = ::ferroui_controls::shapes::Path::new();
     path_0.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_0, ::core::clone::Clone::clone(&path_0).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &path_0);
-    // Controls/WinUIControls.xaml(193,17) Data (setter chosen at run time)
+    // Controls/WinUIControls.xaml(195,17) Data (setter chosen at run time)
     let priority_2 = ::ferroui_base::data::BindingPriority::Template;
-    let value_0: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_controls::shapes::Path::data_property(), "GlyphGeometryEDDB", 193, 17)?;
-    rt::assign_resource_value(path_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Path::data_property(), value_0, &rt::ResourceChoice { name: "Data", member: "Path.Data", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::media::Geometry as ::ferroui_base::StaticType>::TYPE), null: true, line: 193, position: 17 }, ::core::option::Option::Some(priority_2))?;
-    // Controls/WinUIControls.xaml(194,17) Fill
+    let value_0: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_controls::shapes::Path::data_property(), "GlyphGeometryEDDB", 195, 17)?;
+    rt::assign_resource_value(path_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Path::data_property(), value_0, &rt::ResourceChoice { name: "Data", member: "Path.Data", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::media::Geometry as ::ferroui_base::StaticType>::TYPE), null: true, line: 195, position: 17 }, ::core::option::Option::Some(priority_2))?;
+    // Controls/WinUIControls.xaml(196,17) Fill
     let path_1 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::RepeatButton as ::ferroui_base::StaticType>::TYPE), 0);
         let builder = builder.ferro_property(rt::property(::ferroui_controls::primitives::TemplatedControl::foreground_property()));
         builder.build()
     };
-    rt::bind_compiled_binding(&context, path_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Shape::fill_property(), path_1.clone(), 194, 17)?;
-    // Controls/WinUIControls.xaml(193,12) Stretch
+    rt::bind_compiled_binding(&context, path_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Shape::fill_property(), path_1.clone(), 196, 17)?;
+    // Controls/WinUIControls.xaml(195,12) Stretch
     path_0.set_template_value(::ferroui_controls::shapes::Shape::stretch_property(), ::ferroui_base::media::Stretch::Uniform);
-    // Controls/WinUIControls.xaml(193,12) Width
+    // Controls/WinUIControls.xaml(195,12) Width
     path_0.set_template_value(::ferroui_base::layout::Layoutable::width_property(), 8.0_f64);
-    // Controls/WinUIControls.xaml(193,12) HorizontalAlignment
+    // Controls/WinUIControls.xaml(195,12) HorizontalAlignment
     path_0.set_template_value(::ferroui_base::layout::Layoutable::horizontal_alignment_property(), ::ferroui_base::layout::HorizontalAlignment::Center);
-    // Controls/WinUIControls.xaml(193,12) VerticalAlignment
+    // Controls/WinUIControls.xaml(195,12) VerticalAlignment
     path_0.set_template_value(::ferroui_base::layout::Layoutable::vertical_alignment_property(), ::ferroui_base::layout::VerticalAlignment::Center);
-    rt::pop_parent_end_init(&context, &path_0, 193, 12)?;
-    rt::pop_parent_end_init(&context, &panel_0, 192, 10)?;
+    rt::pop_parent_end_init(&context, &path_0, 195, 12)?;
+    rt::pop_parent_end_init(&context, &panel_0, 194, 10)?;
     ::core::result::Result::Ok(rt::to_value(panel_0.clone()))
 }
 
-/// Builds the deferred content at `Controls/WinUIControls.xaml(205,4)` (a template or a deferred resource).
+/// Builds the deferred content at `Controls/WinUIControls.xaml(207,4)` (a template or a deferred resource).
 fn build_controls_winuicontrols_xaml_deferred_187(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
     let context = rt::deferred_context(service_provider, &BUILD_CONTROLS_WINUICONTROLS_XAML_DOCUMENT);
-    // Controls/WinUIControls.xaml(205,4) ControlTheme
+    // Controls/WinUIControls.xaml(207,4) ControlTheme
     rt::build_control_theme(&context, &BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_187_THEME)
 }
 
-/// Builds the deferred content at `Controls/WinUIControls.xaml(220,10)` (a template or a deferred resource).
+/// Builds the deferred content at `Controls/WinUIControls.xaml(222,10)` (a template or a deferred resource).
 fn build_controls_winuicontrols_xaml_deferred_188(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
     let context = rt::deferred_context(service_provider, &BUILD_CONTROLS_WINUICONTROLS_XAML_DOCUMENT);
-    // Controls/WinUIControls.xaml(220,10) Panel
+    // Controls/WinUIControls.xaml(222,10) Panel
     let panel_0 = ::ferroui_controls::Panel::new();
     rt::set_intermediate_root(&context, &panel_0);
     panel_0.begin_init();
     rt::push_parent(&context, &panel_0);
-    // Controls/WinUIControls.xaml(220,10) Width
+    // Controls/WinUIControls.xaml(222,10) Width
     panel_0.set_template_value(::ferroui_base::layout::Layoutable::width_property(), 8.0_f64);
-    // Controls/WinUIControls.xaml(220,10) Height
+    // Controls/WinUIControls.xaml(222,10) Height
     panel_0.set_template_value(::ferroui_base::layout::Layoutable::height_property(), 8.0_f64);
-    // Controls/WinUIControls.xaml(221,12) Children
+    // Controls/WinUIControls.xaml(223,12) Children
     let children_collection_0 = ::ferroui_controls::Panel::__markup_get_Children(&panel_0);
-    // Controls/WinUIControls.xaml(221,12) Path
+    // Controls/WinUIControls.xaml(223,12) Path
     let path_0 = ::ferroui_controls::shapes::Path::new();
     path_0.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_0, ::core::clone::Clone::clone(&path_0).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &path_0);
-    // Controls/WinUIControls.xaml(221,17) Data (setter chosen at run time)
+    // Controls/WinUIControls.xaml(223,17) Data (setter chosen at run time)
     let priority_2 = ::ferroui_base::data::BindingPriority::Template;
-    let value_0: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_controls::shapes::Path::data_property(), "GlyphGeometryEDDC", 221, 17)?;
-    rt::assign_resource_value(path_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Path::data_property(), value_0, &rt::ResourceChoice { name: "Data", member: "Path.Data", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::media::Geometry as ::ferroui_base::StaticType>::TYPE), null: true, line: 221, position: 17 }, ::core::option::Option::Some(priority_2))?;
-    // Controls/WinUIControls.xaml(222,17) Fill
+    let value_0: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_controls::shapes::Path::data_property(), "GlyphGeometryEDDC", 223, 17)?;
+    rt::assign_resource_value(path_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Path::data_property(), value_0, &rt::ResourceChoice { name: "Data", member: "Path.Data", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::media::Geometry as ::ferroui_base::StaticType>::TYPE), null: true, line: 223, position: 17 }, ::core::option::Option::Some(priority_2))?;
+    // Controls/WinUIControls.xaml(224,17) Fill
     let path_1 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::RepeatButton as ::ferroui_base::StaticType>::TYPE), 0);
         let builder = builder.ferro_property(rt::property(::ferroui_controls::primitives::TemplatedControl::foreground_property()));
         builder.build()
     };
-    rt::bind_compiled_binding(&context, path_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Shape::fill_property(), path_1.clone(), 222, 17)?;
-    // Controls/WinUIControls.xaml(221,12) Stretch
+    rt::bind_compiled_binding(&context, path_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Shape::fill_property(), path_1.clone(), 224, 17)?;
+    // Controls/WinUIControls.xaml(223,12) Stretch
     path_0.set_template_value(::ferroui_controls::shapes::Shape::stretch_property(), ::ferroui_base::media::Stretch::Uniform);
-    // Controls/WinUIControls.xaml(221,12) Width
+    // Controls/WinUIControls.xaml(223,12) Width
     path_0.set_template_value(::ferroui_base::layout::Layoutable::width_property(), 8.0_f64);
-    // Controls/WinUIControls.xaml(221,12) HorizontalAlignment
+    // Controls/WinUIControls.xaml(223,12) HorizontalAlignment
     path_0.set_template_value(::ferroui_base::layout::Layoutable::horizontal_alignment_property(), ::ferroui_base::layout::HorizontalAlignment::Center);
-    // Controls/WinUIControls.xaml(221,12) VerticalAlignment
+    // Controls/WinUIControls.xaml(223,12) VerticalAlignment
     path_0.set_template_value(::ferroui_base::layout::Layoutable::vertical_alignment_property(), ::ferroui_base::layout::VerticalAlignment::Center);
-    rt::pop_parent_end_init(&context, &path_0, 221, 12)?;
-    rt::pop_parent_end_init(&context, &panel_0, 220, 10)?;
+    rt::pop_parent_end_init(&context, &path_0, 223, 12)?;
+    rt::pop_parent_end_init(&context, &panel_0, 222, 10)?;
     ::core::result::Result::Ok(rt::to_value(panel_0.clone()))
 }
 
-/// Builds the deferred content at `Controls/WinUIControls.xaml(233,4)` (a template or a deferred resource).
+/// Builds the deferred content at `Controls/WinUIControls.xaml(235,4)` (a template or a deferred resource).
 fn build_controls_winuicontrols_xaml_deferred_189(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
     let context = rt::deferred_context(service_provider, &BUILD_CONTROLS_WINUICONTROLS_XAML_DOCUMENT);
-    // Controls/WinUIControls.xaml(233,4) ControlTheme
+    // Controls/WinUIControls.xaml(235,4) ControlTheme
     rt::build_control_theme(&context, &BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_189_THEME)
 }
 
-/// Builds the deferred content at `Controls/WinUIControls.xaml(246,10)` (a template or a deferred resource).
+/// Builds the deferred content at `Controls/WinUIControls.xaml(248,10)` (a template or a deferred resource).
 fn build_controls_winuicontrols_xaml_deferred_190(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
     let context = rt::deferred_context(service_provider, &BUILD_CONTROLS_WINUICONTROLS_XAML_DOCUMENT);
     let name_scope = context.name_scope_field();
-    // Controls/WinUIControls.xaml(246,10) Border
+    // Controls/WinUIControls.xaml(248,10) Border
     let border_0 = ::ferroui_controls::Border::new();
     rt::set_intermediate_root(&context, &border_0);
     border_0.begin_init();
     rt::push_parent(&context, &border_0);
-    // Controls/WinUIControls.xaml(246,17) Name
-    rt::name_element(name_scope.as_ref(), &border_0, &border_0, "Root", 246, 17)?;
-    // Controls/WinUIControls.xaml(246,10) Background
+    // Controls/WinUIControls.xaml(248,17) Name
+    rt::name_element(name_scope.as_ref(), &border_0, &border_0, "Root", 248, 17)?;
+    // Controls/WinUIControls.xaml(248,10) Background
     border_0.set_template_value(::ferroui_controls::Border::background_property(), ::core::option::Option::Some(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(16777215_u32) as ::std::rc::Rc<dyn ::ferroui_base::media::IBrush>));
-    // Controls/WinUIControls.xaml(248,17) Margin (setter chosen at run time)
+    // Controls/WinUIControls.xaml(250,17) Margin (setter chosen at run time)
     let priority_1 = ::ferroui_base::data::BindingPriority::Template;
-    let value_0: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::layout::Layoutable::margin_property(), "LoopingSelectorItemMargin", 248, 17)?;
-    rt::assign_resource_value(border_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::layout::Layoutable::margin_property(), value_0, &rt::ResourceChoice { name: "Margin", member: "Layoutable.Margin", index: 1, unset: false, instance: rt::ValueHandle::Markup(<::ferroui_base::Thickness as ::ferroui_base::metadata::MarkupTyped>::MARKUP), null: false, line: 248, position: 17 }, ::core::option::Option::Some(priority_1))?;
-    // Controls/WinUIControls.xaml(249,17) CornerRadius
-    rt::bind_template_binding(border_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::Border::corner_radius_property(), rt::property(::ferroui_controls::primitives::TemplatedControl::corner_radius_property()), 249, 17)?;
-    // Controls/WinUIControls.xaml(250,12) Child
-    // Controls/WinUIControls.xaml(250,12) ContentPresenter
+    let value_0: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::layout::Layoutable::margin_property(), "LoopingSelectorItemMargin", 250, 17)?;
+    rt::assign_resource_value(border_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::layout::Layoutable::margin_property(), value_0, &rt::ResourceChoice { name: "Margin", member: "Layoutable.Margin", index: 1, unset: false, instance: rt::ValueHandle::Markup(<::ferroui_base::Thickness as ::ferroui_base::metadata::MarkupTyped>::MARKUP), null: false, line: 250, position: 17 }, ::core::option::Option::Some(priority_1))?;
+    // Controls/WinUIControls.xaml(251,17) CornerRadius
+    rt::bind_template_binding(border_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::Border::corner_radius_property(), rt::property(::ferroui_controls::primitives::TemplatedControl::corner_radius_property()), 251, 17)?;
+    // Controls/WinUIControls.xaml(252,12) Child
+    // Controls/WinUIControls.xaml(252,12) ContentPresenter
     let content_presenter_0 = ::ferroui_controls::presenters::ContentPresenter::new();
     content_presenter_0.begin_init();
     border_0.set_value(::ferroui_controls::Decorator::child_property(), ::core::option::Option::Some(::core::clone::Clone::clone(&content_presenter_0).upcast::<::ferroui_controls::Control>()));
-    // Controls/WinUIControls.xaml(250,29) Name
-    rt::name_element(name_scope.as_ref(), &content_presenter_0, &content_presenter_0, "PART_ContentPresenter", 250, 29)?;
-    // Controls/WinUIControls.xaml(251,29) Foreground
+    // Controls/WinUIControls.xaml(252,29) Name
+    rt::name_element(name_scope.as_ref(), &content_presenter_0, &content_presenter_0, "PART_ContentPresenter", 252, 29)?;
+    // Controls/WinUIControls.xaml(253,29) Foreground
     rt::bind_template_bindings(content_presenter_0.upcast_ref::<::ferroui_base::FerroObject>(), BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_174)?;
-    // Controls/WinUIControls.xaml(250,12) Margin
+    // Controls/WinUIControls.xaml(252,12) Margin
     content_presenter_0.set_template_value(::ferroui_base::layout::Layoutable::margin_property(), ::ferroui_base::Thickness::__markup_new_3(2.0_f64, 0.0_f64, 2.0_f64, 0.0_f64));
-    // Controls/WinUIControls.xaml(256,29) HorizontalContentAlignment
+    // Controls/WinUIControls.xaml(258,29) HorizontalContentAlignment
     rt::bind_template_bindings(content_presenter_0.upcast_ref::<::ferroui_base::FerroObject>(), BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_175)?;
-    rt::end_init(&content_presenter_0, 250, 12)?;
-    rt::pop_parent_end_init(&context, &border_0, 246, 10)?;
+    rt::end_init(&content_presenter_0, 252, 12)?;
+    rt::pop_parent_end_init(&context, &border_0, 248, 10)?;
     ::core::result::Result::Ok(rt::to_value(border_0.clone()))
 }
 
@@ -71269,487 +71271,498 @@ fn build_controls_winuicontrols_xaml_deferred_219(
     // Controls/WinUIControls.xaml(248,10) MaxHeight
     border_0.set_template_value(::ferroui_base::layout::Layoutable::max_height_property(), 398.0_f64);
     // Controls/WinUIControls.xaml(256,12) Child
-    // Controls/WinUIControls.xaml(256,12) Grid
+    // Controls/WinUIControls.xaml(256,12) Border
+    let border_1 = ::ferroui_controls::Border::new();
+    border_1.begin_init();
+    border_0.set_value(::ferroui_controls::Decorator::child_property(), ::core::option::Option::Some(::core::clone::Clone::clone(&border_1).upcast::<::ferroui_controls::Control>()));
+    rt::push_parent(&context, &border_1);
+    // Controls/WinUIControls.xaml(256,19) CornerRadius
+    rt::bind_template_binding(border_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::Border::corner_radius_property(), rt::property(::ferroui_controls::primitives::TemplatedControl::corner_radius_property()), 256, 19)?;
+    // Controls/WinUIControls.xaml(256,12) ClipToBounds
+    border_1.set_template_value(::ferroui_base::Visual::clip_to_bounds_property(), ::core::clone::Clone::clone(&true));
+    // Controls/WinUIControls.xaml(257,14) Child
+    // Controls/WinUIControls.xaml(257,14) Grid
     let grid_0 = ::ferroui_controls::Grid::new();
     grid_0.begin_init();
-    border_0.set_value(::ferroui_controls::Decorator::child_property(), ::core::option::Option::Some(::core::clone::Clone::clone(&grid_0).upcast::<::ferroui_controls::Control>()));
+    border_1.set_value(::ferroui_controls::Decorator::child_property(), ::core::option::Option::Some(::core::clone::Clone::clone(&grid_0).upcast::<::ferroui_controls::Control>()));
     rt::push_parent(&context, &grid_0);
-    // Controls/WinUIControls.xaml(256,17) Name
-    rt::name_element(name_scope.as_ref(), &grid_0, &grid_0, "ContentPanel", 256, 17)?;
-    // Controls/WinUIControls.xaml(256,12) RowDefinitions
+    // Controls/WinUIControls.xaml(257,19) Name
+    rt::name_element(name_scope.as_ref(), &grid_0, &grid_0, "ContentPanel", 257, 19)?;
+    // Controls/WinUIControls.xaml(257,14) RowDefinitions
     let row_definitions_0 = ::ferroui_controls::RowDefinitions::__markup_new_0();
-    rt::invoked(<::ferroui_controls::FerroListOf<::ferroui_base::Ref<::ferroui_controls::RowDefinition>>>::__markup_set_Capacity(&row_definitions_0, 2_i32), 256, 39)?;
-    // Controls/WinUIControls.xaml(256,39) RowDefinition
+    rt::invoked(<::ferroui_controls::FerroListOf<::ferroui_base::Ref<::ferroui_controls::RowDefinition>>>::__markup_set_Capacity(&row_definitions_0, 2_i32), 257, 41)?;
+    // Controls/WinUIControls.xaml(257,41) RowDefinition
     let row_definition_0 = ::ferroui_controls::RowDefinition::__markup_new_1(::ferroui_controls::GridLength::__markup_new_2(1.0_f64, ::ferroui_controls::GridUnitType::Star));
     ::ferroui_controls::RowDefinitions::__markup_Add_0(&row_definitions_0, ::core::clone::Clone::clone(&row_definition_0));
-    // Controls/WinUIControls.xaml(256,39) RowDefinition
+    // Controls/WinUIControls.xaml(257,41) RowDefinition
     let row_definition_1 = ::ferroui_controls::RowDefinition::__markup_new_1(::ferroui_controls::GridLength::__markup_new_2(0.0_f64, ::ferroui_controls::GridUnitType::Auto));
     ::ferroui_controls::RowDefinitions::__markup_Add_0(&row_definitions_0, ::core::clone::Clone::clone(&row_definition_1));
     ::ferroui_controls::Grid::__markup_set_RowDefinitions(&grid_0, ::core::clone::Clone::clone(&row_definitions_0));
-    // Controls/WinUIControls.xaml(257,14) Children
+    // Controls/WinUIControls.xaml(258,14) Children
     let children_collection_0 = ::ferroui_controls::Panel::__markup_get_Children(grid_0.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/WinUIControls.xaml(257,14) Grid
+    // Controls/WinUIControls.xaml(258,14) Grid
     let grid_1 = ::ferroui_controls::Grid::new();
     grid_1.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_0, ::core::clone::Clone::clone(&grid_1).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &grid_1);
-    // Controls/WinUIControls.xaml(257,19) Name
-    rt::name_element(name_scope.as_ref(), &grid_1, &grid_1, "PART_PickerContainer", 257, 19)?;
-    // Controls/WinUIControls.xaml(259,18) Styles
+    // Controls/WinUIControls.xaml(258,19) Name
+    rt::name_element(name_scope.as_ref(), &grid_1, &grid_1, "PART_PickerContainer", 258, 19)?;
+    // Controls/WinUIControls.xaml(260,18) Styles
     let styles_collection_0 = ::ferroui_base::StyledElement::__markup_get_Styles(grid_1.upcast_ref::<::ferroui_base::StyledElement>());
-    // Controls/WinUIControls.xaml(259,18) Style
+    // Controls/WinUIControls.xaml(260,18) Style
     let style_0 = ::ferroui_base::styling::Style::new();
     context.push_parent(rt::to_value(style_0.clone()));
-    // Controls/WinUIControls.xaml(259,18) Selector
+    // Controls/WinUIControls.xaml(260,18) Selector
     let selector_0 = ::ferroui_base::styling::Selectors::of_type_identity(::core::option::Option::None, <::ferroui_controls::date_time_pickers::DateTimePickerPanel as ::ferroui_base::ObjectType>::IDENTITY);
     let selector_1 = ::ferroui_base::styling::Selectors::child(::core::option::Option::Some(selector_0));
     let selector_2 = ::ferroui_base::styling::Selectors::of_type_identity(::core::option::Option::Some(selector_1), <::ferroui_controls::ListBoxItem as ::ferroui_base::ObjectType>::IDENTITY);
     ::ferroui_base::styling::Style::__markup_set_Selector(&style_0, ::core::option::Option::Some(selector_2.clone()));
-    // Controls/WinUIControls.xaml(260,20) Content
+    // Controls/WinUIControls.xaml(261,20) Content
     let setter_0 = rt::new_setter_with_parent(&context, rt::property(::ferroui_base::StyledElement::theme_property()));
-    // Controls/WinUIControls.xaml(260,44) Value
+    // Controls/WinUIControls.xaml(261,44) Value
     let static_resource_extension_1 = ::ferroui_markup_xaml::markup_extensions::StaticResourceExtension::__markup_new_1(rt::string_object("DateTimePickerLoopingSelectorItemStyle"));
-    let provided_6 = rt::provide_value_invoked(&context, rt::setter_value_property(), &static_resource_extension_1, ::ferroui_markup_xaml::markup_extensions::StaticResourceExtension::__markup_ProvideValue_0, 260, 44)?;
-    rt::add_setter_value_with_parent(&context, style_0.upcast_ref::<::ferroui_base::styling::StyleBase>(), &setter_0, ::core::clone::Clone::clone(&provided_6));
+    let provided_7 = rt::provide_value_invoked(&context, rt::setter_value_property(), &static_resource_extension_1, ::ferroui_markup_xaml::markup_extensions::StaticResourceExtension::__markup_ProvideValue_0, 261, 44)?;
+    rt::add_setter_value_with_parent(&context, style_0.upcast_ref::<::ferroui_base::styling::StyleBase>(), &setter_0, ::core::clone::Clone::clone(&provided_7));
     context.pop_parent();
-    rt::invoked(::ferroui_base::styling::Styles::__markup_Add_0(&styles_collection_0, rt::cast(style_0.clone(), 259, 18)?), 259, 18)?;
-    // Controls/WinUIControls.xaml(264,16) Children
+    rt::invoked(::ferroui_base::styling::Styles::__markup_Add_0(&styles_collection_0, rt::cast(style_0.clone(), 260, 18)?), 260, 18)?;
+    // Controls/WinUIControls.xaml(265,16) Children
     let children_collection_1 = ::ferroui_controls::Panel::__markup_get_Children(grid_1.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/WinUIControls.xaml(264,16) Border
-    let border_1 = ::ferroui_controls::Border::new();
-    border_1.begin_init();
-    ::ferroui_controls::Controls::__markup_Add_0(&children_collection_1, ::core::clone::Clone::clone(&border_1).upcast::<::ferroui_controls::Control>());
-    rt::push_parent(&context, &border_1);
-    // Controls/WinUIControls.xaml(264,23) Name
-    rt::name_element(name_scope.as_ref(), &border_1, &border_1, "HighlightRect", 264, 23)?;
-    // Controls/WinUIControls.xaml(264,16) ZIndex
-    border_1.set_template_value(::ferroui_base::Visual::z_index_property(), -1_i32);
-    // Controls/WinUIControls.xaml(266,23) Background
-    rt::bind_dynamic_resource(&context, border_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::Border::background_property(), "DatePickerFlyoutPresenterHighlightFill", 266, 23)?;
-    // Controls/WinUIControls.xaml(267,23) CornerRadius
-    rt::bind_template_binding(border_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::Border::corner_radius_property(), rt::property(::ferroui_controls::primitives::TemplatedControl::corner_radius_property()), 267, 23)?;
-    // Controls/WinUIControls.xaml(264,16) Column
-    border_1.set_template_value(::ferroui_controls::Grid::column_property(), 0_i32);
-    // Controls/WinUIControls.xaml(264,16) ColumnSpan
-    border_1.set_template_value(::ferroui_controls::Grid::column_span_property(), 5_i32);
-    // Controls/WinUIControls.xaml(264,16) VerticalAlignment
-    border_1.set_template_value(::ferroui_base::layout::Layoutable::vertical_alignment_property(), ::ferroui_base::layout::VerticalAlignment::Center);
-    // Controls/WinUIControls.xaml(271,23) Height
-    rt::bind_dynamic_resource(&context, border_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::layout::Layoutable::height_property(), "DatePickerFlyoutPresenterHighlightHeight", 271, 23)?;
-    // Controls/WinUIControls.xaml(264,16) Margin
-    border_1.set_template_value(::ferroui_base::layout::Layoutable::margin_property(), ::ferroui_base::Thickness::__markup_new_3(4.0_f64, 2.0_f64, 4.0_f64, 2.0_f64));
-    // Controls/WinUIControls.xaml(264,16) IsHitTestVisible
-    border_1.set_template_value(::ferroui_base::input::InputElement::is_hit_test_visible_property(), ::core::clone::Clone::clone(&false));
-    rt::pop_parent_end_init(&context, &border_1, 264, 16)?;
-    // Controls/WinUIControls.xaml(274,16) Children
+    // Controls/WinUIControls.xaml(265,16) Border
+    let border_2 = ::ferroui_controls::Border::new();
+    border_2.begin_init();
+    ::ferroui_controls::Controls::__markup_Add_0(&children_collection_1, ::core::clone::Clone::clone(&border_2).upcast::<::ferroui_controls::Control>());
+    rt::push_parent(&context, &border_2);
+    // Controls/WinUIControls.xaml(265,23) Name
+    rt::name_element(name_scope.as_ref(), &border_2, &border_2, "HighlightRect", 265, 23)?;
+    // Controls/WinUIControls.xaml(265,16) ZIndex
+    border_2.set_template_value(::ferroui_base::Visual::z_index_property(), -1_i32);
+    // Controls/WinUIControls.xaml(267,23) Background
+    rt::bind_dynamic_resource(&context, border_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::Border::background_property(), "DatePickerFlyoutPresenterHighlightFill", 267, 23)?;
+    // Controls/WinUIControls.xaml(268,23) CornerRadius
+    rt::bind_template_binding(border_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::Border::corner_radius_property(), rt::property(::ferroui_controls::primitives::TemplatedControl::corner_radius_property()), 268, 23)?;
+    // Controls/WinUIControls.xaml(265,16) Column
+    border_2.set_template_value(::ferroui_controls::Grid::column_property(), 0_i32);
+    // Controls/WinUIControls.xaml(265,16) ColumnSpan
+    border_2.set_template_value(::ferroui_controls::Grid::column_span_property(), 5_i32);
+    // Controls/WinUIControls.xaml(265,16) VerticalAlignment
+    border_2.set_template_value(::ferroui_base::layout::Layoutable::vertical_alignment_property(), ::ferroui_base::layout::VerticalAlignment::Center);
+    // Controls/WinUIControls.xaml(272,23) Height
+    rt::bind_dynamic_resource(&context, border_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::layout::Layoutable::height_property(), "DatePickerFlyoutPresenterHighlightHeight", 272, 23)?;
+    // Controls/WinUIControls.xaml(265,16) Margin
+    border_2.set_template_value(::ferroui_base::layout::Layoutable::margin_property(), ::ferroui_base::Thickness::__markup_new_3(4.0_f64, 2.0_f64, 4.0_f64, 2.0_f64));
+    // Controls/WinUIControls.xaml(265,16) IsHitTestVisible
+    border_2.set_template_value(::ferroui_base::input::InputElement::is_hit_test_visible_property(), ::core::clone::Clone::clone(&false));
+    rt::pop_parent_end_init(&context, &border_2, 265, 16)?;
+    // Controls/WinUIControls.xaml(275,16) Children
     let children_collection_2 = ::ferroui_controls::Panel::__markup_get_Children(grid_1.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/WinUIControls.xaml(274,16) Grid
+    // Controls/WinUIControls.xaml(275,16) Grid
     let grid_2 = ::ferroui_controls::Grid::new();
     grid_2.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_2, ::core::clone::Clone::clone(&grid_2).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &grid_2);
-    // Controls/WinUIControls.xaml(274,21) Name
-    rt::name_element(name_scope.as_ref(), &grid_2, &grid_2, "PART_MonthHost", 274, 21)?;
-    // Controls/WinUIControls.xaml(275,18) Children
+    // Controls/WinUIControls.xaml(275,21) Name
+    rt::name_element(name_scope.as_ref(), &grid_2, &grid_2, "PART_MonthHost", 275, 21)?;
+    // Controls/WinUIControls.xaml(276,18) Children
     let children_collection_3 = ::ferroui_controls::Panel::__markup_get_Children(grid_2.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/WinUIControls.xaml(275,18) ScrollViewer
+    // Controls/WinUIControls.xaml(276,18) ScrollViewer
     let scroll_viewer_0 = ::ferroui_controls::ScrollViewer::new();
     scroll_viewer_0.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_3, ::core::clone::Clone::clone(&scroll_viewer_0).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &scroll_viewer_0);
-    // Controls/WinUIControls.xaml(275,18) HorizontalScrollBarVisibility
+    // Controls/WinUIControls.xaml(276,18) HorizontalScrollBarVisibility
     scroll_viewer_0.set_template_value(::ferroui_controls::ScrollViewer::horizontal_scroll_bar_visibility_property(), ::ferroui_controls::primitives::ScrollBarVisibility::Disabled);
-    // Controls/WinUIControls.xaml(275,18) VerticalScrollBarVisibility
+    // Controls/WinUIControls.xaml(276,18) VerticalScrollBarVisibility
     scroll_viewer_0.set_template_value(::ferroui_controls::ScrollViewer::vertical_scroll_bar_visibility_property(), ::ferroui_controls::primitives::ScrollBarVisibility::Hidden);
-    // Controls/WinUIControls.xaml(277,31) Template (setter chosen at run time)
-    let priority_10 = ::ferroui_base::data::BindingPriority::Template;
-    let value_2: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_controls::primitives::TemplatedControl::template_property(), "ScrollViewerScrollBarlessTemplate", 277, 31)?;
-    rt::assign_resource_value(scroll_viewer_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::TemplatedControl::template_property(), value_2, &rt::ResourceChoice { name: "Template", member: "TemplatedControl.Template", index: 1, unset: false, instance: rt::ValueHandle::Markup(<dyn ::ferroui_controls::templates::IControlTemplate as ::ferroui_base::metadata::MarkupTyped>::MARKUP), null: true, line: 277, position: 31 }, ::core::option::Option::Some(priority_10))?;
-    // Controls/WinUIControls.xaml(278,20) Content
-    // Controls/WinUIControls.xaml(278,20) DateTimePickerPanel
+    // Controls/WinUIControls.xaml(278,31) Template (setter chosen at run time)
+    let priority_11 = ::ferroui_base::data::BindingPriority::Template;
+    let value_2: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_controls::primitives::TemplatedControl::template_property(), "ScrollViewerScrollBarlessTemplate", 278, 31)?;
+    rt::assign_resource_value(scroll_viewer_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::TemplatedControl::template_property(), value_2, &rt::ResourceChoice { name: "Template", member: "TemplatedControl.Template", index: 1, unset: false, instance: rt::ValueHandle::Markup(<dyn ::ferroui_controls::templates::IControlTemplate as ::ferroui_base::metadata::MarkupTyped>::MARKUP), null: true, line: 278, position: 31 }, ::core::option::Option::Some(priority_11))?;
+    // Controls/WinUIControls.xaml(279,20) Content
+    // Controls/WinUIControls.xaml(279,20) DateTimePickerPanel
     let date_time_picker_panel_0 = ::ferroui_controls::date_time_pickers::DateTimePickerPanel::new();
     date_time_picker_panel_0.begin_init();
     scroll_viewer_0.set_value(::ferroui_controls::ContentControl::content_property(), rt::to_object(::core::clone::Clone::clone(&date_time_picker_panel_0)));
     rt::push_parent(&context, &date_time_picker_panel_0);
-    // Controls/WinUIControls.xaml(278,40) Name
-    rt::name_element(name_scope.as_ref(), &date_time_picker_panel_0, &date_time_picker_panel_0, "PART_MonthSelector", 278, 40)?;
-    // Controls/WinUIControls.xaml(278,20) PanelType
+    // Controls/WinUIControls.xaml(279,40) Name
+    rt::name_element(name_scope.as_ref(), &date_time_picker_panel_0, &date_time_picker_panel_0, "PART_MonthSelector", 279, 40)?;
+    // Controls/WinUIControls.xaml(279,20) PanelType
     date_time_picker_panel_0.set_template_value(::ferroui_controls::date_time_pickers::DateTimePickerPanel::panel_type_property(), ::ferroui_controls::date_time_pickers::DateTimePickerPanelType::Month);
-    // Controls/WinUIControls.xaml(280,40) ItemHeight
-    rt::bind_dynamic_resource(&context, date_time_picker_panel_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::date_time_pickers::DateTimePickerPanel::item_height_property(), "DatePickerFlyoutPresenterItemHeight", 280, 40)?;
-    // Controls/WinUIControls.xaml(278,20) ShouldLoop
+    // Controls/WinUIControls.xaml(281,40) ItemHeight
+    rt::bind_dynamic_resource(&context, date_time_picker_panel_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::date_time_pickers::DateTimePickerPanel::item_height_property(), "DatePickerFlyoutPresenterItemHeight", 281, 40)?;
+    // Controls/WinUIControls.xaml(279,20) ShouldLoop
     date_time_picker_panel_0.set_template_value(::ferroui_controls::date_time_pickers::DateTimePickerPanel::should_loop_property(), ::core::clone::Clone::clone(&true));
-    rt::pop_parent_end_init(&context, &date_time_picker_panel_0, 278, 20)?;
-    rt::pop_parent_end_init(&context, &scroll_viewer_0, 275, 18)?;
-    // Controls/WinUIControls.xaml(283,18) Children
+    rt::pop_parent_end_init(&context, &date_time_picker_panel_0, 279, 20)?;
+    rt::pop_parent_end_init(&context, &scroll_viewer_0, 276, 18)?;
+    // Controls/WinUIControls.xaml(284,18) Children
     let children_collection_4 = ::ferroui_controls::Panel::__markup_get_Children(grid_2.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/WinUIControls.xaml(283,18) RepeatButton
+    // Controls/WinUIControls.xaml(284,18) RepeatButton
     let repeat_button_0 = ::ferroui_controls::RepeatButton::new();
     repeat_button_0.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_4, ::core::clone::Clone::clone(&repeat_button_0).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &repeat_button_0);
-    // Controls/WinUIControls.xaml(283,31) Name
-    rt::name_element(name_scope.as_ref(), &repeat_button_0, &repeat_button_0, "PART_MonthUpButton", 283, 31)?;
-    // Controls/WinUIControls.xaml(283,59) Theme (setter chosen at run time)
-    let priority_13 = ::ferroui_base::data::BindingPriority::Template;
-    let value_3: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::StyledElement::theme_property(), "DateTimePickerLoopingSelectorUpButtonStyle", 283, 59)?;
-    rt::assign_resource_value(repeat_button_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::StyledElement::theme_property(), value_3, &rt::ResourceChoice { name: "Theme", member: "StyledElement.Theme", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::styling::ControlTheme as ::ferroui_base::StaticType>::TYPE), null: true, line: 283, position: 59 }, ::core::option::Option::Some(priority_13))?;
-    rt::pop_parent_end_init(&context, &repeat_button_0, 283, 18)?;
-    // Controls/WinUIControls.xaml(284,18) Children
+    // Controls/WinUIControls.xaml(284,31) Name
+    rt::name_element(name_scope.as_ref(), &repeat_button_0, &repeat_button_0, "PART_MonthUpButton", 284, 31)?;
+    // Controls/WinUIControls.xaml(284,59) Theme (setter chosen at run time)
+    let priority_14 = ::ferroui_base::data::BindingPriority::Template;
+    let value_3: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::StyledElement::theme_property(), "DateTimePickerLoopingSelectorUpButtonStyle", 284, 59)?;
+    rt::assign_resource_value(repeat_button_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::StyledElement::theme_property(), value_3, &rt::ResourceChoice { name: "Theme", member: "StyledElement.Theme", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::styling::ControlTheme as ::ferroui_base::StaticType>::TYPE), null: true, line: 284, position: 59 }, ::core::option::Option::Some(priority_14))?;
+    rt::pop_parent_end_init(&context, &repeat_button_0, 284, 18)?;
+    // Controls/WinUIControls.xaml(285,18) Children
     let children_collection_5 = ::ferroui_controls::Panel::__markup_get_Children(grid_2.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/WinUIControls.xaml(284,18) RepeatButton
+    // Controls/WinUIControls.xaml(285,18) RepeatButton
     let repeat_button_1 = ::ferroui_controls::RepeatButton::new();
     repeat_button_1.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_5, ::core::clone::Clone::clone(&repeat_button_1).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &repeat_button_1);
-    // Controls/WinUIControls.xaml(284,31) Name
-    rt::name_element(name_scope.as_ref(), &repeat_button_1, &repeat_button_1, "PART_MonthDownButton", 284, 31)?;
-    // Controls/WinUIControls.xaml(284,61) Theme (setter chosen at run time)
-    let priority_14 = ::ferroui_base::data::BindingPriority::Template;
-    let value_4: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::StyledElement::theme_property(), "DateTimePickerLoopingSelectorDownButtonStyle", 284, 61)?;
-    rt::assign_resource_value(repeat_button_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::StyledElement::theme_property(), value_4, &rt::ResourceChoice { name: "Theme", member: "StyledElement.Theme", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::styling::ControlTheme as ::ferroui_base::StaticType>::TYPE), null: true, line: 284, position: 61 }, ::core::option::Option::Some(priority_14))?;
-    rt::pop_parent_end_init(&context, &repeat_button_1, 284, 18)?;
-    rt::pop_parent_end_init(&context, &grid_2, 274, 16)?;
-    // Controls/WinUIControls.xaml(286,16) Children
+    // Controls/WinUIControls.xaml(285,31) Name
+    rt::name_element(name_scope.as_ref(), &repeat_button_1, &repeat_button_1, "PART_MonthDownButton", 285, 31)?;
+    // Controls/WinUIControls.xaml(285,61) Theme (setter chosen at run time)
+    let priority_15 = ::ferroui_base::data::BindingPriority::Template;
+    let value_4: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::StyledElement::theme_property(), "DateTimePickerLoopingSelectorDownButtonStyle", 285, 61)?;
+    rt::assign_resource_value(repeat_button_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::StyledElement::theme_property(), value_4, &rt::ResourceChoice { name: "Theme", member: "StyledElement.Theme", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::styling::ControlTheme as ::ferroui_base::StaticType>::TYPE), null: true, line: 285, position: 61 }, ::core::option::Option::Some(priority_15))?;
+    rt::pop_parent_end_init(&context, &repeat_button_1, 285, 18)?;
+    rt::pop_parent_end_init(&context, &grid_2, 275, 16)?;
+    // Controls/WinUIControls.xaml(287,16) Children
     let children_collection_6 = ::ferroui_controls::Panel::__markup_get_Children(grid_1.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/WinUIControls.xaml(286,16) Grid
+    // Controls/WinUIControls.xaml(287,16) Grid
     let grid_3 = ::ferroui_controls::Grid::new();
     grid_3.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_6, ::core::clone::Clone::clone(&grid_3).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &grid_3);
-    // Controls/WinUIControls.xaml(286,21) Name
-    rt::name_element(name_scope.as_ref(), &grid_3, &grid_3, "PART_DayHost", 286, 21)?;
-    // Controls/WinUIControls.xaml(287,18) Children
+    // Controls/WinUIControls.xaml(287,21) Name
+    rt::name_element(name_scope.as_ref(), &grid_3, &grid_3, "PART_DayHost", 287, 21)?;
+    // Controls/WinUIControls.xaml(288,18) Children
     let children_collection_7 = ::ferroui_controls::Panel::__markup_get_Children(grid_3.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/WinUIControls.xaml(287,18) ScrollViewer
+    // Controls/WinUIControls.xaml(288,18) ScrollViewer
     let scroll_viewer_1 = ::ferroui_controls::ScrollViewer::new();
     scroll_viewer_1.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_7, ::core::clone::Clone::clone(&scroll_viewer_1).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &scroll_viewer_1);
-    // Controls/WinUIControls.xaml(287,18) HorizontalScrollBarVisibility
+    // Controls/WinUIControls.xaml(288,18) HorizontalScrollBarVisibility
     scroll_viewer_1.set_template_value(::ferroui_controls::ScrollViewer::horizontal_scroll_bar_visibility_property(), ::ferroui_controls::primitives::ScrollBarVisibility::Disabled);
-    // Controls/WinUIControls.xaml(287,18) VerticalScrollBarVisibility
+    // Controls/WinUIControls.xaml(288,18) VerticalScrollBarVisibility
     scroll_viewer_1.set_template_value(::ferroui_controls::ScrollViewer::vertical_scroll_bar_visibility_property(), ::ferroui_controls::primitives::ScrollBarVisibility::Hidden);
-    // Controls/WinUIControls.xaml(289,31) Template (setter chosen at run time)
-    let priority_17 = ::ferroui_base::data::BindingPriority::Template;
-    let value_5: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_controls::primitives::TemplatedControl::template_property(), "ScrollViewerScrollBarlessTemplate", 289, 31)?;
-    rt::assign_resource_value(scroll_viewer_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::TemplatedControl::template_property(), value_5, &rt::ResourceChoice { name: "Template", member: "TemplatedControl.Template", index: 1, unset: false, instance: rt::ValueHandle::Markup(<dyn ::ferroui_controls::templates::IControlTemplate as ::ferroui_base::metadata::MarkupTyped>::MARKUP), null: true, line: 289, position: 31 }, ::core::option::Option::Some(priority_17))?;
-    // Controls/WinUIControls.xaml(290,20) Content
-    // Controls/WinUIControls.xaml(290,20) DateTimePickerPanel
+    // Controls/WinUIControls.xaml(290,31) Template (setter chosen at run time)
+    let priority_18 = ::ferroui_base::data::BindingPriority::Template;
+    let value_5: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_controls::primitives::TemplatedControl::template_property(), "ScrollViewerScrollBarlessTemplate", 290, 31)?;
+    rt::assign_resource_value(scroll_viewer_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::TemplatedControl::template_property(), value_5, &rt::ResourceChoice { name: "Template", member: "TemplatedControl.Template", index: 1, unset: false, instance: rt::ValueHandle::Markup(<dyn ::ferroui_controls::templates::IControlTemplate as ::ferroui_base::metadata::MarkupTyped>::MARKUP), null: true, line: 290, position: 31 }, ::core::option::Option::Some(priority_18))?;
+    // Controls/WinUIControls.xaml(291,20) Content
+    // Controls/WinUIControls.xaml(291,20) DateTimePickerPanel
     let date_time_picker_panel_1 = ::ferroui_controls::date_time_pickers::DateTimePickerPanel::new();
     date_time_picker_panel_1.begin_init();
     scroll_viewer_1.set_value(::ferroui_controls::ContentControl::content_property(), rt::to_object(::core::clone::Clone::clone(&date_time_picker_panel_1)));
     rt::push_parent(&context, &date_time_picker_panel_1);
-    // Controls/WinUIControls.xaml(290,40) Name
-    rt::name_element(name_scope.as_ref(), &date_time_picker_panel_1, &date_time_picker_panel_1, "PART_DaySelector", 290, 40)?;
-    // Controls/WinUIControls.xaml(290,20) PanelType
+    // Controls/WinUIControls.xaml(291,40) Name
+    rt::name_element(name_scope.as_ref(), &date_time_picker_panel_1, &date_time_picker_panel_1, "PART_DaySelector", 291, 40)?;
+    // Controls/WinUIControls.xaml(291,20) PanelType
     date_time_picker_panel_1.set_template_value(::ferroui_controls::date_time_pickers::DateTimePickerPanel::panel_type_property(), ::ferroui_controls::date_time_pickers::DateTimePickerPanelType::Day);
-    // Controls/WinUIControls.xaml(292,40) ItemHeight
-    rt::bind_dynamic_resource(&context, date_time_picker_panel_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::date_time_pickers::DateTimePickerPanel::item_height_property(), "DatePickerFlyoutPresenterItemHeight", 292, 40)?;
-    // Controls/WinUIControls.xaml(290,20) ShouldLoop
+    // Controls/WinUIControls.xaml(293,40) ItemHeight
+    rt::bind_dynamic_resource(&context, date_time_picker_panel_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::date_time_pickers::DateTimePickerPanel::item_height_property(), "DatePickerFlyoutPresenterItemHeight", 293, 40)?;
+    // Controls/WinUIControls.xaml(291,20) ShouldLoop
     date_time_picker_panel_1.set_template_value(::ferroui_controls::date_time_pickers::DateTimePickerPanel::should_loop_property(), ::core::clone::Clone::clone(&true));
-    rt::pop_parent_end_init(&context, &date_time_picker_panel_1, 290, 20)?;
-    rt::pop_parent_end_init(&context, &scroll_viewer_1, 287, 18)?;
-    // Controls/WinUIControls.xaml(295,18) Children
+    rt::pop_parent_end_init(&context, &date_time_picker_panel_1, 291, 20)?;
+    rt::pop_parent_end_init(&context, &scroll_viewer_1, 288, 18)?;
+    // Controls/WinUIControls.xaml(296,18) Children
     let children_collection_8 = ::ferroui_controls::Panel::__markup_get_Children(grid_3.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/WinUIControls.xaml(295,18) RepeatButton
+    // Controls/WinUIControls.xaml(296,18) RepeatButton
     let repeat_button_2 = ::ferroui_controls::RepeatButton::new();
     repeat_button_2.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_8, ::core::clone::Clone::clone(&repeat_button_2).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &repeat_button_2);
-    // Controls/WinUIControls.xaml(295,31) Name
-    rt::name_element(name_scope.as_ref(), &repeat_button_2, &repeat_button_2, "PART_DayUpButton", 295, 31)?;
-    // Controls/WinUIControls.xaml(295,57) Theme (setter chosen at run time)
-    let priority_20 = ::ferroui_base::data::BindingPriority::Template;
-    let value_6: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::StyledElement::theme_property(), "DateTimePickerLoopingSelectorUpButtonStyle", 295, 57)?;
-    rt::assign_resource_value(repeat_button_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::StyledElement::theme_property(), value_6, &rt::ResourceChoice { name: "Theme", member: "StyledElement.Theme", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::styling::ControlTheme as ::ferroui_base::StaticType>::TYPE), null: true, line: 295, position: 57 }, ::core::option::Option::Some(priority_20))?;
-    rt::pop_parent_end_init(&context, &repeat_button_2, 295, 18)?;
-    // Controls/WinUIControls.xaml(296,18) Children
+    // Controls/WinUIControls.xaml(296,31) Name
+    rt::name_element(name_scope.as_ref(), &repeat_button_2, &repeat_button_2, "PART_DayUpButton", 296, 31)?;
+    // Controls/WinUIControls.xaml(296,57) Theme (setter chosen at run time)
+    let priority_21 = ::ferroui_base::data::BindingPriority::Template;
+    let value_6: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::StyledElement::theme_property(), "DateTimePickerLoopingSelectorUpButtonStyle", 296, 57)?;
+    rt::assign_resource_value(repeat_button_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::StyledElement::theme_property(), value_6, &rt::ResourceChoice { name: "Theme", member: "StyledElement.Theme", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::styling::ControlTheme as ::ferroui_base::StaticType>::TYPE), null: true, line: 296, position: 57 }, ::core::option::Option::Some(priority_21))?;
+    rt::pop_parent_end_init(&context, &repeat_button_2, 296, 18)?;
+    // Controls/WinUIControls.xaml(297,18) Children
     let children_collection_9 = ::ferroui_controls::Panel::__markup_get_Children(grid_3.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/WinUIControls.xaml(296,18) RepeatButton
+    // Controls/WinUIControls.xaml(297,18) RepeatButton
     let repeat_button_3 = ::ferroui_controls::RepeatButton::new();
     repeat_button_3.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_9, ::core::clone::Clone::clone(&repeat_button_3).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &repeat_button_3);
-    // Controls/WinUIControls.xaml(296,31) Name
-    rt::name_element(name_scope.as_ref(), &repeat_button_3, &repeat_button_3, "PART_DayDownButton", 296, 31)?;
-    // Controls/WinUIControls.xaml(296,59) Theme (setter chosen at run time)
-    let priority_21 = ::ferroui_base::data::BindingPriority::Template;
-    let value_7: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::StyledElement::theme_property(), "DateTimePickerLoopingSelectorDownButtonStyle", 296, 59)?;
-    rt::assign_resource_value(repeat_button_3.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::StyledElement::theme_property(), value_7, &rt::ResourceChoice { name: "Theme", member: "StyledElement.Theme", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::styling::ControlTheme as ::ferroui_base::StaticType>::TYPE), null: true, line: 296, position: 59 }, ::core::option::Option::Some(priority_21))?;
-    rt::pop_parent_end_init(&context, &repeat_button_3, 296, 18)?;
-    rt::pop_parent_end_init(&context, &grid_3, 286, 16)?;
-    // Controls/WinUIControls.xaml(298,16) Children
+    // Controls/WinUIControls.xaml(297,31) Name
+    rt::name_element(name_scope.as_ref(), &repeat_button_3, &repeat_button_3, "PART_DayDownButton", 297, 31)?;
+    // Controls/WinUIControls.xaml(297,59) Theme (setter chosen at run time)
+    let priority_22 = ::ferroui_base::data::BindingPriority::Template;
+    let value_7: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::StyledElement::theme_property(), "DateTimePickerLoopingSelectorDownButtonStyle", 297, 59)?;
+    rt::assign_resource_value(repeat_button_3.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::StyledElement::theme_property(), value_7, &rt::ResourceChoice { name: "Theme", member: "StyledElement.Theme", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::styling::ControlTheme as ::ferroui_base::StaticType>::TYPE), null: true, line: 297, position: 59 }, ::core::option::Option::Some(priority_22))?;
+    rt::pop_parent_end_init(&context, &repeat_button_3, 297, 18)?;
+    rt::pop_parent_end_init(&context, &grid_3, 287, 16)?;
+    // Controls/WinUIControls.xaml(299,16) Children
     let children_collection_10 = ::ferroui_controls::Panel::__markup_get_Children(grid_1.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/WinUIControls.xaml(298,16) Grid
+    // Controls/WinUIControls.xaml(299,16) Grid
     let grid_4 = ::ferroui_controls::Grid::new();
     grid_4.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_10, ::core::clone::Clone::clone(&grid_4).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &grid_4);
-    // Controls/WinUIControls.xaml(298,21) Name
-    rt::name_element(name_scope.as_ref(), &grid_4, &grid_4, "PART_YearHost", 298, 21)?;
-    // Controls/WinUIControls.xaml(299,18) Children
+    // Controls/WinUIControls.xaml(299,21) Name
+    rt::name_element(name_scope.as_ref(), &grid_4, &grid_4, "PART_YearHost", 299, 21)?;
+    // Controls/WinUIControls.xaml(300,18) Children
     let children_collection_11 = ::ferroui_controls::Panel::__markup_get_Children(grid_4.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/WinUIControls.xaml(299,18) ScrollViewer
+    // Controls/WinUIControls.xaml(300,18) ScrollViewer
     let scroll_viewer_2 = ::ferroui_controls::ScrollViewer::new();
     scroll_viewer_2.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_11, ::core::clone::Clone::clone(&scroll_viewer_2).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &scroll_viewer_2);
-    // Controls/WinUIControls.xaml(299,18) HorizontalScrollBarVisibility
+    // Controls/WinUIControls.xaml(300,18) HorizontalScrollBarVisibility
     scroll_viewer_2.set_template_value(::ferroui_controls::ScrollViewer::horizontal_scroll_bar_visibility_property(), ::ferroui_controls::primitives::ScrollBarVisibility::Disabled);
-    // Controls/WinUIControls.xaml(299,18) VerticalScrollBarVisibility
+    // Controls/WinUIControls.xaml(300,18) VerticalScrollBarVisibility
     scroll_viewer_2.set_template_value(::ferroui_controls::ScrollViewer::vertical_scroll_bar_visibility_property(), ::ferroui_controls::primitives::ScrollBarVisibility::Hidden);
-    // Controls/WinUIControls.xaml(301,31) Template (setter chosen at run time)
-    let priority_24 = ::ferroui_base::data::BindingPriority::Template;
-    let value_8: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_controls::primitives::TemplatedControl::template_property(), "ScrollViewerScrollBarlessTemplate", 301, 31)?;
-    rt::assign_resource_value(scroll_viewer_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::TemplatedControl::template_property(), value_8, &rt::ResourceChoice { name: "Template", member: "TemplatedControl.Template", index: 1, unset: false, instance: rt::ValueHandle::Markup(<dyn ::ferroui_controls::templates::IControlTemplate as ::ferroui_base::metadata::MarkupTyped>::MARKUP), null: true, line: 301, position: 31 }, ::core::option::Option::Some(priority_24))?;
-    // Controls/WinUIControls.xaml(302,20) Content
-    // Controls/WinUIControls.xaml(302,20) DateTimePickerPanel
+    // Controls/WinUIControls.xaml(302,31) Template (setter chosen at run time)
+    let priority_25 = ::ferroui_base::data::BindingPriority::Template;
+    let value_8: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_controls::primitives::TemplatedControl::template_property(), "ScrollViewerScrollBarlessTemplate", 302, 31)?;
+    rt::assign_resource_value(scroll_viewer_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::TemplatedControl::template_property(), value_8, &rt::ResourceChoice { name: "Template", member: "TemplatedControl.Template", index: 1, unset: false, instance: rt::ValueHandle::Markup(<dyn ::ferroui_controls::templates::IControlTemplate as ::ferroui_base::metadata::MarkupTyped>::MARKUP), null: true, line: 302, position: 31 }, ::core::option::Option::Some(priority_25))?;
+    // Controls/WinUIControls.xaml(303,20) Content
+    // Controls/WinUIControls.xaml(303,20) DateTimePickerPanel
     let date_time_picker_panel_2 = ::ferroui_controls::date_time_pickers::DateTimePickerPanel::new();
     date_time_picker_panel_2.begin_init();
     scroll_viewer_2.set_value(::ferroui_controls::ContentControl::content_property(), rt::to_object(::core::clone::Clone::clone(&date_time_picker_panel_2)));
     rt::push_parent(&context, &date_time_picker_panel_2);
-    // Controls/WinUIControls.xaml(302,40) Name
-    rt::name_element(name_scope.as_ref(), &date_time_picker_panel_2, &date_time_picker_panel_2, "PART_YearSelector", 302, 40)?;
-    // Controls/WinUIControls.xaml(302,20) PanelType
+    // Controls/WinUIControls.xaml(303,40) Name
+    rt::name_element(name_scope.as_ref(), &date_time_picker_panel_2, &date_time_picker_panel_2, "PART_YearSelector", 303, 40)?;
+    // Controls/WinUIControls.xaml(303,20) PanelType
     date_time_picker_panel_2.set_template_value(::ferroui_controls::date_time_pickers::DateTimePickerPanel::panel_type_property(), ::ferroui_controls::date_time_pickers::DateTimePickerPanelType::Year);
-    // Controls/WinUIControls.xaml(304,40) ItemHeight
-    rt::bind_dynamic_resource(&context, date_time_picker_panel_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::date_time_pickers::DateTimePickerPanel::item_height_property(), "DatePickerFlyoutPresenterItemHeight", 304, 40)?;
-    // Controls/WinUIControls.xaml(302,20) ShouldLoop
+    // Controls/WinUIControls.xaml(305,40) ItemHeight
+    rt::bind_dynamic_resource(&context, date_time_picker_panel_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::date_time_pickers::DateTimePickerPanel::item_height_property(), "DatePickerFlyoutPresenterItemHeight", 305, 40)?;
+    // Controls/WinUIControls.xaml(303,20) ShouldLoop
     date_time_picker_panel_2.set_template_value(::ferroui_controls::date_time_pickers::DateTimePickerPanel::should_loop_property(), ::core::clone::Clone::clone(&false));
-    rt::pop_parent_end_init(&context, &date_time_picker_panel_2, 302, 20)?;
-    rt::pop_parent_end_init(&context, &scroll_viewer_2, 299, 18)?;
-    // Controls/WinUIControls.xaml(307,18) Children
+    rt::pop_parent_end_init(&context, &date_time_picker_panel_2, 303, 20)?;
+    rt::pop_parent_end_init(&context, &scroll_viewer_2, 300, 18)?;
+    // Controls/WinUIControls.xaml(308,18) Children
     let children_collection_12 = ::ferroui_controls::Panel::__markup_get_Children(grid_4.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/WinUIControls.xaml(307,18) RepeatButton
+    // Controls/WinUIControls.xaml(308,18) RepeatButton
     let repeat_button_4 = ::ferroui_controls::RepeatButton::new();
     repeat_button_4.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_12, ::core::clone::Clone::clone(&repeat_button_4).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &repeat_button_4);
-    // Controls/WinUIControls.xaml(307,31) Name
-    rt::name_element(name_scope.as_ref(), &repeat_button_4, &repeat_button_4, "PART_YearUpButton", 307, 31)?;
-    // Controls/WinUIControls.xaml(307,58) Theme (setter chosen at run time)
-    let priority_27 = ::ferroui_base::data::BindingPriority::Template;
-    let value_9: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::StyledElement::theme_property(), "DateTimePickerLoopingSelectorUpButtonStyle", 307, 58)?;
-    rt::assign_resource_value(repeat_button_4.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::StyledElement::theme_property(), value_9, &rt::ResourceChoice { name: "Theme", member: "StyledElement.Theme", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::styling::ControlTheme as ::ferroui_base::StaticType>::TYPE), null: true, line: 307, position: 58 }, ::core::option::Option::Some(priority_27))?;
-    rt::pop_parent_end_init(&context, &repeat_button_4, 307, 18)?;
-    // Controls/WinUIControls.xaml(308,18) Children
+    // Controls/WinUIControls.xaml(308,31) Name
+    rt::name_element(name_scope.as_ref(), &repeat_button_4, &repeat_button_4, "PART_YearUpButton", 308, 31)?;
+    // Controls/WinUIControls.xaml(308,58) Theme (setter chosen at run time)
+    let priority_28 = ::ferroui_base::data::BindingPriority::Template;
+    let value_9: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::StyledElement::theme_property(), "DateTimePickerLoopingSelectorUpButtonStyle", 308, 58)?;
+    rt::assign_resource_value(repeat_button_4.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::StyledElement::theme_property(), value_9, &rt::ResourceChoice { name: "Theme", member: "StyledElement.Theme", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::styling::ControlTheme as ::ferroui_base::StaticType>::TYPE), null: true, line: 308, position: 58 }, ::core::option::Option::Some(priority_28))?;
+    rt::pop_parent_end_init(&context, &repeat_button_4, 308, 18)?;
+    // Controls/WinUIControls.xaml(309,18) Children
     let children_collection_13 = ::ferroui_controls::Panel::__markup_get_Children(grid_4.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/WinUIControls.xaml(308,18) RepeatButton
+    // Controls/WinUIControls.xaml(309,18) RepeatButton
     let repeat_button_5 = ::ferroui_controls::RepeatButton::new();
     repeat_button_5.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_13, ::core::clone::Clone::clone(&repeat_button_5).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &repeat_button_5);
-    // Controls/WinUIControls.xaml(308,31) Name
-    rt::name_element(name_scope.as_ref(), &repeat_button_5, &repeat_button_5, "PART_YearDownButton", 308, 31)?;
-    // Controls/WinUIControls.xaml(308,60) Theme (setter chosen at run time)
-    let priority_28 = ::ferroui_base::data::BindingPriority::Template;
-    let value_10: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::StyledElement::theme_property(), "DateTimePickerLoopingSelectorDownButtonStyle", 308, 60)?;
-    rt::assign_resource_value(repeat_button_5.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::StyledElement::theme_property(), value_10, &rt::ResourceChoice { name: "Theme", member: "StyledElement.Theme", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::styling::ControlTheme as ::ferroui_base::StaticType>::TYPE), null: true, line: 308, position: 60 }, ::core::option::Option::Some(priority_28))?;
-    rt::pop_parent_end_init(&context, &repeat_button_5, 308, 18)?;
-    rt::pop_parent_end_init(&context, &grid_4, 298, 16)?;
-    // Controls/WinUIControls.xaml(310,16) Children
+    // Controls/WinUIControls.xaml(309,31) Name
+    rt::name_element(name_scope.as_ref(), &repeat_button_5, &repeat_button_5, "PART_YearDownButton", 309, 31)?;
+    // Controls/WinUIControls.xaml(309,60) Theme (setter chosen at run time)
+    let priority_29 = ::ferroui_base::data::BindingPriority::Template;
+    let value_10: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::StyledElement::theme_property(), "DateTimePickerLoopingSelectorDownButtonStyle", 309, 60)?;
+    rt::assign_resource_value(repeat_button_5.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::StyledElement::theme_property(), value_10, &rt::ResourceChoice { name: "Theme", member: "StyledElement.Theme", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::styling::ControlTheme as ::ferroui_base::StaticType>::TYPE), null: true, line: 309, position: 60 }, ::core::option::Option::Some(priority_29))?;
+    rt::pop_parent_end_init(&context, &repeat_button_5, 309, 18)?;
+    rt::pop_parent_end_init(&context, &grid_4, 299, 16)?;
+    // Controls/WinUIControls.xaml(311,16) Children
     let children_collection_14 = ::ferroui_controls::Panel::__markup_get_Children(grid_1.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/WinUIControls.xaml(310,16) Rectangle
+    // Controls/WinUIControls.xaml(311,16) Rectangle
     let rectangle_0 = ::ferroui_controls::shapes::Rectangle::new();
     rectangle_0.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_14, ::core::clone::Clone::clone(&rectangle_0).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &rectangle_0);
-    // Controls/WinUIControls.xaml(310,26) Name
-    rt::name_element(name_scope.as_ref(), &rectangle_0, &rectangle_0, "PART_FirstSpacer", 310, 26)?;
-    // Controls/WinUIControls.xaml(310,16) ZIndex
+    // Controls/WinUIControls.xaml(311,26) Name
+    rt::name_element(name_scope.as_ref(), &rectangle_0, &rectangle_0, "PART_FirstSpacer", 311, 26)?;
+    // Controls/WinUIControls.xaml(311,16) ZIndex
     rectangle_0.set_template_value(::ferroui_base::Visual::z_index_property(), 10000_i32);
-    // Controls/WinUIControls.xaml(312,26) Fill
-    rt::bind_dynamic_resource(&context, rectangle_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Shape::fill_property(), "DatePickerFlyoutPresenterSpacerFill", 312, 26)?;
-    // Controls/WinUIControls.xaml(310,16) HorizontalAlignment
+    // Controls/WinUIControls.xaml(313,26) Fill
+    rt::bind_dynamic_resource(&context, rectangle_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Shape::fill_property(), "DatePickerFlyoutPresenterSpacerFill", 313, 26)?;
+    // Controls/WinUIControls.xaml(311,16) HorizontalAlignment
     rectangle_0.set_template_value(::ferroui_base::layout::Layoutable::horizontal_alignment_property(), ::ferroui_base::layout::HorizontalAlignment::Center);
-    // Controls/WinUIControls.xaml(314,26) Width
-    rt::bind_dynamic_resource(&context, rectangle_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::layout::Layoutable::width_property(), "DatePickerSpacerThemeWidth", 314, 26)?;
-    // Controls/WinUIControls.xaml(310,16) Column
+    // Controls/WinUIControls.xaml(315,26) Width
+    rt::bind_dynamic_resource(&context, rectangle_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::layout::Layoutable::width_property(), "DatePickerSpacerThemeWidth", 315, 26)?;
+    // Controls/WinUIControls.xaml(311,16) Column
     rectangle_0.set_template_value(::ferroui_controls::Grid::column_property(), 1_i32);
-    rt::pop_parent_end_init(&context, &rectangle_0, 310, 16)?;
-    // Controls/WinUIControls.xaml(316,16) Children
+    rt::pop_parent_end_init(&context, &rectangle_0, 311, 16)?;
+    // Controls/WinUIControls.xaml(317,16) Children
     let children_collection_15 = ::ferroui_controls::Panel::__markup_get_Children(grid_1.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/WinUIControls.xaml(316,16) Rectangle
+    // Controls/WinUIControls.xaml(317,16) Rectangle
     let rectangle_1 = ::ferroui_controls::shapes::Rectangle::new();
     rectangle_1.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_15, ::core::clone::Clone::clone(&rectangle_1).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &rectangle_1);
-    // Controls/WinUIControls.xaml(316,26) Name
-    rt::name_element(name_scope.as_ref(), &rectangle_1, &rectangle_1, "PART_SecondSpacer", 316, 26)?;
-    // Controls/WinUIControls.xaml(316,16) ZIndex
+    // Controls/WinUIControls.xaml(317,26) Name
+    rt::name_element(name_scope.as_ref(), &rectangle_1, &rectangle_1, "PART_SecondSpacer", 317, 26)?;
+    // Controls/WinUIControls.xaml(317,16) ZIndex
     rectangle_1.set_template_value(::ferroui_base::Visual::z_index_property(), 10000_i32);
-    // Controls/WinUIControls.xaml(318,26) Fill
-    rt::bind_dynamic_resource(&context, rectangle_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Shape::fill_property(), "DatePickerFlyoutPresenterSpacerFill", 318, 26)?;
-    // Controls/WinUIControls.xaml(316,16) HorizontalAlignment
+    // Controls/WinUIControls.xaml(319,26) Fill
+    rt::bind_dynamic_resource(&context, rectangle_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Shape::fill_property(), "DatePickerFlyoutPresenterSpacerFill", 319, 26)?;
+    // Controls/WinUIControls.xaml(317,16) HorizontalAlignment
     rectangle_1.set_template_value(::ferroui_base::layout::Layoutable::horizontal_alignment_property(), ::ferroui_base::layout::HorizontalAlignment::Center);
-    // Controls/WinUIControls.xaml(320,26) Width
-    rt::bind_dynamic_resource(&context, rectangle_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::layout::Layoutable::width_property(), "DatePickerSpacerThemeWidth", 320, 26)?;
-    // Controls/WinUIControls.xaml(316,16) Column
+    // Controls/WinUIControls.xaml(321,26) Width
+    rt::bind_dynamic_resource(&context, rectangle_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::layout::Layoutable::width_property(), "DatePickerSpacerThemeWidth", 321, 26)?;
+    // Controls/WinUIControls.xaml(317,16) Column
     rectangle_1.set_template_value(::ferroui_controls::Grid::column_property(), 3_i32);
-    rt::pop_parent_end_init(&context, &rectangle_1, 316, 16)?;
-    rt::pop_parent_end_init(&context, &grid_1, 257, 14)?;
-    // Controls/WinUIControls.xaml(323,14) Children
+    rt::pop_parent_end_init(&context, &rectangle_1, 317, 16)?;
+    rt::pop_parent_end_init(&context, &grid_1, 258, 14)?;
+    // Controls/WinUIControls.xaml(324,14) Children
     let children_collection_16 = ::ferroui_controls::Panel::__markup_get_Children(grid_0.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/WinUIControls.xaml(323,14) Grid
+    // Controls/WinUIControls.xaml(324,14) Grid
     let grid_5 = ::ferroui_controls::Grid::new();
     grid_5.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_16, ::core::clone::Clone::clone(&grid_5).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &grid_5);
-    // Controls/WinUIControls.xaml(323,19) Name
-    rt::name_element(name_scope.as_ref(), &grid_5, &grid_5, "AcceptDismissHostGrid", 323, 19)?;
-    // Controls/WinUIControls.xaml(323,14) Row
+    // Controls/WinUIControls.xaml(324,19) Name
+    rt::name_element(name_scope.as_ref(), &grid_5, &grid_5, "AcceptDismissHostGrid", 324, 19)?;
+    // Controls/WinUIControls.xaml(324,14) Row
     grid_5.set_template_value(::ferroui_controls::Grid::row_property(), 1_i32);
-    // Controls/WinUIControls.xaml(325,19) Height
-    rt::bind_dynamic_resource(&context, grid_5.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::layout::Layoutable::height_property(), "DatePickerFlyoutPresenterAcceptDismissHostGridHeight", 325, 19)?;
-    // Controls/WinUIControls.xaml(323,14) ColumnDefinitions
+    // Controls/WinUIControls.xaml(326,19) Height
+    rt::bind_dynamic_resource(&context, grid_5.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::layout::Layoutable::height_property(), "DatePickerFlyoutPresenterAcceptDismissHostGridHeight", 326, 19)?;
+    // Controls/WinUIControls.xaml(324,14) ColumnDefinitions
     let column_definitions_0 = ::ferroui_controls::ColumnDefinitions::__markup_new_0();
-    rt::invoked(<::ferroui_controls::FerroListOf<::ferroui_base::Ref<::ferroui_controls::ColumnDefinition>>>::__markup_set_Capacity(&column_definitions_0, 2_i32), 326, 19)?;
-    // Controls/WinUIControls.xaml(326,19) ColumnDefinition
+    rt::invoked(<::ferroui_controls::FerroListOf<::ferroui_base::Ref<::ferroui_controls::ColumnDefinition>>>::__markup_set_Capacity(&column_definitions_0, 2_i32), 327, 19)?;
+    // Controls/WinUIControls.xaml(327,19) ColumnDefinition
     let column_definition_0 = ::ferroui_controls::ColumnDefinition::__markup_new_1(::ferroui_controls::GridLength::__markup_new_2(1.0_f64, ::ferroui_controls::GridUnitType::Star));
     ::ferroui_controls::ColumnDefinitions::__markup_Add_0(&column_definitions_0, ::core::clone::Clone::clone(&column_definition_0));
-    // Controls/WinUIControls.xaml(326,19) ColumnDefinition
+    // Controls/WinUIControls.xaml(327,19) ColumnDefinition
     let column_definition_1 = ::ferroui_controls::ColumnDefinition::__markup_new_1(::ferroui_controls::GridLength::__markup_new_2(1.0_f64, ::ferroui_controls::GridUnitType::Star));
     ::ferroui_controls::ColumnDefinitions::__markup_Add_0(&column_definitions_0, ::core::clone::Clone::clone(&column_definition_1));
     ::ferroui_controls::Grid::__markup_set_ColumnDefinitions(&grid_5, ::core::clone::Clone::clone(&column_definitions_0));
-    // Controls/WinUIControls.xaml(327,16) Children
+    // Controls/WinUIControls.xaml(328,16) Children
     let children_collection_17 = ::ferroui_controls::Panel::__markup_get_Children(grid_5.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/WinUIControls.xaml(327,16) Rectangle
+    // Controls/WinUIControls.xaml(328,16) Rectangle
     let rectangle_2 = ::ferroui_controls::shapes::Rectangle::new();
     rectangle_2.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_17, ::core::clone::Clone::clone(&rectangle_2).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &rectangle_2);
-    // Controls/WinUIControls.xaml(327,26) Height
-    rt::bind_dynamic_resource(&context, rectangle_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::layout::Layoutable::height_property(), "DatePickerSpacerThemeWidth", 327, 26)?;
-    // Controls/WinUIControls.xaml(327,16) VerticalAlignment
+    // Controls/WinUIControls.xaml(328,26) Height
+    rt::bind_dynamic_resource(&context, rectangle_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::layout::Layoutable::height_property(), "DatePickerSpacerThemeWidth", 328, 26)?;
+    // Controls/WinUIControls.xaml(328,16) VerticalAlignment
     rectangle_2.set_template_value(::ferroui_base::layout::Layoutable::vertical_alignment_property(), ::ferroui_base::layout::VerticalAlignment::Top);
-    // Controls/WinUIControls.xaml(329,26) Fill
-    rt::bind_dynamic_resource(&context, rectangle_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Shape::fill_property(), "DatePickerFlyoutPresenterSpacerFill", 329, 26)?;
-    // Controls/WinUIControls.xaml(327,16) ColumnSpan
+    // Controls/WinUIControls.xaml(330,26) Fill
+    rt::bind_dynamic_resource(&context, rectangle_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Shape::fill_property(), "DatePickerFlyoutPresenterSpacerFill", 330, 26)?;
+    // Controls/WinUIControls.xaml(328,16) ColumnSpan
     rectangle_2.set_template_value(::ferroui_controls::Grid::column_span_property(), 2_i32);
-    rt::pop_parent_end_init(&context, &rectangle_2, 327, 16)?;
-    // Controls/WinUIControls.xaml(331,16) Children
+    rt::pop_parent_end_init(&context, &rectangle_2, 328, 16)?;
+    // Controls/WinUIControls.xaml(332,16) Children
     let children_collection_18 = ::ferroui_controls::Panel::__markup_get_Children(grid_5.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/WinUIControls.xaml(331,16) Button
+    // Controls/WinUIControls.xaml(332,16) Button
     let button_0 = ::ferroui_controls::Button::new();
     button_0.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_18, ::core::clone::Clone::clone(&button_0).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &button_0);
-    // Controls/WinUIControls.xaml(331,23) Name
-    rt::name_element(name_scope.as_ref(), &button_0, &button_0, "PART_AcceptButton", 331, 23)?;
-    // Controls/WinUIControls.xaml(331,16) Column
+    // Controls/WinUIControls.xaml(332,23) Name
+    rt::name_element(name_scope.as_ref(), &button_0, &button_0, "PART_AcceptButton", 332, 23)?;
+    // Controls/WinUIControls.xaml(332,16) Column
     button_0.set_template_value(::ferroui_controls::Grid::column_property(), 0_i32);
-    // Controls/WinUIControls.xaml(333,23) Theme (setter chosen at run time)
-    let priority_39 = ::ferroui_base::data::BindingPriority::Template;
-    let value_11: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::StyledElement::theme_property(), "DateTimePickerFlyoutButtonStyle", 333, 23)?;
-    rt::assign_resource_value(button_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::StyledElement::theme_property(), value_11, &rt::ResourceChoice { name: "Theme", member: "StyledElement.Theme", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::styling::ControlTheme as ::ferroui_base::StaticType>::TYPE), null: true, line: 333, position: 23 }, ::core::option::Option::Some(priority_39))?;
-    // Controls/WinUIControls.xaml(331,16) FontSize
+    // Controls/WinUIControls.xaml(334,23) Theme (setter chosen at run time)
+    let priority_40 = ::ferroui_base::data::BindingPriority::Template;
+    let value_11: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::StyledElement::theme_property(), "DateTimePickerFlyoutButtonStyle", 334, 23)?;
+    rt::assign_resource_value(button_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::StyledElement::theme_property(), value_11, &rt::ResourceChoice { name: "Theme", member: "StyledElement.Theme", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::styling::ControlTheme as ::ferroui_base::StaticType>::TYPE), null: true, line: 334, position: 23 }, ::core::option::Option::Some(priority_40))?;
+    // Controls/WinUIControls.xaml(332,16) FontSize
     button_0.set_template_value(::ferroui_controls::primitives::TemplatedControl::font_size_property(), 16.0_f64);
-    // Controls/WinUIControls.xaml(331,16) HorizontalAlignment
+    // Controls/WinUIControls.xaml(332,16) HorizontalAlignment
     button_0.set_template_value(::ferroui_base::layout::Layoutable::horizontal_alignment_property(), ::ferroui_base::layout::HorizontalAlignment::Stretch);
-    // Controls/WinUIControls.xaml(331,16) VerticalAlignment
+    // Controls/WinUIControls.xaml(332,16) VerticalAlignment
     button_0.set_template_value(::ferroui_base::layout::Layoutable::vertical_alignment_property(), ::ferroui_base::layout::VerticalAlignment::Stretch);
-    // Controls/WinUIControls.xaml(331,16) HorizontalContentAlignment
+    // Controls/WinUIControls.xaml(332,16) HorizontalContentAlignment
     button_0.set_template_value(::ferroui_controls::ContentControl::horizontal_content_alignment_property(), ::ferroui_base::layout::HorizontalAlignment::Center);
-    // Controls/WinUIControls.xaml(331,16) VerticalContentAlignment
+    // Controls/WinUIControls.xaml(332,16) VerticalContentAlignment
     button_0.set_template_value(::ferroui_controls::ContentControl::vertical_content_alignment_property(), ::ferroui_base::layout::VerticalAlignment::Center);
-    // Controls/WinUIControls.xaml(339,23) Margin (setter chosen at run time)
-    let priority_45 = ::ferroui_base::data::BindingPriority::Template;
-    let value_12: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::layout::Layoutable::margin_property(), "DatePickerFlyoutPresenterAcceptMargin", 339, 23)?;
-    rt::assign_resource_value(button_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::layout::Layoutable::margin_property(), value_12, &rt::ResourceChoice { name: "Margin", member: "Layoutable.Margin", index: 1, unset: false, instance: rt::ValueHandle::Markup(<::ferroui_base::Thickness as ::ferroui_base::metadata::MarkupTyped>::MARKUP), null: false, line: 339, position: 23 }, ::core::option::Option::Some(priority_45))?;
-    // Controls/WinUIControls.xaml(331,16) Padding
+    // Controls/WinUIControls.xaml(340,23) Margin (setter chosen at run time)
+    let priority_46 = ::ferroui_base::data::BindingPriority::Template;
+    let value_12: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::layout::Layoutable::margin_property(), "DatePickerFlyoutPresenterAcceptMargin", 340, 23)?;
+    rt::assign_resource_value(button_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::layout::Layoutable::margin_property(), value_12, &rt::ResourceChoice { name: "Margin", member: "Layoutable.Margin", index: 1, unset: false, instance: rt::ValueHandle::Markup(<::ferroui_base::Thickness as ::ferroui_base::metadata::MarkupTyped>::MARKUP), null: false, line: 340, position: 23 }, ::core::option::Option::Some(priority_46))?;
+    // Controls/WinUIControls.xaml(332,16) Padding
     button_0.set_template_value(::ferroui_controls::primitives::TemplatedControl::padding_property(), ::ferroui_base::Thickness::__markup_new_3(4.0_f64, 4.0_f64, 4.0_f64, 4.0_f64));
-    // Controls/WinUIControls.xaml(342,18) Content
-    // Controls/WinUIControls.xaml(342,18) Path
+    // Controls/WinUIControls.xaml(343,18) Content
+    // Controls/WinUIControls.xaml(343,18) Path
     let path_0 = ::ferroui_controls::shapes::Path::new();
     path_0.begin_init();
     button_0.set_value(::ferroui_controls::ContentControl::content_property(), rt::to_object(::core::clone::Clone::clone(&path_0)));
     rt::push_parent(&context, &path_0);
-    // Controls/WinUIControls.xaml(342,23) Data (setter chosen at run time)
-    let priority_47 = ::ferroui_base::data::BindingPriority::Template;
-    let value_13: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_controls::shapes::Path::data_property(), "GlyphGeometryE8FB", 342, 23)?;
-    rt::assign_resource_value(path_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Path::data_property(), value_13, &rt::ResourceChoice { name: "Data", member: "Path.Data", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::media::Geometry as ::ferroui_base::StaticType>::TYPE), null: true, line: 342, position: 23 }, ::core::option::Option::Some(priority_47))?;
-    // Controls/WinUIControls.xaml(343,23) Fill
+    // Controls/WinUIControls.xaml(343,23) Data (setter chosen at run time)
+    let priority_48 = ::ferroui_base::data::BindingPriority::Template;
+    let value_13: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_controls::shapes::Path::data_property(), "GlyphGeometryE8FB", 343, 23)?;
+    rt::assign_resource_value(path_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Path::data_property(), value_13, &rt::ResourceChoice { name: "Data", member: "Path.Data", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::media::Geometry as ::ferroui_base::StaticType>::TYPE), null: true, line: 343, position: 23 }, ::core::option::Option::Some(priority_48))?;
+    // Controls/WinUIControls.xaml(344,23) Fill
     let path_1 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::Button as ::ferroui_base::StaticType>::TYPE), 0);
         let builder = builder.ferro_property(rt::property(::ferroui_controls::primitives::TemplatedControl::foreground_property()));
         builder.build()
     };
-    rt::bind_compiled_binding(&context, path_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Shape::fill_property(), path_1.clone(), 343, 23)?;
-    // Controls/WinUIControls.xaml(342,18) Stretch
+    rt::bind_compiled_binding(&context, path_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Shape::fill_property(), path_1.clone(), 344, 23)?;
+    // Controls/WinUIControls.xaml(343,18) Stretch
     path_0.set_template_value(::ferroui_controls::shapes::Shape::stretch_property(), ::ferroui_base::media::Stretch::Uniform);
-    // Controls/WinUIControls.xaml(342,18) Width
+    // Controls/WinUIControls.xaml(343,18) Width
     path_0.set_template_value(::ferroui_base::layout::Layoutable::width_property(), 14.0_f64);
-    rt::pop_parent_end_init(&context, &path_0, 342, 18)?;
-    rt::pop_parent_end_init(&context, &button_0, 331, 16)?;
-    // Controls/WinUIControls.xaml(347,16) Children
+    rt::pop_parent_end_init(&context, &path_0, 343, 18)?;
+    rt::pop_parent_end_init(&context, &button_0, 332, 16)?;
+    // Controls/WinUIControls.xaml(348,16) Children
     let children_collection_19 = ::ferroui_controls::Panel::__markup_get_Children(grid_5.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/WinUIControls.xaml(347,16) Button
+    // Controls/WinUIControls.xaml(348,16) Button
     let button_1 = ::ferroui_controls::Button::new();
     button_1.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_19, ::core::clone::Clone::clone(&button_1).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &button_1);
-    // Controls/WinUIControls.xaml(347,23) Name
-    rt::name_element(name_scope.as_ref(), &button_1, &button_1, "PART_DismissButton", 347, 23)?;
-    // Controls/WinUIControls.xaml(347,16) Column
+    // Controls/WinUIControls.xaml(348,23) Name
+    rt::name_element(name_scope.as_ref(), &button_1, &button_1, "PART_DismissButton", 348, 23)?;
+    // Controls/WinUIControls.xaml(348,16) Column
     button_1.set_template_value(::ferroui_controls::Grid::column_property(), 1_i32);
-    // Controls/WinUIControls.xaml(349,23) Theme (setter chosen at run time)
-    let priority_51 = ::ferroui_base::data::BindingPriority::Template;
-    let value_14: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::StyledElement::theme_property(), "DateTimePickerFlyoutButtonStyle", 349, 23)?;
-    rt::assign_resource_value(button_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::StyledElement::theme_property(), value_14, &rt::ResourceChoice { name: "Theme", member: "StyledElement.Theme", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::styling::ControlTheme as ::ferroui_base::StaticType>::TYPE), null: true, line: 349, position: 23 }, ::core::option::Option::Some(priority_51))?;
-    // Controls/WinUIControls.xaml(347,16) FontSize
+    // Controls/WinUIControls.xaml(350,23) Theme (setter chosen at run time)
+    let priority_52 = ::ferroui_base::data::BindingPriority::Template;
+    let value_14: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::StyledElement::theme_property(), "DateTimePickerFlyoutButtonStyle", 350, 23)?;
+    rt::assign_resource_value(button_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::StyledElement::theme_property(), value_14, &rt::ResourceChoice { name: "Theme", member: "StyledElement.Theme", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::styling::ControlTheme as ::ferroui_base::StaticType>::TYPE), null: true, line: 350, position: 23 }, ::core::option::Option::Some(priority_52))?;
+    // Controls/WinUIControls.xaml(348,16) FontSize
     button_1.set_template_value(::ferroui_controls::primitives::TemplatedControl::font_size_property(), 16.0_f64);
-    // Controls/WinUIControls.xaml(347,16) HorizontalAlignment
+    // Controls/WinUIControls.xaml(348,16) HorizontalAlignment
     button_1.set_template_value(::ferroui_base::layout::Layoutable::horizontal_alignment_property(), ::ferroui_base::layout::HorizontalAlignment::Stretch);
-    // Controls/WinUIControls.xaml(347,16) VerticalAlignment
+    // Controls/WinUIControls.xaml(348,16) VerticalAlignment
     button_1.set_template_value(::ferroui_base::layout::Layoutable::vertical_alignment_property(), ::ferroui_base::layout::VerticalAlignment::Stretch);
-    // Controls/WinUIControls.xaml(347,16) HorizontalContentAlignment
+    // Controls/WinUIControls.xaml(348,16) HorizontalContentAlignment
     button_1.set_template_value(::ferroui_controls::ContentControl::horizontal_content_alignment_property(), ::ferroui_base::layout::HorizontalAlignment::Center);
-    // Controls/WinUIControls.xaml(347,16) VerticalContentAlignment
+    // Controls/WinUIControls.xaml(348,16) VerticalContentAlignment
     button_1.set_template_value(::ferroui_controls::ContentControl::vertical_content_alignment_property(), ::ferroui_base::layout::VerticalAlignment::Center);
-    // Controls/WinUIControls.xaml(355,23) Margin (setter chosen at run time)
-    let priority_57 = ::ferroui_base::data::BindingPriority::Template;
-    let value_15: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::layout::Layoutable::margin_property(), "DatePickerFlyoutPresenterDismissMargin", 355, 23)?;
-    rt::assign_resource_value(button_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::layout::Layoutable::margin_property(), value_15, &rt::ResourceChoice { name: "Margin", member: "Layoutable.Margin", index: 1, unset: false, instance: rt::ValueHandle::Markup(<::ferroui_base::Thickness as ::ferroui_base::metadata::MarkupTyped>::MARKUP), null: false, line: 355, position: 23 }, ::core::option::Option::Some(priority_57))?;
-    // Controls/WinUIControls.xaml(347,16) Padding
+    // Controls/WinUIControls.xaml(356,23) Margin (setter chosen at run time)
+    let priority_58 = ::ferroui_base::data::BindingPriority::Template;
+    let value_15: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::layout::Layoutable::margin_property(), "DatePickerFlyoutPresenterDismissMargin", 356, 23)?;
+    rt::assign_resource_value(button_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::layout::Layoutable::margin_property(), value_15, &rt::ResourceChoice { name: "Margin", member: "Layoutable.Margin", index: 1, unset: false, instance: rt::ValueHandle::Markup(<::ferroui_base::Thickness as ::ferroui_base::metadata::MarkupTyped>::MARKUP), null: false, line: 356, position: 23 }, ::core::option::Option::Some(priority_58))?;
+    // Controls/WinUIControls.xaml(348,16) Padding
     button_1.set_template_value(::ferroui_controls::primitives::TemplatedControl::padding_property(), ::ferroui_base::Thickness::__markup_new_3(4.0_f64, 4.0_f64, 4.0_f64, 4.0_f64));
-    // Controls/WinUIControls.xaml(358,18) Content
-    // Controls/WinUIControls.xaml(358,18) Path
+    // Controls/WinUIControls.xaml(359,18) Content
+    // Controls/WinUIControls.xaml(359,18) Path
     let path_2 = ::ferroui_controls::shapes::Path::new();
     path_2.begin_init();
     button_1.set_value(::ferroui_controls::ContentControl::content_property(), rt::to_object(::core::clone::Clone::clone(&path_2)));
     rt::push_parent(&context, &path_2);
-    // Controls/WinUIControls.xaml(358,23) Data (setter chosen at run time)
-    let priority_59 = ::ferroui_base::data::BindingPriority::Template;
-    let value_16: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_controls::shapes::Path::data_property(), "GlyphGeometryE711", 358, 23)?;
-    rt::assign_resource_value(path_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Path::data_property(), value_16, &rt::ResourceChoice { name: "Data", member: "Path.Data", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::media::Geometry as ::ferroui_base::StaticType>::TYPE), null: true, line: 358, position: 23 }, ::core::option::Option::Some(priority_59))?;
-    // Controls/WinUIControls.xaml(359,23) Fill
+    // Controls/WinUIControls.xaml(359,23) Data (setter chosen at run time)
+    let priority_60 = ::ferroui_base::data::BindingPriority::Template;
+    let value_16: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_controls::shapes::Path::data_property(), "GlyphGeometryE711", 359, 23)?;
+    rt::assign_resource_value(path_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Path::data_property(), value_16, &rt::ResourceChoice { name: "Data", member: "Path.Data", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::media::Geometry as ::ferroui_base::StaticType>::TYPE), null: true, line: 359, position: 23 }, ::core::option::Option::Some(priority_60))?;
+    // Controls/WinUIControls.xaml(360,23) Fill
     let path_3 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::Button as ::ferroui_base::StaticType>::TYPE), 0);
         let builder = builder.ferro_property(rt::property(::ferroui_controls::primitives::TemplatedControl::foreground_property()));
         builder.build()
     };
-    rt::bind_compiled_binding(&context, path_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Shape::fill_property(), path_3.clone(), 359, 23)?;
-    // Controls/WinUIControls.xaml(358,18) Stretch
+    rt::bind_compiled_binding(&context, path_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Shape::fill_property(), path_3.clone(), 360, 23)?;
+    // Controls/WinUIControls.xaml(359,18) Stretch
     path_2.set_template_value(::ferroui_controls::shapes::Shape::stretch_property(), ::ferroui_base::media::Stretch::Uniform);
-    // Controls/WinUIControls.xaml(358,18) Width
+    // Controls/WinUIControls.xaml(359,18) Width
     path_2.set_template_value(::ferroui_base::layout::Layoutable::width_property(), 12.0_f64);
-    rt::pop_parent_end_init(&context, &path_2, 358, 18)?;
-    rt::pop_parent_end_init(&context, &button_1, 347, 16)?;
-    rt::pop_parent_end_init(&context, &grid_5, 323, 14)?;
-    rt::pop_parent_end_init(&context, &grid_0, 256, 12)?;
+    rt::pop_parent_end_init(&context, &path_2, 359, 18)?;
+    rt::pop_parent_end_init(&context, &button_1, 348, 16)?;
+    rt::pop_parent_end_init(&context, &grid_5, 324, 14)?;
+    rt::pop_parent_end_init(&context, &grid_0, 257, 14)?;
+    rt::pop_parent_end_init(&context, &border_1, 256, 12)?;
     rt::pop_parent_end_init(&context, &border_0, 248, 10)?;
     ::core::result::Result::Ok(rt::to_value(border_0.clone()))
 }
 
-/// Builds the deferred content at `Controls/WinUIControls.xaml(381,4)` (a template or a deferred resource).
+/// Builds the deferred content at `Controls/WinUIControls.xaml(383,4)` (a template or a deferred resource).
 fn build_controls_winuicontrols_xaml_deferred_220(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
     let context = rt::deferred_context(service_provider, &BUILD_CONTROLS_WINUICONTROLS_XAML_DOCUMENT);
-    // Controls/WinUIControls.xaml(381,4) ControlTheme
+    // Controls/WinUIControls.xaml(383,4) ControlTheme
     rt::build_control_theme(&context, &BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_220_THEME)
 }
 
@@ -72135,574 +72148,585 @@ fn build_controls_winuicontrols_xaml_deferred_227(
     // Controls/WinUIControls.xaml(258,10) MaxHeight
     border_0.set_template_value(::ferroui_base::layout::Layoutable::max_height_property(), 398.0_f64);
     // Controls/WinUIControls.xaml(266,12) Child
-    // Controls/WinUIControls.xaml(266,12) Grid
+    // Controls/WinUIControls.xaml(266,12) Border
+    let border_1 = ::ferroui_controls::Border::new();
+    border_1.begin_init();
+    border_0.set_value(::ferroui_controls::Decorator::child_property(), ::core::option::Option::Some(::core::clone::Clone::clone(&border_1).upcast::<::ferroui_controls::Control>()));
+    rt::push_parent(&context, &border_1);
+    // Controls/WinUIControls.xaml(266,19) CornerRadius
+    rt::bind_template_binding(border_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::Border::corner_radius_property(), rt::property(::ferroui_controls::primitives::TemplatedControl::corner_radius_property()), 266, 19)?;
+    // Controls/WinUIControls.xaml(266,12) ClipToBounds
+    border_1.set_template_value(::ferroui_base::Visual::clip_to_bounds_property(), ::core::clone::Clone::clone(&true));
+    // Controls/WinUIControls.xaml(267,14) Child
+    // Controls/WinUIControls.xaml(267,14) Grid
     let grid_0 = ::ferroui_controls::Grid::new();
     grid_0.begin_init();
-    border_0.set_value(::ferroui_controls::Decorator::child_property(), ::core::option::Option::Some(::core::clone::Clone::clone(&grid_0).upcast::<::ferroui_controls::Control>()));
+    border_1.set_value(::ferroui_controls::Decorator::child_property(), ::core::option::Option::Some(::core::clone::Clone::clone(&grid_0).upcast::<::ferroui_controls::Control>()));
     rt::push_parent(&context, &grid_0);
-    // Controls/WinUIControls.xaml(266,17) Name
-    rt::name_element(name_scope.as_ref(), &grid_0, &grid_0, "ContentPanel", 266, 17)?;
-    // Controls/WinUIControls.xaml(266,12) RowDefinitions
+    // Controls/WinUIControls.xaml(267,19) Name
+    rt::name_element(name_scope.as_ref(), &grid_0, &grid_0, "ContentPanel", 267, 19)?;
+    // Controls/WinUIControls.xaml(267,14) RowDefinitions
     let row_definitions_0 = ::ferroui_controls::RowDefinitions::__markup_new_0();
-    rt::invoked(<::ferroui_controls::FerroListOf<::ferroui_base::Ref<::ferroui_controls::RowDefinition>>>::__markup_set_Capacity(&row_definitions_0, 2_i32), 266, 39)?;
-    // Controls/WinUIControls.xaml(266,39) RowDefinition
+    rt::invoked(<::ferroui_controls::FerroListOf<::ferroui_base::Ref<::ferroui_controls::RowDefinition>>>::__markup_set_Capacity(&row_definitions_0, 2_i32), 267, 41)?;
+    // Controls/WinUIControls.xaml(267,41) RowDefinition
     let row_definition_0 = ::ferroui_controls::RowDefinition::__markup_new_1(::ferroui_controls::GridLength::__markup_new_2(1.0_f64, ::ferroui_controls::GridUnitType::Star));
     ::ferroui_controls::RowDefinitions::__markup_Add_0(&row_definitions_0, ::core::clone::Clone::clone(&row_definition_0));
-    // Controls/WinUIControls.xaml(266,39) RowDefinition
+    // Controls/WinUIControls.xaml(267,41) RowDefinition
     let row_definition_1 = ::ferroui_controls::RowDefinition::__markup_new_1(::ferroui_controls::GridLength::__markup_new_2(0.0_f64, ::ferroui_controls::GridUnitType::Auto));
     ::ferroui_controls::RowDefinitions::__markup_Add_0(&row_definitions_0, ::core::clone::Clone::clone(&row_definition_1));
     ::ferroui_controls::Grid::__markup_set_RowDefinitions(&grid_0, ::core::clone::Clone::clone(&row_definitions_0));
-    // Controls/WinUIControls.xaml(268,14) Children
+    // Controls/WinUIControls.xaml(269,14) Children
     let children_collection_0 = ::ferroui_controls::Panel::__markup_get_Children(grid_0.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/WinUIControls.xaml(268,14) Grid
+    // Controls/WinUIControls.xaml(269,14) Grid
     let grid_1 = ::ferroui_controls::Grid::new();
     grid_1.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_0, ::core::clone::Clone::clone(&grid_1).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &grid_1);
-    // Controls/WinUIControls.xaml(268,19) Name
-    rt::name_element(name_scope.as_ref(), &grid_1, &grid_1, "PART_PickerContainer", 268, 19)?;
-    // Controls/WinUIControls.xaml(270,18) Styles
+    // Controls/WinUIControls.xaml(269,19) Name
+    rt::name_element(name_scope.as_ref(), &grid_1, &grid_1, "PART_PickerContainer", 269, 19)?;
+    // Controls/WinUIControls.xaml(271,18) Styles
     let styles_collection_0 = ::ferroui_base::StyledElement::__markup_get_Styles(grid_1.upcast_ref::<::ferroui_base::StyledElement>());
-    // Controls/WinUIControls.xaml(270,18) Style
+    // Controls/WinUIControls.xaml(271,18) Style
     let style_0 = ::ferroui_base::styling::Style::new();
     context.push_parent(rt::to_value(style_0.clone()));
-    // Controls/WinUIControls.xaml(270,18) Selector
+    // Controls/WinUIControls.xaml(271,18) Selector
     let selector_0 = ::ferroui_base::styling::Selectors::of_type_identity(::core::option::Option::None, <::ferroui_controls::date_time_pickers::DateTimePickerPanel as ::ferroui_base::ObjectType>::IDENTITY);
     let selector_1 = ::ferroui_base::styling::Selectors::child(::core::option::Option::Some(selector_0));
     let selector_2 = ::ferroui_base::styling::Selectors::of_type_identity(::core::option::Option::Some(selector_1), <::ferroui_controls::ListBoxItem as ::ferroui_base::ObjectType>::IDENTITY);
     ::ferroui_base::styling::Style::__markup_set_Selector(&style_0, ::core::option::Option::Some(selector_2.clone()));
-    // Controls/WinUIControls.xaml(271,20) Content
+    // Controls/WinUIControls.xaml(272,20) Content
     let setter_0 = rt::new_setter_with_parent(&context, rt::property(::ferroui_base::StyledElement::theme_property()));
-    // Controls/WinUIControls.xaml(271,44) Value
+    // Controls/WinUIControls.xaml(272,44) Value
     let static_resource_extension_1 = ::ferroui_markup_xaml::markup_extensions::StaticResourceExtension::__markup_new_1(rt::string_object("DateTimePickerLoopingSelectorItemStyle"));
-    let provided_6 = rt::provide_value_invoked(&context, rt::setter_value_property(), &static_resource_extension_1, ::ferroui_markup_xaml::markup_extensions::StaticResourceExtension::__markup_ProvideValue_0, 271, 44)?;
-    rt::add_setter_value_with_parent(&context, style_0.upcast_ref::<::ferroui_base::styling::StyleBase>(), &setter_0, ::core::clone::Clone::clone(&provided_6));
+    let provided_7 = rt::provide_value_invoked(&context, rt::setter_value_property(), &static_resource_extension_1, ::ferroui_markup_xaml::markup_extensions::StaticResourceExtension::__markup_ProvideValue_0, 272, 44)?;
+    rt::add_setter_value_with_parent(&context, style_0.upcast_ref::<::ferroui_base::styling::StyleBase>(), &setter_0, ::core::clone::Clone::clone(&provided_7));
     context.pop_parent();
-    rt::invoked(::ferroui_base::styling::Styles::__markup_Add_0(&styles_collection_0, rt::cast(style_0.clone(), 270, 18)?), 270, 18)?;
-    // Controls/WinUIControls.xaml(274,16) Children
+    rt::invoked(::ferroui_base::styling::Styles::__markup_Add_0(&styles_collection_0, rt::cast(style_0.clone(), 271, 18)?), 271, 18)?;
+    // Controls/WinUIControls.xaml(275,16) Children
     let children_collection_1 = ::ferroui_controls::Panel::__markup_get_Children(grid_1.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/WinUIControls.xaml(274,16) Border
-    let border_1 = ::ferroui_controls::Border::new();
-    border_1.begin_init();
-    ::ferroui_controls::Controls::__markup_Add_0(&children_collection_1, ::core::clone::Clone::clone(&border_1).upcast::<::ferroui_controls::Control>());
-    rt::push_parent(&context, &border_1);
-    // Controls/WinUIControls.xaml(274,23) Name
-    rt::name_element(name_scope.as_ref(), &border_1, &border_1, "HighlightRect", 274, 23)?;
-    // Controls/WinUIControls.xaml(274,16) ZIndex
-    border_1.set_template_value(::ferroui_base::Visual::z_index_property(), -1_i32);
-    // Controls/WinUIControls.xaml(276,23) Background
-    rt::bind_dynamic_resource(&context, border_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::Border::background_property(), "TimePickerFlyoutPresenterHighlightFill", 276, 23)?;
-    // Controls/WinUIControls.xaml(277,23) CornerRadius
-    rt::bind_template_binding(border_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::Border::corner_radius_property(), rt::property(::ferroui_controls::primitives::TemplatedControl::corner_radius_property()), 277, 23)?;
-    // Controls/WinUIControls.xaml(274,16) Column
-    border_1.set_template_value(::ferroui_controls::Grid::column_property(), 0_i32);
-    // Controls/WinUIControls.xaml(274,16) ColumnSpan
-    border_1.set_template_value(::ferroui_controls::Grid::column_span_property(), 7_i32);
-    // Controls/WinUIControls.xaml(274,16) VerticalAlignment
-    border_1.set_template_value(::ferroui_base::layout::Layoutable::vertical_alignment_property(), ::ferroui_base::layout::VerticalAlignment::Center);
-    // Controls/WinUIControls.xaml(281,23) Height
-    rt::bind_dynamic_resource(&context, border_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::layout::Layoutable::height_property(), "TimePickerFlyoutPresenterHighlightHeight", 281, 23)?;
-    // Controls/WinUIControls.xaml(274,16) Margin
-    border_1.set_template_value(::ferroui_base::layout::Layoutable::margin_property(), ::ferroui_base::Thickness::__markup_new_3(4.0_f64, 2.0_f64, 4.0_f64, 2.0_f64));
-    // Controls/WinUIControls.xaml(274,16) IsHitTestVisible
-    border_1.set_template_value(::ferroui_base::input::InputElement::is_hit_test_visible_property(), ::core::clone::Clone::clone(&false));
-    rt::pop_parent_end_init(&context, &border_1, 274, 16)?;
-    // Controls/WinUIControls.xaml(284,16) Children
+    // Controls/WinUIControls.xaml(275,16) Border
+    let border_2 = ::ferroui_controls::Border::new();
+    border_2.begin_init();
+    ::ferroui_controls::Controls::__markup_Add_0(&children_collection_1, ::core::clone::Clone::clone(&border_2).upcast::<::ferroui_controls::Control>());
+    rt::push_parent(&context, &border_2);
+    // Controls/WinUIControls.xaml(275,23) Name
+    rt::name_element(name_scope.as_ref(), &border_2, &border_2, "HighlightRect", 275, 23)?;
+    // Controls/WinUIControls.xaml(275,16) ZIndex
+    border_2.set_template_value(::ferroui_base::Visual::z_index_property(), -1_i32);
+    // Controls/WinUIControls.xaml(277,23) Background
+    rt::bind_dynamic_resource(&context, border_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::Border::background_property(), "TimePickerFlyoutPresenterHighlightFill", 277, 23)?;
+    // Controls/WinUIControls.xaml(278,23) CornerRadius
+    rt::bind_template_binding(border_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::Border::corner_radius_property(), rt::property(::ferroui_controls::primitives::TemplatedControl::corner_radius_property()), 278, 23)?;
+    // Controls/WinUIControls.xaml(275,16) Column
+    border_2.set_template_value(::ferroui_controls::Grid::column_property(), 0_i32);
+    // Controls/WinUIControls.xaml(275,16) ColumnSpan
+    border_2.set_template_value(::ferroui_controls::Grid::column_span_property(), 7_i32);
+    // Controls/WinUIControls.xaml(275,16) VerticalAlignment
+    border_2.set_template_value(::ferroui_base::layout::Layoutable::vertical_alignment_property(), ::ferroui_base::layout::VerticalAlignment::Center);
+    // Controls/WinUIControls.xaml(282,23) Height
+    rt::bind_dynamic_resource(&context, border_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::layout::Layoutable::height_property(), "TimePickerFlyoutPresenterHighlightHeight", 282, 23)?;
+    // Controls/WinUIControls.xaml(275,16) Margin
+    border_2.set_template_value(::ferroui_base::layout::Layoutable::margin_property(), ::ferroui_base::Thickness::__markup_new_3(4.0_f64, 2.0_f64, 4.0_f64, 2.0_f64));
+    // Controls/WinUIControls.xaml(275,16) IsHitTestVisible
+    border_2.set_template_value(::ferroui_base::input::InputElement::is_hit_test_visible_property(), ::core::clone::Clone::clone(&false));
+    rt::pop_parent_end_init(&context, &border_2, 275, 16)?;
+    // Controls/WinUIControls.xaml(285,16) Children
     let children_collection_2 = ::ferroui_controls::Panel::__markup_get_Children(grid_1.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/WinUIControls.xaml(284,16) Grid
+    // Controls/WinUIControls.xaml(285,16) Grid
     let grid_2 = ::ferroui_controls::Grid::new();
     grid_2.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_2, ::core::clone::Clone::clone(&grid_2).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &grid_2);
-    // Controls/WinUIControls.xaml(284,21) Name
-    rt::name_element(name_scope.as_ref(), &grid_2, &grid_2, "PART_HourHost", 284, 21)?;
-    // Controls/WinUIControls.xaml(284,16) Column
+    // Controls/WinUIControls.xaml(285,21) Name
+    rt::name_element(name_scope.as_ref(), &grid_2, &grid_2, "PART_HourHost", 285, 21)?;
+    // Controls/WinUIControls.xaml(285,16) Column
     grid_2.set_template_value(::ferroui_controls::Grid::column_property(), 0_i32);
-    // Controls/WinUIControls.xaml(285,18) Children
+    // Controls/WinUIControls.xaml(286,18) Children
     let children_collection_3 = ::ferroui_controls::Panel::__markup_get_Children(grid_2.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/WinUIControls.xaml(285,18) ScrollViewer
+    // Controls/WinUIControls.xaml(286,18) ScrollViewer
     let scroll_viewer_0 = ::ferroui_controls::ScrollViewer::new();
     scroll_viewer_0.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_3, ::core::clone::Clone::clone(&scroll_viewer_0).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &scroll_viewer_0);
-    // Controls/WinUIControls.xaml(285,18) HorizontalScrollBarVisibility
+    // Controls/WinUIControls.xaml(286,18) HorizontalScrollBarVisibility
     scroll_viewer_0.set_template_value(::ferroui_controls::ScrollViewer::horizontal_scroll_bar_visibility_property(), ::ferroui_controls::primitives::ScrollBarVisibility::Disabled);
-    // Controls/WinUIControls.xaml(285,18) VerticalScrollBarVisibility
+    // Controls/WinUIControls.xaml(286,18) VerticalScrollBarVisibility
     scroll_viewer_0.set_template_value(::ferroui_controls::ScrollViewer::vertical_scroll_bar_visibility_property(), ::ferroui_controls::primitives::ScrollBarVisibility::Hidden);
-    // Controls/WinUIControls.xaml(287,31) Template (setter chosen at run time)
-    let priority_11 = ::ferroui_base::data::BindingPriority::Template;
-    let value_2: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_controls::primitives::TemplatedControl::template_property(), "ScrollViewerScrollBarlessTemplate", 287, 31)?;
-    rt::assign_resource_value(scroll_viewer_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::TemplatedControl::template_property(), value_2, &rt::ResourceChoice { name: "Template", member: "TemplatedControl.Template", index: 1, unset: false, instance: rt::ValueHandle::Markup(<dyn ::ferroui_controls::templates::IControlTemplate as ::ferroui_base::metadata::MarkupTyped>::MARKUP), null: true, line: 287, position: 31 }, ::core::option::Option::Some(priority_11))?;
-    // Controls/WinUIControls.xaml(288,20) Content
-    // Controls/WinUIControls.xaml(288,20) DateTimePickerPanel
+    // Controls/WinUIControls.xaml(288,31) Template (setter chosen at run time)
+    let priority_12 = ::ferroui_base::data::BindingPriority::Template;
+    let value_2: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_controls::primitives::TemplatedControl::template_property(), "ScrollViewerScrollBarlessTemplate", 288, 31)?;
+    rt::assign_resource_value(scroll_viewer_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::TemplatedControl::template_property(), value_2, &rt::ResourceChoice { name: "Template", member: "TemplatedControl.Template", index: 1, unset: false, instance: rt::ValueHandle::Markup(<dyn ::ferroui_controls::templates::IControlTemplate as ::ferroui_base::metadata::MarkupTyped>::MARKUP), null: true, line: 288, position: 31 }, ::core::option::Option::Some(priority_12))?;
+    // Controls/WinUIControls.xaml(289,20) Content
+    // Controls/WinUIControls.xaml(289,20) DateTimePickerPanel
     let date_time_picker_panel_0 = ::ferroui_controls::date_time_pickers::DateTimePickerPanel::new();
     date_time_picker_panel_0.begin_init();
     scroll_viewer_0.set_value(::ferroui_controls::ContentControl::content_property(), rt::to_object(::core::clone::Clone::clone(&date_time_picker_panel_0)));
     rt::push_parent(&context, &date_time_picker_panel_0);
-    // Controls/WinUIControls.xaml(288,40) Name
-    rt::name_element(name_scope.as_ref(), &date_time_picker_panel_0, &date_time_picker_panel_0, "PART_HourSelector", 288, 40)?;
-    // Controls/WinUIControls.xaml(288,20) PanelType
+    // Controls/WinUIControls.xaml(289,40) Name
+    rt::name_element(name_scope.as_ref(), &date_time_picker_panel_0, &date_time_picker_panel_0, "PART_HourSelector", 289, 40)?;
+    // Controls/WinUIControls.xaml(289,20) PanelType
     date_time_picker_panel_0.set_template_value(::ferroui_controls::date_time_pickers::DateTimePickerPanel::panel_type_property(), ::ferroui_controls::date_time_pickers::DateTimePickerPanelType::Hour);
-    // Controls/WinUIControls.xaml(288,20) ShouldLoop
+    // Controls/WinUIControls.xaml(289,20) ShouldLoop
     date_time_picker_panel_0.set_template_value(::ferroui_controls::date_time_pickers::DateTimePickerPanel::should_loop_property(), ::core::clone::Clone::clone(&true));
-    // Controls/WinUIControls.xaml(291,40) ItemHeight
-    rt::bind_dynamic_resource(&context, date_time_picker_panel_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::date_time_pickers::DateTimePickerPanel::item_height_property(), "TimePickerFlyoutPresenterItemHeight", 291, 40)?;
-    rt::pop_parent_end_init(&context, &date_time_picker_panel_0, 288, 20)?;
-    rt::pop_parent_end_init(&context, &scroll_viewer_0, 285, 18)?;
-    // Controls/WinUIControls.xaml(293,18) Children
+    // Controls/WinUIControls.xaml(292,40) ItemHeight
+    rt::bind_dynamic_resource(&context, date_time_picker_panel_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::date_time_pickers::DateTimePickerPanel::item_height_property(), "TimePickerFlyoutPresenterItemHeight", 292, 40)?;
+    rt::pop_parent_end_init(&context, &date_time_picker_panel_0, 289, 20)?;
+    rt::pop_parent_end_init(&context, &scroll_viewer_0, 286, 18)?;
+    // Controls/WinUIControls.xaml(294,18) Children
     let children_collection_4 = ::ferroui_controls::Panel::__markup_get_Children(grid_2.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/WinUIControls.xaml(293,18) RepeatButton
+    // Controls/WinUIControls.xaml(294,18) RepeatButton
     let repeat_button_0 = ::ferroui_controls::RepeatButton::new();
     repeat_button_0.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_4, ::core::clone::Clone::clone(&repeat_button_0).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &repeat_button_0);
-    // Controls/WinUIControls.xaml(293,31) Name
-    rt::name_element(name_scope.as_ref(), &repeat_button_0, &repeat_button_0, "PART_HourUpButton", 293, 31)?;
-    // Controls/WinUIControls.xaml(293,58) Theme (setter chosen at run time)
-    let priority_14 = ::ferroui_base::data::BindingPriority::Template;
-    let value_3: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::StyledElement::theme_property(), "DateTimePickerLoopingSelectorUpButtonStyle", 293, 58)?;
-    rt::assign_resource_value(repeat_button_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::StyledElement::theme_property(), value_3, &rt::ResourceChoice { name: "Theme", member: "StyledElement.Theme", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::styling::ControlTheme as ::ferroui_base::StaticType>::TYPE), null: true, line: 293, position: 58 }, ::core::option::Option::Some(priority_14))?;
-    rt::pop_parent_end_init(&context, &repeat_button_0, 293, 18)?;
-    // Controls/WinUIControls.xaml(294,18) Children
+    // Controls/WinUIControls.xaml(294,31) Name
+    rt::name_element(name_scope.as_ref(), &repeat_button_0, &repeat_button_0, "PART_HourUpButton", 294, 31)?;
+    // Controls/WinUIControls.xaml(294,58) Theme (setter chosen at run time)
+    let priority_15 = ::ferroui_base::data::BindingPriority::Template;
+    let value_3: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::StyledElement::theme_property(), "DateTimePickerLoopingSelectorUpButtonStyle", 294, 58)?;
+    rt::assign_resource_value(repeat_button_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::StyledElement::theme_property(), value_3, &rt::ResourceChoice { name: "Theme", member: "StyledElement.Theme", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::styling::ControlTheme as ::ferroui_base::StaticType>::TYPE), null: true, line: 294, position: 58 }, ::core::option::Option::Some(priority_15))?;
+    rt::pop_parent_end_init(&context, &repeat_button_0, 294, 18)?;
+    // Controls/WinUIControls.xaml(295,18) Children
     let children_collection_5 = ::ferroui_controls::Panel::__markup_get_Children(grid_2.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/WinUIControls.xaml(294,18) RepeatButton
+    // Controls/WinUIControls.xaml(295,18) RepeatButton
     let repeat_button_1 = ::ferroui_controls::RepeatButton::new();
     repeat_button_1.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_5, ::core::clone::Clone::clone(&repeat_button_1).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &repeat_button_1);
-    // Controls/WinUIControls.xaml(294,31) Name
-    rt::name_element(name_scope.as_ref(), &repeat_button_1, &repeat_button_1, "PART_HourDownButton", 294, 31)?;
-    // Controls/WinUIControls.xaml(294,60) Theme (setter chosen at run time)
-    let priority_15 = ::ferroui_base::data::BindingPriority::Template;
-    let value_4: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::StyledElement::theme_property(), "DateTimePickerLoopingSelectorDownButtonStyle", 294, 60)?;
-    rt::assign_resource_value(repeat_button_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::StyledElement::theme_property(), value_4, &rt::ResourceChoice { name: "Theme", member: "StyledElement.Theme", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::styling::ControlTheme as ::ferroui_base::StaticType>::TYPE), null: true, line: 294, position: 60 }, ::core::option::Option::Some(priority_15))?;
-    rt::pop_parent_end_init(&context, &repeat_button_1, 294, 18)?;
-    rt::pop_parent_end_init(&context, &grid_2, 284, 16)?;
-    // Controls/WinUIControls.xaml(296,16) Children
+    // Controls/WinUIControls.xaml(295,31) Name
+    rt::name_element(name_scope.as_ref(), &repeat_button_1, &repeat_button_1, "PART_HourDownButton", 295, 31)?;
+    // Controls/WinUIControls.xaml(295,60) Theme (setter chosen at run time)
+    let priority_16 = ::ferroui_base::data::BindingPriority::Template;
+    let value_4: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::StyledElement::theme_property(), "DateTimePickerLoopingSelectorDownButtonStyle", 295, 60)?;
+    rt::assign_resource_value(repeat_button_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::StyledElement::theme_property(), value_4, &rt::ResourceChoice { name: "Theme", member: "StyledElement.Theme", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::styling::ControlTheme as ::ferroui_base::StaticType>::TYPE), null: true, line: 295, position: 60 }, ::core::option::Option::Some(priority_16))?;
+    rt::pop_parent_end_init(&context, &repeat_button_1, 295, 18)?;
+    rt::pop_parent_end_init(&context, &grid_2, 285, 16)?;
+    // Controls/WinUIControls.xaml(297,16) Children
     let children_collection_6 = ::ferroui_controls::Panel::__markup_get_Children(grid_1.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/WinUIControls.xaml(296,16) Rectangle
+    // Controls/WinUIControls.xaml(297,16) Rectangle
     let rectangle_0 = ::ferroui_controls::shapes::Rectangle::new();
     rectangle_0.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_6, ::core::clone::Clone::clone(&rectangle_0).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &rectangle_0);
-    // Controls/WinUIControls.xaml(296,26) Name
-    rt::name_element(name_scope.as_ref(), &rectangle_0, &rectangle_0, "PART_FirstSpacer", 296, 26)?;
-    // Controls/WinUIControls.xaml(296,16) ZIndex
+    // Controls/WinUIControls.xaml(297,26) Name
+    rt::name_element(name_scope.as_ref(), &rectangle_0, &rectangle_0, "PART_FirstSpacer", 297, 26)?;
+    // Controls/WinUIControls.xaml(297,16) ZIndex
     rectangle_0.set_template_value(::ferroui_base::Visual::z_index_property(), 10000_i32);
-    // Controls/WinUIControls.xaml(298,26) Fill
-    rt::bind_dynamic_resource(&context, rectangle_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Shape::fill_property(), "TimePickerFlyoutPresenterSpacerFill", 298, 26)?;
-    // Controls/WinUIControls.xaml(296,16) HorizontalAlignment
+    // Controls/WinUIControls.xaml(299,26) Fill
+    rt::bind_dynamic_resource(&context, rectangle_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Shape::fill_property(), "TimePickerFlyoutPresenterSpacerFill", 299, 26)?;
+    // Controls/WinUIControls.xaml(297,16) HorizontalAlignment
     rectangle_0.set_template_value(::ferroui_base::layout::Layoutable::horizontal_alignment_property(), ::ferroui_base::layout::HorizontalAlignment::Center);
-    // Controls/WinUIControls.xaml(300,26) Width
-    rt::bind_dynamic_resource(&context, rectangle_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::layout::Layoutable::width_property(), "TimePickerSpacerThemeWidth", 300, 26)?;
-    // Controls/WinUIControls.xaml(296,16) Column
+    // Controls/WinUIControls.xaml(301,26) Width
+    rt::bind_dynamic_resource(&context, rectangle_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::layout::Layoutable::width_property(), "TimePickerSpacerThemeWidth", 301, 26)?;
+    // Controls/WinUIControls.xaml(297,16) Column
     rectangle_0.set_template_value(::ferroui_controls::Grid::column_property(), 1_i32);
-    rt::pop_parent_end_init(&context, &rectangle_0, 296, 16)?;
-    // Controls/WinUIControls.xaml(302,16) Children
+    rt::pop_parent_end_init(&context, &rectangle_0, 297, 16)?;
+    // Controls/WinUIControls.xaml(303,16) Children
     let children_collection_7 = ::ferroui_controls::Panel::__markup_get_Children(grid_1.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/WinUIControls.xaml(302,16) Grid
+    // Controls/WinUIControls.xaml(303,16) Grid
     let grid_3 = ::ferroui_controls::Grid::new();
     grid_3.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_7, ::core::clone::Clone::clone(&grid_3).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &grid_3);
-    // Controls/WinUIControls.xaml(302,21) Name
-    rt::name_element(name_scope.as_ref(), &grid_3, &grid_3, "PART_MinuteHost", 302, 21)?;
-    // Controls/WinUIControls.xaml(302,16) Column
+    // Controls/WinUIControls.xaml(303,21) Name
+    rt::name_element(name_scope.as_ref(), &grid_3, &grid_3, "PART_MinuteHost", 303, 21)?;
+    // Controls/WinUIControls.xaml(303,16) Column
     grid_3.set_template_value(::ferroui_controls::Grid::column_property(), 2_i32);
-    // Controls/WinUIControls.xaml(303,18) Children
+    // Controls/WinUIControls.xaml(304,18) Children
     let children_collection_8 = ::ferroui_controls::Panel::__markup_get_Children(grid_3.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/WinUIControls.xaml(303,18) ScrollViewer
+    // Controls/WinUIControls.xaml(304,18) ScrollViewer
     let scroll_viewer_1 = ::ferroui_controls::ScrollViewer::new();
     scroll_viewer_1.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_8, ::core::clone::Clone::clone(&scroll_viewer_1).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &scroll_viewer_1);
-    // Controls/WinUIControls.xaml(303,18) HorizontalScrollBarVisibility
+    // Controls/WinUIControls.xaml(304,18) HorizontalScrollBarVisibility
     scroll_viewer_1.set_template_value(::ferroui_controls::ScrollViewer::horizontal_scroll_bar_visibility_property(), ::ferroui_controls::primitives::ScrollBarVisibility::Disabled);
-    // Controls/WinUIControls.xaml(303,18) VerticalScrollBarVisibility
+    // Controls/WinUIControls.xaml(304,18) VerticalScrollBarVisibility
     scroll_viewer_1.set_template_value(::ferroui_controls::ScrollViewer::vertical_scroll_bar_visibility_property(), ::ferroui_controls::primitives::ScrollBarVisibility::Hidden);
-    // Controls/WinUIControls.xaml(305,31) Template (setter chosen at run time)
-    let priority_22 = ::ferroui_base::data::BindingPriority::Template;
-    let value_5: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_controls::primitives::TemplatedControl::template_property(), "ScrollViewerScrollBarlessTemplate", 305, 31)?;
-    rt::assign_resource_value(scroll_viewer_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::TemplatedControl::template_property(), value_5, &rt::ResourceChoice { name: "Template", member: "TemplatedControl.Template", index: 1, unset: false, instance: rt::ValueHandle::Markup(<dyn ::ferroui_controls::templates::IControlTemplate as ::ferroui_base::metadata::MarkupTyped>::MARKUP), null: true, line: 305, position: 31 }, ::core::option::Option::Some(priority_22))?;
-    // Controls/WinUIControls.xaml(306,20) Content
-    // Controls/WinUIControls.xaml(306,20) DateTimePickerPanel
+    // Controls/WinUIControls.xaml(306,31) Template (setter chosen at run time)
+    let priority_23 = ::ferroui_base::data::BindingPriority::Template;
+    let value_5: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_controls::primitives::TemplatedControl::template_property(), "ScrollViewerScrollBarlessTemplate", 306, 31)?;
+    rt::assign_resource_value(scroll_viewer_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::TemplatedControl::template_property(), value_5, &rt::ResourceChoice { name: "Template", member: "TemplatedControl.Template", index: 1, unset: false, instance: rt::ValueHandle::Markup(<dyn ::ferroui_controls::templates::IControlTemplate as ::ferroui_base::metadata::MarkupTyped>::MARKUP), null: true, line: 306, position: 31 }, ::core::option::Option::Some(priority_23))?;
+    // Controls/WinUIControls.xaml(307,20) Content
+    // Controls/WinUIControls.xaml(307,20) DateTimePickerPanel
     let date_time_picker_panel_1 = ::ferroui_controls::date_time_pickers::DateTimePickerPanel::new();
     date_time_picker_panel_1.begin_init();
     scroll_viewer_1.set_value(::ferroui_controls::ContentControl::content_property(), rt::to_object(::core::clone::Clone::clone(&date_time_picker_panel_1)));
     rt::push_parent(&context, &date_time_picker_panel_1);
-    // Controls/WinUIControls.xaml(306,40) Name
-    rt::name_element(name_scope.as_ref(), &date_time_picker_panel_1, &date_time_picker_panel_1, "PART_MinuteSelector", 306, 40)?;
-    // Controls/WinUIControls.xaml(306,20) PanelType
+    // Controls/WinUIControls.xaml(307,40) Name
+    rt::name_element(name_scope.as_ref(), &date_time_picker_panel_1, &date_time_picker_panel_1, "PART_MinuteSelector", 307, 40)?;
+    // Controls/WinUIControls.xaml(307,20) PanelType
     date_time_picker_panel_1.set_template_value(::ferroui_controls::date_time_pickers::DateTimePickerPanel::panel_type_property(), ::ferroui_controls::date_time_pickers::DateTimePickerPanelType::Minute);
-    // Controls/WinUIControls.xaml(306,20) ShouldLoop
+    // Controls/WinUIControls.xaml(307,20) ShouldLoop
     date_time_picker_panel_1.set_template_value(::ferroui_controls::date_time_pickers::DateTimePickerPanel::should_loop_property(), ::core::clone::Clone::clone(&true));
-    // Controls/WinUIControls.xaml(309,40) ItemHeight
-    rt::bind_dynamic_resource(&context, date_time_picker_panel_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::date_time_pickers::DateTimePickerPanel::item_height_property(), "TimePickerFlyoutPresenterItemHeight", 309, 40)?;
-    rt::pop_parent_end_init(&context, &date_time_picker_panel_1, 306, 20)?;
-    rt::pop_parent_end_init(&context, &scroll_viewer_1, 303, 18)?;
-    // Controls/WinUIControls.xaml(311,18) Children
+    // Controls/WinUIControls.xaml(310,40) ItemHeight
+    rt::bind_dynamic_resource(&context, date_time_picker_panel_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::date_time_pickers::DateTimePickerPanel::item_height_property(), "TimePickerFlyoutPresenterItemHeight", 310, 40)?;
+    rt::pop_parent_end_init(&context, &date_time_picker_panel_1, 307, 20)?;
+    rt::pop_parent_end_init(&context, &scroll_viewer_1, 304, 18)?;
+    // Controls/WinUIControls.xaml(312,18) Children
     let children_collection_9 = ::ferroui_controls::Panel::__markup_get_Children(grid_3.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/WinUIControls.xaml(311,18) RepeatButton
+    // Controls/WinUIControls.xaml(312,18) RepeatButton
     let repeat_button_2 = ::ferroui_controls::RepeatButton::new();
     repeat_button_2.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_9, ::core::clone::Clone::clone(&repeat_button_2).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &repeat_button_2);
-    // Controls/WinUIControls.xaml(311,31) Name
-    rt::name_element(name_scope.as_ref(), &repeat_button_2, &repeat_button_2, "PART_MinuteUpButton", 311, 31)?;
-    // Controls/WinUIControls.xaml(311,60) Theme (setter chosen at run time)
-    let priority_25 = ::ferroui_base::data::BindingPriority::Template;
-    let value_6: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::StyledElement::theme_property(), "DateTimePickerLoopingSelectorUpButtonStyle", 311, 60)?;
-    rt::assign_resource_value(repeat_button_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::StyledElement::theme_property(), value_6, &rt::ResourceChoice { name: "Theme", member: "StyledElement.Theme", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::styling::ControlTheme as ::ferroui_base::StaticType>::TYPE), null: true, line: 311, position: 60 }, ::core::option::Option::Some(priority_25))?;
-    rt::pop_parent_end_init(&context, &repeat_button_2, 311, 18)?;
-    // Controls/WinUIControls.xaml(312,18) Children
+    // Controls/WinUIControls.xaml(312,31) Name
+    rt::name_element(name_scope.as_ref(), &repeat_button_2, &repeat_button_2, "PART_MinuteUpButton", 312, 31)?;
+    // Controls/WinUIControls.xaml(312,60) Theme (setter chosen at run time)
+    let priority_26 = ::ferroui_base::data::BindingPriority::Template;
+    let value_6: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::StyledElement::theme_property(), "DateTimePickerLoopingSelectorUpButtonStyle", 312, 60)?;
+    rt::assign_resource_value(repeat_button_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::StyledElement::theme_property(), value_6, &rt::ResourceChoice { name: "Theme", member: "StyledElement.Theme", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::styling::ControlTheme as ::ferroui_base::StaticType>::TYPE), null: true, line: 312, position: 60 }, ::core::option::Option::Some(priority_26))?;
+    rt::pop_parent_end_init(&context, &repeat_button_2, 312, 18)?;
+    // Controls/WinUIControls.xaml(313,18) Children
     let children_collection_10 = ::ferroui_controls::Panel::__markup_get_Children(grid_3.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/WinUIControls.xaml(312,18) RepeatButton
+    // Controls/WinUIControls.xaml(313,18) RepeatButton
     let repeat_button_3 = ::ferroui_controls::RepeatButton::new();
     repeat_button_3.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_10, ::core::clone::Clone::clone(&repeat_button_3).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &repeat_button_3);
-    // Controls/WinUIControls.xaml(312,31) Name
-    rt::name_element(name_scope.as_ref(), &repeat_button_3, &repeat_button_3, "PART_MinuteDownButton", 312, 31)?;
-    // Controls/WinUIControls.xaml(312,62) Theme (setter chosen at run time)
-    let priority_26 = ::ferroui_base::data::BindingPriority::Template;
-    let value_7: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::StyledElement::theme_property(), "DateTimePickerLoopingSelectorDownButtonStyle", 312, 62)?;
-    rt::assign_resource_value(repeat_button_3.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::StyledElement::theme_property(), value_7, &rt::ResourceChoice { name: "Theme", member: "StyledElement.Theme", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::styling::ControlTheme as ::ferroui_base::StaticType>::TYPE), null: true, line: 312, position: 62 }, ::core::option::Option::Some(priority_26))?;
-    rt::pop_parent_end_init(&context, &repeat_button_3, 312, 18)?;
-    rt::pop_parent_end_init(&context, &grid_3, 302, 16)?;
-    // Controls/WinUIControls.xaml(314,16) Children
+    // Controls/WinUIControls.xaml(313,31) Name
+    rt::name_element(name_scope.as_ref(), &repeat_button_3, &repeat_button_3, "PART_MinuteDownButton", 313, 31)?;
+    // Controls/WinUIControls.xaml(313,62) Theme (setter chosen at run time)
+    let priority_27 = ::ferroui_base::data::BindingPriority::Template;
+    let value_7: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::StyledElement::theme_property(), "DateTimePickerLoopingSelectorDownButtonStyle", 313, 62)?;
+    rt::assign_resource_value(repeat_button_3.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::StyledElement::theme_property(), value_7, &rt::ResourceChoice { name: "Theme", member: "StyledElement.Theme", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::styling::ControlTheme as ::ferroui_base::StaticType>::TYPE), null: true, line: 313, position: 62 }, ::core::option::Option::Some(priority_27))?;
+    rt::pop_parent_end_init(&context, &repeat_button_3, 313, 18)?;
+    rt::pop_parent_end_init(&context, &grid_3, 303, 16)?;
+    // Controls/WinUIControls.xaml(315,16) Children
     let children_collection_11 = ::ferroui_controls::Panel::__markup_get_Children(grid_1.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/WinUIControls.xaml(314,16) Rectangle
+    // Controls/WinUIControls.xaml(315,16) Rectangle
     let rectangle_1 = ::ferroui_controls::shapes::Rectangle::new();
     rectangle_1.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_11, ::core::clone::Clone::clone(&rectangle_1).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &rectangle_1);
-    // Controls/WinUIControls.xaml(314,26) Name
-    rt::name_element(name_scope.as_ref(), &rectangle_1, &rectangle_1, "PART_SecondSpacer", 314, 26)?;
-    // Controls/WinUIControls.xaml(314,16) ZIndex
+    // Controls/WinUIControls.xaml(315,26) Name
+    rt::name_element(name_scope.as_ref(), &rectangle_1, &rectangle_1, "PART_SecondSpacer", 315, 26)?;
+    // Controls/WinUIControls.xaml(315,16) ZIndex
     rectangle_1.set_template_value(::ferroui_base::Visual::z_index_property(), 10000_i32);
-    // Controls/WinUIControls.xaml(316,26) Fill
-    rt::bind_dynamic_resource(&context, rectangle_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Shape::fill_property(), "TimePickerFlyoutPresenterSpacerFill", 316, 26)?;
-    // Controls/WinUIControls.xaml(314,16) HorizontalAlignment
+    // Controls/WinUIControls.xaml(317,26) Fill
+    rt::bind_dynamic_resource(&context, rectangle_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Shape::fill_property(), "TimePickerFlyoutPresenterSpacerFill", 317, 26)?;
+    // Controls/WinUIControls.xaml(315,16) HorizontalAlignment
     rectangle_1.set_template_value(::ferroui_base::layout::Layoutable::horizontal_alignment_property(), ::ferroui_base::layout::HorizontalAlignment::Center);
-    // Controls/WinUIControls.xaml(318,26) Width
-    rt::bind_dynamic_resource(&context, rectangle_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::layout::Layoutable::width_property(), "TimePickerSpacerThemeWidth", 318, 26)?;
-    // Controls/WinUIControls.xaml(314,16) Column
+    // Controls/WinUIControls.xaml(319,26) Width
+    rt::bind_dynamic_resource(&context, rectangle_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::layout::Layoutable::width_property(), "TimePickerSpacerThemeWidth", 319, 26)?;
+    // Controls/WinUIControls.xaml(315,16) Column
     rectangle_1.set_template_value(::ferroui_controls::Grid::column_property(), 3_i32);
-    rt::pop_parent_end_init(&context, &rectangle_1, 314, 16)?;
-    // Controls/WinUIControls.xaml(320,16) Children
+    rt::pop_parent_end_init(&context, &rectangle_1, 315, 16)?;
+    // Controls/WinUIControls.xaml(321,16) Children
     let children_collection_12 = ::ferroui_controls::Panel::__markup_get_Children(grid_1.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/WinUIControls.xaml(320,16) Grid
+    // Controls/WinUIControls.xaml(321,16) Grid
     let grid_4 = ::ferroui_controls::Grid::new();
     grid_4.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_12, ::core::clone::Clone::clone(&grid_4).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &grid_4);
-    // Controls/WinUIControls.xaml(320,21) Name
-    rt::name_element(name_scope.as_ref(), &grid_4, &grid_4, "PART_SecondHost", 320, 21)?;
-    // Controls/WinUIControls.xaml(320,16) Column
+    // Controls/WinUIControls.xaml(321,21) Name
+    rt::name_element(name_scope.as_ref(), &grid_4, &grid_4, "PART_SecondHost", 321, 21)?;
+    // Controls/WinUIControls.xaml(321,16) Column
     grid_4.set_template_value(::ferroui_controls::Grid::column_property(), 4_i32);
-    // Controls/WinUIControls.xaml(321,18) Children
+    // Controls/WinUIControls.xaml(322,18) Children
     let children_collection_13 = ::ferroui_controls::Panel::__markup_get_Children(grid_4.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/WinUIControls.xaml(321,18) ScrollViewer
+    // Controls/WinUIControls.xaml(322,18) ScrollViewer
     let scroll_viewer_2 = ::ferroui_controls::ScrollViewer::new();
     scroll_viewer_2.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_13, ::core::clone::Clone::clone(&scroll_viewer_2).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &scroll_viewer_2);
-    // Controls/WinUIControls.xaml(321,18) HorizontalScrollBarVisibility
+    // Controls/WinUIControls.xaml(322,18) HorizontalScrollBarVisibility
     scroll_viewer_2.set_template_value(::ferroui_controls::ScrollViewer::horizontal_scroll_bar_visibility_property(), ::ferroui_controls::primitives::ScrollBarVisibility::Disabled);
-    // Controls/WinUIControls.xaml(321,18) VerticalScrollBarVisibility
+    // Controls/WinUIControls.xaml(322,18) VerticalScrollBarVisibility
     scroll_viewer_2.set_template_value(::ferroui_controls::ScrollViewer::vertical_scroll_bar_visibility_property(), ::ferroui_controls::primitives::ScrollBarVisibility::Hidden);
-    // Controls/WinUIControls.xaml(323,31) Template (setter chosen at run time)
-    let priority_33 = ::ferroui_base::data::BindingPriority::Template;
-    let value_8: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_controls::primitives::TemplatedControl::template_property(), "ScrollViewerScrollBarlessTemplate", 323, 31)?;
-    rt::assign_resource_value(scroll_viewer_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::TemplatedControl::template_property(), value_8, &rt::ResourceChoice { name: "Template", member: "TemplatedControl.Template", index: 1, unset: false, instance: rt::ValueHandle::Markup(<dyn ::ferroui_controls::templates::IControlTemplate as ::ferroui_base::metadata::MarkupTyped>::MARKUP), null: true, line: 323, position: 31 }, ::core::option::Option::Some(priority_33))?;
-    // Controls/WinUIControls.xaml(324,20) Content
-    // Controls/WinUIControls.xaml(324,20) DateTimePickerPanel
+    // Controls/WinUIControls.xaml(324,31) Template (setter chosen at run time)
+    let priority_34 = ::ferroui_base::data::BindingPriority::Template;
+    let value_8: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_controls::primitives::TemplatedControl::template_property(), "ScrollViewerScrollBarlessTemplate", 324, 31)?;
+    rt::assign_resource_value(scroll_viewer_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::TemplatedControl::template_property(), value_8, &rt::ResourceChoice { name: "Template", member: "TemplatedControl.Template", index: 1, unset: false, instance: rt::ValueHandle::Markup(<dyn ::ferroui_controls::templates::IControlTemplate as ::ferroui_base::metadata::MarkupTyped>::MARKUP), null: true, line: 324, position: 31 }, ::core::option::Option::Some(priority_34))?;
+    // Controls/WinUIControls.xaml(325,20) Content
+    // Controls/WinUIControls.xaml(325,20) DateTimePickerPanel
     let date_time_picker_panel_2 = ::ferroui_controls::date_time_pickers::DateTimePickerPanel::new();
     date_time_picker_panel_2.begin_init();
     scroll_viewer_2.set_value(::ferroui_controls::ContentControl::content_property(), rt::to_object(::core::clone::Clone::clone(&date_time_picker_panel_2)));
     rt::push_parent(&context, &date_time_picker_panel_2);
-    // Controls/WinUIControls.xaml(324,40) Name
-    rt::name_element(name_scope.as_ref(), &date_time_picker_panel_2, &date_time_picker_panel_2, "PART_SecondSelector", 324, 40)?;
-    // Controls/WinUIControls.xaml(324,20) PanelType
+    // Controls/WinUIControls.xaml(325,40) Name
+    rt::name_element(name_scope.as_ref(), &date_time_picker_panel_2, &date_time_picker_panel_2, "PART_SecondSelector", 325, 40)?;
+    // Controls/WinUIControls.xaml(325,20) PanelType
     date_time_picker_panel_2.set_template_value(::ferroui_controls::date_time_pickers::DateTimePickerPanel::panel_type_property(), ::ferroui_controls::date_time_pickers::DateTimePickerPanelType::Second);
-    // Controls/WinUIControls.xaml(324,20) ShouldLoop
+    // Controls/WinUIControls.xaml(325,20) ShouldLoop
     date_time_picker_panel_2.set_template_value(::ferroui_controls::date_time_pickers::DateTimePickerPanel::should_loop_property(), ::core::clone::Clone::clone(&true));
-    // Controls/WinUIControls.xaml(327,40) ItemHeight
-    rt::bind_dynamic_resource(&context, date_time_picker_panel_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::date_time_pickers::DateTimePickerPanel::item_height_property(), "TimePickerFlyoutPresenterItemHeight", 327, 40)?;
-    rt::pop_parent_end_init(&context, &date_time_picker_panel_2, 324, 20)?;
-    rt::pop_parent_end_init(&context, &scroll_viewer_2, 321, 18)?;
-    // Controls/WinUIControls.xaml(329,18) Children
+    // Controls/WinUIControls.xaml(328,40) ItemHeight
+    rt::bind_dynamic_resource(&context, date_time_picker_panel_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::date_time_pickers::DateTimePickerPanel::item_height_property(), "TimePickerFlyoutPresenterItemHeight", 328, 40)?;
+    rt::pop_parent_end_init(&context, &date_time_picker_panel_2, 325, 20)?;
+    rt::pop_parent_end_init(&context, &scroll_viewer_2, 322, 18)?;
+    // Controls/WinUIControls.xaml(330,18) Children
     let children_collection_14 = ::ferroui_controls::Panel::__markup_get_Children(grid_4.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/WinUIControls.xaml(329,18) RepeatButton
+    // Controls/WinUIControls.xaml(330,18) RepeatButton
     let repeat_button_4 = ::ferroui_controls::RepeatButton::new();
     repeat_button_4.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_14, ::core::clone::Clone::clone(&repeat_button_4).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &repeat_button_4);
-    // Controls/WinUIControls.xaml(329,31) Name
-    rt::name_element(name_scope.as_ref(), &repeat_button_4, &repeat_button_4, "PART_SecondUpButton", 329, 31)?;
-    // Controls/WinUIControls.xaml(329,60) Theme (setter chosen at run time)
-    let priority_36 = ::ferroui_base::data::BindingPriority::Template;
-    let value_9: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::StyledElement::theme_property(), "DateTimePickerLoopingSelectorUpButtonStyle", 329, 60)?;
-    rt::assign_resource_value(repeat_button_4.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::StyledElement::theme_property(), value_9, &rt::ResourceChoice { name: "Theme", member: "StyledElement.Theme", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::styling::ControlTheme as ::ferroui_base::StaticType>::TYPE), null: true, line: 329, position: 60 }, ::core::option::Option::Some(priority_36))?;
-    rt::pop_parent_end_init(&context, &repeat_button_4, 329, 18)?;
-    // Controls/WinUIControls.xaml(330,18) Children
+    // Controls/WinUIControls.xaml(330,31) Name
+    rt::name_element(name_scope.as_ref(), &repeat_button_4, &repeat_button_4, "PART_SecondUpButton", 330, 31)?;
+    // Controls/WinUIControls.xaml(330,60) Theme (setter chosen at run time)
+    let priority_37 = ::ferroui_base::data::BindingPriority::Template;
+    let value_9: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::StyledElement::theme_property(), "DateTimePickerLoopingSelectorUpButtonStyle", 330, 60)?;
+    rt::assign_resource_value(repeat_button_4.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::StyledElement::theme_property(), value_9, &rt::ResourceChoice { name: "Theme", member: "StyledElement.Theme", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::styling::ControlTheme as ::ferroui_base::StaticType>::TYPE), null: true, line: 330, position: 60 }, ::core::option::Option::Some(priority_37))?;
+    rt::pop_parent_end_init(&context, &repeat_button_4, 330, 18)?;
+    // Controls/WinUIControls.xaml(331,18) Children
     let children_collection_15 = ::ferroui_controls::Panel::__markup_get_Children(grid_4.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/WinUIControls.xaml(330,18) RepeatButton
+    // Controls/WinUIControls.xaml(331,18) RepeatButton
     let repeat_button_5 = ::ferroui_controls::RepeatButton::new();
     repeat_button_5.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_15, ::core::clone::Clone::clone(&repeat_button_5).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &repeat_button_5);
-    // Controls/WinUIControls.xaml(330,31) Name
-    rt::name_element(name_scope.as_ref(), &repeat_button_5, &repeat_button_5, "PART_SecondDownButton", 330, 31)?;
-    // Controls/WinUIControls.xaml(330,62) Theme (setter chosen at run time)
-    let priority_37 = ::ferroui_base::data::BindingPriority::Template;
-    let value_10: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::StyledElement::theme_property(), "DateTimePickerLoopingSelectorDownButtonStyle", 330, 62)?;
-    rt::assign_resource_value(repeat_button_5.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::StyledElement::theme_property(), value_10, &rt::ResourceChoice { name: "Theme", member: "StyledElement.Theme", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::styling::ControlTheme as ::ferroui_base::StaticType>::TYPE), null: true, line: 330, position: 62 }, ::core::option::Option::Some(priority_37))?;
-    rt::pop_parent_end_init(&context, &repeat_button_5, 330, 18)?;
-    rt::pop_parent_end_init(&context, &grid_4, 320, 16)?;
-    // Controls/WinUIControls.xaml(332,16) Children
+    // Controls/WinUIControls.xaml(331,31) Name
+    rt::name_element(name_scope.as_ref(), &repeat_button_5, &repeat_button_5, "PART_SecondDownButton", 331, 31)?;
+    // Controls/WinUIControls.xaml(331,62) Theme (setter chosen at run time)
+    let priority_38 = ::ferroui_base::data::BindingPriority::Template;
+    let value_10: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::StyledElement::theme_property(), "DateTimePickerLoopingSelectorDownButtonStyle", 331, 62)?;
+    rt::assign_resource_value(repeat_button_5.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::StyledElement::theme_property(), value_10, &rt::ResourceChoice { name: "Theme", member: "StyledElement.Theme", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::styling::ControlTheme as ::ferroui_base::StaticType>::TYPE), null: true, line: 331, position: 62 }, ::core::option::Option::Some(priority_38))?;
+    rt::pop_parent_end_init(&context, &repeat_button_5, 331, 18)?;
+    rt::pop_parent_end_init(&context, &grid_4, 321, 16)?;
+    // Controls/WinUIControls.xaml(333,16) Children
     let children_collection_16 = ::ferroui_controls::Panel::__markup_get_Children(grid_1.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/WinUIControls.xaml(332,16) Rectangle
+    // Controls/WinUIControls.xaml(333,16) Rectangle
     let rectangle_2 = ::ferroui_controls::shapes::Rectangle::new();
     rectangle_2.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_16, ::core::clone::Clone::clone(&rectangle_2).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &rectangle_2);
-    // Controls/WinUIControls.xaml(332,26) Name
-    rt::name_element(name_scope.as_ref(), &rectangle_2, &rectangle_2, "PART_ThirdSpacer", 332, 26)?;
-    // Controls/WinUIControls.xaml(332,16) ZIndex
+    // Controls/WinUIControls.xaml(333,26) Name
+    rt::name_element(name_scope.as_ref(), &rectangle_2, &rectangle_2, "PART_ThirdSpacer", 333, 26)?;
+    // Controls/WinUIControls.xaml(333,16) ZIndex
     rectangle_2.set_template_value(::ferroui_base::Visual::z_index_property(), 10000_i32);
-    // Controls/WinUIControls.xaml(334,26) Fill
-    rt::bind_dynamic_resource(&context, rectangle_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Shape::fill_property(), "TimePickerFlyoutPresenterSpacerFill", 334, 26)?;
-    // Controls/WinUIControls.xaml(332,16) HorizontalAlignment
+    // Controls/WinUIControls.xaml(335,26) Fill
+    rt::bind_dynamic_resource(&context, rectangle_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Shape::fill_property(), "TimePickerFlyoutPresenterSpacerFill", 335, 26)?;
+    // Controls/WinUIControls.xaml(333,16) HorizontalAlignment
     rectangle_2.set_template_value(::ferroui_base::layout::Layoutable::horizontal_alignment_property(), ::ferroui_base::layout::HorizontalAlignment::Center);
-    // Controls/WinUIControls.xaml(336,26) Width
-    rt::bind_dynamic_resource(&context, rectangle_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::layout::Layoutable::width_property(), "TimePickerSpacerThemeWidth", 336, 26)?;
-    // Controls/WinUIControls.xaml(332,16) Column
+    // Controls/WinUIControls.xaml(337,26) Width
+    rt::bind_dynamic_resource(&context, rectangle_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::layout::Layoutable::width_property(), "TimePickerSpacerThemeWidth", 337, 26)?;
+    // Controls/WinUIControls.xaml(333,16) Column
     rectangle_2.set_template_value(::ferroui_controls::Grid::column_property(), 5_i32);
-    rt::pop_parent_end_init(&context, &rectangle_2, 332, 16)?;
-    // Controls/WinUIControls.xaml(338,16) Children
+    rt::pop_parent_end_init(&context, &rectangle_2, 333, 16)?;
+    // Controls/WinUIControls.xaml(339,16) Children
     let children_collection_17 = ::ferroui_controls::Panel::__markup_get_Children(grid_1.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/WinUIControls.xaml(338,16) Grid
+    // Controls/WinUIControls.xaml(339,16) Grid
     let grid_5 = ::ferroui_controls::Grid::new();
     grid_5.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_17, ::core::clone::Clone::clone(&grid_5).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &grid_5);
-    // Controls/WinUIControls.xaml(338,21) Name
-    rt::name_element(name_scope.as_ref(), &grid_5, &grid_5, "PART_PeriodHost", 338, 21)?;
-    // Controls/WinUIControls.xaml(338,16) Column
+    // Controls/WinUIControls.xaml(339,21) Name
+    rt::name_element(name_scope.as_ref(), &grid_5, &grid_5, "PART_PeriodHost", 339, 21)?;
+    // Controls/WinUIControls.xaml(339,16) Column
     grid_5.set_template_value(::ferroui_controls::Grid::column_property(), 6_i32);
-    // Controls/WinUIControls.xaml(339,18) Children
+    // Controls/WinUIControls.xaml(340,18) Children
     let children_collection_18 = ::ferroui_controls::Panel::__markup_get_Children(grid_5.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/WinUIControls.xaml(339,18) ScrollViewer
+    // Controls/WinUIControls.xaml(340,18) ScrollViewer
     let scroll_viewer_3 = ::ferroui_controls::ScrollViewer::new();
     scroll_viewer_3.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_18, ::core::clone::Clone::clone(&scroll_viewer_3).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &scroll_viewer_3);
-    // Controls/WinUIControls.xaml(339,18) HorizontalScrollBarVisibility
+    // Controls/WinUIControls.xaml(340,18) HorizontalScrollBarVisibility
     scroll_viewer_3.set_template_value(::ferroui_controls::ScrollViewer::horizontal_scroll_bar_visibility_property(), ::ferroui_controls::primitives::ScrollBarVisibility::Disabled);
-    // Controls/WinUIControls.xaml(339,18) VerticalScrollBarVisibility
+    // Controls/WinUIControls.xaml(340,18) VerticalScrollBarVisibility
     scroll_viewer_3.set_template_value(::ferroui_controls::ScrollViewer::vertical_scroll_bar_visibility_property(), ::ferroui_controls::primitives::ScrollBarVisibility::Hidden);
-    // Controls/WinUIControls.xaml(341,31) Template (setter chosen at run time)
-    let priority_44 = ::ferroui_base::data::BindingPriority::Template;
-    let value_11: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_controls::primitives::TemplatedControl::template_property(), "ScrollViewerScrollBarlessTemplate", 341, 31)?;
-    rt::assign_resource_value(scroll_viewer_3.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::TemplatedControl::template_property(), value_11, &rt::ResourceChoice { name: "Template", member: "TemplatedControl.Template", index: 1, unset: false, instance: rt::ValueHandle::Markup(<dyn ::ferroui_controls::templates::IControlTemplate as ::ferroui_base::metadata::MarkupTyped>::MARKUP), null: true, line: 341, position: 31 }, ::core::option::Option::Some(priority_44))?;
-    // Controls/WinUIControls.xaml(342,20) Content
-    // Controls/WinUIControls.xaml(342,20) DateTimePickerPanel
+    // Controls/WinUIControls.xaml(342,31) Template (setter chosen at run time)
+    let priority_45 = ::ferroui_base::data::BindingPriority::Template;
+    let value_11: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_controls::primitives::TemplatedControl::template_property(), "ScrollViewerScrollBarlessTemplate", 342, 31)?;
+    rt::assign_resource_value(scroll_viewer_3.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::TemplatedControl::template_property(), value_11, &rt::ResourceChoice { name: "Template", member: "TemplatedControl.Template", index: 1, unset: false, instance: rt::ValueHandle::Markup(<dyn ::ferroui_controls::templates::IControlTemplate as ::ferroui_base::metadata::MarkupTyped>::MARKUP), null: true, line: 342, position: 31 }, ::core::option::Option::Some(priority_45))?;
+    // Controls/WinUIControls.xaml(343,20) Content
+    // Controls/WinUIControls.xaml(343,20) DateTimePickerPanel
     let date_time_picker_panel_3 = ::ferroui_controls::date_time_pickers::DateTimePickerPanel::new();
     date_time_picker_panel_3.begin_init();
     scroll_viewer_3.set_value(::ferroui_controls::ContentControl::content_property(), rt::to_object(::core::clone::Clone::clone(&date_time_picker_panel_3)));
     rt::push_parent(&context, &date_time_picker_panel_3);
-    // Controls/WinUIControls.xaml(342,40) Name
-    rt::name_element(name_scope.as_ref(), &date_time_picker_panel_3, &date_time_picker_panel_3, "PART_PeriodSelector", 342, 40)?;
-    // Controls/WinUIControls.xaml(342,20) PanelType
+    // Controls/WinUIControls.xaml(343,40) Name
+    rt::name_element(name_scope.as_ref(), &date_time_picker_panel_3, &date_time_picker_panel_3, "PART_PeriodSelector", 343, 40)?;
+    // Controls/WinUIControls.xaml(343,20) PanelType
     date_time_picker_panel_3.set_template_value(::ferroui_controls::date_time_pickers::DateTimePickerPanel::panel_type_property(), ::ferroui_controls::date_time_pickers::DateTimePickerPanelType::TimePeriod);
-    // Controls/WinUIControls.xaml(342,20) ShouldLoop
+    // Controls/WinUIControls.xaml(343,20) ShouldLoop
     date_time_picker_panel_3.set_template_value(::ferroui_controls::date_time_pickers::DateTimePickerPanel::should_loop_property(), ::core::clone::Clone::clone(&false));
-    // Controls/WinUIControls.xaml(345,40) ItemHeight
-    rt::bind_dynamic_resource(&context, date_time_picker_panel_3.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::date_time_pickers::DateTimePickerPanel::item_height_property(), "TimePickerFlyoutPresenterItemHeight", 345, 40)?;
-    rt::pop_parent_end_init(&context, &date_time_picker_panel_3, 342, 20)?;
-    rt::pop_parent_end_init(&context, &scroll_viewer_3, 339, 18)?;
-    // Controls/WinUIControls.xaml(347,18) Children
+    // Controls/WinUIControls.xaml(346,40) ItemHeight
+    rt::bind_dynamic_resource(&context, date_time_picker_panel_3.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::date_time_pickers::DateTimePickerPanel::item_height_property(), "TimePickerFlyoutPresenterItemHeight", 346, 40)?;
+    rt::pop_parent_end_init(&context, &date_time_picker_panel_3, 343, 20)?;
+    rt::pop_parent_end_init(&context, &scroll_viewer_3, 340, 18)?;
+    // Controls/WinUIControls.xaml(348,18) Children
     let children_collection_19 = ::ferroui_controls::Panel::__markup_get_Children(grid_5.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/WinUIControls.xaml(347,18) RepeatButton
+    // Controls/WinUIControls.xaml(348,18) RepeatButton
     let repeat_button_6 = ::ferroui_controls::RepeatButton::new();
     repeat_button_6.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_19, ::core::clone::Clone::clone(&repeat_button_6).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &repeat_button_6);
-    // Controls/WinUIControls.xaml(347,31) Name
-    rt::name_element(name_scope.as_ref(), &repeat_button_6, &repeat_button_6, "PART_PeriodUpButton", 347, 31)?;
-    // Controls/WinUIControls.xaml(347,60) Theme (setter chosen at run time)
-    let priority_47 = ::ferroui_base::data::BindingPriority::Template;
-    let value_12: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::StyledElement::theme_property(), "DateTimePickerLoopingSelectorUpButtonStyle", 347, 60)?;
-    rt::assign_resource_value(repeat_button_6.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::StyledElement::theme_property(), value_12, &rt::ResourceChoice { name: "Theme", member: "StyledElement.Theme", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::styling::ControlTheme as ::ferroui_base::StaticType>::TYPE), null: true, line: 347, position: 60 }, ::core::option::Option::Some(priority_47))?;
-    rt::pop_parent_end_init(&context, &repeat_button_6, 347, 18)?;
-    // Controls/WinUIControls.xaml(348,18) Children
+    // Controls/WinUIControls.xaml(348,31) Name
+    rt::name_element(name_scope.as_ref(), &repeat_button_6, &repeat_button_6, "PART_PeriodUpButton", 348, 31)?;
+    // Controls/WinUIControls.xaml(348,60) Theme (setter chosen at run time)
+    let priority_48 = ::ferroui_base::data::BindingPriority::Template;
+    let value_12: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::StyledElement::theme_property(), "DateTimePickerLoopingSelectorUpButtonStyle", 348, 60)?;
+    rt::assign_resource_value(repeat_button_6.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::StyledElement::theme_property(), value_12, &rt::ResourceChoice { name: "Theme", member: "StyledElement.Theme", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::styling::ControlTheme as ::ferroui_base::StaticType>::TYPE), null: true, line: 348, position: 60 }, ::core::option::Option::Some(priority_48))?;
+    rt::pop_parent_end_init(&context, &repeat_button_6, 348, 18)?;
+    // Controls/WinUIControls.xaml(349,18) Children
     let children_collection_20 = ::ferroui_controls::Panel::__markup_get_Children(grid_5.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/WinUIControls.xaml(348,18) RepeatButton
+    // Controls/WinUIControls.xaml(349,18) RepeatButton
     let repeat_button_7 = ::ferroui_controls::RepeatButton::new();
     repeat_button_7.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_20, ::core::clone::Clone::clone(&repeat_button_7).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &repeat_button_7);
-    // Controls/WinUIControls.xaml(348,31) Name
-    rt::name_element(name_scope.as_ref(), &repeat_button_7, &repeat_button_7, "PART_PeriodDownButton", 348, 31)?;
-    // Controls/WinUIControls.xaml(348,62) Theme (setter chosen at run time)
-    let priority_48 = ::ferroui_base::data::BindingPriority::Template;
-    let value_13: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::StyledElement::theme_property(), "DateTimePickerLoopingSelectorDownButtonStyle", 348, 62)?;
-    rt::assign_resource_value(repeat_button_7.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::StyledElement::theme_property(), value_13, &rt::ResourceChoice { name: "Theme", member: "StyledElement.Theme", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::styling::ControlTheme as ::ferroui_base::StaticType>::TYPE), null: true, line: 348, position: 62 }, ::core::option::Option::Some(priority_48))?;
-    rt::pop_parent_end_init(&context, &repeat_button_7, 348, 18)?;
-    rt::pop_parent_end_init(&context, &grid_5, 338, 16)?;
-    rt::pop_parent_end_init(&context, &grid_1, 268, 14)?;
-    // Controls/WinUIControls.xaml(351,14) Children
+    // Controls/WinUIControls.xaml(349,31) Name
+    rt::name_element(name_scope.as_ref(), &repeat_button_7, &repeat_button_7, "PART_PeriodDownButton", 349, 31)?;
+    // Controls/WinUIControls.xaml(349,62) Theme (setter chosen at run time)
+    let priority_49 = ::ferroui_base::data::BindingPriority::Template;
+    let value_13: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::StyledElement::theme_property(), "DateTimePickerLoopingSelectorDownButtonStyle", 349, 62)?;
+    rt::assign_resource_value(repeat_button_7.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::StyledElement::theme_property(), value_13, &rt::ResourceChoice { name: "Theme", member: "StyledElement.Theme", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::styling::ControlTheme as ::ferroui_base::StaticType>::TYPE), null: true, line: 349, position: 62 }, ::core::option::Option::Some(priority_49))?;
+    rt::pop_parent_end_init(&context, &repeat_button_7, 349, 18)?;
+    rt::pop_parent_end_init(&context, &grid_5, 339, 16)?;
+    rt::pop_parent_end_init(&context, &grid_1, 269, 14)?;
+    // Controls/WinUIControls.xaml(352,14) Children
     let children_collection_21 = ::ferroui_controls::Panel::__markup_get_Children(grid_0.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/WinUIControls.xaml(351,14) Grid
+    // Controls/WinUIControls.xaml(352,14) Grid
     let grid_6 = ::ferroui_controls::Grid::new();
     grid_6.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_21, ::core::clone::Clone::clone(&grid_6).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &grid_6);
-    // Controls/WinUIControls.xaml(351,19) Name
-    rt::name_element(name_scope.as_ref(), &grid_6, &grid_6, "AcceptDismissHostGrid", 351, 19)?;
-    // Controls/WinUIControls.xaml(351,14) Row
+    // Controls/WinUIControls.xaml(352,19) Name
+    rt::name_element(name_scope.as_ref(), &grid_6, &grid_6, "AcceptDismissHostGrid", 352, 19)?;
+    // Controls/WinUIControls.xaml(352,14) Row
     grid_6.set_template_value(::ferroui_controls::Grid::row_property(), 1_i32);
-    // Controls/WinUIControls.xaml(353,19) Height
-    rt::bind_dynamic_resource(&context, grid_6.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::layout::Layoutable::height_property(), "TimePickerFlyoutPresenterAcceptDismissHostGridHeight", 353, 19)?;
-    // Controls/WinUIControls.xaml(351,14) ColumnDefinitions
+    // Controls/WinUIControls.xaml(354,19) Height
+    rt::bind_dynamic_resource(&context, grid_6.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::layout::Layoutable::height_property(), "TimePickerFlyoutPresenterAcceptDismissHostGridHeight", 354, 19)?;
+    // Controls/WinUIControls.xaml(352,14) ColumnDefinitions
     let column_definitions_0 = ::ferroui_controls::ColumnDefinitions::__markup_new_0();
-    rt::invoked(<::ferroui_controls::FerroListOf<::ferroui_base::Ref<::ferroui_controls::ColumnDefinition>>>::__markup_set_Capacity(&column_definitions_0, 2_i32), 354, 19)?;
-    // Controls/WinUIControls.xaml(354,19) ColumnDefinition
+    rt::invoked(<::ferroui_controls::FerroListOf<::ferroui_base::Ref<::ferroui_controls::ColumnDefinition>>>::__markup_set_Capacity(&column_definitions_0, 2_i32), 355, 19)?;
+    // Controls/WinUIControls.xaml(355,19) ColumnDefinition
     let column_definition_0 = ::ferroui_controls::ColumnDefinition::__markup_new_1(::ferroui_controls::GridLength::__markup_new_2(1.0_f64, ::ferroui_controls::GridUnitType::Star));
     ::ferroui_controls::ColumnDefinitions::__markup_Add_0(&column_definitions_0, ::core::clone::Clone::clone(&column_definition_0));
-    // Controls/WinUIControls.xaml(354,19) ColumnDefinition
+    // Controls/WinUIControls.xaml(355,19) ColumnDefinition
     let column_definition_1 = ::ferroui_controls::ColumnDefinition::__markup_new_1(::ferroui_controls::GridLength::__markup_new_2(1.0_f64, ::ferroui_controls::GridUnitType::Star));
     ::ferroui_controls::ColumnDefinitions::__markup_Add_0(&column_definitions_0, ::core::clone::Clone::clone(&column_definition_1));
     ::ferroui_controls::Grid::__markup_set_ColumnDefinitions(&grid_6, ::core::clone::Clone::clone(&column_definitions_0));
-    // Controls/WinUIControls.xaml(355,16) Children
+    // Controls/WinUIControls.xaml(356,16) Children
     let children_collection_22 = ::ferroui_controls::Panel::__markup_get_Children(grid_6.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/WinUIControls.xaml(355,16) Rectangle
+    // Controls/WinUIControls.xaml(356,16) Rectangle
     let rectangle_3 = ::ferroui_controls::shapes::Rectangle::new();
     rectangle_3.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_22, ::core::clone::Clone::clone(&rectangle_3).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &rectangle_3);
-    // Controls/WinUIControls.xaml(355,26) Height
-    rt::bind_dynamic_resource(&context, rectangle_3.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::layout::Layoutable::height_property(), "TimePickerSpacerThemeWidth", 355, 26)?;
-    // Controls/WinUIControls.xaml(355,16) VerticalAlignment
+    // Controls/WinUIControls.xaml(356,26) Height
+    rt::bind_dynamic_resource(&context, rectangle_3.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::layout::Layoutable::height_property(), "TimePickerSpacerThemeWidth", 356, 26)?;
+    // Controls/WinUIControls.xaml(356,16) VerticalAlignment
     rectangle_3.set_template_value(::ferroui_base::layout::Layoutable::vertical_alignment_property(), ::ferroui_base::layout::VerticalAlignment::Top);
-    // Controls/WinUIControls.xaml(357,26) Fill
-    rt::bind_dynamic_resource(&context, rectangle_3.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Shape::fill_property(), "TimePickerFlyoutPresenterSpacerFill", 357, 26)?;
-    // Controls/WinUIControls.xaml(355,16) ColumnSpan
+    // Controls/WinUIControls.xaml(358,26) Fill
+    rt::bind_dynamic_resource(&context, rectangle_3.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Shape::fill_property(), "TimePickerFlyoutPresenterSpacerFill", 358, 26)?;
+    // Controls/WinUIControls.xaml(356,16) ColumnSpan
     rectangle_3.set_template_value(::ferroui_controls::Grid::column_span_property(), 2_i32);
-    rt::pop_parent_end_init(&context, &rectangle_3, 355, 16)?;
-    // Controls/WinUIControls.xaml(359,16) Children
+    rt::pop_parent_end_init(&context, &rectangle_3, 356, 16)?;
+    // Controls/WinUIControls.xaml(360,16) Children
     let children_collection_23 = ::ferroui_controls::Panel::__markup_get_Children(grid_6.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/WinUIControls.xaml(359,16) Button
+    // Controls/WinUIControls.xaml(360,16) Button
     let button_0 = ::ferroui_controls::Button::new();
     button_0.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_23, ::core::clone::Clone::clone(&button_0).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &button_0);
-    // Controls/WinUIControls.xaml(359,23) Name
-    rt::name_element(name_scope.as_ref(), &button_0, &button_0, "PART_AcceptButton", 359, 23)?;
-    // Controls/WinUIControls.xaml(359,16) Column
+    // Controls/WinUIControls.xaml(360,23) Name
+    rt::name_element(name_scope.as_ref(), &button_0, &button_0, "PART_AcceptButton", 360, 23)?;
+    // Controls/WinUIControls.xaml(360,16) Column
     button_0.set_template_value(::ferroui_controls::Grid::column_property(), 0_i32);
-    // Controls/WinUIControls.xaml(361,23) Theme (setter chosen at run time)
-    let priority_53 = ::ferroui_base::data::BindingPriority::Template;
-    let value_14: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::StyledElement::theme_property(), "DateTimePickerFlyoutButtonStyle", 361, 23)?;
-    rt::assign_resource_value(button_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::StyledElement::theme_property(), value_14, &rt::ResourceChoice { name: "Theme", member: "StyledElement.Theme", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::styling::ControlTheme as ::ferroui_base::StaticType>::TYPE), null: true, line: 361, position: 23 }, ::core::option::Option::Some(priority_53))?;
-    // Controls/WinUIControls.xaml(359,16) FontSize
+    // Controls/WinUIControls.xaml(362,23) Theme (setter chosen at run time)
+    let priority_54 = ::ferroui_base::data::BindingPriority::Template;
+    let value_14: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::StyledElement::theme_property(), "DateTimePickerFlyoutButtonStyle", 362, 23)?;
+    rt::assign_resource_value(button_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::StyledElement::theme_property(), value_14, &rt::ResourceChoice { name: "Theme", member: "StyledElement.Theme", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::styling::ControlTheme as ::ferroui_base::StaticType>::TYPE), null: true, line: 362, position: 23 }, ::core::option::Option::Some(priority_54))?;
+    // Controls/WinUIControls.xaml(360,16) FontSize
     button_0.set_template_value(::ferroui_controls::primitives::TemplatedControl::font_size_property(), 16.0_f64);
-    // Controls/WinUIControls.xaml(359,16) HorizontalAlignment
+    // Controls/WinUIControls.xaml(360,16) HorizontalAlignment
     button_0.set_template_value(::ferroui_base::layout::Layoutable::horizontal_alignment_property(), ::ferroui_base::layout::HorizontalAlignment::Stretch);
-    // Controls/WinUIControls.xaml(359,16) VerticalAlignment
+    // Controls/WinUIControls.xaml(360,16) VerticalAlignment
     button_0.set_template_value(::ferroui_base::layout::Layoutable::vertical_alignment_property(), ::ferroui_base::layout::VerticalAlignment::Stretch);
-    // Controls/WinUIControls.xaml(359,16) HorizontalContentAlignment
+    // Controls/WinUIControls.xaml(360,16) HorizontalContentAlignment
     button_0.set_template_value(::ferroui_controls::ContentControl::horizontal_content_alignment_property(), ::ferroui_base::layout::HorizontalAlignment::Center);
-    // Controls/WinUIControls.xaml(359,16) VerticalContentAlignment
+    // Controls/WinUIControls.xaml(360,16) VerticalContentAlignment
     button_0.set_template_value(::ferroui_controls::ContentControl::vertical_content_alignment_property(), ::ferroui_base::layout::VerticalAlignment::Center);
-    // Controls/WinUIControls.xaml(367,23) Margin (setter chosen at run time)
-    let priority_59 = ::ferroui_base::data::BindingPriority::Template;
-    let value_15: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::layout::Layoutable::margin_property(), "DatePickerFlyoutPresenterDismissMargin", 367, 23)?;
-    rt::assign_resource_value(button_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::layout::Layoutable::margin_property(), value_15, &rt::ResourceChoice { name: "Margin", member: "Layoutable.Margin", index: 1, unset: false, instance: rt::ValueHandle::Markup(<::ferroui_base::Thickness as ::ferroui_base::metadata::MarkupTyped>::MARKUP), null: false, line: 367, position: 23 }, ::core::option::Option::Some(priority_59))?;
-    // Controls/WinUIControls.xaml(359,16) Padding
+    // Controls/WinUIControls.xaml(368,23) Margin (setter chosen at run time)
+    let priority_60 = ::ferroui_base::data::BindingPriority::Template;
+    let value_15: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::layout::Layoutable::margin_property(), "DatePickerFlyoutPresenterDismissMargin", 368, 23)?;
+    rt::assign_resource_value(button_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::layout::Layoutable::margin_property(), value_15, &rt::ResourceChoice { name: "Margin", member: "Layoutable.Margin", index: 1, unset: false, instance: rt::ValueHandle::Markup(<::ferroui_base::Thickness as ::ferroui_base::metadata::MarkupTyped>::MARKUP), null: false, line: 368, position: 23 }, ::core::option::Option::Some(priority_60))?;
+    // Controls/WinUIControls.xaml(360,16) Padding
     button_0.set_template_value(::ferroui_controls::primitives::TemplatedControl::padding_property(), ::ferroui_base::Thickness::__markup_new_3(4.0_f64, 4.0_f64, 4.0_f64, 4.0_f64));
-    // Controls/WinUIControls.xaml(370,18) Content
-    // Controls/WinUIControls.xaml(370,18) Path
+    // Controls/WinUIControls.xaml(371,18) Content
+    // Controls/WinUIControls.xaml(371,18) Path
     let path_0 = ::ferroui_controls::shapes::Path::new();
     path_0.begin_init();
     button_0.set_value(::ferroui_controls::ContentControl::content_property(), rt::to_object(::core::clone::Clone::clone(&path_0)));
     rt::push_parent(&context, &path_0);
-    // Controls/WinUIControls.xaml(370,23) Data (setter chosen at run time)
-    let priority_61 = ::ferroui_base::data::BindingPriority::Template;
-    let value_16: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_controls::shapes::Path::data_property(), "GlyphGeometryE8FB", 370, 23)?;
-    rt::assign_resource_value(path_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Path::data_property(), value_16, &rt::ResourceChoice { name: "Data", member: "Path.Data", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::media::Geometry as ::ferroui_base::StaticType>::TYPE), null: true, line: 370, position: 23 }, ::core::option::Option::Some(priority_61))?;
-    // Controls/WinUIControls.xaml(371,23) Fill
+    // Controls/WinUIControls.xaml(371,23) Data (setter chosen at run time)
+    let priority_62 = ::ferroui_base::data::BindingPriority::Template;
+    let value_16: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_controls::shapes::Path::data_property(), "GlyphGeometryE8FB", 371, 23)?;
+    rt::assign_resource_value(path_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Path::data_property(), value_16, &rt::ResourceChoice { name: "Data", member: "Path.Data", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::media::Geometry as ::ferroui_base::StaticType>::TYPE), null: true, line: 371, position: 23 }, ::core::option::Option::Some(priority_62))?;
+    // Controls/WinUIControls.xaml(372,23) Fill
     let path_1 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::Button as ::ferroui_base::StaticType>::TYPE), 0);
         let builder = builder.ferro_property(rt::property(::ferroui_controls::primitives::TemplatedControl::foreground_property()));
         builder.build()
     };
-    rt::bind_compiled_binding(&context, path_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Shape::fill_property(), path_1.clone(), 371, 23)?;
-    // Controls/WinUIControls.xaml(370,18) Stretch
+    rt::bind_compiled_binding(&context, path_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Shape::fill_property(), path_1.clone(), 372, 23)?;
+    // Controls/WinUIControls.xaml(371,18) Stretch
     path_0.set_template_value(::ferroui_controls::shapes::Shape::stretch_property(), ::ferroui_base::media::Stretch::Uniform);
-    // Controls/WinUIControls.xaml(370,18) Width
+    // Controls/WinUIControls.xaml(371,18) Width
     path_0.set_template_value(::ferroui_base::layout::Layoutable::width_property(), 14.0_f64);
-    rt::pop_parent_end_init(&context, &path_0, 370, 18)?;
-    rt::pop_parent_end_init(&context, &button_0, 359, 16)?;
-    // Controls/WinUIControls.xaml(375,16) Children
+    rt::pop_parent_end_init(&context, &path_0, 371, 18)?;
+    rt::pop_parent_end_init(&context, &button_0, 360, 16)?;
+    // Controls/WinUIControls.xaml(376,16) Children
     let children_collection_24 = ::ferroui_controls::Panel::__markup_get_Children(grid_6.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/WinUIControls.xaml(375,16) Button
+    // Controls/WinUIControls.xaml(376,16) Button
     let button_1 = ::ferroui_controls::Button::new();
     button_1.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_24, ::core::clone::Clone::clone(&button_1).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &button_1);
-    // Controls/WinUIControls.xaml(375,23) Name
-    rt::name_element(name_scope.as_ref(), &button_1, &button_1, "PART_DismissButton", 375, 23)?;
-    // Controls/WinUIControls.xaml(375,16) Column
+    // Controls/WinUIControls.xaml(376,23) Name
+    rt::name_element(name_scope.as_ref(), &button_1, &button_1, "PART_DismissButton", 376, 23)?;
+    // Controls/WinUIControls.xaml(376,16) Column
     button_1.set_template_value(::ferroui_controls::Grid::column_property(), 1_i32);
-    // Controls/WinUIControls.xaml(377,23) Theme (setter chosen at run time)
-    let priority_65 = ::ferroui_base::data::BindingPriority::Template;
-    let value_17: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::StyledElement::theme_property(), "DateTimePickerFlyoutButtonStyle", 377, 23)?;
-    rt::assign_resource_value(button_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::StyledElement::theme_property(), value_17, &rt::ResourceChoice { name: "Theme", member: "StyledElement.Theme", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::styling::ControlTheme as ::ferroui_base::StaticType>::TYPE), null: true, line: 377, position: 23 }, ::core::option::Option::Some(priority_65))?;
-    // Controls/WinUIControls.xaml(375,16) FontSize
+    // Controls/WinUIControls.xaml(378,23) Theme (setter chosen at run time)
+    let priority_66 = ::ferroui_base::data::BindingPriority::Template;
+    let value_17: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::StyledElement::theme_property(), "DateTimePickerFlyoutButtonStyle", 378, 23)?;
+    rt::assign_resource_value(button_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::StyledElement::theme_property(), value_17, &rt::ResourceChoice { name: "Theme", member: "StyledElement.Theme", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::styling::ControlTheme as ::ferroui_base::StaticType>::TYPE), null: true, line: 378, position: 23 }, ::core::option::Option::Some(priority_66))?;
+    // Controls/WinUIControls.xaml(376,16) FontSize
     button_1.set_template_value(::ferroui_controls::primitives::TemplatedControl::font_size_property(), 16.0_f64);
-    // Controls/WinUIControls.xaml(375,16) HorizontalAlignment
+    // Controls/WinUIControls.xaml(376,16) HorizontalAlignment
     button_1.set_template_value(::ferroui_base::layout::Layoutable::horizontal_alignment_property(), ::ferroui_base::layout::HorizontalAlignment::Stretch);
-    // Controls/WinUIControls.xaml(375,16) VerticalAlignment
+    // Controls/WinUIControls.xaml(376,16) VerticalAlignment
     button_1.set_template_value(::ferroui_base::layout::Layoutable::vertical_alignment_property(), ::ferroui_base::layout::VerticalAlignment::Stretch);
-    // Controls/WinUIControls.xaml(375,16) HorizontalContentAlignment
+    // Controls/WinUIControls.xaml(376,16) HorizontalContentAlignment
     button_1.set_template_value(::ferroui_controls::ContentControl::horizontal_content_alignment_property(), ::ferroui_base::layout::HorizontalAlignment::Center);
-    // Controls/WinUIControls.xaml(375,16) VerticalContentAlignment
+    // Controls/WinUIControls.xaml(376,16) VerticalContentAlignment
     button_1.set_template_value(::ferroui_controls::ContentControl::vertical_content_alignment_property(), ::ferroui_base::layout::VerticalAlignment::Center);
-    // Controls/WinUIControls.xaml(383,23) Margin (setter chosen at run time)
-    let priority_71 = ::ferroui_base::data::BindingPriority::Template;
-    let value_18: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::layout::Layoutable::margin_property(), "DatePickerFlyoutPresenterDismissMargin", 383, 23)?;
-    rt::assign_resource_value(button_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::layout::Layoutable::margin_property(), value_18, &rt::ResourceChoice { name: "Margin", member: "Layoutable.Margin", index: 1, unset: false, instance: rt::ValueHandle::Markup(<::ferroui_base::Thickness as ::ferroui_base::metadata::MarkupTyped>::MARKUP), null: false, line: 383, position: 23 }, ::core::option::Option::Some(priority_71))?;
-    // Controls/WinUIControls.xaml(375,16) Padding
+    // Controls/WinUIControls.xaml(384,23) Margin (setter chosen at run time)
+    let priority_72 = ::ferroui_base::data::BindingPriority::Template;
+    let value_18: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::layout::Layoutable::margin_property(), "DatePickerFlyoutPresenterDismissMargin", 384, 23)?;
+    rt::assign_resource_value(button_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::layout::Layoutable::margin_property(), value_18, &rt::ResourceChoice { name: "Margin", member: "Layoutable.Margin", index: 1, unset: false, instance: rt::ValueHandle::Markup(<::ferroui_base::Thickness as ::ferroui_base::metadata::MarkupTyped>::MARKUP), null: false, line: 384, position: 23 }, ::core::option::Option::Some(priority_72))?;
+    // Controls/WinUIControls.xaml(376,16) Padding
     button_1.set_template_value(::ferroui_controls::primitives::TemplatedControl::padding_property(), ::ferroui_base::Thickness::__markup_new_3(4.0_f64, 4.0_f64, 4.0_f64, 4.0_f64));
-    // Controls/WinUIControls.xaml(386,18) Content
-    // Controls/WinUIControls.xaml(386,18) Path
+    // Controls/WinUIControls.xaml(387,18) Content
+    // Controls/WinUIControls.xaml(387,18) Path
     let path_2 = ::ferroui_controls::shapes::Path::new();
     path_2.begin_init();
     button_1.set_value(::ferroui_controls::ContentControl::content_property(), rt::to_object(::core::clone::Clone::clone(&path_2)));
     rt::push_parent(&context, &path_2);
-    // Controls/WinUIControls.xaml(386,23) Data (setter chosen at run time)
-    let priority_73 = ::ferroui_base::data::BindingPriority::Template;
-    let value_19: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_controls::shapes::Path::data_property(), "GlyphGeometryE711", 386, 23)?;
-    rt::assign_resource_value(path_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Path::data_property(), value_19, &rt::ResourceChoice { name: "Data", member: "Path.Data", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::media::Geometry as ::ferroui_base::StaticType>::TYPE), null: true, line: 386, position: 23 }, ::core::option::Option::Some(priority_73))?;
-    // Controls/WinUIControls.xaml(387,23) Fill
+    // Controls/WinUIControls.xaml(387,23) Data (setter chosen at run time)
+    let priority_74 = ::ferroui_base::data::BindingPriority::Template;
+    let value_19: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_controls::shapes::Path::data_property(), "GlyphGeometryE711", 387, 23)?;
+    rt::assign_resource_value(path_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Path::data_property(), value_19, &rt::ResourceChoice { name: "Data", member: "Path.Data", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::media::Geometry as ::ferroui_base::StaticType>::TYPE), null: true, line: 387, position: 23 }, ::core::option::Option::Some(priority_74))?;
+    // Controls/WinUIControls.xaml(388,23) Fill
     let path_3 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::Button as ::ferroui_base::StaticType>::TYPE), 0);
         let builder = builder.ferro_property(rt::property(::ferroui_controls::primitives::TemplatedControl::foreground_property()));
         builder.build()
     };
-    rt::bind_compiled_binding(&context, path_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Shape::fill_property(), path_3.clone(), 387, 23)?;
-    // Controls/WinUIControls.xaml(386,18) Stretch
+    rt::bind_compiled_binding(&context, path_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Shape::fill_property(), path_3.clone(), 388, 23)?;
+    // Controls/WinUIControls.xaml(387,18) Stretch
     path_2.set_template_value(::ferroui_controls::shapes::Shape::stretch_property(), ::ferroui_base::media::Stretch::Uniform);
-    // Controls/WinUIControls.xaml(386,18) Width
+    // Controls/WinUIControls.xaml(387,18) Width
     path_2.set_template_value(::ferroui_base::layout::Layoutable::width_property(), 12.0_f64);
-    rt::pop_parent_end_init(&context, &path_2, 386, 18)?;
-    rt::pop_parent_end_init(&context, &button_1, 375, 16)?;
-    rt::pop_parent_end_init(&context, &grid_6, 351, 14)?;
-    rt::pop_parent_end_init(&context, &grid_0, 266, 12)?;
+    rt::pop_parent_end_init(&context, &path_2, 387, 18)?;
+    rt::pop_parent_end_init(&context, &button_1, 376, 16)?;
+    rt::pop_parent_end_init(&context, &grid_6, 352, 14)?;
+    rt::pop_parent_end_init(&context, &grid_0, 267, 14)?;
+    rt::pop_parent_end_init(&context, &border_1, 266, 12)?;
     rt::pop_parent_end_init(&context, &border_0, 258, 10)?;
     ::core::result::Result::Ok(rt::to_value(border_0.clone()))
 }

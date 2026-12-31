@@ -248,4 +248,21 @@ theorem progpu_atlas_quantization_region_wrap_and_corrupted_layer_sound
   refine ⟨by decide, rfl, ?_, rfl, rfl, rfl, rfl⟩
   cases hasMask <;> cases multiRegion <;> simp
 
+/-- Models `push_scene_layer_with_flags` region-mask attachment (`drawing_context.rs`, #2619):
+    advanced W3C blends skip the redundant layer-level `region_vector_mask` because inner
+    draws are already clipped to `clip_region` and transparent source `(0,0,0,0)` is exact
+    identity over destination `dst`, whereas fixed-function Porter-Duff blends keep it. -/
+def attachLayerRegionMask (isAdvancedBlend multiRegion : Bool) : Bool :=
+  multiRegion && !isAdvancedBlend
+
+def w3cAdvancedBlendOut (srcAlpha dst : Nat) : Nat :=
+  if srcAlpha == 0 then dst else srcAlpha
+
+theorem progpu_advanced_blend_region_mask_elision_sound
+    (dst : Nat) (multiRegion : Bool) :
+    attachLayerRegionMask true multiRegion = false ∧
+    attachLayerRegionMask false true = true ∧
+    w3cAdvancedBlendOut 0 dst = dst := by
+  cases multiRegion <;> simp [attachLayerRegionMask, w3cAdvancedBlendOut]
+
 end FerroLean.Src.ProGPU.FerroUIProGPU.Root
