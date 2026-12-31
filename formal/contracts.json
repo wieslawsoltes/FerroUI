@@ -66605,6 +66605,54 @@
       "pattern": "set_backend_bitmap_decoder\\(&BITMAP_DECODER\\);"
     },
     {
+      "id": "src.ferro_ui_pro_gpu.browser_quantized_atlas_and_region_wrapper",
+      "file": "src/ProGPU/FerroUI.ProGPU/drawing_context.rs",
+      "law": "FerroLean.Src.ProGPU.FerroUIProGPU.Root.progpu_atlas_quantization_region_wrap_and_corrupted_layer_sound",
+      "pattern": "fn effective_path_raster_scale\\("
+    },
+    {
+      "id": "src.ferro_ui_pro_gpu.temporary_layer_immediate_present_and_corrupted_guard",
+      "file": "src/ProGPU/FerroUI.ProGPU/layer.rs",
+      "law": "FerroLean.Src.ProGPU.FerroUIProGPU.Root.progpu_atlas_quantization_region_wrap_and_corrupted_layer_sound",
+      "pattern": "if self\\.inner\\.failed\\.get\\(\\) \\{"
+    },
+    {
+      "id": "src.ferro_ui_compositor.effect_brush_corrupted_layer_fails_closed",
+      "file": "src/FerroUI.Compositor/brushes/server_composition_effect_brush.rs",
+      "law": "FerroLean.Src.FerroUICompositor.Root.compositor_corrupted_effect_layer_triggers_fallback_sound",
+      "pattern": "if layer\\.is_corrupted\\(\\) \\{"
+    },
+    {
+      "id": "src.ferro_ui_compositor.xaml_brush_fallback_on_failed_effect",
+      "file": "src/FerroUI.Compositor/brushes/server_xaml_composition_brush.rs",
+      "law": "FerroLean.Src.FerroUICompositor.Root.compositor_corrupted_effect_layer_triggers_fallback_sound",
+      "pattern": "effect\\.try_paint\\(canvas, rect\\)"
+    },
+    {
+      "id": "src.ferro_ui_controls_repeater.layout_scoped_deferred_pool_trim",
+      "file": "src/FerroUI.Controls.Repeater/recycle_pool.rs",
+      "law": "FerroLean.Src.FerroUIControlsRepeater.Layouts.repeater_deferred_pool_trim_and_viewport_hysteresis_sound",
+      "pattern": "pub\\(crate\\) fn begin_layout_recycling\\(\\) -> LayoutRecyclingGuard"
+    },
+    {
+      "id": "src.ferro_ui_controls_repeater.viewport_hysteresis_guard",
+      "file": "src/FerroUI.Controls.Repeater/viewport_manager.rs",
+      "law": "FerroLean.Src.FerroUIControlsRepeater.Layouts.repeater_deferred_pool_trim_and_viewport_hysteresis_sound",
+      "pattern": "owner\\.supports_viewport_hysteresis\\(\\)"
+    },
+    {
+      "id": "src.ferro_ui_controls_repeater.transition_provider_o1_cancel_index",
+      "file": "src/FerroUI.Controls.Repeater/item_collection_transition_provider.rs",
+      "law": "FerroLean.Src.FerroUIControlsRepeater.Layouts.repeater_deferred_pool_trim_and_viewport_hysteresis_sound",
+      "pattern": "by_element: RefCell<FxHashMap<usize,"
+    },
+    {
+      "id": "src.ferro_ui_themes_win_ui.scroll_viewer_non_autohide_column_span",
+      "file": "src/FerroUI.Themes.WinUI/compiled_xaml.rs",
+      "law": "FerroLean.Src.FerroUIThemesWinUI.RootPart02.winui_scroll_viewer_non_autohide_span_separation_sound",
+      "pattern": "ScrollViewer::allow_auto_hide_property\\(\\)"
+    },
+    {
       "id": "src.ferro_ui_pro_gpu_rust.dxbc_libraries_v2_header_and_prewarm_worker_bounds",
       "file": "src/ProGPU/FerroUI.ProGPU.Rust/dxbc_libraries.rs",
       "law": "FerroLean.Src.ProGPU.FerroUIProGPURust.RootFilesPart02.dxbc_libraries_v2_header_and_prewarm_worker_bounds",
