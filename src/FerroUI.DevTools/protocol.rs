@@ -3,13 +3,14 @@ use base64::Engine;
 use ferroui_base::input::InputElement;
 use ferroui_base::interactivity::RoutingStrategies;
 use ferroui_base::reactive::{Disposable, Subscription};
-use ferroui_base::{Point, Rect, Ref, StyledElement};
+use ferroui_base::{Point, Rect, Ref, StyledElement, Visual};
 use ferroui_controls::automation::peers::{AutomationPeer, ControlAutomationPeer};
 use ferroui_controls::automation::provider::{
     IExpandCollapseProvider, IRangeValueProvider, ISelectionItemProvider, ITextProvider,
     IToggleProvider, IValueProvider, ToggleState,
 };
 use ferroui_controls::automation::{AutomationProperties, ExpandCollapseState};
+use ferroui_controls::presenters::TextPresenter;
 use ferroui_controls::{Control, ProgressBar, TextBox, TopLevel, Window};
 use ferroui_inspect::target::{aria_role_for_peer, Node, Target};
 use ferroui_inspect::{NodeId, TreeKind};
@@ -31,11 +32,49 @@ fn epoch_seconds() -> f64 {
         .map_or(0.0, |d| d.as_secs_f64())
 }
 
+fn is_password_styled_self(element: &Ref<StyledElement>) -> bool {
+    element.get_type().name().contains("Password")
+        || element
+            .cast::<TextBox>()
+            .is_some_and(|tb| tb.password_char() != '\0')
+}
+
 fn is_password_control(control: &Ref<Control>) -> bool {
-    control
-        .cast::<TextBox>()
-        .is_some_and(|tb| tb.password_char() != '\0')
-        || control.get_type().name() == "PasswordBox"
+    let styled = control.clone().upcast::<StyledElement>();
+    if is_password_styled_self(&styled) {
+        return true;
+    }
+    if control
+        .cast::<TextPresenter>()
+        .is_some_and(|tp| tp.password_char() != '\0')
+    {
+        return true;
+    }
+    if let Some(tp_parent) = styled
+        .templated_parent()
+        .and_then(|o| o.cast::<StyledElement>())
+    {
+        if is_password_styled_self(&tp_parent) {
+            return true;
+        }
+    }
+    let mut vis = control.clone().upcast::<Visual>();
+    for _ in 0..8 {
+        let Some(parent) = vis.visual_parent() else {
+            break;
+        };
+        if let Some(se) = parent.cast::<StyledElement>() {
+            if is_password_styled_self(&se) {
+                return true;
+            }
+        }
+        vis = parent;
+    }
+    false
+}
+
+fn has_non_null(p: &Value, key: &str) -> bool {
+    p.get(key).is_some_and(|v| !v.is_null())
 }
 
 pub(crate) type Result<T> = std::result::Result<T, Error>;
@@ -287,11 +326,13 @@ impl CdpSession {
             "DOM.getDocument" => {
                 self.enabled.insert("DOM".into());
                 let depth = depth(p, 1)?;
-                let tree = match p["tree"].as_str() {
-                    None => self.inspector.tree_kind,
-                    Some("visual") => TreeKind::Visual,
-                    Some("logical") => TreeKind::Logical,
-                    _ => return Err(Error::params("tree must be visual or logical")),
+                let tree = match p.get("tree") {
+                    None | Some(Value::Null) => self.inspector.tree_kind,
+                    Some(v) => match v.as_str() {
+                        Some("visual") => TreeKind::Visual,
+                        Some("logical") => TreeKind::Logical,
+                        _ => return Err(Error::params("tree must be visual or logical")),
+                    },
                 };
                 self.inspector.tree_kind = tree;
                 let nodes = self.inspector.snapshot()?;
@@ -487,9 +528,9 @@ impl CdpSession {
                 Ok(json!({"attributes":nodes.iter().find(|n|n.id == id).ok_or_else(||Error::server("Unknown node"))?.attributes}))
             }
             "DOM.getOuterHTML" => {
-                let id = if p.get("nodeId").is_some()
-                    || p.get("backendNodeId").is_some()
-                    || p.get("objectId").is_some()
+                let id = if has_non_null(p, "nodeId")
+                    || has_non_null(p, "backendNodeId")
+                    || has_non_null(p, "objectId")
                 {
                     Some(node_id(p)?)
                 } else {
@@ -668,10 +709,12 @@ impl CdpSession {
                         Some(q as i32)
                     }
                 };
-                let optimize_for_speed = p
-                    .get("optimizeForSpeed")
-                    .and_then(Value::as_bool)
-                    .unwrap_or(false);
+                let optimize_for_speed = match p.get("optimizeForSpeed") {
+                    None | Some(Value::Null) => false,
+                    Some(v) => v
+                        .as_bool()
+                        .ok_or_else(|| Error::params("optimizeForSpeed must be a boolean"))?,
+                };
                 let (clip, scale) = if let Some(clip_val) = p.get("clip").filter(|v| !v.is_null()) {
                     if !clip_val.is_object() {
                         return Err(Error::params("clip must be an object"));
@@ -882,13 +925,39 @@ impl CdpSession {
                 Ok(json!({}))
             }
             "Emulation.setEmulatedMedia" => {
-                if let Some(features) = p.get("features").and_then(Value::as_array) {
-                    for feature in features {
-                        if feature["name"].as_str() == Some("prefers-color-scheme") {
-                            let val = feature["value"].as_str();
-                            self.inspector.set_color_scheme(val)?;
+                if let Some(media) = p.get("media").filter(|v| !v.is_null()) {
+                    if !media.is_string() {
+                        return Err(Error::params("media must be a string"));
+                    }
+                }
+                match p.get("features") {
+                    None => {
+                        if !has_non_null(p, "media") {
+                            self.inspector.set_color_scheme(None)?;
                         }
                     }
+                    Some(Value::Null) => {
+                        self.inspector.set_color_scheme(None)?;
+                    }
+                    Some(Value::Array(features)) => {
+                        let mut color_scheme: Option<Option<&str>> = None;
+                        for feature in features {
+                            if !feature.is_object() {
+                                return Err(Error::params("Each media feature must be an object"));
+                            }
+                            if feature["name"].as_str() == Some("prefers-color-scheme") {
+                                let val = match feature.get("value") {
+                                    None | Some(Value::Null) => None,
+                                    Some(v) => Some(v.as_str().ok_or_else(|| {
+                                        Error::params("feature value must be a string")
+                                    })?),
+                                };
+                                color_scheme = Some(val);
+                            }
+                        }
+                        self.inspector.set_color_scheme(color_scheme.flatten())?;
+                    }
+                    Some(_) => return Err(Error::params("features must be an array")),
                 }
                 Ok(json!({}))
             }
@@ -933,7 +1002,13 @@ impl CdpSession {
             "FerroUI.setProperty" => {
                 let id = node_id(p)?;
                 let name = string(p, "name")?;
-                if p["clear"].as_bool().unwrap_or(false) {
+                let clear = match p.get("clear") {
+                    None | Some(Value::Null) => false,
+                    Some(v) => v
+                        .as_bool()
+                        .ok_or_else(|| Error::params("clear must be a boolean"))?,
+                };
+                if clear {
                     self.inspector.clear_property(id, name)?;
                 } else {
                     let value = match p.get("value") {
@@ -949,8 +1024,27 @@ impl CdpSession {
             "FerroUI.invokePattern" => {
                 let id = node_id(p)?;
                 let pattern = string(p, "pattern")?;
-                let value = p["value"].as_str();
-                let range_value = p["rangeValue"].as_f64().or_else(|| p["value"].as_f64());
+                let value = match p.get("value") {
+                    None | Some(Value::Null) | Some(Value::Number(_)) => None,
+                    Some(Value::String(s)) => Some(s.as_str()),
+                    Some(_) => return Err(Error::params("value must be a string or number")),
+                };
+                let range_value = match p.get("rangeValue") {
+                    None | Some(Value::Null) => match p.get("value") {
+                        Some(Value::Number(n)) => {
+                            let f = n.as_f64().filter(|x| x.is_finite()).ok_or_else(|| {
+                                Error::params("value must be a finite number")
+                            })?;
+                            Some(f)
+                        }
+                        _ => None,
+                    },
+                    Some(v) => Some(
+                        v.as_f64()
+                            .filter(|x| x.is_finite())
+                            .ok_or_else(|| Error::params("rangeValue must be a finite number"))?,
+                    ),
+                };
                 self.inspector
                     .invoke_pattern(id, pattern, value, range_value)?;
                 Ok(json!({}))
@@ -1187,25 +1281,71 @@ impl CdpSession {
         std::mem::take(&mut self.events)
     }
     fn accessibility(&mut self, p: &Value, query: bool) -> Result<Value> {
-        let root: Ref<Control> = if query
-            && (p.get("nodeId").is_some()
-                || p.get("backendNodeId").is_some()
-                || p.get("objectId").is_some())
+        let filter_role = match p.get("role") {
+            None | Some(Value::Null) => None,
+            Some(v) => Some(
+                v.as_str()
+                    .ok_or_else(|| Error::params("role must be a string"))?,
+            ),
+        };
+        let filter_name = match p.get("accessibleName") {
+            None | Some(Value::Null) => None,
+            Some(v) => Some(
+                v.as_str()
+                    .ok_or_else(|| Error::params("accessibleName must be a string"))?,
+            ),
+        };
+        let window_top = self.inspector.root()?;
+        let (root, include_popups): (Ref<Control>, bool) = if query
+            && (has_non_null(p, "nodeId")
+                || has_non_null(p, "backendNodeId")
+                || has_non_null(p, "objectId"))
         {
             let target_id = node_id(p)?;
             if target_id == 1 {
-                self.inspector.root()?.upcast()
+                (window_top.clone().upcast(), true)
             } else {
-                self.inspector
+                let ctrl = self
+                    .inspector
                     .element(target_id)?
                     .cast::<Control>()
-                    .ok_or_else(|| Error::server("Node has no automation peer"))?
+                    .ok_or_else(|| Error::server("Node has no automation peer"))?;
+                let is_root = ctrl == window_top.clone().upcast::<Control>();
+                (ctrl, is_root)
             }
         } else {
-            self.inspector.root()?.upcast()
+            (window_top.clone().upcast(), true)
+        };
+        let popup_peers: Vec<Ref<AutomationPeer>> = if include_popups {
+            let mut visited: Vec<Ref<TopLevel>> = vec![window_top.clone()];
+            let mut queue: VecDeque<Ref<TopLevel>> = VecDeque::new();
+            queue.push_back(window_top);
+            let mut peers = Vec::new();
+            while let Some(owner) = queue.pop_front() {
+                for popup in owner.opened_popups() {
+                    let Some(popup_top) = popup
+                        .host()
+                        .and_then(|h| h.as_popup_root())
+                        .map(|r| r.upcast::<TopLevel>())
+                        .filter(|t| t.platform_impl().is_some())
+                    else {
+                        continue;
+                    };
+                    if visited.contains(&popup_top) {
+                        continue;
+                    }
+                    visited.push(popup_top.clone());
+                    let popup_ctrl: Ref<Control> = popup_top.clone().upcast();
+                    peers.push(ControlAutomationPeer::create_peer_for_element(&popup_ctrl));
+                    queue.push_back(popup_top);
+                }
+            }
+            peers
+        } else {
+            Vec::new()
         };
         let peer = ControlAutomationPeer::create_peer_for_element(&root);
-        let max_depth = if p.get("depth").is_some() {
+        let max_depth = if has_non_null(p, "depth") {
             depth(p, 256)?
         } else {
             256
@@ -1225,11 +1365,32 @@ impl CdpSession {
             if !seen.insert(id) {
                 continue;
             }
-            let children = if d < max_depth {
+            let mut children = if d < max_depth {
                 peer.get_children().iter().cloned().collect::<Vec<_>>()
             } else {
                 vec![]
             };
+            if parent.is_none() && d < max_depth && !popup_peers.is_empty() {
+                let mut existing_ids: HashSet<NodeId> = children
+                    .iter()
+                    .filter_map(|c| {
+                        c.cast::<ControlAutomationPeer>()
+                            .and_then(|p| p.try_owner())
+                    })
+                    .map(|c| self.inspector.id_for(&c.upcast::<StyledElement>()))
+                    .collect();
+                for pp in &popup_peers {
+                    if let Some(p_owner) = pp
+                        .cast::<ControlAutomationPeer>()
+                        .and_then(|p| p.try_owner())
+                    {
+                        let pid = self.inspector.id_for(&p_owner.upcast::<StyledElement>());
+                        if existing_ids.insert(pid) {
+                            children.push(pp.clone());
+                        }
+                    }
+                }
+            }
             let child_ids: Vec<_> = children
                 .iter()
                 .filter_map(|c| {
@@ -1250,12 +1411,10 @@ impl CdpSession {
                 aria
             };
             let name = peer.get_name();
-            let role_matches = p["role"].as_str().is_none_or(|r| {
+            let role_matches = filter_role.is_none_or(|r| {
                 r.eq_ignore_ascii_case(role_value) || r.eq_ignore_ascii_case(&ferro_role)
             });
-            if !query
-                || (p["accessibleName"].as_str().is_none_or(|n| n == name) && role_matches)
-            {
+            if !query || (filter_name.is_none_or(|n| n == name) && role_matches) {
                 let mut props = vec![
                     json!({"name":"disabled","value":{"type":"boolean","value":!peer.is_enabled()}}),
                     json!({"name":"focusable","value":{"type":"boolean","value":peer.is_keyboard_focusable()}}),
@@ -1265,9 +1424,12 @@ impl CdpSession {
                     props.push(json!({"name":"required","value":{"type":"boolean","value":true}}));
                 }
                 let type_name = owner.get_type().name();
+                let expand_provider = peer.get_provider::<dyn IExpandCollapseProvider>();
                 if role_value == "combobox" {
                     props.push(json!({"name":"haspopup","value":{"type":"token","value":"listbox"}}));
-                } else if matches!(type_name, "SplitButton" | "DropDownButton" | "MenuItem") {
+                } else if matches!(type_name, "SplitButton" | "DropDownButton")
+                    || expand_provider.as_ref().is_some_and(|e| e.shows_menu())
+                {
                     props.push(json!({"name":"haspopup","value":{"type":"token","value":"menu"}}));
                 }
                 let mut has_checked = false;
@@ -1285,7 +1447,7 @@ impl CdpSession {
                     };
                     props.push(json!({"name":prop_name,"value":{"type":"tristate","value":s}}));
                 }
-                if let Some(expand) = peer.get_provider::<dyn IExpandCollapseProvider>() {
+                if let Some(expand) = expand_provider {
                     match expand.expand_collapse_state() {
                         ExpandCollapseState::Expanded | ExpandCollapseState::PartiallyExpanded => {
                             props.push(json!({"name":"expanded","value":{"type":"boolean","value":true}}));
@@ -1305,10 +1467,16 @@ impl CdpSession {
                     }
                 }
                 let value_provider = peer.get_provider::<dyn IValueProvider>();
+                let mut emitted_readonly = false;
                 if let Some(val) = value_provider.as_ref() {
                     if val.is_read_only() {
                         props.push(json!({"name":"readonly","value":{"type":"boolean","value":true}}));
+                        emitted_readonly = true;
                     }
+                }
+                if !emitted_readonly && owner.cast::<TextBox>().is_some_and(|tb| tb.is_read_only()) {
+                    props.push(json!({"name":"readonly","value":{"type":"boolean","value":true}}));
+                    emitted_readonly = true;
                 }
                 if let Some(range) = peer.get_provider::<dyn IRangeValueProvider>() {
                     let is_indeterminate = owner
@@ -1318,6 +1486,9 @@ impl CdpSession {
                     props.push(json!({"name":"valuemax","value":{"type":"number","value":range.maximum()}}));
                     if !is_indeterminate {
                         props.push(json!({"name":"valuenow","value":{"type":"number","value":range.value()}}));
+                    }
+                    if !emitted_readonly && range.is_read_only() {
+                        props.push(json!({"name":"readonly","value":{"type":"boolean","value":true}}));
                     }
                 }
                 if let Some(tp) = peer.get_provider::<dyn ITextProvider>() {
@@ -1380,9 +1551,10 @@ fn collect_flattened(
     let Some(n) = nodes.get(&id) else {
         return;
     };
-    let mut value = json!({
+    let value = json!({
         "nodeId": id,
         "backendNodeId": id,
+        "parentId": n.parent.unwrap_or(1),
         "nodeType": 1,
         "nodeName": n.name,
         "localName": n.name,
@@ -1390,9 +1562,6 @@ fn collect_flattened(
         "childNodeCount": n.children.len(),
         "attributes": n.attributes,
     });
-    if let Some(parent) = n.parent {
-        value["parentId"] = json!(parent);
-    }
     out.push(value);
     if depth > 0 {
         for child in &n.children {

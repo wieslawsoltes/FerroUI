@@ -552,6 +552,14 @@ pub fn execute_w3c_actions(
     state: &mut ActionsState,
     host: &mut dyn ActionsHost,
 ) -> Result<()> {
+    for seq in sequences {
+        if !matches!(seq.source_type.as_str(), "key" | "pointer" | "wheel" | "none") {
+            return Err(AutomationError::invalid_input(format!(
+                "unsupported W3C action input source type '{}'",
+                seq.source_type
+            )));
+        }
+    }
     let max_ticks = sequences.iter().map(|s| s.actions.len()).max().unwrap_or(0);
     if state.next_touch_id == 0 {
         state.next_touch_id = 300;
@@ -598,8 +606,26 @@ pub fn execute_w3c_actions(
                         // W3C Keys::NULL releases all currently depressed modifier keys.
                         if is_down {
                             for m in ["Shift", "Control", "Alt", "Meta"] {
+                                let was_down = match m {
+                                    "Shift" => state.modifiers.shift,
+                                    "Control" => state.modifiers.ctrl,
+                                    "Alt" => state.modifiers.alt,
+                                    "Meta" => state.modifiers.meta,
+                                    _ => false,
+                                };
                                 update_modifier(&mut state.modifiers, m, false);
                                 state.pressed_keys.retain(|k| k != m);
+                                if was_down {
+                                    let _ = host.dispatch_input(
+                                        None,
+                                        InputCommand::KeyUp {
+                                            key: m.to_owned(),
+                                            physical_key: None,
+                                            modifiers: state.modifiers,
+                                            device: KeyDeviceKind::Keyboard,
+                                        },
+                                    );
+                                }
                             }
                         }
                         continue;
@@ -629,6 +655,20 @@ pub fn execute_w3c_actions(
                             }
                         };
                         host.dispatch_input(None, cmd)?;
+                        if is_down
+                            && !state.modifiers.ctrl
+                            && !state.modifiers.alt
+                            && !state.modifiers.meta
+                        {
+                            if let Some(text) = pua_printable_text(ch) {
+                                let out = if state.modifiers.shift {
+                                    text.chars().map(shift_char).collect::<String>()
+                                } else {
+                                    text.to_owned()
+                                };
+                                host.dispatch_input(None, InputCommand::TextInput { text: out })?;
+                            }
+                        }
                     } else if is_down {
                         let key_name = ch.to_uppercase().to_string();
                         if !state.pressed_keys.iter().any(|k| k == &key_name) {
@@ -1098,5 +1138,30 @@ pub(crate) fn shift_char(ch: char) -> String {
         '/' => "?".to_owned(),
         '`' => "~".to_owned(),
         other => other.to_uppercase().to_string(),
+    }
+}
+
+fn pua_printable_text(ch: char) -> Option<&'static str> {
+    match ch {
+        '\u{E00D}' => Some(" "),
+        '\u{E018}' => Some(";"),
+        '\u{E019}' => Some("="),
+        '\u{E01A}' => Some("0"),
+        '\u{E01B}' => Some("1"),
+        '\u{E01C}' => Some("2"),
+        '\u{E01D}' => Some("3"),
+        '\u{E01E}' => Some("4"),
+        '\u{E01F}' => Some("5"),
+        '\u{E020}' => Some("6"),
+        '\u{E021}' => Some("7"),
+        '\u{E022}' => Some("8"),
+        '\u{E023}' => Some("9"),
+        '\u{E024}' => Some("*"),
+        '\u{E025}' => Some("+"),
+        '\u{E026}' => Some(","),
+        '\u{E027}' => Some("-"),
+        '\u{E028}' => Some("."),
+        '\u{E029}' => Some("/"),
+        _ => None,
     }
 }

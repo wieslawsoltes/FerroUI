@@ -443,7 +443,12 @@ pub struct SessionStatus {
 pub struct ScreenRecordingOptions {
     #[serde(rename = "timeLimit", skip_serializing_if = "Option::is_none")]
     pub time_limit_secs: Option<u64>,
-    #[serde(rename = "frameRate", skip_serializing_if = "Option::is_none")]
+    #[serde(
+        rename = "frameRate",
+        alias = "fps",
+        alias = "videoFps",
+        skip_serializing_if = "Option::is_none"
+    )]
     pub frame_rate: Option<u32>,
     #[serde(rename = "videoFormat", skip_serializing_if = "Option::is_none")]
     pub video_format: Option<String>,
