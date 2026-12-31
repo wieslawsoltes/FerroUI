@@ -295,6 +295,7 @@ impl HostRenderer {
         #[cfg(feature = "skia")]
         {
             let mut opts = ferroui_render::skia::SkiaOptions::default();
+            opts.gpu_backend = ferroui_render::skia::SkiaGpuBackendPreference::Ganesh;
             if max_gpu_cache > 0 {
                 opts.max_gpu_resource_size_bytes = Some(max_gpu_cache.min(i64::MAX as u64) as i64);
             }
@@ -638,13 +639,15 @@ impl HostRenderer {
         Ok(HostGeometry { geometry: combined })
     }
 
-    /// Loads raw TrueType/OpenType font bytes into a retained `HostFont` typeface handle.
-    pub fn load_font_bytes(&self, bytes: &[u8]) -> Result<HostFont, FerroHostStatus> {
+    /// Loads raw TrueType/OpenType font bytes (including `.ttc`/`.otc` TrueType Collections
+    /// at `face_index`) into a retained `HostFont` typeface handle.
+    pub fn load_font_bytes(&self, bytes: &[u8], face_index: u32) -> Result<HostFont, FerroHostStatus> {
         if bytes.is_empty() {
             set_last_error("font byte buffer is empty");
             return Err(FERRO_HOST_ERR_INVALID_ARG);
         }
-        let typeface = self.renderer.load_font_bytes(bytes).map_err(|err| {
+        let sfnt_bytes = extract_ttc_face(bytes, face_index)?;
+        let typeface = self.renderer.load_font_bytes(&sfnt_bytes).map_err(|err| {
             set_last_error(format!("font load_font_bytes failed: {err}"));
             FERRO_HOST_ERR_BACKEND_ERROR
         })?;
@@ -926,6 +929,179 @@ pub fn map_font_style(slant: u32) -> FontStyle {
         1 => FontStyle::Italic,
         2 => FontStyle::Oblique,
         _ => FontStyle::Normal,
+    }
+}
+
+/// Extracts a standalone single-face SFNT (`.ttf`/`.otf`) buffer from a TrueType/OpenType
+/// collection (`.ttc`/`.otc` starting with `b"ttcf"`) at `face_index`.
+/// Non-collection buffers are returned borrowed without copying when `face_index == 0`.
+pub(crate) fn extract_ttc_face<'a>(
+    bytes: &'a [u8],
+    face_index: u32,
+) -> Result<std::borrow::Cow<'a, [u8]>, FerroHostStatus> {
+    if bytes.len() < 12 || &bytes[0..4] != b"ttcf" {
+        if face_index != 0 {
+            set_last_error(format!(
+                "non-TTC font buffer requested face_index={face_index} (expected 0)"
+            ));
+            return Err(FERRO_HOST_ERR_INVALID_ARG);
+        }
+        return Ok(std::borrow::Cow::Borrowed(bytes));
+    }
+
+    let num_fonts = u32::from_be_bytes([bytes[8], bytes[9], bytes[10], bytes[11]]);
+    if face_index >= num_fonts {
+        set_last_error(format!(
+            "TTC face_index {face_index} out of bounds (num_fonts={num_fonts})"
+        ));
+        return Err(FERRO_HOST_ERR_INVALID_ARG);
+    }
+
+    let dir_off = 12usize
+        .checked_add((face_index as usize).saturating_mul(4))
+        .ok_or(FERRO_HOST_ERR_INVALID_ARG)?;
+    if dir_off.saturating_add(4) > bytes.len() {
+        set_last_error("truncated TTC offset table");
+        return Err(FERRO_HOST_ERR_INVALID_ARG);
+    }
+    let sfnt_off = u32::from_be_bytes([
+        bytes[dir_off],
+        bytes[dir_off + 1],
+        bytes[dir_off + 2],
+        bytes[dir_off + 3],
+    ]) as usize;
+    if sfnt_off.saturating_add(12) > bytes.len() {
+        set_last_error("truncated SFNT offset table inside TTC");
+        return Err(FERRO_HOST_ERR_INVALID_ARG);
+    }
+
+    let num_tables = u16::from_be_bytes([bytes[sfnt_off + 4], bytes[sfnt_off + 5]]) as usize;
+    let records_len = num_tables
+        .checked_mul(16)
+        .ok_or(FERRO_HOST_ERR_INVALID_ARG)?;
+    let header_len = 12usize
+        .checked_add(records_len)
+        .ok_or(FERRO_HOST_ERR_INVALID_ARG)?;
+    if sfnt_off.saturating_add(header_len) > bytes.len() {
+        set_last_error("truncated SFNT table directory inside TTC");
+        return Err(FERRO_HOST_ERR_INVALID_ARG);
+    }
+
+    let mut total_size = (header_len + 3) & !3;
+    let mut table_slices: Vec<([u8; 4], [u8; 4], usize, usize)> = Vec::with_capacity(num_tables);
+    for i in 0..num_tables {
+        let rec_off = sfnt_off + 12 + i * 16;
+        let tag = [bytes[rec_off], bytes[rec_off + 1], bytes[rec_off + 2], bytes[rec_off + 3]];
+        let checksum = [
+            bytes[rec_off + 4],
+            bytes[rec_off + 5],
+            bytes[rec_off + 6],
+            bytes[rec_off + 7],
+        ];
+        let t_off = u32::from_be_bytes([
+            bytes[rec_off + 8],
+            bytes[rec_off + 9],
+            bytes[rec_off + 10],
+            bytes[rec_off + 11],
+        ]) as usize;
+        let t_len = u32::from_be_bytes([
+            bytes[rec_off + 12],
+            bytes[rec_off + 13],
+            bytes[rec_off + 14],
+            bytes[rec_off + 15],
+        ]) as usize;
+        if t_off.checked_add(t_len).map_or(true, |end| end > bytes.len()) {
+            set_last_error("truncated SFNT table payload inside TTC");
+            return Err(FERRO_HOST_ERR_INVALID_ARG);
+        }
+        let padded = (t_len.checked_add(3).ok_or(FERRO_HOST_ERR_INVALID_ARG)?) & !3;
+        total_size = total_size
+            .checked_add(padded)
+            .ok_or(FERRO_HOST_ERR_INVALID_ARG)?;
+        table_slices.push((tag, checksum, t_off, t_len));
+    }
+
+    let mut out = vec![0u8; total_size];
+    out[0..12].copy_from_slice(&bytes[sfnt_off..sfnt_off + 12]);
+    let mut write_off = (header_len + 3) & !3;
+    for (i, (tag, checksum, t_off, t_len)) in table_slices.into_iter().enumerate() {
+        let rec_out = 12 + i * 16;
+        out[rec_out..rec_out + 4].copy_from_slice(&tag);
+        out[rec_out + 4..rec_out + 8].copy_from_slice(&checksum);
+        out[rec_out + 8..rec_out + 12].copy_from_slice(&(write_off as u32).to_be_bytes());
+        out[rec_out + 12..rec_out + 16].copy_from_slice(&(t_len as u32).to_be_bytes());
+        out[write_off..write_off + t_len].copy_from_slice(&bytes[t_off..t_off + t_len]);
+        write_off = (write_off + t_len + 3) & !3;
+    }
+
+    Ok(std::borrow::Cow::Owned(out))
+}
+
+#[cfg(test)]
+mod ttc_tests {
+    use super::extract_ttc_face;
+    use crate::abi::FERRO_HOST_ERR_INVALID_ARG;
+
+    fn build_synthetic_ttc() -> Vec<u8> {
+        let mut buf = Vec::new();
+        // TTC header: tag "ttcf", v1.0, numFonts = 2, offsets at 20 and 48
+        buf.extend_from_slice(b"ttcf");
+        buf.extend_from_slice(&1u16.to_be_bytes());
+        buf.extend_from_slice(&0u16.to_be_bytes());
+        buf.extend_from_slice(&2u32.to_be_bytes());
+        buf.extend_from_slice(&20u32.to_be_bytes()); // face 0 header at 20
+        buf.extend_from_slice(&48u32.to_be_bytes()); // face 1 header at 48
+        // Face 0 (offset 20): sfntVersion=0x00010000, numTables=1, payload at 76 (len 4 = "AAAA")
+        buf.extend_from_slice(&0x0001_0000u32.to_be_bytes());
+        buf.extend_from_slice(&1u16.to_be_bytes());
+        buf.extend_from_slice(&16u16.to_be_bytes());
+        buf.extend_from_slice(&0u16.to_be_bytes());
+        buf.extend_from_slice(&0u16.to_be_bytes());
+        buf.extend_from_slice(b"head");
+        buf.extend_from_slice(&0x1122_3344u32.to_be_bytes());
+        buf.extend_from_slice(&76u32.to_be_bytes());
+        buf.extend_from_slice(&4u32.to_be_bytes());
+        // Face 1 (offset 48): sfntVersion="OTTO", numTables=1, payload at 80 (len 5 = "BBBBB")
+        buf.extend_from_slice(b"OTTO");
+        buf.extend_from_slice(&1u16.to_be_bytes());
+        buf.extend_from_slice(&16u16.to_be_bytes());
+        buf.extend_from_slice(&0u16.to_be_bytes());
+        buf.extend_from_slice(&0u16.to_be_bytes());
+        buf.extend_from_slice(b"CFF ");
+        buf.extend_from_slice(&0x5566_7788u32.to_be_bytes());
+        buf.extend_from_slice(&80u32.to_be_bytes());
+        buf.extend_from_slice(&5u32.to_be_bytes());
+        // Table payloads at 76 and 80
+        buf.extend_from_slice(b"AAAA");
+        buf.extend_from_slice(b"BBBBB");
+        buf
+    }
+
+    #[test]
+    fn extracts_each_ttc_face_with_rewritten_offsets() {
+        let ttc = build_synthetic_ttc();
+        let f0 = extract_ttc_face(&ttc, 0).expect("face 0");
+        assert_eq!(&f0[0..4], &0x0001_0000u32.to_be_bytes());
+        assert_eq!(&f0[12..16], b"head");
+        let off0 = u32::from_be_bytes([f0[20], f0[21], f0[22], f0[23]]) as usize;
+        assert_eq!(&f0[off0..off0 + 4], b"AAAA");
+
+        let f1 = extract_ttc_face(&ttc, 1).expect("face 1");
+        assert_eq!(&f1[0..4], b"OTTO");
+        assert_eq!(&f1[12..16], b"CFF ");
+        let off1 = u32::from_be_bytes([f1[20], f1[21], f1[22], f1[23]]) as usize;
+        assert_eq!(off1 % 4, 0);
+        assert_eq!(&f1[off1..off1 + 5], b"BBBBB");
+
+        assert_eq!(extract_ttc_face(&ttc, 2).unwrap_err(), FERRO_HOST_ERR_INVALID_ARG);
+    }
+
+    #[test]
+    fn non_ttc_borrows_for_zero_and_rejects_nonzero() {
+        let raw = b"\x00\x01\x00\x00hello world!!";
+        let out = extract_ttc_face(raw, 0).expect("non-ttc face 0");
+        assert_eq!(&out[..], &raw[..]);
+        assert_eq!(extract_ttc_face(raw, 1).unwrap_err(), FERRO_HOST_ERR_INVALID_ARG);
     }
 }
 

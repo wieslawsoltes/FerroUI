@@ -70,6 +70,8 @@ pub struct ItemsRepeater {
     processing_change: Cell<Option<NotifyCollectionChangedAction>>,
     item_template_empty: Cell<bool>,
     owns_transition_provider: Cell<bool>,
+    has_auto_recycle_candidates: Cell<bool>,
+    has_outer_repeater: Cell<bool>,
     element_prepared: HandlerList<dyn Fn(&ItemsRepeaterElementPreparedEventArgs)>,
     element_clearing: HandlerList<dyn Fn(&ItemsRepeaterElementClearingEventArgs)>,
     element_index_changed: HandlerList<dyn Fn(&ItemsRepeaterElementIndexChangedEventArgs)>,
@@ -243,6 +245,7 @@ impl PanelImpl for ItemsRepeater {
 impl LayoutableImpl for ItemsRepeater {
     fn measure_override(this: &Self, available_size: Size) -> Size {
         let _guard = this.enter_layout();
+        let _recycling = super::recycle_pool::RecyclePool::begin_layout_recycling();
         if this.effective_layout().is::<StackLayout>() {
             let count = this.stack_measure_count.get().saturating_add(1);
             this.stack_measure_count.set(count);
@@ -275,12 +278,20 @@ impl LayoutableImpl for ItemsRepeater {
                 this.effective_layout().measure(&context, available_size)
             };
         }
-        let children = this.children().snapshot();
-        for child in children.iter() {
-            let info = Self::get_virtualization_info(child);
-            if info.is_held_by_layout() && info.auto_recycle_candidate() && !info.keep_alive() {
-                this.clear_element_impl(child);
+        if this.has_auto_recycle_candidates.get() {
+            let children = this.children().snapshot();
+            let mut any_remaining = false;
+            for child in children.iter() {
+                let info = Self::get_virtualization_info(child);
+                if info.is_held_by_layout() && info.auto_recycle_candidate() {
+                    if !info.keep_alive() {
+                        this.clear_element_impl(child);
+                    } else {
+                        any_remaining = true;
+                    }
+                }
             }
+            this.has_auto_recycle_candidates.set(any_remaining);
         }
         let origin = this.layout_origin();
         this.viewport_manager.set_layout_extent(Rect::new(
@@ -299,32 +310,40 @@ impl LayoutableImpl for ItemsRepeater {
             .arrange(&this.layout_context(), final_size);
         this.view_manager.on_owner_arranged(this);
         let children = this.children().snapshot();
+        let transitions = this.transition_manager();
+        let has_transitions = transitions.has_provider();
         for element in children.iter() {
             let info = Self::get_virtualization_info(element);
-            info.set_keep_alive(false);
+            if info.keep_alive() {
+                info.set_keep_alive(false);
+            }
             if matches!(
                 info.owner(),
                 ElementOwner::ElementFactory | ElementOwner::PinnedPool
             ) {
                 let desired = element.desired_size();
-                element.arrange(Rect::new(
+                let parked = Rect::new(
                     -10000.0 - desired.width,
                     -10000.0 - desired.height,
                     0.0,
                     0.0,
-                ));
+                );
+                if !element.is_arrange_valid() || element.bounds() != parked {
+                    element.arrange(parked);
+                }
             } else {
                 let bounds = element.bounds();
                 let old = info.arrange_bounds();
-                if old != VirtualizationInfo::INVALID_RECT && old != bounds {
-                    this.transition_manager()
-                        .on_element_bounds_changed(element, old, bounds);
+                if old != bounds {
+                    if has_transitions && old != VirtualizationInfo::INVALID_RECT {
+                        transitions.on_element_bounds_changed(element, old, bounds);
+                    }
+                    info.set_arrange_bounds(bounds);
                 }
-                info.set_arrange_bounds(bounds);
             }
         }
         this.viewport_manager.on_owner_arranged(this);
-        this.transition_manager().on_owner_arranged();
+        transitions.on_owner_arranged();
         arranged
     }
 }
@@ -332,10 +351,21 @@ impl LayoutableImpl for ItemsRepeater {
 impl VisualImpl for ItemsRepeater {
     fn on_attached_to_visual_tree(this: &Self, args: &VisualTreeAttachmentEventArgs) {
         Self::parent_on_attached_to_visual_tree(this, args);
+        let mut parent = this.visual_parent();
+        let mut nested = false;
+        while let Some(ancestor) = parent {
+            if ancestor.is::<ItemsRepeater>() {
+                nested = true;
+                break;
+            }
+            parent = ancestor.visual_parent();
+        }
+        this.has_outer_repeater.set(nested);
         this.viewport_manager.attach(this);
     }
     fn on_detached_from_visual_tree(this: &Self, args: &VisualTreeAttachmentEventArgs) {
         this.stack_measure_count.set(0);
+        this.has_outer_repeater.set(false);
         this.viewport_manager.detach(this);
         super::recycle_pool::RecyclePool::prune_template_pools();
         Self::parent_on_detached_from_visual_tree(this, args);
@@ -396,7 +426,7 @@ ferro_properties! { impl ItemsRepeater {
 } }
 
 macro_rules! repeater_event {
-    ($event:ident, $raise:ident, $args:ty) => {
+    ($event:ident, $raise:ident, $has:ident, $args:ty) => {
         pub fn $event(&self, handler: impl Fn(&$args) + 'static) -> Rc<dyn IDisposable> {
             let token = self.$event.add(Rc::new(handler));
             let weak = self.to_ref().downgrade();
@@ -406,7 +436,14 @@ macro_rules! repeater_event {
                 }
             })
         }
+        #[inline]
+        pub(crate) fn $has(&self) -> bool {
+            !self.$event.is_empty()
+        }
         pub(crate) fn $raise(&self, args: &$args) {
+            if self.$event.is_empty() {
+                return;
+            }
             for (_, handler) in self.$event.snapshot().iter() {
                 handler(args);
             }
@@ -437,6 +474,8 @@ impl ItemsRepeater {
             processing_change: Cell::new(None),
             item_template_empty: Cell::new(false),
             owns_transition_provider: Cell::new(true),
+            has_auto_recycle_candidates: Cell::new(false),
+            has_outer_repeater: Cell::new(false),
             element_prepared: HandlerList::new(),
             element_clearing: HandlerList::new(),
             element_index_changed: HandlerList::new(),
@@ -543,6 +582,28 @@ impl ItemsRepeater {
     pub fn unpin_element(&self, element: &Ref<Control>) {
         ViewManager::update_pin(element, false);
     }
+    /// Number of currently realized elements without allocating or sorting a list.
+    #[allow(dead_code)]
+    pub(crate) fn realized_count(&self) -> usize {
+        self.view_manager.realized_count()
+    }
+    pub(crate) fn mark_has_auto_recycle_candidates(&self) {
+        self.has_auto_recycle_candidates.set(true);
+    }
+    pub(crate) fn has_outer_repeater(&self) -> bool {
+        self.has_outer_repeater.get()
+    }
+    /// Whether the active layout's realized elements remain valid without re-running measure
+    /// while the visible viewport moves within the already-realized cache window.
+    pub(crate) fn supports_viewport_hysteresis(&self) -> bool {
+        let layout = self.effective_layout();
+        layout.is::<StackLayout>()
+            || layout.is::<super::UniformGridLayout>()
+            || layout.is::<super::FlowLayout>()
+            || layout
+                .cast::<super::LinedFlowLayout>()
+                .is_some_and(|lined| lined.uses_fast_path_layout())
+    }
     /// The realized elements in the order of the children, for work that needs no source order.
     pub(crate) fn realized_elements_unsorted(&self) -> Vec<Ref<Control>> {
         self.children()
@@ -604,16 +665,19 @@ impl ItemsRepeater {
     repeater_event!(
         element_prepared,
         raise_element_prepared,
+        has_element_prepared_handlers,
         ItemsRepeaterElementPreparedEventArgs
     );
     repeater_event!(
         element_clearing,
         raise_element_clearing,
+        has_element_clearing_handlers,
         ItemsRepeaterElementClearingEventArgs
     );
     repeater_event!(
         element_index_changed,
         raise_element_index_changed,
+        has_element_index_changed_handlers,
         ItemsRepeaterElementIndexChangedEventArgs
     );
 
@@ -677,7 +741,6 @@ impl ItemsRepeater {
             )
         );
         self.view_manager.clear_element(self, element, strict);
-        self.viewport_manager.on_element_cleared(element);
     }
     pub(crate) fn immediate_child(&self, descendant: &Ref<Visual>) -> Option<Ref<Control>> {
         let mut child = descendant.clone();

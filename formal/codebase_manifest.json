@@ -1106,7 +1106,7 @@
     {
       "path": "src/FerroUI.Themes.WinUI",
       "domain": "controlsAndThemes",
-      "fileCount": 36,
+      "fileCount": 37,
       "primaryLaw": "FerroLean.Src.FerroUIThemesWinUI.RootPart01.themes_winui_tab_width_min_wins"
     },
     {
@@ -1238,7 +1238,7 @@
     {
       "path": "src/ProGPU/FerroUI.ProGPU",
       "domain": "graphicsAndGpu",
-      "fileCount": 56,
+      "fileCount": 58,
       "primaryLaw": "FerroLean.Src.ProGPU.FerroUIProGPU.Root.progpu_band_count_valid"
     },
     {

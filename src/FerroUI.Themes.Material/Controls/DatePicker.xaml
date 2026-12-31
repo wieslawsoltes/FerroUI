@@ -115,7 +115,8 @@
     <Setter Property="Template">
       <ControlTemplate>
         <Border x:Name="Background" BoxShadow="{DynamicResource MaterialElevation2BoxShadow}" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="{TemplateBinding CornerRadius}" Padding="{DynamicResource DateTimeFlyoutBorderPadding}" MaxHeight="398">
-          <Grid x:Name="ContentPanel" RowDefinitions="*,Auto">
+          <Border CornerRadius="{TemplateBinding CornerRadius}" ClipToBounds="True">
+            <Grid x:Name="ContentPanel" RowDefinitions="*,Auto">
             <Grid x:Name="PART_PickerContainer">
               <Grid.Styles>
                 <Style Selector="DateTimePickerPanel &gt; ListBoxItem">
@@ -156,7 +157,8 @@
                 <Path Data="{StaticResource GlyphGeometryE711}" Fill="{Binding $parent[Button].Foreground}" Stretch="Uniform" Width="12" />
               </Button>
             </Grid>
-          </Grid>
+            </Grid>
+          </Border>
         </Border>
       </ControlTemplate>
     </Setter>

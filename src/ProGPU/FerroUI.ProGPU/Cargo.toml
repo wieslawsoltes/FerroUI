@@ -17,7 +17,11 @@ publish = false
 path = "lib.rs"
 
 [features]
-default = []
+default = ["browser-wasm-bindgen"]
+# Bridge browser WebGPU packets via `wasm-bindgen` inline JS (used by `FerroUI.Browser`).
+# Disable default features (e.g. from `ferroui-host-capi` staticlibs linked into .NET WASM/Emscripten)
+# to import the `progpu_browser_*` extern "C" symbols from an Emscripten JS library with zero wasm-bindgen.
+browser-wasm-bindgen = ["dep:wasm-bindgen"]
 # The example that compares the text of the backend with the text of the Skia backend
 # (examples/progpu_text_quality.rs), on macOS: the only build of this crate that links Skia. The
 # tests and the other examples do not.
@@ -32,6 +36,7 @@ required-features = ["text-quality-example"]
 ferroui-rendering-contracts.workspace = true
 # The shader, the uniforms and the brushes of 3D scenes (no wgpu: the executor here is on the C ABI).
 ferroui-render3d.workspace = true
+flate2.workspace = true
 progpu-native-sys.workspace = true
 
 # The Metal device and the Metal surfaces of the platform, which the engine draws windows into.
@@ -51,11 +56,17 @@ x11-dl.workspace = true
 [target.'cfg(any(target_os = "linux", target_os = "android", windows))'.dependencies]
 ferroui-opengl.workspace = true
 
-# On wasm32-unknown-emscripten, bridge JS-WebGPU packet submission via wasm-bindgen instead of
-# Emscripten EM_JS so both single-threaded and threaded (--threads) WASM modules link cleanly.
+# Windows DX12 SM 5.1 DXBC passthrough cache and runtime FXC compilation via d3dcompiler_47.dll.
+[target.'cfg(windows)'.dependencies]
+naga31 = { workspace = true, features = ["wgsl-in", "hlsl-out"] }
+windows-sys = { workspace = true, features = ["Win32_Foundation", "Win32_System_LibraryLoader"] }
+
+# On wasm32-unknown-emscripten, bridge JS-WebGPU packet submission via external `progpu_browser_*`
+# symbols (provided by `wasm-bindgen` inline JS when `browser-wasm-bindgen` is enabled, or by an
+# Emscripten `--js-library` for C-ABI staticlibs like `.NET` browser-wasm).
 [target.'cfg(target_os = "emscripten")'.dependencies]
 progpu-native-sys = { workspace = true, features = ["external-browser-js"] }
-wasm-bindgen.workspace = true
+wasm-bindgen = { workspace = true, optional = true }
 
 [dev-dependencies]
 ferroui-base = { path = "../../FerroUI.Base", features = ["testing"] }

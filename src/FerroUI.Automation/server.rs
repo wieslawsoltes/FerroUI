@@ -4,7 +4,7 @@
 use crate::host::AutomationHost;
 use crate::protocol::{WireRequest, WireResponse};
 use ferroui_base::threading::{Dispatcher, DispatcherPriority};
-use std::io::{self, BufRead, BufReader, Write};
+use std::io::{self, BufRead, BufReader, Read, Write};
 use std::net::{IpAddr, Ipv4Addr, SocketAddr, TcpListener, TcpStream};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{mpsc, Arc};
@@ -151,6 +151,8 @@ fn generate_token() -> io::Result<String> {
     Ok(hex)
 }
 
+const MAX_WIRE_CLIENTS: usize = 32;
+
 fn accept_loop(
     listener: TcpListener,
     dispatcher: Arc<Dispatcher>,
@@ -158,15 +160,24 @@ fn accept_loop(
     token: Option<String>,
     timeout: Duration,
 ) {
+    let mut handles: Vec<thread::JoinHandle<()>> = Vec::new();
     while !stop.load(Ordering::Acquire) {
+        handles.retain(|h| !h.is_finished());
         match listener.accept() {
             Ok((stream, _peer)) => {
+                if handles.len() >= MAX_WIRE_CLIENTS {
+                    let _ = stream.shutdown(std::net::Shutdown::Both);
+                    continue;
+                }
                 let disp = dispatcher.clone();
                 let stop_c = stop.clone();
                 let tok = token.clone();
-                let _ = thread::Builder::new()
+                if let Ok(h) = thread::Builder::new()
                     .name("FerroUI Auto Client".to_owned())
-                    .spawn(move || handle_client(stream, disp, stop_c, tok, timeout));
+                    .spawn(move || handle_client(stream, disp, stop_c, tok, timeout))
+                {
+                    handles.push(h);
+                }
             }
             Err(err) if err.kind() == io::ErrorKind::WouldBlock => {
                 thread::sleep(Duration::from_millis(10));
@@ -175,6 +186,9 @@ fn accept_loop(
                 thread::sleep(Duration::from_millis(25));
             }
         }
+    }
+    for h in handles {
+        let _ = h.join();
     }
 }
 
@@ -199,10 +213,14 @@ fn handle_client(
     let mut line = String::new();
 
     while !stop.load(Ordering::Acquire) {
-        line.clear();
-        match reader.read_line(&mut line) {
-            Ok(0) => break,
-            Ok(n) if n > MAX_WIRE_LINE_BYTES => {
+        let remaining = MAX_WIRE_LINE_BYTES.saturating_sub(line.len());
+        match (&mut reader).take((remaining + 1) as u64).read_line(&mut line) {
+            Ok(0) => {
+                if line.is_empty() {
+                    break;
+                }
+            }
+            Ok(_) if line.len() > MAX_WIRE_LINE_BYTES => {
                 let response = WireResponse::err(0, "wire request exceeds 64 MiB safety limit");
                 if let Ok(encoded) = serde_json::to_string(&response) {
                     let _ = writer.write_all(encoded.as_bytes());
@@ -211,45 +229,53 @@ fn handle_client(
                 }
                 break;
             }
-            Ok(_) => {
-                let trimmed = line.trim();
-                if trimmed.is_empty() {
-                    continue;
-                }
-                let response = match serde_json::from_str::<WireRequest>(trimmed) {
-                    Err(err) => WireResponse::err(0, format!("malformed request JSON: {err}")),
-                    Ok(req) => {
-                        if let Some(expected) = &expected_token {
-                            let authorized = req
-                                .token
-                                .as_deref()
-                                .is_some_and(|presented| constant_time_eq(presented.as_bytes(), expected.as_bytes()));
-                            if !authorized {
-                                WireResponse::err(req.id, "unauthorized: invalid or missing token")
-                            } else {
-                                dispatch_to_ui(&dispatcher, &stop, timeout, req)
-                            }
-                        } else {
-                            dispatch_to_ui(&dispatcher, &stop, timeout, req)
-                        }
-                    }
-                };
-                if let Ok(encoded) = serde_json::to_string(&response) {
-                    if writer.write_all(encoded.as_bytes()).is_err()
-                        || writer.write_all(b"\n").is_err()
-                        || writer.flush().is_err()
-                    {
-                        break;
-                    }
-                }
+            Ok(_) if !line.ends_with('\n') => {
+                // Partial read without trailing newline (EOF or short read); keep accumulating
+                // unless EOF was reached above.
+                continue;
             }
+            Ok(_) => {}
             Err(err)
                 if err.kind() == io::ErrorKind::WouldBlock
-                    || err.kind() == io::ErrorKind::TimedOut =>
+                    || err.kind() == io::ErrorKind::TimedOut
+                    || err.kind() == io::ErrorKind::Interrupted =>
             {
+                // Preserve any partial frame already buffered in `line` across read timeouts.
                 continue;
             }
             Err(_) => break,
+        }
+        let trimmed = line.trim();
+        if trimmed.is_empty() {
+            line.clear();
+            continue;
+        }
+        let response = match serde_json::from_str::<WireRequest>(trimmed) {
+            Err(err) => WireResponse::err(0, format!("malformed request JSON: {err}")),
+            Ok(req) => {
+                if let Some(expected) = &expected_token {
+                    let authorized = req
+                        .token
+                        .as_deref()
+                        .is_some_and(|presented| constant_time_eq(presented.as_bytes(), expected.as_bytes()));
+                    if !authorized {
+                        WireResponse::err(req.id, "unauthorized: invalid or missing token")
+                    } else {
+                        dispatch_to_ui(&dispatcher, &stop, timeout, req)
+                    }
+                } else {
+                    dispatch_to_ui(&dispatcher, &stop, timeout, req)
+                }
+            }
+        };
+        line.clear();
+        if let Ok(encoded) = serde_json::to_string(&response) {
+            if writer.write_all(encoded.as_bytes()).is_err()
+                || writer.write_all(b"\n").is_err()
+                || writer.flush().is_err()
+            {
+                break;
+            }
         }
     }
 }

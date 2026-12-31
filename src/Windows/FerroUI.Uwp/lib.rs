@@ -47,8 +47,12 @@ mod uwp_platform;
 pub mod uwp_text_input;
 
 #[cfg(windows)]
-pub use app_data::{app_memory_usage, app_memory_usage_limit, log_app_memory};
-pub use app_data::{mebibytes, suggested_gpu_cache_bytes};
+pub use app_data::{
+    app_memory_usage, app_memory_usage_level, app_memory_usage_limit, log_app_memory,
+};
+pub use app_data::{
+    is_high_memory_pressure, mebibytes, suggested_gpu_cache_bytes, HIGH_MEMORY_PRESSURE_LEVEL,
+};
 pub use composition_surface::SWAP_CHAIN_PANEL_DESCRIPTOR;
 pub use core_window_surface::CORE_WINDOW_DESCRIPTOR;
 #[cfg(windows)]
@@ -85,7 +89,10 @@ pub use uwp_input::{
     virtual_keys, KeyAction, KeyInput,
 };
 #[cfg(windows)]
-pub use uwp_platform::UwpLifetime;
+pub use uwp_platform::{current_hdmi_mode_summary, UwpLifetime};
+pub use uwp_platform::{
+    render_fps_from_refresh_hz, HdmiModeSummary, DEFAULT_RENDER_FPS, MAX_RENDER_FPS, MIN_RENDER_FPS,
+};
 pub use uwp_text_input::{
     core_text_scope_for_content_type, input_pane_transition, normalize_core_text_range,
     occluded_rect_from_winrt, received_text,

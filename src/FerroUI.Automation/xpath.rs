@@ -551,7 +551,24 @@ fn eval_expr(flat: &FlatTree<'_>, idx: usize, pos1: usize, last: usize, expr: &E
     }
 }
 
+const MAX_QUERY_LEN: usize = 16 * 1024;
+const MAX_QUERY_DEPTH: usize = 64;
+
 fn parse_xpath_path(input: &str) -> Result<Vec<Step>> {
+    if input.len() > MAX_QUERY_LEN {
+        return Err(AutomationError::invalid_input(format!(
+            "XPath expression exceeds {MAX_QUERY_LEN} byte limit"
+        )));
+    }
+    parse_xpath_path_depth(input, 0)
+}
+
+fn parse_xpath_path_depth(input: &str, depth: usize) -> Result<Vec<Step>> {
+    if depth > MAX_QUERY_DEPTH {
+        return Err(AutomationError::invalid_input(format!(
+            "XPath nesting exceeds maximum depth of {MAX_QUERY_DEPTH}"
+        )));
+    }
     let mut i = 0;
     let mut steps = Vec::new();
 
@@ -654,7 +671,7 @@ fn parse_xpath_path(input: &str) -> Result<Vec<Step>> {
         let (node_test, pred_strs) = split_node_and_predicates(rest)?;
         let mut predicates = Vec::with_capacity(pred_strs.len());
         for p in pred_strs {
-            predicates.push(parse_expr(&p)?);
+            predicates.push(parse_expr_depth(&p, depth + 1)?);
         }
         steps.push(Step {
             axis,
@@ -728,7 +745,12 @@ fn split_node_and_predicates(seg: &str) -> Result<(String, Vec<String>)> {
     ))
 }
 
-fn parse_expr(input: &str) -> Result<Expr> {
+fn parse_expr_depth(input: &str, depth: usize) -> Result<Expr> {
+    if depth > MAX_QUERY_DEPTH {
+        return Err(AutomationError::invalid_input(format!(
+            "XPath expression nesting exceeds maximum depth of {MAX_QUERY_DEPTH}"
+        )));
+    }
     let s = strip_outer_parens(input.trim());
     if s.is_empty() {
         return Err(AutomationError::invalid_input("empty XPath predicate"));
@@ -736,11 +758,17 @@ fn parse_expr(input: &str) -> Result<Expr> {
 
     // Lowest precedence: `or`
     if let Some((l, r)) = split_keyword_op(s, "or") {
-        return Ok(Expr::Or(Box::new(parse_expr(l)?), Box::new(parse_expr(r)?)));
+        return Ok(Expr::Or(
+            Box::new(parse_expr_depth(l, depth + 1)?),
+            Box::new(parse_expr_depth(r, depth + 1)?),
+        ));
     }
     // Next: `and`
     if let Some((l, r)) = split_keyword_op(s, "and") {
-        return Ok(Expr::And(Box::new(parse_expr(l)?), Box::new(parse_expr(r)?)));
+        return Ok(Expr::And(
+            Box::new(parse_expr_depth(l, depth + 1)?),
+            Box::new(parse_expr_depth(r, depth + 1)?),
+        ));
     }
     // Comparisons: `!=`, `<=`, `>=`, `=`, `<`, `>`
     for (tok, op) in [
@@ -754,8 +782,8 @@ fn parse_expr(input: &str) -> Result<Expr> {
         if let Some((l, r)) = split_binary_token(s, tok) {
             return Ok(Expr::Compare {
                 op,
-                lhs: Box::new(parse_expr(l)?),
-                rhs: Box::new(parse_expr(r)?),
+                lhs: Box::new(parse_expr_depth(l, depth + 1)?),
+                rhs: Box::new(parse_expr_depth(r, depth + 1)?),
             });
         }
     }
@@ -789,7 +817,7 @@ fn parse_expr(input: &str) -> Result<Expr> {
                 let mut args = Vec::new();
                 if !inner.is_empty() {
                     for part in split_top_level(inner, ',') {
-                        args.push(parse_expr(part.trim())?);
+                        args.push(parse_expr_depth(part.trim(), depth + 1)?);
                     }
                 }
                 if fname == "not" && args.len() == 1 {
@@ -804,7 +832,7 @@ fn parse_expr(input: &str) -> Result<Expr> {
     }
 
     // Relative path expression inside predicate (e.g. `[TextBlock]` or `[.//Button]`).
-    let steps = parse_xpath_path(s)?;
+    let steps = parse_xpath_path_depth(s, depth + 1)?;
     Ok(Expr::Path(steps))
 }
 
@@ -966,6 +994,11 @@ fn split_binary_token<'a>(s: &'a str, tok: &str) -> Option<(&'a str, &'a str)> {
 /// Evaluates an Android `UiSelector` expression (e.g.
 /// `new UiSelector().resourceId("DemoButton").textContains("Standard")`).
 pub fn eval_android_uiautomator(roots: &[TreeNode], expr: &str) -> Result<Vec<ElementInfo>> {
+    if expr.len() > MAX_QUERY_LEN {
+        return Err(AutomationError::invalid_input(format!(
+            "UiSelector expression exceeds {MAX_QUERY_LEN} byte limit"
+        )));
+    }
     let flat = FlatTree::from_roots(roots);
     let mut clauses: Vec<(String, String)> = Vec::new();
     let mut idx = 0usize;
@@ -1008,7 +1041,11 @@ pub fn eval_android_uiautomator(roots: &[TreeNode], expr: &str) -> Result<Vec<El
                 if !method.is_empty() {
                     clauses.push((method, arg));
                 }
+                if idx < chars.len() && chars[idx] == ')' {
+                    idx += 1;
+                }
             }
+            continue;
         }
         idx += 1;
     }
@@ -1106,29 +1143,46 @@ pub fn eval_android_uiautomator(roots: &[TreeNode], expr: &str) -> Result<Vec<El
 
 /// Evaluates an iOS `NSPredicate` expression (e.g. `type == 'XCUIElementTypeButton' AND label CONTAINS 'Standard'`).
 pub fn eval_ios_predicate(roots: &[TreeNode], predicate: &str) -> Result<Vec<ElementInfo>> {
+    if predicate.len() > MAX_QUERY_LEN {
+        return Err(AutomationError::invalid_input(format!(
+            "iOS predicate exceeds {MAX_QUERY_LEN} byte limit"
+        )));
+    }
     let flat = FlatTree::from_roots(roots);
     let mut out = Vec::new();
     for idx in flat.all_indices() {
-        if eval_predicate_node(&flat, idx, predicate.trim())? {
+        if eval_predicate_node_depth(&flat, idx, predicate.trim(), 0)? {
             out.push(flat.nodes[idx].info.clone());
         }
     }
     Ok(out)
 }
 
-fn eval_predicate_node(flat: &FlatTree<'_>, idx: usize, expr: &str) -> Result<bool> {
+fn eval_predicate_node_depth(
+    flat: &FlatTree<'_>,
+    idx: usize,
+    expr: &str,
+    depth: usize,
+) -> Result<bool> {
+    if depth > MAX_QUERY_DEPTH {
+        return Err(AutomationError::invalid_input(format!(
+            "iOS predicate nesting exceeds maximum depth of {MAX_QUERY_DEPTH}"
+        )));
+    }
     let s = strip_outer_parens(expr.trim());
     if let Some((l, r)) = split_keyword_op(s, "OR") {
-        return Ok(eval_predicate_node(flat, idx, l)? || eval_predicate_node(flat, idx, r)?);
+        return Ok(eval_predicate_node_depth(flat, idx, l, depth + 1)?
+            || eval_predicate_node_depth(flat, idx, r, depth + 1)?);
     }
     if let Some((l, r)) = split_keyword_op(s, "AND") {
-        return Ok(eval_predicate_node(flat, idx, l)? && eval_predicate_node(flat, idx, r)?);
+        return Ok(eval_predicate_node_depth(flat, idx, l, depth + 1)?
+            && eval_predicate_node_depth(flat, idx, r, depth + 1)?);
     }
     if let Some(rest) = s
         .strip_prefix("NOT ")
         .or_else(|| s.strip_prefix("not "))
     {
-        return Ok(!eval_predicate_node(flat, idx, rest)?);
+        return Ok(!eval_predicate_node_depth(flat, idx, rest, depth + 1)?);
     }
 
     for kw in [
@@ -1203,8 +1257,46 @@ fn bool_or_str_eq(got: &str, want: &str) -> bool {
         )
 }
 
+fn split_class_chain_segments(raw: &str) -> Vec<&str> {
+    let mut out = Vec::new();
+    let mut start = 0usize;
+    let mut quote: Option<char> = None;
+    let mut in_backtick = false;
+    let mut bracket_depth = 0usize;
+    for (idx, c) in raw.char_indices() {
+        if let Some(q) = quote {
+            if c == q {
+                quote = None;
+            }
+        } else if in_backtick {
+            if c == '`' {
+                in_backtick = false;
+            }
+        } else {
+            match c {
+                '\'' | '"' => quote = Some(c),
+                '`' => in_backtick = true,
+                '[' => bracket_depth += 1,
+                ']' => bracket_depth = bracket_depth.saturating_sub(1),
+                '/' if bracket_depth == 0 => {
+                    out.push(&raw[start..idx]);
+                    start = idx + 1;
+                }
+                _ => {}
+            }
+        }
+    }
+    out.push(&raw[start..]);
+    out
+}
+
 /// Evaluates an iOS Class Chain expression (e.g. ``**/XCUIElementTypeButton[`label == "Standard button"`][1]``).
 pub fn eval_ios_class_chain(roots: &[TreeNode], chain: &str) -> Result<Vec<ElementInfo>> {
+    if chain.len() > MAX_QUERY_LEN {
+        return Err(AutomationError::invalid_input(format!(
+            "iOS class chain exceeds {MAX_QUERY_LEN} byte limit"
+        )));
+    }
     let flat = FlatTree::from_roots(roots);
     let mut current: Vec<Option<usize>> = vec![None];
     let raw = chain.trim();
@@ -1212,7 +1304,7 @@ pub fn eval_ios_class_chain(roots: &[TreeNode], chain: &str) -> Result<Vec<Eleme
         return Err(AutomationError::invalid_input("empty iOS class chain"));
     }
 
-    for segment in raw.split('/') {
+    for segment in split_class_chain_segments(raw) {
         let seg = segment.trim();
         if seg.is_empty() {
             continue;
@@ -1262,7 +1354,7 @@ pub fn eval_ios_class_chain(roots: &[TreeNode], chain: &str) -> Result<Vec<Eleme
                 let inner = &pt[1..pt.len() - 1];
                 let mut kept = Vec::new();
                 for id in matched {
-                    if eval_predicate_node(&flat, id, inner)? {
+                    if eval_predicate_node_depth(&flat, id, inner, 0)? {
                         kept.push(id);
                     }
                 }

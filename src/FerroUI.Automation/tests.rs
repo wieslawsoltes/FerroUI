@@ -303,6 +303,12 @@ fn live_headless_session_drives_controls_inputs_annotations_and_video() {
         let tb = TextBox::new();
         tb.set_name(Some("NameInput".to_owned()));
 
+        let pw = TextBox::new();
+        pw.set_name(Some("PasswordInput".to_owned()));
+        pw.set_password_char('*');
+        pw.set_reveal_password(true);
+        pw.set_text(Some("SuperSecret123"));
+
         let slider = Slider::new();
         slider.set_name(Some("VolumeSlider".to_owned()));
         slider.set_minimum(0.0);
@@ -314,6 +320,7 @@ fn live_headless_session_drives_controls_inputs_annotations_and_video() {
             btn.clone().upcast::<Control>(),
             cb.clone().upcast::<Control>(),
             tb.clone().upcast::<Control>(),
+            pw.clone().upcast::<Control>(),
             slider.clone().upcast::<Control>(),
         ] {
             root.children().add(c);
@@ -368,6 +375,50 @@ fn live_headless_session_drives_controls_inputs_annotations_and_video() {
             .expect()
             .has_text("FerroUI")
             .expect("textbox has text");
+
+        // P1-3: Password redaction across element info, properties, SetProperty, and CSS/text queries
+        let pw_info = session
+            .find_all(&by::id("PasswordInput"))
+            .expect("pw find")
+            .into_iter()
+            .next()
+            .expect("pw element");
+        assert!(pw_info.is_password);
+        assert_eq!(pw_info.text.as_deref().unwrap_or(""), "", "password text leaked: {:?}", pw_info.text);
+        assert!(pw_info.value.is_none(), "password value leaked: {:?}", pw_info.value);
+        let pw_text_prop = session
+            .command(crate::protocol::Command::GetProperty {
+                node_id: pw_info.node_id,
+                name: "Text".to_owned(),
+            })
+            .expect("get pw Text prop");
+        assert_ne!(pw_text_prop.as_str(), Some("SuperSecret123"));
+        let pw_props = session
+            .command(crate::protocol::Command::GetProperties {
+                node_id: pw_info.node_id,
+            })
+            .expect("get pw props");
+        assert!(!pw_props.to_string().contains("SuperSecret123"));
+        assert!(
+            session
+                .command(crate::protocol::Command::SetProperty {
+                    node_id: pw_info.node_id,
+                    name: "PasswordChar".to_owned(),
+                    value: None,
+                })
+                .is_err(),
+            "clearing PasswordChar must be blocked"
+        );
+        let oracle_text = session
+            .find_all(&by::text("SuperSecret123"))
+            .expect("text oracle query");
+        assert!(oracle_text.is_empty());
+        let oracle_css = session
+            .find_all(&Selector::Css {
+                value: "TextBox[Text=SuperSecret123]".to_owned(),
+            })
+            .expect("css oracle query");
+        assert!(oracle_css.is_empty());
 
         // Set slider via range value pattern
         session
@@ -582,6 +633,7 @@ fn xpath_and_mobile_locators_evaluate_all_axes_and_predicates() {
         range_value: None,
         hittable: true,
         hit_point: None,
+        is_password: false,
         child_count: 0,
     };
 
@@ -942,13 +994,14 @@ fn appium_w3c_webdriver_http_server_full_parity_roundtrip() {
                     "removed element must report stale element reference"
                 );
 
-                // Verify real HTTP/1.1 AppiumServer: CORS headers, OPTIONS preflight, & chunked POST!
+                // Verify real HTTP/1.1 AppiumServer: strict Host/Origin enforcement, no wildcard CORS, & chunked POST!
                 let http_server = AppiumServer::start(0).expect("start AppiumServer");
-                let status_url = http_server.base_url();
-                let mut conn = std::net::TcpStream::connect(http_server.local_addr()).unwrap();
+                let addr = http_server.local_addr();
+                let mut conn = std::net::TcpStream::connect(addr).unwrap();
                 std::io::Write::write_all(
                     &mut conn,
-                    b"GET /status HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n",
+                    format!("GET /status HTTP/1.1\r\nHost: {addr}\r\nConnection: close\r\n\r\n")
+                        .as_bytes(),
                 )
                 .unwrap();
                 let mut resp = String::new();
@@ -956,31 +1009,55 @@ fn appium_w3c_webdriver_http_server_full_parity_roundtrip() {
                 assert!(
                     resp.contains("200 OK")
                         && resp.contains("\"ready\":true")
-                        && resp.contains("Access-Control-Allow-Origin: *"),
+                        && !resp.contains("Access-Control-Allow-Origin: *"),
                     "unexpected GET /status response: {resp}"
                 );
 
-                // CORS OPTIONS preflight -> 204 No Content
-                let mut opt_conn = std::net::TcpStream::connect(http_server.local_addr()).unwrap();
+                // Cross-origin & DNS-rebinding Host/Origin must be rejected with 403 Forbidden
+                let mut evil_origin = std::net::TcpStream::connect(addr).unwrap();
+                std::io::Write::write_all(
+                    &mut evil_origin,
+                    format!("GET /status HTTP/1.1\r\nHost: {addr}\r\nOrigin: https://evil.example.com\r\nConnection: close\r\n\r\n")
+                        .as_bytes(),
+                )
+                .unwrap();
+                let mut evil_resp = String::new();
+                std::io::Read::read_to_string(&mut evil_origin, &mut evil_resp).unwrap();
+                assert!(evil_resp.contains("403 Forbidden"), "cross-origin not blocked: {evil_resp}");
+
+                let mut evil_host = std::net::TcpStream::connect(addr).unwrap();
+                std::io::Write::write_all(
+                    &mut evil_host,
+                    b"GET /status HTTP/1.1\r\nHost: evil.example.com\r\nConnection: close\r\n\r\n",
+                )
+                .unwrap();
+                let mut evil_host_resp = String::new();
+                std::io::Read::read_to_string(&mut evil_host, &mut evil_host_resp).unwrap();
+                assert!(evil_host_resp.contains("403 Forbidden"), "evil Host not blocked: {evil_host_resp}");
+
+                // Same-origin OPTIONS preflight -> 204 No Content with exact Origin reflection (never `*`)
+                let mut opt_conn = std::net::TcpStream::connect(addr).unwrap();
                 std::io::Write::write_all(
                     &mut opt_conn,
-                    b"OPTIONS /session HTTP/1.1\r\nHost: localhost\r\nOrigin: http://localhost:3000\r\nConnection: close\r\n\r\n",
+                    format!("OPTIONS /session HTTP/1.1\r\nHost: {addr}\r\nOrigin: http://{addr}\r\nConnection: close\r\n\r\n")
+                        .as_bytes(),
                 )
                 .unwrap();
                 let mut opt_resp = String::new();
                 std::io::Read::read_to_string(&mut opt_conn, &mut opt_resp).unwrap();
                 assert!(
                     opt_resp.contains("204 No Content")
+                        && opt_resp.contains(&format!("Access-Control-Allow-Origin: http://{addr}"))
                         && opt_resp.contains("Access-Control-Allow-Methods:"),
                     "unexpected OPTIONS response: {opt_resp}"
                 );
 
                 // HTTP/1.1 Transfer-Encoding: chunked request decoding
-                let mut chunk_conn =
-                    std::net::TcpStream::connect(http_server.local_addr()).unwrap();
+                let mut chunk_conn = std::net::TcpStream::connect(addr).unwrap();
                 std::io::Write::write_all(
                     &mut chunk_conn,
-                    b"POST /session/nonexistent/timeouts HTTP/1.1\r\nHost: localhost\r\nTransfer-Encoding: chunked\r\nConnection: close\r\n\r\n10\r\n{\"implicit\":100}\r\n0\r\n\r\n",
+                    format!("POST /session/nonexistent/timeouts HTTP/1.1\r\nHost: {addr}\r\nTransfer-Encoding: chunked\r\nConnection: close\r\n\r\n10\r\n{{\"implicit\":100}}\r\n0\r\n\r\n")
+                        .as_bytes(),
                 )
                 .unwrap();
                 let mut chunk_resp = String::new();
@@ -989,6 +1066,31 @@ fn appium_w3c_webdriver_http_server_full_parity_roundtrip() {
                     chunk_resp.contains("404") && chunk_resp.contains("invalid session id"),
                     "unexpected chunked response: {chunk_resp}"
                 );
+
+                // Malformed chunked hex & conflicting TE+CL must be rejected with 400 Bad Request
+                let mut bad_chunk = std::net::TcpStream::connect(addr).unwrap();
+                std::io::Write::write_all(
+                    &mut bad_chunk,
+                    format!("POST /session HTTP/1.1\r\nHost: {addr}\r\nTransfer-Encoding: chunked\r\nConnection: close\r\n\r\nZZZ\r\n\r\n")
+                        .as_bytes(),
+                )
+                .unwrap();
+                let mut bad_chunk_resp = String::new();
+                std::io::Read::read_to_string(&mut bad_chunk, &mut bad_chunk_resp).unwrap();
+                assert!(bad_chunk_resp.contains("400 Bad Request"), "invalid chunk hex not rejected: {bad_chunk_resp}");
+
+                let mut te_cl = std::net::TcpStream::connect(addr).unwrap();
+                std::io::Write::write_all(
+                    &mut te_cl,
+                    format!("POST /session HTTP/1.1\r\nHost: {addr}\r\nTransfer-Encoding: chunked\r\nContent-Length: 5\r\nConnection: close\r\n\r\n0\r\n\r\n")
+                        .as_bytes(),
+                )
+                .unwrap();
+                let mut te_cl_resp = String::new();
+                std::io::Read::read_to_string(&mut te_cl, &mut te_cl_resp).unwrap();
+                assert!(te_cl_resp.contains("400 Bad Request"), "TE+CL not rejected: {te_cl_resp}");
+
+                let status_url = http_server.base_url();
                 let _ = status_url;
 
                 direct.quit().unwrap();
@@ -1136,6 +1238,7 @@ fn w3c_webdriver_bidi_standalone_and_hybrid_websocket_roundtrip() {
                     range_value: None,
                     hittable: true,
                     hit_point: Some(PointF::new(80.0, 50.0)),
+                    is_password: false,
                     child_count: 0,
                 }])?),
                 Command::GetElement { node_id } => Ok(serde_json::to_value(ElementInfo {
@@ -1159,6 +1262,7 @@ fn w3c_webdriver_bidi_standalone_and_hybrid_websocket_roundtrip() {
                     range_value: None,
                     hittable: true,
                     hit_point: Some(PointF::new(80.0, 50.0)),
+                    is_password: false,
                     child_count: 0,
                 })?),
                 Command::Screenshot { .. } => {
@@ -1691,6 +1795,23 @@ fn cdp_bridge_live_projection_with_headless_chrome() {
         "GET /json/version HTTP/1.1\r\nHost: 127.0.0.1\r\nOrigin: null\r\nConnection: close\r\n\r\n",
     );
     assert!(null_origin.starts_with("HTTP/1.1 403 Forbidden"));
+    let missing_host = raw_http("GET /json/version HTTP/1.1\r\nConnection: close\r\n\r\n");
+    assert!(missing_host.starts_with("HTTP/1.1 400 Bad Request"));
+    let wrong_port_host = raw_http(
+        "GET /json/version HTTP/1.1\r\nHost: 127.0.0.1:1\r\nConnection: close\r\n\r\n",
+    );
+    assert!(wrong_port_host.starts_with("HTTP/1.1 403 Forbidden"));
+    let dup_origin = raw_http(&format!(
+        "GET /json/version HTTP/1.1\r\nHost: 127.0.0.1:{}\r\nOrigin: https://evil.example\r\nOrigin: http://127.0.0.1:{}\r\nConnection: close\r\n\r\n",
+        bridge.local_addr().port(),
+        bridge.local_addr().port(),
+    ));
+    assert!(dup_origin.starts_with("HTTP/1.1 400 Bad Request"));
+    let cross_port_origin = raw_http(&format!(
+        "GET /json/version HTTP/1.1\r\nHost: 127.0.0.1:{}\r\nOrigin: http://localhost:1\r\nConnection: close\r\n\r\n",
+        bridge.local_addr().port(),
+    ));
+    assert!(cross_port_origin.starts_with("HTTP/1.1 403 Forbidden"));
 
     // Connect a CDP page client through the bridge and verify real Chromium V8 DOM projection + routing!
     let list_raw = crate::driver::http_get_localhost(bridge.local_addr().port(), "/json/list")
@@ -2109,6 +2230,7 @@ fn round3_css_selector_and_xpath_regressions() {
         range_value: None,
         hittable: true,
         hit_point: Some(PointF::new(60.0, 25.0)),
+        is_password: false,
         child_count: 0,
     };
     let tree = vec![TreeNode {
@@ -2220,6 +2342,7 @@ fn round3_classic_atoms_bidi_call_function_and_server_teardown() {
                     range_value: None,
                     hittable: true,
                     hit_point: Some(PointF::new(80.0, 50.0)),
+                    is_password: false,
                     child_count: 0,
                 })?),
                 Command::GetElement { node_id } => Err(crate::AutomationError::not_found(format!(
@@ -2246,6 +2369,7 @@ fn round3_classic_atoms_bidi_call_function_and_server_teardown() {
                     range_value: None,
                     hittable: true,
                     hit_point: Some(PointF::new(80.0, 50.0)),
+                    is_password: false,
                     child_count: 0,
                 }])?),
                 Command::Screenshot { .. } => {
@@ -2471,4 +2595,243 @@ fn round3_classic_atoms_bidi_call_function_and_server_teardown() {
     assert_eq!(live_drivers.load(Ordering::SeqCst), 1);
     disp.clear_sessions();
     assert_eq!(live_drivers.load(Ordering::SeqCst), 0);
+}
+
+#[cfg(all(feature = "appium", not(target_arch = "wasm32")))]
+#[test]
+fn security_hardening_rce_locked_caps_parsers_utf8_and_iife() {
+    use crate::appium::bidi::BidiConnection;
+    use crate::appium::{AppiumDispatcher, Capabilities};
+    use crate::driver::AutomationDriver;
+    use crate::protocol::{Command, ElementInfo, PointF, RectF, TreeNode, WindowInfo};
+    use crate::selector::Selector;
+    use crate::xpath::{eval_android_uiautomator, eval_ios_class_chain, eval_ios_predicate, eval_xpath};
+    use serde_json::{json, Value};
+    use std::sync::{Arc, Mutex};
+
+    // 1. P0-1: Arbitrary binary launch is refused by default when no target is pinned.
+    let unpinned = AppiumDispatcher::new();
+    let rce_attempt = unpinned.dispatch(
+        "POST",
+        "/session",
+        json!({ "capabilities": { "alwaysMatch": { "appium:app": "/bin/sh", "ferroui:options": { "args": ["-c", "id"] } } } }),
+    );
+    assert_ne!(rce_attempt.status, 200, "unpinned arbitrary launch must fail: {:?}", rce_attempt.body);
+
+    // 2. P0-1: Pinned default_caps rejects overriding app/args/env/workingDir.
+    let pinned = AppiumDispatcher::new().with_default_capabilities(
+        Capabilities::new().ferroui_options(json!({ "app": "/trusted/app", "headless": true })),
+    );
+    let override_app = pinned.dispatch(
+        "POST",
+        "/session",
+        json!({ "capabilities": { "alwaysMatch": { "appium:app": "/bin/sh" } } }),
+    );
+    assert_ne!(override_app.status, 200);
+    assert!(override_app.body.to_string().contains("locked"));
+    let override_env = pinned.dispatch(
+        "POST",
+        "/session",
+        json!({ "capabilities": { "alwaysMatch": { "ferroui:options": { "app": "/trusted/app", "env": { "LD_PRELOAD": "/tmp/evil.so" } } } } }),
+    );
+    assert_ne!(override_env.status, 200);
+    assert!(override_env.body.to_string().contains("locked"));
+
+    // 3. P1-6: Selector & XPath depth/length caps and empty base `[0]` / quote-aware class chain.
+    assert!(Selector::parse("[0]").is_err());
+    let deep_not = format!("{}{}", "!".repeat(100), "Button");
+    assert!(Selector::parse(&deep_not).is_err());
+    let deep_css_not = format!("{}Button{}", ":not(".repeat(80), ")".repeat(80));
+    assert!(Selector::parse(&deep_css_not).is_err());
+    let deep_xpath = format!("//*[{}true(){}]", "not(".repeat(80), ")".repeat(80));
+    assert!(eval_xpath(&[], &deep_xpath).is_err());
+    let deep_ios = format!("{}type == 'Button'", "NOT ".repeat(80));
+    let mk_el = |id: u64, ty: &str, label: &str| ElementInfo {
+        node_id: id,
+        window_id: 1,
+        type_name: ty.to_owned(),
+        name: Some(label.to_owned()),
+        automation_id: Some(label.to_owned()),
+        automation_name: Some(label.to_owned()),
+        role: Some(ty.to_owned()),
+        text: Some(label.to_owned()),
+        classes: vec![],
+        bounds: RectF::new(0.0, 0.0, 50.0, 20.0),
+        visible: true,
+        enabled: true,
+        focused: false,
+        checked: None,
+        selected: None,
+        expanded: None,
+        value: None,
+        range_value: None,
+        hittable: true,
+        hit_point: Some(PointF::new(25.0, 10.0)),
+        is_password: false,
+        child_count: 0,
+    };
+    let slash_tree = vec![TreeNode {
+        info: mk_el(1, "Window", "Root"),
+        children: vec![TreeNode {
+            info: mk_el(2, "Button", "Save/Exit"),
+            children: vec![],
+        }],
+    }];
+    assert!(eval_ios_predicate(&slash_tree, &deep_ios).is_err());
+    let chain_res = eval_ios_class_chain(&slash_tree, "**/XCUIElementTypeButton[`label == \"Save/Exit\"`]").unwrap();
+    assert_eq!(chain_res.len(), 1);
+    assert_eq!(chain_res[0].node_id, 2);
+    let uia_res = eval_android_uiautomator(&slash_tree, "new UiSelector().foo.text(\"Save/Exit\")").unwrap();
+    assert_eq!(uia_res.len(), 1);
+    assert_eq!(uia_res[0].node_id, 2);
+
+    // 4. P1-7: unwrap_classic_iife identifier boundary (`document.title` not mangled by param `t`)
+    // + BiDi UTF-8 literal value assignment (`café`) + `.focus({ preventScroll: true })`.
+    let last_cmd: Arc<Mutex<Option<String>>> = Arc::new(Mutex::new(None));
+    struct CaptureDriver {
+        last_cmd: Arc<Mutex<Option<String>>>,
+    }
+    impl AutomationDriver for CaptureDriver {
+        fn driver_name(&self) -> &str { "capture" }
+        fn send(&mut self, command: Command) -> crate::Result<Value> {
+            match command {
+                Command::Ping => Ok(json!({"pong": true})),
+                Command::ListWindows => Ok(serde_json::to_value(vec![WindowInfo {
+                    node_id: 1,
+                    type_name: "Window".to_owned(),
+                    title: Some("Title OK".to_owned()),
+                    name: Some("W".to_owned()),
+                    bounds: RectF::new(0.0, 0.0, 400.0, 300.0),
+                    scale: 1.0,
+                    is_active: true,
+                    is_visible: true,
+                    state: None,
+                    pid: None,
+                    screen_origin: None,
+                    is_popup: false,
+                }])?),
+                Command::GetElement { node_id } => Ok(serde_json::to_value(ElementInfo {
+                    node_id,
+                    window_id: 1,
+                    type_name: "TextBox".to_owned(),
+                    name: Some("Edit".to_owned()),
+                    automation_id: Some("Edit".to_owned()),
+                    automation_name: None,
+                    role: Some("textbox".to_owned()),
+                    text: Some("".to_owned()),
+                    classes: vec![],
+                    bounds: RectF::new(0.0, 0.0, 100.0, 30.0),
+                    visible: true,
+                    enabled: true,
+                    focused: false,
+                    checked: None,
+                    selected: None,
+                    expanded: None,
+                    value: Some("".to_owned()),
+                    range_value: None,
+                    hittable: true,
+                    hit_point: Some(PointF::new(50.0, 15.0)),
+                    is_password: true,
+                    child_count: 0,
+                })?),
+                Command::InvokePattern { pattern: crate::protocol::AutomationPattern::SetValue { value }, .. } => {
+                    *self.last_cmd.lock().unwrap() = Some(format!("set_value:{value}"));
+                    Ok(json!({}))
+                }
+                Command::Focus { node_id } => {
+                    *self.last_cmd.lock().unwrap() = Some(format!("focus:{node_id}"));
+                    Ok(json!({}))
+                }
+                _ => Ok(json!({})),
+            }
+        }
+    }
+    let disp = AppiumDispatcher::new();
+    let sid = disp.attach_driver(Box::new(CaptureDriver { last_cmd: last_cmd.clone() }), Capabilities::new());
+    let iife_resp = disp.dispatch(
+        "POST",
+        &format!("/session/{sid}/execute/sync"),
+        json!({ "script": "return (function(t) { return document.title; }).apply(null, arguments);", "args": [] }),
+    );
+    assert_eq!(iife_resp.status, 200, "IIFE mangled document.title: {:?}", iife_resp.body);
+    assert_eq!(iife_resp.body["value"], json!("Title OK"));
+
+    // P1-3: attribute/password reports "true" for password TextBox (`is_password: true`).
+    let pw_attr = disp.dispatch("GET", &format!("/session/{sid}/element/7/attribute/password"), Value::Null);
+    assert_eq!(pw_attr.status, 200);
+    assert_eq!(pw_attr.body["value"], json!("true"));
+
+    // P1-7: BiDi script.callFunction UTF-8 value assignment & `.focus({ preventScroll: true })`.
+    let mut bidi = BidiConnection::new(Some(sid));
+    let utf8_res = bidi.handle_message(
+        &disp,
+        &json!({
+            "id": 1,
+            "method": "script.callFunction",
+            "params": {
+                "functionDeclaration": "(el) => { el.value = 'café 🚀'; }",
+                "target": { "context": "1" },
+                "arguments": [{ "sharedId": "7" }]
+            }
+        }).to_string(),
+    );
+    assert_eq!(utf8_res[0]["type"], "success", "utf8 callFunction failed: {utf8_res:?}");
+    assert_eq!(last_cmd.lock().unwrap().as_deref(), Some("set_value:café 🚀"));
+
+    let focus_res = bidi.handle_message(
+        &disp,
+        &json!({
+            "id": 2,
+            "method": "script.callFunction",
+            "params": {
+                "functionDeclaration": "(el) => { el.focus({ preventScroll: true }); }",
+                "target": { "context": "1" },
+                "arguments": [{ "sharedId": "7" }]
+            }
+        }).to_string(),
+    );
+    assert_eq!(focus_res[0]["type"], "success", "focus({{...}}) failed: {focus_res:?}");
+    assert_eq!(last_cmd.lock().unwrap().as_deref(), Some("focus:7"));
+}
+
+#[cfg(all(feature = "client", not(target_arch = "wasm32")))]
+#[test]
+fn cdp_bridge_security_host_origin_history_and_projection_hardening() {
+    use crate::cdp_bridge::{
+        classify_cdp_method, is_allowed_bridge_host, is_allowed_bridge_origin, CdpRoute,
+        PROJECTION_RUNTIME_JS,
+    };
+    use serde_json::json;
+
+    // P1-8: Host must be loopback on the exact bound port (or portless loopback normalized to bound port).
+    assert!(is_allowed_bridge_host("127.0.0.1:9222", 9222));
+    assert!(is_allowed_bridge_host("localhost:9222", 9222));
+    assert!(is_allowed_bridge_host("[::1]:9222", 9222));
+    assert!(is_allowed_bridge_host("localhost", 9222));
+    assert!(!is_allowed_bridge_host("127.0.0.1:9223", 9222));
+    assert!(!is_allowed_bridge_host("evil.com:9222", 9222));
+
+    // P1-8: Origin must be exact same-origin loopback port or devtools:// (not arbitrary localhost port).
+    assert!(is_allowed_bridge_origin("http://127.0.0.1:9222", 9222));
+    assert!(is_allowed_bridge_origin("http://localhost:9222", 9222));
+    assert!(is_allowed_bridge_origin("ws://[::1]:9222", 9222));
+    assert!(is_allowed_bridge_origin("devtools://devtools", 9222));
+    assert!(is_allowed_bridge_origin("chrome-devtools://devtools", 9222));
+    assert!(!is_allowed_bridge_origin("http://127.0.0.1:3000", 9222));
+    assert!(!is_allowed_bridge_origin("http://localhost:8080", 9222));
+    assert!(!is_allowed_bridge_origin("https://evil.example", 9222));
+    assert!(!is_allowed_bridge_origin("null", 9222));
+
+    // P2-4: History navigation routes to FerroUI.
+    assert_eq!(
+        classify_cdp_method("Page.getNavigationHistory", &json!({})),
+        CdpRoute::FerroUiOnly
+    );
+    assert_eq!(
+        classify_cdp_method("Page.navigateToHistoryEntry", &json!({ "entryId": 1 })),
+        CdpRoute::FerroUiOnly
+    );
+
+    // P2-4: Projection style element ID is reserved against testId collisions.
+    assert!(PROJECTION_RUNTIME_JS.contains("'ferroui-projection-style'"));
 }

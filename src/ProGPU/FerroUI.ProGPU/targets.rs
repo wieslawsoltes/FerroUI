@@ -187,7 +187,6 @@ mod browser_webgpu {
     use ferroui_rendering_contracts::rendering::composition::effects::{
         effect_prewarm_all_effects_since, effect_prewarm_generation,
     };
-    use ferroui_rendering_contracts::threading::{DispatcherPriority, DispatcherTimer};
     use ferroui_rendering_contracts::RenderTargetCorruptedError;
     use progpu_native_sys::browser::{
         progpu_native_browser_bridge_begin_frame, progpu_native_browser_bridge_end_frame,
@@ -201,10 +200,15 @@ mod browser_webgpu {
     };
     use progpu_native_sys::webgpu::{WGPUTexture, WGPUTextureView};
     use std::cell::Cell;
-    use std::collections::VecDeque;
-    use std::time::Duration;
+    use std::collections::{HashMap, VecDeque};
+    #[cfg(feature = "browser-wasm-bindgen")]
+    use wasm_bindgen::closure::Closure;
+    #[cfg(feature = "browser-wasm-bindgen")]
     use wasm_bindgen::prelude::wasm_bindgen;
+    #[cfg(feature = "browser-wasm-bindgen")]
+    use wasm_bindgen::JsValue;
 
+    #[cfg(feature = "browser-wasm-bindgen")]
     #[wasm_bindgen(inline_js = "
 export function progpuSubmitPacket(targetId, data, length) {
     const bridge = globalThis.__ferrouiProGpuBridge;
@@ -265,6 +269,17 @@ export function progpuJsSupportsCompute() {
     const bridge = globalThis.__ferrouiProGpuBridge;
     return (bridge && typeof bridge.supportsCompute === 'function' && !bridge.supportsCompute()) ? 0 : 1;
 }
+export function progpuScheduleIdleTick(callback, delayMs, token) {
+    if (typeof globalThis.setTimeout !== 'function') {
+        return 0;
+    }
+    return globalThis.setTimeout(() => callback(token >>> 0), delayMs >>> 0) >>> 0;
+}
+export function progpuCancelIdleTick(handle) {
+    if (handle && typeof globalThis.clearTimeout === 'function') {
+        globalThis.clearTimeout(handle >>> 0);
+    }
+}
 ")]
     extern "C" {
         #[wasm_bindgen(js_name = progpuSubmitPacket)]
@@ -293,7 +308,55 @@ export function progpuJsSupportsCompute() {
         fn js_pending_async_pipeline_count() -> u32;
         #[wasm_bindgen(js_name = progpuJsSupportsCompute)]
         fn js_supports_compute() -> i32;
+        #[wasm_bindgen(js_name = progpuScheduleIdleTick)]
+        fn js_schedule_idle_tick(callback: &JsValue, delay_ms: u32, token: u32) -> u32;
+        #[wasm_bindgen(js_name = progpuCancelIdleTick)]
+        fn js_cancel_idle_tick(handle: u32);
     }
+
+    #[cfg(not(feature = "browser-wasm-bindgen"))]
+    unsafe extern "C" {
+        fn progpu_browser_js_max_texture_dim_2d() -> u32;
+        fn progpu_browser_read_texture_rgba8(texture_handle: u32, width: u32, height: u32, dst_ptr: u32) -> i32;
+        fn progpu_browser_js_is_device_lost() -> i32;
+        fn progpu_browser_js_is_fallback_adapter() -> i32;
+        fn progpu_browser_js_pending_async_pipeline_count() -> u32;
+        fn progpu_browser_js_supports_compute() -> i32;
+    }
+
+    #[cfg(not(feature = "browser-wasm-bindgen"))]
+    #[inline]
+    fn js_max_texture_dim_2d() -> u32 {
+        unsafe { progpu_browser_js_max_texture_dim_2d() }
+    }
+    #[cfg(not(feature = "browser-wasm-bindgen"))]
+    #[inline]
+    fn js_read_texture_rgba8(texture_handle: u32, width: u32, height: u32, dst_ptr: u32) -> i32 {
+        unsafe { progpu_browser_read_texture_rgba8(texture_handle, width, height, dst_ptr) }
+    }
+    #[cfg(not(feature = "browser-wasm-bindgen"))]
+    #[inline]
+    fn js_is_device_lost() -> i32 {
+        unsafe { progpu_browser_js_is_device_lost() }
+    }
+    #[cfg(not(feature = "browser-wasm-bindgen"))]
+    #[inline]
+    fn js_is_fallback_adapter() -> i32 {
+        unsafe { progpu_browser_js_is_fallback_adapter() }
+    }
+    #[cfg(not(feature = "browser-wasm-bindgen"))]
+    #[inline]
+    fn js_pending_async_pipeline_count() -> u32 {
+        unsafe { progpu_browser_js_pending_async_pipeline_count() }
+    }
+    #[cfg(not(feature = "browser-wasm-bindgen"))]
+    #[inline]
+    fn js_supports_compute() -> i32 {
+        unsafe { progpu_browser_js_supports_compute() }
+    }
+    #[cfg(not(feature = "browser-wasm-bindgen"))]
+    #[inline]
+    fn js_cancel_idle_tick(_handle: u32) {}
 
     static NEEDS_BRIDGE_RESET: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
@@ -328,11 +391,13 @@ export function progpuJsSupportsCompute() {
         js_read_texture_rgba8(texture_handle, width, height, out.as_mut_ptr() as u32) != 0
     }
 
+    #[cfg(feature = "browser-wasm-bindgen")]
     #[unsafe(no_mangle)]
     pub extern "C" fn progpu_browser_submit_packet(target_id: u32, data: *const u8, length: usize) -> i32 {
         js_submit_packet(target_id, data as u32, length as u32)
     }
 
+    #[cfg(feature = "browser-wasm-bindgen")]
     #[unsafe(no_mangle)]
     pub extern "C" fn progpu_browser_write_buffer(
         handle: u32,
@@ -344,45 +409,114 @@ export function progpuJsSupportsCompute() {
         js_write_buffer(handle, offset_lo, offset_hi, data as u32, size as u32)
     }
 
+    #[cfg(feature = "browser-wasm-bindgen")]
     #[unsafe(no_mangle)]
     pub extern "C" fn progpu_browser_js_is_ready() -> i32 {
         js_is_ready()
     }
 
+    #[cfg(feature = "browser-wasm-bindgen")]
     #[unsafe(no_mangle)]
     pub extern "C" fn progpu_browser_js_preferred_format() -> u32 {
         js_preferred_format()
     }
 
+    #[cfg(feature = "browser-wasm-bindgen")]
     #[unsafe(no_mangle)]
     pub extern "C" fn progpu_browser_js_max_texture_dim_2d() -> u32 {
         js_max_texture_dim_2d()
     }
 
+    #[cfg(feature = "browser-wasm-bindgen")]
     #[unsafe(no_mangle)]
     pub extern "C" fn progpu_browser_js_max_buffer_mb() -> u32 {
         js_max_buffer_mb()
     }
 
+    #[cfg(feature = "browser-wasm-bindgen")]
     #[unsafe(no_mangle)]
     pub extern "C" fn progpu_browser_js_max_storage_mb() -> u32 {
         js_max_storage_mb()
     }
 
+    #[cfg(feature = "browser-wasm-bindgen")]
     #[unsafe(no_mangle)]
     pub extern "C" fn progpu_browser_js_max_bind_groups() -> u32 {
         js_max_bind_groups()
     }
 
+    #[cfg(feature = "browser-wasm-bindgen")]
     #[unsafe(no_mangle)]
     pub extern "C" fn progpu_browser_js_supports_compute() -> i32 {
         js_supports_compute()
     }
 
+    type PrewarmTask = Box<dyn FnMut() -> bool>;
+
+    #[cfg(feature = "browser-wasm-bindgen")]
+    const PREWARM_TICK_DELAY_MS: u32 = 25;
+
+    ferroui_rendering_contracts::ferro_thread_local! {
+        static NEXT_PREWARM_TOKEN: Cell<u32> = const { Cell::new(1) };
+        static PREWARM_TASKS: RefCell<HashMap<u32, (Rc<BrowserPrewarmState>, PrewarmTask)>> =
+            RefCell::new(HashMap::new());
+        #[cfg(feature = "browser-wasm-bindgen")]
+        static PREWARM_DISPATCHER: RefCell<Option<Closure<dyn FnMut(u32)>>> = const { RefCell::new(None) };
+    }
+
+    fn alloc_prewarm_token() -> u32 {
+        NEXT_PREWARM_TOKEN.with(|next| {
+            let token = next.get();
+            next.set(token.wrapping_add(1).max(1));
+            token
+        })
+    }
+
+    #[cfg(feature = "browser-wasm-bindgen")]
+    fn schedule_prewarm_token(token: u32) -> u32 {
+        PREWARM_DISPATCHER.with(|slot| {
+            let mut slot = slot.borrow_mut();
+            let closure = slot.get_or_insert_with(|| Closure::new(run_prewarm_token));
+            js_schedule_idle_tick(closure.as_ref(), PREWARM_TICK_DELAY_MS, token)
+        })
+    }
+
+    #[cfg(not(feature = "browser-wasm-bindgen"))]
+    fn schedule_prewarm_token(_token: u32) -> u32 {
+        0
+    }
+
+    #[cfg(feature = "browser-wasm-bindgen")]
+    fn run_prewarm_token(token: u32) {
+        let entry = PREWARM_TASKS.with(|tasks| tasks.borrow_mut().remove(&token));
+        let Some((prewarm, mut task)) = entry else {
+            return;
+        };
+        prewarm.timer_id.set(0);
+        if prewarm.disposed.get() {
+            prewarm.timer_running.set(false);
+            return;
+        }
+        let keep_going = task();
+        if keep_going && !prewarm.disposed.get() {
+            let handle = schedule_prewarm_token(token);
+            if handle != 0 {
+                prewarm.timer_id.set(handle);
+                PREWARM_TASKS.with(|tasks| {
+                    tasks.borrow_mut().insert(token, (prewarm, task));
+                });
+                return;
+            }
+        }
+        prewarm.timer_running.set(false);
+    }
+
     struct BrowserPrewarmState {
+        token: u32,
         builtin_done: Cell<bool>,
         offscreen_done: Cell<bool>,
         timer_running: Cell<bool>,
+        timer_id: Cell<u32>,
         disposed: Cell<bool>,
         fallback_adapter: Cell<Option<bool>>,
         seen_effect_generation: Cell<u64>,
@@ -392,14 +526,28 @@ export function progpuJsSupportsCompute() {
     impl BrowserPrewarmState {
         fn new() -> Self {
             Self {
+                token: alloc_prewarm_token(),
                 builtin_done: Cell::new(false),
                 offscreen_done: Cell::new(false),
                 timer_running: Cell::new(false),
+                timer_id: Cell::new(0),
                 disposed: Cell::new(false),
                 fallback_adapter: Cell::new(None),
                 seen_effect_generation: Cell::new(0),
                 pending_custom_effects: RefCell::new(VecDeque::new()),
             }
+        }
+
+        fn cancel(&self) {
+            self.disposed.set(true);
+            let handle = self.timer_id.replace(0);
+            if handle != 0 {
+                js_cancel_idle_tick(handle);
+            }
+            self.timer_running.set(false);
+            PREWARM_TASKS.with(|tasks| {
+                tasks.borrow_mut().remove(&self.token);
+            });
         }
 
         fn is_fallback(&self) -> bool {
@@ -470,71 +618,76 @@ export function progpuJsSupportsCompute() {
             {
                 return;
             }
-            prewarm.timer_running.set(true);
+            // Drive idle prewarm directly on the current rendering thread's JS event loop
+            // (`globalThis.setTimeout`) rather than `DispatcherTimer`: in `--threads` builds this
+            // runs on the dedicated render worker, which has no UI `Dispatcher` event loop.
             let prewarm_cb = prewarm.clone();
             let gpu_cb = gpu.clone();
             let engine_cb = engine.clone();
-            let _timer = DispatcherTimer::with_callback(
-                Duration::from_millis(25),
-                DispatcherPriority::BACKGROUND,
-                move |timer| {
-                    if prewarm_cb.disposed.get()
-                        || is_device_lost()
-                        || prewarm_cb.is_fallback()
-                        || unsafe { progpu_native_browser_bridge_is_ready() } == 0
-                    {
-                        prewarm_cb.timer_running.set(false);
-                        timer.stop();
-                        return;
+            let task: PrewarmTask = Box::new(move || {
+                if prewarm_cb.disposed.get()
+                    || is_device_lost()
+                    || prewarm_cb.is_fallback()
+                    || unsafe { progpu_native_browser_bridge_is_ready() } == 0
+                {
+                    if is_device_lost() {
+                        gpu_cb.device().mark_lost();
                     }
-                    // Backpressure: allow up to 8 pipelines compiling concurrently so WebGPU
-                    // shader prewarm finishes rapidly without saturating slow GPUs.
-                    if js_pending_async_pipeline_count() >= 8 {
-                        return;
+                    return false;
+                }
+                // Backpressure: allow up to 8 pipelines compiling concurrently so WebGPU
+                // shader prewarm finishes rapidly without saturating slow GPUs.
+                if js_pending_async_pipeline_count() >= 8 {
+                    return true;
+                }
+                prewarm_cb.enqueue_new_custom_effects();
+                // Compile pipelines off the WebGPU command stream via createRenderPipelineAsync /
+                // createComputePipelineAsync so idle prewarming never stalls rendering or input.
+                unsafe {
+                    progpu_native_browser_bridge_set_async_pipelines(1);
+                }
+                if !prewarm_cb.builtin_done.get() {
+                    match engine_cb.prewarm_step(4) {
+                        Some(0) | None => prewarm_cb.builtin_done.set(true),
+                        Some(_) => {}
                     }
-                    prewarm_cb.enqueue_new_custom_effects();
-                    // Compile pipelines off the WebGPU command stream via createRenderPipelineAsync /
-                    // createComputePipelineAsync so idle prewarming never stalls rendering or input.
-                    unsafe {
-                        progpu_native_browser_bridge_set_async_pipelines(1);
-                    }
-                    if !prewarm_cb.builtin_done.get() {
-                        match engine_cb.prewarm_step(4) {
-                            Some(0) | None => prewarm_cb.builtin_done.set(true),
-                            Some(_) => {}
-                        }
-                    } else if !prewarm_cb.offscreen_done.get() {
-                        // Only prewarm the separate RGBA8 offscreen engine if it was actually
-                        // instantiated by an offscreen effect or bitmap; normal UI pages share
-                        // `engine_cb` directly via the swapchain-format backing layer.
-                        if gpu_cb.has_offscreen() {
-                            match gpu_cb.offscreen() {
-                                Some(offscreen) if !Rc::ptr_eq(offscreen, &engine_cb) => {
-                                    match offscreen.prewarm_step(4) {
-                                        Some(0) | None => prewarm_cb.offscreen_done.set(true),
-                                        Some(_) => {}
-                                    }
+                } else if !prewarm_cb.offscreen_done.get() {
+                    // Only prewarm the separate RGBA8 offscreen engine if it was actually
+                    // instantiated by an offscreen effect or bitmap; normal UI pages share
+                    // `engine_cb` directly via the swapchain-format backing layer.
+                    if gpu_cb.has_offscreen() {
+                        match gpu_cb.offscreen() {
+                            Some(offscreen) if !Rc::ptr_eq(offscreen, &engine_cb) => {
+                                match offscreen.prewarm_step(4) {
+                                    Some(0) | None => prewarm_cb.offscreen_done.set(true),
+                                    Some(_) => {}
                                 }
-                                _ => prewarm_cb.offscreen_done.set(true),
                             }
-                        } else {
-                            prewarm_cb.offscreen_done.set(true);
+                            _ => prewarm_cb.offscreen_done.set(true),
                         }
-                    } else if let Some(effect) = prewarm_cb.pending_custom_effects.borrow_mut().pop_front() {
-                        if let Some(effects) = gpu_cb.effects() {
-                            let _ = effects.prewarm_custom_effect(&effect);
-                        }
+                    } else {
+                        prewarm_cb.offscreen_done.set(true);
                     }
-                    unsafe {
-                        let _ = progpu_native_browser_bridge_flush(target_id);
-                        progpu_native_browser_bridge_set_async_pipelines(0);
+                } else if let Some(effect) = prewarm_cb.pending_custom_effects.borrow_mut().pop_front() {
+                    if let Some(effects) = gpu_cb.effects() {
+                        let _ = effects.prewarm_custom_effect(&effect);
                     }
-                    if !prewarm_cb.has_work() {
-                        prewarm_cb.timer_running.set(false);
-                        timer.stop();
-                    }
-                },
-            );
+                }
+                unsafe {
+                    let _ = progpu_native_browser_bridge_flush(target_id);
+                    progpu_native_browser_bridge_set_async_pipelines(0);
+                }
+                prewarm_cb.has_work()
+            });
+            let token = prewarm.token;
+            let handle = schedule_prewarm_token(token);
+            if handle != 0 {
+                prewarm.timer_running.set(true);
+                prewarm.timer_id.set(handle);
+                PREWARM_TASKS.with(|tasks| {
+                    tasks.borrow_mut().insert(token, (prewarm.clone(), task));
+                });
+            }
         }
 
         fn ensure_engine(&self) -> Option<(TargetFormat, Rc<ProGpuEngine>)> {
@@ -589,6 +742,7 @@ export function progpuJsSupportsCompute() {
                 return Err(RenderTargetCorruptedError::new_with_message("The browser WebGPU surface was disposed.").into());
             };
             if is_device_lost() {
+                self.gpu.device().mark_lost();
                 return Err(RenderTargetCorruptedError::new_with_message("The browser WebGPU device was lost.").into());
             }
             if !surface.is_webgpu_ready() {
@@ -641,6 +795,7 @@ export function progpuJsSupportsCompute() {
                 Some(self.gpu.clone()),
                 Some(Box::new(move |mut recording| {
                     if is_device_lost() {
+                        gpu_for_prewarm.device().mark_lost();
                         *slot.borrow_mut() = Some(recording.scene);
                         return;
                     }
@@ -719,6 +874,7 @@ export function progpuJsSupportsCompute() {
                 return PlatformRenderTargetState::DISPOSED;
             };
             if is_device_lost() {
+                self.gpu.device().mark_lost();
                 return PlatformRenderTargetState::CORRUPTED;
             }
             if !surface.is_webgpu_ready() {
@@ -732,7 +888,7 @@ export function progpuJsSupportsCompute() {
         }
 
         fn dispose(&self) {
-            self.prewarm.disposed.set(true);
+            self.prewarm.cancel();
             *self.scene.borrow_mut() = None;
             *self.engine.borrow_mut() = None;
             self.surface.borrow_mut().take();

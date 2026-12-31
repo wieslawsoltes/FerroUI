@@ -15,6 +15,7 @@ use ferroui_base::input::raw::{
     RawPointerEventArgs, RawPointerEventType, RawPointerPoint, RawTextInputEventArgs,
     RawTouchEventArgs,
 };
+use ferroui_base::input::text_input::{TextInputContentType, TextInputOptions};
 use ferroui_base::input::{
     IInputDevice, IKeyboardDevice, InputElement, InputManager, Key, KeyDeviceType, KeyGesture,
     KeyboardDevice, MouseDevice, PenDevice, PhysicalKey, RawInputModifiers, TouchDevice,
@@ -22,15 +23,19 @@ use ferroui_base::input::{
 use ferroui_base::rendering::composition::ElementComposition;
 use ferroui_base::threading::Dispatcher;
 use ferroui_base::{
-    FerroLocator, FerroObject, LocatorExtensions, PixelPoint, Point, Rect, Ref, StyledElement,
-    Vector, Visual,
+    FerroLocator, FerroObject, FerroPropertyRegistry, LocatorExtensions, PixelPoint, Point, Rect,
+    Ref, StyledElement, Vector, Visual,
 };
-use ferroui_controls::automation::peers::AutomationControlType;
+use ferroui_controls::automation::peers::{AutomationControlType, ControlAutomationPeer};
 use ferroui_controls::automation::provider::{
     IExpandCollapseProvider, IInvokeProvider, IRangeValueProvider, ISelectionItemProvider,
     IToggleProvider, IValueProvider, ToggleState,
 };
-use ferroui_controls::automation::{AutomationError as ControlAutomationError, AutomationProperties, ExpandCollapseState};
+use ferroui_controls::automation::{
+    accessibility_node_for_peer, AutomationError as ControlAutomationError, AutomationProperties,
+    ExpandCollapseState,
+};
+use ferroui_controls::presenters::TextPresenter;
 use ferroui_controls::{Application, Control, TextBlock, TextBox, TopLevel, Window, WindowState};
 use ferroui_inspect::{
     check_visual_with_layout, display_value, Highlight, Inspector, LogCapture, LogGuard,
@@ -261,14 +266,27 @@ impl AutomationHost {
             Command::GetProperties { node_id } => {
                 let obj = Inspector::shared().borrow().resolve(node_id)?;
                 let target = Inspector::visual_object(&obj);
+                let redact = should_redact_password_node(&target);
                 let props: Vec<PropertyInfoDto> = Inspector::properties(&target)
                     .into_iter()
-                    .map(|p| PropertyInfoDto {
-                        value: display_value(Some(&p.value)),
-                        priority: p.priority_name(),
-                        name: p.name,
-                        read_only: p.read_only,
-                        has_binding: p.has_binding,
+                    .map(|p| {
+                        let raw = display_value(Some(&p.value));
+                        let value = if redact && is_sensitive_password_property(&p.name) {
+                            if raw.is_empty() {
+                                String::new()
+                            } else {
+                                "[redacted]".to_owned()
+                            }
+                        } else {
+                            raw
+                        };
+                        PropertyInfoDto {
+                            value,
+                            priority: p.priority_name(),
+                            name: p.name,
+                            read_only: p.read_only,
+                            has_binding: p.has_binding,
+                        }
                     })
                     .collect();
                 serde_json::to_value(props).map_err(|e| e.to_string())
@@ -277,8 +295,19 @@ impl AutomationHost {
                 let obj = Inspector::shared().borrow().resolve(node_id)?;
                 let target = Inspector::visual_object(&obj);
                 let prop = Inspector::property(&target, &name)?;
-                let value = target.get_value_untyped(prop);
-                Ok(json!({ "name": name, "value": display_value(Some(&value)) }))
+                let raw = display_value(Some(&target.get_value_untyped(prop)));
+                let value = if should_redact_password_node(&target)
+                    && is_sensitive_password_property(&name)
+                {
+                    if raw.is_empty() {
+                        String::new()
+                    } else {
+                        "[redacted]".to_owned()
+                    }
+                } else {
+                    raw
+                };
+                Ok(json!({ "name": name, "value": value }))
             }
             Command::SetProperty {
                 node_id,
@@ -290,6 +319,18 @@ impl AutomationHost {
                 }
                 let obj = Inspector::shared().borrow().resolve(node_id)?;
                 let target = Inspector::visual_object(&obj);
+                if should_redact_password_node(&target) && is_password_protection_property(&name) {
+                    let base = name.rsplit('.').next().unwrap_or(&name);
+                    let safe_reveal_off = base == "RevealPassword"
+                        && value
+                            .as_deref()
+                            .is_none_or(|v| v.trim().eq_ignore_ascii_case("false"));
+                    if !safe_reveal_off {
+                        return Err(format!(
+                            "cannot modify password protection property '{name}' on a password control"
+                        ));
+                    }
+                }
                 match value {
                     Some(text) => {
                         Inspector::set_property(&target, &name, Some(Rc::new(text)))?;
@@ -1569,11 +1610,10 @@ fn element_info(
         }
     });
 
-    let is_masked_password = visual_obj
-        .cast::<TextBox>()
-        .is_some_and(|tb| tb.password_char() != '\0' && !tb.reveal_password());
+    let is_password = is_password_object_self(&visual_obj);
+    let redact_password = is_password || should_redact_password_node(&visual_obj);
 
-    let value = if is_masked_password {
+    let value = if redact_password {
         None
     } else if let Some(tb) = visual_obj.cast::<TextBox>() {
         Some(
@@ -1588,8 +1628,12 @@ fn element_info(
             .and_then(|v| v.value())
     };
 
-    let text = if is_masked_password {
-        Some(String::new())
+    let text = if redact_password {
+        if visual_obj.cast::<TextBox>().is_some() {
+            Some(String::new())
+        } else {
+            None
+        }
     } else if let Some(tb) = visual_obj.cast::<TextBox>() {
         Some(tb.text().unwrap_or_default())
     } else {
@@ -1680,8 +1724,136 @@ fn element_info(
         range_value,
         hittable,
         hit_point,
+        is_password,
         child_count,
     }
+}
+
+fn is_password_content_type(ct: TextInputContentType) -> bool {
+    matches!(
+        ct,
+        TextInputContentType::Password
+            | TextInputContentType::NewPassword
+            | TextInputContentType::Pin
+    )
+}
+
+fn is_sensitive_password_property(name: &str) -> bool {
+    let base = name.rsplit('.').next().unwrap_or(name);
+    matches!(base, "Text" | "PreeditText" | "SelectedText" | "Value")
+}
+
+fn is_password_protection_property(name: &str) -> bool {
+    let base = name.rsplit('.').next().unwrap_or(name);
+    matches!(
+        base,
+        "PasswordChar" | "RevealPassword" | "ContentType" | "InputScopeNames"
+    )
+}
+
+fn is_password_styled_self(element: &Ref<StyledElement>) -> bool {
+    if element.get_type().name().contains("Password")
+        || element
+            .cast::<TextBox>()
+            .is_some_and(|tb| tb.password_char() != '\0')
+    {
+        return true;
+    }
+    if element.cast::<TextPresenter>().is_none() {
+        if let Some(prop) =
+            FerroPropertyRegistry::instance().find_registered(element.get_type(), "PasswordChar")
+        {
+            if element
+                .get_value_untyped(prop)
+                .downcast_ref::<char>()
+                .is_some_and(|&ch| ch != '\0')
+            {
+                return true;
+            }
+        }
+        if is_password_content_type(TextInputOptions::get_effective_content_type(element))
+            && (element.cast::<TextBox>().is_some()
+                || element.is_set(TextInputOptions::content_type_property())
+                || element.is_set(TextInputOptions::input_scope_names_property()))
+        {
+            return true;
+        }
+        if let Some(control) = element.cast::<Control>() {
+            let peer = ControlAutomationPeer::create_peer_for_element(&control);
+            if accessibility_node_for_peer(&peer).is_password() {
+                return true;
+            }
+        }
+    }
+    false
+}
+
+fn is_password_object_self(obj: &Ref<FerroObject>) -> bool {
+    obj.cast::<StyledElement>()
+        .is_some_and(|se| is_password_styled_self(&se))
+}
+
+fn should_redact_password_node(obj: &Ref<FerroObject>) -> bool {
+    if obj
+        .cast::<TextPresenter>()
+        .is_some_and(|tp| tp.password_char() != '\0')
+    {
+        return true;
+    }
+    let Some(styled) = obj.cast::<StyledElement>() else {
+        return false;
+    };
+    if is_password_styled_self(&styled)
+        || is_password_content_type(TextInputOptions::get_effective_content_type(&styled))
+    {
+        return true;
+    }
+    let mut visited: HashSet<usize> = HashSet::new();
+    let mut stack: Vec<Ref<StyledElement>> = Vec::new();
+    visited.insert(std::ptr::from_ref::<StyledElement>(&*styled) as usize);
+    let push_ancestors = |el: &Ref<StyledElement>,
+                          visited: &mut HashSet<usize>,
+                          stack: &mut Vec<Ref<StyledElement>>| {
+        if let Some(tp) = el.templated_parent().and_then(|o| o.cast::<StyledElement>()) {
+            let ptr = std::ptr::from_ref::<StyledElement>(&*tp) as usize;
+            if visited.insert(ptr) {
+                stack.push(tp);
+            }
+        }
+        if let Some(vp) = el
+            .cast::<Visual>()
+            .and_then(|v| v.visual_parent())
+            .and_then(|p| p.cast::<StyledElement>())
+        {
+            let ptr = std::ptr::from_ref::<StyledElement>(&*vp) as usize;
+            if visited.insert(ptr) {
+                stack.push(vp);
+            }
+        }
+        if let Some(lp) = el.parent() {
+            let ptr = std::ptr::from_ref::<StyledElement>(&*lp) as usize;
+            if visited.insert(ptr) {
+                stack.push(lp);
+            }
+        }
+    };
+    push_ancestors(&styled, &mut visited, &mut stack);
+    let mut steps = 0usize;
+    while let Some(cur) = stack.pop() {
+        steps += 1;
+        if steps > 4096 {
+            break;
+        }
+        if is_password_styled_self(&cur)
+            || cur
+                .cast::<TextPresenter>()
+                .is_some_and(|tp| tp.password_char() != '\0')
+        {
+            return true;
+        }
+        push_ancestors(&cur, &mut visited, &mut stack);
+    }
+    false
 }
 
 fn find_verified_hit_point(
@@ -1850,7 +2022,7 @@ fn eval_sibling_combinator(
     tree: InspectTreeKind,
     limit: usize,
     ctx: &ElementInfoContext,
-    css_cache: &mut HashMap<String, Option<ferroui_base::styling::Selector>>,
+    css_cache: &mut HashMap<String, (Option<ferroui_base::styling::Selector>, bool)>,
 ) -> std::result::Result<Vec<Ref<FerroObject>>, String> {
     let (prev, next, adjacent_only) = sibling;
     let prev_matches =
@@ -1949,7 +2121,7 @@ fn eval_selector_on_subtree(
     tree: InspectTreeKind,
     limit: usize,
     ctx: &ElementInfoContext,
-    css_cache: &mut HashMap<String, Option<ferroui_base::styling::Selector>>,
+    css_cache: &mut HashMap<String, (Option<ferroui_base::styling::Selector>, bool)>,
 ) -> std::result::Result<Vec<Ref<FerroObject>>, String> {
     if limit == 0 {
         return Ok(Vec::new());
@@ -2351,10 +2523,7 @@ fn node_attr_candidates(
             }
         }
         "value" => {
-            let is_masked = visual_obj
-                .cast::<TextBox>()
-                .is_some_and(|tb| tb.password_char() != '\0' && !tb.reveal_password());
-            if !is_masked {
+            if !should_redact_password_node(visual_obj) {
                 if let Some(tb) = visual_obj.cast::<TextBox>() {
                     vals.push(tb.text().unwrap_or_default());
                 } else if let Some(v) = peer
@@ -2437,12 +2606,74 @@ fn node_attr_candidates(
     vals
 }
 
+fn css_selector_references_sensitive_password_property(selector: &str) -> bool {
+    let bytes = selector.as_bytes();
+    let mut i = 0usize;
+    let mut in_quote: Option<u8> = None;
+    while i < bytes.len() {
+        let b = bytes[i];
+        if let Some(q) = in_quote {
+            if b == b'\\' && i + 1 < bytes.len() {
+                i += 2;
+                continue;
+            }
+            if b == q {
+                in_quote = None;
+            }
+            i += 1;
+            continue;
+        }
+        if b == b'"' || b == b'\'' {
+            in_quote = Some(b);
+            i += 1;
+            continue;
+        }
+        if b == b'[' {
+            i += 1;
+            let start = i;
+            let mut bracket_quote: Option<u8> = None;
+            while i < bytes.len() {
+                let c = bytes[i];
+                if let Some(q) = bracket_quote {
+                    if c == b'\\' && i + 1 < bytes.len() {
+                        i += 2;
+                        continue;
+                    }
+                    if c == q {
+                        bracket_quote = None;
+                    }
+                } else if c == b'"' || c == b'\'' {
+                    bracket_quote = Some(c);
+                } else if c == b']' {
+                    break;
+                }
+                i += 1;
+            }
+            if i >= bytes.len() {
+                return true;
+            }
+            let clause = &selector[start..i];
+            let lhs = clause.split('=').next().unwrap_or(clause).trim();
+            let lhs = lhs
+                .trim_start_matches('(')
+                .trim_end_matches(')')
+                .trim();
+            let prop = lhs.rsplit('.').next().unwrap_or(lhs).trim();
+            if is_sensitive_password_property(prop) {
+                return true;
+            }
+        }
+        i += 1;
+    }
+    false
+}
+
 fn matches_node(
     selector: &Selector,
     top: &Ref<TopLevel>,
     object: &Ref<FerroObject>,
     ctx: &ElementInfoContext,
-    css_cache: &mut HashMap<String, Option<ferroui_base::styling::Selector>>,
+    css_cache: &mut HashMap<String, (Option<ferroui_base::styling::Selector>, bool)>,
 ) -> std::result::Result<bool, String> {
     let visual_obj = Inspector::visual_object(object);
     match selector {
@@ -2510,9 +2741,16 @@ fn matches_node(
             };
             if !css_cache.contains_key(value) {
                 let parsed = Inspector::shared().borrow().parse_selector(value)?;
-                css_cache.insert(value.clone(), parsed);
+                let sensitive = css_selector_references_sensitive_password_property(value);
+                css_cache.insert(value.clone(), (parsed, sensitive));
             }
-            let cached = css_cache.get(value).and_then(Option::as_ref);
+            let (cached, sensitive) = css_cache
+                .get(value)
+                .map(|(s, sens)| (s.as_ref(), *sens))
+                .unwrap_or((None, false));
+            if sensitive && should_redact_password_node(&visual_obj) {
+                return Ok(false);
+            }
             Ok(cached.is_none_or(|s| s.match_(&styled, None, false).is_match()))
         }
         Selector::Attr {
@@ -2601,14 +2839,12 @@ fn matches_node(
 
 fn node_texts(object: &Ref<FerroObject>, visual_obj: &Ref<FerroObject>) -> Vec<String> {
     let mut out = Vec::new();
-    let is_masked_password = visual_obj
-        .cast::<TextBox>()
-        .is_some_and(|tb| tb.password_char() != '\0' && !tb.reveal_password());
-    if !is_masked_password {
-        if let Some(tb) = visual_obj.cast::<TextBox>() {
-            if let Some(t) = tb.text() {
-                out.push(t);
-            }
+    if should_redact_password_node(visual_obj) || should_redact_password_node(object) {
+        return out;
+    }
+    if let Some(tb) = visual_obj.cast::<TextBox>() {
+        if let Some(t) = tb.text() {
+            out.push(t);
         }
     }
     if let Some(tb) = visual_obj.cast::<TextBlock>() {
@@ -2656,11 +2892,9 @@ fn node_texts(object: &Ref<FerroObject>, visual_obj: &Ref<FerroObject>) -> Vec<S
         if !name.is_empty() {
             out.push(name);
         }
-        if !is_masked_password {
-            if let Some(vp) = peer.get_provider::<dyn IValueProvider>() {
-                if let Some(v) = vp.value() {
-                    out.push(v);
-                }
+        if let Some(vp) = peer.get_provider::<dyn IValueProvider>() {
+            if let Some(v) = vp.value() {
+                out.push(v);
             }
         }
     }

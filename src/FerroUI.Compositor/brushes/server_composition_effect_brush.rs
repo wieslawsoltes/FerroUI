@@ -36,6 +36,14 @@ pub(crate) struct EffectBrushChanges {
     pub(crate) sources: Option<Vec<(String, Option<ServerObjectId>)>>,
 }
 
+/// Result of evaluating an effect graph into a bounded temporary layer.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum BoundedPaintOutcome {
+    Painted,
+    Skipped,
+    Failed,
+}
+
 /// Which side of the composed layer of a layer visual is drawn.
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum LayerPhase {
@@ -180,10 +188,18 @@ impl ServerCompositionEffectBrush {
     /// graph over its bound sources. A brush whose factory did not load its
     /// effect paints nothing.
     pub fn paint(&self, canvas: &mut dyn IDrawingContextImpl, rect: Rect) {
-        let Some(root) = self.graph.root.as_ref() else { return };
+        let _ = self.try_paint(canvas, rect);
+    }
+
+    /// Paints the brush over `rect`, returning `false` when a bounded offscreen
+    /// render target failed (`is_corrupted`) so a caller such as
+    /// [`ServerXamlCompositionBrush`](super::ServerXamlCompositionBrush) can
+    /// substitute its fallback colour instead of leaving a transparent cutout.
+    pub(crate) fn try_paint(&self, canvas: &mut dyn IDrawingContextImpl, rect: Rect) -> bool {
+        let Some(root) = self.graph.root.as_ref() else { return true };
         let opacity = self.props.opacity();
         if opacity <= 0.0 || is_empty(&rect) || self.painting.replace(true) {
-            return;
+            return true;
         }
         // Pointwise graphs never need pixels outside the brush. On a backend whose pushed
         // layers have the size of its target (`prefers_bounded_effect_targets`) the complete
@@ -195,14 +211,20 @@ impl ServerCompositionEffectBrush {
             && crate::drawing::is_bounded_effect_context(canvas);
         let prefers_bounded = canvas.prefers_bounded_effect_targets();
         let root_is_matrix = matches!(&root.kind, EffectNodeKind::ColorMatrix { .. });
-        if !already_bounded
-            && (prefers_bounded || root_is_matrix)
-            && self.bounded_padding(root).is_some_and(|padding| {
-                (prefers_bounded || padding > 0.0) && self.paint_bounded(root, canvas, rect, opacity, padding)
-            })
-        {
-            self.painting.set(false);
-            return;
+        if !already_bounded && (prefers_bounded || root_is_matrix) {
+            if let Some(padding) = self.bounded_padding(root).filter(|&padding| prefers_bounded || padding > 0.0) {
+                match self.paint_bounded(root, canvas, rect, opacity, padding) {
+                    BoundedPaintOutcome::Painted => {
+                        self.painting.set(false);
+                        return true;
+                    }
+                    BoundedPaintOutcome::Failed => {
+                        self.painting.set(false);
+                        return false;
+                    }
+                    BoundedPaintOutcome::Skipped => {}
+                }
+            }
         }
         if opacity != 1.0 {
             canvas.push_opacity(opacity, Some(rect));
@@ -212,6 +234,7 @@ impl ServerCompositionEffectBrush {
             canvas.pop_opacity();
         }
         self.painting.set(false);
+        true
     }
 
     pub(crate) fn can_paint_in_isolation(&self) -> bool {
@@ -251,7 +274,7 @@ impl ServerCompositionEffectBrush {
         }
     }
 
-    fn paint_bounded(&self, root: &EffectNode, canvas: &mut dyn IDrawingContextImpl, rect: Rect, opacity: f64, padding: f64) -> bool {
+    fn paint_bounded(&self, root: &EffectNode, canvas: &mut dyn IDrawingContextImpl, rect: Rect, opacity: f64, padding: f64) -> BoundedPaintOutcome {
         fn has_intermediates(node: &EffectNode) -> bool {
             match &node.kind {
                 EffectNodeKind::Border { source, .. } => has_intermediates(source),
@@ -261,18 +284,18 @@ impl ServerCompositionEffectBrush {
         }
         // Leaves, plain tiling and source-over collections need no scratch target.
         if !has_intermediates(root) || canvas.as_drawing_context_impl_with_layer_effects().is_none() {
-            return false;
+            return BoundedPaintOutcome::Skipped;
         }
         let transform = canvas.transform();
         if transform.try_invert().is_none() {
-            return false;
+            return BoundedPaintOutcome::Skipped;
         }
         let bounds = rect.inflate(padding).transform_to_aabb(transform);
         let (x, y) = (bounds.x.floor(), bounds.y.floor());
         let (width, height) = (bounds.right().ceil() - x, bounds.bottom().ceil() - y);
         if ![x, y, width, height].iter().all(|v| v.is_finite())
             || width <= 0.0 || height <= 0.0 || width > 16384.0 || height > 16384.0 {
-            return false;
+            return BoundedPaintOutcome::Skipped;
         }
         // A bounded layer backend allocates the matrix pass at the requested
         // size, so a matrix around a hard blur needs to carry the sampling halo
@@ -289,13 +312,13 @@ impl ServerCompositionEffectBrush {
             if context.as_drawing_context_impl_with_layer_effects().is_none() {
                 context.dispose();
                 layer.dispose();
-                return false;
+                return BoundedPaintOutcome::Skipped;
             }
             if canvas.as_drawing_context_impl_with_effects().is_some()
                 && context.as_drawing_context_impl_with_effects().is_none() {
                 context.dispose();
                 layer.dispose();
-                return false;
+                return BoundedPaintOutcome::Skipped;
             }
             context.clear(crate::media::Colors::TRANSPARENT);
             context.set_transform(transform * Matrix::create_translation(-x, -y));
@@ -313,6 +336,10 @@ impl ServerCompositionEffectBrush {
             });
             context.dispose();
         }
+        if layer.is_corrupted() {
+            layer.dispose();
+            return BoundedPaintOutcome::Failed;
+        }
         // The target is drawn pixel for pixel and source over, whatever interpolation and blend
         // mode the caller has pushed for its own drawing.
         canvas.push_render_options(crate::media::RenderOptions::default());
@@ -329,7 +356,7 @@ impl ServerCompositionEffectBrush {
         }
         canvas.pop_render_options();
         layer.dispose();
-        true
+        BoundedPaintOutcome::Painted
     }
 
     /// What a layer visual whose effect is the brush draws before its

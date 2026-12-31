@@ -659,7 +659,7 @@ interface IMemoryManagerStatics : IInspectable
     [propget] HRESULT AppMemoryUsage([out, retval] UINT64* result);
     [propget] HRESULT AppMemoryUsageLimit([out, retval] UINT64* result);
     [propget] HRESULT AppMemoryUsageLevel([out, retval] INT32* result);
-    HRESULT add_AppMemoryUsageIncreased(void* handler, [out, retval] EventRegistrationToken* result);
+    HRESULT add_AppMemoryUsageIncreased(EventHandlerObject* handler, [out, retval] EventRegistrationToken* result);
     HRESULT remove_AppMemoryUsageIncreased(EventRegistrationToken token);
     HRESULT add_AppMemoryUsageDecreased(void* handler, [out, retval] EventRegistrationToken* result);
     HRESULT remove_AppMemoryUsageDecreased(EventRegistrationToken token);

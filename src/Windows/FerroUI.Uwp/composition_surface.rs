@@ -36,8 +36,8 @@ mod imp {
     use ferroui_rendering_contracts::platform::{INativePlatformHandleSurface, IPlatformHandle};
     use ferroui_win32::win_rt::numerics::Vector2;
     use ferroui_win32::win_rt::{
-        CompositionStretch, ICompositionBrush, ICompositionTarget, ICompositor, ICompositorInterop,
-        ISpriteVisual, IVisual,
+        CompositionStretch, ICompositionBrush, ICompositionSurface, ICompositionSurfaceBrush,
+        ICompositionTarget, ICompositor, ICompositorInterop, ISpriteVisual, IVisual,
     };
     use std::any::{Any, TypeId};
     use std::cell::RefCell;
@@ -49,6 +49,8 @@ mod imp {
         compositor: ComPtr<ICompositor>,
         target: ComPtr<ICompositionTarget>,
         sprite: ComPtr<ISpriteVisual>,
+        active_brush: Option<ComPtr<ICompositionSurfaceBrush>>,
+        active_surface: Option<ComPtr<ICompositionSurface>>,
     }
 
     impl CompositionScene {
@@ -71,7 +73,22 @@ mod imp {
                 compositor,
                 target,
                 sprite,
+                active_brush: None,
+                active_surface: None,
             })
+        }
+
+        fn close_active(&mut self) {
+            if let Some(brush) = self.active_brush.take() {
+                if let Ok(closable) = brush.cast::<IClosable>() {
+                    let _ = closable.close();
+                }
+            }
+            if let Some(surface) = self.active_surface.take() {
+                if let Ok(closable) = surface.cast::<IClosable>() {
+                    let _ = closable.close();
+                }
+            }
         }
 
         fn resize(&self, width: f32, height: f32) {
@@ -83,9 +100,11 @@ mod imp {
             }
         }
 
-        fn set_swap_chain(&self, swap_chain: Option<&IUnknown>) -> Result<(), HResult> {
+        fn set_swap_chain(&mut self, swap_chain: Option<&IUnknown>) -> Result<(), HResult> {
             let Some(chain) = swap_chain else {
-                return self.sprite.set_set_brush(None);
+                let res = self.sprite.set_set_brush(None);
+                self.close_active();
+                return res;
             };
             let interop = self.compositor.cast::<ICompositorInterop>()?;
             let surface = interop
@@ -97,15 +116,23 @@ mod imp {
                 .ok_or(HResult::POINTER)?;
             brush.set_stretch(CompositionStretch::Fill)?;
             let composition_brush = brush.cast::<ICompositionBrush>()?;
-            self.sprite.set_set_brush(Some(&composition_brush))
+            self.sprite.set_set_brush(Some(&composition_brush))?;
+            // Close the previously bound brush and swapchain surface after the new brush is live
+            // so DXGI backbuffer references are released immediately on resize/reconfigure.
+            self.close_active();
+            self.active_brush = Some(brush);
+            self.active_surface = Some(surface);
+            Ok(())
         }
     }
 
     impl Drop for CompositionScene {
         fn drop(&mut self) {
-            // Close target first (the view allows at most one target at a time), then sprite and
-            // compositor. Never call `target.set_root(None)`: Xbox Series X `dcomp.dll` faults on
-            // a null-pointer dereference when clearing a CompositionTarget root.
+            // Close active surface brush & surface first so DXGI references drop cleanly, then
+            // close target (the view allows at most one target at a time), sprite, and compositor.
+            // Never call `target.set_root(None)`: Xbox Series X `dcomp.dll` faults on a
+            // null-pointer dereference when clearing a CompositionTarget root.
+            self.close_active();
             for closable in [
                 self.target.cast::<IClosable>(),
                 self.sprite.cast::<IClosable>(),
@@ -125,8 +152,8 @@ mod imp {
 
     impl ISwapChainPanelNativeImpl for CompositionPanelNative {
         fn set_swap_chain(&self, swap_chain: Option<&IUnknown>) -> Result<(), HResult> {
-            let guard = self.scene.borrow();
-            let Some(scene) = guard.as_ref() else {
+            let mut guard = self.scene.borrow_mut();
+            let Some(scene) = guard.as_mut() else {
                 return Err(HResult::FAIL);
             };
             if let Err(err) = scene.set_swap_chain(swap_chain) {

@@ -95,17 +95,25 @@ impl ServerXamlCompositionBrush {
                 .is_none_or(|target| {
                     target.transparency_level() == crate::CompositionTransparencyLevel::None
                 });
-        match self.composition_brush().filter(|_| !window_is_opaque) {
+        let painted = match self.composition_brush().filter(|_| !window_is_opaque) {
             Some(brush) => {
                 let ids = self.light_target_ids();
-                with_brush_light_ids(ids, || paint_composition_brush(canvas, &brush, rect));
+                with_brush_light_ids(ids, || {
+                    if let Some(effect) = brush.as_any().downcast_ref::<super::ServerCompositionEffectBrush>() {
+                        effect.try_paint(canvas, rect)
+                    } else {
+                        paint_composition_brush(canvas, &brush, rect);
+                        true
+                    }
+                })
             }
-            None => {
-                let color = self.fallback_color();
-                if color.a > 0 {
-                    let brush = ImmutableSolidColorBrush::new(color);
-                    canvas.draw_rectangle(Some(&brush), None, RoundedRect::from_rect(rect), &BoxShadows::default());
-                }
+            None => false,
+        };
+        if !painted {
+            let color = self.fallback_color();
+            if color.a > 0 {
+                let brush = ImmutableSolidColorBrush::new(color);
+                canvas.draw_rectangle(Some(&brush), None, RoundedRect::from_rect(rect), &BoxShadows::default());
             }
         }
         if opacity < 1.0 {
@@ -123,6 +131,13 @@ impl ServerXamlCompositionBrush {
         if let Some(new) = self.composition_brush().and_then(|new| new.as_render_resource()) {
             new.add_observer(&observer);
         }
+    }
+
+    #[cfg(test)]
+    pub(crate) fn set_for_test(&self, brush: Option<Rc<dyn IServerObject>>, fallback: Color) {
+        self.props.set_opacity(self, 1.0);
+        self.fallback_color.set(fallback);
+        self.set_composition_brush(brush);
     }
 }
 

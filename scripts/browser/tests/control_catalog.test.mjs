@@ -696,6 +696,125 @@ check("ProgressRing animates inside its bounds and starts determinate arcs at 12
         `renderer error logged on ProgressRing page:\n${page.log.slice(-12).join("\n")}`);
 }, { size: LARGER_SIZE });
 
+check("ProgressBar horizontal and vertical bars are visible and animate when indeterminate", async (page) => {
+    await visit(page, { section: "Status & Feedback", name: "ProgressBar" }, LARGER_SIZE.height);
+    const getBars = async (label) => {
+        const state = await page.until(
+            label,
+            (s) => !s.navigating && s.elements.filter((e) => e.type === "ProgressBar" && inContent(e)).length >= 5,
+        );
+        return state.elements.filter((e) => e.type === "ProgressBar" && inContent(e));
+    };
+
+    const detBars = await getBars("ProgressBar page shows all 5 progress bars");
+    const hBar = detBars.find((e) => e.width >= 150 && e.width < 300 && e.height <= 12);
+    const vBar = detBars.find((e) => e.height >= 150 && e.width <= 12);
+    assert(hBar, `auto-sized horizontal ProgressBar collapsed or missing: ${JSON.stringify(detBars)}`);
+    assert(vBar, `auto-sized vertical ProgressBar collapsed or missing: ${JSON.stringify(detBars)}`);
+
+    const isAccentBlue = ([r, g, b]) => b > 140 && b > r + 40;
+    const sampleCount = (picture, dpr, rect, match) => {
+        const x0 = Math.max(0, Math.floor((rect.x - 1) * dpr));
+        const y0 = Math.max(0, Math.floor((rect.y - 1) * dpr));
+        const x1 = Math.min(picture.width, Math.ceil((rect.x + rect.width + 1) * dpr));
+        const y1 = Math.min(picture.height, Math.ceil((rect.y + rect.height + 1) * dpr));
+        let n = 0;
+        for (let y = y0; y < y1; y++) {
+            for (let x = x0; x < x1; x++) {
+                if (match(picture.pixel(x, y))) { n++; }
+            }
+        }
+        return n;
+    };
+    const snapshotBox = (picture, dpr, rect) => {
+        const x0 = Math.max(0, Math.floor((rect.x - 1) * dpr));
+        const y0 = Math.max(0, Math.floor((rect.y - 1) * dpr));
+        const x1 = Math.min(picture.width, Math.ceil((rect.x + rect.width + 1) * dpr));
+        const y1 = Math.min(picture.height, Math.ceil((rect.y + rect.height + 1) * dpr));
+        const out = [];
+        for (let y = y0; y < y1; y++) {
+            for (let x = x0; x < x1; x++) {
+                const [r, g, b] = picture.pixel(x, y);
+                out.push(r, g, b);
+            }
+        }
+        return out;
+    };
+
+    // Toggle Indeterminate ON.
+    const toggle = await page.find("Toggle Indeterminate", inContent);
+    await page.clickElement(toggle);
+    await page.drawn();
+    await sleep(150);
+
+    const indetBars = await getBars("ProgressBar page keeps all 5 bars visible in indeterminate mode");
+    const hIndet = indetBars.find((e) => e.width >= 150 && e.width < 300 && e.height <= 12);
+    const vIndet = indetBars.find((e) => e.height >= 150 && e.width <= 12);
+    assert(hIndet, `horizontal indeterminate ProgressBar collapsed: ${JSON.stringify(indetBars)}`);
+    assert(vIndet, `vertical indeterminate ProgressBar collapsed: ${JSON.stringify(indetBars)}`);
+
+    const { dpr } = await page.canvasSize();
+    const frames = [];
+    for (let i = 0; i < 6; i++) {
+        await page.drawn();
+        frames.push(await page.screenshot(undefined, { x: 0, y: 0, ...LARGER_SIZE }));
+        if (i < 5) { await sleep(220); }
+    }
+
+    for (const [label, rect, gutters] of [
+        [
+            "horizontal indeterminate ProgressBar",
+            hIndet,
+            [
+                { x: hIndet.x, y: hIndet.y - 10, width: hIndet.width, height: 6 },
+                { x: hIndet.x, y: hIndet.y + hIndet.height + 4, width: hIndet.width, height: 6 },
+            ],
+        ],
+        [
+            "vertical indeterminate ProgressBar",
+            vIndet,
+            [
+                { x: vIndet.x - 10, y: vIndet.y, width: 6, height: vIndet.height },
+                { x: vIndet.x + vIndet.width + 4, y: vIndet.y, width: 6, height: vIndet.height },
+            ],
+        ],
+    ]) {
+        const blueCounts = frames.map((pic) => sampleCount(pic, dpr, rect, isAccentBlue));
+        assert(blueCounts.some((c) => c >= 30), `${label} rendered too few indicator pixels across 6 frames (counts=${JSON.stringify(blueCounts)}, rect=${JSON.stringify(rect)})`);
+        let maxDiff = 0;
+        for (let i = 0; i < frames.length; i++) {
+            const a = snapshotBox(frames[i], dpr, rect);
+            for (let j = i + 1; j < frames.length; j++) {
+                const b = snapshotBox(frames[j], dpr, rect);
+                let diff = 0;
+                for (let k = 0; k < Math.min(a.length, b.length); k += 3) {
+                    if (Math.abs(a[k] - b[k]) + Math.abs(a[k + 1] - b[k + 1]) + Math.abs(a[k + 2] - b[k + 2]) > 45) {
+                        diff++;
+                    }
+                }
+                if (diff > maxDiff) { maxDiff = diff; }
+            }
+        }
+        assert(maxDiff >= 30, `${label} did not animate across 6 frames (maxDiff=${maxDiff}, rect=${JSON.stringify(rect)})`);
+        for (const gutter of gutters) {
+            const spilled = frames.reduce((sum, pic) => sum + sampleCount(pic, dpr, gutter, isAccentBlue), 0);
+            assert(spilled === 0, `${label} spilled ${spilled} pixels outside target bounds into ${JSON.stringify(gutter)}`);
+        }
+    }
+
+    // Toggle Indeterminate OFF: determinate bars remain visible and render steady fill.
+    await page.clickElement(toggle);
+    await page.drawn();
+    await sleep(150);
+    const detPic = await page.screenshot(undefined, { x: 0, y: 0, ...LARGER_SIZE });
+    assert(sampleCount(detPic, dpr, hIndet, isAccentBlue) >= 30, "horizontal determinate ProgressBar disappeared after toggling indeterminate off");
+    assert(sampleCount(detPic, dpr, vIndet, isAccentBlue) >= 30, "vertical determinate ProgressBar disappeared after toggling indeterminate off");
+
+    assert(page.errors.length === 0, `errors were logged on ProgressBar page:\n${page.errors.join("\n")}`);
+    assert(!page.log.some((line) => line.includes("a layer was not drawn") || line.includes("status 3")),
+        `renderer error logged on ProgressBar page:\n${page.log.slice(-12).join("\n")}`);
+}, { size: LARGER_SIZE });
+
 check("Data Validation displays DataAnnotations and setter exception errors and clears them when valid", async (page) => {
     await visit(page, { section: "Status & Feedback", name: "Data Validation" }, LARGER_SIZE.height);
     await page.until(
@@ -1395,6 +1514,79 @@ if (threaded) {
         assert(after.frame_thread === after.render_thread && after.panics === "1", `after the panic: ${JSON.stringify(after)}`);
         measured(`the page logged: ${page.errors.find(reported).slice(0, 200)}`);
     });
+
+    check("Thread.Sleep(5000) on Composition overview keeps render thread and GPU compositor animating", async (page) => {
+        await visit(page, { section: "Composition", name: "Composition overview" }, LARGER_SIZE.height);
+        await page.clickElement(await page.find("Custom", inContent));
+        const sleepButton = await page.find("Thread.Sleep(5000);", inContent);
+        const workers = await page.attachWorkers();
+        await page.drawn();
+
+        const before = await page.rendering();
+        assert(before.other_thread === "true" && before.frame_thread === before.render_thread,
+            `expected Composition overview on render thread: ${JSON.stringify(before)}`);
+
+        const bx = Math.round(sleepButton.x + sleepButton.width / 2);
+        const by = Math.round(sleepButton.y + sleepButton.height / 2);
+
+        const middleHashes = new Set();
+        let totalScreencastFrames = 0;
+        let sleepStart = 0;
+        page.on("Page.screencastFrame", (params) => {
+            void page.send("Page.screencastFrameAck", { sessionId: params.sessionId });
+            if (sleepStart === 0) { return; }
+            const elapsed = Date.now() - sleepStart;
+            if (elapsed >= 0 && elapsed <= 5500) {
+                totalScreencastFrames++;
+                if (elapsed >= 500 && elapsed <= 4500) {
+                    middleHashes.add(crypto.createHash("sha1").update(params.data).digest("hex"));
+                }
+            }
+        });
+        await page.send("Page.startScreencast", { format: "png", quality: 50, maxWidth: 640, maxHeight: 400 });
+        await sleep(150);
+
+        await page.send("Input.dispatchMouseEvent", { type: "mouseMoved", x: bx, y: by });
+        await page.send("Input.dispatchMouseEvent", { type: "mousePressed", x: bx, y: by, button: "left", buttons: 1, clickCount: 1 });
+        sleepStart = Date.now();
+        await page.send("Input.dispatchMouseEvent", { type: "mouseReleased", x: bx, y: by, button: "left", buttons: 0, clickCount: 1 });
+        const sleepMs = Date.now() - sleepStart;
+        await page.send("Page.stopScreencast");
+
+        const after = await page.rendering();
+        const deltaFrames = Number(after.frames) - Number(before.frames);
+        const deltaTicks = Number(after.ticks) - Number(before.ticks);
+        measured(`UI slept ${sleepMs} ms -> render thread +${deltaFrames} frames (+${deltaTicks} ticks), ${middleHashes.size} distinct Viz screencast frames during [500..4500 ms] (${totalScreencastFrames} total), proxied=${after.proxied}`);
+
+        assert(sleepMs >= 4000, `Thread.Sleep(5000) returned too early (${sleepMs} ms)`);
+        assert(after.other_thread === "true" && after.frame_thread === after.render_thread, `rendering left render thread: ${JSON.stringify(after)}`);
+        assert(after.proxied === "0", `render thread proxied calls to blocked UI thread: ${JSON.stringify(after)}`);
+        assert(after.panics === "0", `render thread panicked during UI sleep: ${JSON.stringify(after)}`);
+        assert(deltaFrames >= 15, `render thread stalled during 5 s UI sleep (+${deltaFrames} frames)`);
+        assert(middleHashes.size >= 5, `GPU compositor presented only ${middleHashes.size} distinct screencast frames during [500..4500 ms] of UI sleep`);
+
+        if (progpu && !progpuWebGl2Fallback) {
+            let bridgeInfo = null;
+            for (const worker of workers) {
+                try {
+                    const raw = await page.evaluateIn(worker.sessionId, `(() => {
+                        const b = globalThis.__ferrouiProGpuBridge;
+                        if (!b) { return null; }
+                        return JSON.stringify({
+                            isFallbackAdapter: typeof b.isFallbackAdapter === "function" ? !!b.isFallbackAdapter() : false,
+                            pipelinesPrewarmed: typeof b.pipelinesPrewarmed === "number" ? b.pipelinesPrewarmed : null
+                        });
+                    })()`);
+                    if (raw) { bridgeInfo = JSON.parse(raw); break; }
+                } catch { }
+            }
+            if (bridgeInfo && !bridgeInfo.isFallbackAdapter && bridgeInfo.pipelinesPrewarmed !== null) {
+                measured(`ProGPU hardware render worker bridge: ${JSON.stringify(bridgeInfo)}`);
+                assert(bridgeInfo.pipelinesPrewarmed > 0, `hardware WebGPU worker did not prewarm pipelines via worker timer: ${JSON.stringify(bridgeInfo)}`);
+            }
+        }
+        assert(page.errors.length === 0, `errors were logged during UI sleep:\n${page.errors.join("\n")}`);
+    }, { size: LARGER_SIZE });
 }
 
 // --- memory ------------------------------------------------------------------------------------------

@@ -1,11 +1,15 @@
-use crate::protocol::{response, string, CdpSession, Error, Result};
+use crate::input::Input;
+use crate::protocol::{
+    invoke_optional_page_action, response, string, CdpSession, Error, PreparedCommand, Result,
+};
 use ferroui_base::logging::LogEventLevel;
 use ferroui_base::reactive::Subscription;
 use ferroui_base::{PixelPoint, Rect, Ref, Size, WeakRef};
 use ferroui_controls::{Application, TopLevel, Window, WindowState};
+use ferroui_inspect::target::Target as InspectTarget;
 use ferroui_inspect::{LogCapture, LogEntry, LogGuard};
 use serde_json::{json, Value};
-use std::cell::Cell;
+use std::cell::{Cell, RefCell};
 use std::collections::{BTreeMap, HashSet};
 use std::rc::Rc;
 
@@ -612,6 +616,196 @@ impl Browser {
     pub fn disconnect(&mut self, connection: u64) {
         self.connections.remove(&connection);
     }
+    /// Executes a CDP message while releasing the `RefCell<Browser>` borrow across reentrant
+    /// UI dispatches (`Input.*`, `FerroUI.invokePattern`, `FerroUI.invokeAction`, `Page.navigate`,
+    /// `Page.navigateToHistoryEntry`, `Page.reload`) so modal dialogs or nested dispatcher frames
+    /// opened by a command can be inspected and driven over CDP without deadlocking.
+    #[cfg(any(
+        all(feature = "server", not(target_arch = "wasm32")),
+        all(feature = "browser", target_arch = "wasm32"),
+        test
+    ))]
+    pub(crate) fn handle_reentrant(
+        browser: &Rc<RefCell<Browser>>,
+        connection: u64,
+        message: &str,
+    ) -> Vec<Value> {
+        let prepared = {
+            let mut b = browser.borrow_mut();
+            b.prepare_handle(connection, message)
+        };
+        match prepared {
+            PreparedHandle::Ready(messages) => messages,
+            PreparedHandle::Deferred {
+                req_id,
+                session_str,
+                events_first,
+                command,
+            } => {
+                let (result, emit_page_events) = match command {
+                    PreparedCommand::Done(v) => (Ok(v), false),
+                    PreparedCommand::Input(input) => (Input::dispatch_prepared(input), false),
+                    PreparedCommand::InvokePattern {
+                        element,
+                        pattern,
+                        value,
+                        range_value,
+                    } => (
+                        InspectTarget::invoke_pattern_on_element(
+                            &element,
+                            &pattern,
+                            value.as_deref(),
+                            range_value,
+                        )
+                        .map(|_| json!({}))
+                        .map_err(Error::from),
+                        false,
+                    ),
+                    PreparedCommand::InvokeAction { name, args } => (
+                        ferroui_inspect::invoke_action(&name, &args)
+                            .map(|r| json!({"result": r}))
+                            .map_err(Error::from),
+                        false,
+                    ),
+                    PreparedCommand::PageAction {
+                        action,
+                        args,
+                        reply,
+                    } => match invoke_optional_page_action(action, &args) {
+                        Ok(()) => (Ok(reply), true),
+                        Err(e) => (Err(e), false),
+                    },
+                };
+                let mut b = browser.borrow_mut();
+                let mut messages = vec![with_session(response(req_id, result), &session_str)];
+                if let Some(c) = b.connections.get_mut(&connection) {
+                    if emit_page_events {
+                        if let Some((_, s)) = c.sessions.get_mut(&session_str) {
+                            s.emit_page_navigation_events();
+                            for event in s.take_events() {
+                                c.events.push(with_session(event, &session_str));
+                            }
+                        }
+                    }
+                    if events_first {
+                        c.events.append(&mut messages);
+                        messages = std::mem::take(&mut c.events);
+                    } else {
+                        messages.append(&mut c.events);
+                    }
+                }
+                messages
+            }
+        }
+    }
+
+    fn prepare_handle(&mut self, connection: u64, message: &str) -> PreparedHandle {
+        self.state.refresh();
+        let Some(c) = self.connections.get_mut(&connection) else {
+            return PreparedHandle::Ready(vec![response(
+                Value::Null,
+                Err(Error::server("Connection closed")),
+            )]);
+        };
+        let request: std::result::Result<Value, _> = serde_json::from_str(message);
+        let events_first = request.as_ref().is_ok_and(|r| {
+            r["method"] == "DOM.requestChildNodes"
+                || r["method"] == "DOM.pushNodesByBackendIdsToFrontend"
+                || r["method"] == "DOM.pushNodeByPathToFrontend"
+        });
+        let r = match request {
+            Err(e) => {
+                let mut messages = vec![response(
+                    Value::Null,
+                    Err(Error {
+                        code: -32700,
+                        message: e.to_string(),
+                    }),
+                )];
+                messages.append(&mut c.events);
+                return PreparedHandle::Ready(messages);
+            }
+            Ok(r) => r,
+        };
+        let (session_str, session_err) = match r.get("sessionId") {
+            None | Some(Value::Null) => ("", None),
+            Some(v) => match v.as_str() {
+                Some(s) => (s, None),
+                None => ("", Some(Error::params("sessionId must be a string"))),
+            },
+        };
+        let req_id = r["id"].clone();
+        let immediate_result: Option<Result<Value>> = if !req_id.is_u64() {
+            Some(Err(Error {
+                code: -32600,
+                message: "Request requires a nonnegative integer id".into(),
+            }))
+        } else if let Some(err) = session_err {
+            Some(Err(err))
+        } else if let Some(method) = r["method"].as_str() {
+            let params = match r.get("params") {
+                None | Some(Value::Null) => json!({}),
+                Some(v) => v.clone(),
+            };
+            let valid_session = session_str.is_empty()
+                || c.browser_sessions.contains(session_str)
+                || c.sessions
+                    .get(session_str)
+                    .is_some_and(|(t, _)| self.state.targets.contains_key(t));
+            let is_browser_level = method.starts_with("Browser.")
+                || (method.starts_with("Target.") && method != "Target.setAutoAttach");
+            if !params.is_object() {
+                Some(Err(Error::params("params must be an object")))
+            } else if !valid_session {
+                Some(Err(Error::server("Unknown or closed session")))
+            } else if !is_browser_level
+                && ((!session_str.is_empty() && !c.browser_sessions.contains(session_str))
+                    || (session_str.is_empty()
+                        && c.direct.is_some()
+                        && !method.starts_with("Target.")))
+            {
+                match c.sessions.get_mut(session_str) {
+                    Some((target, s)) if self.state.targets.contains_key(target) => {
+                        let prepared = s.prepare_command(method, &params);
+                        for event in s.take_events() {
+                            c.events.push(with_session(event, session_str));
+                        }
+                        match prepared {
+                            Ok(PreparedCommand::Done(v)) => Some(Ok(v)),
+                            Ok(deferred) => {
+                                return PreparedHandle::Deferred {
+                                    req_id,
+                                    session_str: session_str.to_owned(),
+                                    events_first,
+                                    command: deferred,
+                                };
+                            }
+                            Err(e) => Some(Err(e)),
+                        }
+                    }
+                    _ => Some(Err(Error::server("Unknown or closed session"))),
+                }
+            } else {
+                Some(self.state.browser_command(c, method, &params, session_str))
+            }
+        } else {
+            Some(Err(Error::params("method must be a string")))
+        };
+        let mut messages = vec![with_session(
+            response(req_id, immediate_result.unwrap()),
+            session_str,
+        )];
+        if events_first {
+            // DOM clients resolve getChildNodes when the response arrives, so populate their
+            // model with setChildNodes first (as Chromium does).
+            c.events.append(&mut messages);
+            messages = std::mem::take(&mut c.events);
+        } else {
+            messages.append(&mut c.events);
+        }
+        PreparedHandle::Ready(messages)
+    }
+
     pub fn handle(&mut self, connection: u64, message: &str) -> Vec<Value> {
         self.state.refresh();
         let Some(c) = self.connections.get_mut(&connection) else {
@@ -734,6 +928,16 @@ impl Browser {
     }
 }
 /// A `Log.LogEntry` of CDP.
+enum PreparedHandle {
+    Ready(Vec<Value>),
+    Deferred {
+        req_id: Value,
+        session_str: String,
+        events_first: bool,
+        command: PreparedCommand,
+    },
+}
+
 fn log_entry(entry: &LogEntry) -> Value {
     let level = match entry.level {
         LogEventLevel::Warning => "warning",
