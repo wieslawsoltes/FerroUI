@@ -1,0 +1,26 @@
+[package]
+name = "ferroui-repeater-benchmarks"
+description = "The benchmarks of FerroUI's ItemsRepeater: recycle pool and element factories, ElementManager sliding windows, first layout, layout algorithms, and virtualized scrolling and collection edits across StackLayout, UniformGridLayout, FlowLayout, and LinedFlowLayout"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+autotests = false
+autobenches = false
+autoexamples = false
+
+[lib]
+path = "lib.rs"
+
+[features]
+default = ["layout-benchmarks"]
+layout-benchmarks = ["dep:ferroui-benchmarks"]
+count-allocations = ["layout-benchmarks", "ferroui-benchmarks/count-allocations"]
+
+[dependencies]
+ferroui-benchmarks = { path = "../FerroUI.Benchmarks", default-features = false, optional = true }
+ferroui-base = { workspace = true, features = ["testing"] }
+ferroui-controls = { workspace = true, features = ["testing"] }
+ferroui-controls-repeater = { workspace = true }

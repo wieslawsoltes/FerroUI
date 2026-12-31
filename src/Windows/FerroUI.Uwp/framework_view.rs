@@ -94,6 +94,7 @@ mod imp {
     use crate::uwp_log;
     use crate::uwp_platform::{initialize_platform, UwpLifetime};
     use crate::uwp_text_input::{UwpInputPane, UwpInputPaneFeatureProvider, UwpTextInputMethod};
+    use ferroui_base::rendering::composition::Compositor;
     use ferroui_base::Ref;
     use ferroui_base::Size as FerroSize;
     use ferroui_controls::application_lifetimes::{
@@ -102,6 +103,7 @@ mod imp {
     use ferroui_controls::{AppBuilder, Application};
     use ferroui_microcom::{make_com_with, ComPtr, HResult, IUnknown, Interface, InterfaceEntry};
     use ferroui_rendering_contracts::platform::surfaces::IPlatformRenderSurface;
+    use ferroui_rendering_contracts::platform::MemoryTrimLevel;
     use ferroui_win32::open_gl::angle::SwapChainGlSurface;
     use ferroui_win32::SwapChainTopLevelImpl;
     use std::cell::{Cell, RefCell};
@@ -329,6 +331,25 @@ mod imp {
         ));
     }
 
+    fn configure_graphics_backend() {
+        if RUN_RAW.get().is_some() || std::env::var_os("PROGPU_WGPU_BACKEND").is_some() {
+            return;
+        }
+        let surface_kind = SURFACE_KIND
+            .get()
+            .copied()
+            .unwrap_or_else(UwpSurfaceKind::default_for_build);
+        if surface_kind == UwpSurfaceKind::CompositionSwapChainPanel {
+            // `wgpu-hal` only implements `SurfaceTargetUnsafe::SwapChainPanel` on the Direct3D 12
+            // backend (`#[cfg(dx12)]`). Defaulting `PROGPU_WGPU_BACKEND=dx12` prevents Vulkan/GL
+            // adapter selection from rejecting the UWP composition panel.
+            // SAFETY: called once on the main thread during `run_core` before `CoreApplication.Run`
+            // spawns view or renderer worker threads.
+            unsafe { std::env::set_var("PROGPU_WGPU_BACKEND", "dx12") };
+            uwp_log::info("configured PROGPU_WGPU_BACKEND=dx12 for CompositionSwapChainPanel");
+        }
+    }
+
     fn run_core() -> ! {
         uwp_log::install();
         uwp_log::info(&format!("ferroui-uwp {} starts", env!("CARGO_PKG_VERSION")));
@@ -346,6 +367,7 @@ mod imp {
             }
         }
         configure_shader_cache_dir();
+        configure_graphics_backend();
         app_data::log_app_memory("startup");
 
         let result = (|| -> Result<(), HResult> {
@@ -466,6 +488,31 @@ mod imp {
                         })))?,
                         ICoreApplicationExit::remove_exiting,
                     );
+                }
+                if let Ok(memory_manager) =
+                    factory::<IMemoryManagerStatics>("Windows.System.MemoryManager")
+                {
+                    if let Ok(token) =
+                        memory_manager.add_app_memory_usage_increased(Some(&object_handler(|_, _| {
+                            let level = app_data::app_memory_usage_level();
+                            if app_data::is_high_memory_pressure(level) {
+                                let level_val = level.unwrap_or(app_data::HIGH_MEMORY_PRESSURE_LEVEL);
+                                uwp_log::warn(&format!(
+                                    "MemoryManager.AppMemoryUsageIncreased: high pressure (level={level_val}), scheduling critical GPU/compositor trim"
+                                ));
+                                run_on_ui_thread("AppMemoryUsageIncreased", move || {
+                                    with_host(|host| host.trim_for_memory_pressure(level_val));
+                                });
+                            }
+                        })))
+                    {
+                        host.track_subscription(
+                            "MemoryManager.AppMemoryUsageIncreased",
+                            &*memory_manager,
+                            token,
+                            IMemoryManagerStatics::remove_app_memory_usage_increased,
+                        );
+                    }
                 }
                 Ok(())
             })
@@ -891,7 +938,10 @@ mod imp {
 
             let builder = create_app_builder()
                 .use_standard_runtime_platform_subsystem()
-                .use_windowing_subsystem(move || initialize_platform(dispatcher.clone()), "UWP");
+                .use_windowing_subsystem(
+                    move || initialize_platform(dispatcher.clone(), surface_kind),
+                    "UWP",
+                );
             let lifetime_for_setup: Rc<dyn IApplicationLifetime> = lifetime;
             builder.setup_with_lifetime(lifetime_for_setup);
             *self.application.borrow_mut() = builder.instance();
@@ -986,7 +1036,17 @@ mod imp {
             self.update_rendering();
             self.raw_interrupted.set(true);
             cleanup_raw(true);
+            // Trim FerroUI compositor & active renderer (ProGPU/Direct2D/Skia) caches on suspend
+            // so Xbox UWP suspend memory/GPU limits are met and pipeline caches flush to disk.
+            Compositor::trim_all_on_current_thread(MemoryTrimLevel::Background);
             core_window_surface::trim_device();
+            app_data::log_app_memory("suspend");
+        }
+
+        fn trim_for_memory_pressure(&self, level: i32) {
+            Compositor::trim_all_on_current_thread(MemoryTrimLevel::Critical);
+            core_window_surface::trim_device();
+            app_data::log_app_memory(&format!("memory-pressure-level-{level}"));
         }
 
         fn resume(&self) {

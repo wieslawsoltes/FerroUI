@@ -22,6 +22,7 @@ on:
       - '!**/*.md'
       - 'docs/porting/data/**'
       - 'docs/designer/samples/**'
+      - 'docs/threading-architecture.md'
   workflow_dispatch:
     inputs:
       # A calibration run of the text rendering in the comparison of the WinUI theme gallery
@@ -305,6 +306,16 @@ jobs:
         run: python3 -m unittest discover -s scripts/winui-theme -p 'test_*.py'
       - name: Browser build reuse and exact compression measurements remain correct
         run: node scripts/browser/tests/build_tooling.test.mjs
+      # Multithreading architecture documentation and regression invariants (docs/threading-architecture.md):
+      # verifies MT-1..MT-8 across COI service-worker isolation, worker-safe browser prewarm,
+      # zero-warning SharedArrayBuffer probing, deferred early WebGPU, device-loss/off-worker guards,
+      # off-UI-thread async bitmap decoder parity across all 6 rendering backends, and compositor
+      # Send/platform threading models, plus fast Node behavioral unit tests for the browser loader/SW.
+      - name: Multithreading documentation gate and quick browser MT unit tests
+        run: |
+          python3 scripts/conventions/mt_gate.py
+          python3 -m unittest scripts/conventions/test_mt_gate.py
+          node --test scripts/browser/tests/mt_loader_unit.test.mjs
       # Thread-local variables are declared with ferroui_base::ferro_thread_local!, which on Android
       # is a slot of one table per thread: a thread_local! there takes one of the 128 keys of the C
       # library (docs/porting/android-platform.md, section 5.1). The allow-list is in the script.

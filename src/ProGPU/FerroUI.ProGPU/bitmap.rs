@@ -1031,6 +1031,21 @@ impl IRenderTargetBitmapImpl for ProGpuBitmap {
     /// A context drawing over the content of the bitmap: the frame is rendered on the device of
     /// the calling thread and read back into the pixels.
     fn create_drawing_context(&self) -> Box<dyn IDrawingContextImpl> {
+        #[cfg(target_os = "emscripten")]
+        let gpu = {
+            // In multi-threaded browser builds the JS-WebGPU bridge lives on the render worker
+            // thread. Avoid creating a dead engine against an absent bridge on the UI thread.
+            if unsafe { progpu_native_sys::browser::progpu_native_browser_bridge_is_ready() } == 0 {
+                notes::note_once(
+                    "browser-rtb-no-bridge",
+                    "render-target bitmap drawing in the browser requires an active WebGPU bridge on the calling thread",
+                );
+                None
+            } else {
+                default_gpu()
+            }
+        };
+        #[cfg(not(target_os = "emscripten"))]
         let gpu = default_gpu();
         let (width, height) = (self.size.width.max(1) as u32, self.size.height.max(1) as u32);
         let (pixels, size, row_bytes, format, alpha_format) = (self.pixels.clone(), self.size, self.row_bytes, self.format, self.alpha_format);

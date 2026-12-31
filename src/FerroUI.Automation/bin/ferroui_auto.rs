@@ -320,6 +320,8 @@ fn run_serve(args: &[String]) -> ExitCode {
     let mut token: Option<String> = None;
     let mut browser_site: Option<String> = None;
     let mut cdp_endpoint: Option<String> = None;
+    let mut allow_arbitrary_launch = false;
+    let mut allowed_origins: Vec<String> = Vec::new();
     let mut i = 0;
     while i < args.len() {
         match args[i].as_str() {
@@ -361,6 +363,13 @@ fn run_serve(args: &[String]) -> ExitCode {
                 Ok(v) => cdp_endpoint = Some(v.to_owned()),
                 Err(code) => return code,
             },
+            "--allow-arbitrary-launch" => {
+                allow_arbitrary_launch = true;
+            }
+            "--allow-origin" => match next_flag_value(args, &mut i, "--allow-origin") {
+                Ok(v) => allowed_origins.push(v.to_owned()),
+                Err(code) => return code,
+            },
             other => {
                 eprintln!("error: unknown serve argument '{other}'");
                 print_usage();
@@ -400,11 +409,13 @@ fn run_serve(args: &[String]) -> ExitCode {
         caps = caps.ferroui_options(serde_json::Value::Object(opts));
     }
 
-    let server = if caps.always_match.is_empty() {
-        AppiumServer::start(port)
-    } else {
-        AppiumServer::start_with_default_capabilities(port, caps)
-    };
+    let mut dispatcher = ferroui_automation::appium::AppiumDispatcher::new()
+        .with_allow_arbitrary_launch(allow_arbitrary_launch)
+        .with_allowed_origins(allowed_origins);
+    if !caps.always_match.is_empty() {
+        dispatcher = dispatcher.with_default_capabilities(caps);
+    }
+    let server = AppiumServer::start_with_dispatcher(port, std::sync::Arc::new(dispatcher));
     let server = match server {
         Ok(s) => s,
         Err(e) => {

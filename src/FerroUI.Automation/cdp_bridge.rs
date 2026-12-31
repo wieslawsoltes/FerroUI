@@ -26,12 +26,15 @@
 //!    - `Emulation.setDeviceMetricsOverride` & `Emulation.setEmulatedMedia` -> routes to BOTH.
 //!    - `FerroUI.*` -> routes directly to FerroUI's `DevToolsServer`.
 
-use crate::driver::{find_chrome_executable, http_get_localhost, pick_free_port, LaunchConfig};
+use crate::driver::{
+    create_secure_temp_dir, find_chrome_executable, http_get_localhost, pick_free_port,
+    LaunchConfig,
+};
 use crate::error::{AutomationError, Result};
 use serde_json::{json, Map, Value};
 use std::collections::{HashMap, HashSet};
 use std::io::{self, BufRead, BufReader, Read, Write};
-use std::net::{IpAddr, Ipv4Addr, SocketAddr, TcpListener, TcpStream};
+use std::net::{IpAddr, Ipv4Addr, Shutdown, SocketAddr, TcpListener, TcpStream};
 use std::path::PathBuf;
 use std::process::{Child, Command as ProcessCommand, Stdio};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
@@ -44,7 +47,10 @@ use tungstenite::{Message, WebSocket};
 
 const MAX_BRIDGE_WS_BYTES: usize = 32 * 1024 * 1024;
 const MAX_BRIDGE_HEADER_BYTES: usize = 64 * 1024;
-static NEXT_BRIDGE_DIR_SEQ: AtomicU64 = AtomicU64::new(1);
+const MAX_BRIDGE_CLIENTS: usize = 32;
+const MAX_PENDING_BINDING_ACTIONS: usize = 256;
+const MAX_POST_EVAL_IDS: usize = 1024;
+static NEXT_BRIDGE_CONN_ID: AtomicU64 = AtomicU64::new(1);
 
 /// Routing classification for an incoming CDP method on the Semantic Projection Bridge.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -87,7 +93,9 @@ pub fn classify_cdp_method(method: &str, params: &Value) -> CdpRoute {
         | "Input.emulateTouchFromMouseEvent"
         | "Page.captureScreenshot"
         | "Page.bringToFront"
-        | "Page.reload" => CdpRoute::FerroUiOnly,
+        | "Page.reload"
+        | "Page.getNavigationHistory"
+        | "Page.navigateToHistoryEntry" => CdpRoute::FerroUiOnly,
         "Page.navigate" => {
             if params
                 .get("url")
@@ -640,6 +648,65 @@ impl CdpBridgeConfig {
     }
 }
 
+#[cfg(windows)]
+struct WindowsChildJob(windows_sys::Win32::Foundation::HANDLE);
+
+#[cfg(windows)]
+unsafe impl Send for WindowsChildJob {}
+#[cfg(windows)]
+unsafe impl Sync for WindowsChildJob {}
+
+#[cfg(windows)]
+impl WindowsChildJob {
+    fn new() -> Option<Self> {
+        use windows_sys::Win32::Foundation::CloseHandle;
+        use windows_sys::Win32::System::JobObjects::{
+            CreateJobObjectW, JobObjectExtendedLimitInformation, SetInformationJobObject,
+            JOBOBJECT_EXTENDED_LIMIT_INFORMATION, JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE,
+        };
+        unsafe {
+            let job = CreateJobObjectW(std::ptr::null(), std::ptr::null());
+            if job.is_null() {
+                return None;
+            }
+            let mut info: JOBOBJECT_EXTENDED_LIMIT_INFORMATION = std::mem::zeroed();
+            info.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE;
+            let ok = SetInformationJobObject(
+                job,
+                JobObjectExtendedLimitInformation,
+                &info as *const _ as *const _,
+                std::mem::size_of::<JOBOBJECT_EXTENDED_LIMIT_INFORMATION>() as u32,
+            );
+            if ok == 0 {
+                CloseHandle(job);
+                return None;
+            }
+            Some(Self(job))
+        }
+    }
+
+    fn assign(&self, child: &Child) {
+        use std::os::windows::io::AsRawHandle;
+        use windows_sys::Win32::System::JobObjects::AssignProcessToJobObject;
+        unsafe {
+            let _ = AssignProcessToJobObject(self.0, child.as_raw_handle() as _);
+        }
+    }
+}
+
+#[cfg(windows)]
+impl Drop for WindowsChildJob {
+    fn drop(&mut self) {
+        use windows_sys::Win32::Foundation::CloseHandle;
+        if !self.0.is_null() {
+            unsafe {
+                CloseHandle(self.0);
+            }
+            self.0 = std::ptr::null_mut();
+        }
+    }
+}
+
 fn kill_child_tree(child: &mut Child) {
     #[cfg(unix)]
     {
@@ -648,6 +715,20 @@ fn kill_child_tree(child: &mut Child) {
             unsafe {
                 libc::kill(-pid, libc::SIGKILL);
             }
+        }
+    }
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+        let pid = child.id();
+        if pid > 0 {
+            let _ = ProcessCommand::new("taskkill")
+                .args(["/PID", &pid.to_string(), "/T", "/F"])
+                .creation_flags(CREATE_NO_WINDOW)
+                .stdout(Stdio::null())
+                .stderr(Stdio::null())
+                .status();
         }
     }
     let _ = child.kill();
@@ -741,8 +822,11 @@ pub struct CdpBridgeServer {
     stop: Arc<AtomicBool>,
     accept_handle: Mutex<Option<thread::JoinHandle<()>>>,
     conn_handles: Arc<Mutex<Vec<thread::JoinHandle<()>>>>,
+    active_sockets: Arc<Mutex<HashMap<u64, TcpStream>>>,
     chrome_child: Option<Child>,
     app_child: Option<Child>,
+    #[cfg(windows)]
+    _child_job: Option<WindowsChildJob>,
     user_data_dir: Option<PathBuf>,
 }
 
@@ -750,9 +834,15 @@ impl CdpBridgeServer {
     /// Starts the Semantic CDP Projection Bridge (launches FerroUI if configured, launches
     /// headless Chromium, projects the live FerroUI UI tree, and serves CDP HTTP + WebSocket).
     pub fn start(config: CdpBridgeConfig) -> Result<Self> {
+        #[cfg(windows)]
+        let child_job = WindowsChildJob::new();
         let mut app_guard: Option<BridgeChildGuard> = None;
         let (ferro_http_url, ferro_ws_url) = if let Some(launch) = config.launch {
             let (http_url, child) = launch_ferroui_with_cdp(launch, config.startup_timeout)?;
+            #[cfg(windows)]
+            if let Some(ref job) = child_job {
+                job.assign(&child);
+            }
             let mut guard = BridgeChildGuard::new(child);
             let ws_url =
                 resolve_ferroui_page_ws(&http_url, config.startup_timeout, guard.as_mut())?;
@@ -810,14 +900,7 @@ impl CdpBridgeServer {
             .unwrap_or(1.0);
 
         let chrome_port = pick_free_port()?;
-        let seq = NEXT_BRIDGE_DIR_SEQ.fetch_add(1, Ordering::Relaxed);
-        let user_data_dir = std::env::temp_dir().join(format!(
-            "ferroui-cdp-bridge-{}-{}-{}",
-            std::process::id(),
-            chrome_port,
-            seq
-        ));
-        let _ = std::fs::create_dir_all(&user_data_dir);
+        let user_data_dir = create_secure_temp_dir("ferroui-cdp-bridge")?;
         let mut dir_guard = BridgeTempDirGuard::new(user_data_dir);
 
         let mut chrome_cmd = ProcessCommand::new(&chrome_exe);
@@ -854,6 +937,10 @@ impl CdpBridgeServer {
                 chrome_exe.display()
             ))
         })?;
+        #[cfg(windows)]
+        if let Some(ref job) = child_job {
+            job.assign(&chrome_child);
+        }
         let mut chrome_guard = BridgeChildGuard::new(chrome_child);
 
         let (chrome_browser_ws, chrome_page_ws, main_frame_id) =
@@ -924,22 +1011,60 @@ impl CdpBridgeServer {
         let stop = Arc::new(AtomicBool::new(false));
         let conn_handles: Arc<Mutex<Vec<thread::JoinHandle<()>>>> =
             Arc::new(Mutex::new(Vec::new()));
+        let active_sockets: Arc<Mutex<HashMap<u64, TcpStream>>> =
+            Arc::new(Mutex::new(HashMap::new()));
 
         let shared = Arc::new(Mutex::new(backend));
         let stop_bg = stop.clone();
         let shared_bg = shared.clone();
         let conns_bg = conn_handles.clone();
+        let sockets_bg = active_sockets.clone();
         let accept_handle = thread::Builder::new()
             .name("FerroUI CDP Bridge".to_owned())
             .spawn(move || {
                 while !stop_bg.load(Ordering::Acquire) {
                     match listener.accept() {
                         Ok((stream, _)) => {
+                            let conn_id = NEXT_BRIDGE_CONN_ID.fetch_add(1, Ordering::Relaxed);
+                            let allowed = if let Ok(mut sock_guard) = sockets_bg.lock() {
+                                if sock_guard.len() >= MAX_BRIDGE_CLIENTS
+                                    || stop_bg.load(Ordering::Acquire)
+                                {
+                                    false
+                                } else if let Ok(cloned) = stream.try_clone() {
+                                    sock_guard.insert(conn_id, cloned);
+                                    true
+                                } else {
+                                    false
+                                }
+                            } else {
+                                false
+                            };
+                            if !allowed {
+                                let _ = stream.shutdown(Shutdown::Both);
+                                continue;
+                            }
                             let st = shared_bg.clone();
                             let conn_stop = stop_bg.clone();
+                            let conn_sockets = sockets_bg.clone();
                             if let Ok(handle) = thread::Builder::new()
                                 .name("FerroUI CDP Bridge Conn".to_owned())
                                 .spawn(move || {
+                                    struct ActiveSocketGuard {
+                                        id: u64,
+                                        map: Arc<Mutex<HashMap<u64, TcpStream>>>,
+                                    }
+                                    impl Drop for ActiveSocketGuard {
+                                        fn drop(&mut self) {
+                                            if let Ok(mut g) = self.map.lock() {
+                                                g.remove(&self.id);
+                                            }
+                                        }
+                                    }
+                                    let _sock_guard = ActiveSocketGuard {
+                                        id: conn_id,
+                                        map: conn_sockets,
+                                    };
                                     serve_bridge_conn(stream, addr, chrome_port, st, conn_stop)
                                 })
                             {
@@ -947,6 +1072,8 @@ impl CdpBridgeServer {
                                     guard.retain(|h| !h.is_finished());
                                     guard.push(handle);
                                 }
+                            } else if let Ok(mut sock_guard) = sockets_bg.lock() {
+                                sock_guard.remove(&conn_id);
                             }
                         }
                         Err(e) if e.kind() == io::ErrorKind::WouldBlock => {
@@ -966,8 +1093,11 @@ impl CdpBridgeServer {
             stop,
             accept_handle: Mutex::new(Some(accept_handle)),
             conn_handles,
+            active_sockets,
             chrome_child: chrome_guard.disarm(),
             app_child: app_guard.and_then(|mut g| g.disarm()),
+            #[cfg(windows)]
+            _child_job: child_job,
             user_data_dir: dir_guard.disarm(),
         })
     }
@@ -998,6 +1128,11 @@ impl CdpBridgeServer {
         if let Ok(mut guard) = self.accept_handle.lock() {
             if let Some(handle) = guard.take() {
                 let _ = handle.join();
+            }
+        }
+        if let Ok(mut socks) = self.active_sockets.lock() {
+            for (_, sock) in socks.drain() {
+                let _ = sock.shutdown(Shutdown::Both);
             }
         }
         let handles: Vec<thread::JoinHandle<()>> = self
@@ -1510,7 +1645,12 @@ impl BridgeBackend {
             let mods = params.get("modifiers").and_then(Value::as_u64).unwrap_or(0);
             let key = params.get("key").and_then(Value::as_str).unwrap_or("");
             let is_key_down = matches!(ev_type, "keyDown" | "rawKeyDown");
-            if is_key_down && (mods == 2 || mods == 4) && key.eq_ignore_ascii_case("a") {
+            let select_all_mod = if cfg!(target_os = "macos") {
+                mods == 4
+            } else {
+                mods == 2
+            };
+            if is_key_down && select_all_mod && key.eq_ignore_ascii_case("a") {
                 let js = "(function(){const el=document.activeElement;if(!el||el.tagName!=='INPUT'||el.type!=='password')return;window.__ferrouiSyncing=true;try{el.select();}finally{window.__ferrouiSyncing=false;}})()";
                 let _ = self.ctrl.call("Runtime.evaluate", json!({ "expression": js }));
                 return;
@@ -1518,7 +1658,14 @@ impl BridgeBackend {
             if (mods & !8) != 0 {
                 return;
             }
-            if is_key_down && key == "Backspace" {
+            let shift_held = (mods & 8) != 0;
+            if is_key_down && matches!(key, "ArrowLeft" | "ArrowRight" | "Home" | "End") {
+                let js = format!(
+                    "(function(k,sh){{const el=document.activeElement;if(!el||el.tagName!=='INPUT'||el.type!=='password')return;window.__ferrouiSyncing=true;try{{const len=el.value.length;let s=el.selectionStart??len;let e=el.selectionEnd??len;if(k==='ArrowLeft'){{if(sh){{s=Math.max(0,s-1);el.setSelectionRange(s,e);}}else{{const p=(s!==e)?s:Math.max(0,s-1);el.setSelectionRange(p,p);}}}}else if(k==='ArrowRight'){{if(sh){{e=Math.min(len,e+1);el.setSelectionRange(s,e);}}else{{const p=(s!==e)?e:Math.min(len,e+1);el.setSelectionRange(p,p);}}}}else if(k==='Home'){{el.setSelectionRange(0,sh?e:0);}}else if(k==='End'){{el.setSelectionRange(sh?s:len,len);}}}}finally{{window.__ferrouiSyncing=false;}}}})({:?},{shift_held})",
+                    key
+                );
+                let _ = self.ctrl.call("Runtime.evaluate", json!({ "expression": js }));
+            } else if is_key_down && key == "Backspace" {
                 let js = "(function(){const el=document.activeElement;if(!el||el.tagName!=='INPUT'||el.type!=='password')return;window.__ferrouiSyncing=true;try{const s=el.selectionStart??el.value.length;const e=el.selectionEnd??el.value.length;if(s!==e){el.setRangeText('',s,e,'end');}else if(s>0){el.setRangeText('',s-1,s,'end');}}finally{window.__ferrouiSyncing=false;}})()";
                 let _ = self.ctrl.call("Runtime.evaluate", json!({ "expression": js }));
             } else if is_key_down && key == "Delete" {
@@ -1567,6 +1714,12 @@ impl BridgeBackend {
                 "loaderId": format!("ferroui-reload-{seq}"),
                 "url": self.current_url
             }));
+        }
+        if method == "Page.navigateToHistoryEntry" {
+            let res = self.ferro.call(method, params)?;
+            self.dirty = true;
+            let _ = self.sync_from_ferroui(false);
+            return Ok(res);
         }
         let is_text_input = matches!(method, "Input.insertText" | "Input.dispatchKeyEvent");
         if is_text_input && self.focus_sync_needed && !self.password_node_ids.is_empty() {
@@ -1699,6 +1852,7 @@ pub(crate) fn is_loopback_host(raw: &str) -> bool {
     host.eq_ignore_ascii_case("localhost") || host == "127.0.0.1" || host == "::1"
 }
 
+#[cfg(test)]
 pub(crate) fn is_loopback_origin(raw: &str) -> bool {
     let trimmed = raw.trim();
     if trimmed.is_empty() || trimmed.eq_ignore_ascii_case("null") {
@@ -1723,6 +1877,71 @@ pub(crate) fn is_loopback_origin(raw: &str) -> bool {
         return false;
     }
     is_loopback_host(rest)
+}
+
+pub(crate) fn is_allowed_bridge_host(raw: &str, bound_port: u16) -> bool {
+    let trimmed = raw.trim();
+    if !is_loopback_host(trimmed) {
+        return false;
+    }
+    let port_opt = if let Some(rest) = trimmed.strip_prefix('[') {
+        rest.split_once(']')
+            .and_then(|(_, tail)| tail.strip_prefix(':'))
+            .and_then(|p| p.parse::<u16>().ok())
+    } else if let Some((_, p)) = trimmed.split_once(':') {
+        p.parse::<u16>().ok()
+    } else {
+        None
+    };
+    match port_opt {
+        Some(port) => port == bound_port,
+        None => true,
+    }
+}
+
+pub(crate) fn is_allowed_bridge_origin(raw: &str, bound_port: u16) -> bool {
+    let trimmed = raw.trim();
+    if trimmed == "devtools://devtools" || trimmed == "chrome-devtools://devtools" {
+        return true;
+    }
+    if trimmed.is_empty() || trimmed.eq_ignore_ascii_case("null") {
+        return false;
+    }
+    let Some((scheme, rest)) = trimmed.split_once("://") else {
+        return false;
+    };
+    if !matches!(scheme, "http" | "https" | "ws" | "wss") {
+        return false;
+    }
+    if rest.contains('/')
+        || rest.contains('?')
+        || rest.contains('#')
+        || rest.contains('@')
+        || rest
+            .bytes()
+            .any(|b| b.is_ascii_whitespace() || b.is_ascii_control())
+    {
+        return false;
+    }
+    let default_port: u16 = if matches!(scheme, "https" | "wss") {
+        443
+    } else {
+        80
+    };
+    if !is_loopback_host(rest) {
+        return false;
+    }
+    let port_opt = if let Some(inner) = rest.strip_prefix('[') {
+        inner
+            .split_once(']')
+            .and_then(|(_, tail)| tail.strip_prefix(':'))
+            .and_then(|p| p.parse::<u16>().ok())
+    } else if let Some((_, p)) = rest.split_once(':') {
+        p.parse::<u16>().ok()
+    } else {
+        None
+    };
+    port_opt.unwrap_or(default_port) == bound_port
 }
 
 fn read_bounded_line<R: BufRead>(
@@ -1785,6 +2004,7 @@ fn serve_bridge_conn(
     let mut host_hdr: Option<String> = None;
     let mut host_count: usize = 0;
     let mut origin_hdr: Option<String> = None;
+    let mut origin_count: usize = 0;
     loop {
         let mut hline = String::new();
         let remaining = MAX_BRIDGE_HEADER_BYTES.saturating_sub(raw_head.len());
@@ -1814,59 +2034,66 @@ fn serve_bridge_conn(
                 host_count += 1;
                 host_hdr = Some(val.to_owned());
             } else if k.eq_ignore_ascii_case("origin") {
+                origin_count += 1;
                 origin_hdr = Some(val.to_owned());
             }
         }
     }
 
-    if host_count > 1 {
+    if host_count != 1 {
         let _ = write_http_json(
             &mut writer,
             400,
             None,
-            &json!({ "error": "duplicate Host header" }),
+            &json!({ "error": "missing or duplicate Host header" }),
         );
         return;
     }
-    if let Some(ref host) = host_hdr {
-        if !is_loopback_host(host) {
-            let _ = write_http_json(
-                &mut writer,
-                403,
-                None,
-                &json!({ "error": "forbidden non-loopback Host header" }),
-            );
-            return;
-        }
+    if origin_count > 1 {
+        let _ = write_http_json(
+            &mut writer,
+            400,
+            None,
+            &json!({ "error": "duplicate Origin header" }),
+        );
+        return;
+    }
+    let host_val = host_hdr.as_deref().unwrap_or("");
+    if !is_allowed_bridge_host(host_val, bridge_addr.port()) {
+        let _ = write_http_json(
+            &mut writer,
+            403,
+            None,
+            &json!({ "error": "forbidden Host header" }),
+        );
+        return;
     }
     if let Some(ref origin) = origin_hdr {
-        if !is_loopback_origin(origin) {
+        if !is_allowed_bridge_origin(origin, bridge_addr.port()) {
             let _ = write_http_json(
                 &mut writer,
                 403,
                 None,
-                &json!({ "error": "forbidden non-loopback Origin header" }),
+                &json!({ "error": "forbidden Origin header" }),
             );
             return;
         }
     }
     let cors_origin = origin_hdr.as_deref();
-    let public_host = host_hdr
-        .filter(|h| is_loopback_host(h))
-        .map(|h| {
-            let has_port = if h.starts_with('[') {
-                h.split_once(']')
-                    .is_some_and(|(_, tail)| tail.starts_with(':'))
-            } else {
-                h.contains(':')
-            };
-            if has_port {
-                h
-            } else {
-                format!("{h}:{}", bridge_addr.port())
-            }
-        })
-        .unwrap_or_else(|| bridge_addr.to_string());
+    let public_host = {
+        let h = host_val.trim();
+        let has_port = if h.starts_with('[') {
+            h.split_once(']')
+                .is_some_and(|(_, tail)| tail.starts_with(':'))
+        } else {
+            h.contains(':')
+        };
+        if has_port {
+            h.to_owned()
+        } else {
+            format!("{h}:{}", bridge_addr.port())
+        }
+    };
 
     if method.eq_ignore_ascii_case("GET") && is_ws_upgrade {
         let upstream_ws_url = {
@@ -2089,6 +2316,11 @@ impl ProxySessionState {
                     .and_then(Value::as_str)
                 {
                     if let Ok(act) = serde_json::from_str::<Value>(payload_str) {
+                        if self.pending_binding_actions.len() >= MAX_PENDING_BINDING_ACTIONS {
+                            let drop_count =
+                                self.pending_binding_actions.len() - MAX_PENDING_BINDING_ACTIONS + 1;
+                            self.pending_binding_actions.drain(..drop_count);
+                        }
                         self.pending_binding_actions.push(act);
                     }
                 }
@@ -2106,7 +2338,10 @@ impl ProxySessionState {
                     .and_then(|p| p.get("sessionId"))
                     .and_then(Value::as_str)
                 {
-                    self.binding_sessions.remove(&Some(sid.to_owned()));
+                    let detached = Some(sid.to_owned());
+                    self.binding_sessions.remove(&detached);
+                    self.post_eval_ids.retain(|_, v| v != &detached);
+                    self.pending_binding_acks.retain(|_, v| v != &detached);
                 }
             }
         }
@@ -2141,6 +2376,28 @@ fn run_cdp_ws_proxy(
 
     let mut state = ProxySessionState::new();
     let mut next_internal_id: u64 = 1_900_000_000;
+    let mut seen_client_ids: HashSet<u64> = HashSet::new();
+    let alloc_internal_id = |next: &mut u64,
+                             seen: &HashSet<u64>,
+                             pending_acks: &HashMap<u64, Option<String>>,
+                             post_evals: &HashMap<u64, Option<String>>|
+     -> u64 {
+        const MIN_ID: u64 = 1_900_000_000;
+        const MAX_ID: u64 = i32::MAX as u64 - 16;
+        for _ in 0..4096 {
+            let cand = *next;
+            *next = if cand >= MAX_ID { MIN_ID } else { cand + 1 };
+            if !seen.contains(&cand)
+                && !pending_acks.contains_key(&cand)
+                && !post_evals.contains_key(&cand)
+            {
+                return cand;
+            }
+        }
+        let cand = *next;
+        *next = if cand >= MAX_ID { MIN_ID } else { cand + 1 };
+        cand
+    };
     let mut last_idle_sync = Instant::now();
     let mut idle_spins: u32 = 0;
 
@@ -2158,6 +2415,14 @@ fn run_cdp_ws_proxy(
                         continue;
                     };
                     let id = msg.get("id").and_then(Value::as_u64);
+                    if let Some(cid) = id {
+                        if cid >= 1_900_000_000 {
+                            if seen_client_ids.len() >= 4096 {
+                                seen_client_ids.clear();
+                            }
+                            seen_client_ids.insert(cid);
+                        }
+                    }
                     let session_id = msg.get("sessionId").and_then(Value::as_str);
                     let sess_key = session_id.map(ToOwned::to_owned);
                     let method = msg.get("method").and_then(Value::as_str).unwrap_or("");
@@ -2330,8 +2595,12 @@ fn run_cdp_ws_proxy(
                                 }
                                 if !desc_params.is_empty() {
                                     desc_params.insert("depth".to_owned(), json!(0));
-                                    let probe_id = next_internal_id;
-                                    next_internal_id = next_internal_id.saturating_add(1);
+                                    let probe_id = alloc_internal_id(
+                                        &mut next_internal_id,
+                                        &seen_client_ids,
+                                        &state.pending_binding_acks,
+                                        &state.post_eval_ids,
+                                    );
                                     let mut probe = json!({
                                         "id": probe_id,
                                         "method": "DOM.describeNode",
@@ -2420,6 +2689,9 @@ fn run_cdp_ws_proxy(
                                         }
                                     }
                                     if let Some(req_id) = id {
+                                        if state.post_eval_ids.len() >= MAX_POST_EVAL_IDS {
+                                            state.post_eval_ids.clear();
+                                        }
                                         state.post_eval_ids.insert(req_id, sess_key);
                                     }
                                     if !ws_send_nb(&mut chrome_ws, Message::Text(txt)) {
@@ -2439,6 +2711,9 @@ fn run_cdp_ws_proxy(
                                         | "DOM.scrollIntoViewIfNeeded"
                                         | "DOM.focus"
                                 ) {
+                                    if state.post_eval_ids.len() >= MAX_POST_EVAL_IDS {
+                                        state.post_eval_ids.clear();
+                                    }
                                     state.post_eval_ids.insert(req_id, sess_key.clone());
                                 }
                             }
@@ -2448,8 +2723,12 @@ fn run_cdp_ws_proxy(
                             if method == "Runtime.enable" {
                                 // Register push binding so JS DOM mutations reach FerroUI via
                                 // `Runtime.bindingCalled` without an extra drain RTT on read queries.
-                                let bind_id = next_internal_id;
-                                next_internal_id = next_internal_id.saturating_add(1);
+                                let bind_id = alloc_internal_id(
+                                    &mut next_internal_id,
+                                    &seen_client_ids,
+                                    &state.pending_binding_acks,
+                                    &state.post_eval_ids,
+                                );
                                 let mut bind_req = json!({
                                     "id": bind_id,
                                     "method": "Runtime.addBinding",
@@ -3283,7 +3562,7 @@ pub const PROJECTION_RUNTIME_JS: &str = r#"
       }
 
       const liveIds = new Set();
-      const usedIds = new Set(['ferroui-root']);
+      const usedIds = new Set(['ferroui-root', 'ferroui-projection-style']);
       const domMap = window.__ferrouiNodes;
 
       for (const n of nodes) {
@@ -3478,12 +3757,18 @@ pub const PROJECTION_RUNTIME_JS: &str = r#"
         if (!liveIds.has(n.nodeId)) continue;
         const el = domMap.get(n.nodeId);
         let pid = n.parentId;
+        const seenParents = new Set([n.nodeId]);
         while (pid && !liveIds.has(pid)) {
+          if (seenParents.has(pid)) {
+            pid = null;
+            break;
+          }
+          seenParents.add(pid);
           const pNode = byId.get(pid);
           pid = pNode ? pNode.parentId : null;
         }
         const parentEl = (pid && liveIds.has(pid)) ? domMap.get(pid) : root;
-        if (!parentEl || !el) continue;
+        if (!parentEl || !el || parentEl === el) continue;
         const idx = parentCursor.get(parentEl) || 0;
         const existing = parentEl.childNodes[idx] || null;
         if (existing !== el) {
@@ -3495,7 +3780,13 @@ pub const PROJECTION_RUNTIME_JS: &str = r#"
       // Sync keyboard focus (walking up to nearest projected ancestor if focused node was a
       // skipped template child, or blurring when FerroUI clears focus).
       let targetFocusId = focusedNodeId;
+      const seenFocus = new Set();
       while (targetFocusId && !domMap.has(targetFocusId)) {
+        if (seenFocus.has(targetFocusId)) {
+          targetFocusId = null;
+          break;
+        }
+        seenFocus.add(targetFocusId);
         const fNode = byId.get(targetFocusId);
         targetFocusId = fNode ? fNode.parentId : null;
       }

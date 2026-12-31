@@ -75,7 +75,6 @@
     <Setter Property="Background" Value="{DynamicResource ProgressBarBackground}" />
     <Setter Property="BorderThickness" Value="{DynamicResource ProgressBarBorderThemeThickness}" />
     <Setter Property="BorderBrush" Value="{DynamicResource ProgressBarBorderBrush}" />
-    <Setter Property="MinHeight" Value="{StaticResource ProgressBarMinHeight}" />
     <Setter Property="Maximum" Value="100" />
     <Setter Property="IsTabStop" Value="False" />
     <Setter Property="VerticalAlignment" Value="Center" />
@@ -131,6 +130,7 @@
     <!-- The horizontal bar of the source: Grid Height="{TemplateBinding MinHeight}", the track
          ProgressBarTrackHeight high and centred, the indicators from the left. -->
     <Style Selector="^:horizontal">
+      <Setter Property="MinHeight" Value="{StaticResource ProgressBarMinHeight}" />
       <Style Selector="^ /template/ Grid#ProgressBarGrid">
         <Setter Property="Height" Value="{TemplateBinding MinHeight}" />
       </Style>

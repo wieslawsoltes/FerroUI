@@ -156,6 +156,12 @@
     <Style Selector="^[IsExpanded=true] /template/ Border#ScrollBarSeparator">
       <Setter Property="Opacity" Value="1" />
     </Style>
+
+    <!-- Non-auto-hide scrollbars reserve dedicated grid tracks so content does not slide beneath them. -->
+    <Style Selector="^[AllowAutoHide=False] /template/ ScrollContentPresenter#PART_ContentPresenter">
+      <Setter Property="Grid.ColumnSpan" Value="1" />
+      <Setter Property="Grid.RowSpan" Value="1" />
+    </Style>
   </ControlTheme>
 
   <ControlTheme x:Key="{x:Type ScrollViewer}" TargetType="ScrollViewer" BasedOn="{StaticResource DefaultScrollViewerStyle}" />

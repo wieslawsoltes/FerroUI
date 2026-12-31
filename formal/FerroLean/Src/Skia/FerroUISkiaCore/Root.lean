@@ -126,4 +126,18 @@ theorem skia_picture_export_bounds_dpi_scaling_positive (w h scale : Nat)
     0 < w * scale ∧ 0 < h * scale :=
   ⟨Nat.mul_pos hw hs, Nat.mul_pos hh hs⟩
 
+/-- `src/Skia/FerroUI.Skia.Core/drawing_context_impl.rs` (`configure_gradient_brush`):
+    clamping gradient stop offsets into `[0, 1000]` (milli-units) is bounded and idempotent,
+    and pairwise ordering `(min a b, max a b)` guarantees monotonic non-decreasing stops
+    required by Skia shaders (e.g. Dark `CircleElevationBorderBrush` `[0.70, 0.50]` -> `[0.50, 0.70]`). -/
+def clampStopMilli (t : Int) : Int :=
+  max 0 (min 1000 t)
+
+theorem skia_gradient_stop_clamp_and_order_bounds (a b : Int) :
+    0 ≤ clampStopMilli a ∧ clampStopMilli a ≤ 1000 ∧
+    clampStopMilli (clampStopMilli a) = clampStopMilli a ∧
+    min (clampStopMilli a) (clampStopMilli b) ≤ max (clampStopMilli a) (clampStopMilli b) := by
+  unfold clampStopMilli
+  omega
+
 end FerroLean.Src.Skia.FerroUISkiaCore.Root

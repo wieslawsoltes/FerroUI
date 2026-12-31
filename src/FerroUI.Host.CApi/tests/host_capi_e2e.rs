@@ -1477,3 +1477,142 @@ fn v1_3_raw_handle_detach_and_rebind_preserves_retained_tree() {
     let batch = [target_h, comp_h, ren_h];
     assert_eq!(unsafe { (api.destroy_batch)(batch.as_ptr(), batch.len() as u32) }, FERRO_HOST_OK);
 }
+
+#[test]
+fn all_compiled_render_backends_render_pixels_and_hit_test() {
+    let _guard = lock_test();
+    let api = unsafe { &*ferro_host_get_api(FERRO_HOST_ABI_VERSION) };
+    let caps = (api.capabilities)();
+
+    let mut backends: Vec<(u32, Option<u32>, &str)> = vec![(FERRO_HOST_REN_AUTO, None, "Auto")];
+    if (caps & FERRO_HOST_CAP_REN_VELLO_CPU) != 0 {
+        backends.push((FERRO_HOST_REN_VELLO_CPU, Some(FERRO_HOST_REN_VELLO_CPU), "VelloCpu"));
+    }
+    if (caps & FERRO_HOST_CAP_REN_VELLO_HYBRID) != 0 {
+        backends.push((FERRO_HOST_REN_VELLO_HYBRID, Some(FERRO_HOST_REN_VELLO_HYBRID), "VelloHybrid"));
+    }
+    if (caps & FERRO_HOST_CAP_REN_VELLO_GPU) != 0 {
+        backends.push((FERRO_HOST_REN_VELLO_GPU, Some(FERRO_HOST_REN_VELLO_GPU), "VelloGpu"));
+    }
+    if (caps & FERRO_HOST_CAP_REN_SKIA) != 0 {
+        backends.push((FERRO_HOST_REN_SKIA, Some(FERRO_HOST_REN_SKIA), "Skia"));
+    }
+    if (caps & FERRO_HOST_CAP_REN_SKIA_GRAPHITE) != 0 {
+        backends.push((
+            FERRO_HOST_REN_SKIA_GRAPHITE,
+            Some(FERRO_HOST_REN_SKIA_GRAPHITE),
+            "SkiaGraphite",
+        ));
+    }
+    if (caps & FERRO_HOST_CAP_REN_DIRECT2D) != 0 {
+        backends.push((FERRO_HOST_REN_DIRECT2D, Some(FERRO_HOST_REN_DIRECT2D), "Direct2D"));
+    }
+    if (caps & FERRO_HOST_CAP_REN_QUARTZ) != 0 {
+        backends.push((FERRO_HOST_REN_QUARTZ, Some(FERRO_HOST_REN_QUARTZ), "Quartz"));
+    }
+    if (caps & FERRO_HOST_CAP_REN_PROGPU) != 0 {
+        backends.push((FERRO_HOST_REN_PROGPU, Some(FERRO_HOST_REN_PROGPU), "ProGpu"));
+    }
+    if (caps & FERRO_HOST_CAP_REN_PROGPU_RUST) != 0 {
+        backends.push((FERRO_HOST_REN_PROGPU_RUST, Some(FERRO_HOST_REN_PROGPU_RUST), "ProGpuRust"));
+    }
+    if (caps & (FERRO_HOST_CAP_REN_VELLO_CPU | FERRO_HOST_CAP_REN_SKIA)) != 0 {
+        backends.push((
+            FERRO_HOST_REN_SOFTWARE_HEADLESS,
+            Some(FERRO_HOST_REN_SOFTWARE_HEADLESS),
+            "SoftwareHeadless",
+        ));
+    }
+
+    let mut ring = TestSceneRing::new();
+    ring.set_clear_color(pack_rgba8(12, 18, 28, 255))
+        .create_visual(1, FERRO_HOST_VISUAL_CONTAINER)
+        .set_root(1)
+        .set_bounds(1, 0.0, 0.0, 128.0, 64.0)
+        .create_visual(2, FERRO_HOST_VISUAL_SOLID_COLOR)
+        .set_bounds(2, 8.0, 8.0, 48.0, 48.0)
+        .set_solid_color(2, pack_rgba8(230, 25, 25, 255))
+        .set_hit_test_visible(2, true)
+        .set_tag(2, 0xCAFE_0002)
+        .add_child(1, 2, 0)
+        .create_visual(3, FERRO_HOST_VISUAL_SOLID_COLOR)
+        .set_bounds(3, 68.0, 8.0, 48.0, 48.0)
+        .set_solid_color(3, pack_rgba8(25, 80, 235, 255))
+        .set_hit_test_visible(3, true)
+        .set_tag(3, 0xCAFE_0003)
+        .add_child(1, 3, 1);
+    let ring_bytes = ring.finish();
+
+    for (requested, expected_active, name) in backends {
+        let mut ren_h = FERRO_HOST_HANDLE_NULL;
+        let st = unsafe { (api.renderer_create)(requested, ptr::null(), &mut ren_h) };
+        assert_eq!(st, FERRO_HOST_OK, "renderer_create failed for {name}");
+
+        let mut active = 0u32;
+        assert_eq!(unsafe { (api.renderer_get_backend)(ren_h, &mut active) }, FERRO_HOST_OK);
+        if let Some(exp) = expected_active {
+            assert_eq!(active, exp, "active backend mismatch for {name}");
+        }
+
+        let mut comp_h = FERRO_HOST_HANDLE_NULL;
+        assert_eq!(unsafe { (api.compositor_create)(ren_h, ptr::null(), &mut comp_h) }, FERRO_HOST_OK);
+
+        let mut target_h = FERRO_HOST_HANDLE_NULL;
+        assert_eq!(
+            unsafe { (api.target_create_offscreen)(comp_h, 128, 64, 1.0, &mut target_h) },
+            FERRO_HOST_OK,
+            "target_create_offscreen failed for {name}"
+        );
+
+        let mut stats = FerroHostFrameStats::default();
+        assert_eq!(
+            unsafe {
+                (api.compositor_submit_and_render_ring)(
+                    comp_h,
+                    target_h,
+                    ring_bytes.as_ptr(),
+                    ring_bytes.len() as u32,
+                    0.0,
+                    &mut stats,
+                )
+            },
+            FERRO_HOST_OK,
+            "submit_and_render failed for {name}"
+        );
+
+        let mut pixels = vec![0u8; 128 * 64 * 4];
+        let (mut w, mut h, mut stride) = (0u32, 0u32, 0u32);
+        assert_eq!(
+            unsafe {
+                (api.target_read_pixels_rgba)(
+                    target_h,
+                    pixels.as_mut_ptr(),
+                    pixels.len() as u32,
+                    &mut w,
+                    &mut h,
+                    &mut stride,
+                )
+            },
+            FERRO_HOST_OK,
+            "read_pixels failed for {name}"
+        );
+        assert_eq!((w, h), (128, 64));
+
+        let red = pixel_at(&pixels, stride, 32, 32);
+        assert!(red[0] > 180 && red[1] < 80 && red[2] < 80, "{name}: expected red pixel, got {red:?}");
+
+        let blue = pixel_at(&pixels, stride, 92, 32);
+        assert!(blue[0] < 80 && blue[2] > 180, "{name}: expected blue pixel, got {blue:?}");
+
+        let mut hits = [FerroHostHitResult::default(); 4];
+        let mut hit_count = 0u32;
+        assert_eq!(
+            unsafe { (api.target_hit_test_point)(target_h, 32.0, 32.0, hits.as_mut_ptr(), 4, &mut hit_count) },
+            FERRO_HOST_OK
+        );
+        assert!(hit_count >= 1 && hits[0].user_tag == 0xCAFE_0002, "{name}: hit-test mismatch");
+
+        let batch = [target_h, comp_h, ren_h];
+        assert_eq!(unsafe { (api.destroy_batch)(batch.as_ptr(), batch.len() as u32) }, FERRO_HOST_OK);
+    }
+}

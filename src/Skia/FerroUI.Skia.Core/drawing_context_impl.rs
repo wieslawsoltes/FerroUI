@@ -1115,6 +1115,26 @@ impl DrawingContextImpl {
             return;
         }
 
+        // Skia requires non-decreasing stop offsets; unsorted WPF/Fluent stops
+        // (e.g. Dark CircleElevationBorderBrush: 0.70 then 0.50) collapse the shader.
+        let mut needs_sort = false;
+        for i in 0..stop_offsets.len() {
+            let v = stop_offsets[i];
+            let clamped = if v.is_finite() { v.clamp(0.0, 1.0) } else { 0.0 };
+            stop_offsets[i] = clamped;
+            if i > 0 && clamped < stop_offsets[i - 1] {
+                needs_sort = true;
+            }
+        }
+        if needs_sort {
+            let mut order: smallvec::SmallVec<[usize; 16]> = (0..stop_offsets.len()).collect();
+            order.sort_by(|&a, &b| stop_offsets[a].total_cmp(&stop_offsets[b]).then_with(|| a.cmp(&b)));
+            let sorted_colors: GradientColors = order.iter().map(|&idx| stop_colors[idx]).collect();
+            let sorted_offsets: GradientOffsets = order.iter().map(|&idx| stop_offsets[idx]).collect();
+            stop_colors = sorted_colors;
+            stop_offsets = sorted_offsets;
+        }
+
         if let Some(linear_gradient) = gradient_brush.as_linear_gradient_brush() {
             let start = to_sk_point(linear_gradient.start_point().to_pixels_rect(target_rect));
             let end = to_sk_point(linear_gradient.end_point().to_pixels_rect(target_rect));

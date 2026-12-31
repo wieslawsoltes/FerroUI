@@ -270,6 +270,7 @@ members = [
     "tests/FerroUI.FrameBenchmarks.Android",
     "tests/FerroUI.FrameBenchmarks.iOS",
     "tests/FerroUI.TreeDataGrid.Benchmarks",
+    "tests/FerroUI.Repeater.Benchmarks",
     "tests/FerroUI.LeakTests",
     "tests/FerroUI.IntegrationTests.Appium",
     "tests/FerroUI.IntegrationTests.ControlCatalog",

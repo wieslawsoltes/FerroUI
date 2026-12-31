@@ -7,6 +7,7 @@ mod data_validation_tests;
 mod documents;
 mod high_contrast_tests;
 mod load_time;
+mod progress_bar_tests;
 mod public_api_tests;
 mod resource_dictionary_tests;
 mod runtime_template_tests;

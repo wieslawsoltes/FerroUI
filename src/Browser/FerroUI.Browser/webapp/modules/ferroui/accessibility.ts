@@ -75,6 +75,7 @@ class AccessibilityState {
     pointerDownInMirror = false;
     autoEnabled = false;
     usesSharedStyle = false;
+    styledRoot: unknown = null;
     windowTarget: (Window & typeof globalThis) | null = null;
     onPointerDown?: (event: Event) => void;
     onClearPointerDown?: () => void;
@@ -427,6 +428,7 @@ export class FerroAccessibility {
         }
         const prefix = `ferroui-a11y-${container.getAttribute("data-containerId") ?? topLevelId}-`;
         const state = new AccessibilityState(host, container, topLevelId, prefix);
+        state.styledRoot = typeof host.getRootNode === "function" ? host.getRootNode() : null;
         state.usesSharedStyle = ensureSharedStyle(host);
 
         const win = ownerWindowOf(host) as (Window & typeof globalThis & {
@@ -616,6 +618,11 @@ export class FerroAccessibility {
         }
         const batch = JSON.parse(json) as Batch;
         state.enabled = true;
+        const currentRoot: unknown = typeof state.host.getRootNode === "function" ? state.host.getRootNode() : null;
+        if (currentRoot !== state.styledRoot) {
+            state.styledRoot = currentRoot;
+            state.usesSharedStyle = ensureSharedStyle(state.host);
+        }
         // The container handles its own keys and reports its active descendant when it has focus.
         if (state.container.getAttribute("role") !== "application") {
             state.container.setAttribute("role", "application");
@@ -623,13 +630,19 @@ export class FerroAccessibility {
         let focusDirty = batch.f !== undefined;
         const focusedId = batch.f ?? state.focused;
         const pendingPlacements = new Map<HTMLElement, PendingPlacement>();
+        const reparentedIds = new Set<number>();
+        for (const change of batch.c) {
+            if (change.d !== 1 && change.p !== undefined) {
+                reparentedIds.add(change.i);
+            }
+        }
         for (const change of batch.c) {
             if (!focusDirty && change.i === focusedId &&
                 (change.d === 1 || change.r !== undefined || change.n !== undefined ||
                     change.h !== undefined || change.ph !== undefined || change.s !== undefined)) {
                 focusDirty = true;
             }
-            if (FerroAccessibility.applyChange(state, change, pendingPlacements)) {
+            if (FerroAccessibility.applyChange(state, change, pendingPlacements, reparentedIds)) {
                 focusDirty = true;
             }
         }
@@ -814,14 +827,15 @@ export class FerroAccessibility {
     private static applyChange(
         state: AccessibilityState,
         change: NodeChange,
-        pendingPlacements: Map<HTMLElement, PendingPlacement>
+        pendingPlacements: Map<HTMLElement, PendingPlacement>,
+        reparentedIds: ReadonlySet<number>
     ): boolean {
         if (change.d === 1) {
             const element = state.elements.get(change.i);
             if (element) {
                 pendingPlacements.delete(element);
                 element.remove();
-                return FerroAccessibility.forget(state, element, pendingPlacements);
+                return FerroAccessibility.forget(state, element, pendingPlacements, reparentedIds);
             }
             return false;
         }
@@ -933,7 +947,8 @@ export class FerroAccessibility {
     private static forget(
         state: AccessibilityState,
         element: HTMLElement,
-        pendingPlacements?: Map<HTMLElement, PendingPlacement>
+        pendingPlacements?: Map<HTMLElement, PendingPlacement>,
+        reparentedIds?: ReadonlySet<number>
     ): boolean {
         pendingPlacements?.delete(element);
         const id = Number(element.dataset.ferrouiId);
@@ -946,7 +961,14 @@ export class FerroAccessibility {
         state.roles.delete(id);
         state.bounds.delete(id);
         for (const child of Array.from(element.children)) {
-            if (FerroAccessibility.forget(state, child as HTMLElement, pendingPlacements)) {
+            const childEl = child as HTMLElement;
+            const childId = Number(childEl.dataset.ferrouiId);
+            if (reparentedIds !== undefined && childId > 0 && reparentedIds.has(childId)) {
+                // Surviving child reparented in the same frame: detach without wiping state/descendants.
+                childEl.remove();
+                continue;
+            }
+            if (FerroAccessibility.forget(state, childEl, pendingPlacements, reparentedIds)) {
                 clearedFocus = true;
             }
         }

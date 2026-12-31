@@ -607,3 +607,50 @@ fn detach_releases_own_clock_and_weak_callbacks_and_picker_is_collectable() {
     w.update_layout();
     assert!(weak.upgrade().is_none());
 }
+
+#[test]
+fn stock_date_picker_presenter_selected_item_and_nav_button_contrast() {
+    use ferroui_base::styling::ThemeVariant;
+    use ferroui_controls::presenters::ContentPresenter;
+    use ferroui_controls::{DatePickerPresenter, ListBoxItem, RepeatButton};
+
+    let (_app, _) = application();
+    for variant in [ThemeVariant::light(), ThemeVariant::dark()] {
+        let presenter = DatePickerPresenter::new();
+        let w = Window::new();
+        w.set_requested_theme_variant(Some(variant.clone()));
+        w.set_width(400.0);
+        w.set_height(500.0);
+        w.set_content(Some(Control::boxed(&presenter)));
+        w.show();
+        w.update_layout();
+
+        let bg = named::<Border>(&presenter, "Background");
+        let bg_color = bg.background().and_then(|b| b.as_solid_color_brush().map(|s| s.color())).expect("bg solid");
+        let up_btn = named::<RepeatButton>(&presenter, "PART_MonthUpButton");
+        let up_bg = up_btn.background().and_then(|b| b.as_solid_color_brush().map(|s| s.color())).expect("up bg solid");
+        assert_eq!(up_bg, bg_color, "Material nav button background must match MaterialSurfaceContainerHighBrush");
+
+        let normal_fg = up_btn.foreground().and_then(|b| b.as_solid_color_brush().map(|s| s.color())).expect("fg");
+        up_btn.pseudo_classes().set(":pointerover", true);
+        w.update_layout();
+        let hover_fg = up_btn.foreground().and_then(|b| b.as_solid_color_brush().map(|s| s.color())).expect("hover fg");
+        assert_ne!(normal_fg, hover_fg, "Material nav button Foreground must update on :pointerover");
+
+        let highlight = named::<Border>(&presenter, "HighlightRect");
+        let hl_color = highlight.background().and_then(|b| b.as_solid_color_brush().map(|s| s.color())).expect("hl");
+        let selected_item = presenter
+            .get_visual_descendants()
+            .filter_map(|v| v.cast::<ListBoxItem>())
+            .find(|item| item.is_selected())
+            .expect("selected ListBoxItem");
+        let cp = named::<ContentPresenter>(&selected_item, "PART_ContentPresenter");
+        let sel_fg = cp.foreground().and_then(|b| b.as_solid_color_brush().map(|s| s.color())).expect("sel fg");
+        let luma = |c: ferroui_base::media::Color| 0.299 * f64::from(c.r) + 0.587 * f64::from(c.g) + 0.114 * f64::from(c.b);
+        assert!(
+            (luma(sel_fg) - luma(hl_color)).abs() > 80.0,
+            "Material selected item foreground {sel_fg:?} must have strong contrast against HighlightRect {hl_color:?} in {variant:?}"
+        );
+        w.close();
+    }
+}

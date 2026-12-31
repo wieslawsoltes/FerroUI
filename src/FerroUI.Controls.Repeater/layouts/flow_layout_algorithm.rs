@@ -126,6 +126,9 @@ pub struct FlowLayoutAlgorithm {
     last_available_size: Cell<Size>,
     last_item_spacing: Cell<f64>,
     layout_round_factor: Cell<f64>,
+    /// Cached per-measure-pass `TopLevel::render_scaling()` so `measure_element` does not walk
+    /// `visual_root()` for every realized element.
+    pass_root_scaling: Cell<Option<Option<f64>>>,
     collection_change_pending: Cell<bool>,
     last_extent: Cell<Rect>,
     first_inside: Cell<i32>,
@@ -151,6 +154,7 @@ impl FlowLayoutAlgorithm {
             last_available_size: Cell::new(Size::default()),
             last_item_spacing: Cell::new(0.0),
             layout_round_factor: Cell::new(0.0),
+            pass_root_scaling: Cell::new(None),
             collection_change_pending: Cell::new(false),
             last_extent: Cell::new(Rect::default()),
             first_inside: Cell::new(-1),
@@ -206,6 +210,7 @@ impl FlowLayoutAlgorithm {
         callbacks: &dyn IFlowLayoutAlgorithmDelegates,
     ) -> Size {
         self.orientation.set(options.orientation);
+        self.pass_root_scaling.set(None);
         self.scroll_same_as_flow
             .set(self.axis().minor(available) == f64::INFINITY);
         let suggested = context.recommended_anchor_index();
@@ -262,6 +267,13 @@ impl FlowLayoutAlgorithm {
         let count = self.element_manager.realized_element_count();
         let axis = self.axis();
         if count > 0 {
+            let extent = self.last_extent.get();
+            let uniform_grid = self
+                .uniform_grid
+                .get()
+                .map(|metrics| (metrics, self.context().item_count() as u32));
+            let spacing = self.last_item_spacing.get();
+            let scroll_same_as_flow = self.scroll_same_as_flow.get();
             let mut first = 0;
             let mut previous = self.element_manager.layout_bounds_for_range_index(0);
             let mut line_major = axis.major_size(previous);
@@ -281,6 +293,11 @@ impl FlowLayoutAlgorithm {
                         alignment,
                         is_wrapping,
                         final_size,
+                        axis,
+                        extent,
+                        uniform_grid,
+                        spacing,
+                        scroll_same_as_flow,
                     );
                     first = index;
                     line_major = 0.0;
@@ -327,11 +344,18 @@ impl FlowLayoutAlgorithm {
         callbacks: &dyn IFlowLayoutAlgorithmDelegates,
     ) -> Size {
         if element.use_layout_rounding() {
-            if let Some(root) = element
-                .visual_root()
-                .and_then(|root| root.cast::<TopLevel>())
-            {
-                let factor = root.render_scaling();
+            let root_factor = match self.pass_root_scaling.get() {
+                Some(cached) => cached,
+                None => {
+                    let resolved = element
+                        .visual_root()
+                        .and_then(|root| root.cast::<TopLevel>())
+                        .map(|root| root.render_scaling());
+                    self.pass_root_scaling.set(Some(resolved));
+                    resolved
+                }
+            };
+            if let Some(factor) = root_factor {
                 if self.layout_round_factor.replace(factor) != factor {
                     callbacks.algorithm_on_layout_round_factor_changed(context);
                 }
@@ -455,6 +479,13 @@ impl FlowLayoutAlgorithm {
         }
         let context = self.context();
         let axis = self.axis();
+        let is_virtualizing = context.is_virtualizing();
+        let window = if is_virtualizing && options.is_virtualization_enabled {
+            context.realization_rect()
+        } else {
+            Rect::default()
+        };
+        let item_count = context.item_count();
         let step = if forward { 1 } else { -1 };
         let mut previous_index = anchor;
         let mut current_index = anchor + step;
@@ -472,18 +503,25 @@ impl FlowLayoutAlgorithm {
                 maximum - in_line
             };
         }
-        while self.element_manager.is_index_valid_in_data(current_index)
+        let mut previous_bounds = anchor_bounds;
+        while current_index >= 0
+            && current_index < item_count
             && (!options.is_virtualization_enabled
-                || self.should_continue_filling(previous_index, forward))
+                || !is_virtualizing
+                || if forward {
+                    axis.major_start(previous_bounds) < axis.major_end(window)
+                        && axis.minor_start(previous_bounds) < axis.minor_end(window)
+                } else {
+                    axis.major_end(previous_bounds) > axis.major_start(window)
+                        && axis.minor_end(previous_bounds) > axis.minor_start(window)
+                })
         {
             self.element_manager
                 .ensure_element_realized(forward, current_index);
             let element = self.element_manager.get_realized_element(current_index);
             let size =
                 self.measure_element(&element, current_index, available, &context, callbacks);
-            let previous = self
-                .element_manager
-                .layout_bounds_for_data_index(previous_index);
+            let previous = previous_bounds;
             let mut bounds = Rect::from_size(size);
             if forward {
                 let remaining = axis.minor(available)
@@ -590,10 +628,11 @@ impl FlowLayoutAlgorithm {
             }
             self.element_manager
                 .set_layout_bounds_for_data_index(current_index, bounds);
+            previous_bounds = bounds;
             previous_index = current_index;
             current_index += step;
         }
-        let count = context.item_count();
+        let count = item_count;
         if forward {
             self.last_inside.set(if previous_index == count - 1 {
                 count - 1
@@ -609,22 +648,6 @@ impl FlowLayoutAlgorithm {
         }
         self.element_manager
             .discard_elements_outside_window(forward, current_index);
-    }
-    fn should_continue_filling(&self, index: i32, forward: bool) -> bool {
-        let context = self.context();
-        if !context.is_virtualizing() {
-            return true;
-        }
-        let axis = self.axis();
-        let window = context.realization_rect();
-        let bounds = self.element_manager.layout_bounds_for_data_index(index);
-        if forward {
-            axis.major_start(bounds) < axis.major_end(window)
-                && axis.minor_start(bounds) < axis.minor_end(window)
-        } else {
-            axis.major_end(bounds) > axis.major_start(window)
-                && axis.minor_end(bounds) > axis.minor_start(window)
-        }
     }
     fn estimate_extent(
         &self,
@@ -676,6 +699,7 @@ impl FlowLayoutAlgorithm {
             }
         }
     }
+    #[allow(clippy::too_many_arguments)]
     fn perform_line_alignment(
         &self,
         first: i32,
@@ -686,13 +710,12 @@ impl FlowLayoutAlgorithm {
         alignment: FlowLayoutLineAlignment,
         wrapping: bool,
         final_size: Size,
+        axis: OrientationBasedMeasures,
+        extent: Rect,
+        uniform_grid: Option<((u32, f64), u32)>,
+        spacing: f64,
+        scroll_same_as_flow: bool,
     ) {
-        let axis = self.axis();
-        let extent = self.last_extent.get();
-        let uniform_grid = self
-            .uniform_grid
-            .get()
-            .map(|metrics| (metrics, self.context().item_count() as u32));
         for index in first..first + count {
             let mut bounds = axis.with_major_size(
                 self.element_manager.layout_bounds_for_range_index(index),
@@ -704,7 +727,6 @@ impl FlowLayoutAlgorithm {
                     let column = data_index % items_per_line;
                     let row_start = data_index - column;
                     let row_count = (item_count - row_start).min(items_per_line);
-                    let spacing = self.last_item_spacing.get();
                     let width = row_count as f64 * minor_size
                         + row_count.saturating_sub(1) as f64 * spacing;
                     bounds = axis.with_minor_start(bounds, column as f64 * (minor_size + spacing));
@@ -715,7 +737,7 @@ impl FlowLayoutAlgorithm {
                 } else {
                     ((index - first) as u32, count as u32, space_start, space_end)
                 };
-            if !self.scroll_same_as_flow.get() && (start != 0.0 || end != 0.0) {
+            if !scroll_same_as_flow && (start != 0.0 || end != 0.0) {
                 let total = start + end;
                 let i = alignment_index as f64;
                 let count = alignment_count;

@@ -821,5 +821,144 @@ fn round3_core_cdp_hardening_tests() {
     browser.disconnect(conn);
 }
 
+#[test]
+fn password_selector_oracle_and_password_char_clear_are_blocked() {
+    use ferroui_base::input::text_input::{TextInputContentType, TextInputOptions};
+
+    let _lock = TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    let (_app, window, panel, _button, text) = fixture();
+    text.set_password_char('*');
+    text.set_text(Some("SuperSecret42"));
+
+    // Also add a second TextBox marked as password purely via TextInputOptions.ContentType.
+    let pin_box = TextBox::new();
+    pin_box.set_name(Some("pinEditor".into()));
+    TextInputOptions::set_content_type(&pin_box.clone().upcast(), TextInputContentType::Pin);
+    pin_box.set_text(Some("9876"));
+    panel.children().add(pin_box.clone());
+    window.measure(Size::new(400.0, 300.0));
+    window.arrange(ferroui_base::Rect::new(0.0, 0.0, 400.0, 300.0));
+
+    let mut session = CdpSession::new(&window.clone().upcast::<TopLevel>(), "1");
+    let editor_id = find(&mut session, "#editor");
+    let pin_id = find(&mut session, "#pinEditor");
+
+    // 1. Live Selector::match_ must NOT act as an oracle on password Text/Value properties.
+    for selector in [
+        "TextBox[Text=SuperSecret42]",
+        "TextBox:not(TextBox[Text=WrongValue])",
+        "TextBox[Text=9876]",
+    ] {
+        let res = command(
+            &mut session,
+            "DOM.querySelectorAll",
+            json!({"nodeId": 1, "selector": selector}),
+        );
+        let ids = res["nodeIds"].as_array().unwrap();
+        assert!(
+            !ids.contains(&json!(editor_id)) && !ids.contains(&json!(pin_id)),
+            "password oracle matched via selector '{selector}': {ids:?}"
+        );
+    }
+    let attached_oracle = session.handle(
+        &json!({"id": 9, "method": "DOM.querySelectorAll", "params": {"nodeId": 1, "selector": "TextBox[(TextBox.Text)=SuperSecret42]"}}).to_string(),
+    );
+    assert!(
+        attached_oracle[0].get("error").is_some()
+            || attached_oracle[0]["result"]["nodeIds"]
+                .as_array()
+                .is_some_and(|ids| !ids.contains(&json!(editor_id))),
+        "attached-property password oracle leaked: {attached_oracle:?}"
+    );
+
+    // 2. DOM.performSearch must NOT return the password node when searching for plaintext.
+    let search = command(
+        &mut session,
+        "DOM.performSearch",
+        json!({"query": "SuperSecret42"}),
+    );
+    assert_eq!(search["resultCount"], 0);
+
+    // 3. Clearing or weakening PasswordChar / ContentType / RevealPassword=true via DevTools is rejected.
+    let clear_err = session.handle(
+        &json!({"id": 10, "method": "FerroUI.setProperty", "params": {"nodeId": editor_id, "name": "PasswordChar", "clear": true}}).to_string(),
+    );
+    assert!(clear_err[0].get("error").is_some(), "clear PasswordChar succeeded: {clear_err:?}");
+    assert_eq!(text.password_char(), '*');
+
+    let set_zero_err = session.handle(
+        &json!({"id": 11, "method": "DOM.setAttributeValue", "params": {"nodeId": editor_id, "name": "PasswordChar", "value": ""}}).to_string(),
+    );
+    assert!(set_zero_err[0].get("error").is_some());
+    assert_eq!(text.password_char(), '*');
+
+    let reveal_err = session.handle(
+        &json!({"id": 12, "method": "FerroUI.setProperty", "params": {"nodeId": editor_id, "name": "RevealPassword", "value": true}}).to_string(),
+    );
+    assert!(reveal_err[0].get("error").is_some());
+
+    // 4. ContentType=Pin TextBox is also marked isPassword and redacted in snapshot & properties.
+    let snap = command(&mut session, "FerroUI.getSnapshot", json!({}));
+    let pin_node = snap["nodes"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|n| n["testId"] == "pinEditor")
+        .expect("pinEditor node");
+    assert_eq!(pin_node["isPassword"], true);
+    assert!(pin_node.get("value").is_none() || pin_node["value"].is_null());
+    let pin_props = command(&mut session, "FerroUI.getProperties", json!({"nodeId": pin_id}));
+    assert!(!pin_props.to_string().contains("9876"));
+}
+
+#[test]
+fn browser_handle_reentrant_allows_nested_cdp_commands_during_action_and_pattern() {
+    use std::cell::RefCell;
+
+    let _lock = TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    let (_app, window, _panel, _button, _text) = fixture();
+    let browser = Rc::new(RefCell::new(Browser::new()));
+    let target = browser.borrow_mut().register(&window.clone().upcast());
+    let conn = browser.borrow_mut().connect(Some(&target)).unwrap();
+
+    // Register a custom action that simulates a modal dialog reentering Browser::handle_reentrant.
+    let nested_browser = browser.clone();
+    register_action("test.reenter", move |_| {
+        let nested = Browser::handle_reentrant(
+            &nested_browser,
+            conn,
+            r#"{"id":99,"method":"DOM.getDocument","params":{"depth":1}}"#,
+        );
+        assert!(
+            nested[0].get("error").is_none(),
+            "nested CDP call failed inside action: {nested:?}"
+        );
+        Ok(json!({"nestedRootNodeType": nested[0]["result"]["root"]["nodeType"]}))
+    });
+
+    let outer = Browser::handle_reentrant(
+        &browser,
+        conn,
+        r#"{"id":1,"method":"FerroUI.invokeAction","params":{"name":"test.reenter"}}"#,
+    );
+    unregister_action("test.reenter");
+    assert!(outer[0].get("error").is_none(), "outer call failed: {outer:?}");
+    assert_eq!(outer[0]["result"]["result"]["nestedRootNodeType"], 9);
+
+    // Also verify failing ferroui.navigate action propagates error instead of swallowing it.
+    register_action("ferroui.navigate", |_| Err("route rejected".into()));
+    let nav_err = Browser::handle_reentrant(
+        &browser,
+        conn,
+        r#"{"id":2,"method":"Page.navigate","params":{"url":"ferroui://bad"}}"#,
+    );
+    unregister_action("ferroui.navigate");
+    assert!(
+        nav_err[0].get("error").is_some(),
+        "failing ferroui.navigate error was swallowed: {nav_err:?}"
+    );
+    browser.borrow_mut().disconnect(conn);
+}
+
 
 

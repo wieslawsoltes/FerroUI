@@ -1243,10 +1243,25 @@ impl ProGpuEngine {
         !bytes.is_empty() && self.engine.borrow().read_pipeline_record(bytes) > 0
     }
 
-    /// Starts asynchronous worker-thread compilation of the pipelines listed in the loaded record
-    /// (or the hot-first common UI pipeline set when no record was loaded).
+    /// Starts asynchronous bounded multi-worker compilation of the pipelines listed in the loaded
+    /// record (or the hot-first common UI pipeline set when no record was loaded).
+    ///
+    /// Worker count defaults to `clamp(available_parallelism / 2, 1, 4)` (overridable via
+    /// `FERROUI_PROGPU_PREWARM_WORKERS`, clamped to `1..=4`, and fixed to `1` on Emscripten).
     pub fn prewarm(&self) -> bool {
-        self.engine.borrow().start_prewarm()
+        #[cfg(target_os = "emscripten")]
+        let workers = 1usize;
+        #[cfg(not(target_os = "emscripten"))]
+        let workers = std::env::var("FERROUI_PROGPU_PREWARM_WORKERS")
+            .ok()
+            .and_then(|raw| raw.trim().parse::<usize>().ok())
+            .map(|n| n.clamp(1, 4))
+            .unwrap_or_else(|| {
+                std::thread::available_parallelism()
+                    .map(|n| (n.get() / 2).clamp(1, 4))
+                    .unwrap_or(2)
+            });
+        self.engine.borrow().start_prewarm_with_workers(workers)
     }
 
     /// Queries the progress of background pipeline prewarming.

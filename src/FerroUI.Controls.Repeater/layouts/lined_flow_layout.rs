@@ -3,7 +3,7 @@
 
 use super::lined_flow_layout_algorithm::{
     compute_fast_path, compute_regular_path, displayed_line_range, finish_line, frozen_line_range,
-    line_scale, ItemMetrics, LineOptions, LinedFlowLine,
+    line_scale, ItemMetrics, LineOptions, LineWidths, LinedFlowLine,
 };
 use super::lined_flow_layout_items_info_requested_event_args::LinedFlowItemsInfo;
 use super::*;
@@ -19,6 +19,7 @@ use ferroui_base::{
     FerroObjectImplExt, FerroProperty, FerroPropertyChangedEventArgs, Point, Rect, Ref, Size,
     StyledProperty, WeakRef,
 };
+use rustc_hash::FxHashMap;
 use std::cell::{Cell, RefCell};
 use std::collections::BTreeMap;
 use std::rc::Rc;
@@ -62,13 +63,13 @@ pub struct LinedFlowLayout {
     diagnostic_average_ratio: Cell<f64>,
     current_available_width: Cell<f64>,
     realization_shift: Cell<f64>,
-    measure_metrics: RefCell<BTreeMap<i32, ItemMetrics>>,
+    measure_metrics: RefCell<FxHashMap<i32, ItemMetrics>>,
     actual_line_height: Cell<f64>,
     average_items_per_line: Cell<(f64, f64)>,
     aspect_ratios: RefCell<LinedFlowLayoutItemAspectRatios>,
     items_info: RefCell<Rc<LinedFlowItemsInfo>>,
     lines: RefCell<Rc<Vec<LinedFlowLine>>>,
-    measured_widths: RefCell<BTreeMap<i32, f64>>,
+    measured_widths: RefCell<FxHashMap<i32, f64>>,
     locked_items: RefCell<BTreeMap<i32, i32>>,
     first_or_last_locked: Cell<bool>,
     items_info_requested: HandlerList<dyn Fn(&LinedFlowLayoutItemsInfoRequestedEventArgs)>,
@@ -77,6 +78,7 @@ pub struct LinedFlowLayout {
     last_frozen_line: Cell<i32>,
     previous_available_width: Cell<f64>,
     max_line_width: Cell<f64>,
+    fast_path_max_line_width: Cell<f64>,
     force_relayout: Cell<bool>,
     measure_countdown: Cell<i32>,
     anchor_index: Cell<i32>,
@@ -134,13 +136,13 @@ impl LinedFlowLayout {
             diagnostic_average_ratio: Cell::new(0.0),
             current_available_width: Cell::new(0.0),
             realization_shift: Cell::new(0.0),
-            measure_metrics: RefCell::new(BTreeMap::new()),
+            measure_metrics: RefCell::new(FxHashMap::default()),
             actual_line_height: Cell::new(0.0),
             average_items_per_line: Cell::new((0.0, 0.0)),
             aspect_ratios: RefCell::new(LinedFlowLayoutItemAspectRatios::new()),
             items_info: RefCell::new(Rc::new(LinedFlowItemsInfo::default())),
             lines: RefCell::new(Rc::new(Vec::new())),
-            measured_widths: RefCell::new(BTreeMap::new()),
+            measured_widths: RefCell::new(FxHashMap::default()),
             locked_items: RefCell::new(BTreeMap::new()),
             first_or_last_locked: Cell::new(false),
             items_info_requested: HandlerList::new(),
@@ -149,6 +151,7 @@ impl LinedFlowLayout {
             last_frozen_line: Cell::new(-1),
             previous_available_width: Cell::new(0.0),
             max_line_width: Cell::new(0.0),
+            fast_path_max_line_width: Cell::new(0.0),
             force_relayout: Cell::new(true),
             measure_countdown: Cell::new(5),
             anchor_index: Cell::new(-1),
@@ -438,13 +441,12 @@ impl LinedFlowLayout {
         if let Some(line) = self.locked_items.borrow().get(&item).copied() {
             return line;
         }
-        if let Some(line) = self
-            .lines
-            .borrow()
-            .iter()
-            .find(|line| item >= line.first && item < line.end())
-        {
-            return line.index;
+        let lines = self.lines.borrow();
+        let pos = lines.partition_point(|line| line.end() <= item);
+        if let Some(line) = lines.get(pos) {
+            if item >= line.first && item < line.end() {
+                return line.index;
+            }
         }
         (item as f64 / self.average_items_per_line.get().1.max(1.0)) as i32
     }
@@ -918,17 +920,29 @@ impl LinedFlowLayout {
             1.0
         });
     }
-    fn measured_item_metrics(&self, element: &Control, index: i32) -> ItemMetrics {
+    fn measured_item_metrics(
+        &self,
+        element: &Control,
+        index: i32,
+        cached_root_scale: &mut Option<f64>,
+    ) -> ItemMetrics {
         // Layoutable::DesiredSize already contains the rounded margin and
         // content constraints. LinedFlow's allocation widths are outer slots,
         // so applying a bare MaxWidth again would remove the margin and clip
         // the content. Convert the constraints to that same coordinate space.
-        self.update_rounding_scale(element);
+        let use_rounding = element.use_layout_rounding();
+        let scale = if use_rounding {
+            let scale = *cached_root_scale.get_or_insert_with(|| LayoutHelper::get_layout_scale(element));
+            self.rounding_scale.set(scale);
+            scale
+        } else {
+            self.rounding_scale.set(1.0);
+            1.0
+        };
         let mut margin = element.margin();
         let mut minimum = element.min_width();
         let mut maximum = element.max_width().max(minimum);
-        if element.use_layout_rounding() {
-            let scale = self.rounding_scale.get();
+        if use_rounding {
             margin = LayoutHelper::round_layout_thickness(margin, scale);
             minimum = LayoutHelper::round_layout_size_up(Size::new(minimum, 0.0), scale).width;
             maximum = LayoutHelper::round_layout_size_up(Size::new(maximum, 0.0), scale).width;
@@ -969,6 +983,12 @@ impl LinedFlowLayout {
             }
             changed = true;
         } else {
+            // Discard out-of-window items before realizing newly exposed ones so recycled
+            // controls return to the pool and are reused immediately instead of allocating new ones.
+            self.element_manager
+                .discard_elements_outside_window(false, first - 1);
+            self.element_manager
+                .discard_elements_outside_window(true, end);
             for index in (first..old_first).rev() {
                 self.element_manager.ensure_element_realized(false, index);
                 changed = true;
@@ -977,10 +997,6 @@ impl LinedFlowLayout {
                 self.element_manager.ensure_element_realized(true, index);
                 changed = true;
             }
-            self.element_manager
-                .discard_elements_outside_window(false, first - 1);
-            self.element_manager
-                .discard_elements_outside_window(true, end);
         }
         changed
     }
@@ -1051,6 +1067,7 @@ impl LinedFlowLayout {
         let newly_realized = !metadata_only && self.ensure_range(context, first, end);
         let mut metrics = Vec::with_capacity((end - first).max(0) as usize);
         let mut observations = Vec::new();
+        let mut cached_root_scale = None;
         for index in first..end {
             if info.contains(index) {
                 let ratio = info.ratios[(index - info.start) as usize];
@@ -1082,7 +1099,7 @@ impl LinedFlowLayout {
                 let element = self.element_manager.get_realized_element(index);
                 element.measure(Size::new(f64::INFINITY, height));
                 let desired = element.desired_size();
-                let measured = self.measured_item_metrics(&element, index);
+                let measured = self.measured_item_metrics(&element, index, &mut cached_root_scale);
                 metrics.push(measured);
                 self.measure_metrics.borrow_mut().insert(index, measured);
                 if desired.height > 0.0 {
@@ -1190,7 +1207,6 @@ impl LinedFlowLayout {
             return Vec::new();
         }
         let old_lines = self.lines.borrow().clone();
-        let previous_widths = self.measured_widths.borrow().clone();
         let visible = context.visible_rect();
         let stride = self.actual_line_height() + self.line_spacing();
         let scroll_offset = if self.anchor_index.get() >= 0 {
@@ -1217,35 +1233,41 @@ impl LinedFlowLayout {
         );
         let first_item = metrics[0].index;
         let end_item = metrics.last().expect("nonempty metrics").index + 1;
-        let locks = self.locked_items.borrow().clone();
         let can_freeze = !self.force_relayout.get()
             && context.is_virtualizing()
             && visible.height > 0.0
             && self.previous_available_width.get() == width;
-        let frozen = old_lines
-            .iter()
-            .filter(|line| {
-                can_freeze
-                    && line.first >= first_item
-                    && line.end() <= end_item
-                    && line.index >= first_line
-                    && line.index < first_line + count
-                    && line.index >= first_frozen
-                    && line.index <= last_frozen
-            })
-            .cloned()
-            .collect::<Vec<_>>();
+        let frozen = if can_freeze {
+            old_lines
+                .iter()
+                .filter(|line| {
+                    line.first >= first_item
+                        && line.end() <= end_item
+                        && line.index >= first_line
+                        && line.index < first_line + count
+                        && line.index >= first_frozen
+                        && line.index <= last_frozen
+                })
+                .cloned()
+                .collect::<Vec<_>>()
+        } else {
+            Vec::new()
+        };
         let mut result = None;
+        let mut frozen_result_range = 0usize..0usize;
         if let (Some(first), Some(last)) = (frozen.first(), frozen.last()) {
             let first_offset = (first.first - first_item) as usize;
             let last_offset = (last.end() - first_item) as usize;
             let before_lines = first.index - first_line;
             let after_lines = first_line + count - last.index - 1;
-            let frozen_changed = metrics[first_offset..last_offset].iter().any(|item| {
-                previous_widths
-                    .get(&item.index)
-                    .is_none_or(|old| *old != item.width)
-            });
+            let frozen_changed = {
+                let previous_widths = self.measured_widths.borrow();
+                metrics[first_offset..last_offset].iter().any(|item| {
+                    previous_widths
+                        .get(&item.index)
+                        .is_none_or(|old| *old != item.width)
+                })
+            };
             if frozen_changed {
                 LayoutsTestHooks::notify_invalidated(
                     &self.to_ref().upcast(),
@@ -1264,6 +1286,7 @@ impl LinedFlowLayout {
                 // Frozen lines keep their previous membership and measured
                 // widths. Each unfrozen block is optimized independently from
                 // the frozen edge: backward above it, forward below it.
+                let locks = self.locked_items.borrow();
                 let mut partitioned = Vec::with_capacity(count as usize);
                 if before_lines > 0 {
                     let mut options = self.line_options(context, width, first_line, before_lines);
@@ -1275,7 +1298,9 @@ impl LinedFlowLayout {
                     ));
                 }
                 let first_after_line = last.index + 1;
+                let frozen_start = partitioned.len();
                 partitioned.extend(frozen);
+                frozen_result_range = frozen_start..partitioned.len();
                 if after_lines > 0 {
                     let mut options =
                         self.line_options(context, width, first_after_line, after_lines);
@@ -1290,6 +1315,7 @@ impl LinedFlowLayout {
             }
         }
         let mut result = result.unwrap_or_else(|| {
+            let locks = self.locked_items.borrow();
             compute_regular_path(
                 metrics,
                 self.line_options(context, width, first_line, count),
@@ -1302,33 +1328,46 @@ impl LinedFlowLayout {
         if self.items_info.borrow().start == -1
             && self.items_stretch() == LinedFlowLayoutItemsStretch::Fill
         {
-            for line in &mut result {
-                if line.end() == self.item_count.get() {
+            let spacing = self.min_item_spacing();
+            let line_height = self.actual_line_height();
+            let eps = 1.0 / self.rounding_scale.get();
+            let item_count = self.item_count.get();
+            let mut line_metrics = Vec::new();
+            for (line_pos, line) in result.iter_mut().enumerate() {
+                if line.end() == item_count || frozen_result_range.contains(&line_pos) {
                     continue;
                 }
                 let start = (line.first - first_item) as usize;
-                let mut line_metrics = metrics[start..start + line.widths.len()].to_vec();
-                let desired = line_metrics.iter().map(|item| item.width).sum::<f64>()
-                    + self.min_item_spacing() * line_metrics.len().saturating_sub(1) as f64;
+                let slice = &metrics[start..start + line.widths.len()];
+                let desired = slice.iter().map(|item| item.width).sum::<f64>()
+                    + spacing * slice.len().saturating_sub(1) as f64;
                 if desired <= 0.0 || desired >= width {
                     continue;
                 }
+                if !slice.iter().any(|item| {
+                    item.maximum > item.minimum && (item.minimum - item.width).abs() <= eps
+                }) {
+                    continue;
+                }
+                line_metrics.clear();
+                line_metrics.extend_from_slice(slice);
+                let mut any_clamped = false;
                 loop {
-                    let factor = line_scale(&line_metrics, width, self.min_item_spacing(), true);
+                    let factor = line_scale(&line_metrics, width, spacing, true);
                     let mut found = false;
                     for item in &mut line_metrics {
                         if item.maximum <= item.minimum
-                            || (factor - 1.0) * item.minimum <= 1.0 / self.rounding_scale.get()
-                            || (item.minimum - item.width).abs() > 1.0 / self.rounding_scale.get()
+                            || (factor - 1.0) * item.minimum <= eps
+                            || (item.minimum - item.width).abs() > eps
                         {
                             continue;
                         }
                         let element = self.element_manager.get_realized_element(item.index);
-                        element.measure(Size::new(item.width * factor, self.actual_line_height()));
+                        element.measure(Size::new(item.width * factor, line_height));
                         let measured = element.desired_size().width;
-                        element.measure(Size::new(item.width, self.actual_line_height()));
-                        if (item.minimum - measured).abs() <= 1.0 / self.rounding_scale.get() {
+                        if (item.minimum - measured).abs() <= eps {
                             item.maximum = item.minimum;
+                            any_clamped = true;
                             found = true;
                             break;
                         }
@@ -1337,20 +1376,23 @@ impl LinedFlowLayout {
                         break;
                     }
                 }
-                *line = finish_line(
-                    &line_metrics,
-                    line.index,
-                    self.line_options(context, width, line.index, 1),
-                    false,
-                );
+                if any_clamped {
+                    *line = finish_line(
+                        &line_metrics,
+                        line.index,
+                        self.line_options(context, width, line.index, 1),
+                        false,
+                    );
+                }
             }
         }
         self.first_frozen_line.set(first_frozen);
         self.last_frozen_line.set(last_frozen);
-        *self.measured_widths.borrow_mut() = metrics
-            .iter()
-            .map(|item| (item.index, item.width))
-            .collect();
+        {
+            let mut widths_map = self.measured_widths.borrow_mut();
+            widths_map.clear();
+            widths_map.extend(metrics.iter().map(|item| (item.index, item.width)));
+        }
         result
     }
     fn compute_fast_lines(
@@ -1364,6 +1406,10 @@ impl LinedFlowLayout {
             &metrics,
             self.line_options(context, width, 0, count),
         ));
+        let fast_max_width = lines
+            .iter()
+            .fold(0.0f64, |acc, line| acc.max(line.desired_width));
+        self.fast_path_max_line_width.set(fast_max_width);
         let average = if lines.len() <= 1 {
             count as f64
         } else {
@@ -1511,7 +1557,7 @@ impl LinedFlowLayout {
         let lines = Rc::new(vec![LinedFlowLine {
             index: 0,
             first: 0,
-            widths,
+            widths: LineWidths::from_vec(widths),
             desired_width: width,
         }]);
         self.realize_and_measure_lines(context, &lines, false);
@@ -1602,6 +1648,7 @@ impl VirtualizingLayoutImpl for LinedFlowLayout {
         this.realization_shift.set(0.0);
         this.rounding_scale.set(1.0);
         this.max_line_width.set(0.0);
+        this.fast_path_max_line_width.set(0.0);
         this.previous_available_width.set(0.0);
         this.stop_timer();
         this.unlock_items();
@@ -1723,21 +1770,27 @@ impl VirtualizingLayoutImpl for LinedFlowLayout {
         *this.lines.borrow_mut() = lines.clone();
         this.realize_and_measure_lines(context, &lines, metadata);
         this.complete_anchor_measure(context, previous_anchor);
-        let mut max_line_width = 0.0f64;
-        for line in lines.iter() {
-            if metadata {
-                max_line_width = max_line_width.max(line.desired_width);
-            } else if line.index >= this.first_frozen_line.get()
-                && line.index <= this.last_frozen_line.get()
-            {
-                let actual_width = (line.first..line.end())
-                    .filter_map(|index| this.element_manager.get_element_if_realized(index))
-                    .map(|element| element.desired_size().width)
-                    .sum::<f64>()
-                    + this.min_item_spacing() * line.widths.len().saturating_sub(1) as f64;
-                max_line_width = max_line_width.max(actual_width);
+        let max_line_width = if this.uses_fast_path_layout() && metadata {
+            this.fast_path_max_line_width.get()
+        } else {
+            let min_spacing = this.min_item_spacing();
+            let first_frozen = this.first_frozen_line.get();
+            let last_frozen = this.last_frozen_line.get();
+            let mut max_w = 0.0f64;
+            for line in lines.iter() {
+                if metadata {
+                    max_w = max_w.max(line.desired_width);
+                } else if line.index >= first_frozen && line.index <= last_frozen {
+                    let actual_width = (line.first..line.end())
+                        .filter_map(|index| this.element_manager.get_element_if_realized(index))
+                        .map(|element| element.desired_size().width)
+                        .sum::<f64>()
+                        + min_spacing * line.widths.len().saturating_sub(1) as f64;
+                    max_w = max_w.max(actual_width);
+                }
             }
-        }
+            max_w
+        };
         this.max_line_width.set(max_line_width);
         *this.lines.borrow_mut() = lines;
         this.previous_available_width.set(width);
@@ -1788,11 +1841,17 @@ impl VirtualizingLayoutImpl for LinedFlowLayout {
         let width = this.previous_available_width.get();
         let metadata = this.uses_arrange_width_info();
         let scale = this.rounding_scale.get();
+        let stretch = this.items_stretch();
+        let justification = this.items_justification();
+        let line_spacing = this.line_spacing();
+        let total_lines = this.line_count();
         let first_realized = this.element_manager.first_realized_data_index();
         let end_realized = first_realized + this.element_manager.realized_element_count();
         // GetFirstFullyRealizedLineIndex skips a partially realized leading
         // line, but ArrangeConstrainedLines still processes a trailing prefix.
         let start = lines.partition_point(|line| line.first < first_realized);
+        let mut elements: Vec<Ref<Control>> = Vec::new();
+        let mut widths: Vec<f64> = Vec::new();
         for line in &lines[start..] {
             if line.first >= end_realized {
                 break;
@@ -1803,32 +1862,32 @@ impl VirtualizingLayoutImpl for LinedFlowLayout {
             // realized DesiredSize values. Never create missing controls here.
             let begin = line.first;
             let end = line.end().min(end_realized);
-            let elements = (begin..end)
-                .map(|index| this.element_manager.get_realized_element(index))
-                .collect::<Vec<_>>();
-            let widths = line
-                .widths
-                .iter()
-                .enumerate()
-                .map(|(position, allocated)| {
-                    let index = line.first + position as i32;
-                    if metadata {
-                        *allocated
-                    } else if index >= begin && index < end {
-                        elements[(index - begin) as usize].desired_size().width
-                    } else {
-                        0.0
-                    }
-                })
-                .collect::<Vec<_>>();
+            elements.clear();
+            for index in begin..end {
+                elements.push(this.element_manager.get_realized_element(index));
+            }
+            widths.clear();
+            let mut width_sum = 0.0;
+            for (position, allocated) in line.widths.iter().enumerate() {
+                let index = line.first + position as i32;
+                let w = if metadata {
+                    *allocated
+                } else if index >= begin && index < end {
+                    elements[(index - begin) as usize].desired_size().width
+                } else {
+                    0.0
+                };
+                widths.push(w);
+                width_sum += w;
+            }
             let count = widths.len();
-            let line_width = widths.iter().sum::<f64>() + spacing * count.saturating_sub(1) as f64;
+            let line_width = width_sum + spacing * count.saturating_sub(1) as f64;
             let extra = width - line_width;
             let mut x = 0.0;
             let mut item_spacing = spacing;
-            if this.items_stretch() == LinedFlowLayoutItemsStretch::None {
+            if stretch == LinedFlowLayoutItemsStretch::None {
                 if extra > 0.0 {
-                    match this.items_justification() {
+                    match justification {
                         LinedFlowLayoutItemsJustification::Start => {}
                         LinedFlowLayoutItemsJustification::Center => x = extra / 2.0,
                         LinedFlowLayoutItemsJustification::End => x = extra,
@@ -1851,13 +1910,13 @@ impl VirtualizingLayoutImpl for LinedFlowLayout {
                 }
             } else if count > 1 && extra != 0.0 {
                 let rounding_delta = extra.abs() <= 0.5 / scale * count as f64;
-                let constrained_expansion = extra > 0.0 && line.index + 1 != this.line_count();
+                let constrained_expansion = extra > 0.0 && line.index + 1 != total_lines;
                 if rounding_delta || constrained_expansion {
                     item_spacing += extra / (count - 1) as f64;
                 }
             }
-            let y = line.index as f64 * (height + this.line_spacing());
-            for (element, item_width) in elements.iter().zip(widths) {
+            let y = line.index as f64 * (height + line_spacing);
+            for (element, &item_width) in elements.iter().zip(widths.iter()) {
                 // FerroUI's Layoutable applies the visual-root scaling and
                 // layout rounding, just as UIElement.Arrange does upstream.
                 element.arrange(Rect::new(x, y, item_width, height));
