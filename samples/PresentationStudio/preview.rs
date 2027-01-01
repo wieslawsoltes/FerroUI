@@ -6,6 +6,7 @@ use ferroui_base::media::imaging::{BitmapEncoderOptions, PngBitmapEncoderOptions
 use ferroui_base::styling::ThemeVariant;
 use ferroui_base::threading::{CancellationToken, Dispatcher, DispatcherFrame, DispatcherPriority, DispatcherTimer};
 use ferroui_controls::{AppBuilder, Application, Window};
+use ferroui_controls_office::known_equations;
 use ferroui_platform_integration::headless::{
     FerroHeadlessPlatform, FerroHeadlessPlatformExtensions, FerroHeadlessPlatformOptions, HeadlessUnitTestSession,
     HeadlessWindowExtensions,
@@ -81,6 +82,13 @@ fn main() {
                 ribbon.select_tab_id("shape");
                 save(&window, &folder.join("shape.png"));
             }
+            studio.session().edit(|editor| {
+                editor.select(Selection::default());
+                editor.insert_equation(Some(known_equations().items[5].math()));
+            });
+            run(200);
+            assert!(ribbon.select_tab_id("equation"), "the equation has a tab");
+            save(&window, &folder.join("equation.png"));
             ribbon.set_is_backstage_open(true);
             run(200);
             for page in ["New", "Open", "Info", "Print", "Export"] {

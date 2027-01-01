@@ -138,6 +138,10 @@ impl Editor {
             shapes,
             slides: Vec::new(),
         };
+        if self.is_in_equation() {
+            let shape = Shape::text_box(self.copy_in_equation()?, Default::default());
+            return Some(clip(ClipKind::Text, vec![Arc::new(shape)]));
+        }
         if let Some((_, selection, body)) = self.edited_text() {
             let range = selection.to_range();
             if range.is_empty() {
@@ -312,6 +316,9 @@ impl Editor {
         let body = self.state.document.import_text(&clip.document, clip.from, &body, self.view());
         self.touch();
         let _ = look;
+        if self.is_in_equation() {
+            return self.paste_in_equation(&body);
+        }
         if self.state.selection.text.is_none() && !self.edit_selected(false) {
             return self.insert_box(body);
         }

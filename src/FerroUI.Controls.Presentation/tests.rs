@@ -285,6 +285,48 @@ fn text_is_typed_into_a_shape() {
 }
 
 #[test]
+fn an_equation_is_edited_with_the_pointer_and_keys() {
+    run(|| {
+        let stage = stage();
+        let id = stage.add(rectangle(), 200.0, 200.0, 400.0, 200.0);
+        stage.click(250.0, 250.0, NONE);
+        stage.type_text("so ");
+        stage.session.edit(|editor| editor.insert_equation(None));
+        stage.type_text("x^2+1/2 ");
+        let equation = || stage.session.read(|editor| editor.equation().map(|(math, _)| math.to_linear()));
+        assert_eq!(equation().as_deref(), Some("x^2+1/2"));
+        stage.key(Key::Right, NONE);
+        assert_eq!(equation(), None);
+        stage.type_text("!");
+        assert_eq!(stage.text(id), "so \u{FFFC}!");
+
+        // A click goes into it, and a drag selects in it.
+        let frame = {
+            stage.key(Key::Left, NONE);
+            stage.key(Key::Left, NONE);
+            let marks = stage.session.read(|editor| editor.equation_marks()).unwrap();
+            marks.frame.transform_to_aabb(marks.transform)
+        };
+        stage.click(250.0, 380.0, NONE);
+        assert_eq!(equation(), None);
+        stage.click(frame.x + 2.0, frame.center().y, NONE);
+        assert!(equation().is_some());
+        stage.drag((frame.x + 1.0, frame.center().y), (frame.right() - 1.0, frame.center().y), NONE);
+        let part = stage.session.read(|editor| editor.equation().unwrap().1);
+        assert!(!part.is_empty());
+        stage.key(Key::Delete, NONE);
+        assert_eq!(equation().as_deref(), Some(""));
+        stage.key(Key::Z, CONTROL);
+        assert_eq!(equation().as_deref(), Some("x^2+1/2"));
+        let caret = stage.control.canvas().caret_line().unwrap();
+        assert!((caret.0.y - caret.1.y).abs() > 5.0);
+        stage.key(Key::Escape, NONE);
+        assert_eq!(stage.selected(), [id]);
+        stage.close();
+    });
+}
+
+#[test]
 fn composed_text_is_in_the_slide_until_it_is_finished() {
     run(|| {
         let stage = stage();
