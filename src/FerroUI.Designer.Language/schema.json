@@ -1021,6 +1021,16 @@
           "Critical"
         ],
         "attached": false
+      },
+      "ActivationType": {
+        "name": "ActivationType",
+        "type_name": "AppNotificationActivationType",
+        "documentation": "AppNotificationButtonDefinition.ActivationType: AppNotificationActivationType",
+        "values": [
+          "Foreground",
+          "Background"
+        ],
+        "attached": false
       }
     },
     "namespace_aliases": [
@@ -33108,6 +33118,20 @@
         "name": "Group",
         "type_name": "Option<String>",
         "documentation": "ShowAppNotificationAction.Group: Option<String>",
+        "values": [],
+        "attached": false
+      },
+      "ChannelId": {
+        "name": "ChannelId",
+        "type_name": "Option<String>",
+        "documentation": "ShowAppNotificationAction.ChannelId: Option<String>",
+        "values": [],
+        "attached": false
+      },
+      "AudioUri": {
+        "name": "AudioUri",
+        "type_name": "Option<Uri>",
+        "documentation": "ShowAppNotificationAction.AudioUri: Option<Uri>",
         "values": [],
         "attached": false
       },

@@ -6986,6 +6986,28 @@ pub extern "C" fn ferro_app_notification_button_definition_set_button_style(obje
     })
 }
 
+/// Calls `ferroui_xaml_interactions_custom::AppNotificationButtonDefinition::activation_type` (generated; see `include/ferroui_xaml_interactions_custom.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_app_notification_button_definition_activation_type(object: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = shim::object::<::ferroui_xaml_interactions_custom::AppNotificationButtonDefinition>(object)?;
+        let result = ::ferroui_xaml_interactions_custom::AppNotificationButtonDefinition::activation_type(&receiver);
+        out.set(::ferroui_capi_base::enums::app_notification_activation_type_to(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_xaml_interactions_custom::AppNotificationButtonDefinition::set_activation_type` (generated; see `include/ferroui_xaml_interactions_custom.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_app_notification_button_definition_set_activation_type(object: FerroHandle, value: i32) -> FerroStatus {
+    shim::run(|| {
+        let receiver = shim::object::<::ferroui_xaml_interactions_custom::AppNotificationButtonDefinition>(object)?;
+        ::ferroui_xaml_interactions_custom::AppNotificationButtonDefinition::set_activation_type(&receiver, ::ferroui_capi_base::enums::app_notification_activation_type_from(value)?);
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_xaml_interactions_custom::AppNotificationButtonDefinitions::new` (generated; see `include/ferroui_xaml_interactions_custom.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_app_notification_button_definitions_new(out: *mut FerroHandle) -> FerroStatus {
@@ -7184,6 +7206,53 @@ pub unsafe extern "C" fn ferro_show_app_notification_action_set_group(object: Fe
         let receiver = shim::object::<::ferroui_xaml_interactions_custom::ShowAppNotificationAction>(object)?;
         let value = if has_value { Some(unsafe { shim::text(value, value_length_) }?) } else { None };
         ::ferroui_xaml_interactions_custom::ShowAppNotificationAction::set_group(&receiver, value.map(str::to_owned));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_xaml_interactions_custom::ShowAppNotificationAction::channel_id` (generated; see `include/ferroui_xaml_interactions_custom.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_show_app_notification_action_channel_id(object: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64, present: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let present = unsafe { shim::optional_out(present) };
+        let receiver = shim::object::<::ferroui_xaml_interactions_custom::ShowAppNotificationAction>(object)?;
+        let result = ::ferroui_xaml_interactions_custom::ShowAppNotificationAction::channel_id(&receiver);
+        buffer.set_optional(result.as_deref(), present)?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_xaml_interactions_custom::ShowAppNotificationAction::set_channel_id` (generated; see `include/ferroui_xaml_interactions_custom.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_show_app_notification_action_set_channel_id(object: FerroHandle, has_value: bool, value: *const c_char, value_length_: i64) -> FerroStatus {
+    shim::run(|| {
+        let receiver = shim::object::<::ferroui_xaml_interactions_custom::ShowAppNotificationAction>(object)?;
+        let value = if has_value { Some(unsafe { shim::text(value, value_length_) }?) } else { None };
+        ::ferroui_xaml_interactions_custom::ShowAppNotificationAction::set_channel_id(&receiver, value.map(str::to_owned));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_xaml_interactions_custom::ShowAppNotificationAction::audio_uri` (generated; see `include/ferroui_xaml_interactions_custom.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_show_app_notification_action_audio_uri(object: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = shim::object::<::ferroui_xaml_interactions_custom::ShowAppNotificationAction>(object)?;
+        let result = ::ferroui_xaml_interactions_custom::ShowAppNotificationAction::audio_uri(&receiver);
+        out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroui_base::utilities::Uri>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_xaml_interactions_custom::ShowAppNotificationAction::set_audio_uri` (generated; see `include/ferroui_xaml_interactions_custom.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_show_app_notification_action_set_audio_uri(object: FerroHandle, value: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let receiver = shim::object::<::ferroui_xaml_interactions_custom::ShowAppNotificationAction>(object)?;
+        let value = ::ferroui_capi_base::opaque::optional_clone_value::<::ferroui_base::utilities::Uri>(value)?;
+        ::ferroui_xaml_interactions_custom::ShowAppNotificationAction::set_audio_uri(&receiver, value);
         Ok(())
     })
 }
