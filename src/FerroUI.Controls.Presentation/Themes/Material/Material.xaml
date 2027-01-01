@@ -75,6 +75,10 @@
       </ControlTheme>
     </ResourceDictionary>
   </Styles.Resources>
+  <!-- Buttons without an area of their own: the text is over what is behind them. -->
+  <Style Selector="Button.flat">
+    <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+  </Style>
   <!-- The cells with the data of a chart. -->
   <StyleInclude Source="ferres://FerroUI.Controls.Spreadsheet/Themes/Material/Material.xaml" />
 </Styles>

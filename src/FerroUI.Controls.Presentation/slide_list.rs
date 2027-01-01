@@ -21,8 +21,8 @@ use ferroui_base::threading::{DispatcherPriority, DispatcherTimer};
 use ferroui_base::utilities::Locale;
 use ferroui_base::{
     ferro_class, ferro_impl_classes, ferro_properties, instantiate, FerroObjectImpl, FerroObjectImplExt, FerroProperty,
-    FerroPropertyChangedEventArgs, Point, Rect, Ref, Size, StyledElementImpl, StyledProperty, Thickness, VisualImpl,
-    VisualImplExt, VisualTreeAttachmentEventArgs,
+    FerroPropertyChangedEventArgs, Point, Rect, Ref, Size, StyledElementImpl, StyledProperty, Thickness, Visual,
+    VisualImpl, VisualImplExt, VisualTreeAttachmentEventArgs,
 };
 use ferroui_controls::automation::peers::AutomationPeer;
 use ferroui_controls::documents::TextElement;
@@ -194,6 +194,10 @@ fn draw_star(context: &mut DrawingContext, center: Point, radius: f64) {
 }
 
 impl SlideListItem {
+    fn static_constructor() {
+        Visual::affects_render::<Self>(&[TextElement::foreground_property().as_property()]);
+    }
+
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
     #[ferroui_base::constructor]
     pub fn construct() -> Self {
@@ -288,6 +292,10 @@ impl VisualImpl for SlideSectionHeader {
 }
 
 impl SlideSectionHeader {
+    fn static_constructor() {
+        Visual::affects_render::<Self>(&[TextElement::foreground_property().as_property()]);
+    }
+
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
     #[ferroui_base::constructor]
     pub fn construct() -> Self {

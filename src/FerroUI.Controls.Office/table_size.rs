@@ -10,7 +10,7 @@ use ferroui_base::media::{Color, DrawingContext, FlowDirection, FormattedText, T
 use ferroui_base::reactive::Subscription;
 use ferroui_base::utilities::{HandlerList, Locale};
 use ferroui_base::{
-    ferro_class, ferro_impl_classes, instantiate, FerroObjectImpl, Point, Rect, Ref, Size, StyledElementImpl,
+    ferro_class, ferro_impl_classes, instantiate, FerroObjectImpl, Point, Rect, Ref, Size, StyledElementImpl, Visual,
     VisualImpl,
 };
 use ferroui_controls::documents::TextElement;
@@ -119,6 +119,7 @@ impl InputElementImpl for TableSizePicker {
 impl TableSizePicker {
     fn static_constructor() {
         InputElement::focusable_property().override_default_value::<TableSizePicker>(true);
+        Visual::affects_render::<Self>(&[TextElement::foreground_property().as_property()]);
     }
 
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].

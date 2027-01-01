@@ -6,6 +6,15 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
   <Styles.Resources>
     <ResourceDictionary>
+      <ResourceDictionary.ThemeDictionaries>
+        <ResourceDictionary x:Key="Default">
+          <SolidColorBrush x:Key="PresentationAroundSlideBrush" Color="#FFE4E4E4" />
+        </ResourceDictionary>
+        <ResourceDictionary x:Key="Dark">
+          <SolidColorBrush x:Key="PresentationAroundSlideBrush" Color="#FF1E1E1E" />
+        </ResourceDictionary>
+      </ResourceDictionary.ThemeDictionaries>
+
       <ControlTheme x:Key="{x:Type PresentationEditor}" TargetType="PresentationEditor">
         <Setter Property="Background" Value="{DynamicResource ThemeBackgroundBrush}" />
         <Setter Property="Foreground" Value="{DynamicResource ThemeForegroundBrush}" />
@@ -41,8 +50,8 @@
       </ControlTheme>
 
       <ControlTheme x:Key="{x:Type SlideEditor}" TargetType="SlideEditor">
-        <Setter Property="Background" Value="{DynamicResource ThemeControlLowBrush}" />
-        <Setter Property="Foreground" Value="{DynamicResource ThemeForegroundLowBrush}" />
+        <Setter Property="Background" Value="{DynamicResource PresentationAroundSlideBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource ThemeForegroundBrush}" />
         <Setter Property="Template">
           <ControlTemplate>
             <Border Background="{TemplateBinding Background}" ClipToBounds="True">
@@ -61,7 +70,7 @@
       </ControlTheme>
 
       <ControlTheme x:Key="{x:Type SlideList}" TargetType="SlideList">
-        <Setter Property="Background" Value="{DynamicResource ThemeControlLowBrush}" />
+        <Setter Property="Background" Value="{DynamicResource PresentationAroundSlideBrush}" />
         <Setter Property="Foreground" Value="{DynamicResource ThemeForegroundBrush}" />
         <Setter Property="Template">
           <ControlTemplate>

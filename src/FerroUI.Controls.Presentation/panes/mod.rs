@@ -42,6 +42,7 @@ pub(crate) fn create(kind: EditorPane) -> Rc<dyn Pane> {
 pub(crate) fn flat_button(text: &str, name: &str) -> Ref<Button> {
     let button = Button::new();
     button.set_content(Some(Rc::new(text.to_owned())));
+    button.classes().add("flat");
     button.set_background(Some(crate::util::solid(Color::from_argb(0, 0, 0, 0))));
     button.set_border_thickness(Thickness::uniform(0.0));
     button.set_padding(Thickness::new(6.0, 2.0, 6.0, 2.0));
