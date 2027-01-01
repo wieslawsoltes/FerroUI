@@ -997,20 +997,20 @@ mod tests {
     #[test]
     fn os_config_paths_match_platform_conventions() {
         assert_eq!(
-            config_dir_for_os("linux", Some("/xdg"), Some("/home/a"), None),
+            config_dir_for_os("linux", Some("/xdg"), Some("/home/user"), None),
             PathBuf::from("/xdg/ferroui")
         );
         assert_eq!(
-            config_dir_for_os("linux", None, Some("/home/a"), None),
-            PathBuf::from("/home/a/.config/ferroui")
+            config_dir_for_os("linux", None, Some("/home/user"), None),
+            PathBuf::from("/home/user/.config/ferroui")
         );
         assert_eq!(
-            config_dir_for_os("macos", None, Some("/Users/a"), None),
-            PathBuf::from("/Users/a/Library/Application Support/ferroui")
+            config_dir_for_os("macos", None, Some("/Users/user"), None),
+            PathBuf::from("/Users/user/Library/Application Support/ferroui")
         );
         assert_eq!(
-            config_dir_for_os("windows", None, Some("C:\\Users\\a"), Some("C:\\Users\\a\\AppData\\Roaming")),
-            PathBuf::from("C:\\Users\\a\\AppData\\Roaming").join("ferroui")
+            config_dir_for_os("windows", None, Some("C:\\Users\\user"), Some("C:\\Users\\user\\AppData\\Roaming")),
+            PathBuf::from("C:\\Users\\user\\AppData\\Roaming").join("ferroui")
         );
     }
 

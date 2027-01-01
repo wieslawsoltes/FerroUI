@@ -1,6 +1,18 @@
 name: FerroUI CLI
 
 on:
+  workflow_call:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths:
+      - "src/tools/FerroUI.Setup.Core/**"
+      - "src/tools/FerroUI.Cli/**"
+      - "src/tools/FerroUI.Setup.Ui/**"
+      - "src/FerroUI.Mcp/**"
+      - "scripts/cli/**"
+      - "docs/cli-doctor-schema.json"
+      - ".github/workflows/cli.yml"
   push:
     branches: [main]
     paths:
@@ -11,16 +23,10 @@ on:
       - "scripts/cli/**"
       - "docs/cli-doctor-schema.json"
       - ".github/workflows/cli.yml"
-  pull_request:
-    paths:
-      - "src/tools/FerroUI.Setup.Core/**"
-      - "src/tools/FerroUI.Cli/**"
-      - "src/tools/FerroUI.Setup.Ui/**"
-      - "src/FerroUI.Mcp/**"
-      - "scripts/cli/**"
-      - "docs/cli-doctor-schema.json"
-      - ".github/workflows/cli.yml"
   workflow_dispatch:
+
+permissions:
+  contents: read
 
 concurrency:
   group: ferroui-cli-${{ github.ref }}
@@ -30,7 +36,28 @@ env:
   CARGO_TERM_COLOR: always
 
 jobs:
+  gate:
+    name: Pull request gate
+    if: ${{ !github.event.pull_request.draft }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      run: ${{ github.event_name != 'pull_request' || steps.gate.outputs.run == 'true' }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        if: github.event_name == 'pull_request'
+        with:
+          sparse-checkout: .github/actions
+      - id: gate
+        if: github.event_name == 'pull_request'
+        uses: ./.github/actions/pr-gate
+
   cli-matrix:
+    needs: gate
+    if: needs.gate.outputs.run == 'true'
     name: CLI (${{ matrix.os }})
     strategy:
       fail-fast: false
@@ -48,10 +75,14 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - name: Checkout FerroUI
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          submodules: true
 
       - name: Install pinned Rust 1.101.0
-        uses: dtolnay/rust-toolchain@1.101.0
+        uses: dtolnay/rust-toolchain@89b12181fb390509a0842a86cc55eeb8eb928c1d # stable
+        with:
+          toolchain: "1.101.0"
 
       - name: Install Linux font headers (Ubuntu runner)
         if: runner.os == 'Linux'
@@ -80,7 +111,7 @@ jobs:
       - name: Smoke test doctor, setup dry-run, init, add, config, completions, and mcp
         shell: bash
         run: |
-          BIN="target/dist/${{ matrix.bin }}"
+          BIN="$(pwd)/target/dist/${{ matrix.bin }}"
           TMP_CFG=$(mktemp -d)
           export FERROUI_CONFIG_DIR="$TMP_CFG"
           "$BIN" --version
@@ -94,13 +125,13 @@ jobs:
           "$BIN" init smoke-app --dir "$TMP_CFG/smoke-app" --template rsx --theme fluent --no-git --yes --json
           test -f "$TMP_CFG/smoke-app/Cargo.toml"
           test -f "$TMP_CFG/smoke-app/ferroui.toml"
-          (cd "$TMP_CFG/smoke-app" && "$OLDPWD/$BIN" add view Dashboard)
+          (cd "$TMP_CFG/smoke-app" && "$BIN" add view Dashboard)
           test -f "$TMP_CFG/smoke-app/src/views/dashboard.rs"
           printf '{"jsonrpc":"2.0","id":1,"method":"tools/list","params":{}}\n' | "$BIN" mcp | grep -q "ferroui_doctor"
 
       - name: Upload Linux ferroui binary for bare-container test
         if: matrix.os == 'ubuntu-latest'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: ferroui-linux-bin
           path: target/dist/ferroui
@@ -113,7 +144,7 @@ jobs:
       image: ubuntu:24.04
     steps:
       - name: Download built ferroui Linux binary
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           name: ferroui-linux-bin
           path: /tmp/ferroui-bin

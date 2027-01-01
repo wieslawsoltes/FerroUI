@@ -960,6 +960,35 @@ fn probe_rustup(ctx: &ProbeContext<'_>) -> ProbeReport {
     }
 }
 
+fn detect_windows_vswhere_msvc(ctx: &ProbeContext<'_>) -> Option<String> {
+    let vswhere = Path::new(r"C:\Program Files (x86)\Microsoft Visual Studio\Installer\vswhere.exe");
+    let vs_out = if ctx.env.is_file(vswhere) {
+        ctx.env.run_command(
+            &vswhere.display().to_string(),
+            &[
+                "-latest",
+                "-products",
+                "*",
+                "-requires",
+                "Microsoft.VisualStudio.Component.VC.Tools.x86.x64",
+                "-property",
+                "installationVersion",
+            ],
+            ctx.timeout,
+        )
+    } else {
+        ctx.env.run_command(
+            "vswhere.exe",
+            &["-latest", "-products", "*", "-property", "installationVersion"],
+            ctx.timeout,
+        )
+    };
+    vs_out
+        .filter(|o| o.success())
+        .and_then(|o| o.first_line())
+        .filter(|v| !v.is_empty())
+}
+
 fn probe_cpp_compiler(ctx: &ProbeContext<'_>) -> ProbeReport {
     let candidates: &[(&str, &[&str])] = match ctx.env.os() {
         "windows" => &[("cl", &[]), ("clang++", &["--version"]), ("g++", &["--version"])],
@@ -978,6 +1007,32 @@ fn probe_cpp_compiler(ctx: &ProbeContext<'_>) -> ProbeReport {
                 detected_version: ver.clone(),
                 expected_requirement: Some("C++17 compiler (for HarfBuzz / native crates)".into()),
                 details: format!("Found `{bin}`{}", ver.map(|v| format!(": {v}")).unwrap_or_default()),
+                remediation: None,
+                duration_ms: 0,
+            };
+        }
+    }
+    if ctx.env.os() == "windows" {
+        if let Some(ver) = detect_windows_vswhere_msvc(ctx) {
+            return ProbeReport {
+                id: "native.cpp_compiler".into(),
+                category: ProbeCategory::NativeBuildTools,
+                status: ProbeStatus::Pass,
+                detected_version: Some(format!("MSVC {ver}")),
+                expected_requirement: Some("C++17 compiler (for HarfBuzz / native crates)".into()),
+                details: format!("Visual Studio C++ Build Tools {ver} detected via vswhere (auto-located by cargo/cc)"),
+                remediation: None,
+                duration_ms: 0,
+            };
+        }
+        if ctx.env.env_var("VCToolsInstallDir").is_some() {
+            return ProbeReport {
+                id: "native.cpp_compiler".into(),
+                category: ProbeCategory::NativeBuildTools,
+                status: ProbeStatus::Pass,
+                detected_version: Some("MSVC".into()),
+                expected_requirement: Some("C++17 compiler (for HarfBuzz / native crates)".into()),
+                details: "MSVC C++ toolchain active via VCToolsInstallDir".into(),
                 remediation: None,
                 duration_ms: 0,
             };
@@ -2906,7 +2961,6 @@ mod tests {
     #[test]
     fn windows_and_macos_and_mobile_browser_probes_mock_cleanly() {
         let win = MockProbeEnv::new("windows", "x86_64")
-            .with_bin("cl", "C:\\MSVC\\cl.exe")
             .with_env("LIBCLANG_PATH", "C:\\Program Files\\LLVM\\bin")
             .with_cmd("rustc", &["--version"], 0, "rustc 1.101.0", "")
             .with_cmd("cargo", &["--version"], 0, "cargo 1.101.0", "")
@@ -2916,8 +2970,10 @@ mod tests {
             &GlobalConfig::default(),
             &DoctorOptions { targets: vec![TargetFilter::Windows], ..DoctorOptions::default() },
         );
+        assert_eq!(rep_win.probes.iter().find(|p| p.id == "native.cpp_compiler").unwrap().status, ProbeStatus::Pass);
         assert_eq!(rep_win.probes.iter().find(|p| p.id == "desktop.windows.msvc").unwrap().status, ProbeStatus::Pass);
         assert_eq!(rep_win.probes.iter().find(|p| p.id == "desktop.windows.libclang").unwrap().status, ProbeStatus::Pass);
+        assert_eq!(rep_win.exit_code(false), 0);
 
         // Android ANDROID_NDK warning & VROOOM guardrail
         let android = MockProbeEnv::new("macos", "aarch64")
@@ -2941,14 +2997,17 @@ mod tests {
 
     #[test]
     fn markdown_export_redacts_usernames_tokens_and_fingerprints() {
+        let synthetic_tok = format!("{}{}", "ghp_", "SyntheticToken1234567890");
         let env = MockProbeEnv::new("macos", "aarch64")
-            .with_env("HOME", "/Users/alice")
-            .with_env("USER", "alice")
-            .with_env("GITHUB_TOKEN", "ghp_SuperSecretToken123456");
-        let raw = "Path /Users/alice/dev token ghp_SuperSecretToken123456 fp 0123456789abcdef0123456789abcdef01234567 end";
-        let redacted = redact_sensitive_text(raw, &env);
-        assert!(!redacted.contains("alice"));
-        assert!(!redacted.contains("SuperSecretToken"));
+            .with_env("HOME", "/Users/tester")
+            .with_env("USER", "tester")
+            .with_env("GITHUB_TOKEN", &synthetic_tok);
+        let raw = format!(
+            "Path /Users/tester/dev token {synthetic_tok} fp 0123456789abcdef0123456789abcdef01234567 end"
+        );
+        let redacted = redact_sensitive_text(&raw, &env);
+        assert!(!redacted.contains("tester"));
+        assert!(!redacted.contains("SyntheticToken"));
         assert!(!redacted.contains("0123456789abcdef0123456789abcdef01234567"));
         assert!(redacted.contains("<HOME>"));
         assert!(redacted.contains("<REDACTED_FINGERPRINT>"));

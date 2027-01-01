@@ -740,11 +740,11 @@ mod tests {
             Some(ManagedInstallKind::Nix)
         );
         assert_eq!(
-            detect_managed_install(Path::new("C:\\Users\\a\\scoop\\shims\\ferroui.exe")),
+            detect_managed_install(Path::new("C:\\Users\\user\\scoop\\shims\\ferroui.exe")),
             Some(ManagedInstallKind::Scoop)
         );
         assert_eq!(
-            detect_managed_install(Path::new("/home/a/.local/bin/ferroui")),
+            detect_managed_install(Path::new("/home/user/.local/bin/ferroui")),
             None
         );
 

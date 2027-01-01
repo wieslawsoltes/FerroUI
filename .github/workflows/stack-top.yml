@@ -104,6 +104,11 @@ jobs:
     if: contains(needs.plan.outputs.workflows, ' charts.yml ')
     uses: ./.github/workflows/charts.yml
 
+  cli:
+    needs: plan
+    if: contains(needs.plan.outputs.workflows, ' cli.yml ')
+    uses: ./.github/workflows/cli.yml
+
   designer:
     needs: plan
     if: contains(needs.plan.outputs.workflows, ' designer.yml ')
