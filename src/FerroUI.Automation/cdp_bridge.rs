@@ -685,12 +685,10 @@ impl WindowsChildJob {
         }
     }
 
-    fn assign(&self, child: &Child) {
+    fn assign(&self, child: &Child) -> bool {
         use std::os::windows::io::AsRawHandle;
         use windows_sys::Win32::System::JobObjects::AssignProcessToJobObject;
-        unsafe {
-            let _ = AssignProcessToJobObject(self.0, child.as_raw_handle() as _);
-        }
+        unsafe { AssignProcessToJobObject(self.0, child.as_raw_handle() as _) != 0 }
     }
 }
 
@@ -698,8 +696,10 @@ impl WindowsChildJob {
 impl Drop for WindowsChildJob {
     fn drop(&mut self) {
         use windows_sys::Win32::Foundation::CloseHandle;
+        use windows_sys::Win32::System::JobObjects::TerminateJobObject;
         if !self.0.is_null() {
             unsafe {
+                let _ = TerminateJobObject(self.0, 1);
                 CloseHandle(self.0);
             }
             self.0 = std::ptr::null_mut();
@@ -798,6 +798,29 @@ fn connect_ws_configured(
     let ws_cfg = WebSocketConfig::default()
         .max_message_size(Some(MAX_BRIDGE_WS_BYTES))
         .max_frame_size(Some(MAX_BRIDGE_WS_BYTES));
+    if let Some(rest) = url.strip_prefix("ws://") {
+        let host_port = rest.split('/').next().unwrap_or("");
+        if let Ok(addr) = host_port.parse::<SocketAddr>() {
+            let connect_to = read_timeout
+                .or(write_timeout)
+                .unwrap_or(Duration::from_secs(5));
+            let tcp = TcpStream::connect_timeout(&addr, connect_to).map_err(|e| {
+                AutomationError::transport(format!("failed to connect WebSocket at {url}: {e}"))
+            })?;
+            let _ = tcp.set_nodelay(true);
+            let _ = tcp.set_read_timeout(read_timeout);
+            let _ = tcp.set_write_timeout(write_timeout);
+            let (ws, _) = tungstenite::client::client_with_config(
+                url,
+                MaybeTlsStream::Plain(tcp),
+                Some(ws_cfg),
+            )
+            .map_err(|e| {
+                AutomationError::transport(format!("failed to handshake WebSocket at {url}: {e}"))
+            })?;
+            return Ok(ws);
+        }
+    }
     let (ws, _) = tungstenite::client::connect_with_config(url, Some(ws_cfg), 3).map_err(|e| {
         AutomationError::transport(format!("failed to connect WebSocket at {url}: {e}"))
     })?;
@@ -841,7 +864,7 @@ impl CdpBridgeServer {
             let (http_url, child) = launch_ferroui_with_cdp(launch, config.startup_timeout)?;
             #[cfg(windows)]
             if let Some(ref job) = child_job {
-                job.assign(&child);
+                let _ = job.assign(&child);
             }
             let mut guard = BridgeChildGuard::new(child);
             let ws_url =
@@ -940,7 +963,7 @@ impl CdpBridgeServer {
         })?;
         #[cfg(windows)]
         if let Some(ref job) = child_job {
-            job.assign(&chrome_child);
+            let _ = job.assign(&chrome_child);
         }
         let mut chrome_guard = BridgeChildGuard::new(chrome_child);
 
@@ -1157,27 +1180,29 @@ impl Drop for CdpBridgeServer {
         let had_job = false;
 
         let mut chrome_child = self.chrome_child.take();
-        if let Some(ref mut child) = chrome_child {
-            // Attempt a graceful `Browser.close` so Chromium flushes and releases profile locks.
-            if let Ok(mut ws) = connect_ws_configured(
-                &self.chrome_browser_ws,
-                Some(Duration::from_millis(200)),
-                Some(Duration::from_millis(200)),
-            ) {
-                let _ = ws.send(Message::Text(
-                    json!({ "id": 1, "method": "Browser.close", "params": {} })
-                        .to_string()
-                        .into(),
-                ));
-                let _ = ws.close(None);
-            }
-            let deadline = Instant::now() + Duration::from_millis(250);
-            while Instant::now() < deadline {
-                if let Ok(Some(_)) = child.try_wait() {
-                    chrome_child = None;
-                    break;
+        if !had_job {
+            if let Some(ref mut child) = chrome_child {
+                // Attempt a graceful `Browser.close` so Chromium flushes and releases profile locks.
+                if let Ok(mut ws) = connect_ws_configured(
+                    &self.chrome_browser_ws,
+                    Some(Duration::from_millis(200)),
+                    Some(Duration::from_millis(200)),
+                ) {
+                    let _ = ws.send(Message::Text(
+                        json!({ "id": 1, "method": "Browser.close", "params": {} })
+                            .to_string()
+                            .into(),
+                    ));
+                    let _ = ws.close(None);
                 }
-                thread::sleep(Duration::from_millis(20));
+                let deadline = Instant::now() + Duration::from_millis(250);
+                while Instant::now() < deadline {
+                    if let Ok(Some(_)) = child.try_wait() {
+                        chrome_child = None;
+                        break;
+                    }
+                    thread::sleep(Duration::from_millis(20));
+                }
             }
         }
         // On Windows, closing the Job Object (`JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`) terminates
