@@ -21,6 +21,20 @@ use std::sync::Arc;
 /// What everything on a slide that is animated looks like.
 pub type States = FxHashMap<Target, State>;
 
+/// How a shape of a slide looks at a moment of its animations.
+#[derive(Clone, Debug, PartialEq)]
+pub enum ShapeLook {
+    /// As it is without them.
+    Plain,
+    /// It is not seen.
+    Gone,
+    /// As it is without them, but moved, turned or larger by a transform on the slide, and with an
+    /// opacity. A compositor shows that without drawing the shape again.
+    Posed { transform: Matrix, opacity: f64 },
+    /// Drawn in the states of the shape and of its parts.
+    Drawn(Vec<(Target, State)>),
+}
+
 /// A color as one of a document.
 pub(super) fn drawing_color(color: Rgba) -> DrawingColor {
     let part = |part: f64| (part.clamp(0.0, 1.0) * 255.0).round() as u32;
@@ -106,6 +120,42 @@ impl SlideRenderer {
             self.animated_shape(&mut content, sheet, laid, states);
         }
         Frame::new(Rc::clone(&sheet.background), Rc::new(content))
+    }
+
+    /// How a shape of a slide looks in the states of the slide.
+    pub fn look_of(&self, sheet: &LaidSheet, laid: &LaidShape, states: &States) -> ShapeLook {
+        if states.is_empty() {
+            return ShapeLook::Plain;
+        }
+        let mut own = Vec::new();
+        laid.shape.visit(&mut |shape| {
+            let of_shape = states.iter().filter(|(target, _)| target.shape() == Some(shape.id));
+            own.extend(of_shape.map(|(target, state)| (target.clone(), state.clone())));
+        });
+        let id = laid.shape.id;
+        let whole = own.iter().find(|(target, _)| *target == Target::Shape(id)).map(|(_, state)| state);
+        match (whole, own.len()) {
+            (_, 0) => ShapeLook::Plain,
+            (Some(state), _) if state.is_gone() => ShapeLook::Gone,
+            (Some(state), 1) if state.reveal.is_none() && !state.is_recolored() => {
+                let matrix = laid.to_sheet();
+                match matrix.try_invert() {
+                    Some(inverse) => {
+                        let posed = pose(Rect::from_size(laid.size()), matrix, state, sheet.size);
+                        ShapeLook::Posed { transform: inverse * posed, opacity: state.opacity }
+                    }
+                    None => ShapeLook::Gone,
+                }
+            }
+            _ => ShapeLook::Drawn(own),
+        }
+    }
+
+    /// The shape in the states of [`ShapeLook::Drawn`], where it is on its slide.
+    pub fn drawn_look(&self, sheet: &LaidSheet, laid: &Rc<LaidShape>, states: &[(Target, State)]) -> Scene {
+        let mut scene = Scene::new();
+        self.animated_shape(&mut scene, sheet, laid, &states.iter().cloned().collect());
+        scene
     }
 
     fn animated_shape(&self, scene: &mut Scene, sheet: &LaidSheet, laid: &Rc<LaidShape>, states: &States) {
@@ -260,21 +310,7 @@ impl SlideRenderer {
         if state.opacity < 1.0 {
             group.layer = Some(Layer { blend: BitmapBlendingMode::SourceOver, opacity: state.opacity });
         }
-        let own = area.center();
-        let center = own * matrix;
-        let offset = (state.offset.x * slide.width, state.offset.y * slide.height);
-        let is_still = offset == (0.0, 0.0) && state.scale == (1.0, 1.0) && state.rotation == 0.0;
-        group.transform = Some(if is_still {
-            matrix
-        } else {
-            Matrix::create_translation(-own.x, -own.y)
-                * Matrix::create_scale(state.scale.0, state.scale.1)
-                * Matrix::create_translation(own.x, own.y)
-                * matrix
-                * Matrix::create_translation(-center.x, -center.y)
-                * Matrix::create_rotation(state.rotation.to_radians())
-                * Matrix::create_translation(center.x + offset.0, center.y + offset.1)
-        });
+        group.transform = Some(pose(area, matrix, state, slide));
         scene.group(group);
     }
 
@@ -328,6 +364,24 @@ impl SlideRenderer {
         }
         self.lay_out_changed(laid, shape, sheet.options)
     }
+}
+
+/// The transform of something at `area` of its own coordinates in its state, where `matrix` leads from them
+/// without one.
+fn pose(area: Rect, matrix: Matrix, state: &State, slide: Size) -> Matrix {
+    let own = area.center();
+    let center = own * matrix;
+    let offset = (state.offset.x * slide.width, state.offset.y * slide.height);
+    if offset == (0.0, 0.0) && state.scale == (1.0, 1.0) && state.rotation == 0.0 {
+        return matrix;
+    }
+    Matrix::create_translation(-own.x, -own.y)
+        * Matrix::create_scale(state.scale.0, state.scale.1)
+        * Matrix::create_translation(own.x, own.y)
+        * matrix
+        * Matrix::create_translation(-center.x, -center.y)
+        * Matrix::create_rotation(state.rotation.to_radians())
+        * Matrix::create_translation(center.x + offset.0, center.y + offset.1)
 }
 
 fn recolor(text: &mut TextBody, paragraph: usize, state: &State, color: impl Fn(&CharacterProperties) -> DrawingColor) {

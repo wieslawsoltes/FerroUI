@@ -16,7 +16,7 @@ mod paint;
 #[cfg(test)]
 mod tests;
 
-pub use animated::States;
+pub use animated::{ShapeLook, States};
 pub use charts::SlideChart;
 pub use fields::{DateTime, FieldValues};
 pub use hit::{Hit, HitPart};
