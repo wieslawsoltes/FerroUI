@@ -7,7 +7,7 @@ use super::{
 };
 use crate::color::{DrawingColor, SchemeColor, SchemeSlot};
 use crate::drawing::{
-    fill_brush, solid_brush, stroke_path, EffectInput, Group, ImageContent, PaintArea, Painter, Scene,
+    fill_brush, solid_brush, stroke_path, DrawCommand, EffectInput, Group, ImageContent, PaintArea, Painter, Scene,
 };
 use crate::effect::Effects;
 use crate::fill::{Fill, RelativeInsets};
@@ -17,8 +17,8 @@ use crate::properties::Styled;
 use ferroui_document_text::{ItemKind, VisualRun};
 use ferroui_geometry::{Matrix, Point, Rect};
 use ferroui_rendering_contracts::media::text_formatting::GlyphInfo;
-use ferroui_rendering_contracts::media::{GlyphRun, IImmutableBrush};
-use ferroui_rendering_contracts::platform::IGeometryImpl;
+use ferroui_rendering_contracts::media::{FillRule, GlyphRun, IImmutableBrush};
+use ferroui_rendering_contracts::platform::{IGeometryImpl, IPlatformRenderInterface};
 use std::rc::Rc;
 use std::sync::Arc;
 
@@ -116,7 +116,7 @@ impl TextPainter<'_, '_> {
             Some(Fill::Solid(color)) if line.is_none() => {
                 let color = self.painter.context.resolve(color);
                 if color.alpha > 0.0 {
-                    scene.glyphs(run.platform_impl_with(self.painter.render), solid_brush(color));
+                    scene.glyph_run(run, solid_brush(color), self.painter.render);
                 }
                 return;
             }
@@ -325,6 +325,24 @@ impl TextPainter<'_, '_> {
 }
 
 /// One glyph of a run at another place.
+/// The outline of everything in a scene that is filled.
+fn letters(scene: &Scene, render: &dyn IPlatformRenderInterface) -> Option<Arc<dyn IGeometryImpl>> {
+    let outline = |command: &DrawCommand| match command {
+        DrawCommand::Glyphs { source: Some(source), .. } => Some(source.build_geometry_impl_with(render)),
+        DrawCommand::Geometry { geometry, brush: Some(_), .. } => Some(Arc::clone(geometry)),
+        DrawCommand::Group(group) => {
+            let outline = letters(&group.content, render)?;
+            Some(match group.transform {
+                Some(transform) => outline.with_transform(transform),
+                None => outline,
+            })
+        }
+        _ => None,
+    };
+    let outlines: Vec<_> = scene.commands().iter().filter_map(outline).collect();
+    (!outlines.is_empty()).then(|| render.create_geometry_group(FillRule::NonZero, &outlines))
+}
+
 fn single_glyph(run: &GlyphRun, glyph: GlyphInfo, origin: Point) -> Rc<GlyphRun> {
     GlyphRun::from_glyphs(
         run.glyph_typeface().clone(),
@@ -392,9 +410,11 @@ impl Painter<'_> {
             }
         }
         for (effects, body) in parts {
+            // The effects are around the letters themselves, not around their lines.
+            let outline = effects.inner_shadow.as_ref().and_then(|_| letters(&body, self.render));
             let input = EffectInput {
-                bounds,
-                outline: None::<Arc<dyn IGeometryImpl>>,
+                bounds: body.bounds(),
+                outline,
                 turn,
                 effects: &Styled { value: effects, placeholder: None },
             };

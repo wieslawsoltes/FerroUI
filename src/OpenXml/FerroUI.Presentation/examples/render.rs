@@ -1,15 +1,40 @@
 //! Draws the slides of a presentation into PNG files.
 //!
 //! `cargo run --release -p ferroui-presentation --example render -- deck.pptx out/slide 1280`
+//!
+//! `--new` in place of the file draws a new presentation, and `--design=Horizon` one in a design, with
+//! a slide for each layout.
 
 use ferroui_document_text::TextContext;
+use ferroui_drawingml::text::TextBody;
 use ferroui_geometry::Matrix;
 use ferroui_platform_core::FerroLocator;
-use ferroui_presentation::model::Presentation;
+use ferroui_presentation::model::{Design, Presentation};
 use ferroui_presentation::render::{FieldValues, RenderOptions, SlideRenderer};
 use ferroui_render::{Color, Renderer};
 use ferroui_rendering_contracts::platform::{IFontManagerImpl, IPlatformRenderInterface, ITextShaperImpl};
 use std::time::Instant;
+
+fn in_design(name: &str) -> Option<Presentation> {
+    let mut presentation = Design::all().iter().find(|design| design.name == name)?.build();
+    for layout in 1..presentation.layout_count(0) {
+        presentation.insert_slide(layout, 0, layout);
+    }
+    let text = "The first point of this slide\nAnother one, which is longer than the line it starts on, so it goes on\nThe end";
+    for index in 0..presentation.slide_count() {
+        let slide = presentation.slide(index);
+        let layout = presentation.layout_of(&slide).and_then(|(master, layout)| presentation.layout(master, layout));
+        let name = layout.map(|layout| layout.name.clone()).unwrap_or_default();
+        presentation.change_slide(index, |sheet| {
+            for shape in &mut sheet.shapes {
+                let is_title = shape.placeholder.as_ref().is_some_and(|place| place.kind.is_title());
+                let text = TextBody::new(if is_title { &name } else { text });
+                std::sync::Arc::make_mut(shape).text = Some(std::sync::Arc::new(text));
+            }
+        });
+    }
+    Some(presentation)
+}
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let arguments: Vec<String> = std::env::args().skip(1).collect();
@@ -24,7 +49,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     locator.bind::<dyn ITextShaperImpl>().to_constant(backend.text_shaper().ok_or("no shaper")?.clone());
     locator.bind::<dyn IPlatformRenderInterface>().to_constant(backend.render_interface().clone());
     let renderer = SlideRenderer::new(backend.render_interface().clone(), TextContext::new());
-    let presentation = if path == "--new" { Presentation::new() } else { Presentation::open(std::fs::read(path)?)? };
+    let presentation = match path.strip_prefix("--design=") {
+        Some(name) => in_design(name).ok_or("no such design")?,
+        None if path == "--new" => Presentation::new(),
+        None => Presentation::open(std::fs::read(path)?)?,
+    };
     let scale = width / ferroui_openxml::units::emu_to_pixels(presentation.slide_size().0);
     for (index, slide) in presentation.slides().enumerate() {
         let start = Instant::now();

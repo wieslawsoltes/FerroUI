@@ -339,6 +339,37 @@ fn every_warp_draws_the_text() {
 }
 
 #[test]
+fn effects_follow_the_letters() {
+    with_context(|context, renderer| {
+        let (theme, map, images) = (Theme::office(), ColorMap::default(), ImageCache::default());
+        let painter = Painter {
+            render: &**renderer.render_interface(),
+            images: &images,
+            source: &NoImages,
+            context: ThemeContext { theme: &theme, map: &map },
+        };
+        let black = r#"<a:srgbClr val="000000"/>"#;
+        let draw = |effects: &str| {
+            let text = body(&format!(
+                r#"<a:p><a:r><a:rPr><a:effectLst>{effects}</a:effectLst></a:rPr><a:t>HIH</a:t></a:r></a:p>"#
+            ));
+            painter.text(&layout(context, &text), 0.0)
+        };
+        let plain = draw("").bounds();
+        // The glow is wider than the letters by half its radius, and its blur does the rest.
+        let glow = draw(&format!(r#"<a:glow rad="127000">{black}</a:glow>"#)).bounds();
+        assert!(glow.x < plain.x - 6.0 && glow.bottom() > plain.bottom() + 6.0, "{plain:?} {glow:?}");
+        // The mirror image begins where the letters end.
+        let mirror = r#"<a:reflection stA="50000" endPos="100000" dir="5400000" sy="-100000" algn="bl"/>"#;
+        let mirrored = draw(mirror).bounds();
+        assert!((mirrored.bottom() - plain.bottom() - plain.height).abs() < 1.0, "{plain:?} {mirrored:?}");
+        // An inner shadow stays inside.
+        let inner = draw(&format!(r#"<a:innerShdw blurRad="63500" dist="50800" dir="2700000">{black}</a:innerShdw>"#));
+        assert!(inner.count() > 1 && inner.bounds().width < plain.width + 2.0, "{:?}", inner.bounds());
+    });
+}
+
+#[test]
 fn a_new_text_keeps_what_it_has_in_common() {
     let mut body = TextBody::default();
     body.insert(TextPosition::default(), "one two\nthree", None);

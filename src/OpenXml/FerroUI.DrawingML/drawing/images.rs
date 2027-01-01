@@ -320,7 +320,7 @@ impl PixelOperation {
                 let (h, s, l) = to_hsl(color);
                 from_hsl(
                     (h + hue).rem_euclid(360.0),
-                    (s + saturation).clamp(0.0, 1.0),
+                    (s * (1.0 + saturation)).clamp(0.0, 1.0),
                     (l + luminance).clamp(0.0, 1.0),
                     color.alpha,
                 )

@@ -276,6 +276,9 @@ impl Painter<'_> {
                         result.group(Group { content, ..Group::clone(group) });
                     }
                 },
+                DrawCommand::Glyphs { source: Some(source), .. } => {
+                    result.geometry(&source.build_geometry_impl_with(self.render), None, Some(Rc::clone(pen)));
+                }
                 // A line already has its width.
                 DrawCommand::Geometry { .. } | DrawCommand::Glyphs { .. } => {}
             }
