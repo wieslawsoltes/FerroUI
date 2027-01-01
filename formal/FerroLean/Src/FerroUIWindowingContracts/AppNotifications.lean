@@ -158,4 +158,28 @@ theorem activation_completes_once (deferrals k : Nat) :
       refine Prod.ext (by simp) ?_
       simp only [Nat.succ_lt_succ_iff]
 
+inductive Importance | min | low | default | high deriving DecidableEq, Repr
+
+/-- `NotificationManager.IMPORTANCE_*` of an importance, in the order of its declaration. -/
+def Importance.level : Importance → Nat
+  | .min => 1
+  | .low => 2
+  | .default => 3
+  | .high => 4
+
+/-- Whether a channel of the importance makes a sound. -/
+def Importance.sounds : Importance → Bool
+  | .default | .high => true
+  | _ => false
+
+/-- `app_notification_channel.rs` (L5-L14): the importances of a channel keep their order as the
+    numbers of Android, no two of them are the same number, all are among its four levels, and a
+    channel makes a sound exactly from the default importance on. -/
+theorem channel_importance_ordered (a b : Importance) :
+    Importance.min.level < Importance.low.level ∧
+    Importance.low.level < Importance.default.level ∧
+    Importance.default.level < Importance.high.level ∧ (a.level = b.level ↔ a = b) ∧
+    1 ≤ a.level ∧ a.level ≤ 4 ∧ (a.sounds = true ↔ Importance.default.level ≤ a.level) := by
+  cases a <;> cases b <;> decide
+
 end FerroLean.Src.FerroUIWindowingContracts.AppNotifications

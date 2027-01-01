@@ -156,4 +156,23 @@ theorem launcher_badge_properties (n : Nat) (g : Glyph) :
     properties ⟨none, false⟩ = (0, false, false) := by
   refine ⟨rfl, rfl, rfl⟩
 
+/-- `desktop_entry` of `desktop_entry.rs`: the name the sandbox gives, else the one of the launcher,
+    else the one of the Snap, else the executable when an entry of its name is installed. -/
+def desktopEntry (flatpak launched snap executable : Option String) (installed : String → Bool) :
+    Option String :=
+  ((flatpak.or launched).or snap).or (executable.filter installed)
+
+/-- `desktop_entry.rs` (L45-L54): the sandbox decides first, then the launcher, then the Snap; the
+    name of the executable counts only when such an entry is installed, so a process the desktop
+    has no entry of is never given one. -/
+theorem desktop_entry_order (launched snap executable : Option String) (installed : String → Bool)
+    (a : String) :
+    desktopEntry (some a) launched snap executable installed = some a ∧
+    desktopEntry none (some a) snap executable installed = some a ∧
+    desktopEntry none none (some a) executable installed = some a ∧
+    desktopEntry none none none (some a) installed = (if installed a then some a else none) ∧
+    desktopEntry none none none none installed = none := by
+  refine ⟨rfl, rfl, rfl, ?_, rfl⟩
+  cases h : installed a <;> simp [desktopEntry, Option.filter, h]
+
 end FerroLean.Src.FerroUIFreeDesktop.AppNotifications

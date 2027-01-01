@@ -632,7 +632,7 @@
     {
       "path": "src/FerroUI.FreeDesktop",
       "domain": "platformOs",
-      "fileCount": 78,
+      "fileCount": 80,
       "primaryLaw": "FerroLean.Src.FerroUIFreeDesktop.RootPart01.freedesktop_relative_to_preserves_size"
     },
     {
@@ -926,7 +926,7 @@
     {
       "path": "src/FerroUI.Native",
       "domain": "platformOs",
-      "fileCount": 78,
+      "fileCount": 79,
       "primaryLaw": "FerroLean.Src.FerroUINative.Root.native_deferred_framebuffer_bgra8_aligned4"
     },
     {
@@ -1148,7 +1148,7 @@
     {
       "path": "src/FerroUI.Windowing.Contracts",
       "domain": "platformOs",
-      "fileCount": 170,
+      "fileCount": 171,
       "primaryLaw": "FerroLean.Src.FerroUIWindowingContracts.Root.windowing_contracts_exports_contract"
     },
     {
@@ -1388,7 +1388,7 @@
     {
       "path": "src/iOS/FerroUI.iOS",
       "domain": "platformOs",
-      "fileCount": 62,
+      "fileCount": 63,
       "primaryLaw": "FerroLean.Src.IOS.FerroUIIOS.Root.ios_screen_bounds_preserves_area"
     },
     {

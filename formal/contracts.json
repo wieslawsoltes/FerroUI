@@ -62702,9 +62702,21 @@
       "law": "FerroLean.Src.FerroUICApiBase.Root.capi_base_header_ferro_slice_abi_layout"
     },
     {
+      "id": "notifications.capi_base.activation_type_enum",
+      "file": "src/FerroUI.CApi.Base/generated.rs",
+      "pattern": "0 => Ok\\(::ferroui_base::platform::notifications::AppNotificationActivationType::Foreground\\),\\s*1 => Ok\\(::ferroui_base::platform::notifications::AppNotificationActivationType::Background\\),",
+      "law": "FerroLean.Src.FerroUICApiBase.Root.capi_base_generated_enum_roundtrip"
+    },
+    {
       "id": "notifications.capi_frameworks.show_app_notification_action",
       "file": "src/FerroUI.CApi.Frameworks/include/ferroui_xaml_interactions_custom.h",
       "pattern": "FerroStatus ferro_show_app_notification_action_new\\(FerroHandle\\* out\\);",
+      "law": "FerroLean.Src.FerroUICApiFrameworks.Include.capi_frameworks_header_dependency_injection_contract"
+    },
+    {
+      "id": "notifications.capi_frameworks.button_activation_type",
+      "file": "src/FerroUI.CApi.Frameworks/include/ferroui_xaml_interactions_custom.h",
+      "pattern": "FerroStatus ferro_app_notification_button_definition_set_activation_type\\(FerroHandle object, int32_t value\\);",
       "law": "FerroLean.Src.FerroUICApiFrameworks.Include.capi_frameworks_header_dependency_injection_contract"
     },
     {
@@ -62713,6 +62725,12 @@
       "pattern": "Self::Default => None,\\s*Self::Success => Some\\(\"Success\"\\),\\s*Self::Critical => Some\\(\"Critical\"\\),",
       "law": "FerroLean.Src.FerroUIWindowingContracts.ModuleFilesPart03.platform_notifications_app_notification_module_contract",
       "description": "The hint-buttonStyle of each style."
+    },
+    {
+      "id": "notifications.base.channel_importance",
+      "file": "src/FerroUI.Windowing.Contracts/platform/notifications/app_notification_channel.rs",
+      "pattern": "pub enum AppNotificationChannelImportance \\{\\s*Min,\\s*Low,\\s*#\\[default\\]\\s*Default,\\s*High,\\s*\\}",
+      "law": "FerroLean.Src.FerroUIWindowingContracts.AppNotifications.channel_importance_ordered"
     },
     {
       "id": "notifications.base.use_button_style",
@@ -62844,6 +62862,12 @@
       "file": "src/Android/FerroUI.Android/platform/android_app_notification_manager.rs",
       "pattern": "pub\\(crate\\) const FLAG_ROUND_ICON: i32 = 32;\\s*pub\\(crate\\) const FLAG_GROUP_CONVERSATION: i32 = 64;",
       "law": "FerroLean.Src.Android.FerroUIAndroid.AppNotifications.android_round_and_group_flags"
+    },
+    {
+      "id": "notifications.android.importance_of",
+      "file": "src/Android/FerroUI.Android/platform/android_app_notification_manager.rs",
+      "pattern": "AppNotificationChannelImportance::Min => 1,\\s*AppNotificationChannelImportance::Low => 2,\\s*AppNotificationChannelImportance::Default => 3,\\s*AppNotificationChannelImportance::High => 4,",
+      "law": "FerroLean.Src.FerroUIWindowingContracts.AppNotifications.channel_importance_ordered"
     },
     {
       "id": "notifications.android.category_conversation",
@@ -63109,6 +63133,12 @@
       "file": "src/FerroUI.FreeDesktop/dbus_badge_notification_manager.rs",
       "pattern": "\\(\"count\\-visible\", Variant::Bool\\(self\\.count\\.is_some\\(\\)\\)\\),",
       "law": "FerroLean.Src.FerroUIFreeDesktop.AppNotifications.launcher_badge_properties"
+    },
+    {
+      "id": "notifications.freedesktop.desktop_entry",
+      "file": "src/FerroUI.FreeDesktop/desktop_entry.rs",
+      "pattern": "self\\.flatpak_id\\s*\\.clone\\(\\)\\s*\\.or_else\\(\\|\\| self\\.launched_file\\.as_deref\\(\\)\\.and_then\\(entry_name\\)\\)\\s*\\.or_else\\(\\|\\| self\\.snap_file\\.as_deref\\(\\)\\.and_then\\(entry_name\\)\\)",
+      "law": "FerroLean.Src.FerroUIFreeDesktop.AppNotifications.desktop_entry_order"
     },
     {
       "id": "notifications.mac.level",
