@@ -35,6 +35,11 @@ impl NativeControlHostImpl {
         self.this.upgrade().expect("the native control host is alive while it is used")
     }
 
+    /// The native host, until it is released.
+    pub(crate) fn native(&self) -> Option<ComPtr<IFrnNativeControlHost>> {
+        self.host.borrow().clone()
+    }
+
     /// Releases the native host.
     pub(crate) fn dispose(&self) {
         let host = self.host.borrow_mut().take();
@@ -215,6 +220,10 @@ impl INativeControlHostControlTopLevelAttachment for Attachment {
         let bounds = Rect::new(bounds.x, bounds.y, bounds.width.max(1.0), bounds.height.max(1.0));
         self.native().show_in_bounds(bounds.x as f32, bounds.y as f32, bounds.width as f32, bounds.height as f32);
     }
+
+    fn set_below_surface(&self, value: bool) {
+        self.native().set_below_surface(value);
+    }
 }
 
 #[cfg(test)]
@@ -242,6 +251,13 @@ mod tests {
 
         fn destroy_default_child(&self, child: *mut c_void) {
             self.log.borrow_mut().push(format!("DestroyDefaultChild({})", child as usize));
+        }
+
+        fn set_input_region(&self, rects: *mut FrnRect, count: i32) {
+            // SAFETY: the caller passes `count` rectangles.
+            let rects = unsafe { std::slice::from_raw_parts(rects, count as usize) };
+            let rects = rects.iter().map(|rect| format!("{},{} {}x{}", rect.x, rect.y, rect.width, rect.height));
+            self.log.borrow_mut().push(format!("SetInputRegion({})", rects.collect::<Vec<_>>().join("; ")));
         }
     }
 
@@ -273,5 +289,32 @@ mod tests {
         // Destroyed once.
         destroyable.destroy();
         assert!(take(&log).is_empty());
+    }
+    // Not from upstream: the native views lie below the view of the top-level (#2672).
+    #[test]
+    fn the_region_of_the_native_views_is_handed_to_the_view_in_points() {
+        use crate::overlay_surface_provider::{MacOverlayLayerKind, MacOverlaySurfaceProvider};
+        use ferroui_rendering_contracts::rendering::composition::INativeOverlaySurfaceProvider;
+        use ferroui_rendering_contracts::{PixelRect, PixelRegion};
+
+        let provider = MacOverlaySurfaceProvider::new(MacOverlayLayerKind::CaMetalLayer);
+        // Without native views there is nothing to draw over.
+        assert!(!provider.draws_over_native_hosts());
+
+        let log = Log::default();
+        let host = NativeControlHostImpl::new(Some(IFrnNativeControlHost::from_impl(FakeNativeHost { log: log.clone() })));
+        provider.set_native_host(host.native());
+        assert!(provider.draws_over_native_hosts());
+
+        // A menu covers the upper part of the native view.
+        let shown = PixelRegion::from_rect(PixelRect::new(20, 40, 400, 300));
+        let mut interactive = shown.clone();
+        interactive.difference_with(&PixelRegion::from_rect(PixelRect::new(20, 40, 400, 100)));
+        provider.set_native_regions(&shown, &interactive, 2.0);
+        assert_eq!(vec!["SetInputRegion(10,70 200x100)"], take(&log));
+
+        // The last native view has left.
+        provider.set_native_regions(&PixelRegion::new(), &PixelRegion::new(), 2.0);
+        assert_eq!(vec!["SetInputRegion()"], take(&log));
     }
 }

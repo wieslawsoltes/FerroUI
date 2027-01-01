@@ -1,4 +1,5 @@
 #include "common.h"
+#include "FrnView.h"
 
 
 static ComPtr<IFrnNativeControlHostTopLevelAttachment> CreateAttachment();
@@ -39,6 +40,12 @@ public:
         (__bridge_transfer NSView*) child;
         #pragma clang diagnostic pop
     }
+    
+    virtual void SetInputRegion(FrnRect* rects, int count) override
+    {
+        if([View isKindOfClass:[FrnView class]])
+            [(FrnView*)View setNativeRegion:rects count:count];
+    }
 };
 
 class FrnNativeControlHostTopLevelAttachment :
@@ -46,6 +53,34 @@ public ComSingleObject<IFrnNativeControlHostTopLevelAttachment, &IID_IFrnNativeC
 {
     NSView* _holder;
     NSView* _child;
+    // The view of the top level, and whether the holder goes below it. The surface of that view
+    // has no background: a place cleared in the scene shows what is below.
+    __weak NSView* _top;
+    bool _below = false;
+    
+    void Place()
+    {
+        NSView* top = _top;
+        if(top == nil)
+            return;
+        NSView* outer = _below ? [top superview] : nil;
+        NSView* parent = outer != nil ? outer : top;
+        if([_holder superview] == parent)
+            return;
+        if(outer != nil)
+        {
+            [outer addSubview:_holder positioned:NSWindowBelow relativeTo:top];
+            // The distance to the upper edge stays when the window is resized.
+            [_holder setAutoresizingMask:[outer isFlipped] ? NSViewMaxYMargin : NSViewMinYMargin];
+            // What the native view does not handle goes on to the top level, as from a child of it.
+            [_holder setNextResponder:top];
+        }
+        else
+        {
+            [_holder setAutoresizingMask:NSViewNotSizable];
+            [top addSubview:_holder];
+        }
+    }
 public:
     FORWARD_IUNKNOWN();
     
@@ -96,6 +131,7 @@ public:
             {
                 [_holder removeFromSuperview];
                 [_holder setHidden: true];
+                _top = nil;
             }
             else
             {
@@ -103,7 +139,10 @@ public:
                 if(chost == nil || chost->View == nil)
                     return E_FAIL;
                 [_holder setHidden:true];
-                [chost->View addSubview:_holder];
+                if(_top != chost->View)
+                    [_holder removeFromSuperview];
+                _top = chost->View;
+                Place();
             }
             return S_OK;
         }
@@ -124,6 +163,12 @@ public:
         
         NSRect childFrame = {0, 0, width, height};
         NSRect holderFrame = {x, y, width, height};
+        
+        Place();
+        NSView* parent = [_holder superview];
+        NSView* top = _top;
+        if(parent != nil && top != nil && parent != top)
+            holderFrame = [parent convertRect:holderFrame fromView:top];
         
         [_child setFrame: childFrame];
         [_holder setFrame: holderFrame];
@@ -148,6 +193,12 @@ public:
         NSRect frame = {0, 0, width, height};
         [_holder setHidden: true];
         [_child setFrame: frame];
+    }
+    
+    virtual void SetBelowSurface(bool value) override
+    {
+        // The holder moves when the control is shown next, which follows.
+        _below = value;
     }
     
     virtual void ReleaseChild() override
