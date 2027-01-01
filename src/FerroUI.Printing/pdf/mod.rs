@@ -18,7 +18,8 @@
 pub(crate) mod sfnt;
 
 use crate::page_recording::{
-    PageBrush, PageCommand, PageFont, PageGlyphRun, PageGradientStop, PageGroup, PageImageData, PagePen, RecordedPage,
+    PageBrush, PageCommand, PageFont, PageGlyphRun, PageGradientStop, PageGroup, PageImageData, PageImageKey, PagePen,
+    RecordedPage,
 };
 use crate::print_ticket::OutputColor;
 use ferroui_base::media::fonts::OpenTypeTag;
@@ -246,8 +247,8 @@ struct Resources {
     font_index: HashMap<usize, usize>,
     graphics_states: Vec<(u32, u32)>,
     shadings: Vec<String>,
-    /// Images by the address of their pixels, and the object of each.
-    images: Vec<(usize, u32)>,
+    /// The images and the object of each.
+    images: Vec<(PageImageKey, u32)>,
     forms: Vec<u32>,
 }
 
@@ -710,7 +711,7 @@ impl Content<'_> {
 
     /// The image object of `image`, written once per image.
     fn image_object(&mut self, image: &PageImageData) -> usize {
-        let key = image.rgba.as_ptr() as usize;
+        let key = image.key();
         if let Some(index) = self.resources.images.iter().position(|(k, _)| *k == key) {
             return index;
         }
