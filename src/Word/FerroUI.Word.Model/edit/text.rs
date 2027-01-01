@@ -125,7 +125,7 @@ impl Editor {
         if text.is_empty() || !self.can_edit_selection() {
             return false;
         }
-        let typing = self.typing_props();
+        let mut typing = self.typing_props();
         let caret = self.selection.is_caret();
         let mut units_typed = units(text);
         let word = self.starts_word(text) || !caret;
@@ -133,7 +133,11 @@ impl Editor {
         let single = first.is_some() && second.is_none();
         drop(units_typed);
         self.change(Action::Typing, |editor| {
-            if !caret {
+            let left = editor.leave_placeholder();
+            let held = left.is_some().then(|| editor.selection.focus.clone());
+            if let Some(props) = left {
+                typing = props;
+            } else if !caret {
                 editor.delete_selected();
             }
             let mut position = editor.selection.focus.clone();
@@ -149,6 +153,9 @@ impl Editor {
                 position = editor.put_text(&position, line, &typing);
             }
             editor.selection = Selection::at(position);
+            if let Some(held) = held {
+                editor.end_placeholder(&held);
+            }
             if single && !text.contains('\n') {
                 if let Some(record) = &mut editor.open {
                     record.join(1, word);
@@ -434,6 +441,9 @@ impl Editor {
         let single =
             range.start.path == range.end.path && range.end.offset - range.start.offset <= 2;
         self.change(action, |editor| {
+            if editor.empty_control(&range) {
+                return;
+            }
             let gap = editor.erase(&range);
             editor.selection = Selection::at(if back { gap.start } else { gap.end });
             if single {
@@ -505,6 +515,9 @@ impl Editor {
             }
         }
         self.change(Action::Delete, |editor| {
+            if editor.empty_control(&editor.selection.range()) {
+                return;
+            }
             let gap = editor.erase_selected();
             if let Some(gap) = gap {
                 editor.selection = Selection::at(if rows { gap.start } else { gap.end });
@@ -734,7 +747,14 @@ impl Editor {
         if is_end && !matches!(with.last().map(|block| &**block), Some(Block::Paragraph(_))) {
             with.push(Arc::new(Block::Paragraph(Paragraph::default())));
         }
+        let sections: Vec<Arc<SectionProps>> = blocks[from..to]
+            .iter()
+            .filter_map(|block| block.paragraph()?.section.clone())
+            .collect();
         self.replace_blocks(story, &first, to - from + 1, with);
+        if !sections.is_empty() && story == StoryId::BODY && depth == 0 {
+            self.keep_headers(from + place, &sections);
+        }
         let path = first.with_index(from + place);
         let Some(content) = self.document.story(story) else {
             return start.clone();

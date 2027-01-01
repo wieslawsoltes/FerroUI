@@ -1143,3 +1143,270 @@ fn an_index_lists_marked_words() {
         "Zebra and ant\nant\nI\nInsects\nant, 1, 2\nZ\nZebra, 1\n\n"
     );
 }
+
+#[test]
+fn sections_divide_the_text_and_keep_their_headers() {
+    let mut editor = editor(&["one", "two", "three"]);
+    let header = editor.open_header(0, false, PageKind::Default).unwrap();
+    editor.set_caret(editor.document().start_of(header));
+    editor.insert_text("Head");
+    assert_eq!(top(&editor, 0).props.style, None, "the body is as it was");
+    editor.set_caret(at(1, 1));
+    assert!(editor.insert_section_break(SectionStart::NextPage));
+    assert_eq!(text(&editor), "one\nt\nwo\nthree\n");
+    assert_eq!(editor.selection().focus, at(2, 0));
+    assert_eq!(editor.document().sections().len(), 2);
+    assert_eq!(
+        editor.document().header_of(1, false, PageKind::Default),
+        Some(header)
+    );
+    let wide = editor.section_format().turned(true);
+    assert!(editor.format_sections(&wide, SectionScope::Selected));
+    let sections = editor.document().sections();
+    assert_eq!(sections[0].1.size().width, 12_240);
+    assert_eq!(sections[1].1.size().width, 15_840);
+    assert!(editor.link_header(1, false, PageKind::Default, false));
+    let own = editor
+        .document()
+        .header_of(1, false, PageKind::Default)
+        .unwrap();
+    assert_ne!(own, header);
+    assert_eq!(editor.document().story(own).unwrap().plain_text(), "Head\n");
+    assert!(editor.link_header(1, false, PageKind::Default, true));
+    let again = reread(&editor);
+    assert_eq!(again.sections().len(), 2);
+    assert!(again.header_of(1, false, PageKind::Default).is_some());
+    // The text before a deleted break gets the page of what follows; the header stays.
+    editor.select(range((1, 0), (2, 0)));
+    editor.delete_forward(None);
+    assert_eq!(text(&editor), "one\nwo\nthree\n");
+    let sections = editor.document().sections();
+    assert_eq!(sections.len(), 1);
+    assert_eq!(sections[0].1.size().width, 15_840);
+    assert_eq!(
+        editor.document().header_of(0, false, PageKind::Default),
+        Some(header)
+    );
+    editor.undo();
+    assert_eq!(editor.document().sections().len(), 2);
+}
+
+#[test]
+fn page_numbers_and_watermarks_go_into_the_headers() {
+    let mut editor = editor(&["one"]);
+    let place = PageNumberPlace::Footer(Justification::Center);
+    assert!(editor.insert_page_number(place, Some(["Page ", " of "])));
+    let footer = editor
+        .document()
+        .header_of(0, true, PageKind::Default)
+        .unwrap();
+    assert_eq!(
+        editor.document().story(footer).unwrap().plain_text(),
+        "Page 1 of 1\n\n"
+    );
+    editor.insert_page_number(place, None);
+    assert_eq!(
+        editor.document().story(footer).unwrap().plain_text(),
+        "1\n\n"
+    );
+    assert!(editor.set_watermark(Some(&Watermark::default())));
+    assert_eq!(editor.watermark().as_deref(), Some("DRAFT"));
+    let again = reread(&editor);
+    assert_eq!(Editor::new(again).watermark().as_deref(), Some("DRAFT"));
+    editor.set_watermark(None);
+    assert_eq!(editor.watermark(), None);
+    editor.set_background(Some([1, 2, 255]));
+    assert!(reread(&editor).background.is_some());
+}
+
+#[test]
+fn controls_hold_text_choices_and_ticks() {
+    let mut editor = editor(&["name: ", "choice: ", "done: "]);
+    editor.set_caret(at(0, 6));
+    assert!(editor.insert_control(ControlKind::Text { multi_line: false }));
+    assert_eq!(
+        text(&editor).lines().next(),
+        Some("name: Click or tap here to enter text.")
+    );
+    assert!(editor.control().unwrap().control.shows_placeholder);
+    editor.insert_text("Ada");
+    assert_eq!(text(&editor).lines().next(), Some("name: Ada"));
+    editor.insert_text("!");
+    assert_eq!(text(&editor).lines().next(), Some("name: Ada!"));
+    let placed = editor.control().unwrap();
+    assert!(!placed.control.shows_placeholder);
+    assert_eq!(placed.range, TextRange::new(at(0, 6), at(0, 10)));
+    editor.select_range(placed.range);
+    editor.delete_forward(None);
+    assert!(editor.control().unwrap().control.shows_placeholder);
+    assert_eq!(editor.document().controls(StoryId::BODY).len(), 1);
+
+    editor.set_caret(at(1, 8));
+    editor.insert_control(ControlKind::DropDown(ControlList {
+        items: vec![("One".into(), "1".into()), ("Two".into(), "2".into())],
+        last_value: None,
+    }));
+    let placed = editor.control().unwrap();
+    assert!(editor.choose_item(&placed, 1));
+    assert_eq!(text(&editor).lines().nth(1), Some("choice: Two"));
+
+    editor.set_caret(at(2, 6));
+    editor.insert_control(ControlKind::CheckBox(ControlCheck::default()));
+    let placed = editor.control().unwrap();
+    assert!(editor.toggle_check(&placed));
+    assert_eq!(text(&editor).lines().nth(2), Some("done: \u{2612}"));
+
+    let again = reread(&editor);
+    let controls = again.controls(StoryId::BODY);
+    assert_eq!(controls.len(), 3);
+    assert!(matches!(&controls[2].control.kind, ControlKind::CheckBox(check) if check.checked));
+    let placed = editor.control().unwrap();
+    assert!(editor.remove_control(&placed));
+    assert_eq!(editor.document().controls(StoryId::BODY).len(), 2);
+    assert_eq!(text(&editor).lines().nth(2), Some("done: \u{2612}"));
+    // Around whole paragraphs.
+    editor.select(range((0, 0), (1, 11)));
+    editor.insert_control(ControlKind::RichText);
+    editor.set_caret(at(1, 2));
+    let placed = editor.control().unwrap();
+    assert!(placed.is_block);
+    assert_eq!(placed.range, TextRange::new(at(0, 0), at(1, 11)));
+    assert_eq!(reread(&editor).controls(StoryId::BODY).len(), 3);
+}
+
+const PIXEL: &[u8] = &[
+    0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0, 0, 0, 0x0D, 0x49, 0x48, 0x44, 0x52,
+];
+
+#[test]
+fn objects_are_put_in_changed_and_moved() {
+    let mut editor = editor(&["one", "two"]);
+    let resource = editor.add_picture("image/png", PIXEL);
+    let picture = Picture {
+        resource,
+        svg: None,
+        width: 2 * 9_144_000,
+        height: 9_144_000,
+        name: "Picture 1".into(),
+        description: "A dot".into(),
+    };
+    editor.set_caret(at(0, 1));
+    assert!(editor.insert_picture(picture));
+    let place = editor.selected_object().unwrap();
+    assert_eq!(place, at(0, 1));
+    let drawing = editor.document().drawing_at(&place).unwrap();
+    assert_eq!((drawing.width, drawing.height), (5_943_600, 2_971_800));
+    assert_eq!(drawing.picture_resource(), Some(resource));
+    assert!(drawing.anchor.is_none());
+    editor.set_object_wrap(&place, Some((TextWrap::Square(WrapSide::Both), false)));
+    let place = editor.selected_object().unwrap();
+    let to = at(1, 2);
+    let moved = editor.move_object(
+        &place,
+        Some(&to),
+        (HorizontalBase::Column, Place::Offset(1000)),
+        (VerticalBase::Paragraph, Place::Offset(-500)),
+    );
+    assert_eq!(moved, Some(at(1, 0)));
+    editor.change_drawing(&at(1, 0), |drawing| {
+        drawing.set_rotation(90 * 60_000);
+        drawing.set_crop([50_000, 0, 0, 0]);
+    });
+    editor.describe_object(&at(1, 0), "A <dot>");
+    let again = reread(&editor);
+    let drawing = again.drawing_at(&at(1, 0)).unwrap();
+    let anchor = drawing.anchor.as_ref().unwrap();
+    assert_eq!(
+        anchor.horizontal,
+        (HorizontalBase::Column, Place::Offset(1000))
+    );
+    assert_eq!(anchor.wrap, TextWrap::Square(WrapSide::Both));
+    assert_eq!(drawing.rotation(), 90 * 60_000);
+    assert_eq!(drawing.width, 2_971_800);
+    assert_eq!(&*drawing.description, "A <dot>");
+    assert_eq!(
+        again
+            .resource_data(drawing.picture_resource().unwrap())
+            .unwrap()
+            .0[..],
+        *PIXEL
+    );
+
+    editor.set_caret(at(0, 0));
+    let anchor = Anchor::default();
+    assert!(editor.insert_shape("rect", (914_400, 914_400), &anchor, true));
+    assert_eq!(editor.story().kind, StoryKind::TextBox);
+    editor.insert_text("In a box");
+    editor.set_caret(at(0, 0));
+    assert!(editor.insert_shape("ellipse", (914_400, 914_400), &anchor, false));
+    let ellipse = editor.selected_object().unwrap();
+    let order = |editor: &Editor, place: &Position| {
+        let drawing = editor.document().drawing_at(place).unwrap();
+        drawing.anchor.as_ref().unwrap().order
+    };
+    let text_box = at(0, 1);
+    assert!(order(&editor, &ellipse) > order(&editor, &text_box));
+    editor.order_object(&ellipse, ObjectOrder::Backward);
+    assert!(order(&editor, &ellipse) < order(&editor, &text_box));
+    assert!(editor.open_shape_text(&ellipse));
+    editor.insert_text("round");
+    let again = reread(&editor);
+    let stories: Vec<String> = again
+        .drawings(StoryId::BODY)
+        .iter()
+        .filter_map(|(_, object)| match &**object {
+            Object::Drawing(drawing) => drawing.stories.first().copied(),
+            _ => None,
+        })
+        .map(|story| again.story(story).unwrap().plain_text())
+        .collect();
+    assert_eq!(stories, ["round\n", "In a box\n"]);
+}
+
+#[test]
+fn text_is_sorted_and_becomes_a_table() {
+    let mut editor = editor(&["name\tage", "Bob\t12", "ada\t7", "Cy\t101"]);
+    editor.select(range((0, 0), (3, 2)));
+    let by_age = SortKey {
+        column: Some(1),
+        kind: SortKind::Number,
+        descending: true,
+    };
+    assert!(editor.sort(&[by_age], true, Separator::Tab));
+    assert_eq!(text(&editor), "name\tage\nCy\t101\nBob\t12\nada\t7\n");
+    assert!(editor.text_to_table(Separator::Tab, None));
+    assert_eq!(
+        cells(&editor, 0),
+        [["name", "age"], ["Cy", "101"], ["Bob", "12"], ["ada", "7"]]
+    );
+    let by_name = SortKey {
+        column: Some(0),
+        ..SortKey::default()
+    };
+    editor.sort(&[by_name], true, Separator::Tab);
+    assert_eq!(
+        cells(&editor, 0),
+        [["name", "age"], ["ada", "7"], ["Bob", "12"], ["Cy", "101"]]
+    );
+    assert!(editor.table_to_text(Separator::Char(';')));
+    assert_eq!(text(&editor), "name;age\nada;7\nBob;12\nCy;101\n\n");
+}
+
+#[test]
+fn a_large_first_letter_is_taken_out_and_put_back() {
+    let mut editor = editor(&["Once upon", "a time"]);
+    editor.set_caret(at(0, 3));
+    let look = DropCapLook {
+        kind: DropCap::Drop,
+        lines: 3,
+        distance: 0,
+        font: None,
+    };
+    assert!(editor.set_drop_cap(Some(&look), 14.0));
+    assert_eq!(text(&editor), "O\nnce upon\na time\n");
+    assert_eq!(top(&editor, 0).props.frame.as_ref().unwrap().lines, Some(3));
+    assert!(editor.set_drop_cap(None, 14.0));
+    assert_eq!(text(&editor), "Once upon\na time\n");
+    assert!(top(&editor, 0).props.frame.is_none());
+    assert_eq!(top(&editor, 0).runs.len(), 1);
+}
