@@ -156,6 +156,7 @@ members = [
     "src/TreeDataGrid/FerroUI.TreeDataGrid.Core",
     "src/TreeDataGrid/FerroUI.Controls.TreeDataGrid",
     "src/Spreadsheet/FerroUI.Spreadsheet.Core",
+    "src/Spreadsheet/FerroUI.Spreadsheet.Rendering",
     "src/Spreadsheet/FerroUI.Spreadsheet.Xlsx",
     "src/StaticViewLocator/FerroUI.StaticViewLocator",
     "src/StaticViewLocator/FerroUI.StaticViewLocator.Macros",
@@ -530,6 +531,7 @@ ferroui-controls-icons = { version = "=0.7.0-preview.1", path = "src/FerroUI.Con
 ferroui-controls-virtual-image = { version = "=0.7.0-preview.1", path = "src/FerroUI.Controls.VirtualImage" }
 ferroui-treedatagrid-core = { version = "=0.7.0-preview.1", path = "src/TreeDataGrid/FerroUI.TreeDataGrid.Core" }
 ferroui-spreadsheet-core = { version = "=0.7.0-preview.1", path = "src/Spreadsheet/FerroUI.Spreadsheet.Core", default-features = false }
+ferroui-spreadsheet-rendering = { version = "=0.7.0-preview.1", path = "src/Spreadsheet/FerroUI.Spreadsheet.Rendering" }
 ferroui-spreadsheet-xlsx = { version = "=0.7.0-preview.1", path = "src/Spreadsheet/FerroUI.Spreadsheet.Xlsx" }
 ferroui-controls-treedatagrid = { version = "=0.7.0-preview.1", path = "src/TreeDataGrid/FerroUI.Controls.TreeDataGrid" }
 ferroui-static-view-locator = { version = "=0.7.0-preview.1", path = "src/StaticViewLocator/FerroUI.StaticViewLocator" }

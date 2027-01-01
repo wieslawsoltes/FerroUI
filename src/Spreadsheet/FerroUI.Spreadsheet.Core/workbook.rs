@@ -645,6 +645,17 @@ impl Workbook {
             .unwrap_or_default()
     }
 
+    /// The worksheet and the cells of a reference that a worksheet has, such as the source of a
+    /// chart. `None` where it is in another workbook or in several worksheets.
+    pub fn range_of(&self, reference: &Reference, home: SheetId) -> Option<(SheetId, RangeRef)> {
+        let sheet = match &reference.sheet {
+            None => home,
+            Some(prefix) if prefix.workbook.is_none() && prefix.last.is_none() => self.sheet_named(&prefix.first)?.id,
+            Some(_) => return None,
+        };
+        Some((sheet, reference.area.range()))
+    }
+
     /// The area a range of a worksheet has in formulas, with its worksheet and all parts absolute.
     pub fn absolute_reference(&self, sheet: SheetId, range: RangeRef) -> Option<Reference> {
         let name = self.sheet(sheet)?.name.clone();
