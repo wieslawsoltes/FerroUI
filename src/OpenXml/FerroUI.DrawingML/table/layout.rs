@@ -355,6 +355,10 @@ impl TableLayout {
         Size::new(self.columns.iter().copied().fold(0.0, f64::max), self.rows.last().copied().unwrap_or(0.0))
     }
 
+    pub fn row_count(&self) -> usize {
+        self.rows.len() - 1
+    }
+
     /// The rectangle of a range of cells.
     pub fn range_bounds(&self, range: CellRange) -> Rect {
         let (left, right) = (self.columns[range.column], self.columns[range.column + range.columns]);

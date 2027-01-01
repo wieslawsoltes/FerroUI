@@ -1,6 +1,6 @@
 //! The properties of a run of characters (`a:rPr`, `a:defRPr`, `a:endParaRPr`).
 
-use super::inherit_fields;
+use super::{common_fields, inherit_fields};
 use crate::color::DrawingColor;
 use crate::effect::Effects;
 use crate::fill::{Fill, FILLS};
@@ -273,6 +273,29 @@ impl CharacterProperties {
             (own @ None, base) => own.clone_from(base),
             _ => {}
         }
+    }
+
+    /// The same with the values that stand for what is not said, where there is one.
+    pub fn completed(&self) -> Self {
+        let mut complete = self.clone();
+        complete.size.get_or_insert(1_800);
+        complete.bold.get_or_insert(false);
+        complete.italic.get_or_insert(false);
+        complete.underline.get_or_insert(UnderlineKind::None);
+        complete.strike.get_or_insert(StrikeKind::None);
+        complete.caps.get_or_insert(TextCaps::None);
+        complete.spacing.get_or_insert(0);
+        complete.baseline.get_or_insert(0);
+        complete
+    }
+
+    /// Forgets what is not the same in `other`, for what several characters have in common.
+    pub fn keep_common(&mut self, other: &Self) {
+        common_fields!(self, other;
+            size, bold, italic, underline, strike, caps, kerning, spacing, baseline, language,
+            alternative_language, no_proof, line, fill, effects, highlight, underline_line, underline_fill,
+            latin, east_asian, complex, symbol, click, hover, extensions,
+        );
     }
 
     /// Takes over what `change` says and leaves the rest as it is.

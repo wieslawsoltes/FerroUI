@@ -511,6 +511,49 @@ impl TextBody {
         self.change_characters(range, |own| own.apply(properties));
     }
 
+    /// Replaces the characters of a range one by one. `map` gets each one and the one before it in its
+    /// paragraph. Fields keep their text.
+    pub fn map_characters(&mut self, range: TextRange, mut map: impl FnMut(Option<char>, char) -> char) {
+        let TextRange { start, end } = self.clamp_range(range);
+        let paragraphs = self.paragraphs.iter_mut().enumerate().take(end.paragraph + 1).skip(start.paragraph);
+        for (index, paragraph) in paragraphs {
+            let paragraph = Arc::make_mut(paragraph);
+            let length = paragraph.len();
+            let from = if index == start.paragraph { start.offset } else { 0 };
+            let to = if index == end.paragraph { end.offset } else { length };
+            let (mut at, mut before) = (0, None);
+            for run in &mut paragraph.runs {
+                if run.content != RunContent::Text {
+                    at += run.len();
+                    before = None;
+                    continue;
+                }
+                let mapped: String = run
+                    .text
+                    .chars()
+                    .map(|character| {
+                        let place = at;
+                        at += character.len_utf16();
+                        let result = match (from..to).contains(&place) {
+                            true => map(before, character),
+                            false => character,
+                        };
+                        before = Some(result);
+                        // Offsets stay what they are.
+                        if result.len_utf16() == character.len_utf16() {
+                            result
+                        } else {
+                            character
+                        }
+                    })
+                    .collect();
+                if *mapped != *run.text {
+                    run.text = mapped.into();
+                }
+            }
+        }
+    }
+
     /// Changes the properties of the paragraphs a range touches.
     pub fn change_paragraphs(&mut self, range: TextRange, mut change: impl FnMut(&mut ParagraphProperties)) {
         for index in self.paragraphs_in(range) {
