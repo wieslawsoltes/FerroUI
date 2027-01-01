@@ -177,12 +177,8 @@ fn a_guide_reads_the_latest_definition_before_it() {
     definition.add_guide("y", "+- x 1 0", false).unwrap();
     definition.add_guide("x", "val 20", false).unwrap();
     definition.add_guide("z", "+- x 1 0", false).unwrap();
-    definition.text_rectangle = Some([
-        definition.operand("x"),
-        definition.operand("y"),
-        definition.operand("z"),
-        definition.operand("100"),
-    ]);
+    definition.text_rectangle =
+        Some([definition.operand("x"), definition.operand("y"), definition.operand("z"), definition.operand("100")]);
     let rectangle = definition.evaluate(1.0, 1.0, &[]).text_rectangle;
     assert_eq!((rectangle.x, rectangle.y, rectangle.width, rectangle.height), (20.0, 11.0, 1.0, 89.0));
 }

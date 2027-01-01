@@ -5,8 +5,10 @@ mod scheme;
 #[cfg(test)]
 mod tests;
 mod transform;
+mod xml;
 
 pub use scheme::{ColorMap, ColorScheme, SchemeColor, SchemeSlot};
+pub(crate) use transform::{from_hsl, to_hsl};
 pub use transform::{ColorTransform, TransformKind};
 
 use ferroui_graphics_contracts::color::{Color, Colors};

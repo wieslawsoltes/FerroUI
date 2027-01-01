@@ -6,13 +6,15 @@ mod preset;
 mod preset_names;
 #[cfg(test)]
 mod tests;
+mod xml;
 
 pub use definition::{
     CommandDefinition, FormulaOp, GeometryDefinition, GeometryError, Guide, HandleDefinition, HandleRange, Operand,
     PathDefinition, PointDefinition,
 };
-pub use path::{PathCommand, PathFill, ShapePath};
+pub use path::{build_geometry, PathCommand, PathFill, ShapePath};
 pub use preset::{PresetShape, TextWarp};
+pub use xml::custom_geometry;
 
 use ferroui_geometry::{Point, Rect};
 
