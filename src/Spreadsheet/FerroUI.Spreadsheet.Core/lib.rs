@@ -6,6 +6,7 @@
 
 pub mod address;
 pub mod date;
+pub mod formula;
 pub mod number_format;
 pub mod store;
 pub mod value;
