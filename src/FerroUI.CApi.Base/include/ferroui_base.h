@@ -1894,10 +1894,20 @@ FerroStatus ferro_opaque_release(FerroHandle handle);
 #define FERRO_BASE_JUMP_LIST_SYSTEM_GROUP_KIND_FREQUENT 1
 #define FERRO_BASE_JUMP_LIST_SYSTEM_GROUP_KIND_RECENT 2
 
+/* The members of `ferroui_base::platform::notifications::AppNotificationActivationType`. */
+#define FERRO_BASE_APP_NOTIFICATION_ACTIVATION_TYPE_FOREGROUND 0
+#define FERRO_BASE_APP_NOTIFICATION_ACTIVATION_TYPE_BACKGROUND 1
+
 /* The members of `ferroui_base::platform::notifications::AppNotificationButtonStyle`. */
 #define FERRO_BASE_APP_NOTIFICATION_BUTTON_STYLE_DEFAULT 0
 #define FERRO_BASE_APP_NOTIFICATION_BUTTON_STYLE_SUCCESS 1
 #define FERRO_BASE_APP_NOTIFICATION_BUTTON_STYLE_CRITICAL 2
+
+/* The members of `ferroui_base::platform::notifications::AppNotificationChannelImportance`. */
+#define FERRO_BASE_APP_NOTIFICATION_CHANNEL_IMPORTANCE_MIN 0
+#define FERRO_BASE_APP_NOTIFICATION_CHANNEL_IMPORTANCE_LOW 1
+#define FERRO_BASE_APP_NOTIFICATION_CHANNEL_IMPORTANCE_DEFAULT 2
+#define FERRO_BASE_APP_NOTIFICATION_CHANNEL_IMPORTANCE_HIGH 3
 
 /* The members of `ferroui_base::platform::notifications::AppNotificationImageCrop`. */
 #define FERRO_BASE_APP_NOTIFICATION_IMAGE_CROP_DEFAULT 0
@@ -34714,6 +34724,14 @@ FerroStatus ferro_i_app_notification_manager_impl_remove_by_group(FerroHandle th
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_i_app_notification_manager_impl_remove_all(FerroHandle this);
 
+// Calls `ferroui_base::platform::notifications::IAppNotificationManagerImpl::create_channel`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_app_notification_manager_impl_create_channel(FerroHandle this, FerroHandle channel);
+
+// Calls `ferroui_base::platform::notifications::IAppNotificationManagerImpl::delete_channel`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_app_notification_manager_impl_delete_channel(FerroHandle this, const char* id, int64_t id_length);
+
 // Calls `ferroui_base::platform::notifications::IAppNotificationManagerImpl::unregister_all`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_i_app_notification_manager_impl_unregister_all(FerroHandle this);
@@ -36270,6 +36288,10 @@ FerroStatus ferro_app_notification_scenario_toast_scenario(int32_t this, char* b
 // ferro_last_error(). Any thread.
 FerroStatus ferro_app_notification_button_style_toast_button_style(int32_t this, char* buffer, int64_t capacity, int64_t* length, bool* present);
 
+// Calls `ferroui_base::platform::notifications::AppNotificationActivationType::toast_activation_type`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_app_notification_activation_type_toast_activation_type(int32_t this, char* buffer, int64_t capacity, int64_t* length, bool* present);
+
 // Calls `ferroui_base::platform::notifications::AppNotificationButton::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_app_notification_button_new(const char* content, int64_t content_length, FerroHandle* out);
@@ -36302,6 +36324,10 @@ FerroStatus ferro_app_notification_button_set_tool_tip(FerroHandle this, const c
 // ferro_last_error(). Any thread.
 FerroStatus ferro_app_notification_button_set_button_style(FerroHandle this, int32_t style, FerroHandle* out);
 
+// Calls `ferroui_base::platform::notifications::AppNotificationButton::set_activation_type`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_app_notification_button_set_activation_type(FerroHandle this, int32_t activation_type, FerroHandle* out);
+
 // Calls `ferroui_base::platform::notifications::AppNotificationButton::content`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_app_notification_button_content(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
@@ -36329,6 +36355,30 @@ FerroStatus ferro_app_notification_button_tool_tip(FerroHandle this, char* buffe
 // Calls `ferroui_base::platform::notifications::AppNotificationButton::button_style`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_app_notification_button_button_style(FerroHandle this, int32_t* out);
+
+// Calls `ferroui_base::platform::notifications::AppNotificationButton::activation_type`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_app_notification_button_activation_type(FerroHandle this, int32_t* out);
+
+// Calls `ferroui_base::platform::notifications::AppNotificationHeader::new`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_app_notification_header_new(const char* id, int64_t id_length, const char* title, int64_t title_length, FerroHandle* out);
+
+// Calls `ferroui_base::platform::notifications::AppNotificationHeader::add_argument`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_app_notification_header_add_argument(FerroHandle this, const char* key, int64_t key_length, const char* value, int64_t value_length_, FerroHandle* out);
+
+// Calls `ferroui_base::platform::notifications::AppNotificationHeader::id`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_app_notification_header_id(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
+// Calls `ferroui_base::platform::notifications::AppNotificationHeader::title`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_app_notification_header_title(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
+// Calls `ferroui_base::platform::notifications::AppNotificationHeader::argument_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_app_notification_header_argument_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
 
 // Calls `ferroui_base::platform::notifications::AppNotificationComboBox::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -36410,6 +36460,106 @@ FerroStatus ferro_app_notification_progress_bar_value_string_override(FerroHandl
 // ferro_last_error(). Any thread.
 FerroStatus ferro_app_notification_progress_bar_status(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
 
+// Calls `ferroui_base::platform::notifications::AppNotificationPerson::new`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_app_notification_person_new(const char* id, int64_t id_length, const char* name, int64_t name_length, FerroHandle* out);
+
+// Calls `ferroui_base::platform::notifications::AppNotificationPerson::set_image`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_app_notification_person_set_image(FerroHandle this, const char* uri, int64_t uri_length, FerroHandle* out);
+
+// Calls `ferroui_base::platform::notifications::AppNotificationPerson::id`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_app_notification_person_id(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
+// Calls `ferroui_base::platform::notifications::AppNotificationPerson::name`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_app_notification_person_name(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
+// Calls `ferroui_base::platform::notifications::AppNotificationPerson::image`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_app_notification_person_image(FerroHandle this, char* buffer, int64_t capacity, int64_t* length, bool* present);
+
+// Calls `ferroui_base::platform::notifications::AppNotificationMessage::new`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_app_notification_message_new(const char* text, int64_t text_length, FerroHandle* out);
+
+// Calls `ferroui_base::platform::notifications::AppNotificationMessage::set_time_stamp`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_app_notification_message_set_time_stamp(FerroHandle this, FerroHandle time, FerroHandle* out);
+
+// Calls `ferroui_base::platform::notifications::AppNotificationMessage::set_time_stamp`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_app_notification_message_set_time_stamp_by_value(FerroHandle this, FerroBaseDateTime time, FerroHandle* out);
+
+// Calls `ferroui_base::platform::notifications::AppNotificationMessage::set_sender`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_app_notification_message_set_sender(FerroHandle this, FerroHandle sender, FerroHandle* out);
+
+// Calls `ferroui_base::platform::notifications::AppNotificationMessage::text`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_app_notification_message_text(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
+// Calls `ferroui_base::platform::notifications::AppNotificationMessage::time_stamp`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_app_notification_message_time_stamp(FerroHandle this, FerroHandle* out);
+
+// Calls `ferroui_base::platform::notifications::AppNotificationMessage::time_stamp`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_app_notification_message_time_stamp_by_value(FerroHandle this, FerroBaseDateTime* out, bool* present);
+
+// Calls `ferroui_base::platform::notifications::AppNotificationMessage::sender`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_app_notification_message_sender(FerroHandle this, FerroHandle* out);
+
+// Calls `ferroui_base::platform::notifications::AppNotificationConversation::new`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_app_notification_conversation_new(const char* id, int64_t id_length, FerroHandle* out);
+
+// Calls `ferroui_base::platform::notifications::AppNotificationConversation::set_title`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_app_notification_conversation_set_title(FerroHandle this, const char* title, int64_t title_length, FerroHandle* out);
+
+// Calls `ferroui_base::platform::notifications::AppNotificationConversation::set_group_conversation`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_app_notification_conversation_set_group_conversation(FerroHandle this, bool value, FerroHandle* out);
+
+// Calls `ferroui_base::platform::notifications::AppNotificationConversation::set_image`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_app_notification_conversation_set_image(FerroHandle this, const char* uri, int64_t uri_length, FerroHandle* out);
+
+// Calls `ferroui_base::platform::notifications::AppNotificationConversation::set_user_name`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_app_notification_conversation_set_user_name(FerroHandle this, const char* name, int64_t name_length, FerroHandle* out);
+
+// Calls `ferroui_base::platform::notifications::AppNotificationConversation::add_message`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_app_notification_conversation_add_message(FerroHandle this, FerroHandle message, FerroHandle* out);
+
+// Calls `ferroui_base::platform::notifications::AppNotificationConversation::id`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_app_notification_conversation_id(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
+// Calls `ferroui_base::platform::notifications::AppNotificationConversation::title`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_app_notification_conversation_title(FerroHandle this, char* buffer, int64_t capacity, int64_t* length, bool* present);
+
+// Calls `ferroui_base::platform::notifications::AppNotificationConversation::is_group_conversation`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_app_notification_conversation_is_group_conversation(FerroHandle this, bool* out);
+
+// Calls `ferroui_base::platform::notifications::AppNotificationConversation::image`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_app_notification_conversation_image(FerroHandle this, char* buffer, int64_t capacity, int64_t* length, bool* present);
+
+// Calls `ferroui_base::platform::notifications::AppNotificationConversation::user_name`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_app_notification_conversation_user_name(FerroHandle this, char* buffer, int64_t capacity, int64_t* length, bool* present);
+
+// Calls `ferroui_base::platform::notifications::AppNotificationConversation::messages`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_app_notification_conversation_messages(FerroHandle this, FerroHandle* buffer, int64_t capacity, int64_t* count);
+
 // Calls `ferroui_base::platform::notifications::AppNotification::id`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_app_notification_id(FerroHandle this, uint32_t* out);
@@ -36470,6 +36620,10 @@ FerroStatus ferro_app_notification_time_stamp_by_value(FerroHandle this, FerroBa
 // ferro_last_error(). Any thread.
 FerroStatus ferro_app_notification_audio_event(FerroHandle this, int32_t* out, bool* present);
 
+// Calls `ferroui_base::platform::notifications::AppNotification::audio_uri`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_app_notification_audio_uri(FerroHandle this, char* buffer, int64_t capacity, int64_t* length, bool* present);
+
 // Calls `ferroui_base::platform::notifications::AppNotification::is_audio_muted`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_app_notification_is_audio_muted(FerroHandle this, bool* out);
@@ -36481,6 +36635,18 @@ FerroStatus ferro_app_notification_scenario(FerroHandle this, int32_t* out);
 // Calls `ferroui_base::platform::notifications::AppNotification::argument_string`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_app_notification_argument_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
+// Calls `ferroui_base::platform::notifications::AppNotification::header`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_app_notification_header(FerroHandle this, FerroHandle* out);
+
+// Calls `ferroui_base::platform::notifications::AppNotification::channel_id`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_app_notification_channel_id(FerroHandle this, char* buffer, int64_t capacity, int64_t* length, bool* present);
+
+// Calls `ferroui_base::platform::notifications::AppNotification::conversation`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_app_notification_conversation(FerroHandle this, FerroHandle* out);
 
 // Calls `ferroui_base::platform::notifications::AppNotification::buttons`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -36594,6 +36760,10 @@ FerroStatus ferro_app_notification_builder_set_time_stamp_by_value(FerroHandle t
 // ferro_last_error(). Any thread.
 FerroStatus ferro_app_notification_builder_set_audio_event(FerroHandle this, int32_t event, FerroHandle* out);
 
+// Calls `ferroui_base::platform::notifications::AppNotificationBuilder::set_audio_uri`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_app_notification_builder_set_audio_uri(FerroHandle this, const char* uri, int64_t uri_length, FerroHandle* out);
+
 // Calls `ferroui_base::platform::notifications::AppNotificationBuilder::mute_audio`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_app_notification_builder_mute_audio(FerroHandle this, FerroHandle* out);
@@ -36609,6 +36779,18 @@ FerroStatus ferro_app_notification_builder_add_argument(FerroHandle this, const 
 // Calls `ferroui_base::platform::notifications::AppNotificationBuilder::add_encoded_arguments`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_app_notification_builder_add_encoded_arguments(FerroHandle this, const char* arguments, int64_t arguments_length, FerroHandle* out);
+
+// Calls `ferroui_base::platform::notifications::AppNotificationBuilder::add_header`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_app_notification_builder_add_header(FerroHandle this, FerroHandle header, FerroHandle* out);
+
+// Calls `ferroui_base::platform::notifications::AppNotificationBuilder::set_channel_id`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_app_notification_builder_set_channel_id(FerroHandle this, const char* id, int64_t id_length, FerroHandle* out);
+
+// Calls `ferroui_base::platform::notifications::AppNotificationBuilder::set_conversation`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_app_notification_builder_set_conversation(FerroHandle this, FerroHandle conversation, FerroHandle* out);
 
 // Calls `ferroui_base::platform::notifications::AppNotificationBuilder::add_button`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -36638,9 +36820,65 @@ FerroStatus ferro_app_notification_builder_set_group(FerroHandle this, const cha
 // ferro_last_error(). Any thread.
 FerroStatus ferro_app_notification_builder_build_notification(FerroHandle this, FerroHandle* out);
 
+// Calls `ferroui_base::platform::notifications::AppNotificationChannel::new`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_app_notification_channel_new(const char* id, int64_t id_length, const char* name, int64_t name_length, int32_t importance, FerroHandle* out);
+
+// Calls `ferroui_base::platform::notifications::AppNotificationChannel::set_description`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_app_notification_channel_set_description(FerroHandle this, const char* description, int64_t description_length, FerroHandle* out);
+
+// Calls `ferroui_base::platform::notifications::AppNotificationChannel::set_sound`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_app_notification_channel_set_sound(FerroHandle this, const char* uri, int64_t uri_length, FerroHandle* out);
+
+// Calls `ferroui_base::platform::notifications::AppNotificationChannel::set_vibration`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_app_notification_channel_set_vibration(FerroHandle this, bool value, FerroHandle* out);
+
+// Calls `ferroui_base::platform::notifications::AppNotificationChannel::set_shows_badge`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_app_notification_channel_set_shows_badge(FerroHandle this, bool value, FerroHandle* out);
+
+// Calls `ferroui_base::platform::notifications::AppNotificationChannel::id`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_base_app_notification_channel_id(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
+// Calls `ferroui_base::platform::notifications::AppNotificationChannel::name`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_app_notification_channel_name(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
+// Calls `ferroui_base::platform::notifications::AppNotificationChannel::description`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_app_notification_channel_description(FerroHandle this, char* buffer, int64_t capacity, int64_t* length, bool* present);
+
+// Calls `ferroui_base::platform::notifications::AppNotificationChannel::importance`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_app_notification_channel_importance(FerroHandle this, int32_t* out);
+
+// Calls `ferroui_base::platform::notifications::AppNotificationChannel::sound`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_app_notification_channel_sound(FerroHandle this, char* buffer, int64_t capacity, int64_t* length, bool* present);
+
+// Calls `ferroui_base::platform::notifications::AppNotificationChannel::vibration`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_app_notification_channel_vibration(FerroHandle this, bool* out);
+
+// Calls `ferroui_base::platform::notifications::AppNotificationChannel::shows_badge`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_app_notification_channel_shows_badge(FerroHandle this, bool* out);
+
 // Calls `ferroui_base::platform::notifications::AppNotificationError::to_string`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_app_notification_error_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
+// Calls `ferroui_base::platform::notifications::AppNotificationDeferral::complete`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_app_notification_deferral_complete(FerroHandle this);
+
+// Calls `ferroui_base::platform::notifications::AppNotificationActivatedEventArgs::get_deferral`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_app_notification_activated_event_args_get_deferral(FerroHandle this, FerroHandle* out);
 
 // Calls `ferroui_base::platform::notifications::AppNotificationActivatedEventArgs::argument`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -36665,6 +36903,14 @@ FerroStatus ferro_app_notification_manager_unregister(FerroHandle this);
 // Calls `ferroui_base::platform::notifications::AppNotificationManager::unregister_all`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_app_notification_manager_unregister_all(FerroHandle this);
+
+// Calls `ferroui_base::platform::notifications::AppNotificationManager::create_channel`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_app_notification_manager_create_channel(FerroHandle this, FerroHandle channel);
+
+// Calls `ferroui_base::platform::notifications::AppNotificationManager::delete_channel`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_app_notification_manager_delete_channel(FerroHandle this, const char* id, int64_t id_length);
 
 // Calls `ferroui_base::platform::notifications::AppNotificationManager::setting`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -37322,6 +37568,18 @@ FerroStatus ferro_platform_key_info_value_hash(FerroHandle this, int32_t* out);
 // Calls `ferroui_base::input::PlatformKeyInfo::value_default`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_platform_key_info_value_default(FerroHandle* out);
+
+// Calls `ferroui_base::platform::notifications::AppNotificationPerson::value_equals`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_app_notification_person_value_equals(FerroHandle this, FerroHandle other, bool* out);
+
+// Calls `ferroui_base::platform::notifications::AppNotificationPerson::value_hash`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_app_notification_person_value_hash(FerroHandle this, int32_t* out);
+
+// Calls `ferroui_base::platform::notifications::AppNotificationPerson::value_default`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_app_notification_person_value_default(FerroHandle* out);
 
 // Calls `ferroui_base::platform::TextMenuCommands::value_equals`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.

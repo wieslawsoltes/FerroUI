@@ -7,16 +7,25 @@
 //! and the `Reminder`, `Alarm`, `IncomingCall` and `Urgent` scenarios, which also set the category
 //! of the notification) and the silent one (low importance: a muted notification and one whose
 //! display is suppressed). Each channel is named after the application, as the channels of #1276
-//! are.
+//! are. A notification that names a channel of the application
+//! ([`AppNotificationManager::create_channel`]) is posted to it, and the channel decides on its
+//! sound and its banner; a muted one makes no sound there either.
 //!
 //! The first text is the title, the other texts and the status of the progress bar are the body
 //! (big text style), and the attribution text is the sub text. The time stamp is shown, the
 //! expiration is the timeout of the notification, and the progress bar is its progress. The logo
-//! is the large icon, and the hero image (else the inline image) the big picture, when its URI is a
+//! is the large icon, cut to a circle when it asks for that, and the hero image (else the inline image) the big picture, when its URI is a
 //! `file:` or `content:` URI, which the platform reads itself. The buttons are the actions (the
 //! system shows three): a button with an input id sends the text box of that id as a `RemoteInput`
 //! reply, and a button with an invoke URI opens the URI in place of activating the application. A
 //! notification with a scenario or inputs stays when it is tapped.
+//!
+//! A notification of a conversation shows the messages with their senders (messaging style) and is
+//! one of the conversations of the system from Android 11 on, for which the conversation becomes a
+//! long-lived shortcut of the application. The system shows the picture of its last message for a
+//! `content:` URI; a `file:` one it cannot read itself, so the notification is a big picture then.
+//! Notifications with one group, or one header, are shown as one from the second on, under a
+//! summary with the title of the header that the helper posts and removes.
 //!
 //! A tap on a notification or on one of its buttons starts the launch activity of the application
 //! with the arguments of what was tapped in an extra of its intent. `FerroActivity` hands every
@@ -25,7 +34,10 @@
 //! reply as the user input; the activation that started the application is kept for
 //! [`IAppNotificationManagerImpl::take_launch_activation`] when the service is not registered yet
 //! (an application that registers in its start-up, before the activity is created, is given it as
-//! a click).
+//! a click). A button that activates the application in the background is sent to
+//! `NotificationReceiver` instead, which the manifest of the application declares: no activity is
+//! shown, and the system lets the application run until the activation and its deferrals are done,
+//! ten seconds at most. Without the declaration the button starts the activity.
 //!
 //! `register` creates the channels, starts reporting activations and asks for the permission to
 //! post notifications on Android 13 and later, which the application declares in its manifest.
@@ -35,8 +47,10 @@
 //! system.
 
 use ferroui_windowing_contracts::platform::notifications::{
-    AppNotification, AppNotificationActivatedEventArgs, AppNotificationError, AppNotificationManager,
-    AppNotificationPriority, AppNotificationScenario, AppNotificationSetting, IAppNotificationManagerImpl,
+    AppNotification, AppNotificationActivatedEventArgs, AppNotificationActivationType, AppNotificationChannel,
+    AppNotificationChannelImportance, AppNotificationError, AppNotificationImageCrop, AppNotificationManager,
+    AppNotificationPerson, AppNotificationPriority, AppNotificationScenario, AppNotificationSetting,
+    IAppNotificationManagerImpl,
 };
 use ferroui_platform_core::utilities::DateTime;
 use std::cell::Cell;
@@ -55,6 +69,14 @@ pub(crate) const FLAG_SUPPRESS_DISPLAY: i32 = 4;
 pub(crate) const FLAG_SHOW_WHEN: i32 = 8;
 /// A tap on the notification does not remove it.
 pub(crate) const FLAG_STAYS: i32 = 16;
+/// The logo is cut to a circle.
+pub(crate) const FLAG_ROUND_ICON: i32 = 32;
+/// More than one other person takes part in the conversation.
+pub(crate) const FLAG_GROUP_CONVERSATION: i32 = 64;
+
+/// The flags of a channel, as `NotificationHelper.createChannel` reads them.
+pub(crate) const CHANNEL_VIBRATES: i32 = 1;
+pub(crate) const CHANNEL_SHOWS_BADGE: i32 = 2;
 
 /// The ticks of a `DateTime` in a millisecond.
 const TICKS_PER_MILLISECOND: i64 = 10_000;
@@ -69,6 +91,44 @@ pub(crate) struct ButtonSpec {
     pub input: Option<String>,
     /// The URI the button opens in place of activating the application.
     pub invoke_uri: Option<String>,
+    /// The button activates the application in the background.
+    pub background: bool,
+}
+
+/// The sender of a message.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) struct PersonSpec {
+    pub id: String,
+    pub name: String,
+    pub image: Option<String>,
+}
+
+/// A message of a conversation; one without a sender is of the user of the device.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) struct MessageSpec {
+    pub text: String,
+    /// The time of the message, in milliseconds since 1970.
+    pub when_millis: i64,
+    pub sender: Option<PersonSpec>,
+}
+
+/// The conversation of a notification.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) struct ConversationSpec {
+    pub id: String,
+    pub title: Option<String>,
+    pub image: Option<String>,
+    pub user_name: Option<String>,
+    pub messages: Vec<MessageSpec>,
+}
+
+/// The header of a notification.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) struct HeaderSpec {
+    pub id: String,
+    pub title: Option<String>,
+    /// The encoded arguments of the header.
+    pub argument: String,
 }
 
 /// What the notification of the platform shows.
@@ -99,6 +159,72 @@ pub(crate) struct NotificationSpec {
     /// The logo, and the hero or inline image, as `file:` or `content:` URIs.
     pub large_icon: Option<String>,
     pub big_picture: Option<String>,
+    /// The channel of the application.
+    pub channel: Option<String>,
+    pub header: Option<HeaderSpec>,
+    pub conversation: Option<ConversationSpec>,
+}
+
+impl NotificationSpec {
+    /// The texts of the notification, in the order of the `TEXT_*` of `NotificationHelper`.
+    fn texts(&self) -> [Option<&str>; 17] {
+        let header = self.header.as_ref();
+        let conversation = self.conversation.as_ref();
+        [
+            self.tag.as_deref(),
+            self.group.as_deref(),
+            self.title.as_deref(),
+            self.body.as_deref(),
+            self.attribution.as_deref(),
+            Some(&self.argument),
+            self.category,
+            self.large_icon.as_deref(),
+            self.big_picture.as_deref(),
+            self.channel.as_deref(),
+            header.map(|header| header.id.as_str()),
+            header.and_then(|header| header.title.as_deref()),
+            header.map(|header| header.argument.as_str()),
+            conversation.map(|conversation| conversation.id.as_str()),
+            conversation.and_then(|conversation| conversation.title.as_deref()),
+            conversation.and_then(|conversation| conversation.image.as_deref()),
+            conversation.and_then(|conversation| conversation.user_name.as_deref()),
+        ]
+    }
+
+    /// Five strings for each button: the title, the arguments, the text box, the URI, and one that
+    /// is there when the button activates the application in the background.
+    fn button_strings(&self) -> Vec<Option<&str>> {
+        self.buttons
+            .iter()
+            .flat_map(|button| {
+                [
+                    Some(button.title.as_str()),
+                    Some(button.argument.as_str()),
+                    button.input.as_deref(),
+                    button.invoke_uri.as_deref(),
+                    button.background.then_some("1"),
+                ]
+            })
+            .collect()
+    }
+
+    /// Five strings for each message of the conversation: the text, the time, and the id, the name
+    /// and the image of the sender.
+    fn message_strings(&self) -> Vec<Option<String>> {
+        let messages = self.conversation.iter().flat_map(|conversation| &conversation.messages);
+        messages
+            .flat_map(|message| {
+                let sender = message.sender.as_ref();
+                [
+                    Some(message.text.clone()),
+                    Some(message.when_millis.to_string()),
+                    sender.map(|sender| sender.id.clone()),
+                    sender.map(|sender| sender.name.clone()),
+                    sender.and_then(|sender| sender.image.clone()),
+                ]
+            })
+            .collect()
+    }
 }
 
 /// The ticks since 1970 of a date and time; a local or unspecified one is converted to UTC.
@@ -119,6 +245,52 @@ fn image_uri(uri: &str) -> Option<String> {
 /// A text, `None` when it is empty.
 fn non_empty(text: &str) -> Option<String> {
     (!text.is_empty()).then(|| text.to_string())
+}
+
+fn person_spec(person: &AppNotificationPerson) -> PersonSpec {
+    PersonSpec {
+        id: person.id().to_string(),
+        name: person.name().to_string(),
+        image: person.image().and_then(image_uri),
+    }
+}
+
+/// The conversation of a notification; a message without a time has the one of the notification,
+/// else `now`.
+fn conversation_spec(notification: &AppNotification, now: DateTime) -> Option<ConversationSpec> {
+    let conversation = notification.conversation().filter(|conversation| !conversation.messages().is_empty())?;
+    let time = notification.time_stamp().unwrap_or(now);
+    Some(ConversationSpec {
+        id: conversation.id().to_string(),
+        title: conversation.title().and_then(non_empty),
+        image: conversation.image().and_then(image_uri),
+        user_name: conversation.user_name().and_then(non_empty),
+        messages: conversation
+            .messages()
+            .iter()
+            .map(|message| MessageSpec {
+                text: message.text().to_string(),
+                when_millis: unix_millis(message.time_stamp().unwrap_or(time)),
+                sender: message.sender().map(person_spec),
+            })
+            .collect(),
+    })
+}
+
+/// `NotificationManager.IMPORTANCE_*`.
+fn importance_of(importance: AppNotificationChannelImportance) -> i32 {
+    match importance {
+        AppNotificationChannelImportance::Min => 1,
+        AppNotificationChannelImportance::Low => 2,
+        AppNotificationChannelImportance::Default => 3,
+        AppNotificationChannelImportance::High => 4,
+    }
+}
+
+/// The flags of a channel.
+fn channel_flags(channel: &AppNotificationChannel) -> i32 {
+    (if channel.vibration() { CHANNEL_VIBRATES } else { 0 })
+        | (if channel.shows_badge() { CHANNEL_SHOWS_BADGE } else { 0 })
 }
 
 /// What the platform shows for a notification, at `now`.
@@ -153,8 +325,18 @@ pub(crate) fn notification_spec(notification: &AppNotification, now: DateTime) -
     if notification.scenario() != AppNotificationScenario::Default || notification.has_inputs() {
         flags |= FLAG_STAYS;
     }
+    let large_icon = notification.app_logo_override().and_then(|(uri, _)| image_uri(uri));
+    if large_icon.is_some()
+        && notification.app_logo_override().is_some_and(|(_, crop)| crop == AppNotificationImageCrop::Circle)
+    {
+        flags |= FLAG_ROUND_ICON;
+    }
+    let conversation = conversation_spec(notification, now);
+    if conversation.is_some() && notification.conversation().is_some_and(|shown| shown.is_group_conversation()) {
+        flags |= FLAG_GROUP_CONVERSATION;
+    }
     let category = match notification.scenario() {
-        AppNotificationScenario::Default => None,
+        AppNotificationScenario::Default => conversation.is_some().then_some("msg"),
         AppNotificationScenario::Reminder => Some("reminder"),
         AppNotificationScenario::Alarm => Some("alarm"),
         AppNotificationScenario::IncomingCall => Some("call"),
@@ -174,7 +356,13 @@ pub(crate) fn notification_spec(notification: &AppNotification, now: DateTime) -
             let invoke_uri = button.invoke_uri().and_then(non_empty);
             let sent = |id: &&str| notification.text_boxes().iter().any(|text_box| text_box.id() == *id);
             let input = button.input_id().filter(|id| invoke_uri.is_none() && sent(id)).map(str::to_string);
-            ButtonSpec { title: button.content().to_string(), argument: button.argument_string(), input, invoke_uri }
+            ButtonSpec {
+                title: button.content().to_string(),
+                argument: button.argument_string(),
+                input,
+                invoke_uri,
+                background: button.activation_type() == AppNotificationActivationType::Background,
+            }
         })
         .collect();
     let inputs: Vec<(String, String)> = notification
@@ -203,11 +391,18 @@ pub(crate) fn notification_spec(notification: &AppNotification, now: DateTime) -
         progress: notification.progress_bar().map_or(-1, |progress| (progress.value() * 100.0).round() as i32),
         flags,
         category,
-        large_icon: notification.app_logo_override().and_then(|(uri, _)| image_uri(uri)),
+        large_icon,
         big_picture: notification
             .hero_image()
             .and_then(image_uri)
             .or_else(|| notification.inline_image().and_then(|(uri, _)| image_uri(uri))),
+        channel: notification.channel_id().and_then(non_empty),
+        header: notification.header().map(|header| HeaderSpec {
+            id: header.id().to_string(),
+            title: non_empty(header.title()),
+            argument: header.argument_string(),
+        }),
+        conversation,
     }
 }
 
@@ -277,6 +472,8 @@ pub(crate) trait INotificationHost {
     /// Posts the notification; the error is the message of the platform.
     fn show(&self, spec: &NotificationSpec) -> Result<(), String>;
     fn remove(&self, removal: Removal<'_>);
+    fn create_channel(&self, channel: &AppNotificationChannel);
+    fn delete_channel(&self, id: &str);
 }
 
 /// The notification service of Android. Registered by `use_platform_app_notifications()` of the
@@ -359,6 +556,14 @@ impl IAppNotificationManagerImpl for AndroidAppNotificationManager {
         self.host.remove(Removal::All);
     }
 
+    fn create_channel(&self, channel: &AppNotificationChannel) {
+        self.host.create_channel(channel);
+    }
+
+    fn delete_channel(&self, id: &str) {
+        self.host.delete_channel(id);
+    }
+
     fn unregister_all(&self) {
         self.unregister();
         self.host.delete_channels();
@@ -387,12 +592,15 @@ impl IAppNotificationManagerImpl for AndroidAppNotificationManager {
 
 #[cfg(target_os = "android")]
 mod imp {
-    use super::{activation, removal_args, INotificationHost, NotificationSpec, Removal, NOTIFICATION_HELPER};
+    use super::{
+        activation, channel_flags, importance_of, removal_args, AppNotificationChannel, INotificationHost,
+        NotificationSpec, Removal, NOTIFICATION_HELPER,
+    };
     use crate::ferro_activity::FerroActivity;
     use crate::ferro_android_application::FerroAndroidApplication;
     use crate::interop::java::{
         call_static_boolean, call_static_int, call_static_object, call_static_void, new_optional_string_array,
-        new_string_array, string_array_of, string_of, JavaClass, JavaValue,
+        string_array_of, string_of, JavaClass, JavaValue,
     };
     use crate::interop::java_callback::JavaCallback;
     use crate::interop::natives::sdk_int;
@@ -446,10 +654,18 @@ mod imp {
         fn register(&self, invoked: Option<Rc<dyn Fn(AppNotificationActivatedEventArgs)>>) {
             let callback = invoked.map(|invoked| {
                 JavaCallback::new(move |args| {
-                    invoked(activation(
+                    let mut activated = activation(
                         args.first_text.as_deref().unwrap_or_default(),
                         args.second_text.as_deref().unwrap_or_default(),
-                    ));
+                    );
+                    // The number of an activation in the background, which the system waits for.
+                    let number = args.number;
+                    if number != 0 {
+                        activated = activated.with_completion(move || {
+                            call_static_void(&helper(), "finish", "(J)V", &[JavaValue::Long(number)]);
+                        });
+                    }
+                    invoked(activated);
                     true
                 })
             });
@@ -509,50 +725,31 @@ mod imp {
             let Some(context) = FerroAndroidApplication::try_context() else {
                 return Err("the application has no context".into());
             };
-            let titles: Vec<String> = spec.buttons.iter().map(|button| button.title.clone()).collect();
-            let arguments: Vec<String> = spec.buttons.iter().map(|button| button.argument.clone()).collect();
-            // A button without a text box or a URI has a null element.
-            let button_inputs: Vec<Option<String>> = spec.buttons.iter().map(|button| button.input.clone()).collect();
-            let button_uris: Vec<Option<String>> =
-                spec.buttons.iter().map(|button| button.invoke_uri.clone()).collect();
-            let input_ids: Vec<String> = spec.inputs.iter().map(|(id, _)| id.clone()).collect();
-            let input_labels: Vec<String> = spec.inputs.iter().map(|(_, label)| label.clone()).collect();
-            let (titles, arguments) = (new_string_array(&titles), new_string_array(&arguments));
-            let (button_inputs, button_uris) =
-                (new_optional_string_array(&button_inputs), new_optional_string_array(&button_uris));
-            let (input_ids, input_labels) = (new_string_array(&input_ids), new_string_array(&input_labels));
+            let owned = |texts: &[Option<&str>]| {
+                new_optional_string_array(&texts.iter().map(|text| text.map(str::to_string)).collect::<Vec<_>>())
+            };
+            let inputs: Vec<Option<&str>> =
+                spec.inputs.iter().flat_map(|(id, label)| [Some(id.as_str()), Some(label.as_str())]).collect();
+            let (texts, buttons, inputs) = (owned(&spec.texts()), owned(&spec.button_strings()), owned(&inputs));
+            let messages = new_optional_string_array(&spec.message_strings());
             let error = call_static_object(
                 &helper(),
                 "show",
                 concat!(
-                    "(Landroid/content/Context;ILjava/lang/String;Ljava/lang/String;Ljava/lang/String;",
-                    "Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;[Ljava/lang/String;",
-                    "[Ljava/lang/String;[Ljava/lang/String;[Ljava/lang/String;[Ljava/lang/String;",
-                    "[Ljava/lang/String;JJIILjava/lang/String;Ljava/lang/String;Ljava/lang/String;)",
-                    "Ljava/lang/String;"
+                    "(Landroid/content/Context;IIIJJ[Ljava/lang/String;[Ljava/lang/String;",
+                    "[Ljava/lang/String;[Ljava/lang/String;)Ljava/lang/String;"
                 ),
                 &[
                     JavaValue::Object(Some(&context)),
                     JavaValue::Int(spec.id),
-                    optional(spec.tag.as_deref()),
-                    optional(spec.group.as_deref()),
-                    optional(spec.title.as_deref()),
-                    optional(spec.body.as_deref()),
-                    optional(spec.attribution.as_deref()),
-                    JavaValue::String(&spec.argument),
-                    JavaValue::Object(Some(&titles)),
-                    JavaValue::Object(Some(&arguments)),
-                    JavaValue::Object(Some(&button_inputs)),
-                    JavaValue::Object(Some(&button_uris)),
-                    JavaValue::Object(Some(&input_ids)),
-                    JavaValue::Object(Some(&input_labels)),
+                    JavaValue::Int(spec.flags),
+                    JavaValue::Int(spec.progress),
                     JavaValue::Long(spec.when_millis),
                     JavaValue::Long(spec.timeout_millis),
-                    JavaValue::Int(spec.progress),
-                    JavaValue::Int(spec.flags),
-                    optional(spec.category),
-                    optional(spec.large_icon.as_deref()),
-                    optional(spec.big_picture.as_deref()),
+                    JavaValue::Object(Some(&texts)),
+                    JavaValue::Object(Some(&buttons)),
+                    JavaValue::Object(Some(&inputs)),
+                    JavaValue::Object(Some(&messages)),
                 ],
             );
             match error {
@@ -577,6 +774,37 @@ mod imp {
                 ],
             );
         }
+
+        fn create_channel(&self, channel: &AppNotificationChannel) {
+            let Some(context) = FerroAndroidApplication::try_context() else { return };
+            call_static_void(
+                &helper(),
+                "createChannel",
+                concat!(
+                    "(Landroid/content/Context;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;",
+                    "ILjava/lang/String;I)V"
+                ),
+                &[
+                    JavaValue::Object(Some(&context)),
+                    JavaValue::String(channel.id()),
+                    JavaValue::String(channel.name()),
+                    optional(channel.description()),
+                    JavaValue::Int(importance_of(channel.importance())),
+                    optional(channel.sound()),
+                    JavaValue::Int(channel_flags(channel)),
+                ],
+            );
+        }
+
+        fn delete_channel(&self, id: &str) {
+            let Some(context) = FerroAndroidApplication::try_context() else { return };
+            call_static_void(
+                &helper(),
+                "deleteChannel",
+                "(Landroid/content/Context;Ljava/lang/String;)V",
+                &[JavaValue::Object(Some(&context)), JavaValue::String(id)],
+            );
+        }
     }
 }
 
@@ -585,7 +813,8 @@ mod tests {
     // Not from the reference, which has no system notifications.
     use super::*;
     use ferroui_windowing_contracts::platform::notifications::{
-        AppNotificationBuilder, AppNotificationButton, AppNotificationImageCrop, AppNotificationProgressBar,
+        AppNotificationBuilder, AppNotificationButton, AppNotificationConversation, AppNotificationHeader,
+        AppNotificationMessage, AppNotificationProgressBar,
     };
     use std::cell::RefCell;
 
@@ -629,12 +858,14 @@ mod tests {
                     argument: "action=reply".into(),
                     input: Some("reply".into()),
                     invoke_uri: None,
+                    background: false,
                 },
                 ButtonSpec {
                     title: "Dismiss".into(),
                     argument: "action=dismiss".into(),
                     input: None,
                     invoke_uri: None,
+                    background: false,
                 },
             ]
         );
@@ -643,7 +874,7 @@ mod tests {
         assert_eq!(spec.when_millis, 900_000);
         assert_eq!(spec.timeout_millis, 60_000);
         // A scenario is important, and keeps the notification when it is tapped.
-        assert_eq!(spec.flags, FLAG_HIGH | FLAG_SHOW_WHEN | FLAG_STAYS);
+        assert_eq!(spec.flags, FLAG_HIGH | FLAG_SHOW_WHEN | FLAG_STAYS | FLAG_ROUND_ICON);
         assert_eq!(spec.category, Some("reminder"));
         assert_eq!(spec.tag.as_deref(), Some("meeting-42"));
         assert_eq!(spec.group.as_deref(), Some("calendar"));
@@ -651,6 +882,137 @@ mod tests {
         // The platform reads files and content; a web image is left out.
         assert_eq!(spec.large_icon.as_deref(), Some("file:///data/logo.png"));
         assert_eq!(spec.big_picture, None);
+        assert_eq!((spec.channel, spec.header, spec.conversation), (None, None, None));
+    }
+
+    #[test]
+    fn a_conversation_has_its_messages_with_their_senders_times_and_pictures() {
+        let ada = AppNotificationPerson::new("7", "Ada").set_image("file:///data/ada.png");
+        let notification = AppNotificationBuilder::new()
+            .add_argument("chat", "42")
+            .add_text("Climbing")
+            .add_text("Ada: See you there")
+            .set_time_stamp(at(5_000))
+            .add_header(AppNotificationHeader::new("chats", "Messages").add_argument("open", "chats"))
+            .set_channel_id("groups")
+            .set_conversation(
+                AppNotificationConversation::new("42")
+                    .set_title("Climbing")
+                    .set_group_conversation(true)
+                    .set_image("https://example.com/climbing.png")
+                    .set_user_name("You")
+                    .add_message(AppNotificationMessage::new("Nine?").set_time_stamp(at(3_000)))
+                    .add_message(AppNotificationMessage::new("See you there").set_sender(ada)),
+            )
+            .add_button(
+                AppNotificationButton::new("Mark as read")
+                    .add_argument("action", "read")
+                    .set_activation_type(AppNotificationActivationType::Background),
+            )
+            .build_notification();
+        let spec = notification_spec(&notification, at(9_000));
+        assert_eq!(spec.flags, FLAG_SHOW_WHEN | FLAG_GROUP_CONVERSATION);
+        assert_eq!(spec.category, Some("msg"));
+        // What `NotificationHelper.show` reads, by place.
+        assert_eq!(
+            spec.texts(),
+            [
+                None,
+                None,
+                Some("Climbing"),
+                Some("Ada: See you there"),
+                None,
+                Some("chat=42"),
+                Some("msg"),
+                None,
+                None,
+                Some("groups"),
+                Some("chats"),
+                Some("Messages"),
+                Some("open=chats"),
+                Some("42"),
+                Some("Climbing"),
+                // The platform reads files and content only.
+                None,
+                Some("You"),
+            ]
+        );
+        assert_eq!(
+            spec.button_strings(),
+            [Some("Mark as read"), Some("action=read"), None, None, Some("1")]
+        );
+        // The first message is of the user; one without a time has the one of the notification.
+        let message = |texts: [Option<&str>; 5]| texts.map(|text| text.map(str::to_string));
+        assert_eq!(
+            spec.message_strings(),
+            [
+                message([Some("Nine?"), Some("3000"), None, None, None]),
+                message([Some("See you there"), Some("5000"), Some("7"), Some("Ada"), Some("file:///data/ada.png")]),
+            ]
+            .concat()
+        );
+    }
+
+    #[test]
+    fn the_places_of_the_texts_are_those_of_the_java_side() {
+        let source = include_str!("../java/org/ferroui/android/NotificationHelper.java");
+        let constant = |name: &str| -> usize {
+            let declaration = format!("static final int {name} = ");
+            let at = source.find(&declaration).unwrap_or_else(|| panic!("{name}")) + declaration.len();
+            let value = &source[at..];
+            value[..value.find(';').expect("the end of the constant")].parse().expect("a number")
+        };
+        let texts = [
+            "TEXT_TAG",
+            "TEXT_GROUP",
+            "TEXT_TITLE",
+            "TEXT_BODY",
+            "TEXT_ATTRIBUTION",
+            "TEXT_ARGUMENTS",
+            "TEXT_CATEGORY",
+            "TEXT_LARGE_ICON",
+            "TEXT_BIG_PICTURE",
+            "TEXT_CHANNEL",
+            "TEXT_HEADER_ID",
+            "TEXT_HEADER_TITLE",
+            "TEXT_HEADER_ARGUMENTS",
+            "TEXT_CONVERSATION",
+            "TEXT_CONVERSATION_TITLE",
+            "TEXT_CONVERSATION_IMAGE",
+            "TEXT_USER_NAME",
+        ];
+        for (place, name) in texts.iter().enumerate() {
+            assert_eq!(constant(name), place, "{name}");
+        }
+        assert_eq!((constant("BUTTON_SIZE"), constant("MESSAGE_SIZE")), (5, 5));
+        let flags = [
+            ("FLAG_HIGH", FLAG_HIGH),
+            ("FLAG_SILENT", FLAG_SILENT),
+            ("FLAG_SUPPRESS_DISPLAY", FLAG_SUPPRESS_DISPLAY),
+            ("FLAG_SHOW_WHEN", FLAG_SHOW_WHEN),
+            ("FLAG_STAYS", FLAG_STAYS),
+            ("FLAG_ROUND_ICON", FLAG_ROUND_ICON),
+            ("FLAG_GROUP_CONVERSATION", FLAG_GROUP_CONVERSATION),
+            ("CHANNEL_VIBRATES", CHANNEL_VIBRATES),
+            ("CHANNEL_SHOWS_BADGE", CHANNEL_SHOWS_BADGE),
+        ];
+        for (name, flag) in flags {
+            assert_eq!(constant(name), flag as usize, "{name}");
+        }
+    }
+
+    #[test]
+    fn channels_reach_the_platform_with_their_importance_and_flags() {
+        let (service, state) = service();
+        let channel = AppNotificationChannel::new("groups", "Groups", AppNotificationChannelImportance::High)
+            .set_vibration(true);
+        service.create_channel(&channel);
+        service.delete_channel("old");
+        assert_eq!(*state.channels.borrow(), ["create groups 4 3", "delete old"]);
+        let quiet = channel.set_vibration(false).set_shows_badge(false);
+        assert_eq!(channel_flags(&quiet), 0);
+        use AppNotificationChannelImportance::{Default, Low, Min};
+        assert_eq!([Min, Low, Default].map(importance_of), [1, 2, 3]);
     }
 
     #[test]
@@ -720,6 +1082,7 @@ mod tests {
                 argument: "action=open".into(),
                 input: None,
                 invoke_uri: Some("https://example.com/photo/1".into()),
+                background: false,
             }]
         );
         // No button sends the text box.
@@ -758,6 +1121,7 @@ mod tests {
         launch: RefCell<Option<(String, String)>>,
         shown: RefCell<Vec<NotificationSpec>>,
         removed: RefCell<Vec<String>>,
+        channels: RefCell<Vec<String>>,
         fail: Cell<bool>,
     }
 
@@ -773,6 +1137,7 @@ mod tests {
                 launch: RefCell::new(None),
                 shown: RefCell::new(Vec::new()),
                 removed: RefCell::new(Vec::new()),
+                channels: RefCell::new(Vec::new()),
                 fail: Cell::new(false),
             }
         }
@@ -812,6 +1177,13 @@ mod tests {
         }
         fn remove(&self, removal: Removal<'_>) {
             self.0.removed.borrow_mut().push(format!("{removal:?}"));
+        }
+        fn create_channel(&self, channel: &AppNotificationChannel) {
+            let (importance, flags) = (importance_of(channel.importance()), channel_flags(channel));
+            self.0.channels.borrow_mut().push(format!("create {} {importance} {flags}", channel.id()));
+        }
+        fn delete_channel(&self, id: &str) {
+            self.0.channels.borrow_mut().push(format!("delete {id}"));
         }
     }
 

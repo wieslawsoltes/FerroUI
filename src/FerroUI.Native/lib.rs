@@ -126,6 +126,8 @@ mod screen_impl;
 // system, and is used on macOS.
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 mod app_notification_manager;
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+mod app_notification_conversation;
 #[cfg(target_os = "macos")]
 mod badge_notification_manager;
 #[cfg(target_os = "macos")]

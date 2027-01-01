@@ -18,17 +18,20 @@
 //! application registers with `use_platform_badge_notifications()`, in the same way.
 
 mod app_notification;
+mod app_notification_channel;
 mod app_notification_manager;
 mod badge_notification_manager;
 
 pub use app_notification::{
-    AppNotification, AppNotificationBuilder, AppNotificationButton, AppNotificationButtonStyle,
-    AppNotificationComboBox, AppNotificationImageCrop, AppNotificationPriority, AppNotificationProgressBar,
-    AppNotificationScenario, AppNotificationSoundEvent, AppNotificationTextBox,
+    AppNotification, AppNotificationActivationType, AppNotificationBuilder, AppNotificationButton,
+    AppNotificationButtonStyle, AppNotificationComboBox, AppNotificationConversation, AppNotificationHeader,
+    AppNotificationImageCrop, AppNotificationMessage, AppNotificationPerson, AppNotificationPriority,
+    AppNotificationProgressBar, AppNotificationScenario, AppNotificationSoundEvent, AppNotificationTextBox,
 };
+pub use app_notification_channel::{AppNotificationChannel, AppNotificationChannelImportance};
 pub use app_notification_manager::{
     app_notification_manager_impl, register_app_notification_manager_impl,
-    AppNotificationActivatedEventArgs, AppNotificationError, AppNotificationManager,
+    AppNotificationActivatedEventArgs, AppNotificationDeferral, AppNotificationError, AppNotificationManager,
     AppNotificationSetting, IAppNotificationManagerImpl,
 };
 pub use badge_notification_manager::{

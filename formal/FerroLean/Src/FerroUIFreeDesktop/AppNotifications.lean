@@ -133,4 +133,46 @@ theorem portal_key_vectors :
     portalKey "s" "7" "b-c" "a" ≠ portalKey "s" "7" "c" "a-b" := by
   decide
 
+/-- What a dock shows on the icon (`LauncherBadge`): the count and whether it is urgent. -/
+structure LauncherBadge where
+  count : Option Nat
+  urgent : Bool
+  deriving DecidableEq, Repr
+
+inductive Glyph | alert | attention | error | other deriving DecidableEq, Repr
+
+/-- `LauncherBadge::of_glyph`. -/
+def ofGlyph (g : Glyph) : LauncherBadge := ⟨none, g != .other⟩
+
+/-- `LauncherBadge::properties`: `count`, `count-visible` and `urgent` of the `Update` signal. -/
+def properties (b : LauncherBadge) : Nat × Bool × Bool := (b.count.getD 0, b.count.isSome, b.urgent)
+
+/-- `dbus_badge_notification_manager.rs` (`of_glyph`, `properties`): a count is visible exactly
+    when there is one and is the one that was set; a glyph shows no count, and the ones that warn
+    ask for attention; a badge that is cleared shows neither. -/
+theorem launcher_badge_properties (n : Nat) (g : Glyph) :
+    properties ⟨some n, false⟩ = (n, true, false) ∧
+    properties (ofGlyph g) = (0, false, g != .other) ∧
+    properties ⟨none, false⟩ = (0, false, false) := by
+  refine ⟨rfl, rfl, rfl⟩
+
+/-- `desktop_entry` of `desktop_entry.rs`: the name the sandbox gives, else the one of the launcher,
+    else the one of the Snap, else the executable when an entry of its name is installed. -/
+def desktopEntry (flatpak launched snap executable : Option String) (installed : String → Bool) :
+    Option String :=
+  ((flatpak.or launched).or snap).or (executable.filter installed)
+
+/-- `desktop_entry.rs` (L45-L54): the sandbox decides first, then the launcher, then the Snap; the
+    name of the executable counts only when such an entry is installed, so a process the desktop
+    has no entry of is never given one. -/
+theorem desktop_entry_order (launched snap executable : Option String) (installed : String → Bool)
+    (a : String) :
+    desktopEntry (some a) launched snap executable installed = some a ∧
+    desktopEntry none (some a) snap executable installed = some a ∧
+    desktopEntry none none (some a) executable installed = some a ∧
+    desktopEntry none none none (some a) installed = (if installed a then some a else none) ∧
+    desktopEntry none none none none installed = none := by
+  refine ⟨rfl, rfl, rfl, ?_, rfl⟩
+  cases h : installed a <;> simp [desktopEntry, Option.filter, h]
+
 end FerroLean.Src.FerroUIFreeDesktop.AppNotifications

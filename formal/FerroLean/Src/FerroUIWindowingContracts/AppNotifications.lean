@@ -127,4 +127,59 @@ theorem default_service_fails_closed (kept : Option Nat) (a : Nat) :
     registerTakes kept (some a) = some a ∧ registerTakes (some a) none = some a := by
   refine ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
 
+/-- What waits for an activation (`CompletionGuard`): how many hold it (the arguments and the
+    deferrals the handlers took), and how often the platform was told that it is done. -/
+def release : Nat × Nat → Nat × Nat
+  | (0, told) => (0, told)
+  | (1, told) => (0, told + 1)
+  | (n + 2, told) => (n + 1, told)
+
+def releases : Nat → Nat × Nat → Nat × Nat
+  | 0, s => s
+  | k + 1, s => releases k (release s)
+
+theorem releases_none_left (k told : Nat) : releases k (0, told) = (0, told) := by
+  induction k with
+  | zero => rfl
+  | succ k ih => simpa [releases, release] using ih
+
+/-- `app_notification_manager.rs` (L55-L120): the platform is told that an activation was handled
+    exactly once, when the last of those who hold it lets go: never while the arguments or a
+    deferral are still held, and never again after that. -/
+theorem activation_completes_once (deferrals k : Nat) :
+    releases k (deferrals + 1, 0) = (deferrals + 1 - k, if deferrals < k then 1 else 0) := by
+  induction k generalizing deferrals with
+  | zero => simp [releases]
+  | succ k ih =>
+    cases deferrals with
+    | zero => simp [releases, release, releases_none_left]
+    | succ n =>
+      simp only [releases, release, ih n]
+      refine Prod.ext (by simp) ?_
+      simp only [Nat.succ_lt_succ_iff]
+
+inductive Importance | min | low | default | high deriving DecidableEq, Repr
+
+/-- `NotificationManager.IMPORTANCE_*` of an importance, in the order of its declaration. -/
+def Importance.level : Importance → Nat
+  | .min => 1
+  | .low => 2
+  | .default => 3
+  | .high => 4
+
+/-- Whether a channel of the importance makes a sound. -/
+def Importance.sounds : Importance → Bool
+  | .default | .high => true
+  | _ => false
+
+/-- `app_notification_channel.rs` (L5-L14): the importances of a channel keep their order as the
+    numbers of Android, no two of them are the same number, all are among its four levels, and a
+    channel makes a sound exactly from the default importance on. -/
+theorem channel_importance_ordered (a b : Importance) :
+    Importance.min.level < Importance.low.level ∧
+    Importance.low.level < Importance.default.level ∧
+    Importance.default.level < Importance.high.level ∧ (a.level = b.level ↔ a = b) ∧
+    1 ≤ a.level ∧ a.level ≤ 4 ∧ (a.sounds = true ↔ Importance.default.level ≤ a.level) := by
+  cases a <;> cases b <;> decide
+
 end FerroLean.Src.FerroUIWindowingContracts.AppNotifications
