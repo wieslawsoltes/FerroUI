@@ -1085,6 +1085,12 @@ impl Window {
         Rc::clone(&self.inner) as Rc<dyn IWindowBaseImpl>
     }
 
+    /// Accesses the initialized platform graphics provider (`Metal`, `D3D11`/`ANGLE`, `GLX`/`EGL`/`Vulkan`)
+    /// owned by this window's backend, when GPU rendering is available.
+    pub fn platform_graphics(&self) -> Option<Arc<dyn ferroui_graphics_contracts::IPlatformGraphics>> {
+        self.services.platform_graphics.clone()
+    }
+
     /// Escape hatch exposing the underlying [`IWindowImpl`] trait object.
     pub fn raw_impl(&self) -> &Rc<dyn IWindowImpl> {
         &self.inner

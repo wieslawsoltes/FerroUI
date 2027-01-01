@@ -5,10 +5,12 @@ use ferroui_windowing_contracts::input::platform::{IClipboard, IPlatformDragSour
 use ferroui_windowing_contracts::platform::{
     ICursorFactory, IPlatformFeedback, IPlatformIconLoader, IPlatformSettings, IScreenImpl, IWindowingPlatform,
 };
+use ferroui_graphics_contracts::IPlatformGraphics;
 use ferroui_platform_core::ferro_thread_local;
 use std::any::Any;
 use std::cell::RefCell;
 use std::rc::{Rc, Weak};
+use std::sync::Arc;
 
 ferro_thread_local! {
     /// Weak reference to the most recently initialized standalone backend's cursor factory
@@ -92,6 +94,7 @@ pub(crate) struct BackendServices {
     pub(crate) drag_source: Option<Rc<dyn IPlatformDragSource>>,
     pub(crate) icon_loader: Option<Rc<dyn IPlatformIconLoader>>,
     pub(crate) feedback: Option<Rc<dyn IPlatformFeedback>>,
+    pub(crate) platform_graphics: Option<Arc<dyn IPlatformGraphics>>,
 }
 
 /// Active initialized backend state owned by an [`EventLoop`](crate::EventLoop).
@@ -261,6 +264,7 @@ impl ActiveBackend {
                 drag_source: factory.drag_source(),
                 icon_loader: factory.icon_loader(),
                 feedback: None,
+                platform_graphics: Some(factory.platform_graphics()),
             };
             let platform: Rc<dyn IWindowingPlatform> = factory.clone();
             Ok(Self { kind: BackendKind::Wayland, platform, services, _keepalive: Some(factory) })
@@ -297,6 +301,7 @@ impl ActiveBackend {
                 drag_source: platform_impl.drag_source(),
                 icon_loader: platform_impl.icon_loader(),
                 feedback: None,
+                platform_graphics: platform_impl.platform_graphics(),
             };
             let platform: Rc<dyn IWindowingPlatform> = platform_impl.clone();
             Ok(Self { kind: BackendKind::X11, platform, services, _keepalive: Some(platform_impl) })
@@ -319,6 +324,7 @@ impl ActiveBackend {
                 drag_source: native.drag_source(),
                 icon_loader: native.icon_loader(),
                 feedback: None,
+                platform_graphics: native.platform_graphics(),
             };
             let platform: Rc<dyn IWindowingPlatform> = native.clone();
             Ok(Self { kind: BackendKind::MacOS, platform, services, _keepalive: Some(native) })
@@ -351,6 +357,7 @@ impl ActiveBackend {
                 drag_source: win32.drag_source(),
                 icon_loader: win32.icon_loader(),
                 feedback: None,
+                platform_graphics: win32.platform_graphics(),
             };
             let platform: Rc<dyn IWindowingPlatform> = win32.clone();
             Ok(Self { kind: BackendKind::Win32, platform, services, _keepalive: Some(win32) })
@@ -377,6 +384,7 @@ impl ActiveBackend {
                 drag_source: None,
                 icon_loader: ferroui_ios::IosPlatform::icon_loader(),
                 feedback: None,
+                platform_graphics: None,
             };
             Ok(Self { kind: BackendKind::Ios, platform, services, _keepalive: None })
         }
@@ -403,6 +411,7 @@ impl ActiveBackend {
                 drag_source: ferroui_android::AndroidPlatform::drag_source(),
                 icon_loader: ferroui_android::AndroidPlatform::icon_loader(),
                 feedback: None,
+                platform_graphics: None,
             };
             Ok(Self { kind: BackendKind::Android, platform, services, _keepalive: None })
         }
@@ -424,6 +433,7 @@ impl ActiveBackend {
                 drag_source: None,
                 icon_loader: Some(browser.icon_loader()),
                 feedback: None,
+                platform_graphics: None,
             };
             let platform: Rc<dyn IWindowingPlatform> = browser.clone();
             Ok(Self { kind: BackendKind::Browser, platform, services, _keepalive: Some(browser) })
@@ -449,6 +459,7 @@ impl ActiveBackend {
                 drag_source: None,
                 icon_loader: Some(headless.icon_loader()),
                 feedback: None,
+                platform_graphics: None,
             };
             let platform: Rc<dyn IWindowingPlatform> = headless.clone();
             Ok(Self { kind: BackendKind::Headless, platform, services, _keepalive: Some(headless) })

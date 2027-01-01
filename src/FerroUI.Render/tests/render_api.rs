@@ -417,4 +417,120 @@ mod headless_vello_tests {
             Err(err) => panic!("unexpected text shaping error: {err}"),
         }
     }
+
+    #[test]
+    fn hidpi_surface_canvas_scales_logical_dips_across_full_physical_surface() {
+        use ferroui_render::graphics::platform::surfaces::{
+            FramebufferLockProperties, FuncFramebufferRenderTarget, IFramebufferPlatformSurface,
+            IFramebufferRenderTarget, IPlatformRenderSurface,
+        };
+        use ferroui_render::graphics::platform::ILockedFramebuffer;
+        use ferroui_render::{AlphaFormat, PixelFormat};
+        use std::sync::{Arc, Mutex};
+
+        struct TestLockedFb {
+            pixels: Arc<Mutex<Vec<u8>>>,
+            size: PixelSize,
+            dpi: Vector,
+        }
+        impl ILockedFramebuffer for TestLockedFb {
+            fn address(&self) -> *mut u8 {
+                self.pixels.lock().unwrap().as_mut_ptr()
+            }
+            fn with_data(&self, access: &mut dyn FnMut(&mut [u8])) {
+                let mut guard = self.pixels.lock().unwrap();
+                access(&mut guard);
+            }
+            fn size(&self) -> PixelSize {
+                self.size
+            }
+            fn row_bytes(&self) -> i32 {
+                self.size.width * 4
+            }
+            fn dpi(&self) -> Vector {
+                self.dpi
+            }
+            fn format(&self) -> PixelFormat {
+                PixelFormat::RGBA8888
+            }
+            fn alpha_format(&self) -> AlphaFormat {
+                AlphaFormat::Premul
+            }
+            fn dispose(&self) {}
+        }
+
+        struct TestFbSurface {
+            pixels: Arc<Mutex<Vec<u8>>>,
+            size: PixelSize,
+            dpi: Vector,
+        }
+        impl IPlatformRenderSurface for TestFbSurface {
+            fn as_framebuffer_surface(&self) -> Option<&dyn IFramebufferPlatformSurface> {
+                Some(self)
+            }
+            fn as_any(&self) -> &dyn std::any::Any {
+                self
+            }
+        }
+        impl IFramebufferPlatformSurface for TestFbSurface {
+            fn create_framebuffer_render_target(&self) -> Rc<dyn IFramebufferRenderTarget> {
+                let pixels = self.pixels.clone();
+                let size = self.size;
+                let dpi = self.dpi;
+                Rc::new(FuncFramebufferRenderTarget::with_scene_info(
+                    move |_| {
+                        let fb: Rc<dyn ILockedFramebuffer> = Rc::new(TestLockedFb { pixels: pixels.clone(), size, dpi });
+                        (fb, FramebufferLockProperties::default())
+                    },
+                    false,
+                ))
+            }
+        }
+
+        let phys_w = 160u32;
+        let phys_h = 80u32;
+        let pixels = Arc::new(Mutex::new(vec![0u8; (phys_w * phys_h * 4) as usize]));
+        let fb_surface = Arc::new(TestFbSurface {
+            pixels: pixels.clone(),
+            size: PixelSize::new(phys_w as i32, phys_h as i32),
+            dpi: Vector::new(192.0, 192.0),
+        });
+        let renderer = Renderer::vello_cpu();
+        let surfaces: [Arc<dyn IPlatformRenderSurface>; 1] = [fb_surface];
+        let surface = renderer.create_surface(&surfaces, PixelSize::new(phys_w as i32, phys_h as i32), 2.0);
+
+        let mut frame = surface.begin_frame().expect("begin_frame");
+        assert_eq!(frame.raw_context().transform(), Matrix::IDENTITY);
+        {
+            let mut canvas = frame.canvas();
+            assert_eq!(canvas.state_depth(), 0);
+            assert!(!canvas.pop(), "DPI base scale must not occupy the user state stack");
+            canvas.clear(Color::from_rgb(0x00, 0x00, 0x00));
+            // Draw in logical DIPs (80x40 -> 160x80 physical at 2.0x scale).
+            canvas.draw_rect(Rect::new(0.0, 0.0, 80.0, 40.0), &Paint::fill_rgb(0x10, 0xE0, 0x40));
+            // Nested transform must compose in logical DIPs and restore cleanly.
+            canvas.with_transform(Matrix::create_translation(50.0, 20.0), |c| {
+                c.draw_rect(Rect::new(0.0, 0.0, 20.0, 15.0), &Paint::fill_rgb(0xE0, 0x20, 0x20));
+            });
+            assert_eq!(canvas.state_depth(), 0);
+        }
+        // Dropping `Canvas` must restore the underlying raw context transform.
+        assert_eq!(frame.raw_context().transform(), Matrix::IDENTITY);
+        frame.present();
+
+        let read_px = |x: usize, y: usize| -> [u8; 4] {
+            let guard = pixels.lock().unwrap();
+            let idx = (y * phys_w as usize + x) * 4;
+            [guard[idx], guard[idx + 1], guard[idx + 2], guard[idx + 3]]
+        };
+        // Top-left quadrant (logical 10,10 -> physical 20,20): green.
+        let tl = read_px(20, 20);
+        assert!(tl[1] > 200 && tl[0] < 40, "expected green at physical (20,20), got {tl:?}");
+        // Bottom-right quadrant (logical 75,38 -> physical 150,76): green (would be black without HiDPI scaling!).
+        let br = read_px(150, 76);
+        assert!(br[1] > 200 && br[0] < 40, "expected green at physical (150,76), got {br:?}");
+        // Translated red rect (logical 50..70, 20..35 -> physical 100..140, 40..70): red at (120, 55).
+        let red = read_px(120, 55);
+        assert!(red[0] > 200 && red[1] < 60, "expected red at physical (120,55), got {red:?}");
+    }
 }

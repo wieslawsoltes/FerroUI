@@ -8,6 +8,7 @@ use crate::raw_handles::RawHandlesInfo;
 use crate::window::{dispatch_raw_input, Window, WindowEventQueue};
 use ferroui_geometry::{PixelPoint, PixelSize, Point, Rect, Size, Thickness};
 use ferroui_graphics_contracts::platform::surfaces::IPlatformRenderSurface;
+use ferroui_graphics_contracts::platform::IPlatformGraphics;
 use ferroui_platform_core::IPlatformHandle;
 use ferroui_windowing_contracts::input::{PlatformRawInputEvent, WindowId};
 use ferroui_windowing_contracts::platform::{
@@ -262,7 +263,14 @@ impl PopupBuilder {
             inner.show(self.activate, false);
         }
 
-        Ok(Popup { inner, window_id, queue, wake_redraw, disposed: Cell::new(false) })
+        Ok(Popup {
+            inner,
+            window_id,
+            queue,
+            wake_redraw,
+            platform_graphics: parent.platform_graphics(),
+            disposed: Cell::new(false),
+        })
     }
 }
 
@@ -272,6 +280,7 @@ pub struct Popup {
     window_id: WindowId,
     queue: WindowEventQueue,
     wake_redraw: Rc<dyn Fn()>,
+    platform_graphics: Option<Arc<dyn IPlatformGraphics>>,
     disposed: Cell<bool>,
 }
 
@@ -424,6 +433,11 @@ impl Popup {
     /// Native platform handle for this popup, if available.
     pub fn platform_handle(&self) -> Option<Rc<dyn IPlatformHandle>> {
         self.inner.handle()
+    }
+
+    /// Optional GPU graphics provider associated with the parent backend, if any.
+    pub fn platform_graphics(&self) -> Option<Arc<dyn IPlatformGraphics>> {
+        self.platform_graphics.clone()
     }
 
     /// Extracts platform-neutral raw handle metadata (`RawHandlesInfo`) for GPU swapchains / C ABI hosts.

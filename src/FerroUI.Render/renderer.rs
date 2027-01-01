@@ -263,6 +263,13 @@ impl Renderer {
     #[cfg(feature = "window")]
     pub fn create_window_surface(&self, window: &ferroui_window::Window) -> Surface {
         let surfaces = window.render_surfaces();
+        if self.inner.platform_graphics.is_none() {
+            if let Some(gfx) = window.platform_graphics() {
+                return self
+                    .with_platform_graphics(gfx)
+                    .create_surface(&surfaces, window.physical_size(), window.scale_factor());
+            }
+        }
         self.create_surface(&surfaces, window.physical_size(), window.scale_factor())
     }
 
@@ -270,6 +277,13 @@ impl Renderer {
     #[cfg(feature = "window")]
     pub fn create_popup_surface(&self, popup: &ferroui_window::Popup) -> Surface {
         let surfaces = popup.render_surfaces();
+        if self.inner.platform_graphics.is_none() {
+            if let Some(gfx) = popup.platform_graphics() {
+                return self
+                    .with_platform_graphics(gfx)
+                    .create_surface(&surfaces, popup.physical_size(), popup.scale_factor());
+            }
+        }
         self.create_surface(&surfaces, popup.physical_size(), popup.scale_factor())
     }
 

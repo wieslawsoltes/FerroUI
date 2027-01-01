@@ -229,6 +229,11 @@ impl Win32Platform {
         self.screen.borrow().clone().map(|s| s as Rc<dyn IScreenImpl>)
     }
 
+    /// Returns the initialized Win32 platform graphics provider, if GPU rendering is enabled.
+    pub fn platform_graphics(&self) -> Option<Arc<dyn IPlatformGraphics>> {
+        self.platform_graphics.borrow().clone()
+    }
+
     /// The screens of the platform.
     ///
     /// # Panics

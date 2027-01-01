@@ -95,6 +95,11 @@ impl WaylandTopLevelFactory {
     pub fn icon_loader(&self) -> Option<Rc<dyn IPlatformIconLoader>> {
         self.icon_loader.clone()
     }
+
+    /// Returns the Wayland platform graphics provider owned by this factory's client.
+    pub fn platform_graphics(&self) -> std::sync::Arc<dyn ferroui_graphics_contracts::IPlatformGraphics> {
+        self.client.platform_graphics()
+    }
 }
 
 /// The data of an icon as the tray icon sends it: the items of `_NET_WM_ICON` (width, height,

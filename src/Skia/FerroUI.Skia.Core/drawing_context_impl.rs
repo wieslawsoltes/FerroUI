@@ -704,16 +704,6 @@ impl DrawingContextImpl {
         Self::with_frame_end_and_opacity_save_layer(create_info, disposables, None, Some(use_opacity_save_layer))
     }
 
-    /// [`new`](Self::new) for a frame, which the context ends with `frame_end` (before the disposables) when it
-    /// is disposed.
-    pub(crate) fn with_frame_end(
-        create_info: CreateInfo,
-        disposables: Vec<Box<dyn FnOnce()>>,
-        frame_end: Option<FrameEnd>,
-    ) -> Self {
-        Self::with_frame_end_and_opacity_save_layer(create_info, disposables, frame_end, None)
-    }
-
     pub(crate) fn with_frame_end_and_opacity_save_layer(
         create_info: CreateInfo,
         disposables: Vec<Box<dyn FnOnce()>>,

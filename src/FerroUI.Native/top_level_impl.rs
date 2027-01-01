@@ -171,6 +171,15 @@ impl IPlatformHandle for MacOSTopLevelHandle {
         Some(self.handle_descriptor)
     }
 
+    fn raw_window_handle(&self) -> Option<RawWindowHandle> {
+        let ptr = NonNull::new(self.ns_view() as *mut c_void)?;
+        Some(RawWindowHandle::AppKit(AppKitWindowHandle::new(ptr)))
+    }
+
+    fn raw_display_handle(&self) -> Option<RawDisplayHandle> {
+        Some(RawDisplayHandle::AppKit(AppKitDisplayHandle::new()))
+    }
+
     fn as_any(&self) -> &dyn Any {
         self
     }

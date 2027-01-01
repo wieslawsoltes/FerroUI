@@ -820,9 +820,17 @@ impl HostTarget {
         renderer: Renderer,
         host_window: &HostWindow,
     ) -> Result<Self, FerroHostStatus> {
-        // Attach ambient IPlatformGraphics registered when the OS EventLoop initialized,
-        // even if the caller constructed the Renderer before the EventLoop.
-        let mut renderer = attach_platform_graphics(renderer);
+        // Prefer the window's explicit `IPlatformGraphics` (ADR-3 locator-free path),
+        // then fall back to any ambient `IPlatformGraphics` registered in `FerroLocator`.
+        let mut renderer = if renderer.platform_graphics().is_none() {
+            if let Some(gfx) = host_window.window.platform_graphics() {
+                renderer.with_platform_graphics(gfx)
+            } else {
+                attach_platform_graphics(renderer)
+            }
+        } else {
+            renderer
+        };
         let phys = host_window.window.physical_size();
         let w = phys.width.max(1) as u32;
         let h = phys.height.max(1) as u32;
