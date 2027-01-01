@@ -2628,6 +2628,7 @@ dependencies = [
  "ferroui-drawingml",
  "ferroui-openxml",
  "ferroui-openxml-charts",
+ "ferroui-openxml-diagram",
  "ferroui-openxml-math",
  "ferroui-platform-integration",
  "ferroui-rendering-contracts",

@@ -8,6 +8,7 @@ ferroui_base::ferro_rust_paths! {
     classes: [
         crate::ColorButton,
         crate::ColorPalette,
+        crate::DiagramOutline,
         crate::FontBox,
         crate::FontSizeBox,
         crate::GradientBar,
