@@ -66926,7 +66926,54 @@
       "id": "src.ferro_ui_browser.ts_native_control_above",
       "file": "src/Browser/FerroUI.Browser/webapp/modules/ferroui/nativeControlHost.ts",
       "law": "FerroLean.Src.Browser.FerroUIBrowser.NativeControls.ts_native_control_stacking",
-      "pattern": "const ABOVE_CANVAS = \\\"2\\\";"
+      "pattern": "const ABOVE_CANVAS = \\\"2\\\";",
+      "id": "tools.ferroui_setup_core.forbid_unsafe_code",
+      "file": "src/tools/FerroUI.Setup.Core/src/lib.rs",
+      "pattern": "#!\\[forbid\\(unsafe_code\\)\\]",
+      "law": "FerroLean.Src.Tools.FerroUISetupCore.Root.setup_core_updater_redirect_https_and_origin_strip_sound",
+      "description": "ferroui-setup-core enforces #![forbid(unsafe_code)] at crate root."
+    },
+    {
+      "id": "tools.ferroui_setup_core.config_rejects_plaintext_secrets",
+      "file": "src/tools/FerroUI.Setup.Core/src/config.rs",
+      "pattern": "pub fn validate_no_plaintext_secret",
+      "law": "FerroLean.Src.Tools.FerroUISetupCore.Root.setup_core_config_secret_guard_rejects_plaintext_keys",
+      "description": "ferroui-setup-core config.toml rejects plaintext secret keys and PEM private keys."
+    },
+    {
+      "id": "tools.ferroui_setup_core.updater_strips_cross_origin_credentials",
+      "file": "src/tools/FerroUI.Setup.Core/src/updater.rs",
+      "pattern": "if next_origin != origin \\{\\s*headers\\.retain",
+      "law": "FerroLean.Src.Tools.FerroUISetupCore.Root.setup_core_updater_redirect_https_and_origin_strip_sound",
+      "description": "ferroui-setup-core self-updater strips sensitive headers across origin redirects."
+    },
+    {
+      "id": "tools.ferroui_cli.forbid_unsafe_code",
+      "file": "src/tools/FerroUI.Cli/src/lib.rs",
+      "pattern": "#!\\[forbid\\(unsafe_code\\)\\]",
+      "law": "FerroLean.Src.Tools.FerroUICli.Root.ferroui_cli_dispatch_exit_code_bounded",
+      "description": "ferroui-cli enforces #![forbid(unsafe_code)] at crate root."
+    },
+    {
+      "id": "tools.ferroui_cli.browser_wizard_binds_loopback_and_validates_token",
+      "file": "src/tools/FerroUI.Cli/src/browser_wizard.rs",
+      "pattern": "TcpListener::bind\\(\"127\\.0\\.0\\.1:0\"\\)",
+      "law": "FerroLean.Src.Tools.FerroUICli.Root.ferroui_cli_browser_wizard_auth_origin_host_fail_closed",
+      "description": "ferroui-cli browser wizard binds strictly to 127.0.0.1 ephemeral port."
+    },
+    {
+      "id": "tools.ferroui_setup_ui.host_theme_partition",
+      "file": "src/tools/FerroUI.Setup.Ui/src/lib.rs",
+      "pattern": "pub fn host_theme_style",
+      "law": "FerroLean.Src.Tools.FerroUISetupUI.Root.ferroui_setup_ui_host_theme_partition_total",
+      "description": "ferroui-setup-ui maps host OS cleanly to OS-matched FerroUI theme."
+    },
+    {
+      "id": "src.ferroui_mcp.setup_tools_provider_write_guard",
+      "file": "src/FerroUI.Mcp/setup_tools.rs",
+      "pattern": "context\\.permissions\\.allow_property_writes",
+      "law": "FerroLean.Src.FerroUIMcp.SetupTools.ferroui_mcp_setup_tools_write_permission_enforced",
+      "description": "FerroUI.Mcp SetupToolsServiceProvider propagates allow_property_writes guard to ferroui_init."
     }
   ]
 }
