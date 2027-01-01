@@ -17,6 +17,15 @@ const BELOW_CANVAS = "-2";
 // canvas; clipped to the rest.
 const INPUT_SHIELD = "ferroui-input-shield";
 
+// The input of a view with native controls below its canvas.
+interface InputRegion {
+    // The clip of the shield: everything but the native controls.
+    clip: string;
+    // A pointer that went down in the view is still down.
+    isHeld: boolean;
+}
+const INPUT_REGIONS = new WeakMap<HTMLElement, InputRegion>();
+
 export class NativeControlHost {
     public static createDefaultChild(parent?: HTMLElement): HTMLElement {
         return ownerDocumentOf(parent).createElement("div");
@@ -105,6 +114,8 @@ export class NativeControlHost {
         }
 
         const clip = NativeControlHost.everythingBut(rectangles);
+        const region = NativeControlHost.inputRegion(view, host);
+        region.clip = clip;
         if (!shield) {
             shield = ownerDocumentOf(host).createElement("div");
             shield.classList.add(INPUT_SHIELD);
@@ -117,13 +128,49 @@ export class NativeControlHost {
             shield.style.zIndex = "0";
             view.appendChild(shield);
         }
-        shield.style.clipPath = clip;
+        shield.style.clipPath = region.isHeld ? "none" : clip;
         canvas.style.pointerEvents = "none";
         // The elements of the mirror take the pointer where something else of the view lies
         // behind the native control.
         if (accessibility) {
             accessibility.style.clipPath = clip;
         }
+    }
+
+    // The view has the whole of a drag that began in it. The browser gives the moves over a frame
+    // to the page in the frame, so the shield covers the native controls too until the release.
+    private static inputRegion(view: HTMLElement, host: HTMLElement): InputRegion {
+        const known = INPUT_REGIONS.get(view);
+        if (known) {
+            return known;
+        }
+        const region: InputRegion = { clip: "none", isHeld: false };
+        INPUT_REGIONS.set(view, region);
+        const clip = (value: string) => {
+            for (const child of Array.from(view.children) as HTMLElement[]) {
+                if (child.classList.contains(INPUT_SHIELD)) {
+                    child.style.clipPath = value;
+                }
+            }
+        };
+        view.addEventListener("pointerdown", (e: PointerEvent) => {
+            // What goes down in a native control stays there.
+            if (!host.contains(e.target as Node | null)) {
+                region.isHeld = true;
+                clip("none");
+            }
+        }, true);
+        const moved = (e: PointerEvent) => {
+            if (region.isHeld && e.buttons === 0) {
+                region.isHeld = false;
+                clip(region.clip);
+            }
+        };
+        // A move without a button follows a release nobody heard of.
+        for (const name of ["pointerup", "pointercancel", "pointermove"] as const) {
+            view.addEventListener(name, moved, true);
+        }
+        return region;
     }
 
     // The clip of everything but `rectangles`, which do not overlap. Every view is smaller than

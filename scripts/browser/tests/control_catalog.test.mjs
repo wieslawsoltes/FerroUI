@@ -1254,7 +1254,8 @@ check("the native controls of the Native Embed page are elements of the page in 
     // The second: an iframe.
     assert(second.tag === "IFRAME" && second.src === "https://www.youtube.com/embed/kZCIporjJ70", `second native control ${JSON.stringify(second)}`);
     // Both are in the content of the page, right of the drawer.
-    assert(first.x >= DRAWER_EDGE && second.x >= DRAWER_EDGE && first.width > 1 && second.width > 1, `native controls at ${JSON.stringify([first, second])}`);
+    assert(first.x >= DRAWER_EDGE && second.x >= DRAWER_EDGE && first.width > 1 && second.width > 1
+        && first.height >= 240 && second.height >= 240, `native controls at ${JSON.stringify([first, second])}`);
 
     // The button of the page gets real pointer events, from the frame on that shows it at its new place:
     // the view tells the page with it where the pointer goes to the native controls.

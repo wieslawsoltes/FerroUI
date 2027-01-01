@@ -146,6 +146,10 @@ in the mode `SlicedGpuOverlay`:
    not hit-test visible covers nothing. The provider gets both regions
    (`INativeOverlaySurfaceProvider::set_native_regions`) when one of them changes.
 
+The place is the bounds of the host: what a native view shows outside of them is under the surface.
+A native view asks for no size, so a host in a panel that gives its content the height it asks for (a
+`ScrollViewer`) needs a `Height` or `MinHeight`.
+
 Nothing is read back and nothing is drawn by the CPU. A window without a native view has neither
 the operation nor the regions.
 
@@ -156,8 +160,10 @@ the operation nor the regions.
 | macOS | Below the view of the top-level, beside it in the window. The layer of that view has no background. | `hitTest:` of the view gives it to the native view in the free part of that one. The view hears that the pointer left, and moves again when it is back. |
 | iOS | Above the surface | The native view |
 
-Limits in the browser and on macOS: the pointer of a page is the browser's or the page's own, so while it is over the free part
-of a native view FerroUI has no pointer events; a drag that began in FerroUI keeps them. A
+Limits in the browser and on macOS: the pointer of a page is the browser's or the page's own, so
+while it is over the free part of a native view FerroUI has no pointer events; a drag that began in
+FerroUI keeps them (in the browser the element over the canvas covers the native views until the
+release, AppKit sends a drag to the view it began in). A
 transform that is not a move or a scale does not turn the view.
 
 ### 5.2 Two-Stage `OverlaySlicePlanner` & Demand-Rooting (`+0 B` on `samples/HelloWorld`)

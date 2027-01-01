@@ -261,6 +261,7 @@ def laws : List LawEntry := [
   LawEntry.mk "FerroLean.Native.FerroUINative.OSXNativeViewsBelow.every_move_beside_is_heard" "platformOs" "native/FerroUI.Native/src/OSX/FrnView.mm" "L198-L220" "The top-level hears every move of the pointer beside its native views, once.",
   LawEntry.mk "FerroLean.Native.FerroUINative.OSXNativeViewsBelow.one_leave_for_each_stay" "platformOs" "native/FerroUI.Native/src/OSX/FrnView.mm" "L198-L220" "The top-level hears once for each stay over its native views that the pointer left.",
   LawEntry.mk "FerroLean.Native.FerroUINative.OSXNativeViewsBelow.the_holder_follows_its_word" "platformOs" "native/FerroUI.Native/src/OSX/controlhost.mm" "L61-L83" "The holder of a native view is beside the view of the top-level, below it, where it was told so and there is a view around both.",
+  LawEntry.mk "FerroLean.Src.Browser.FerroUIBrowser.NativeControls.ts_drag_stays_in_the_view" "platformOs" "src/Browser/FerroUI.Browser/webapp/modules/ferroui/nativeControlHost.ts" "L140-L174" "A drag that began in the view stays there over native controls; then the last region counts.",
 ]
 
 end FerroLean.Registry.PlatformOsPart05

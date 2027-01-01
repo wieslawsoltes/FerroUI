@@ -67041,6 +67041,12 @@
       "pattern": "return `path\\(evenodd, \\\"\\$\\{path\\}\\\"\\)`;"
     },
     {
+      "id": "src.ferro_ui_browser.ts_drag_stays_in_the_view",
+      "file": "src/Browser/FerroUI.Browser/webapp/modules/ferroui/nativeControlHost.ts",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.NativeControls.ts_drag_stays_in_the_view",
+      "pattern": "shield\\.style\\.clipPath = region\\.isHeld \\? \\\"none\\\" : clip;"
+    },
+    {
       "id": "src.ferro_ui_browser.ts_native_control_below",
       "file": "src/Browser/FerroUI.Browser/webapp/modules/ferroui/nativeControlHost.ts",
       "law": "FerroLean.Src.Browser.FerroUIBrowser.NativeControls.ts_native_control_stacking",
