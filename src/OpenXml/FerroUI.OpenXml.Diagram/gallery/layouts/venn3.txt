@@ -1,0 +1,23 @@
+node venn
+  vars dir exact
+  alg lin linDir=fromL|fromR fallback=2D
+  shape
+  - node.w = w
+  - node.h = node.w
+  - node.primFontSz == 65
+  - overlap.w = node.w * -0.2
+  each ch node
+    node node style=vennNode1
+      vars bullets
+      alg tx txAnchorVertCh=mid
+      shape ellipse
+      of desOrSelf node
+      - tMarg = 0
+      - bMarg = 0
+      - lMarg = w * 0.156
+      - rMarg = w * 0.156
+      ! primFontSz 5
+    each followSib sibTrans cnt=1
+      node overlap
+        alg sp
+        shape

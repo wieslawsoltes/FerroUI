@@ -1,0 +1,52 @@
+node list
+  vars chPref=1 dir branches levels exact
+  alg hierChild linDir=fromL|fromR
+  shape
+  - *title.w = w
+  - *title.h = *title.w * 0.5
+  - *title.primFontSz == 65
+  - *child.w = *title.w * 0.8
+  - *child.h = *title.h
+  - *child.primFontSz == 65
+  - *child.primFontSz <= *title.primFontSz
+  - *root.sp = *title.h * 0.25
+  - sibSp = *title.w * 0.25
+  - *below.sibSp = *title.h * 0.25
+  each ch node
+    node root
+      alg hierRoot hierAlign=tL|tR
+      - alignOff = 0.2
+      shape
+      node title style=node1
+        alg tx
+        shape roundRect adj=0.1
+        of self node
+        - tMarg = primFontSz * 0.1
+        - bMarg = primFontSz * 0.1
+        - lMarg = primFontSz * 0.15
+        - rMarg = primFontSz * 0.15
+        ! primFontSz 5
+      node below
+        alg hierChild linDir=fromT chAlign=l|r
+        shape
+        each ch node
+          each precedSib parTrans st=-1 cnt=1
+            node line style=parChTrans1D1
+              alg conn dim=1D connRout=bend endSty=noArr begPts=bL|bR endPts=midL|midR srcNode=title dstNode=child
+              shape conn z=-999
+              of self parTrans
+              - w = 1
+              - h = 1
+              - connDist
+              - begPad
+              - endPad
+          node child style=bgAcc1
+            vars bullets
+            alg tx
+            shape roundRect adj=0.1
+            of desOrSelf node
+            - tMarg = primFontSz * 0.1
+            - bMarg = primFontSz * 0.1
+            - lMarg = primFontSz * 0.15
+            - rMarg = primFontSz * 0.15
+            ! primFontSz 5

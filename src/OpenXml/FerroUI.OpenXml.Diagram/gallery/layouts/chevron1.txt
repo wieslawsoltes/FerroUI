@@ -1,0 +1,64 @@
+node process
+  vars dir levels exact
+  if maxDepth des node >= 2
+    alg lin linDir=fromL|fromR fallback=2D nodeVertAlign=t
+    - column.w = w
+    - gap.w = column.w * -0.05
+    - *title.primFontSz == 65
+    - *title.h = column.w * 0.4
+    - *children.secFontSz = *title.primFontSz
+    - *children.secFontSz ==
+  else
+    alg lin linDir=fromL|fromR fallback=2D
+    - node.w = w
+    - node.h = node.w * 0.4
+    - node.primFontSz == 65
+    - overlap.w = node.w * -0.1
+  shape
+  each ch node
+    if maxDepth root all des node >= 2
+      node column
+        alg composite
+        shape
+        - title.w = w
+        - children.w = w * 0.8
+        - children.t = title.h * 1.125
+        - children.h = w * 0.6
+        node title style=node1
+          vars chMax=0 bullets
+          alg tx
+          shape chevron|chevron rot=0|180
+          of self node
+          - tMarg = primFontSz * 0.105
+          - bMarg = primFontSz * 0.105
+          - lMarg = primFontSz * 0.315
+          - rMarg = primFontSz * 0.105
+          ! primFontSz 5
+        node children style=revTx
+          vars bullets
+          alg tx stBulletLvl=1
+          shape rect
+          of des node
+          - secFontSz = 65
+          - primFontSz = secFontSz
+          - marg = 0
+          ! secFontSz 5
+      each followSib sibTrans cnt=1
+        node gap
+          alg sp
+          shape
+    else
+      node node style=node1
+        vars chMax=0 bullets
+        alg tx
+        shape chevron|chevron rot=0|180
+        of desOrSelf node
+        - tMarg = primFontSz * 0.105
+        - bMarg = primFontSz * 0.105
+        - lMarg = primFontSz * 0.315
+        - rMarg = primFontSz * 0.105
+        ! primFontSz 5
+      each followSib sibTrans cnt=1
+        node overlap
+          alg sp
+          shape
