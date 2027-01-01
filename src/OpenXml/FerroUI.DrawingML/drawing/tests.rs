@@ -41,6 +41,11 @@ impl Page {
 }
 
 fn draw(markup: &str, turn: f64) -> Page {
+    draw_as(markup, turn, |scene, _| scene)
+}
+
+/// Draws what is made of the scene of a shape.
+fn draw_as(markup: &str, turn: f64, make: impl FnOnce(Scene, &Renderer) -> Scene) -> Page {
     let renderer = Renderer::new().unwrap();
     let source = red_and_blue(&renderer);
     let (theme, map, images) = (Theme::office(), ColorMap::default(), ImageCache::default());
@@ -55,6 +60,7 @@ fn draw(markup: &str, turn: f64) -> Page {
     let input = ShapeInput { size: SIZE, geometry: &geometry, appearance: &appearance, content: None, transform };
     let mut scene = Scene::new();
     scene.transformed(&Rc::new(painter.shape(&input)), transform);
+    let scene = make(scene, &renderer);
     let target = renderer.create_offscreen(140, 100);
     target.draw(|canvas| {
         canvas.clear(Color::from_rgb(255, 255, 255));
@@ -204,4 +210,65 @@ fn the_cache_lets_go_of_the_oldest_image() {
     assert!(cache.decode(&images[0], render).is_some(), "it is decoded again");
     let broken = Image { data: vec![1, 2, 3].into(), content_type: "image/png".into() };
     assert!(cache.decode(&broken, render).is_none());
+}
+
+/// How many pictures a scene has, and how many paths.
+fn count(scene: &Scene) -> (usize, usize) {
+    scene.commands().iter().fold((0, 0), |(pictures, paths), command| match command {
+        DrawCommand::Image { .. } => (pictures + 1, paths),
+        DrawCommand::Geometry { .. } => (pictures, paths + 1),
+        DrawCommand::Glyphs { .. } => (pictures, paths),
+        DrawCommand::Group(group) => {
+            let inner = count(&group.content);
+            (pictures + inner.0, paths + inner.1)
+        }
+    })
+}
+
+#[test]
+fn only_what_a_printer_cannot_have_becomes_a_picture() {
+    const LINE: &str = r#"<a:ln w="38100"><a:solidFill><a:srgbClr val="0000FF"/></a:solidFill></a:ln>"#;
+    const STOPS: &str = r#"<a:gsLst><a:gs pos="0"><a:srgbClr val="FF0000"/></a:gs><a:gs pos="100000"><a:srgbClr val="0000FF"/></a:gs></a:gsLst>"#;
+    let cases = [
+        (format!("{RED}{LINE}"), 0),
+        (format!(r#"<a:gradFill>{STOPS}<a:lin ang="0"/></a:gradFill>"#), 0),
+        (format!(r#"<a:gradFill>{STOPS}<a:path path="rect"/></a:gradFill>"#), 1),
+        (r#"<a:pattFill prst="wdUpDiag"><a:fgClr><a:srgbClr val="FF0000"/></a:fgClr></a:pattFill>"#.to_owned(), 1),
+        (
+            format!(
+                r#"{RED}<a:effectLst><a:outerShdw blurRad="63500" dist="63500" dir="2700000"><a:srgbClr val="000000"/></a:outerShdw></a:effectLst>"#
+            ),
+            1,
+        ),
+    ];
+    for (markup, pictures) in cases {
+        for turn in [0.0, 25.0] {
+            let screen = draw(&markup, turn);
+            let paper = draw_as(&markup, turn, |scene, renderer| {
+                let page = ferroui_geometry::Rect::new(0.0, 0.0, 140.0, 100.0);
+                let scene = scene.for_print(page, 2.0, &**renderer.render_interface());
+                assert_eq!(count(&scene).0, pictures, "{markup}");
+                assert!(pictures > 0 || count(&scene).1 > 0);
+                scene
+            });
+            let differences = screen.0.iter().zip(&paper.0).map(|(one, two)| f64::from(one.abs_diff(*two)));
+            let mean = differences.sum::<f64>() / screen.0.len() as f64;
+            // The lines of a pattern are a pixel wide, and softer in a picture that is turned.
+            let most = if markup.contains("pattFill") { 5.0 } else { 1.5 };
+            assert!(mean < most, "{markup} turned by {turn}: {mean}");
+        }
+    }
+}
+
+#[test]
+fn a_recorded_scene_is_the_one_that_was_drawn() {
+    let markup = format!(r#"{RED}<a:effectLst><a:softEdge rad="63500"/></a:effectLst>"#);
+    let record = |scene: Scene, _: &Renderer| {
+        let mut recorder = SceneRecorder::new();
+        scene.draw(&mut recorder);
+        let recorded = recorder.finish();
+        assert_eq!(count(&recorded), count(&scene));
+        recorded
+    };
+    assert!(draw(&markup, 10.0).0 == draw_as(&markup, 10.0, record).0);
 }
