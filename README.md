@@ -239,6 +239,7 @@ Every built-in type, attached property and markup extension is in the default XM
 
 | Crate | Description | Version | Downloads | Documentation |
 |---|---|---|---|---|
+| [`ferroui-openxml`](https://crates.io/crates/ferroui-openxml) | Office Open XML core for FerroUI: ZIP and OPC packages, a fast namespace-aware XML reader, a lossless element tree, markup compatibility, document properties and the schema tables of WordprocessingML, SpreadsheetML, PresentationML and DrawingML | [![version](https://img.shields.io/crates/v/ferroui-openxml.svg)](https://crates.io/crates/ferroui-openxml) | [![downloads](https://img.shields.io/crates/d/ferroui-openxml.svg)](https://crates.io/crates/ferroui-openxml) | [![docs.rs](https://img.shields.io/docsrs/ferroui-openxml)](https://docs.rs/ferroui-openxml) |
 | [`ferroui-drawingml`](https://crates.io/crates/ferroui-drawingml) | DrawingML of Office documents for FerroUI: themes, colors, fills, lines, effects and the geometry of preset and custom shapes, drawn through the rendering contracts | [![version](https://img.shields.io/crates/v/ferroui-drawingml.svg)](https://crates.io/crates/ferroui-drawingml) | [![downloads](https://img.shields.io/crates/d/ferroui-drawingml.svg)](https://crates.io/crates/ferroui-drawingml) | [![docs.rs](https://img.shields.io/docsrs/ferroui-drawingml)](https://docs.rs/ferroui-drawingml) |
 
 **Markup and build**
