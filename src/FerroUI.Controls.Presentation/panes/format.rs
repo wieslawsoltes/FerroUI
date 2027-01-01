@@ -8,12 +8,13 @@ use ferroui_base::{Ref, WeakRef};
 use ferroui_controls::Control;
 use ferroui_controls_office::PaletteColor;
 use ferroui_drawingml::color::{DrawingColor, TransformKind};
-use ferroui_drawingml::effect::{Effects, InnerShadow, OuterShadow, Reflection};
+use ferroui_drawingml::effect::{Effects, InnerShadow, OuterShadow};
 use ferroui_drawingml::fill::Fill;
 use ferroui_drawingml::line::{
     ArrowKind, ArrowSize, CompoundLine, DashKind, Line, LineCap, LineDash, LineEnd, LineJoin,
 };
-use ferroui_drawingml::picture::{Alignment, PictureEffect};
+use ferroui_drawingml::looks::{EffectGroup, EffectPreset, CAMERAS};
+use ferroui_drawingml::picture::PictureEffect;
 use ferroui_drawingml::properties::{Appearance, ShapeProperties};
 use ferroui_drawingml::text::{Autofit, BodyProperties, CharacterProperties, TextAnchor, TextWrap, VerticalText};
 use ferroui_drawingml::three_d::{Bevel, BevelKind, Rotation3D, Scene3D, Shape3D};
@@ -345,31 +346,27 @@ fn effects(editor: &Editor) -> Option<Effects> {
     Some(look(editor)?.effects.as_ref().map(|effects| Effects::clone(&effects.value)).unwrap_or_default())
 }
 
-/// The shadows of the list: the angle and the distance, and whether it is inside.
-const SHADOWS: [(&str, f64, f64, bool); 11] = [
-    ("No shadow", 0.0, 0.0, false),
-    ("Offset: Bottom Right", 45.0, 3.0, false),
-    ("Offset: Bottom", 90.0, 3.0, false),
-    ("Offset: Bottom Left", 135.0, 3.0, false),
-    ("Offset: Right", 0.0, 3.0, false),
-    ("Offset: Center", 0.0, 0.0, false),
-    ("Offset: Left", 180.0, 3.0, false),
-    ("Offset: Top Right", 315.0, 3.0, false),
-    ("Offset: Top", 270.0, 3.0, false),
-    ("Offset: Top Left", 225.0, 3.0, false),
-    ("Inside", 225.0, 4.0, true),
-];
-
-fn preset_shadow(effects: &mut Effects, index: usize) {
-    (effects.outer_shadow, effects.inner_shadow, effects.preset_shadow) = (None, None, None);
-    let Some((_, angle, distance, is_inner)) = SHADOWS.get(index).filter(|_| index > 0) else { return };
-    let color = DrawingColor::rgb(0).with(TransformKind::Alpha, if *is_inner { 50_000 } else { 40_000 });
-    let (blur, distance, direction) = (from_points(4.0), from_points(*distance), from_degrees(*angle));
-    if *is_inner {
-        effects.inner_shadow = Some(Box::new(InnerShadow { color, blur: from_points(5.0), distance, direction }));
-    } else {
-        effects.outer_shadow = Some(Box::new(OuterShadow::new(color, blur, distance, direction)));
-    }
+/// A list with the presets of an effect.
+fn add_presets(part: &Form, text: &str, group: EffectGroup) {
+    let presets: Rc<[EffectPreset]> = EffectPreset::all(group).into();
+    let names: Vec<&str> = presets.iter().map(|preset| &*preset.name).collect();
+    let known = Rc::clone(&presets);
+    part.choice(
+        text,
+        &names,
+        move |editor| {
+            let effects = effects(editor)?;
+            known.iter().position(|preset| preset.is_of(&effects))
+        },
+        {
+            let presets = Rc::clone(&presets);
+            move |editor, index| {
+                if let Some(preset) = presets.get(index) {
+                    editor.change_effects(|effects| preset.apply(effects));
+                }
+            }
+        },
+    );
 }
 
 /// The values that both kinds of shadows have.
@@ -399,28 +396,7 @@ fn change_shadow(editor: &mut Editor, change: impl Fn(Shadow<'_>)) {
 
 fn add_shadow(form: &Form) {
     let part = form.section("Shadow", false, |editor| first(editor).is_some_and(|laid| laid.table.is_none()));
-    let names = SHADOWS.map(|(name, ..)| name);
-    part.choice(
-        "Presets",
-        &names,
-        |editor| {
-            let effects = effects(editor)?;
-            match (&effects.outer_shadow, &effects.inner_shadow) {
-                (None, None) => Some(0),
-                (Some(shadow), _) => SHADOWS
-                    .iter()
-                    .position(|(_, angle, distance, is_inner)| {
-                        let is_same = from_degrees(*angle) == shadow.direction || *distance == 0.0;
-                        !is_inner && (*distance > 0.0) == (shadow.distance > 0) && is_same
-                    })
-                    .filter(|index| *index > 0),
-                (None, Some(_)) => Some(SHADOWS.len() - 1),
-            }
-        },
-        |editor, index| {
-            editor.change_effects(|effects| preset_shadow(effects, index));
-        },
-    );
+    add_presets(&part, "Presets", EffectGroup::Shadow);
     let rows = part.group(|editor| effects(editor).is_some_and(|mut effects| shadow(&mut effects).is_some()));
     rows.color(
         "Color",
@@ -480,52 +456,12 @@ fn add_shadow(form: &Form) {
     );
 }
 
-/// How much of a shape its reflection shows, and how far it is away in points.
-const REFLECTIONS: [(&str, i32, f64); 7] = [
-    ("No reflection", 0, 0.0),
-    ("Tight, touching", 35_000, 0.0),
-    ("Half, touching", 55_500, 0.0),
-    ("Full, touching", 90_000, 0.0),
-    ("Tight, 4 pt offset", 38_500, 4.0),
-    ("Half, 4 pt offset", 55_500, 4.0),
-    ("Full, 4 pt offset", 90_000, 4.0),
-];
-
 fn add_glow(form: &Form) {
     let part = form.section("Reflection, Glow & Soft Edges", false, |editor| {
         first(editor).is_some_and(|laid| laid.table.is_none())
     });
-    let names = REFLECTIONS.map(|(name, ..)| name);
-    part.choice(
-        "Reflection",
-        &names,
-        |editor| {
-            let Some(reflection) = effects(editor)?.reflection else { return Some(0) };
-            let is_same = |(_, end, distance): &(&str, i32, f64)| {
-                *end == reflection.end.1 && from_points(*distance) == reflection.distance
-            };
-            REFLECTIONS.iter().position(is_same)
-        },
-        |editor, index| {
-            let (_, end, distance) = REFLECTIONS[index.min(REFLECTIONS.len() - 1)];
-            editor.change_effects(|effects| {
-                effects.reflection = (index > 0).then(|| {
-                    Box::new(Reflection {
-                        blur: 6_350,
-                        start: (50_000, 0),
-                        end: (300, end),
-                        distance: from_points(distance),
-                        direction: 5_400_000,
-                        fade_direction: 5_400_000,
-                        scale: (100_000, -100_000),
-                        skew: (0, 0),
-                        alignment: Alignment::BottomLeft,
-                        rotates_with_shape: false,
-                    })
-                });
-            });
-        },
-    );
+    add_presets(&part, "Reflection", EffectGroup::Reflection);
+    add_presets(&part, "Glow", EffectGroup::Glow);
     part.number(
         "Glow size",
         Number::POINTS.from(0.0, 150.0),
@@ -724,30 +660,6 @@ fn change_scene(editor: &mut Editor, change: impl Fn(&mut Scene3D)) {
         shape.properties_mut().scene = Some(Arc::new(scene));
     });
 }
-
-/// The cameras of the list with the names in the markup.
-const CAMERAS: [(&str, &str); 20] = [
-    ("orthographicFront", "No Rotation"),
-    ("isometricLeftDown", "Isometric: Left Down"),
-    ("isometricRightUp", "Isometric: Right Up"),
-    ("isometricTopUp", "Isometric: Top Up"),
-    ("isometricBottomDown", "Isometric: Bottom Down"),
-    ("isometricOffAxis1Left", "Off Axis 1: Left"),
-    ("isometricOffAxis1Right", "Off Axis 1: Right"),
-    ("isometricOffAxis1Top", "Off Axis 1: Top"),
-    ("isometricOffAxis2Left", "Off Axis 2: Left"),
-    ("isometricOffAxis2Right", "Off Axis 2: Right"),
-    ("isometricOffAxis2Top", "Off Axis 2: Top"),
-    ("perspectiveFront", "Perspective: Front"),
-    ("perspectiveLeft", "Perspective: Left"),
-    ("perspectiveRight", "Perspective: Right"),
-    ("perspectiveBelow", "Perspective: Below"),
-    ("perspectiveAbove", "Perspective: Above"),
-    ("perspectiveRelaxedModerately", "Perspective: Relaxed Moderately"),
-    ("perspectiveRelaxed", "Perspective: Relaxed"),
-    ("perspectiveContrastingLeftFacing", "Perspective: Contrasting Left"),
-    ("perspectiveContrastingRightFacing", "Perspective: Contrasting Right"),
-];
 
 fn add_rotation(form: &Form) {
     let part = form.section("3-D Rotation", false, has_area);

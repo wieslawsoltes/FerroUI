@@ -20,9 +20,11 @@ const TYPES: &[&TypeInfo] = &[
     <crate::ColorPalette as StaticType>::TYPE,
     <crate::FontBox as StaticType>::TYPE,
     <crate::FontSizeBox as StaticType>::TYPE,
+    <crate::OfficeIcon as StaticType>::TYPE,
     <crate::ShapeGallery as StaticType>::TYPE,
     <crate::TableSizePicker as StaticType>::TYPE,
     <crate::TileGallery as StaticType>::TYPE,
+    <crate::TileView as StaticType>::TYPE,
 ];
 
 /// Registers the types of this crate for markup. Cheap and idempotent.

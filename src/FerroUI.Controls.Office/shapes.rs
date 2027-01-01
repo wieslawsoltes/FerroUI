@@ -87,8 +87,7 @@ impl ShapeGallery {
         this.gallery
             .picked(move |index| {
                 let Some(this) = weak.upgrade() else { return };
-                let shape = this.shapes.borrow().get(index).copied();
-                if let Some(shape) = shape {
+                if let Some(shape) = this.shape_at(index) {
                     this.gallery.set_selected(None);
                     for (_, handler) in this.picked.snapshot().iter() {
                         handler(shape);
@@ -110,6 +109,11 @@ impl ShapeGallery {
         }
         self.shapes.replace(all);
         self.gallery.set_groups(groups);
+    }
+
+    /// The shape of a tile.
+    pub fn shape_at(&self, index: usize) -> Option<PresetShape> {
+        self.shapes.borrow().get(index).copied()
     }
 
     /// The gallery with the tiles.
