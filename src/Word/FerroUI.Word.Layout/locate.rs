@@ -15,6 +15,7 @@ use ferroui_rendering_contracts::media::text_formatting::unicode::{
 };
 use ferroui_word_model::*;
 use std::cmp::Ordering;
+use std::collections::BTreeMap;
 use std::rc::Rc;
 use std::sync::Arc;
 
@@ -499,6 +500,11 @@ impl Locator<'_> {
             .find_map(|page| Some((page, self.trace(page, position, trailing)?)))
     }
 
+    /// Whether a page shows a position.
+    pub(crate) fn has(&self, page: usize, position: &Position) -> bool {
+        self.trace(page, position, false).is_some()
+    }
+
     /// The page a position is on. Stories that are on several pages are searched from `near` on.
     pub fn page_of(&self, position: &Position, near: usize) -> Option<usize> {
         self.find(position, false, near).map(|(page, _)| page)
@@ -560,6 +566,65 @@ impl Locator<'_> {
             },
             right_to_left: text.is_right_to_left(),
         })
+    }
+
+    /// The column of the paragraph of a position: its left and right edge, and as much of its
+    /// height as is on the page.
+    pub fn column(&self, position: &Position, near: usize) -> Option<(usize, Patch)> {
+        let (page, trace) = self.find(position, false, near)?;
+        let (spot, paragraph) = trace.inner();
+        let rect = Rect::new(
+            paragraph.left,
+            paragraph.top,
+            paragraph.lines.width(),
+            paragraph.bottom - paragraph.top,
+        );
+        let matrix = spot.matrix;
+        Some((page, Patch { rect, matrix }))
+    }
+
+    /// The paragraph of a story that an object at a point of a page belongs to best: the one
+    /// beside its top. Returns its start and what offsets from its column and its top count from.
+    pub fn anchor_near(
+        &self,
+        page: usize,
+        story: StoryId,
+        point: (f64, f64),
+    ) -> Option<(Position, Point)> {
+        let parts = &self.layout.pages.get(page)?.page.parts;
+        let mut best: Option<((f64, f64), Position, Point)> = None;
+        for part in parts.iter().filter(|part| part.story == story) {
+            let spot = self.spot(page, part);
+            let at = spot.inward(Point::new(point.0, point.1));
+            for fragment in &spot.content.blocks {
+                let FragmentKind::Paragraph(paragraph) = &fragment.kind else {
+                    continue;
+                };
+                if !paragraph.starts() {
+                    continue;
+                }
+                let (left, top) = (paragraph.left, paragraph.origin);
+                let beside = away(at.x, left, left + paragraph.lines.width());
+                // One below the point is taken only when there is none above it.
+                let down = if top <= at.y {
+                    at.y - top
+                } else {
+                    1e6 + top - at.y
+                };
+                let score = (beside, down);
+                let is_better = best.as_ref().is_none_or(|(known, ..)| {
+                    (score.0.total_cmp(&known.0))
+                        .then(score.1.total_cmp(&known.1))
+                        .is_lt()
+                });
+                if is_better {
+                    let position = Position::new(spot.story, spot.base.path(fragment.block), 0);
+                    let origin = spot.matrix.transform(Point::new(left, top));
+                    best = Some((score, position, origin));
+                }
+            }
+        }
+        best.map(|(_, position, origin)| (position, origin))
     }
 
     /// What is at a point of a page.
@@ -1326,6 +1391,7 @@ impl Locator<'_> {
                     matrix: spot.matrix,
                 }
                 .bounds();
+                let on_page = |x: f64, y: f64| spot.matrix.transform(Point::new(x, y));
                 let node = &table.node;
                 let mut offer = |distance: f64, edge: TableEdge| {
                     if distance <= reach && best.as_ref().is_none_or(|(known, _)| distance < *known)
@@ -1355,20 +1421,50 @@ impl Locator<'_> {
                             [(left, column), (right, column + span)]
                         };
                         for (at, index) in ends {
-                            offer((x - at).abs(), edge(index, false, table.left + at));
+                            let place = on_page(table.left + at, table.top).x;
+                            offer((x - at).abs(), edge(index, false, place));
                         }
                     }
                     if on_column {
                         let bottom = cell.top + cell.height;
                         offer(
                             (y - bottom).abs() + 0.01,
-                            edge(cell.row, true, table.top + bottom),
+                            edge(cell.row, true, on_page(table.left, table.top + bottom).y),
                         );
                     }
                 }
             });
         }
         best.map(|(_, edge)| edge)
+    }
+
+    /// The widths of the columns of the grid in twips as they were laid out. Absent when the rows
+    /// on the page do not show all of them.
+    pub fn grid(&self, page: usize, story: StoryId, table: &Path) -> Option<Vec<i32>> {
+        let mut edges: BTreeMap<usize, f64> = BTreeMap::new();
+        self.visit_tables(page, story, &mut |_, path, found| {
+            if path != *table {
+                return;
+            }
+            let is_mirrored = found.node.props.right_to_left == Some(true);
+            for cell in &found.cells {
+                let (left, right) = (cell.left, cell.left + cell.width);
+                let ends = if is_mirrored {
+                    (found.width - right, found.width - left)
+                } else {
+                    (left, right)
+                };
+                edges.insert(cell.node.column, ends.0);
+                edges.insert(cell.node.column + cell.node.span, ends.1);
+            }
+        });
+        let last = *edges.keys().next_back()?;
+        if edges.len() != last + 1 {
+            return None;
+        }
+        let edges: Vec<f64> = edges.into_values().collect();
+        let width = |pair: &[f64]| ((pair[1] - pair[0]) * 15.0).round() as i32;
+        Some(edges.windows(2).map(width).collect())
     }
 
     /// The corner of each table on a page, for the handle that selects or moves it.

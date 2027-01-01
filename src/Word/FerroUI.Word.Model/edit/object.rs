@@ -840,6 +840,15 @@ impl Document {
         }
     }
 
+    /// The place of the drawing whose text a story is.
+    pub fn drawing_of(&self, text: StoryId) -> Option<Position> {
+        let has = |(_, object): &(Position, Arc<Object>)| matches!(&**object, Object::Drawing(drawing) if drawing.stories.contains(&text));
+        self.stories()
+            .filter(|(id, _)| *id != text)
+            .find_map(|(id, _)| self.drawings(id).into_iter().find(has))
+            .map(|(position, _)| position)
+    }
+
     /// The drawings of a story with their places.
     pub fn drawings(&self, id: StoryId) -> Vec<(Position, Arc<Object>)> {
         let Some(story) = self.story(id) else {

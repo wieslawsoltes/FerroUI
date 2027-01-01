@@ -5,13 +5,16 @@ use crate::exclusion::{Exclusion, Exclusions};
 use crate::flow::{Again, Content, Flow, Flowed, Fragment, FragmentKind, Inner, Stop, Token};
 use crate::node::{Kept, Node, Outline, Section};
 use crate::objects::{Area, FloatContent, Place};
+use crate::paint::PagePainter;
 use crate::shape::{styleref, Live, NoteAt, Uses};
 use crate::units::twips;
 use ferroui_document_text::TextContext;
+use ferroui_geometry::Rect;
 use ferroui_word_model::*;
 use rustc_hash::{FxHashMap, FxHashSet};
 use std::cell::RefCell;
 use std::rc::Rc;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
@@ -276,6 +279,18 @@ impl Context {
     }
 }
 
+/// The place of a header or a footer.
+#[derive(Clone, Debug, PartialEq)]
+pub struct PageEdge {
+    pub section: usize,
+    /// Which of the headers of the section the page has.
+    pub kind: PageKind,
+    /// Absent when there is no text there.
+    pub story: Option<StoryId>,
+    /// The part of the page above or below the text.
+    pub area: Rect,
+}
+
 /// Everything a page depends on that the pages before it decide.
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct PageStart {
@@ -324,6 +339,8 @@ pub(crate) struct Part {
 
 /// A page with everything on it.
 pub(crate) struct Page {
+    /// No other page has it, so it says whether a page was made again.
+    stamp: u64,
     pub start: PageStart,
     pub next: Option<PageStart>,
     /// How many blocks of the body were looked at.
@@ -337,6 +354,11 @@ pub(crate) struct Page {
     uses: Uses,
     pub live: Live,
     pub stories: Vec<StoryId>,
+}
+
+fn stamp() -> u64 {
+    static NEXT: AtomicU64 = AtomicU64::new(1);
+    NEXT.fetch_add(1, Ordering::Relaxed)
 }
 
 /// A page in the document. Its blocks may have moved since it was made.
@@ -472,7 +494,11 @@ impl Layout {
     /// are asked for.
     pub fn update(&mut self, document: &Document, options: Options) {
         self.version += 1;
-        if options != self.context.options || !self.context.resolver.is_for(document) {
+        let is_other_ground = self.context.document.background != document.background;
+        if is_other_ground
+            || options != self.context.options
+            || !self.context.resolver.is_for(document)
+        {
             self.context = Context::new(self.context.text.clone(), document, options);
             self.start_over();
             return;
@@ -564,6 +590,111 @@ impl Layout {
     /// Makes all pages.
     pub fn finish(&mut self) {
         while self.make_page() {}
+    }
+
+    /// Makes pages until one has a position. Stories that are on several pages are searched from
+    /// `near` on.
+    pub fn find_page(
+        &mut self,
+        painter: &PagePainter,
+        position: &Position,
+        near: usize,
+    ) -> Option<usize> {
+        if let Some(page) = self.locator(painter).page_of(position, near) {
+            return Some(page);
+        }
+        loop {
+            let known = self.pages.len();
+            if !self.make_page() {
+                return None;
+            }
+            let locator = self.locator(painter);
+            let found = if position.story == StoryId::BODY {
+                locator.page_of(position, near)
+            } else {
+                (known..self.pages.len()).find(|page| locator.has(*page, position))
+            };
+            if found.is_some() {
+                return found;
+            }
+        }
+    }
+
+    /// The pages that are made, from the first one on.
+    pub fn made_pages(&self) -> usize {
+        self.pages.len()
+    }
+
+    /// The blocks of the body a page has parts of: the first one, and the one behind the last.
+    pub fn page_blocks(&self, index: usize) -> Option<(usize, usize)> {
+        let at = self.pages.get(index)?;
+        let first = at.start().token.block;
+        let last = at
+            .next()
+            .map_or(self.context.document.body().blocks.len(), |next| {
+                next.token.block + usize::from(next.token.inner != Inner::Start)
+            });
+        Some((first, last.max(first)))
+    }
+
+    /// A number that is another one when the page was made again. A page that has the same one
+    /// looks the same.
+    pub fn page_stamp(&self, index: usize) -> Option<u64> {
+        self.pages.get(index).map(|at| at.page.stamp)
+    }
+
+    /// The number that a page shows, with the format its section has for it.
+    pub fn page_number(&self, index: usize) -> Option<(i32, NumberFormat)> {
+        let live = &self.pages.get(index)?.page.live;
+        Some((live.page, live.page_format.unwrap_or(NumberFormat::Decimal)))
+    }
+
+    /// The page without its margins.
+    pub fn page_margins(&self, index: usize) -> Option<Rect> {
+        let area = &self.pages.get(index)?.page.place.margins;
+        Some(Rect::new(
+            area.left,
+            area.top,
+            area.right - area.left,
+            area.bottom - area.top,
+        ))
+    }
+
+    /// The header or the footer of a page, which can be one that is not there yet.
+    pub fn page_edge(&self, index: usize, footer: bool) -> Option<PageEdge> {
+        let page = &self.pages.get(index)?.page;
+        let kind = if footer {
+            StoryKind::Footer
+        } else {
+            StoryKind::Header
+        };
+        let part = page.parts.iter().find(|part| part.kind == kind);
+        let margins = &page.place.margins;
+        let (top, bottom) = if footer {
+            let top = part.map_or(margins.bottom, |part| part.area.top.min(margins.bottom));
+            (top, page.height)
+        } else {
+            let bottom = part.map_or(margins.top, |part| part.area.bottom.max(margins.top));
+            (0.0, bottom)
+        };
+        Some(PageEdge {
+            section: page.start.section,
+            kind: self.header_kind(&page.start),
+            story: part.map(|part| part.story),
+            area: Rect::new(0.0, top, page.width, (bottom - top).max(0.0)),
+        })
+    }
+
+    /// Makes pages up to one until the time is over; returns whether it is there.
+    pub fn ensure_page_within(&mut self, index: usize, time: Duration) -> bool {
+        let end = Instant::now() + time;
+        while self.pages.len() <= index {
+            if Instant::now() >= end || !self.make_page() {
+                return false;
+            }
+        }
+        self.refresh(index);
+        true
     }
 
     /// Makes the pages up to one; returns whether it exists.
@@ -839,17 +970,20 @@ impl Layout {
         (content, height)
     }
 
-    fn header_of(&self, start: &PageStart, footer: bool) -> Option<StoryId> {
+    fn header_kind(&self, start: &PageStart) -> PageKind {
         let section = &self.outline.sections[start.section];
         let even = self.context.resolver.settings().even_and_odd_headers() && start.number % 2 == 0;
-        let kind = if start.first && section.props.title_page == Some(true) {
+        if start.first && section.props.title_page == Some(true) {
             PageKind::First
         } else if even {
             PageKind::Even
         } else {
             PageKind::Default
-        };
-        section.header(footer, kind)
+        }
+    }
+
+    fn header_of(&self, start: &PageStart, footer: bool) -> Option<StoryId> {
+        self.outline.sections[start.section].header(footer, self.header_kind(start))
     }
 
     fn build(&self, start: &PageStart, index: usize) -> Page {
@@ -865,6 +999,7 @@ impl Layout {
                 ..start.clone()
             };
             return Page {
+                stamp: stamp(),
                 start: start.clone(),
                 next: Some(next),
                 reach: start.token.block,
@@ -978,6 +1113,7 @@ impl Layout {
             collect_stories(&part.content, &mut used);
         }
         Page {
+            stamp: stamp(),
             start: start.clone(),
             next,
             reach,
