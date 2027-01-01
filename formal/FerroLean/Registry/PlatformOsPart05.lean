@@ -256,6 +256,7 @@ def laws : List LawEntry := [
   LawEntry.mk "FerroLean.Src.FerroUIWindowingContracts.NativeControlPlacement.the_last_word_places_the_control" "coreFramework" "src/FerroUI.Windowing.Contracts/platform/i_native_control_host_impl.rs" "L53-L55" "A native control is where it was placed last, and stays above the surface on a platform without the other place.",
   LawEntry.mk "FerroLean.Src.Browser.FerroUIBrowser.NativeControls.ts_input_shield_is_everything_but" "platformOs" "src/Browser/FerroUI.Browser/webapp/modules/ferroui/nativeControlHost.ts" "L131-L138" "The element that takes the pointer for the view covers exactly what no native control below the canvas has.",
   LawEntry.mk "FerroLean.Src.Browser.FerroUIBrowser.NativeControls.ts_native_control_stacking" "platformOs" "src/Browser/FerroUI.Browser/webapp/modules/ferroui/nativeControlHost.ts" "L58-L76" "A native control below the canvas lies below everything of the view, one above lies over everything of it.",
+  LawEntry.mk "FerroLean.Src.Browser.FerroUIBrowser.NativeControls.ts_drag_stays_in_the_view" "platformOs" "src/Browser/FerroUI.Browser/webapp/modules/ferroui/nativeControlHost.ts" "L140-L174" "A drag that began in the view stays there over native controls; then the last region counts.",
 ]
 
 end FerroLean.Registry.PlatformOsPart05

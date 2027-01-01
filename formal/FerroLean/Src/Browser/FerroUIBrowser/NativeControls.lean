@@ -86,4 +86,41 @@ theorem ts_native_control_stacking (e : Element) :
     (e ≠ .controlAbove → zIndex e < zIndex .controlAbove) := by
   cases e <;> decide
 
+/-- What the shield hears: a region of the view, a press in the view, and a release or a move
+    without a button. -/
+inductive Heard (Clip : Type)
+  | region (clip : Clip)
+  | press
+  | free
+
+structure Shield (Clip : Type) where
+  clip : Clip
+  held : Bool
+
+def Shield.hears {Clip : Type} (s : Shield Clip) : Heard Clip → Shield Clip
+  | .region clip => { s with clip }
+  | .press => { s with held := true }
+  | .free => { s with held := false }
+
+/-- The clip of the element: none while a pointer that went down in the view is down. -/
+def Shield.shown {Clip : Type} (s : Shield Clip) : Option Clip := if s.held then none else some s.clip
+
+theorem regions_keep_the_hold {Clip : Type} (clips : List Clip) (s : Shield Clip) :
+    ((clips.map Heard.region).foldl Shield.hears s).held = s.held := by
+  induction clips generalizing s with
+  | nil => rfl
+  | cons c rest ih => simpa [Shield.hears] using ih (s.hears (.region c))
+
+/-- `nativeControlHost.ts` (`inputRegion`): regions that come during a drag do not take it from the
+    view, and after it the last of them counts. -/
+theorem ts_drag_stays_in_the_view {Clip : Type} (s : Shield Clip) (clips : List Clip) (last : Clip) :
+    (((clips ++ [last]).map Heard.region).foldl Shield.hears (s.hears .press)).shown = none ∧
+    ((((clips ++ [last]).map Heard.region).foldl Shield.hears (s.hears .press)).hears .free).shown
+      = some last := by
+  constructor
+  · have kept := regions_keep_the_hold (clips ++ [last]) (s.hears .press)
+    simp only [Shield.shown, kept]
+    simp [Shield.hears]
+  · simp [Shield.shown, Shield.hears]
+
 end FerroLean.Src.Browser.FerroUIBrowser.NativeControls
