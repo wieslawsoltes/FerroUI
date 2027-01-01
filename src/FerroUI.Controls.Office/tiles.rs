@@ -9,7 +9,7 @@ use ferroui_base::layout::{Layoutable, LayoutableImpl};
 use ferroui_base::media::immutable::{ImmutablePen, ImmutableSolidColorBrush};
 use ferroui_base::media::{
     Color, DrawingContext, FlowDirection, FontFamily, FontStretch, FontStyle, FontWeight, FormattedText, IBrush,
-    IImmutableBrush, IPen, PenLineCap, PenLineJoin, Typeface,
+    IImmutableBrush, IPen, PenLineCap, PenLineJoin, TextAlignment, TextTrimming, Typeface,
 };
 use ferroui_base::reactive::{Disposable, IDisposable, Subscription};
 use ferroui_base::utilities::{HandlerList, Locale};
@@ -24,6 +24,18 @@ use std::rc::Rc;
 
 /// Draws a tile into its rectangle.
 pub type DrawTile = Rc<dyn Fn(&mut DrawingContext, Rect)>;
+
+/// Where a gallery writes the names of its tiles.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub enum TileLabels {
+    /// Only into their tool tips.
+    #[default]
+    None,
+    /// Under each tile, in so much room.
+    Below(f64),
+    /// At the right of each tile, in so much room.
+    Beside(f64),
+}
 
 /// Something to choose.
 #[derive(Clone)]
@@ -72,6 +84,7 @@ pub struct TileGallery {
     groups: RefCell<Vec<TileGroup>>,
     places: RefCell<Vec<Place>>,
     titles: RefCell<Vec<(usize, f64)>>,
+    labels: Cell<TileLabels>,
     hovered: Cell<Option<usize>>,
     pressed: Cell<Option<usize>>,
     picked: Rc<HandlerList<dyn Fn(usize)>>,
@@ -141,8 +154,28 @@ impl VisualImpl for TileGallery {
             let text = title(&groups[*group].title, this, &foreground);
             context.draw_text(&text, Point::new(2.0, top + (TITLE - text.height()) / 2.0));
         }
+        let labels = this.labels.get();
         for place in this.places.borrow().iter() {
-            (groups[place.group].tiles[place.tile].draw)(context, place.rect);
+            let (tile, rect) = (&groups[place.group].tiles[place.tile], place.rect);
+            let (picture, room) = match labels {
+                TileLabels::None => (rect, None),
+                TileLabels::Below(height) => {
+                    let top = rect.height - height;
+                    let room = Rect::new(rect.x + 2.0, rect.y + top, rect.width - 4.0, height);
+                    (Rect::new(rect.x, rect.y, rect.width, top), Some((room, TextAlignment::Center)))
+                }
+                TileLabels::Beside(width) => {
+                    let left = rect.width - width;
+                    let room = Rect::new(rect.x + left + 8.0, rect.y, width - 12.0, rect.height);
+                    (Rect::new(rect.x, rect.y, left, rect.height), Some((room, TextAlignment::Left)))
+                }
+            };
+            (tile.draw)(context, picture);
+            if let Some((room, alignment)) = room {
+                let text = label(&tile.name, this, &foreground, room.size(), alignment);
+                let gap = (room.height - text.height()).max(0.0) / 2.0;
+                context.draw_text(&text, Point::new(room.x, room.y + gap));
+            }
         }
     }
 }
@@ -158,7 +191,7 @@ impl InputElementImpl for TileGallery {
     }
 
     fn on_pointer_moved(this: &Self, e: &PointerEventArgs) {
-        this.hover(this.tile_at(e.get_position(Some(this))));
+        this.preview(this.tile_at(e.get_position(Some(this))));
         Self::parent_on_pointer_moved(this, e);
     }
 
@@ -172,7 +205,7 @@ impl InputElementImpl for TileGallery {
     }
 
     fn on_pointer_exited(this: &Self, e: &PointerEventArgs) {
-        this.hover(None);
+        this.preview(None);
         Self::parent_on_pointer_exited(this, e);
     }
 
@@ -215,6 +248,7 @@ impl TileGallery {
             groups: RefCell::default(),
             places: RefCell::default(),
             titles: RefCell::default(),
+            labels: Cell::default(),
             hovered: Cell::new(None),
             pressed: Cell::new(None),
             picked: Rc::new(HandlerList::new()),
@@ -284,10 +318,22 @@ impl TileGallery {
         self.set_selected_index(value.map_or(-1, |index| index as i32));
     }
 
+    /// Where the names of the tiles are written. The room for them is added to the one of a tile.
+    pub fn labels(&self) -> TileLabels {
+        self.labels.get()
+    }
+
+    pub fn set_labels(&self, labels: TileLabels) {
+        if self.labels.replace(labels) != labels {
+            self.invalidate_measure();
+            self.invalidate_visual();
+        }
+    }
+
     /// Replaces the tiles.
     pub fn set_groups(&self, groups: Vec<TileGroup>) {
         self.groups.replace(groups);
-        self.hover(None);
+        self.preview(None);
         self.invalidate_measure();
         self.invalidate_visual();
     }
@@ -324,7 +370,12 @@ impl TileGallery {
 
     /// Gives every tile its place for a width, and returns the size of all of them.
     fn place(&self, width: f64) -> Size {
-        let (tile, spacing) = (Size::new(self.tile_width(), self.tile_height()), self.tile_spacing());
+        let (mut tile, spacing) = (Size::new(self.tile_width(), self.tile_height()), self.tile_spacing());
+        match self.labels.get() {
+            TileLabels::None => {}
+            TileLabels::Below(height) => tile.height += height,
+            TileLabels::Beside(width) => tile.width += width,
+        }
         let (step, row) = (tile.width + spacing, tile.height + spacing);
         let groups = self.groups.borrow();
         let columns = match usize::try_from(self.columns()) {
@@ -361,7 +412,8 @@ impl TileGallery {
         Some(self.groups.borrow()[place.group].tiles[place.tile].name.clone())
     }
 
-    fn hover(&self, index: Option<usize>) {
+    /// Does what the pointer over a tile does: marks it, and says that it may be shown.
+    pub fn preview(&self, index: Option<usize>) {
         if self.hovered.replace(index) == index {
             return;
         }
@@ -410,7 +462,7 @@ impl TileGallery {
             },
             _ => return false,
         };
-        self.hover(Some(to));
+        self.preview(Some(to));
         if let Some(rect) = self.place_of(to) {
             self.bring_into_view_rect(rect);
         }
@@ -456,6 +508,24 @@ fn title(text: &str, control: &Control, foreground: &Option<Rc<dyn IBrush>>) -> 
     FormattedText::new(text, Locale::UNKNOWN, FlowDirection::LeftToRight, typeface, size, foreground.clone())
 }
 
+fn label(
+    text: &str,
+    control: &Control,
+    foreground: &Option<Rc<dyn IBrush>>,
+    room: Size,
+    alignment: TextAlignment,
+) -> FormattedText {
+    let typeface = Typeface::from(TextElement::get_font_family(control));
+    let size = TextElement::get_font_size(control) - 2.0;
+    let text =
+        FormattedText::new(text, Locale::UNKNOWN, FlowDirection::LeftToRight, typeface, size, foreground.clone());
+    text.set_max_text_width(room.width.max(1.0));
+    text.set_max_text_height(room.height.max(1.0));
+    text.set_text_alignment(alignment);
+    text.set_trimming(<dyn TextTrimming>::character_ellipsis());
+    text
+}
+
 /// Shows which tile is under the pointer and which one is chosen.
 #[repr(C)]
 pub struct TileMark {
@@ -493,5 +563,52 @@ impl TileMark {
         let this = instantiate!(Self::construct());
         this.set_is_hit_test_visible(false);
         this
+    }
+}
+
+/// One picture of a tile by itself, for a gallery that is made of controls, such as the one of a
+/// ribbon.
+#[repr(C)]
+pub struct TileView {
+    base: Control,
+    draw: RefCell<Option<DrawTile>>,
+}
+
+ferro_class!(TileView: Control);
+ferroui_base::ferro_class_info!(TileView { new: TileView::new, markup: { namespace: "FerroUI.Controls" } });
+ferro_impl_classes!(
+    TileView: FerroObjectImpl, StyledElementImpl, LayoutableImpl, InteractiveImpl, InputElementImpl, ControlImpl
+);
+
+impl VisualImpl for TileView {
+    fn render(this: &Self, context: &mut DrawingContext) {
+        let draw = this.draw.borrow().clone();
+        if let Some(draw) = draw {
+            draw(context, Rect::from_size(this.bounds().size()));
+        }
+    }
+}
+
+impl TileView {
+    pub fn construct() -> Self {
+        Self { base: Control::construct(), draw: RefCell::new(None) }
+    }
+
+    pub fn new() -> Ref<Self> {
+        instantiate!(Self::construct())
+    }
+
+    /// The picture of a tile in this size.
+    pub fn of(draw: DrawTile, width: f64, height: f64) -> Ref<Self> {
+        let view = Self::new();
+        view.set_width(width);
+        view.set_height(height);
+        view.set_draw(Some(draw));
+        view
+    }
+
+    pub fn set_draw(&self, draw: Option<DrawTile>) {
+        *self.draw.borrow_mut() = draw;
+        self.invalidate_visual();
     }
 }

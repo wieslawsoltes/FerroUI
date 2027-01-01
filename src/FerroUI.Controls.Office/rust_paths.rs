@@ -14,6 +14,7 @@ ferroui_base::ferro_rust_paths! {
         crate::ShapeGallery,
         crate::TableSizePicker,
         crate::TileGallery,
+        crate::TileView,
     ],
     types: [
     ],
