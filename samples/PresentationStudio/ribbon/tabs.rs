@@ -243,7 +243,7 @@ pub const TABS: &[Tab] = &[
         "Insert",
         "N",
         &[
-            group("Slides", "NewSlide", 30, &[Split(C::NewSlide, F::NewSlide, Large)]),
+            group("Slides", "NewSlide", 30, &[Split(C::NewSlide, F::NewSlide, Large), Command(C::ReuseSlides, Large)]),
             group("Tables", "Table", 90, &[Flyout(F::Table, Large)]),
             group("Images", "InsertPicture", 90, &[Command(C::InsertPicture, Large)]),
             group("Illustrations", "Shapes", 90, &[Flyout(F::Shapes, Large), Flyout(F::InsertChart, Large)]),
@@ -506,7 +506,13 @@ pub const TABS: &[Tab] = &[
                 "Insert Shapes",
                 "Shapes",
                 20,
-                &[Flyout(F::Shapes, Large), Flyout(F::ChangeShape, Medium), Command(C::TextBox, Medium)],
+                &[
+                    Flyout(F::Shapes, Large),
+                    Flyout(F::ChangeShape, Medium),
+                    Command(C::EditPoints, Medium),
+                    Flyout(F::MergeShapes, Medium),
+                    Command(C::TextBox, Medium),
+                ],
             ),
             group(
                 "Shape Styles",

@@ -3,6 +3,7 @@
 use super::{Editor, Selection};
 use crate::model::{
     Background, CustomShow, Guide, PasteLook, PlaceholderKind, Presentation, Section, Shape, Sheet, SheetRef, SizeMode,
+    ThemeFile,
 };
 use crate::timing::Timing;
 use crate::transition::Transition;
@@ -10,7 +11,7 @@ use ferroui_drawingml::color::{ColorMap, ColorScheme, DrawingColor, SchemeColor}
 use ferroui_drawingml::fill::Fill;
 use ferroui_drawingml::properties::StyleReference;
 use ferroui_drawingml::text::{CharacterProperties, ParagraphProperties, TextBody};
-use ferroui_drawingml::theme::FontScheme;
+use ferroui_drawingml::theme::{FontScheme, Theme};
 use std::sync::Arc;
 
 /// What stands at the bottom of slides.
@@ -449,6 +450,35 @@ impl Editor {
                 editor.state.selection = Selection::default();
             }
             Some(slides)
+        })
+    }
+
+    /// Gives the presentation the theme of a file: its masters, or only its colors, fonts and effects.
+    pub fn apply_theme_file(&mut self, file: &ThemeFile, to_selected: bool) -> bool {
+        let theme = match file {
+            ThemeFile::Design(source) => return self.apply_design(source, to_selected),
+            ThemeFile::Theme(theme) => theme,
+        };
+        let (slides, master) = (self.chosen_slides(), self.master());
+        self.run_slides("Theme", |_, document| {
+            document.change_theme(master, |own| *own = Theme::clone(theme));
+            Some(slides)
+        })
+    }
+
+    /// Inserts slides of another presentation behind the selected ones.
+    pub fn insert_slides(&mut self, source: &Presentation, slides: &[usize], look: PasteLook) -> bool {
+        let at = self.selected_slides().last().map_or(0, |last| last + 1);
+        self.run("Reuse Slides", None, |editor| {
+            let range = editor.state.document.import_slides(source, slides, at, look);
+            editor.touch();
+            if range.is_empty() {
+                return false;
+            }
+            editor.state.view = SheetRef::Slide(range.end - 1);
+            editor.state.slides = range.collect();
+            editor.state.selection = Selection::default();
+            true
         })
     }
 

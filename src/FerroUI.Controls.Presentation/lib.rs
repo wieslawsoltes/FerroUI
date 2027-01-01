@@ -34,7 +34,7 @@ mod tests;
 mod themes;
 mod util;
 
-pub use canvas::{EditorTool, SlideCanvas, SlideOverlay};
+pub use canvas::{EditorTool, NodeCommand, SlideCanvas, SlideOverlay};
 pub use clipboard::PasteOption;
 pub use commands::EditorCommand;
 pub use editor::{

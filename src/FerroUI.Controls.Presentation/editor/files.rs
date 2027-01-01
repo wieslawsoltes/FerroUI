@@ -12,7 +12,7 @@ use ferroui_base::threading::Dispatcher;
 use ferroui_base::Ref;
 use ferroui_controls::TopLevel;
 use ferroui_presentation::edit::{Editor, MediaFile};
-use ferroui_presentation::model::Presentation;
+use ferroui_presentation::model::{FileKind, Presentation, ThemeFile};
 use ferroui_presentation::show::LinkAction;
 use ferroui_printing::{
     PrintDialogOptions, PrintJob, PrintJobResult, PrintSettings, PrintTicket, TopLevelPrintExtensions as _,
@@ -33,9 +33,27 @@ fn kind(name: &str, patterns: &[&str], types: &[&str]) -> Rc<FilePickerFileType>
     kind
 }
 
+/// The names and the extensions of what can be saved.
+const SAVED_KINDS: [(&str, &str); 6] = [
+    ("PowerPoint Presentation", "pptx"),
+    ("PowerPoint Template", "potx"),
+    ("PowerPoint Show", "ppsx"),
+    ("PowerPoint Macro-Enabled Presentation", "pptm"),
+    ("PowerPoint Macro-Enabled Template", "potm"),
+    ("PowerPoint Macro-Enabled Show", "ppsm"),
+];
+/// How many of them keep macros, at the end.
+const MACRO_KINDS: usize = 3;
+
 fn presentations() -> Rc<FilePickerFileType> {
     let patterns = ["*.pptx", "*.pptm", "*.ppsx", "*.ppsm", "*.potx", "*.potm"];
     kind("Presentations", &patterns, &[PRESENTATION])
+}
+
+/// The themes of Office and everything else that has a design.
+fn themes() -> Rc<FilePickerFileType> {
+    let patterns = ["*.thmx", "*.potx", "*.potm", "*.pptx", "*.pptm", "*.ppsx", "*.ppsm"];
+    kind("Themes and Presentations", &patterns, &["application/vnd.ms-officetheme", PRESENTATION])
 }
 
 fn pictures() -> Rc<FilePickerFileType> {
@@ -160,15 +178,28 @@ impl PresentationEditor {
         })
     }
 
-    /// Asks for a presentation or a template, and gives the presentation its design.
+    /// Asks for a theme, a presentation or a template, and gives the presentation its design.
     pub fn browse_for_theme(&self) -> bool {
         self.run_files("Themes", |_, session, storage| async move {
+            let options = FilePickerOpenOptions::new().with_file_type_filter(vec![themes(), presentations()]);
+            let files = storage.open_file_picker_async(options).await.map_err(|error| error.to_string())?;
+            let Some(file) = files.first() else { return Ok(()) };
+            let data = read(file).await.map_err(|error| error.to_string())?;
+            let theme = ThemeFile::open(data).map_err(|error| error.to_string())?;
+            session.edit(|editor| editor.apply_theme_file(&theme, false));
+            Ok(())
+        })
+    }
+
+    /// Asks for a presentation and shows its slides, to take some of them.
+    pub(crate) fn browse_for_slides(&self) -> bool {
+        self.run_files("Reuse Slides", |this, _, storage| async move {
             let options = FilePickerOpenOptions::new().with_file_type_filter(vec![presentations()]);
             let files = storage.open_file_picker_async(options).await.map_err(|error| error.to_string())?;
             let Some(file) = files.first() else { return Ok(()) };
             let data = read(file).await.map_err(|error| error.to_string())?;
-            let source = Presentation::open(data).map_err(|error| error.to_string())?;
-            session.edit(|editor| editor.apply_design(&source, false));
+            let document = Presentation::open(data).map_err(|error| error.to_string())?;
+            this.reuse_slides(&file.name(), document);
             Ok(())
         })
     }
@@ -181,25 +212,38 @@ impl PresentationEditor {
     /// Saves, and does something when it is saved.
     pub(super) fn save_then(&self, elsewhere: bool, then: impl FnOnce() + 'static) -> bool {
         self.run_files("Save", move |_, session, storage| async move {
-            let data = session.document().save().map_err(|error| error.to_string())?;
-            let path = session.path();
+            let document = session.document();
+            let save = |kind, has_macros| document.save_as(kind, has_macros).map_err(|error| error.to_string());
             // A template stays one: what was made from it is saved as a presentation.
-            let is_kept = path.as_ref().is_some_and(|path| path.extension().is_some_and(|known| known == "pptx"));
-            if let Some(path) = path.clone().filter(|_| is_kept && !elsewhere) {
-                write_path(&path, &data).map_err(|error| error.to_string())?;
+            let own = session.path().filter(|_| !elsewhere).and_then(|path| {
+                let (kind, has_macros) = FileKind::of_extension(&extension_of(path.to_str()?))?;
+                (kind != FileKind::Template && (has_macros || !document.has_macros()))
+                    .then_some((path, kind, has_macros))
+            });
+            if let Some((path, kind, has_macros)) = own {
+                write_path(&path, &save(kind, has_macros)?).map_err(|error| error.to_string())?;
                 session.saved_to(Some(&path));
                 then();
                 return Ok(());
             }
-            let name = path.as_ref().and_then(|path| path.file_stem()).map(|name| name.to_string_lossy().into_owned());
+            let name = session.path().and_then(|path| Some(path.file_stem()?.to_string_lossy().into_owned()));
             let name = name.or_else(|| session.read(|editor| editor.document().slides().next()?.title()));
+            let mut kinds: Vec<_> = SAVED_KINDS.to_vec();
+            if document.has_macros() {
+                // The kind that keeps everything comes first.
+                kinds.rotate_right(MACRO_KINDS);
+            }
+            let extension = kinds[0].1;
+            let choices =
+                kinds.iter().map(|(name, extension)| kind(name, &[&format!("*.{extension}")], &[PRESENTATION]));
             let mut options = FilePickerSaveOptions::new()
-                .with_default_extension("pptx")
-                .with_file_type_choices(vec![kind("PowerPoint Presentation", &["*.pptx"], &[PRESENTATION])]);
-            options.set_suggested_file_name(Some(format!("{}.pptx", file_name(&name.unwrap_or_default()))));
+                .with_default_extension(extension)
+                .with_file_type_choices(choices.collect());
+            options.set_suggested_file_name(Some(format!("{}.{extension}", file_name(&name.unwrap_or_default()))));
             let file = storage.save_file_picker_async(options).await.map_err(|error| error.to_string())?;
             let Some(file) = file else { return Ok(()) };
-            write(&file, data).await?;
+            let (kind, has_macros) = FileKind::of_extension(&extension_of(&file.name())).unwrap_or_default();
+            write(&file, save(kind, has_macros)?).await?;
             session.saved_to(path_of(&file).as_deref());
             then();
             Ok(())

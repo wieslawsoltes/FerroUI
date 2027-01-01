@@ -78,6 +78,7 @@ commands! {
     DeleteSlide, "Delete Slide", "";
     HideSlide, "Hide Slide", "";
     ResetSlide, "Reset Slide", "";
+    ReuseSlides, "Reuse Slides", "";
     CopySlide, "Copy Slide", "";
     CutSlide, "Cut Slide", "";
     MoveSlideUp, "Move Slide Up", "";
@@ -197,6 +198,13 @@ commands! {
     SendBackward, "Send Backward", "Ctrl+Shift+OemOpenBrackets";
     Group, "Group", "Ctrl+G";
     Ungroup, "Ungroup", "Ctrl+Shift+G";
+    /// Shows the points of the outline of a shape, to move them.
+    EditPoints, "Edit Points", "";
+    MergeUnion, "Union", "";
+    MergeCombine, "Combine", "";
+    MergeFragment, "Fragment", "";
+    MergeIntersect, "Intersect", "";
+    MergeSubtract, "Subtract", "";
     AlignLeft, "Align Left", "";
     AlignCenter, "Align Center", "";
     AlignRight, "Align Right", "";

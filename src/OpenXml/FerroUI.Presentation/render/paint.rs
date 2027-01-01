@@ -348,9 +348,8 @@ impl SlideRenderer {
         LaidSheet { slide_image: Some((Rc::new(scene), slide.size)), ..page }
     }
 
-    /// A scene drawn into a bitmap of `scale` pixels for each unit, as a scene: for what is drawn
-    /// many times in one frame.
-    pub fn flatten(&self, scene: &Scene, size: Size, scale: f64) -> Rc<Scene> {
+    /// A scene drawn into a bitmap of `scale` pixels for each unit.
+    pub(crate) fn bitmap_of(&self, scene: &Scene, size: Size, scale: f64) -> Bitmap {
         let pixels = |length: f64| (length * scale).ceil().clamp(1.0, 8_192.0) as i32;
         let pixel_size = PixelSize::new(pixels(size.width), pixels(size.height));
         let target = self.render.create_render_target_bitmap(pixel_size, Vector::new(96.0, 96.0));
@@ -363,9 +362,17 @@ impl SlideRenderer {
         scene.draw_to(&mut *context);
         // The bitmap has its pixels only when the context is finished.
         context.dispose();
-        let source = Rect::new(0.0, 0.0, f64::from(pixel_size.width), f64::from(pixel_size.height));
+        Bitmap::from_impl(target)
+    }
+
+    /// A scene drawn into a bitmap of `scale` pixels for each unit, as a scene: for what is drawn
+    /// many times in one frame.
+    pub fn flatten(&self, scene: &Scene, size: Size, scale: f64) -> Rc<Scene> {
+        let bitmap = self.bitmap_of(scene, size, scale);
+        let pixels = bitmap.pixel_size();
+        let source = Rect::new(0.0, 0.0, f64::from(pixels.width), f64::from(pixels.height));
         let mut flat = Scene::new();
-        flat.image(&Rc::new(Bitmap::from_impl(target)), source, Rect::from_size(size));
+        flat.image(&Rc::new(bitmap), source, Rect::from_size(size));
         Rc::new(flat)
     }
 }

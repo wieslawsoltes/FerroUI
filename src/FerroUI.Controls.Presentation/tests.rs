@@ -1,7 +1,8 @@
 //! Tests of the controls with the pointer and the keys of a window that draws into memory.
 
 use crate::{
-    EditorTool, PresentationFluentTheme, PresentationSession, SlideEditor, SlideList, MAX_ZOOM_FACTOR, MIN_ZOOM_FACTOR,
+    EditorTool, NodeCommand, PresentationFluentTheme, PresentationSession, SlideEditor, SlideList, MAX_ZOOM_FACTOR,
+    MIN_ZOOM_FACTOR,
 };
 use ferroui_base::input::{Key, MouseButton, PhysicalKey, RawInputModifiers};
 use ferroui_base::threading::{CancellationToken, Dispatcher};
@@ -590,6 +591,115 @@ fn a_picture_is_cropped() {
         near(stage.place(id), [x, y, 100.0, 200.0]);
         stage.key(Key::Escape, NONE);
         assert_eq!(stage.control.canvas().cropped(), None);
+        stage.close();
+    });
+}
+
+#[test]
+fn a_vector_image_is_inserted_with_its_pixels() {
+    run(|| {
+        let stage = stage();
+        let source = r#"<svg xmlns="http://www.w3.org/2000/svg" width="200" height="100"><circle cx="50" cy="50" r="40"/></svg>"#;
+        let data: Arc<[u8]> = source.as_bytes().into();
+        let id = stage.session.edit(|editor| editor.insert_picture(&data, "Circle", Some(Point::new(400.0, 300.0))));
+        let id = id.expect("the image is read");
+        settle();
+        near(stage.place(id), [300.0, 250.0, 200.0, 100.0]);
+        stage.session.read(|editor| {
+            let sheet = editor.sheet();
+            let blip = &sheet.shape(id).unwrap().picture_fill().unwrap().blip;
+            let data_of = |relationship: Option<&str>| {
+                let relationship = sheet.relationships.get(relationship.unwrap()).unwrap();
+                let uri = ferroui_openxml::resolve_target(&sheet.uri, &relationship.target);
+                editor.document().package().part(&uri).unwrap().data().unwrap()
+            };
+            assert_eq!(&*data_of(blip.svg()), source.as_bytes());
+            let pixels = data_of(blip.embed.as_deref());
+            assert!(pixels.starts_with(b"\x89PNG") && pixels.len() > 500, "{}", pixels.len());
+        });
+        stage.close();
+    });
+}
+
+#[test]
+fn points_of_a_shape_are_moved() {
+    run(|| {
+        let stage = stage();
+        let id = stage.add(rectangle(), 200.0, 200.0, 200.0, 100.0);
+        stage.session.edit(|editor| editor.select(Selection::shape(id)));
+        settle();
+        let canvas = stage.control.canvas();
+        assert!(canvas.toggle_points());
+        assert_eq!(canvas.edited_points(), Some(id));
+        // A corner is dragged away.
+        stage.drag((400.0, 300.0), (450.0, 340.0), NONE);
+        near(stage.place(id), [200.0, 200.0, 250.0, 140.0]);
+        let nodes = || stage.session.read(|editor| editor.shape_outline(id).unwrap().nodes().count());
+        assert_eq!(nodes(), 4);
+        // A line gets a point where it is dragged.
+        stage.drag((300.0, 200.0), (300.0, 150.0), NONE);
+        assert_eq!(nodes(), 5);
+        near(stage.place(id), [200.0, 150.0, 250.0, 190.0]);
+        // The handle of a point that has lines makes a curve of one.
+        stage.drag((333.3, 166.7), (420.0, 120.0), NONE);
+        let curves = || {
+            stage.session.read(|editor| {
+                let outline = editor.shape_outline(id).unwrap();
+                let curves = outline.nodes().filter(|(at, _)| outline.is_curve(*at) == Some(true)).count();
+                curves
+            })
+        };
+        assert_eq!((nodes(), curves()), (5, 1));
+        stage.key(Key::Delete, NONE);
+        assert_eq!((nodes(), canvas.edited_points()), (4, Some(id)));
+        stage.click(200.0, 250.0, CONTROL);
+        assert_eq!(nodes(), 5);
+        stage.click(200.0, 250.0, CONTROL);
+        assert_eq!(nodes(), 4);
+        stage.key(Key::Z, CONTROL);
+        stage.key(Key::Z, CONTROL);
+        assert_eq!(nodes(), 4);
+        stage.key(Key::Escape, NONE);
+        assert_eq!(canvas.edited_points(), None);
+        assert_eq!(stage.selected(), [id]);
+        // A click beside the shape ends it too.
+        assert!(canvas.toggle_points());
+        stage.click(700.0, 450.0, NONE);
+        assert_eq!(canvas.edited_points(), None);
+        stage.close();
+    });
+}
+
+#[test]
+fn the_menu_of_a_point_says_what_it_is() {
+    run(|| {
+        let stage = stage();
+        let id = stage.add(rectangle(), 200.0, 200.0, 200.0, 100.0);
+        stage.session.edit(|editor| editor.select(Selection::shape(id)));
+        settle();
+        let canvas = stage.control.canvas();
+        canvas.toggle_points();
+        let ask = |x: f64, y: f64| {
+            let at = stage.at(x, y);
+            stage.window.mouse_down(at, MouseButton::Right, NONE);
+            stage.window.mouse_up(at, MouseButton::Right, NONE);
+            settle();
+            canvas.node_commands()
+        };
+        let commands = ask(400.0, 200.0);
+        assert!(
+            commands.contains(&(NodeCommand::CornerPoint, true)) && commands.contains(&(NodeCommand::OpenPath, false))
+        );
+        assert!(canvas.run_node_command(NodeCommand::SmoothPoint));
+        assert!(ask(400.0, 200.0).contains(&(NodeCommand::SmoothPoint, true)));
+        let commands = ask(300.0, 300.0);
+        assert!(commands.contains(&(NodeCommand::StraightSegment, true)));
+        assert!(canvas.run_node_command(NodeCommand::DeleteSegment));
+        let is_closed = stage.session.read(|editor| editor.shape_outline(id).unwrap().paths[0].figures[0].is_closed);
+        assert!(!is_closed);
+        assert_eq!(ask(300.0, 250.0), [(NodeCommand::ExitEditPoints, false)]);
+        assert!(canvas.run_node_command(NodeCommand::ExitEditPoints));
+        assert!(canvas.node_commands().is_empty());
         stage.close();
     });
 }

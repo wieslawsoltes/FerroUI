@@ -38,6 +38,8 @@ pub(super) enum Target {
     Handle(Handle),
     /// The edge of the picture that is cropped, or all of it.
     Crop(Option<ResizeHandle>),
+    /// A point of the shape whose points are edited, or a line between two.
+    Node(super::nodes::NodePart),
     /// The line behind a column of a table, or below a row.
     ColumnLine(u32, usize),
     RowLine(u32, usize),
@@ -140,11 +142,12 @@ impl SlideCanvas {
         let Some(session) = self.session() else { return Target::Nothing };
         let tolerance = self.on_sheet(4.0);
         let point = self.to_sheet(at);
-        if let Some(target) = self.crop_target(at) {
+        if let Some(target) = self.crop_target(at).or_else(|| self.node_target(at)) {
             return target;
         }
         let near = |handle: &Handle| (handle.at.x - at.x).hypot(handle.at.y - at.y);
-        let handles = self.handles();
+        // A shape that shows its points has no other handles.
+        let handles = if self.edited_points().is_some() { Vec::new() } else { self.handles() };
         let nearest = handles.iter().filter(|handle| near(handle) <= REACH).min_by(|one, two| {
             // An adjust handle is in front of the others.
             let order = |handle: &Handle| (!matches!(handle.kind, HandleKind::Adjust(_)), near(handle));

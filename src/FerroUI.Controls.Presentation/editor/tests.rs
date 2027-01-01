@@ -6,9 +6,10 @@ use crate::commands::EditorCommand as C;
 use crate::slide_list::ListTarget;
 use crate::tests::{run, session, settle, window_with, Stage, CONTROL, NONE, PICTURE, SHIFT};
 use ferroui_base::input::{Key, RawInputModifiers};
+use ferroui_base::interactivity::RoutedEventArgs;
 use ferroui_base::{ObjectType, Point, Ref, Visual};
 use ferroui_controls::{Button, CheckBox, ComboBox, Expander, ListBox, NumericUpDown, TextBox};
-use ferroui_controls_office::{ColorButton, PaletteColor};
+use ferroui_controls_office::{ColorButton, PaletteColor, TileView};
 use ferroui_drawingml::fill::Fill;
 use ferroui_drawingml::geometry::PresetShape;
 use ferroui_drawingml::properties::Geometry;
@@ -233,6 +234,7 @@ fn views_show_their_parts() {
             (C::FormatPane, EditorPane::Format),
             (C::AnimationPane, EditorPane::Animation),
             (C::SelectionPane, EditorPane::Selection),
+            (C::ReuseSlides, EditorPane::Reuse),
             (C::CommentsPane, EditorPane::Comments),
         ] {
             stage.execute(command);
@@ -241,6 +243,48 @@ fn views_show_their_parts() {
         }
         stage.execute(C::CommentsPane);
         assert_eq!(control.pane(), None);
+        stage.close();
+    });
+}
+
+#[test]
+fn slides_of_another_presentation_are_taken() {
+    run(|| {
+        let stage = stage();
+        stage.execute(C::ReuseSlides);
+        let button = |name: &str| {
+            let is_it = |button: &Ref<Button>| {
+                button.content().is_some_and(|text| text.as_any().downcast_ref::<String>().is_some_and(|it| it == name))
+            };
+            stage.all::<Button>().into_iter().find(is_it).filter(|button| button.is_effectively_visible())
+        };
+        assert!(button("Browse…").is_some() && button("Insert").is_none());
+        let mut other = Presentation::new();
+        for _ in 0..30 {
+            other.insert_slide(1, 0, 1);
+        }
+        let count = other.slide_count();
+        stage.control.reuse_slides("Other.pptx", other);
+        settle();
+        let insert = button("Insert").unwrap();
+        assert!(!insert.is_enabled());
+        let list = stage.all::<ListBox>().into_iter().find(|list| list.item_count() == count as i32);
+        let list = list.expect("the list of the slides");
+        // Only the slides that are seen have a picture.
+        let rows = stage.all::<TileView>().len();
+        assert!(rows > 2 && rows < count, "{rows}");
+        list.selection().select(1);
+        list.selection().select(3);
+        assert!(insert.is_enabled());
+        let before = stage.session.read(|editor| editor.document().slide_count());
+        let press = |button: &Ref<Button>| {
+            button.raise_event(&RoutedEventArgs::with_event(Button::click_event()));
+        };
+        press(&insert);
+        assert_eq!(stage.session.read(|editor| editor.document().slide_count()), before + 2);
+        press(&button("Insert All").unwrap());
+        assert_eq!(stage.session.read(|editor| editor.document().slide_count()), before + 2 + count);
+        press(&button("Use Design").unwrap());
         stage.close();
     });
 }
@@ -645,6 +689,7 @@ fn menus_are_about_what_is_selected() {
         let id = stage.add("Text");
         stage.select(&[id]);
         let shape = menu(stage.control.canvas_menu());
+        assert!(has(&shape, "Edit Points") && !has(&shape, "Merge Shapes"));
         assert!(has(&shape, "Group") && !has(&shape, "Crop") && !has(&shape, "Merge Cells"));
         stage.session.edit(|editor| editor.edit_shape(TextPlace { shape: id, cell: None }, true));
         assert!(has(&menu(stage.control.canvas_menu()), "Bullets"));

@@ -5,6 +5,7 @@ mod dialogs;
 mod files;
 pub(crate) mod menus;
 mod preview;
+mod reuse;
 mod run;
 mod status;
 #[cfg(test)]
@@ -37,6 +38,7 @@ use ferroui_controls::primitives::{
 use ferroui_controls::{Control, ControlImpl, Decorator, Grid, GridLength, GridUnitType, TextBox};
 use ferroui_controls_office::PaletteColor;
 use ferroui_presentation::model::SheetRef;
+pub(crate) use reuse::SlideSource;
 pub use status::{ChartStatus, EditorStatus, EquationStatus};
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
@@ -60,6 +62,8 @@ pub enum EditorPane {
     Animation,
     Comments,
     Selection,
+    /// The slides of another presentation.
+    Reuse,
 }
 
 /// A command that the editor leaves to the application, such as one for a slide show.
@@ -121,6 +125,8 @@ pub struct PresentationEditor {
     comment: RefCell<Option<String>>,
     written_comment: RefCell<Option<String>>,
     comment_handlers: Rc<HandlerList<dyn Fn()>>,
+    source: RefCell<Option<Rc<SlideSource>>>,
+    source_handlers: Rc<HandlerList<dyn Fn()>>,
     /// What the dialog is about, and what its button does.
     dialog: RefCell<Option<dialogs::Dialog>>,
     preview: RefCell<Option<preview::Preview>>,
@@ -251,6 +257,8 @@ impl PresentationEditor {
             comment: RefCell::default(),
             written_comment: RefCell::default(),
             comment_handlers: Rc::new(HandlerList::new()),
+            source: RefCell::default(),
+            source_handlers: Rc::new(HandlerList::new()),
             dialog: RefCell::default(),
             preview: RefCell::default(),
             show: RefCell::default(),

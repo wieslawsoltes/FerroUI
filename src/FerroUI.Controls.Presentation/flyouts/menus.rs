@@ -2,7 +2,7 @@
 
 use super::slides::has_transition_options;
 use crate::commands::EditorCommand as C;
-use crate::editor::menus::{commands, Entry};
+use crate::editor::menus::{commands, merge_menu, Entry};
 use crate::editor::{EditorPane, EditorStatus, PresentationEditor};
 use crate::flyouts::EditorFlyout as F;
 use ferroui_drawingml::color::{DrawingColor, SchemeColor};
@@ -190,6 +190,7 @@ impl PresentationEditor {
             }
             F::AlignShapes => align(),
             F::GroupShapes => commands(&[C::Group, C::Ungroup]),
+            F::MergeShapes => merge_menu(),
             F::RotateShapes => rotate(),
             F::BringForward => commands(&[C::BringForward, C::BringToFront]),
             F::SendBackward => commands(&[C::SendBackward, C::SendToBack]),
@@ -297,6 +298,7 @@ impl EditorStatus {
             F::Arrange | F::SelectObjects | F::Guides | F::Replace => is_open,
             F::AlignShapes => has(&[C::AlignLeft]),
             F::GroupShapes => has(&[C::Group, C::Ungroup]),
+            F::MergeShapes => has(&[C::MergeUnion]),
             F::RotateShapes => has(&[C::RotateLeft]),
             F::BringForward => has(&[C::BringForward]),
             F::SendBackward => has(&[C::SendBackward]),

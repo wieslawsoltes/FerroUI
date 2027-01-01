@@ -156,7 +156,7 @@ fn every_flyout_has_something_for_its_selection() {
                     let push = TransitionKind::all().iter().position(|kinds| kinds.len() > 1).unwrap();
                     editors.pick(F::Transitions, push);
                 }
-                F::GroupShapes => {
+                F::GroupShapes | F::MergeShapes => {
                     let both = Selection::shapes(vec![editors.shape, editors.picture]);
                     editors.stage.session.edit(|editor| editor.select(both));
                 }
@@ -341,6 +341,16 @@ fn flyouts_are_filled_when_they_open() {
         flyout.hide();
         settle();
         assert!(!content());
+
+        // What is wider than the flyouts of the theme is not scrolled sideways.
+        let flyout = control.flyout(F::InsertChart);
+        flyout.show_at(control);
+        settle();
+        let content = flyout.clone().cast::<ferroui_controls::Flyout>().unwrap().content().unwrap();
+        let content = content.as_any().downcast_ref::<Ref<Control>>().unwrap().clone();
+        let scroller = content.find_ancestor_of_type::<ferroui_controls::ScrollViewer>(false).unwrap();
+        assert!(scroller.extent().width <= scroller.viewport().width + 0.5, "{:?}", scroller.extent());
+        flyout.hide();
         editors.close();
     });
 }
