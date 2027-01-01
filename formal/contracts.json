@@ -66898,6 +66898,97 @@
       "pattern": "context\\.permissions\\.allow_property_writes",
       "law": "FerroLean.Src.FerroUIMcp.SetupTools.ferroui_mcp_setup_tools_write_permission_enforced",
       "description": "FerroUI.Mcp SetupToolsServiceProvider propagates allow_property_writes guard to ferroui_init."
+    },
+    {
+      "id": "src.ferro_ui_android.standalone_service_accessors",
+      "file": "src/Android/FerroUI.Android/android_platform.rs",
+      "pattern": "pub fn windowing_platform\\(\\) -> Option<Rc<dyn IWindowingPlatform>>",
+      "law": "FerroLean.Src.Android.FerroUIAndroid.RootFiles.android_windowing_platform_stub_reports_no_windows",
+      "description": "AndroidPlatform exposes explicit standalone service accessors without requiring FerroLocator reads."
+    },
+    {
+      "id": "src.ferro_ui_browser.standalone_service_accessors",
+      "file": "src/Browser/FerroUI.Browser/windowing_platform.rs",
+      "pattern": "pub fn screens\\(&self\\) -> Rc<dyn IScreenImpl>",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.RootFilesPart01.browser_a11y_opt_in_and_reparent_preserves_subtree",
+      "description": "BrowserWindowingPlatform owns explicit standalone service fields without requiring FerroLocator reads."
+    },
+    {
+      "id": "src.ferro_ui_host_c_api.hidpi_physical_pixel_scaling",
+      "file": "src/FerroUI.Host.CApi/src/compositor.rs",
+      "pattern": "let rect = Rect::new\\(0\\.0, 0\\.0, phys_w as f64, phys_h as f64\\);",
+      "law": "FerroLean.Src.FerroUIHostCApi.ModuleFiles.compositor_module_contract",
+      "description": "HostTarget renders retained layers and fallback blits in full physical pixel coordinates at HiDPI scale."
+    },
+    {
+      "id": "src.ferro_ui_linux_common.explicit_icon_loader_constructor",
+      "file": "src/FerroUI.Linux.Common/x11_icon_loader.rs",
+      "pattern": "pub fn with_render_interface\\(",
+      "law": "FerroLean.Src.FerroUILinuxCommon.Root.selections_mod_exports_contract",
+      "description": "X11IconLoader accepts an explicit IPlatformRenderInterface without requiring FerroLocator reads."
+    },
+    {
+      "id": "src.ferro_ui_render.hidpi_surface_canvas_scaling",
+      "file": "src/FerroUI.Render/canvas.rs",
+      "pattern": "pub\\(crate\\) fn new_scaled\\(",
+      "law": "FerroLean.Src.FerroUIRender.ModuleFiles.canvas_module_contract",
+      "description": "Canvas::new_scaled maps logical DIP drawing onto HiDPI physical surfaces without occupying user state stack slots."
+    },
+    {
+      "id": "src.ferro_ui_wayland.standalone_service_accessors",
+      "file": "src/FerroUI.Wayland/wayland_top_level_factory.rs",
+      "pattern": "pub fn platform_graphics\\(&self\\) -> std::sync::Arc<dyn ferroui_graphics_contracts::IPlatformGraphics>",
+      "law": "FerroLean.Src.FerroUIWayland.VulkanWsiLifecycle.wayland_vulkan_destroy_wl_surface_requires_prior_vulkan_disposal",
+      "description": "WaylandTopLevelFactory exposes explicit standalone service and graphics accessors without FerroLocator reads."
+    },
+    {
+      "id": "src.ferro_ui_window.platform_graphics_accessor",
+      "file": "src/FerroUI.Window/window.rs",
+      "pattern": "pub fn platform_graphics\\(&self\\) -> Option<Arc<dyn ferroui_graphics_contracts::IPlatformGraphics>>",
+      "law": "FerroLean.Src.FerroUIWindow.ModuleFiles.backend_module_contract",
+      "description": "ferroui-window::Window propagates explicit backend IPlatformGraphics without FerroLocator mutation."
+    },
+    {
+      "id": "src.ferro_ui_x11.standalone_service_accessors",
+      "file": "src/FerroUI.X11/x11_platform.rs",
+      "pattern": "pub fn screens\\(&self\\) -> Rc<dyn IScreenImpl>",
+      "law": "FerroLean.Src.FerroUIX11.Root.x11_pixel_density_in_sane_set_and_resets_absurd",
+      "description": "FerroX11Platform exposes explicit standalone service accessors without requiring FerroLocator reads."
+    },
+    {
+      "id": "src.ferro_ui_headless.standalone_service_accessors",
+      "file": "src/Headless/FerroUI.Headless/ferro_headless_platform.rs",
+      "pattern": "pub fn clipboard\\(&self\\) -> Rc<dyn IClipboard>",
+      "law": "FerroLean.Src.Headless.FerroUIHeadless.Root.headless_row_bytes_aligned_and_ge",
+      "description": "HeadlessWindowingPlatform owns explicit isolated per-instance service fields without FerroLocator mutations."
+    },
+    {
+      "id": "src.ferro_ui_skia_core.explicit_opacity_save_layer_threading",
+      "file": "src/Skia/FerroUI.Skia.Core/drawing_context_impl.rs",
+      "pattern": "pub fn with_use_opacity_save_layer\\(",
+      "law": "FerroLean.Src.Skia.FerroUISkiaCore.Root.skia_gradient_stop_clamp_and_order_bounds",
+      "description": "Skia DrawingContextImpl threads use_opacity_save_layer explicitly without FerroLocator reads."
+    },
+    {
+      "id": "src.ferro_ui_vello.explicit_opacity_save_layer_threading",
+      "file": "src/Vello/FerroUI.Vello/drawing_context_impl.rs",
+      "pattern": "use_opacity_save_layer: bool",
+      "law": "FerroLean.Src.Vello.FerroUIVello.DrawingContextImpl.vello_box_shadow_closed_form_admissibility_bounds",
+      "description": "Vello DrawingContextImpl threads use_opacity_save_layer explicitly without FerroLocator reads."
+    },
+    {
+      "id": "src.ferro_ui_win32.standalone_service_accessors",
+      "file": "src/Windows/FerroUI.Win32/win32_platform.rs",
+      "pattern": "pub fn platform_graphics\\(&self\\) -> Option<Arc<dyn IPlatformGraphics>>",
+      "law": "FerroLean.Src.Windows.FerroUIWin32.Root.win32_swapchain_sync_and_clamp_sound",
+      "description": "Win32Platform exposes explicit standalone service and graphics accessors without FerroLocator reads."
+    },
+    {
+      "id": "src.ferro_ui_ios.standalone_service_accessors",
+      "file": "src/iOS/FerroUI.iOS/platform.rs",
+      "pattern": "pub fn cursor_factory\\(",
+      "law": "FerroLean.Src.IOS.FerroUIIOS.RootFiles.ios_windowing_platform_stub_reports_no_windows",
+      "description": "IosPlatform exposes explicit standalone service accessors without requiring FerroLocator reads."
     }
   ]
 }

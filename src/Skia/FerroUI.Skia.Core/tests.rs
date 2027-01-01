@@ -26,7 +26,7 @@ use ferroui_base::platform::{
 };
 use ferroui_base::rendering::composition::CompositionTransparencyLevel;
 use ferroui_base::{
-    CornerRadius, FerroLocator, Matrix, PixelSize, Point, Rect, RelativePoint, RelativeUnit,
+    CornerRadius, Matrix, PixelSize, Point, Rect, RelativePoint, RelativeUnit,
     RoundedRect, Size, Vector,
 };
 use std::any::{Any, TypeId};
