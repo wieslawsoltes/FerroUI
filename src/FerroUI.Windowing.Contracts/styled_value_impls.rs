@@ -24,6 +24,7 @@ pub(crate) mod impls {
     use crate::system_backdrops::MicaKind;
     use crate::system_backdrops::DesktopAcrylicKind;
     use crate::platform::notifications::AppNotificationScenario;
+    use crate::platform::notifications::AppNotificationActivationType;
     use crate::platform::notifications::AppNotificationButtonStyle;
     use crate::platform::FeedbackType;
     use crate::menu::MenuItemToggleType;
@@ -66,6 +67,7 @@ pub(crate) mod impls {
     ferroui_system::__styled_enum!(DesktopAcrylicKind { Default, Base, Thin });
     ferroui_system::__styled_enum!(AppNotificationScenario { Default, Reminder, Alarm, IncomingCall, Urgent });
     ferroui_system::__styled_enum!(AppNotificationButtonStyle { Default, Success, Critical });
+    ferroui_system::__styled_enum!(AppNotificationActivationType { Foreground, Background });
     ferroui_system::__styled_enum!(FeedbackType { None, Auto, Sound, Haptic });
     ferroui_system::__styled_enum!(MenuItemToggleType { None, CheckBox, Radio });
     ferroui_system::__styled_enum!(Win32HitTestValue { Nowhere, Client, Caption, MinButton, MaxButton, Left, Right, Top, TopLeft, TopRight, Bottom, BottomLeft, BottomRight, Close });

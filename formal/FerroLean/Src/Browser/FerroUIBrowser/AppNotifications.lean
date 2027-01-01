@@ -13,30 +13,32 @@
 
 namespace FerroLean.Src.Browser.FerroUIBrowser.AppNotifications
 
-/-- A button as the page shows it: content, arguments, icon and invoke URI ("" for none). -/
+/-- A button as the page shows it: content, arguments, icon and invoke URI ("" for none), and "1"
+    when the page handles the click without coming to the front. -/
 structure Button where
   content : String
   argument : String
   icon : String
   uri : String
+  background : String
   deriving DecidableEq, Repr
 
-/-- `show` of the page in the service: four strings for each button. -/
+/-- `show` of the page in the service: five strings for each button. -/
 def flatten : List Button → List String
   | [] => []
-  | b :: bs => b.content :: b.argument :: b.icon :: b.uri :: flatten bs
+  | b :: bs => b.content :: b.argument :: b.icon :: b.uri :: b.background :: flatten bs
 
-/-- The loop of `NotificationHelper.show` in `notifications.ts`: four strings each while four are
-    left (`index + 3 < buttons.length`). -/
+/-- The loop of `NotificationHelper.show` in `notifications.ts`: five strings each while five are
+    left (`index + 4 < buttons.length`). -/
 def parse : List String → List Button
-  | a :: b :: c :: d :: rest => ⟨a, b, c, d⟩ :: parse rest
+  | a :: b :: c :: d :: e :: rest => ⟨a, b, c, d, e⟩ :: parse rest
   | _ => []
 
 /-- `interop/notification_helper.rs` (L25-L33) with `notifications.ts` (L87-L92): the page reads
-    back exactly the buttons the service handed over, in their order, with four strings each; a
-    trailing group of fewer than four strings is no button. -/
-theorem helper_show_buttons_roundtrip (bs : List Button) (x y z : String) :
-    parse (flatten bs) = bs ∧ (flatten bs).length = 4 * bs.length ∧ parse [x, y, z] = [] := by
+    back exactly the buttons the service handed over, in their order, with five strings each; a
+    trailing group of fewer than five strings is no button. -/
+theorem helper_show_buttons_roundtrip (bs : List Button) (w x y z : String) :
+    parse (flatten bs) = bs ∧ (flatten bs).length = 5 * bs.length ∧ parse [w, x, y, z] = [] := by
   refine ⟨?_, ?_, rfl⟩
   · induction bs with
     | nil => rfl
@@ -76,20 +78,21 @@ theorem helper_permission_codes (p : Permission) :
     setting true .denied = .disabledForUser ∧ setting true .default = .notDetermined := by
   refine ⟨by decide, by decide, by decide, rfl, rfl, rfl, rfl⟩
 
-/-- The flags of `show`: 1 silent, 2 until the user closes it. -/
-def showFlags (silent requireInteraction : Bool) : Nat :=
-  (if silent then 1 else 0) + (if requireInteraction then 2 else 0)
+/-- The flags of `show`: 1 silent, 2 until the user closes it, 4 a round icon. -/
+def showFlags (silent requireInteraction round : Bool) : Nat :=
+  (if silent then 1 else 0) + (if requireInteraction then 2 else 0) + (if round then 4 else 0)
 
-/-- `(flags & 1) !== 0` and `(flags & 2) !== 0` of `notifications.ts`. -/
-def readFlags (flags : Nat) : Bool × Bool := (flags % 2 == 1, (flags / 2) % 2 == 1)
+/-- `(flags & 1) !== 0`, `(flags & 2) !== 0` and `(flags & 4) !== 0` of `notifications.ts`. -/
+def readFlags (flags : Nat) : Bool × Bool × Bool :=
+  (flags % 2 == 1, (flags / 2) % 2 == 1, (flags / 4) % 2 == 1)
 
 /-- `notifications.ts` (L95-L101) with `browser_app_notification_manager.rs` (L101-L136, L236):
-    the page reads the two flags as the service set them; a notification is silent when muted or
+    the page reads the three flags as the service set them; a notification is silent when muted or
     when its display is suppressed, and stays until closed for every scenario but the default and
     for one with text boxes. -/
-theorem ts_show_flags_roundtrip (silent stays : Bool) :
-    readFlags (showFlags silent stays) = (silent, stays) := by
-  cases silent <;> cases stays <;> decide
+theorem ts_show_flags_roundtrip (silent stays round : Bool) :
+    readFlags (showFlags silent stays round) = (silent, stays, round) := by
+  cases silent <;> cases stays <;> cases round <;> decide
 
 /-- The data a notification of the page carries: whether it is FerroUI's, its page, id, tag and
     group. -/
@@ -203,5 +206,48 @@ theorem ts_click_of (argument : String) (buttons : List (String × String)) (i :
   refine ⟨?_, rfl, ?_, rfl⟩
   · simp [clickOf, List.getElem?_eq_getElem h]
   · simp [clickOf]
+
+/-- A page of the service worker: whether it is in front and whether the user sees it. -/
+structure Page where
+  url : String
+  focused : Bool
+  visible : Bool
+  deriving DecidableEq, Repr
+
+/-- `pageOf` of `notificationData.ts`: of the pages the worker controls, else of the pages of the
+    origin below its scope, the one in front, else one the user sees, else the first. -/
+def pageOf (controlled others : List Page) (inScope : Page → Bool) : Option Page :=
+  let pages := if controlled.isEmpty then others.filter inScope else controlled
+  ((pages.find? (·.focused)).or (pages.find? (·.visible))).or pages.head?
+
+/-- `notificationData.ts` (`pageOf`): a click goes to a page the worker controls or, when it
+    controls none, to one below its scope, never to a page of another application of the origin;
+    with no such page a page is opened; the page in front wins. -/
+theorem ts_page_of (controlled others : List Page) (inScope : Page → Bool) (p : Page) :
+    (pageOf controlled others inScope = some p →
+      p ∈ controlled ∨ (controlled = [] ∧ p ∈ others ∧ inScope p = true)) ∧
+    (pageOf [] others inScope = none ↔ ∀ q ∈ others, inScope q = false) ∧
+    pageOf [⟨"a", false, true⟩, ⟨"b", true, true⟩] others inScope = some ⟨"b", true, true⟩ := by
+  have member : ∀ (pages : List Page),
+      ((pages.find? (·.focused)).or (pages.find? (·.visible))).or pages.head? = some p → p ∈ pages := by
+    intro pages h
+    rcases Option.or_eq_some_iff.mp h with h | ⟨_, h⟩
+    · rcases Option.or_eq_some_iff.mp h with h | ⟨_, h⟩
+      · exact List.mem_of_find?_eq_some h
+      · exact List.mem_of_find?_eq_some h
+    · exact List.mem_of_mem_head? h
+  refine ⟨fun h => ?_, ?_, rfl⟩
+  · cases controlled with
+    | nil =>
+      have := member _ h
+      simp only [List.isEmpty_nil, ite_true, List.mem_filter] at this
+      exact Or.inr ⟨rfl, this⟩
+    | cons c cs => exact Or.inl (member _ h)
+  · simp only [pageOf, List.isEmpty_nil, ite_true, Option.or_eq_none_iff, List.head?_eq_none_iff,
+      List.filter_eq_nil_iff, Bool.not_eq_true]
+    refine ⟨fun h => h.2, fun h => ⟨?_, h⟩⟩
+    have none_left : others.filter inScope = [] :=
+      List.filter_eq_nil_iff.mpr (fun q hq => by simp [h q hq])
+    simp [none_left]
 
 end FerroLean.Src.Browser.FerroUIBrowser.AppNotifications

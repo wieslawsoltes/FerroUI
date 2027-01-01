@@ -1316,3 +1316,9 @@
 1315	method ferroui_xaml_interactions_custom::ShowBehaviorBase::event_routing_strategy
 1316	method ferroui_xaml_interactions_custom::ShowBehaviorBase::set_event_routing_strategy
 1317	method ferroui_xaml_interactions_custom::NetworkStatus::to_string
+1318	method ferroui_xaml_interactions_custom::AppNotificationButtonDefinition::activation_type
+1319	method ferroui_xaml_interactions_custom::AppNotificationButtonDefinition::set_activation_type
+1320	method ferroui_xaml_interactions_custom::ShowAppNotificationAction::channel_id
+1321	method ferroui_xaml_interactions_custom::ShowAppNotificationAction::set_channel_id
+1322	method ferroui_xaml_interactions_custom::ShowAppNotificationAction::audio_uri
+1323	method ferroui_xaml_interactions_custom::ShowAppNotificationAction::set_audio_uri

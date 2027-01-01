@@ -7,8 +7,8 @@ use ferroui_base::metadata::from_markup_value;
 use ferroui_base::utilities::Uri;
 use ferroui_base::Ref;
 use ferroui_base::platform::notifications::{
-    register_app_notification_manager_impl, AppNotification, AppNotificationButtonStyle, AppNotificationError,
-    AppNotificationScenario, IAppNotificationManagerImpl,
+    register_app_notification_manager_impl, AppNotification, AppNotificationActivationType,
+    AppNotificationButtonStyle, AppNotificationError, AppNotificationScenario, IAppNotificationManagerImpl,
 };
 use ferroui_markup_xaml::{RuntimeXamlLoaderConfiguration, RuntimeXamlLoaderDocument};
 use ferroui_markup_xaml_loader::FerroRuntimeXamlLoader;
@@ -67,9 +67,13 @@ fn the_action_builds_the_notification_from_its_properties() {
     action.set_arguments(Some("conversation=9813;kind=picture".into()));
     action.set_tag(Some("t1".into()));
     action.set_group(Some("g1".into()));
+    action.set_channel_id(Some("pictures".into()));
+    action.set_audio_uri(Some(Uri::absolute("ms-appx:///Sounds/picture.wav").unwrap()));
     action.set_scenario(AppNotificationScenario::Reminder);
     action.buttons().add(button("Open", "action=open", AppNotificationButtonStyle::Success));
-    action.buttons().add(button("Delete", "action=delete", AppNotificationButtonStyle::Critical));
+    let delete = button("Delete", "action=delete", AppNotificationButtonStyle::Critical);
+    delete.set_activation_type(AppNotificationActivationType::Background);
+    action.buttons().add(delete);
 
     let notification = action.build_notification();
 
@@ -78,12 +82,16 @@ fn the_action_builds_the_notification_from_its_properties() {
     assert_eq!(notification.argument_string(), "conversation=9813;kind=picture");
     assert_eq!(notification.tag(), "t1");
     assert_eq!(notification.group(), "g1");
+    assert_eq!(notification.channel_id(), Some("pictures"));
+    assert_eq!(notification.audio_uri(), Some("ms-appx:///Sounds/picture.wav"));
     assert_eq!(notification.scenario(), AppNotificationScenario::Reminder);
     assert_eq!(notification.buttons().len(), 2);
     assert_eq!(notification.buttons()[0].content(), "Open");
     assert_eq!(notification.buttons()[0].argument_string(), "action=open");
     assert_eq!(notification.buttons()[0].button_style(), AppNotificationButtonStyle::Success);
     assert_eq!(notification.buttons()[1].button_style(), AppNotificationButtonStyle::Critical);
+    assert_eq!(notification.buttons()[0].activation_type(), AppNotificationActivationType::Foreground);
+    assert_eq!(notification.buttons()[1].activation_type(), AppNotificationActivationType::Background);
 }
 
 #[test]
@@ -126,9 +134,12 @@ fn markup_names_the_action_its_buttons_and_the_enumerations_without_a_prefix() {
             Arguments="conversation=9813"
             Tag="t1"
             Group="g1"
+            ChannelId="pictures"
+            AudioUri="ms-appx:///Sounds/picture.wav"
             Scenario="Reminder">
           <AppNotificationButtonDefinition Content="Open" Arguments="action=open" ButtonStyle="Success" />
-          <AppNotificationButtonDefinition Content="Delete" Arguments="action=delete" ButtonStyle="Critical" />
+          <AppNotificationButtonDefinition Content="Delete" Arguments="action=delete" ButtonStyle="Critical"
+                                           ActivationType="Background" />
         </ShowAppNotificationAction>
         "#;
 
@@ -152,4 +163,7 @@ fn markup_names_the_action_its_buttons_and_the_enumerations_without_a_prefix() {
     assert_eq!(notification.buttons()[0].button_style(), AppNotificationButtonStyle::Success);
     assert_eq!(notification.buttons()[1].argument_string(), "action=delete");
     assert_eq!(notification.buttons()[1].button_style(), AppNotificationButtonStyle::Critical);
+    assert_eq!(notification.buttons()[1].activation_type(), AppNotificationActivationType::Background);
+    assert_eq!(notification.channel_id(), Some("pictures"));
+    assert_eq!(notification.audio_uri(), Some("ms-appx:///Sounds/picture.wav"));
 }

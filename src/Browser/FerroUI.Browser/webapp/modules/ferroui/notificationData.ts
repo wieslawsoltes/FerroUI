@@ -5,11 +5,12 @@
 export const LAUNCH_PARAMETER = "ferroui-notification";
 export const ACTIVATED_MESSAGE = "ferroui-notification-activated";
 
-// A button of a notification: the arguments string of its click, and the address it opens instead
-// ("" for none).
+// A button of a notification: the arguments string of its click, the address it opens instead
+// ("" for none), and whether the page handles the click without coming to the front.
 export interface FerroNotificationButton {
     readonly argument: string;
     readonly uri: string;
+    readonly background?: boolean;
 }
 
 // What a notification carries, for its clicks and its removal.
@@ -25,10 +26,19 @@ export interface FerroNotificationData {
     readonly group: string;
 }
 
-// What a click does: open `uri` when it is not empty, else deliver `argument`.
+// What a click does: open `uri` when it is not empty, else deliver `argument`, to a page that comes
+// to the front unless `background`.
 export interface FerroNotificationClick {
     readonly argument: string;
     readonly uri: string;
+    readonly background: boolean;
+}
+
+// What a click needs to know of a page of the worker (`WindowClient`).
+export interface FerroNotificationPage {
+    readonly url: string;
+    readonly focused?: boolean;
+    readonly visibilityState?: string;
 }
 
 function own(data: unknown): Partial<FerroNotificationData> | null {
@@ -71,9 +81,26 @@ export function clickOf(data: unknown, action: string | undefined): FerroNotific
     const button: Partial<FerroNotificationButton> | undefined =
         Number.isInteger(index) && index >= 0 ? buttons[index] : undefined;
     if (button !== undefined && typeof button.argument === "string") {
-        return { argument: button.argument, uri: typeof button.uri === "string" ? button.uri : "" };
+        return {
+            argument: button.argument,
+            uri: typeof button.uri === "string" ? button.uri : "",
+            background: button.background === true
+        };
     }
-    return { argument: typeof notification.argument === "string" ? notification.argument : "", uri: "" };
+    return { argument: typeof notification.argument === "string" ? notification.argument : "", uri: "", background: false };
+}
+
+// The page a click goes to, of the pages `controlled` by the worker and of all the pages of the
+// origin (`others`), which may be of other applications: one the worker controls, else one below
+// `scope`, which a forced reload leaves without the worker. The page in front before one the user
+// sees, before any other. undefined when no page of the application is open.
+export function pageOf<T extends FerroNotificationPage>(
+    controlled: readonly T[], others: readonly T[], scope: string
+): T | undefined {
+    const pages = controlled.length > 0 ? controlled : others.filter(page => page.url.startsWith(scope));
+    return pages.find(page => page.focused === true) ??
+        pages.find(page => page.visibilityState === "visible") ??
+        pages[0];
 }
 
 // The address of a page opened by a click: `scope` with the arguments in its fragment, which is
