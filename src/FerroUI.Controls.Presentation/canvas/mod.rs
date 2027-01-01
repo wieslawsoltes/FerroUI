@@ -69,11 +69,16 @@ pub struct SlideCanvas {
     cursor: Cell<Option<StandardCursorType>>,
     tool_handlers: Rc<HandlerList<dyn Fn()>>,
     /// What is asked for with the right button, and where.
+    #[allow(clippy::type_complexity)]
     menu_handler: RefCell<Option<Rc<dyn Fn(Point)>>>,
     /// The pointer is at another place of the sheet.
     pointer_handler: RefCell<Option<Rc<dyn Fn()>>>,
     /// A double click on something whose text is not edited with it, such as a picture.
+    #[allow(clippy::type_complexity)]
     open_handler: RefCell<Option<Rc<dyn Fn(u32)>>>,
+    /// Shows the comment whose mark was clicked.
+    #[allow(clippy::type_complexity)]
+    comment_handler: RefCell<Option<Rc<dyn Fn(&str)>>>,
 }
 
 ferro_class!(SlideCanvas: Panel);
@@ -173,6 +178,7 @@ impl SlideCanvas {
             menu_handler: RefCell::default(),
             pointer_handler: RefCell::default(),
             open_handler: RefCell::default(),
+            comment_handler: RefCell::default(),
         }
     }
 
@@ -348,6 +354,11 @@ impl SlideCanvas {
 
     pub(crate) fn set_open_handler(&self, handler: Option<Rc<dyn Fn(u32)>>) {
         *self.open_handler.borrow_mut() = handler;
+    }
+
+    #[allow(clippy::type_complexity)]
+    pub(crate) fn set_comment_handler(&self, handler: Option<Rc<dyn Fn(&str)>>) {
+        *self.comment_handler.borrow_mut() = handler;
     }
 
     /// Scrolls so that a part of the sheet is seen.

@@ -9,13 +9,16 @@ use ferroui_base::threading::Dispatcher;
 use ferroui_base::Ref;
 use ferroui_controls::{AppBuilder, Application, Control, Window};
 use ferroui_controls_presentation::{
-    PresentationFluentTheme, PresentationSession, SlideEditor, SlideList, ViewOptions,
+    EditorCommand, EditorPane, EditorView, PresentationEditor, PresentationFluentTheme, PresentationSession, SlideList,
+    ViewOptions,
 };
 use ferroui_platform_integration::headless::{
     FerroHeadlessPlatformExtensions, FerroHeadlessPlatformOptions, HeadlessUnitTestSession, HeadlessWindowExtensions,
 };
 use ferroui_platform_integration::{HarfBuzzApplicationExtensions, VelloApplicationExtensions};
+use ferroui_presentation::edit::{Editor, Selection};
 use ferroui_presentation::model::{Presentation, SheetRef};
+use ferroui_presentation::timing::{Preset, Target, Trigger};
 use ferroui_themes_fluent::FluentTheme;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
@@ -60,22 +63,45 @@ fn main() {
                 file.map_or_else(Presentation::new, |data| Presentation::open(data).expect("a presentation"));
             let session = PresentationSession::new(document);
             session.set_view_options(ViewOptions { shows_rulers: true, ..ViewOptions::default() });
-            let editor = SlideEditor::new();
+            let editor = PresentationEditor::new();
             editor.set_session(Some(&session));
-            let window = show(editor.clone(), 1200.0, 800.0);
+            let window = show(editor.clone(), 1400.0, 900.0);
             session.edit(|editor| {
                 let first = editor.sheet().shapes.iter().find(|shape| shape.can_have_text()).map(|shape| shape.id);
                 if let Some(shape) = first {
                     editor.edit_shape(ferroui_presentation::edit::TextPlace { shape, cell: None }, true);
                 }
             });
+            editor.execute(EditorCommand::Replace);
+            editor.show_pane(Some(EditorPane::Format));
             save(&window, &folder.join("editor.png"));
-            Application::current().unwrap().set_requested_theme_variant(Some(ThemeVariant::dark()));
+            editor.search_bar().close();
             let count = session.read(|editor| editor.document().slide_count());
             session.edit(|editor| {
                 editor.set_view(SheetRef::Slide(1.min(count - 1)));
-                editor.select_all();
+                let shapes = editor.sheet().shapes.iter().map(|shape| shape.id).collect::<Vec<_>>();
+                for (index, shape) in shapes.iter().enumerate().take(3) {
+                    editor.select(Selection::shape(*shape));
+                    let preset = &Preset::all()[index * 7 + 1];
+                    let trigger = if index == 1 { Trigger::After } else { Trigger::Click };
+                    let effect = preset.build(&Target::Shape(*shape), None, trigger);
+                    editor.change_timing("Add Animation", |timing| timing.effects.push(effect));
+                }
+                editor.add_comment("Ann Example", "AE", "Should this be larger? It is hard to read from the back.");
+                let id = editor.comments()[0].id.to_string();
+                editor.reply_to_comment(&id, "Bo Sample", "BS", "Yes, I will change it.");
             });
+            editor.set_view(EditorView::Outline);
+            editor.show_pane(Some(EditorPane::Animation));
+            save(&window, &folder.join("outline-animation.png"));
+            editor.show_pane(Some(EditorPane::Comments));
+            editor.execute(EditorCommand::HeaderFooter);
+            save(&window, &folder.join("comments-dialog.png"));
+            editor.close_dialog();
+            editor.set_view(EditorView::Normal);
+            Application::current().unwrap().set_requested_theme_variant(Some(ThemeVariant::dark()));
+            editor.show_pane(Some(EditorPane::Selection));
+            session.edit(Editor::select_all);
             save(&window, &folder.join("editor-dark.png"));
             window.close();
             Application::current().unwrap().set_requested_theme_variant(Some(ThemeVariant::light()));

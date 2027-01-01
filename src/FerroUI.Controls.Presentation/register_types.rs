@@ -16,6 +16,10 @@ pub static ASSEMBLY: MarkupAssembly = MarkupAssembly {
 };
 
 const TYPES: &[&TypeInfo] = &[
+    <crate::GradientBar as StaticType>::TYPE,
+    <crate::OutlineView as StaticType>::TYPE,
+    <crate::PresentationEditor as StaticType>::TYPE,
+    <crate::SearchBar as StaticType>::TYPE,
     <crate::SlideCanvas as StaticType>::TYPE,
     <crate::SlideEditor as StaticType>::TYPE,
     <crate::SlideList as StaticType>::TYPE,
@@ -52,6 +56,7 @@ pub fn register_classes() {
     ONCE.call_once(|| {
         ferroui_markup_xaml::register_types();
         ferroui_controls::register_types();
+        ferroui_controls_office::register_types();
         TypeInfo::register_namespaces(NAMESPACES);
         TypeInfo::register_table(TYPES);
         crate::rust_paths::register_rust_paths();
