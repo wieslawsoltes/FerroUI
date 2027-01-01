@@ -240,6 +240,7 @@ Every built-in type, attached property and markup extension is in the default XM
 | Crate | Description | Version | Downloads | Documentation |
 |---|---|---|---|---|
 | [`ferroui-openxml`](https://crates.io/crates/ferroui-openxml) | Office Open XML core for FerroUI: ZIP and OPC packages, a fast namespace-aware XML reader, a lossless element tree, markup compatibility, document properties and the schema tables of WordprocessingML, SpreadsheetML, PresentationML and DrawingML | [![version](https://img.shields.io/crates/v/ferroui-openxml.svg)](https://crates.io/crates/ferroui-openxml) | [![downloads](https://img.shields.io/crates/d/ferroui-openxml.svg)](https://crates.io/crates/ferroui-openxml) | [![docs.rs](https://img.shields.io/docsrs/ferroui-openxml)](https://docs.rs/ferroui-openxml) |
+| [`ferroui-document-text`](https://crates.io/crates/ferroui-document-text) | Paragraph layout for documents on the FerroUI rendering contracts: font slots and fallback, bidi, line breaking, tabs, justification, inline objects, hit testing and glyph runs, shared by the Word, Excel and PowerPoint engines | [![version](https://img.shields.io/crates/v/ferroui-document-text.svg)](https://crates.io/crates/ferroui-document-text) | [![downloads](https://img.shields.io/crates/d/ferroui-document-text.svg)](https://crates.io/crates/ferroui-document-text) | [![docs.rs](https://img.shields.io/docsrs/ferroui-document-text)](https://docs.rs/ferroui-document-text) |
 
 **Markup and build**
 
