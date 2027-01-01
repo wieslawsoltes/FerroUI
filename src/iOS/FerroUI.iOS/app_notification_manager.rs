@@ -5,7 +5,8 @@
 //! `AppNotificationManager` as requests delivered at once (no trigger). The first text is the
 //! title, the attribution text the subtitle, and the other texts and the status of the progress
 //! bar the body; the group is the thread of the notification, so the notification center groups
-//! them. A notification plays the default sound unless it is muted or its display is suppressed.
+//! them. A notification plays the sound of its audio URI, else the default one, unless it is muted
+//! or its display is suppressed.
 //! The `Alarm`, `IncomingCall` and `Urgent` scenarios and the `High` priority are time sensitive
 //! (iOS 15 and later) only when the application has the time-sensitive entitlement
 //! (`com.apple.developer.usernotifications.time-sensitive`); without it the system ignores the
@@ -16,11 +17,19 @@
 //! URIs) of at most 10 MB, are the attachments of the notification, in that order. The framework
 //! moves an attached file into its own store, so it is given a copy in the temporary directory of
 //! the application, and the file of the application stays; a copy the framework does not take (an
-//! image it refuses, a request it does not schedule) is removed.
+//! image it refuses, a request it does not schedule) is removed. Without such an image the logo
+//! override is attached, as the center has no other place for the picture of a sender.
+//!
+//! A notification of a conversation is a communication notification, with the name and the round
+//! picture of the sender, in an application that declares `INSendMessageIntent` among its
+//! `NSUserActivityTypes`, as the center asks for (`app_notification_conversation.rs`).
 //!
 //! The buttons are the actions of a category, one for each set of actions, registered with the
-//! center the first time it is used. Every action brings the application to the front, and the
-//! `Critical` style is a destructive action. A button sends the text box its input id names as a
+//! center the first time it is used. An action brings the application to the front unless the
+//! button activates it in the background, and the `Critical` style is a destructive action. The
+//! center is told that a response was handled once the handlers of the activation returned and the
+//! deferrals they took are complete: until then the system lets an application run that it
+//! started, or woke, for an action in the background. A button sends the text box its input id names as a
 //! text input action (the placeholder of the text box, else its title); when no button names a
 //! text box, the first button sends the first one. A button with an invoke URI opens the URI in
 //! place of activating the application, and sends no text box. The arguments of the notification
@@ -56,7 +65,7 @@
 //! again; `request_permission` asks and resolves with the answer. `show` does not fail with
 //! `AppNotificationError::Disabled`: iOS reports a refusal only asynchronously, to the completion
 //! handler of the request after `show` returned, and `setting` and `request_permission` report it.
-//! Combo boxes, sound events, the time stamp, the expiration, the expiry on reboot, the icons and
+//! Combo boxes, sound events, the header, the time stamp, the expiration, the expiry on reboot, the icons and
 //! tool tips of the buttons and the `Success` style have no counterpart. The classes of the
 //! framework are found at run time: the crate does not link it.
 //!
@@ -66,8 +75,8 @@
 //! service of the same design, which the two platform crates do not share a crate for.
 
 use ferroui_windowing_contracts::platform::notifications::{
-    AppNotification, AppNotificationActivatedEventArgs, AppNotificationButtonStyle, AppNotificationPriority,
-    AppNotificationScenario, AppNotificationSetting, AppNotificationTextBox,
+    AppNotification, AppNotificationActivatedEventArgs, AppNotificationActivationType, AppNotificationButtonStyle,
+    AppNotificationPriority, AppNotificationScenario, AppNotificationSetting, AppNotificationTextBox,
 };
 use std::collections::hash_map::DefaultHasher;
 use std::collections::BTreeMap;
@@ -147,7 +156,59 @@ fn body(notification: &AppNotification) -> String {
     body
 }
 
-/// Whether the notification plays the default sound.
+/// The sound a notification plays.
+#[derive(Clone, Debug, PartialEq, Eq)]
+enum SoundPlan {
+    /// The one of the system.
+    Default,
+    /// A sound of the application's bundle, by the name of its file.
+    Named(String),
+    /// A file that the center finds only in the sounds of the application's container, with the
+    /// name of its copy there.
+    Copied { file: PathBuf, name: String },
+}
+
+/// The sound of a notification, whose bundle has its files in `resources`; `None` for silence. An
+/// audio URI is the name of a file of the bundle, or a `file:` URI.
+fn sound_plan(notification: &AppNotification, resources: &Path) -> Option<SoundPlan> {
+    if !plays_sound(notification) {
+        return None;
+    }
+    let Some(uri) = notification.audio_uri() else { return Some(SoundPlan::Default) };
+    let Ok(url) = url::Url::parse(uri) else {
+        // Not a URI with a scheme: a name.
+        let is_name = !uri.is_empty() && !uri.contains('/');
+        return Some(if is_name { SoundPlan::Named(uri.to_string()) } else { SoundPlan::Default });
+    };
+    let file = (url.scheme() == "file").then(|| url.to_file_path().ok()).flatten();
+    let Some((file, file_name)) = file.and_then(|file| {
+        let name = file.file_name()?.to_str()?.to_string();
+        Some((file, name))
+    }) else {
+        return Some(SoundPlan::Default);
+    };
+    if file.parent() == Some(resources) {
+        return Some(SoundPlan::Named(file_name));
+    }
+    let mut hasher = DefaultHasher::new();
+    file.hash(&mut hasher);
+    let name = format!("ferroui-{:016x}-{file_name}", hasher.finish());
+    Some(SoundPlan::Copied { file, name })
+}
+
+/// Copies the sound `file` to `directory` as `name`, unless the copy there is as new.
+fn copy_sound(file: &Path, directory: &Path, name: &str) -> std::io::Result<()> {
+    let copy = directory.join(name);
+    let modified = |path: &Path| std::fs::metadata(path).and_then(|metadata| metadata.modified());
+    let source = modified(file)?;
+    if modified(&copy).is_ok_and(|copied| copied >= source) {
+        return Ok(());
+    }
+    std::fs::create_dir_all(directory)?;
+    std::fs::copy(file, &copy).map(|_| ())
+}
+
+/// Whether the notification plays a sound.
 fn plays_sound(notification: &AppNotification) -> bool {
     !notification.is_audio_muted() && !notification.suppress_display()
 }
@@ -196,7 +257,8 @@ fn sent_text_box(notification: &AppNotification, index: usize) -> Option<&AppNot
 struct ActionPlan {
     identifier: String,
     title: String,
-    /// `UNNotificationActionOptions`: foreground, and destructive for a critical button.
+    /// `UNNotificationActionOptions`: foreground unless the button activates in the background, and
+    /// destructive for a critical button.
     options: usize,
     /// The text input of the action: the title of its send button and its placeholder.
     text_input: Option<(String, String)>,
@@ -209,7 +271,10 @@ fn action_plans(notification: &AppNotification) -> Vec<ActionPlan> {
         .iter()
         .enumerate()
         .map(|(index, button)| {
-            let mut options = ACTION_FOREGROUND;
+            // A URI is opened from the front only.
+            let background = button.activation_type() == AppNotificationActivationType::Background
+                && button.invoke_uri().is_none_or(str::is_empty);
+            let mut options = if background { 0 } else { ACTION_FOREGROUND };
             if button.button_style() == AppNotificationButtonStyle::Critical {
                 options |= ACTION_DESTRUCTIVE;
             }
@@ -262,13 +327,20 @@ fn user_info(notification: &AppNotification) -> Vec<(String, String)> {
 }
 
 /// The files of the hero image and the inline image of a notification, in that order: those of
-/// `file:` URIs, as the center attaches files of the local file system only.
-fn image_files(notification: &AppNotification) -> Vec<PathBuf> {
-    [notification.hero_image(), notification.inline_image().map(|(uri, _)| uri)]
-        .into_iter()
-        .flatten()
-        .filter_map(|uri| url::Url::parse(uri).ok().filter(|url| url.scheme() == "file")?.to_file_path().ok())
-        .collect()
+/// `file:` URIs, as the center attaches files of the local file system only. Without one, that of
+/// the logo override, unless the notification shows the picture of its sender.
+fn image_files(notification: &AppNotification, shows_sender: bool) -> Vec<PathBuf> {
+    let images = [notification.hero_image(), notification.inline_image().map(|(uri, _)| uri)];
+    let files: Vec<PathBuf> = images.into_iter().flatten().filter_map(file_of_uri).collect();
+    if files.is_empty() && !shows_sender {
+        return notification.app_logo_override().and_then(|(uri, _)| file_of_uri(uri)).into_iter().collect();
+    }
+    files
+}
+
+/// The path of a `file:` URI.
+pub(crate) fn file_of_uri(uri: &str) -> Option<PathBuf> {
+    url::Url::parse(uri).ok().filter(|url| url.scheme() == "file")?.to_file_path().ok()
 }
 
 /// The path of the copy of `file` that the center is given: a name of its own (`unique`) in
@@ -367,6 +439,7 @@ impl RemovalPlan {
 #[cfg(target_os = "ios")]
 mod uikit {
     use super::*;
+    use crate::app_notification_conversation::{communication_content, conversation_plan, declares_messages};
     use block2::RcBlock;
     use ferroui_windowing_contracts::platform::notifications::{
         AppNotificationError, AppNotificationManager, IAppNotificationManagerImpl,
@@ -470,15 +543,29 @@ mod uikit {
 
             #[unsafe(method(userNotificationCenter:didReceiveNotificationResponse:withCompletionHandler:))]
             fn did_receive(&self, _center: &AnyObject, response: &AnyObject, handler: &block2::Block<dyn Fn()>) {
+                let completion = ResponseCompletion(handler.copy());
                 if let Some(response) = response_of(response) {
                     // The center may call its delegate on another thread: the response is handled
                     // on the UI thread.
-                    Dispatcher::ui_thread().post(move || deliver(response), DispatcherPriority::DEFAULT);
+                    Dispatcher::ui_thread().post(move || deliver(response, completion), DispatcherPriority::DEFAULT);
                 }
-                handler.call(());
             }
         }
     );
+
+    /// The completion handler of a response, called when it is dropped: when the activation was
+    /// handled, or when there is none.
+    struct ResponseCompletion(RcBlock<dyn Fn()>);
+
+    // SAFETY: the completion handler of the center may be called from any thread, and the value is
+    // moved to the UI thread, not shared.
+    unsafe impl Send for ResponseCompletion {}
+
+    impl Drop for ResponseCompletion {
+        fn drop(&mut self) {
+            self.0.call(());
+        }
+    }
 
     impl NotificationDelegate {
         fn new() -> Retained<Self> {
@@ -538,11 +625,13 @@ mod uikit {
     }
 
     /// Carries out a response on the UI thread: an activation is raised while the service is
-    /// registered and kept before its first `register`; a URI is opened.
-    fn deliver(response: Response) {
+    /// registered and kept before its first `register`; a URI is opened. `completion` is dropped
+    /// once the response was handled.
+    fn deliver(response: Response, completion: ResponseCompletion) {
         match response {
             Response::OpenUri(uri) => open_uri(&uri),
             Response::Activation(args) => {
+                let args = args.with_completion(move || drop(completion));
                 let raised = STATE.with(|state| {
                     let mut state = state.borrow_mut();
                     if state.registered {
@@ -662,13 +751,12 @@ mod uikit {
         }
     }
 
-    /// The attachments of the images of `notification` and the copies of their files, which the
-    /// center moves into its store. An image the center does not take is left out, and its copy is
-    /// removed.
-    fn attachments(notification: &AppNotification) -> (Vec<Retained<AnyObject>>, Vec<PathBuf>) {
+    /// The attachments of the images `files` and the copies of their files, which the center moves
+    /// into its store. An image the center does not take is left out, and its copy is removed.
+    fn attachments(files: Vec<PathBuf>) -> (Vec<Retained<AnyObject>>, Vec<PathBuf>) {
         let mut attachments = Vec::new();
         let mut copies = Vec::new();
-        for file in image_files(notification) {
+        for file in files {
             let attachable =
                 std::fs::metadata(&file).is_ok_and(|metadata| metadata.is_file() && metadata.len() <= MAX_IMAGE_BYTES);
             if !attachable {
@@ -705,6 +793,42 @@ mod uikit {
             }
         }
         (attachments, copies)
+    }
+
+    extern "C" {
+        /// The home directory of the user, or the container of an application in a sandbox.
+        fn NSHomeDirectory() -> *mut NSString;
+    }
+
+    /// The directory of the resources of the application's bundle.
+    fn resources() -> PathBuf {
+        NSBundle::mainBundle().resourcePath().map(|path| PathBuf::from(path.to_string())).unwrap_or_default()
+    }
+
+    /// The sound of a notification. One that the center cannot play is the default one.
+    fn sound_of(plan: &SoundPlan) -> Retained<AnyObject> {
+        let name = match plan {
+            SoundPlan::Default => None,
+            SoundPlan::Named(name) => Some(name),
+            SoundPlan::Copied { file, name } => {
+                container_sounds().filter(|directory| copy_sound(file, directory, name).is_ok()).map(|_| name)
+            }
+        };
+        // SAFETY: the class is in the framework; `soundNamed:` takes the name of a file.
+        unsafe {
+            match name {
+                Some(name) => msg_send![class(c"UNNotificationSound"), soundNamed: &*NSString::from_str(name)],
+                None => msg_send![class(c"UNNotificationSound"), defaultSound],
+            }
+        }
+    }
+
+    /// The directory of the sounds of the application's container, where the center looks for them
+    /// after the bundle.
+    fn container_sounds() -> Option<PathBuf> {
+        // SAFETY: the function of Foundation returns an autoreleased string.
+        let home = unsafe { Retained::retain(NSHomeDirectory()) }?;
+        Some(PathBuf::from(home.to_string()).join("Library/Sounds"))
     }
 
     /// The notification service of iOS: `UNUserNotificationCenter`. Registered by
@@ -936,7 +1060,8 @@ mod uikit {
             let keys: Vec<&NSString> = keys.iter().map(|key| &**key).collect();
             let values: Vec<&NSString> = values.iter().map(|value| &**value).collect();
             let user_info = NSDictionary::from_slices(&keys, &values);
-            let (attachments, copies) = attachments(notification);
+            let conversation = conversation_plan(notification).filter(|_| declares_messages());
+            let (attachments, copies) = attachments(image_files(notification, conversation.is_some()));
             // The center moves the copies into its store when it schedules the request; those of a
             // request it refuses are removed.
             let completion = (!copies.is_empty()).then(|| {
@@ -970,9 +1095,8 @@ mod uikit {
                     let attachments = NSArray::from_retained_slice(&attachments);
                     let _: () = msg_send![&content, setAttachments: &*attachments];
                 }
-                if plays_sound(notification) {
-                    let sound: Retained<AnyObject> = msg_send![class(c"UNNotificationSound"), defaultSound];
-                    let _: () = msg_send![&content, setSound: &*sound];
+                if let Some(sound) = sound_plan(notification, &resources()) {
+                    let _: () = msg_send![&content, setSound: &*sound_of(&sound)];
                 }
                 if let Some(level) = interruption_level(notification) {
                     let has_levels: bool = msg_send![&content, respondsToSelector: sel!(setInterruptionLevel:)];
@@ -980,6 +1104,7 @@ mod uikit {
                         let _: () = msg_send![&content, setInterruptionLevel: level];
                     }
                 }
+                let content = conversation.and_then(|plan| communication_content(&content, &plan)).unwrap_or(content);
                 let request: Retained<AnyObject> = msg_send![
                     class(c"UNNotificationRequest"),
                     requestWithIdentifier: &*NSString::from_str(&identifier),
@@ -1082,6 +1207,16 @@ mod tests {
         assert_eq!(ACTION_FOREGROUND, actions[0].options);
         assert_eq!(None, actions[1].text_input);
         assert_eq!(ACTION_FOREGROUND | ACTION_DESTRUCTIVE, actions[1].options);
+        let background = AppNotificationActivationType::Background;
+        let quiet = AppNotificationBuilder::new()
+            .add_button(AppNotificationButton::new("Mark as read").set_activation_type(background))
+            .add_button(
+                AppNotificationButton::new("Open").set_activation_type(background).set_invoke_uri("https://example.com/"),
+            )
+            .build_notification();
+        let quiet = action_plans(&quiet);
+        assert_eq!(0, quiet[0].options);
+        assert_eq!(ACTION_FOREGROUND, quiet[1].options);
         let category = category_identifier(&actions).unwrap();
         assert!(category.starts_with("ferroui.category."));
         assert_eq!(Some(category.clone()), category_identifier(&action_plans(&notification())));
@@ -1185,6 +1320,54 @@ mod tests {
         assert_eq!(AppNotificationSetting::Enabled, setting_of_status(4));
     }
 
+    /// The URIs are of absolute paths without a drive, which are paths of the file system on Unix
+    /// only.
+    #[cfg(unix)]
+    #[test]
+    fn a_sound_is_one_of_the_bundle_or_a_copy_in_the_container() {
+        let resources = Path::new("/Applications/Chat.app/Contents/Resources");
+        let plan = |uri: &str| {
+            sound_plan(&AppNotificationBuilder::new().set_audio_uri(uri).build_notification(), resources)
+        };
+        assert_eq!(Some(SoundPlan::Default), sound_plan(&notification(), resources));
+        assert_eq!(Some(SoundPlan::Named("message.caf".to_string())), plan("message.caf"));
+        assert_eq!(
+            Some(SoundPlan::Named("my message.caf".to_string())),
+            plan("file:///Applications/Chat.app/Contents/Resources/my%20message.caf")
+        );
+        let Some(SoundPlan::Copied { file, name }) = plan("file:///data/message.caf") else {
+            panic!("a file outside of the bundle is copied");
+        };
+        assert_eq!(Path::new("/data/message.caf"), file);
+        assert!(name.starts_with("ferroui-") && name.ends_with("-message.caf"), "{name}");
+        // Another file of the same name has another copy.
+        let Some(SoundPlan::Copied { name: other, .. }) = plan("file:///other/message.caf") else {
+            panic!("a file outside of the bundle is copied");
+        };
+        assert_ne!(name, other);
+        assert_eq!(Some(SoundPlan::Default), plan("https://example.com/message.caf"));
+        assert_eq!(Some(SoundPlan::Default), plan("Sounds/message.caf"));
+        let muted = AppNotificationBuilder::new().set_audio_uri("message.caf").mute_audio().build_notification();
+        assert_eq!(None, sound_plan(&muted, resources));
+    }
+
+    #[test]
+    fn a_sound_is_copied_when_the_copy_is_missing_or_older() {
+        let directory = std::env::temp_dir().join(format!("ferroui-sound-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&directory);
+        std::fs::create_dir_all(&directory).unwrap();
+        let (file, sounds) = (directory.join("message.caf"), directory.join("Library/Sounds"));
+        assert!(copy_sound(&file, &sounds, "copy.caf").is_err());
+        std::fs::write(&file, b"one").unwrap();
+        copy_sound(&file, &sounds, "copy.caf").unwrap();
+        assert_eq!(b"one", &*std::fs::read(sounds.join("copy.caf")).unwrap());
+        // The copy is newer than the file: it stays.
+        std::fs::write(sounds.join("copy.caf"), b"two").unwrap();
+        copy_sound(&file, &sounds, "copy.caf").unwrap();
+        assert_eq!(b"two", &*std::fs::read(sounds.join("copy.caf")).unwrap());
+        std::fs::remove_dir_all(&directory).unwrap();
+    }
+
     #[test]
     fn removals_find_their_notifications() {
         assert_eq!(RemovalPlan::Identifiers(vec!["ferroui.id.s1.3".to_string()]), removal_plan("s1", Removal::Id(3)));
@@ -1241,17 +1424,23 @@ mod tests {
             .set_hero_image("file:///images/hero%20shot.png")
             .set_inline_image("https://example.com/a.png", AppNotificationImageCrop::Default)
             .build_notification();
-        assert_eq!(vec![PathBuf::from("/images/hero shot.png")], image_files(&notification));
+        assert_eq!(vec![PathBuf::from("/images/hero shot.png")], image_files(&notification, false));
         let both = AppNotificationBuilder::new()
             .set_hero_image("file:///images/hero.png")
             .set_inline_image("file:///images/inline.jpg", AppNotificationImageCrop::Circle)
             .build_notification();
         assert_eq!(
             vec![PathBuf::from("/images/hero.png"), PathBuf::from("/images/inline.jpg")],
-            image_files(&both)
+            image_files(&both, false)
         );
         let relative = AppNotificationBuilder::new().set_hero_image("hero.png").build_notification();
-        assert!(image_files(&relative).is_empty());
+        assert!(image_files(&relative, false).is_empty());
+        // The logo stands for a missing image, unless the sender is shown.
+        let logo = AppNotificationBuilder::new()
+            .set_app_logo_override("file:///images/ada.png", AppNotificationImageCrop::Circle)
+            .build_notification();
+        assert_eq!(vec![PathBuf::from("/images/ada.png")], image_files(&logo, false));
+        assert!(image_files(&logo, true).is_empty());
 
         let directory = Path::new("/tmp/app");
         assert_eq!(
