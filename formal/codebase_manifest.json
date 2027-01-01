@@ -734,7 +734,7 @@
     {
       "path": "src/FerroUI.Mcp",
       "domain": "designerAndDevTools",
-      "fileCount": 7,
+      "fileCount": 8,
       "primaryLaw": "FerroLean.Src.FerroUIMcp.Root.mcp_session_automaton_sound"
     },
     {
@@ -1398,6 +1398,24 @@
       "primaryLaw": "FerroLean.Src.Tools.FerroUICApiGenerator.Root.capi_gen_ids_20bit_pack_bijection"
     },
     {
+      "path": "src/tools/FerroUI.Cli",
+      "domain": "designerAndDevTools",
+      "fileCount": 5,
+      "primaryLaw": "FerroLean.Src.Tools.FerroUICli.Root.ferroui_cli_browser_wizard_auth_origin_host_fail_closed"
+    },
+    {
+      "path": "src/tools/FerroUI.Setup.Core",
+      "domain": "designerAndDevTools",
+      "fileCount": 12,
+      "primaryLaw": "FerroLean.Src.Tools.FerroUISetupCore.Root.setup_core_updater_redirect_https_and_origin_strip_sound"
+    },
+    {
+      "path": "src/tools/FerroUI.Setup.Ui",
+      "domain": "designerAndDevTools",
+      "fileCount": 2,
+      "primaryLaw": "FerroLean.Src.Tools.FerroUISetupUI.Root.ferroui_setup_ui_host_theme_partition_total"
+    },
+    {
       "path": "src/tools/MicroCom.CodeGenerator",
       "domain": "designerAndDevTools",
       "fileCount": 11,
@@ -1416,8 +1434,9 @@
       "primaryLaw": "FerroLean.Src.Tools.CargoFerro.Root.cargo_ferro_coherence_single_root_invariant"
     }
   ],
-  "totalUnits": 219,
+  "totalUnits": 223,
   "unitCount": 219,
   "totalSourceFiles": 13111,
-  "totalFiles": 13111
+  "totalFiles": 13111,
+  "totalCodeFiles": 13164
 }
