@@ -1,0 +1,38 @@
+[package]
+name = "ferroui-setup-ui"
+description = "Native FerroUI desktop GUI setup wizard dogfooding ferroui-view over ferroui-setup-core"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme = "README.md"
+keywords = ["ferroui", "setup", "wizard", "gui", "installer"]
+categories = ["command-line-utilities", "gui"]
+
+[package.metadata.release]
+group = "tools"
+
+[features]
+default = ["vello"]
+skia = ["ferroui-view/desktop"]
+vello = ["ferroui-view/vello"]
+vello-hybrid = ["ferroui-view/vello-hybrid"]
+vello-gpu = ["ferroui-view/vello-gpu"]
+
+[[bin]]
+name = "ferroui-setup-ui"
+path = "src/main.rs"
+
+[lib]
+path = "src/lib.rs"
+
+[dependencies]
+ferroui-base.workspace = true
+ferroui-controls.workspace = true
+ferroui-setup-core.workspace = true
+ferroui-view = { workspace = true, features = ["desktop-platform"] }
+ferroui-themes-fluent.workspace = true
+ferroui-themes-macos.workspace = true
+ferroui-themes-winui.workspace = true

@@ -377,7 +377,7 @@ pub(super) const FUNCTIONS: &[Function] = &[
                 let part = if never_switches {
                     fast
                 } else {
-                    let even = line.unwrap_or_else(|| (cost - salvage - total) / (life - period + 1.0));
+                    let even = line.unwrap_or((cost - salvage - total) / (life - period + 1.0));
                     if line.is_some() || even > fast { *line.insert(even) } else { fast }
                 };
                 total += part * (time - (period - 1.0)).min(1.0);

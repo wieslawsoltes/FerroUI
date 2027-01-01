@@ -55,8 +55,13 @@ enum Test<'a> {
 enum CustomTest {
     /// A comparison of numbers, or of texts where the value is one.
     Criteria(Criteria),
-    Text { pattern: Pattern, is_negated: bool },
-    Blank { is_negated: bool },
+    Text {
+        pattern: Pattern,
+        is_negated: bool,
+    },
+    Blank {
+        is_negated: bool,
+    },
 }
 
 impl CustomTest {
@@ -97,9 +102,7 @@ impl Workbook {
         let sheet = self.sheet_mut(id)?;
         match table {
             None => sheet.auto_filter.as_mut().map(Arc::make_mut),
-            Some(number) => {
-                Arc::make_mut(&mut sheet.tables).iter_mut().find(|table| table.id == number)?.filter.as_mut()
-            }
+            Some(number) => Arc::make_mut(&mut sheet.tables).iter_mut().find(|table| table.id == number)?.filter.as_mut(),
         }
     }
 
@@ -112,7 +115,9 @@ impl Workbook {
             self.clear_filter(id, Some(number), &environment)?;
             let sheet = self.sheet_mut(id).ok_or(WorkbookError::UnknownSheet)?;
             let table = Arc::make_mut(&mut sheet.tables).iter_mut().find(|table| table.id == number);
-            let Some(table) = table.filter(|table| table.has_header) else { return Err(EditError::NoData) };
+            let Some(table) = table.filter(|table| table.has_header) else {
+                return Err(EditError::NoData);
+            };
             table.filter = if table.filter.is_some() {
                 None
             } else {
@@ -166,6 +171,7 @@ impl Workbook {
         self.allowed(id, |protection| protection.auto_filter)?;
         let filter = self.filter_mut(id, table).ok_or(EditError::NoData);
         let Ok(filter) = filter else { return Ok(()) };
+        filter.sort = None;
         if filter.columns.iter().all(|column| column.criteria.is_none()) {
             return Ok(());
         }
@@ -185,7 +191,9 @@ impl Workbook {
         let mut is_shown = vec![true; (last - first + 1) as usize];
         let mut limits = Vec::new();
         for column in &filter.columns {
-            let Some(criteria) = &column.criteria else { continue };
+            let Some(criteria) = &column.criteria else {
+                continue;
+            };
             let at = filter.range.start.column + column.column;
             let cells = RangeRef::new(CellRef::new(first, at), CellRef::new(last, at));
             let (test, limit) = self.test(id, criteria, cells, environment);
@@ -208,7 +216,8 @@ impl Workbook {
         let rows = Arc::make_mut(&mut sheet.rows);
         let mut begin = 0;
         while begin < is_shown.len() {
-            let end = is_shown[begin..].iter().position(|shown| *shown != is_shown[begin]).map_or(is_shown.len(), |at| begin + at);
+            let end =
+                is_shown[begin..].iter().position(|shown| *shown != is_shown[begin]).map_or(is_shown.len(), |at| begin + at);
             let is_hidden = !is_shown[begin];
             rows.change(first + begin as u32, first + end as u32 - 1, |entry| entry.is_hidden = is_hidden);
             begin = end;
@@ -238,14 +247,16 @@ impl Workbook {
             Test::Above(limit) => is(&|number| number > *limit),
             Test::Below(limit) => is(&|number| number < *limit),
             Test::Between(first, last) => is(&|number| number >= *first && number < *last),
-            Test::Months { first, last } => is(&|number| {
-                self.dates.date(number.floor() as i64).is_some_and(|date| (*first..=*last).contains(&date.month))
-            }),
+            Test::Months { first, last } => {
+                is(&|number| self.dates.date(number.floor() as i64).is_some_and(|date| (*first..=*last).contains(&date.month)))
+            }
             Test::Values { values, dates, blanks } => {
                 if matches!(value, CellValue::Empty) || value.as_text().is_some_and(|text| text.trim().is_empty()) {
                     return *blanks;
                 }
-                if let Some(number) = number.filter(|_| !dates.is_empty() && self.styles.number_format(sheet.style(cell)).is_date()) {
+                if let Some(number) =
+                    number.filter(|_| !dates.is_empty() && self.styles.number_format(sheet.style(cell)).is_date())
+                {
                     if dates.iter().any(|group| is_in_group(number, group, self.dates)) {
                         return true;
                     }
@@ -261,7 +272,11 @@ impl Workbook {
                     }
                     CustomTest::Text { pattern, is_negated } => pattern.matches(&self.shown_text(id, cell)) != *is_negated,
                 };
-                if *all { tests.iter().all(passes) } else { tests.iter().any(passes) }
+                if *all {
+                    tests.iter().all(passes)
+                } else {
+                    tests.iter().any(passes)
+                }
             }
             Test::Color { color, is_font } => {
                 let look = looks.map(|looks| looks.at(cell)).unwrap_or_default();
@@ -344,7 +359,9 @@ impl Workbook {
     /// What the list of a column offers. Rows that other columns hide are not in it.
     pub fn filter_items(&self, id: SheetId, table: Option<u32>, column: u32, environment: &Environment) -> FilterItems {
         let mut items = FilterItems::default();
-        let (Some(filter), Some(sheet)) = (self.filter(id, table), self.sheet(id)) else { return items };
+        let (Some(filter), Some(sheet)) = (self.filter(id, table), self.sheet(id)) else {
+            return items;
+        };
         let (first, last) = (filter.range.start.row + 1, filter.range.end.row);
         if first > last {
             return items;
@@ -406,7 +423,9 @@ impl Workbook {
 }
 
 fn is_in_group(number: f64, group: &DateGroup, dates: DateSystem) -> bool {
-    let Some(date) = dates.date(number.floor() as i64) else { return false };
+    let Some(date) = dates.date(number.floor() as i64) else {
+        return false;
+    };
     let seconds = (number.fract() * 86_400.0).round() as u32;
     let is = |part: Option<u32>, own: u32| part.is_none_or(|part| part == own);
     date.year == group.year
@@ -455,11 +474,20 @@ mod tests {
 
     fn list() -> Document {
         let mut document = document(&[
-            ("A1", "Name"), ("B1", "Count"), ("C1", "Day"),
-            ("A2", "Ann"), ("B2", "10"), ("C2", "1/5/2026"),
-            ("A3", "Bob"), ("B3", "20"), ("C3", "2/5/2026"),
-            ("A4", "ann"), ("B4", "30"), ("C4", "1/5/2025"),
-            ("B5", "40"), ("C5", "1/1/2026"),
+            ("A1", "Name"),
+            ("B1", "Count"),
+            ("C1", "Day"),
+            ("A2", "Ann"),
+            ("B2", "10"),
+            ("C2", "1/5/2026"),
+            ("A3", "Bob"),
+            ("B3", "20"),
+            ("C3", "2/5/2026"),
+            ("A4", "ann"),
+            ("B4", "30"),
+            ("C4", "1/5/2025"),
+            ("B5", "40"),
+            ("C5", "1/1/2026"),
         ]);
         let sheet = document.workbook().active_sheet;
         document.edit("", |workbook| workbook.toggle_filter(sheet, range("B3"))).unwrap();
@@ -492,7 +520,8 @@ mod tests {
         assert_eq!(rows(&mut document, 0, custom(vec![condition(ComparisonOperator::Equal, "*n*")], true)), [2, 4]);
         assert_eq!(rows(&mut document, 0, custom(vec![condition(ComparisonOperator::NotEqual, "ann")], true)), [3, 5]);
         assert_eq!(rows(&mut document, 0, None), [2, 3, 4, 5]);
-        let between = vec![condition(ComparisonOperator::GreaterThan, "10"), condition(ComparisonOperator::LessThanOrEqual, "30")];
+        let between =
+            vec![condition(ComparisonOperator::GreaterThan, "10"), condition(ComparisonOperator::LessThanOrEqual, "30")];
         assert_eq!(rows(&mut document, 1, custom(between, true)), [3, 4]);
         let top = FilterCriteria::Top { count: 1.0, is_percent: false, is_bottom: false, limit: None };
         assert_eq!(rows(&mut document, 1, Some(top)), [5]);

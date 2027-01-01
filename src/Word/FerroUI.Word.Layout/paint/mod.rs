@@ -1,5 +1,6 @@
 //! Drawing of pages, as scenes over the rendering contracts.
 
+mod chart;
 mod drawing;
 mod effects;
 mod ink;
@@ -14,6 +15,7 @@ use crate::flow::{Content, FragmentKind};
 use crate::objects::{Area, FloatBox, FloatContent};
 use crate::shape::Live;
 use crate::table::{Edge, TableBox};
+pub use chart::DocumentChart;
 pub use drawing::document_colors;
 pub(crate) use drawing::BoxAt;
 use ferroui_drawingml::color::ColorMap;
@@ -139,6 +141,8 @@ pub(crate) struct Sheet<'a> {
     pub changes: RefCell<Vec<(f64, f64)>>,
     /// The text boxes of the drawing that is drawn.
     boxes: RefCell<Vec<drawing::BoxAt>>,
+    /// The chart of the drawing that is drawn.
+    chart: RefCell<Option<Rc<DocumentChart>>>,
     /// How many text boxes are around the content.
     depth: std::cell::Cell<usize>,
 }
@@ -146,16 +150,20 @@ pub(crate) struct Sheet<'a> {
 impl Sheet<'_> {
     fn with_shapes<T>(&self, draw: impl FnOnce(&ShapePainter<'_>, &Resources<'_>) -> T) -> T {
         let source = Resources(&self.context.document);
-        let painter = ShapePainter {
+        draw(&self.shape_painter(&source), &source)
+    }
+
+    /// What draws shapes whose pictures are those of `source`.
+    fn shape_painter<'s>(&'s self, source: &'s dyn ImageSource) -> ShapePainter<'s> {
+        ShapePainter {
             render: &*self.ink.render,
             images: &self.painter.images,
-            source: &source,
+            source,
             context: ThemeContext {
                 theme: &self.theme.0,
                 map: &self.theme.1,
             },
-        };
-        draw(&painter, &source)
+        }
     }
 
     fn float(&self, scene: &mut Scene, float: &FloatBox, corner: (f64, f64), ground: Ground) {

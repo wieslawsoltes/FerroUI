@@ -1,0 +1,541 @@
+//! What lies above the cells: pictures, shapes, groups, diagrams and charts.
+//!
+//! A drawing is laid out and painted once, at 100 %, and shown at every zoom with a transform. The
+//! charts and the texts that come from cells are painted again when those cells changed.
+
+use crate::cache::Cache;
+use crate::canvas::Canvas;
+use crate::layout::SheetLayout;
+use ferroui_drawingml::color::ColorMap;
+use ferroui_drawingml::drawing::{Image, ImageSource, Painter, Scene};
+use ferroui_drawingml::fill::RelativeInsets;
+use ferroui_drawingml::picture::{Blip, PictureFill};
+use ferroui_drawingml::properties::ThemeContext;
+use ferroui_drawingml::text::{Field, ListStyle};
+use ferroui_drawingml::theme::Theme;
+use ferroui_drawingml::transform::{EmuRect, Transform2D};
+use ferroui_geometry::{Matrix, Point, Rect, Size};
+use ferroui_openxml::units::{emu_to_pixels, pixels_to_emu};
+use ferroui_openxml::{rel, Element, SmallStr};
+use ferroui_openxml_charts::data::{formulas, refresh, DataSource, WorkbookData};
+use ferroui_openxml_charts::figure::{plain_styles, upright_bounds, Figure, FigureKind, FigurePainter};
+use ferroui_openxml_charts::{ChartDrawing, ChartSpace, Defaults};
+use ferroui_spreadsheet_core::address::{CellRef, RangeRef};
+use ferroui_spreadsheet_core::calc::{areas_of, AreaRef};
+use ferroui_spreadsheet_core::drawing::{Anchor, AnchorBehavior, Drawing, DrawingContent, Marker, Picture};
+use ferroui_spreadsheet_core::worksheet::Worksheet;
+use ferroui_spreadsheet_core::{parse_formula, Environment, Expression, SheetId, Workbook};
+use ferroui_spreadsheet_xlsx::{theme_of, DrawingObject, EmbeddedPart, PartContent, RelatedPart, RelatedTarget, Source};
+use rustc_hash::FxHashMap;
+use std::cell::RefCell;
+use std::rc::Rc;
+use std::sync::Arc;
+
+/// The size of the texts in shapes that do not say one, in points.
+const TEXT_SIZE: f64 = 11.0;
+
+/// The rectangle of an anchor in device pixels: left, top, right and bottom.
+pub fn anchor_area(layout: &SheetLayout, anchor: &Anchor) -> [f64; 4] {
+    let pixels = |emu: i64| emu_to_pixels(emu) * layout.scale.pixels();
+    let place = |marker: &Marker| {
+        // An offset does not lead out of its cell, also where that got smaller.
+        let along = |track: &crate::layout::Track, index: u32, offset: i64| {
+            track.start(index) as f64 + pixels(offset).clamp(0.0, f64::from(track.size(index))).round()
+        };
+        (
+            along(&layout.columns, marker.cell.column, marker.column_offset),
+            along(&layout.rows, marker.cell.row, marker.row_offset),
+        )
+    };
+    let (left, top, right, bottom) = match anchor {
+        Anchor::TwoCells { from, to, .. } => {
+            let ((left, top), (right, bottom)) = (place(from), place(to));
+            (left, top, right, bottom)
+        }
+        Anchor::OneCell { from, width, height } => {
+            let (left, top) = place(from);
+            (left, top, left + pixels(*width).round(), top + pixels(*height).round())
+        }
+        Anchor::Absolute { x, y, width, height } => {
+            let (left, top) = (pixels(*x).round(), pixels(*y).round());
+            (left, top, left + pixels(*width).round(), top + pixels(*height).round())
+        }
+    };
+    [left, top, right.max(left), bottom.max(top)]
+}
+
+/// The anchor of the same kind as another one that has a rectangle of device pixels.
+pub fn anchor_at(layout: &SheetLayout, like: &Anchor, area: [f64; 4]) -> Anchor {
+    let emu = |pixels: f64| pixels_to_emu(pixels / layout.scale.pixels());
+    let marker = |x: f64, y: f64| {
+        let along = |track: &crate::layout::Track, place: f64| {
+            let place = place.clamp(0.0, track.end().max(1) as f64 - 1.0);
+            let index = track.at(place as i64);
+            (index, emu(place - track.start(index) as f64))
+        };
+        let ((column, column_offset), (row, row_offset)) = (along(&layout.columns, x), along(&layout.rows, y));
+        Marker { cell: CellRef::new(row, column), column_offset, row_offset }
+    };
+    let [left, top, right, bottom] = area;
+    let (width, height) = (emu((right - left).max(0.0)), emu((bottom - top).max(0.0)));
+    match like {
+        Anchor::TwoCells { behavior, .. } => {
+            Anchor::TwoCells { from: marker(left, top), to: marker(right, bottom), behavior: *behavior }
+        }
+        Anchor::OneCell { .. } => Anchor::OneCell { from: marker(left, top), width, height },
+        Anchor::Absolute { .. } => Anchor::Absolute { x: emu(left.max(0.0)), y: emu(top.max(0.0)), width, height },
+    }
+}
+
+/// The anchor of a drawing after rows or columns changed, from its anchor before and the one that
+/// the change left: a drawing that only moves with its cells keeps its size, and a fixed one its
+/// place.
+pub fn anchor_after(before: (&SheetLayout, &Anchor), after: (&SheetLayout, &Anchor)) -> Anchor {
+    let Anchor::TwoCells { behavior, .. } = after.1 else { return *after.1 };
+    let old = anchor_area(before.0, before.1);
+    match behavior {
+        AnchorBehavior::MoveAndSize => *after.1,
+        AnchorBehavior::Fixed => anchor_at(after.0, after.1, old),
+        AnchorBehavior::Move => {
+            let [left, top, ..] = anchor_area(after.0, after.1);
+            anchor_at(after.0, after.1, [left, top, left + old[2] - old[0], top + old[3] - old[1]])
+        }
+    }
+}
+
+/// Where a drawing is in the worksheet.
+#[derive(Clone, Debug, PartialEq)]
+pub struct DrawingPlace {
+    pub id: u32,
+    /// The place in the list of the worksheet, from the back to the front.
+    pub index: usize,
+    /// The size in pixels at 100 %, before it is turned.
+    pub size: Size,
+    /// From the coordinates of the drawing, which begin at 0, 0, to device pixels from the corner
+    /// of the worksheet. They grow to the right also in a mirrored worksheet, which ends at 0.
+    pub matrix: Matrix,
+    /// The rectangle around the turned drawing in those device pixels.
+    pub bounds: Rect,
+}
+
+impl DrawingPlace {
+    pub fn new(layout: &SheetLayout, drawing: &Drawing, index: usize) -> Self {
+        let [left, top, right, bottom] = anchor_area(layout, &drawing.anchor);
+        let start = if layout.is_mirrored { -right } else { left };
+        let scale = layout.scale.pixels();
+        let area = Rect::new(start / scale, top / scale, (right - left) / scale, (bottom - top) / scale);
+        let transform = upright_bounds(turn_of(drawing), EmuRect::from_pixels(area));
+        let size = transform.size();
+        let matrix = transform.matrix() * Matrix::create_scale(scale, scale);
+        Self { id: drawing.id, index, size, matrix, bounds: Rect::from_size(size).transform_to_aabb(matrix) }
+    }
+
+    /// The point of the drawing at a place of the worksheet, where the place is on its rectangle.
+    pub fn local(&self, x: f64, y: f64, tolerance: f64) -> Option<Point> {
+        let point = Point::new(x, y) * self.matrix.try_invert()?;
+        Rect::from_size(self.size).inflate(tolerance).contains(point).then_some(point)
+    }
+}
+
+/// How a drawing is turned and mirrored.
+fn turn_of(drawing: &Drawing) -> Transform2D {
+    Transform2D {
+        rotation: drawing.rotation,
+        flips_horizontally: drawing.flip_horizontal,
+        flips_vertically: drawing.flip_vertical,
+        ..Transform2D::default()
+    }
+}
+
+/// The images among the parts of a drawing.
+struct Images<'a>(&'a [RelatedPart]);
+
+impl ImageSource for Images<'_> {
+    fn image(&self, relationship: &str) -> Option<Image> {
+        match &self.0.iter().find(|related| related.id == relationship)?.target {
+            RelatedTarget::Part(part) => match &part.content {
+                PartContent::Data(data) => {
+                    Some(Image { data: data.clone(), content_type: part.content_type.as_ref().into() })
+                }
+                PartContent::Markup(_) => None,
+            },
+            RelatedTarget::External(_) => None,
+        }
+    }
+}
+
+/// The one image of a picture.
+struct OneImage<'a>(&'a Picture);
+
+impl ImageSource for OneImage<'_> {
+    fn image(&self, _relationship: &str) -> Option<Image> {
+        Some(Image { data: self.0.data.clone(), content_type: self.0.content_type.as_ref().into() })
+    }
+}
+
+/// A chart as it was drawn.
+pub struct PaintedChart {
+    pub space: ChartSpace,
+    pub drawing: ChartDrawing,
+}
+
+/// A drawing as it was drawn, at 100 % and not turned.
+pub struct Painted {
+    pub scene: Rc<Scene>,
+    /// The chart, where the drawing is one.
+    pub chart: Option<Rc<PaintedChart>>,
+}
+
+/// The cells that a drawing shows.
+#[derive(Default)]
+struct Sources {
+    areas: Vec<AreaRef>,
+    /// Formulas that can lead to other cells with the next change.
+    is_any: bool,
+}
+
+struct Entry {
+    content: DrawingContent,
+    figure: Rc<Figure>,
+    painted: Option<((Size, Transform2D), Rc<Painted>, Sources)>,
+}
+
+fn is_same_content(one: &DrawingContent, two: &DrawingContent) -> bool {
+    match (one, two) {
+        (DrawingContent::Picture(one), DrawingContent::Picture(two)) => {
+            Arc::ptr_eq(&one.data, &two.data) && one.crop == two.crop
+        }
+        (DrawingContent::Other(one), DrawingContent::Other(two)) => Arc::ptr_eq(one, two),
+        _ => false,
+    }
+}
+
+fn object(content: &DrawingContent) -> Option<&DrawingObject> {
+    match content {
+        DrawingContent::Other(payload) => payload.as_any().downcast_ref(),
+        DrawingContent::Picture(_) => None,
+    }
+}
+
+/// Whether the graphic of a frame is of a kind that is drawn here.
+fn is_known(data: &Element) -> bool {
+    data.elements().any(|child| child.local == "chart" && child.ns == ferroui_openxml::Ns::C || child.local == "relIds")
+}
+
+fn read_figure(content: &DrawingContent) -> Figure {
+    match content {
+        DrawingContent::Picture(picture) => {
+            let [left, top, right, bottom] = picture.crop;
+            let crop = RelativeInsets { left, top, right, bottom };
+            Figure::picture(PictureFill { crop, ..PictureFill::stretched(Blip::embedded("image")) })
+        }
+        DrawingContent::Other(_) => {
+            let object = object(content);
+            let figure = object.and_then(|object| Figure::read(object.content()));
+            let fallback = || {
+                let object = object?;
+                let older = |element: &Element| {
+                    let fallback = element.child_local("Fallback")?;
+                    fallback.elements().find_map(Figure::read)
+                };
+                let around = object.alternate.as_ref().and_then(|(_, fallback)| fallback.as_ref());
+                older(&object.element).or_else(|| around.and_then(|element| Figure::read(element).or_else(|| element.elements().find_map(Figure::read))))
+            };
+            match figure {
+                Some(figure) if !matches!(&figure.kind, FigureKind::Graphic(data) if !is_known(data)) => figure,
+                figure => fallback().or(figure).unwrap_or_else(|| Figure::picture(PictureFill::stretched(Blip::default()))),
+            }
+        }
+    }
+}
+
+/// The state of a workbook that drawings are painted from.
+#[derive(Clone, Copy)]
+pub struct DrawingInput<'a> {
+    pub workbook: &'a Workbook,
+    pub environment: &'a Environment,
+    pub sheet: SheetId,
+}
+
+/// Paints the drawings of the worksheets of a workbook, and keeps what it painted.
+pub struct DrawingLayer {
+    /// The theme of the file.
+    base: Arc<Theme>,
+    /// The theme with the colors and fonts that the workbook has now.
+    theme: Theme,
+    defaults: Defaults,
+    map: ColorMap,
+    styles: ListStyle,
+    entries: FxHashMap<(SheetId, u32), Entry>,
+}
+
+impl Default for DrawingLayer {
+    fn default() -> Self {
+        Self {
+            base: Arc::new(Theme::office()),
+            theme: Theme::office(),
+            defaults: Defaults::of_version(None),
+            map: ColorMap::default(),
+            styles: plain_styles(TEXT_SIZE),
+            entries: FxHashMap::default(),
+        }
+    }
+}
+
+impl DrawingLayer {
+    /// For the drawings of a file.
+    pub fn new(source: &Source) -> Self {
+        let version = ferroui_openxml::properties::ExtendedProperties::read(source.package()).ok();
+        let version = version.and_then(|known| known.get("AppVersion"));
+        Self {
+            base: source.theme().clone(),
+            theme: Theme::clone(source.theme()),
+            defaults: Defaults::of_version(version.as_deref()),
+            ..Self::default()
+        }
+    }
+
+    /// Forgets the charts and texts whose cells differ between two states of a workbook, and
+    /// everything where the theme does.
+    pub fn follow(&mut self, old: Option<&Workbook>, new: &Workbook) {
+        let old = old.filter(|old| old.is_state_of(new));
+        let is_same_theme = old.is_some_and(|old| {
+            (Arc::ptr_eq(&old.palette, &new.palette) || old.palette.theme == new.palette.theme)
+                && old.theme_fonts == new.theme_fonts
+        });
+        if !is_same_theme {
+            self.theme = theme_of(&self.base, new);
+            self.entries.clear();
+        }
+        let Some(old) = old else { return };
+        let is_any = old.sheets().len() != new.sheets().len()
+            || new.sheets().any(|sheet| !old.is_same_sheet(new, sheet.id));
+        let is_other_name = !Arc::ptr_eq(&old.names, &new.names);
+        let is_same = |area: &AreaRef| match (old.sheet(area.sheet), new.sheet(area.sheet)) {
+            // The names of worksheets and hidden rows matter too.
+            (Some(one), Some(two)) => {
+                old.is_same_sheet(new, area.sheet)
+                    || (one.cells.is_same_in(&two.cells, area.range)
+                        && Arc::ptr_eq(&one.rows, &two.rows)
+                        && Arc::ptr_eq(&one.columns, &two.columns))
+            }
+            _ => false,
+        };
+        for entry in self.entries.values_mut() {
+            let is_stale = entry.painted.as_ref().is_some_and(|(_, _, sources)| {
+                ((is_any || is_other_name) && sources.is_any) || (is_any && !sources.areas.iter().all(is_same))
+            });
+            if is_stale {
+                entry.painted = None;
+            }
+        }
+        if is_any {
+            self.entries.retain(|(sheet, id), _| {
+                new.sheet(*sheet).is_some_and(|sheet| sheet.drawings.iter().any(|drawing| drawing.id == *id))
+            });
+        }
+    }
+
+    /// A drawing at a size. It is painted only where it or what it shows changed.
+    pub fn paint(&mut self, cache: &Cache, input: DrawingInput<'_>, drawing: &Drawing, size: Size) -> Rc<Painted> {
+        let key = (size, turn_of(drawing));
+        let id = (input.sheet, drawing.id);
+        let is_known = self.entries.get(&id).is_some_and(|entry| is_same_content(&entry.content, &drawing.content));
+        if !is_known {
+            let (content, figure) = (drawing.content.clone(), Rc::new(read_figure(&drawing.content)));
+            self.entries.insert(id, Entry { content, figure, painted: None });
+        }
+        if let Some((_, painted, _)) = self.entries[&id].painted.as_ref().filter(|(known, ..)| *known == key) {
+            return painted.clone();
+        }
+        let figure = self.entries[&id].figure.clone();
+        let (painted, sources) = self.paint_figure(cache, input, &drawing.content, &figure, size, turn_of(drawing).matrix());
+        let painted = Rc::new(painted);
+        if let Some(entry) = self.entries.get_mut(&id) {
+            entry.painted = Some((key, painted.clone(), sources));
+        }
+        painted
+    }
+
+    fn paint_figure(
+        &self,
+        cache: &Cache,
+        input: DrawingInput<'_>,
+        content: &DrawingContent,
+        figure: &Figure,
+        size: Size,
+        turn: Matrix,
+    ) -> (Painted, Sources) {
+        let sources = RefCell::new(Sources::default());
+        let chart = RefCell::new(None);
+        let one_image;
+        let images;
+        let (source, related): (&dyn ImageSource, &[RelatedPart]) = match (content, object(content)) {
+            (DrawingContent::Picture(picture), _) => {
+                one_image = OneImage(picture);
+                (&one_image, &[])
+            }
+            (_, Some(object)) => {
+                images = Images(&object.related);
+                (&images, &object.related)
+            }
+            _ => (&ferroui_drawingml::drawing::NoImages, &[]),
+        };
+        let job = Job { layer: self, cache, input, sources: &sources, chart: &chart };
+        let painter = Painter {
+            render: &*cache.render,
+            images: &cache.images,
+            source,
+            context: ThemeContext { theme: &self.theme, map: &self.map },
+        };
+        let scene = job.with_painter(painter, related, |painter| painter.scene(figure, size, turn, None));
+        let painted = Painted { scene: Rc::new(scene), chart: chart.into_inner().filter(|_| matches!(figure.kind, FigureKind::Graphic(_))) };
+        (painted, sources.into_inner())
+    }
+
+    /// Draws the drawings of a worksheet that are seen in a rectangle of device pixels, which
+    /// begins at 0, 0 of the canvas.
+    pub fn draw(
+        &mut self,
+        cache: &Cache,
+        input: DrawingInput<'_>,
+        layout: &SheetLayout,
+        area: Rect,
+        is_shown: impl Fn(&Drawing) -> bool,
+        canvas: &mut dyn Canvas,
+    ) {
+        let Some(sheet) = input.workbook.sheet(input.sheet) else { return };
+        let unit = layout.scale.unit();
+        for (index, drawing) in sheet.drawings.iter().enumerate().filter(|(_, drawing)| !drawing.is_hidden && is_shown(drawing)) {
+            let place = DrawingPlace::new(layout, drawing, index);
+            if !place.bounds.inflate(margin(layout)).intersects(area) {
+                continue;
+            }
+            let painted = self.paint(cache, input, drawing, place.size);
+            let to_canvas = Matrix::create_translation(-area.x, -area.y) * Matrix::create_scale(unit, unit);
+            canvas.push_transform(place.matrix * to_canvas);
+            canvas.scene(&painted.scene);
+            canvas.pop();
+        }
+    }
+}
+
+/// How far a shadow or a thick line reaches over the rectangle of its drawing, in device pixels.
+pub(crate) fn margin(layout: &SheetLayout) -> f64 {
+    80.0 * layout.scale.pixels()
+}
+
+/// The places of the drawings of a worksheet that are not hidden.
+pub(crate) fn places(layout: &SheetLayout, sheet: &Worksheet) -> Vec<DrawingPlace> {
+    let drawings = sheet.drawings.iter().enumerate().filter(|(_, drawing)| !drawing.is_hidden);
+    drawings.map(|(index, drawing)| DrawingPlace::new(layout, drawing, index)).collect()
+}
+
+/// A drawing while it is painted.
+struct Job<'a> {
+    layer: &'a DrawingLayer,
+    cache: &'a Cache,
+    input: DrawingInput<'a>,
+    sources: &'a RefCell<Sources>,
+    chart: &'a RefCell<Option<Rc<PaintedChart>>>,
+}
+
+impl Job<'_> {
+    fn with_painter<T>(&self, painter: Painter<'_>, related: &[RelatedPart], draw: impl FnOnce(&FigurePainter<'_>) -> T) -> T {
+        draw(&FigurePainter {
+            painter,
+            text: &self.cache.context,
+            styles: &self.layer.styles,
+            field: &|field, link| self.field(field, link),
+            graphic: &|data, size| self.graphic(&painter, related, data, size),
+        })
+    }
+
+    /// The text of the cell that a shape is linked to.
+    fn field(&self, field: &Field, link: Option<&str>) -> Option<String> {
+        let link = link.filter(|_| field.kind.as_deref().is_some_and(|kind| kind.eq_ignore_ascii_case("TxLink")))?;
+        self.depend_on(link);
+        let range = self.data().range(link, false)?;
+        let text = range.cells.first()?.text(self.input.workbook.dates);
+        Some(text.map(|text| text.to_string()).unwrap_or_default())
+    }
+
+    fn data(&self) -> WorkbookData<'_> {
+        let DrawingInput { workbook, environment, sheet } = self.input;
+        WorkbookData { workbook, environment, sheet }
+    }
+
+    /// Remembers the cells of a formula.
+    fn depend_on(&self, formula: &str) {
+        let DrawingInput { workbook, environment, sheet } = self.input;
+        let Ok(expression) = parse_formula(formula.trim_start_matches('=')) else { return };
+        let mut sources = self.sources.borrow_mut();
+        // A name can stand for a formula that leads to other cells later.
+        sources.is_any |= !matches!(expression, Expression::Reference(_));
+        sources.areas.extend(areas_of(workbook, environment, &expression, sheet).unwrap_or_default());
+    }
+
+    fn graphic(&self, painter: &Painter<'_>, related: &[RelatedPart], data: &Element, size: Size) -> Option<Scene> {
+        let part = |matches: &dyn Fn(&RelatedPart) -> bool| -> Option<&Arc<EmbeddedPart>> {
+            related.iter().filter(|related| matches(related)).find_map(|related| match &related.target {
+                RelatedTarget::Part(part) => Some(part),
+                RelatedTarget::External(_) => None,
+            })
+        };
+        let shown = data.elements().next()?;
+        match &*shown.local {
+            "chart" if shown.ns == ferroui_openxml::Ns::C => {
+                let id: SmallStr = shown.attr_ns(ferroui_openxml::Ns::R, "id")?.into();
+                self.chart(painter, part(&|related| related.id == id)?, size)
+            }
+            "relIds" => {
+                let part = part(&|related| related.rel_type == rel::DIAGRAM_PERSIST_LAYOUT)?;
+                let figures = Figure::of_diagram(&*element_of(part)?);
+                let images = Images(&part.related);
+                let painter = Painter { source: &images, ..*painter };
+                Some(self.with_painter(painter, &part.related, |painter| painter.group(&figures, None, size, Matrix::IDENTITY, None)))
+            }
+            _ => None,
+        }
+    }
+
+    fn chart(&self, painter: &Painter<'_>, part: &EmbeddedPart, size: Size) -> Option<Scene> {
+        let mut element = Element::clone(&*element_of(part)?);
+        formulas(&element).iter().for_each(|formula| self.depend_on(formula));
+        refresh(&mut element, &self.data());
+        let space = ChartSpace::read(&element, self.layer.defaults).ok()?;
+        let related = |rel_type: &str| {
+            let related = part.related.iter().find(|related| related.rel_type == rel_type)?;
+            match &related.target {
+                RelatedTarget::Part(part) => element_of(part).map(|element| (part, element)),
+                RelatedTarget::External(_) => None,
+            }
+        };
+        let theme = related(rel::THEME_OVERRIDE).map(|(_, over)| painter.context.theme.with_override(&over));
+        let images = Images(&part.related);
+        let context = ThemeContext { theme: theme.as_ref().unwrap_or(painter.context.theme), ..painter.context };
+        let painter = Painter { source: &images, context, ..*painter };
+        let drawing = ferroui_openxml_charts::draw(&space, size, &painter, &self.cache.context);
+        let mut scene = drawing.scene();
+        if let Some((part, shapes)) = related(rel::CHART_DRAWING) {
+            let images = Images(&part.related);
+            let painter = Painter { source: &images, ..painter };
+            scene.append(&self.with_painter(painter, &part.related, |painter| painter.user_shapes(&shapes, size)));
+        }
+        *self.chart.borrow_mut() = Some(Rc::new(PaintedChart { space, drawing }));
+        Some(scene)
+    }
+}
+
+fn element_of(part: &EmbeddedPart) -> Option<std::borrow::Cow<'_, Element>> {
+    Some(match &part.content {
+        PartContent::Markup(element) => std::borrow::Cow::Borrowed(&**element),
+        PartContent::Data(data) => std::borrow::Cow::Owned(Element::parse_bytes(data).ok()?),
+    })
+}
+
+/// A cell, for the places that an anchor names.
+pub fn cells_under(layout: &SheetLayout, anchor: &Anchor) -> RangeRef {
+    let [left, top, right, bottom] = anchor_area(layout, anchor).map(|place| place as i64);
+    RangeRef::new(layout.cell_at(left, top), layout.cell_at((right - 1).max(left), (bottom - 1).max(top)))
+}

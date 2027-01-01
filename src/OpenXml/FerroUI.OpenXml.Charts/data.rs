@@ -173,7 +173,7 @@ fn point(index: usize, text: impl Into<SmallStr>) -> Element {
 fn number_cache(cells: &[DataCell]) -> Element {
     let general: Arc<str> = "General".into();
     let format_of = |cell: &DataCell| cell.format.clone().unwrap_or_else(|| general.clone());
-    let first = cells.iter().find(|cell| cell.value != DataValue::Empty).map_or_else(|| general.clone(), &format_of);
+    let first = cells.iter().find(|cell| cell.value != DataValue::Empty).map_or_else(|| general.clone(), format_of);
     let mut cache = Element::new(Ns::C, "numCache").with_child(value("formatCode", &*first)).with_child(count(cells.len()));
     for (index, cell) in cells.iter().enumerate().take(MAXIMUM_POINTS) {
         let mut point = match &cell.value {

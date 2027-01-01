@@ -133,9 +133,8 @@ impl Clip {
         let (Some(first), true) = (ranges.first(), !is_cut || ranges.len() == 1) else {
             return Err(EditError::SeveralRanges);
         };
-        let same_columns = ranges.iter().all(|range| {
-            (range.start.column, range.end.column) == (first.start.column, first.end.column)
-        });
+        let same_columns =
+            ranges.iter().all(|range| (range.start.column, range.end.column) == (first.start.column, first.end.column));
         let same_rows = ranges.iter().all(|range| (range.start.row, range.end.row) == (first.start.row, first.end.row));
         if !same_columns && !same_rows {
             return Err(EditError::SeveralRanges);
@@ -152,23 +151,16 @@ impl Clip {
                 return Err(EditError::NoData);
             }
         }
-        Ok(Self {
-            workbook: workbook.clone(),
-            sheet,
-            ranges,
-            is_cut,
-            rows: Lines::new(rows),
-            columns: Lines::new(columns),
-        })
+        Ok(Self { workbook: workbook.clone(), sheet, ranges, is_cut, rows: Lines::new(rows), columns: Lines::new(columns) })
+    }
+
+    fn worksheet(&self) -> Option<&Worksheet> {
+        self.workbook.sheet(self.sheet)
     }
 
     /// How many rows and columns are copied.
     pub const fn size(&self) -> (u32, u32) {
         (self.rows.count, self.columns.count)
-    }
-
-    fn worksheet(&self) -> Option<&Worksheet> {
-        self.workbook.sheet(self.sheet)
     }
 
     /// Whether a workbook is the one the cells are from.
@@ -178,7 +170,9 @@ impl Clip {
 
     /// The cells as text, with tabs between columns: what other programs get.
     pub fn text(&self) -> String {
-        let Some(sheet) = self.worksheet() else { return String::new() };
+        let Some(sheet) = self.worksheet() else {
+            return String::new();
+        };
         let used = sheet.cells.used_range();
         let mut text = String::new();
         // Whole columns end with the last row that has something.
@@ -324,7 +318,13 @@ impl Workbook {
         // A merged cell is one cell.
         let is_one = height == 1 && width == 1;
         let in_merge = is_one && worksheet.merge_at(target.start) == Some(target);
-        let times = |size: u32, count: u32| if size.is_multiple_of(count) { Some(size / count) } else { (size == 1).then_some(1) };
+        let times = |size: u32, count: u32| {
+            if size.is_multiple_of(count) {
+                Some(size / count)
+            } else {
+                (size == 1).then_some(1)
+            }
+        };
         let (times_down, times_across) = match (times(target.row_count(), height), times(target.column_count(), width)) {
             _ if in_merge => (1, 1),
             (Some(down), Some(across)) => (down, across),
@@ -409,7 +409,8 @@ impl Workbook {
             has_all
         };
         // Where the source is in formatted rows and columns, all its cells have a format.
-        let has_lines = [&source.rows, &source.columns].iter().any(|axis| axis.spans().any(|(_, _, entry)| entry.style.is_some()));
+        let has_lines =
+            [&source.rows, &source.columns].iter().any(|axis| axis.spans().any(|(_, _, entry)| entry.style.is_some()));
         let count = u64::from(clip.rows.count) * u64::from(clip.columns.count);
         let needs_all = options.operation != PasteOperation::None || (has_lines && what.has_formats() && count < 4_000_000);
         let mut cells: Vec<(u32, u32, CellRef, Cell)> = Vec::new();
@@ -464,7 +465,9 @@ impl Workbook {
                             Arc::new(Formula { spacing: None, ..Formula::new(expression, to, formula.kind) })
                         });
                     }
-                    let Some(sheet) = self.sheet_mut(id) else { continue };
+                    let Some(sheet) = self.sheet_mut(id) else {
+                        continue;
+                    };
                     if is_covered(sheet, to) {
                         continue;
                     }
@@ -491,7 +494,9 @@ impl Workbook {
             if transpose {
                 at = (at.1, at.0);
             }
-            let (Some(row), Some(column)) = (clip.rows.at(at.0), clip.columns.at(at.1)) else { continue };
+            let (Some(row), Some(column)) = (clip.rows.at(at.0), clip.columns.at(at.1)) else {
+                continue;
+            };
             let part = |index| CellPart { index, is_absolute: is_one };
             let reference = Reference {
                 sheet: name.clone().map(|first| SheetPrefix { workbook: None, first, last: None }),
@@ -509,7 +514,9 @@ impl Workbook {
         let sheet = self.sheet_mut(id).ok_or(WorkbookError::UnknownSheet)?;
         let columns = Arc::make_mut(&mut sheet.columns);
         for (at, column) in (goal.start.column..=goal.end.column.min(MAX_COLUMNS - 1)).enumerate() {
-            let Some(from) = clip.columns.at(at as u32 % clip.columns.count) else { continue };
+            let Some(from) = clip.columns.at(at as u32 % clip.columns.count) else {
+                continue;
+            };
             let entry = source.columns.get(from);
             columns.change(column, column, |target| {
                 target.size = entry.size;
@@ -546,9 +553,12 @@ impl Workbook {
             .rows
             .spans
             .iter()
-            .flat_map(|rows| clip.columns.spans.iter().map(move |columns| {
-                RangeRef::new(CellRef::new(rows.0, columns.0), CellRef::new(rows.1, columns.1))
-            }))
+            .flat_map(|rows| {
+                clip.columns
+                    .spans
+                    .iter()
+                    .map(move |columns| RangeRef::new(CellRef::new(rows.0, columns.0), CellRef::new(rows.1, columns.1)))
+            })
             .collect();
         let goals: Vec<RangeRef> =
             copies.iter().flat_map(|(down, across)| areas.iter().filter_map(|area| goes_to(*area, *down, *across))).collect();
@@ -556,7 +566,9 @@ impl Workbook {
         let mut tables = Vec::new();
         if everything && !options.transpose && copies.len() == 1 {
             for table in source.tables.iter().filter(|table| areas.iter().any(|area| area.contains_range(&table.range))) {
-                let Some(range) = goes_to(table.range, 0, 0) else { continue };
+                let Some(range) = goes_to(table.range, 0, 0) else {
+                    continue;
+                };
                 let mut copy = table.clone();
                 copy.id = next_table + tables.len() as u32;
                 copy.name = self.free_table_name(&format!("{}_", table.name)).into();
@@ -569,14 +581,18 @@ impl Workbook {
                 tables.push(copy);
             }
         }
-        let Some(sheet) = self.sheet_mut(id) else { return };
-        let overlaps = |range: &RangeRef, sheet: &Worksheet| sheet.tables.iter().any(|known| known.range.intersection(range).is_some());
+        let Some(sheet) = self.sheet_mut(id) else {
+            return;
+        };
+        let overlaps =
+            |range: &RangeRef, sheet: &Worksheet| sheet.tables.iter().any(|known| known.range.intersection(range).is_some());
         tables.retain(|table| !overlaps(&table.range, sheet));
         if !tables.is_empty() {
             Arc::make_mut(&mut sheet.tables).extend(tables);
         }
         if what.has_formats() {
-            let merges: Vec<_> = source.merges.iter().filter(|merge| areas.iter().any(|area| area.contains_range(merge))).collect();
+            let merges: Vec<_> =
+                source.merges.iter().filter(|merge| areas.iter().any(|area| area.contains_range(merge))).collect();
             for (down, across) in copies.iter().filter(|_| !merges.is_empty()) {
                 let new = merges.iter().filter_map(|merge| goes_to(**merge, *down, *across));
                 Arc::make_mut(&mut sheet.merges).extend(new);
@@ -604,13 +620,12 @@ impl Workbook {
             let links: Vec<_> =
                 source.hyperlinks.iter().filter(|link| areas.iter().any(|area| area.contains_range(&link.range))).collect();
             if sheet.hyperlinks.iter().any(|link| goals.iter().any(|goal| goal.contains_range(&link.range))) {
-                Arc::make_mut(&mut sheet.hyperlinks)
-                    .retain(|link| !goals.iter().any(|goal| goal.contains_range(&link.range)));
+                Arc::make_mut(&mut sheet.hyperlinks).retain(|link| !goals.iter().any(|goal| goal.contains_range(&link.range)));
             }
             for (down, across) in copies.iter().filter(|_| !links.is_empty()) {
-                let new = links.iter().filter_map(|link| {
-                    Some(Hyperlink { range: goes_to(link.range, *down, *across)?, ..Hyperlink::clone(link) })
-                });
+                let new = links
+                    .iter()
+                    .filter_map(|link| Some(Hyperlink { range: goes_to(link.range, *down, *across)?, ..Hyperlink::clone(link) }));
                 Arc::make_mut(&mut sheet.hyperlinks).extend(new);
             }
         }
@@ -629,7 +644,9 @@ impl Workbook {
         }
         for area in &areas {
             for (down, across) in &copies {
-                let Some(goal) = goes_to(*area, *down, *across) else { continue };
+                let Some(goal) = goes_to(*area, *down, *across) else {
+                    continue;
+                };
                 let (rows, columns) = (
                     i64::from(goal.start.row) - i64::from(area.start.row),
                     i64::from(goal.start.column) - i64::from(area.start.column),
@@ -665,7 +682,13 @@ impl Workbook {
         if width == 0 || height == 0 {
             return Err(EditError::NoData);
         }
-        let times = |size: u32, count: u32| if size.is_multiple_of(count) { size / count } else { 1 };
+        let times = |size: u32, count: u32| {
+            if size.is_multiple_of(count) {
+                size / count
+            } else {
+                1
+            }
+        };
         let (down, across) = (times(target.row_count(), height), times(target.column_count(), width));
         let fits = target.start.row + height <= MAX_ROWS && target.start.column + width <= MAX_COLUMNS;
         if !fits {
@@ -751,7 +774,9 @@ fn combined(old: &Cell, at: CellRef, new: &Cell, operation: PasteOperation) -> C
         _ => None,
     };
     if old.formula.is_none() && new.formula.is_none() {
-        let (Some(a), Some(b)) = (number(old), number(new)) else { return old.clone() };
+        let (Some(a), Some(b)) = (number(old), number(new)) else {
+            return old.clone();
+        };
         let value = match operator {
             BinaryOperator::Add => CellValue::from(a + b),
             BinaryOperator::Subtract => CellValue::from(a - b),
@@ -765,7 +790,9 @@ fn combined(old: &Cell, at: CellRef, new: &Cell, operation: PasteOperation) -> C
         Some(formula) => Some(Expression::Parentheses(Box::new(formula.at(at)))),
         None => number(cell).map(Expression::Number),
     };
-    let (Some(a), Some(b)) = (operand(old), operand(new)) else { return old.clone() };
+    let (Some(a), Some(b)) = (operand(old), operand(new)) else {
+        return old.clone();
+    };
     let expression = Expression::Binary(operator, Box::new(a), Box::new(b));
     Cell { formula: Some(Arc::new(Formula::new(expression, at, FormulaKind::Dynamic))), ..Cell::default() }
 }
@@ -777,11 +804,8 @@ fn transposed(expression: &Expression, from: CellRef, to: CellRef) -> Expression
             return Some((row, column));
         }
         let part = |part: CellPart, from: u32, to: u32, limit: u32| {
-            let index = if part.is_absolute {
-                i64::from(part.index)
-            } else {
-                i64::from(part.index) - i64::from(from) + i64::from(to)
-            };
+            let index =
+                if part.is_absolute { i64::from(part.index) } else { i64::from(part.index) - i64::from(from) + i64::from(to) };
             (0..i64::from(limit)).contains(&index).then_some(CellPart { index: index as u32, ..part })
         };
         Some((part(column, from.column, to.row, MAX_ROWS)?, part(row, from.row, to.column, MAX_COLUMNS)?))
@@ -789,9 +813,7 @@ fn transposed(expression: &Expression, from: CellRef, to: CellRef) -> Expression
     expression.map_references(&mut |reference| {
         let area = match reference.area {
             Area::Cell { row, column } => swap((row, column)).map(|(row, column)| Area::Cell { row, column }),
-            Area::Range { first, last } => {
-                swap(first).zip(swap(last)).map(|(first, last)| Area::Range { first, last })
-            }
+            Area::Range { first, last } => swap(first).zip(swap(last)).map(|(first, last)| Area::Range { first, last }),
             // Whole rows do not become columns; they stay.
             other => Some(other),
         };
@@ -908,9 +930,7 @@ mod tests {
     fn text_goes_out_and_comes_in() {
         let mut document = document(&[("A1", "1,000"), ("B1", "a \"b\""), ("A2", "=A1*2")]);
         let sheet = document.workbook().active_sheet;
-        document
-            .edit("", |workbook| workbook.enter_rich(sheet, cell("B2"), &"two\nlines".into()))
-            .unwrap();
+        document.edit("", |workbook| workbook.enter_rich(sheet, cell("B2"), &"two\nlines".into())).unwrap();
         let clip = Clip::new(document.workbook(), sheet, &[range("A1:B2")], false).unwrap();
         let text = clip.text();
         assert_eq!(text, "1,000\ta \"b\"\r\n2,000\t\"two\nlines\"\r\n");

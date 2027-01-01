@@ -367,6 +367,9 @@ pub fn write(document: &Document, options: SaveOptions) -> Result<Package> {
     if source.is_none_or(|source| source.custom != document.custom) {
         document.custom.write(&mut package);
     }
+    for (data, id) in std::mem::take(&mut saver.names.diagrams) {
+        name_diagram_drawing(&mut package, &data, &id);
+    }
     remove_orphans(&mut package);
     Ok(package)
 }
@@ -386,6 +389,26 @@ fn last_annotation(document: &Document) -> i64 {
         });
     }
     last
+}
+
+/// Writes the relationship of the shapes of a diagram into its data, when it is another one.
+fn name_diagram_drawing(package: &mut Package, data: &str, id: &str) {
+    let Some(part) = package.part_mut(data) else {
+        return;
+    };
+    let Ok(mut element) = part.element() else {
+        return;
+    };
+    let mut is_changed = false;
+    element.visit_mut(&mut |element| {
+        if element.is(Ns::DSP, "dataModelExt") && element.attr("relId") != Some(id) {
+            element.set_attr(Ns::NONE, "relId", id);
+            is_changed = true;
+        }
+    });
+    if is_changed {
+        part.set_data(element.to_part());
+    }
 }
 
 /// Removes the parts no relationship leads to any more.
