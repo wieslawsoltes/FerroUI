@@ -1,10 +1,14 @@
 //! Formats that cells get while they fulfil a condition.
 
+mod looks;
+
 use crate::address::{CellRef, RangeRef};
 use crate::formula::Expression;
 use crate::style::{Color, StyleChange};
 use crate::validation::ComparisonOperator;
 use std::sync::Arc;
+
+pub use looks::{Bar, Look, Looks, Prepared};
 
 /// Where a scale, a bar or an icon set takes a threshold from.
 #[derive(Clone, Debug, PartialEq)]

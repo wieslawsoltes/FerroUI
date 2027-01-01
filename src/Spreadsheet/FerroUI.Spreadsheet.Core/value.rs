@@ -138,6 +138,19 @@ impl CellValue {
     }
 }
 
+impl fmt::Display for CellValue {
+    /// The text a formula gets for the value, without the number format of a cell.
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Empty => Ok(()),
+            Self::Number(number) => f.write_str(&crate::calc::number_text(*number)),
+            Self::Text(text) => f.write_str(text),
+            Self::Boolean(value) => f.write_str(if *value { "TRUE" } else { "FALSE" }),
+            Self::Error(error) => error.fmt(f),
+        }
+    }
+}
+
 impl From<f64> for CellValue {
     /// A cell holds finite numbers only: anything else is `#NUM!`.
     fn from(number: f64) -> Self {

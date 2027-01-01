@@ -40,8 +40,9 @@ impl Cell {
 }
 
 /// The value of a cell, borrowed from the worksheet.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub enum ValueView<'a> {
+    #[default]
     Empty,
     Number(f64),
     Text(&'a Arc<str>),
@@ -50,6 +51,10 @@ pub enum ValueView<'a> {
 }
 
 impl ValueView<'_> {
+    pub const fn is_empty(self) -> bool {
+        matches!(self, Self::Empty)
+    }
+
     pub fn to_value(self) -> CellValue {
         match self {
             Self::Empty => CellValue::Empty,
@@ -62,7 +67,7 @@ impl ValueView<'_> {
 }
 
 /// What a cell holds, borrowed from the worksheet.
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, Default)]
 pub struct CellView<'a> {
     pub value: ValueView<'a>,
     pub formula: Option<&'a Arc<Formula>>,
@@ -202,6 +207,17 @@ impl Block {
         CellView { value, runs, formula: self.formula(row), style: self.style(row) }
     }
 
+    /// Whether the cell looks the same in another state of the block.
+    fn is_same_cell(&self, other: &Self, row: usize) -> bool {
+        let (a, b) = (self.view(row), other.view(row));
+        let is_same_text = || match (a.value, b.value) {
+            (ValueView::Text(a), ValueView::Text(b)) => Arc::ptr_eq(a, b) || a == b,
+            (ValueView::Number(a), ValueView::Number(b)) => a.to_bits() == b.to_bits(),
+            (a, b) => a == b,
+        };
+        a.style == b.style && a.formula.is_some() == b.formula.is_some() && a.runs == b.runs && is_same_text()
+    }
+
     /// Whether the cell has a value or a formula; a format alone does not count.
     fn has_content(&self, row: usize) -> bool {
         self.kinds[row] != Kind::Empty || self.formula(row).is_some()
@@ -252,6 +268,11 @@ impl CellStore {
             blocks.resize_with(block + 1, || None);
         }
         (Arc::make_mut(blocks[block].get_or_insert_with(Arc::default)), row)
+    }
+
+    /// A cell without a copy of what it holds.
+    pub fn view(&self, cell: CellRef) -> CellView<'_> {
+        self.block(cell).map_or(CellView::default(), |(block, row)| block.view(row))
     }
 
     pub fn value(&self, cell: CellRef) -> CellValue {
@@ -603,6 +624,45 @@ impl CellStore {
             used = Some(used.map_or(cells, |used| used.union(&cells)));
         });
         used
+    }
+
+    /// The nearest cell with a value or a formula in the same row, to the right or to the left.
+    pub fn next_in_row(&self, cell: CellRef, is_to_the_right: bool) -> Option<CellRef> {
+        let (block, row) = split(cell.row);
+        let is_used = |column: &usize| {
+            self.columns[*column].get(block).and_then(Option::as_deref).is_some_and(|block| block.has_content(row))
+        };
+        let (at, count) = (cell.column as usize, self.columns.len());
+        let column =
+            if is_to_the_right { (at + 1..count).find(is_used) } else { (0..at.min(count)).rev().find(is_used) };
+        column.map(|column| CellRef::new(cell.row, column as u32))
+    }
+
+    /// Whether two stores have the very same cells in a range. Stores of which one began as a clone
+    /// of the other are compared without reading what they share.
+    pub fn is_same_in(&self, other: &Self, range: RangeRef) -> bool {
+        let last = range.end.column.min(self.columns.len().max(other.columns.len()) as u32);
+        (range.start.column..=last).all(|column| {
+            let (a, b) = (self.columns.get(column as usize), other.columns.get(column as usize));
+            if matches!((a, b), (Some(a), Some(b)) if Arc::ptr_eq(a, b)) {
+                return true;
+            }
+            let count = a.map_or(0, |a| a.len()).max(b.map_or(0, |b| b.len()));
+            (0..count).all(|index| {
+                let Some(rows) = rows_in_block(index, range.start.row, range.end.row) else { return true };
+                let block = |blocks: Option<&'_ Arc<Column>>| blocks.and_then(|blocks| blocks.get(index)?.clone());
+                match (block(a), block(b)) {
+                    (None, None) => true,
+                    (Some(a), Some(b)) if Arc::ptr_eq(&a, &b) => true,
+                    (a, b) => {
+                        let empty = Block::default();
+                        let (a, b) = (a.as_deref().unwrap_or(&empty), b.as_deref().unwrap_or(&empty));
+                        let mut rows = rows;
+                        rows.all(|row| a.is_same_cell(b, row))
+                    }
+                }
+            })
+        })
     }
 
     /// The smallest range that holds every cell with a value or a formula.

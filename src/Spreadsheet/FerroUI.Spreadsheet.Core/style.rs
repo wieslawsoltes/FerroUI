@@ -403,6 +403,36 @@ impl Default for CellStyle {
     }
 }
 
+impl CellStyle {
+    /// The style with a change beneath it, such as that of a table: what the style says itself stays.
+    pub fn over(&self, change: &StyleChange) -> Self {
+        let mut new = self.clone();
+        let default = Self::default();
+        if self.fill.is_none() {
+            if let Some(fill) = &change.fill {
+                new.fill = fill.clone();
+            }
+        }
+        if self.font.color == default.font.color || self.font.color == Color::Automatic {
+            new.font.color = change.font_color.unwrap_or(self.font.color);
+        }
+        new.font.bold |= change.bold == Some(true);
+        new.font.italic |= change.italic == Some(true);
+        let borders = &mut new.borders;
+        for (own, other) in [
+            (&mut borders.left, change.left),
+            (&mut borders.right, change.right),
+            (&mut borders.top, change.top),
+            (&mut borders.bottom, change.bottom),
+        ] {
+            if own.is_none() {
+                *own = other.unwrap_or_default();
+            }
+        }
+        new
+    }
+}
+
 /// The parts of a style that a named style sets. The others stay when it is applied.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct StyleParts {
@@ -636,6 +666,20 @@ impl StyleTable {
         }
         style.named = index;
         self.add(style)
+    }
+
+    /// Whether a format is the same in both tables, which are states of one workbook.
+    pub fn is_same(&self, other: &Self, id: StyleId) -> bool {
+        match (self.styles.get(id.0 as usize), other.styles.get(id.0 as usize)) {
+            (Some(a), Some(b)) => Arc::ptr_eq(a, b) || a == b,
+            _ => false,
+        }
+    }
+
+    /// Whether the other table, a later state of this one, has all its formats and maybe more.
+    pub fn is_extended_by(&self, other: &Self) -> bool {
+        self.styles.len() <= other.styles.len()
+            && self.styles.iter().zip(&other.styles).all(|(a, b)| Arc::ptr_eq(a, b) || a == b)
     }
 
     pub fn len(&self) -> usize {
