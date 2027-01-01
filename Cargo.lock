@@ -4227,6 +4227,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "ferroui-openxml-diagram"
+version = "0.7.0-preview.1"
+dependencies = [
+ "ferroui-document-text",
+ "ferroui-drawingml",
+ "ferroui-geometry",
+ "ferroui-openxml",
+]
+
+[[package]]
 name = "ferroui-openxml-math"
 version = "0.7.0-preview.1"
 dependencies = [
