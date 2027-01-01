@@ -4140,6 +4140,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "ferroui-openxml-charts"
+version = "0.7.0-preview.1"
+dependencies = [
+ "ferroui-document-text",
+ "ferroui-drawingml",
+ "ferroui-geometry",
+ "ferroui-openxml",
+ "ferroui-platform-core",
+ "ferroui-render",
+ "ferroui-rendering-contracts",
+ "ferroui-spreadsheet-core",
+]
+
+[[package]]
 name = "ferroui-osprey-native"
 version = "0.7.0-preview.1"
 dependencies = [
