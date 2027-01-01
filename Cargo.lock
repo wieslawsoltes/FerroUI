@@ -2677,6 +2677,7 @@ dependencies = [
  "ferroui-openxml",
  "ferroui-platform-integration",
  "ferroui-presentation",
+ "ferroui-printing",
  "ferroui-themes-fluent",
  "rustc-hash 2.1.3",
 ]
@@ -8094,6 +8095,35 @@ name = "precomputed-hash"
 version = "0.1.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "925383efa346730478fb4838dbe9137d2a47675ad789c546d150a6e1dd4ab31c"
+
+[[package]]
+name = "presentation-studio"
+version = "0.7.0-preview.1"
+dependencies = [
+ "ferroribbon",
+ "ferroribbon-core",
+ "ferroui-base",
+ "ferroui-controls",
+ "ferroui-controls-office",
+ "ferroui-controls-presentation",
+ "ferroui-desktop",
+ "ferroui-drawingml",
+ "ferroui-headless",
+ "ferroui-media",
+ "ferroui-media-apple",
+ "ferroui-media-controls",
+ "ferroui-media-linux",
+ "ferroui-media-video",
+ "ferroui-media-video-apple",
+ "ferroui-media-video-linux",
+ "ferroui-media-video-windows",
+ "ferroui-media-windows",
+ "ferroui-openxml",
+ "ferroui-platform-integration",
+ "ferroui-presentation",
+ "ferroui-printing",
+ "ferroui-themes-winui",
+]
 
 [[package]]
 name = "presser"
