@@ -1,0 +1,52 @@
+name: Bug Report
+description: Report a bug or environment issue in FerroUI
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting a bug in FerroUI! Running `ferroui doctor --markdown` automatically collects environment diagnostics with usernames, tokens, and certificate fingerprints redacted.
+  - type: textarea
+    id: description
+    attributes:
+      label: Description
+      description: Clear description of the bug and expected vs. actual behavior.
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps to Reproduce
+      description: Minimal commands, snippet, or sample page to reproduce the issue.
+      placeholder: |
+        1. Run `ferroui init repro --template rsx`
+        2. ...
+    validations:
+      required: true
+  - type: textarea
+    id: doctor
+    attributes:
+      label: Environment (`ferroui doctor --markdown`)
+      description: Run `ferroui doctor --markdown` (or `ferroui doctor --markdown --copy`) and paste the output below.
+      placeholder: |
+        <details>
+        <summary>ferroui doctor output</summary>
+        ...
+        </details>
+    validations:
+      required: true
+  - type: dropdown
+    id: renderer
+    attributes:
+      label: Rendering Backend
+      options:
+        - Skia (default)
+        - Vello / Vello GPU
+        - ProGPU / ProGPU Rust
+        - Quartz (macOS)
+        - Direct2D (Windows)
+        - Headless / Software
+        - Other / Not applicable
+    validations:
+      required: false
