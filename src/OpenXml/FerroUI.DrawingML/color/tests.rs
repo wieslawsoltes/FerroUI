@@ -52,11 +52,7 @@ fn transforms_apply_in_order() {
 #[test]
 fn a_color_map_changes_the_names_and_not_the_scheme() {
     let scheme = ColorScheme::default();
-    let map = ColorMap {
-        background1: SchemeSlot::Dark1,
-        text1: SchemeSlot::Light1,
-        ..ColorMap::default()
-    };
+    let map = ColorMap { background1: SchemeSlot::Dark1, text1: SchemeSlot::Light1, ..ColorMap::default() };
     let context = ColorContext { scheme: &scheme, map: &map, placeholder: Some(Rgba::from_rgb(0x123456)) };
     let color = |name| DrawingColor::scheme(SchemeColor::from_name(name).unwrap()).resolve(&context).to_color();
     assert_eq!(color("tx1"), rgb(0xFFFFFF));

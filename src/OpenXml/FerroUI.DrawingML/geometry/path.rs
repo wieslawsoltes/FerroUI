@@ -49,12 +49,14 @@ impl PathCommand {
 }
 
 impl ShapePath {
+    /// The path with every point through `map`.
+    pub fn map(&self, mut map: impl FnMut(Point) -> Point) -> Self {
+        Self { commands: self.commands.iter().map(|command| command.map(&mut map)).collect(), ..*self }
+    }
+
     /// The path through a matrix.
     pub fn transformed(&self, matrix: Matrix) -> Self {
-        Self {
-            commands: self.commands.iter().map(|command| command.map(|point| matrix.transform(point))).collect(),
-            ..*self
-        }
+        self.map(|point| matrix.transform(point))
     }
 
     /// The box around the path; `None` when the path has no point.
