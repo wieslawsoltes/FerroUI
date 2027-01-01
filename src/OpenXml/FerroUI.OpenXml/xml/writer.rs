@@ -248,6 +248,22 @@ impl Writer {
 
     /// Writes an element with its content.
     pub fn element(&mut self, element: &Element) -> &mut Self {
+        self.open(element);
+        for node in &element.children {
+            match node {
+                Node::Element(child) => {
+                    self.element(child);
+                }
+                Node::Text(text) => {
+                    self.text(text);
+                }
+            }
+        }
+        self.end()
+    }
+
+    /// Starts an element with its declarations and attributes. Its content is up to the caller.
+    pub fn open(&mut self, element: &Element) -> &mut Self {
         // A declaration the elements around already make is not repeated.
         let needed: Vec<_> = element
             .declarations
@@ -266,17 +282,7 @@ impl Writer {
         for attribute in &element.attributes {
             self.attr_ns(attribute.ns, &attribute.local, &attribute.value);
         }
-        for node in &element.children {
-            match node {
-                Node::Element(child) => {
-                    self.element(child);
-                }
-                Node::Text(text) => {
-                    self.text(text);
-                }
-            }
-        }
-        self.end()
+        self
     }
 
     /// Writes an element that only has the attribute `val`, in the namespace of the element: the

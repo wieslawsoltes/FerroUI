@@ -19,7 +19,10 @@ const TYPES: &[&TypeInfo] = &[
     <crate::GradientBar as StaticType>::TYPE,
     <crate::OutlineView as StaticType>::TYPE,
     <crate::PresentationEditor as StaticType>::TYPE,
+    <crate::PresenterView as StaticType>::TYPE,
     <crate::SearchBar as StaticType>::TYPE,
+    <crate::ShowInkLayer as StaticType>::TYPE,
+    <crate::ShowSurface as StaticType>::TYPE,
     <crate::SlideCanvas as StaticType>::TYPE,
     <crate::SlideEditor as StaticType>::TYPE,
     <crate::SlideList as StaticType>::TYPE,
@@ -28,6 +31,7 @@ const TYPES: &[&TypeInfo] = &[
     <crate::SlideOverlay as StaticType>::TYPE,
     <crate::SlideRuler as StaticType>::TYPE,
     <crate::SlideSectionHeader as StaticType>::TYPE,
+    <crate::SlideShowView as StaticType>::TYPE,
     <crate::SlideSurface as StaticType>::TYPE,
     <crate::SlideView as StaticType>::TYPE,
 ];

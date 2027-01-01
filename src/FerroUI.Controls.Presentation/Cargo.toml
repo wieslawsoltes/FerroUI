@@ -25,6 +25,9 @@ path = "lib.rs"
 # The theme documents are also embedded as assets, next to their compiled markup: for an
 # application that loads its own markup at run time and includes the styles of the crate.
 document-assets = []
+# Plays the sounds and the videos of a show with the media players of FerroUI. The application adds
+# the crate of its platform (`ferroui-media-video-*`).
+media = ["dep:ferroui-media", "dep:ferroui-media-video", "dep:ferroui-media-video-controls"]
 
 [dependencies]
 # The compiled markup of the crate calls the typed functions of the declared members.
@@ -37,8 +40,12 @@ ferroui-document-text.workspace = true
 ferroui-drawingml.workspace = true
 # The runtime library of compiled markup. The crate does not link the run-time XAML loader.
 ferroui-markup-xaml.workspace = true
+ferroui-media = { workspace = true, optional = true }
+ferroui-media-video = { workspace = true, optional = true }
+ferroui-media-video-controls = { workspace = true, optional = true }
 ferroui-openxml.workspace = true
 ferroui-presentation.workspace = true
+rustc-hash.workspace = true
 
 [build-dependencies]
 ferroui-build.workspace = true

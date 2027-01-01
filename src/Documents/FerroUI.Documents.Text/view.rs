@@ -4,6 +4,7 @@ use crate::shape::{InlineObject, ItemKind, ShapedParagraph};
 use crate::style::TextStyle;
 use crate::TextContext;
 use ferroui_geometry::Point;
+use ferroui_rendering_contracts::media::text_formatting::unicode::GraphemeEnumerator;
 use ferroui_rendering_contracts::media::text_formatting::GlyphInfo;
 use ferroui_rendering_contracts::media::{GlyphInfoList, GlyphRun};
 use ferroui_rendering_contracts::utilities::ReadOnlyMemory;
@@ -267,7 +268,7 @@ impl ShapedParagraph {
         };
         if matches!(
             self.items[piece.item].kind,
-            ItemKind::Tab | ItemKind::Object(_)
+            ItemKind::Tab | ItemKind::TabTo(_) | ItemKind::Object(_)
         ) {
             let behind = distance > piece.width / 2.0;
             let offset = if behind { piece.end } else { piece.start };
@@ -343,6 +344,49 @@ impl ShapedParagraph {
         }
         spans
     }
+
+    /// The end of the letter behind `offset`, past text that is hidden.
+    pub fn next_caret(&self, offset: usize) -> Option<usize> {
+        let text = self.text.span();
+        let mut at = offset;
+        while at < text.len() {
+            let item = &self.items[self.item_at(at)];
+            if item.kind != ItemKind::Hidden {
+                let letter = GraphemeEnumerator::new(&text[at..item.end as usize]).next()?;
+                return Some(at + letter.length());
+            }
+            at = item.end as usize;
+        }
+        None
+    }
+
+    /// The start of the letter in front of `offset`, past text that is hidden.
+    pub fn previous_caret(&self, offset: usize) -> Option<usize> {
+        let text = self.text.span();
+        let mut at = offset.min(text.len());
+        while at > 0 {
+            let item = &self.items[self.item_at(at - 1)];
+            let start = item.start as usize;
+            if item.kind == ItemKind::Hidden {
+                at = start;
+                continue;
+            }
+            // Letters are counted from a place where one begins for sure.
+            let is_plain = |unit: &u16| (0x20..0x7F).contains(unit);
+            let from = text[start..at - 1]
+                .iter()
+                .rposition(is_plain)
+                .map_or(start, |plain| start + plain);
+            let mut last = from;
+            for letter in GraphemeEnumerator::new(&text[from..at]) {
+                if from + letter.offset() + letter.length() < at {
+                    last = from + letter.offset() + letter.length();
+                }
+            }
+            return Some(last);
+        }
+        None
+    }
 }
 
 fn is_caret_place(text: &[u16], at: usize) -> bool {
@@ -360,6 +404,28 @@ impl VisualRun<'_> {
             ItemKind::Object(object) => Some(*object),
             _ => None,
         }
+    }
+
+    /// The character at an offset of the text.
+    pub fn unit(&self, at: usize) -> u16 {
+        self.paragraph.text.span()[at]
+    }
+
+    /// The left edge and the width of the character at an offset, which is in this piece. In a
+    /// ligature all characters after the first one have no width.
+    pub fn place_of(&self, at: usize) -> (f64, f64) {
+        let before = if at > self.start {
+            self.paragraph.width_on(self.line, self.start, at)
+        } else {
+            0.0
+        };
+        let width = self.paragraph.width_on(self.line, at, at + 1);
+        let left = if self.right_to_left {
+            self.x + self.width - before - width
+        } else {
+            self.x + before
+        };
+        (left, width)
     }
 
     /// The leader of a tab.

@@ -30,7 +30,7 @@ pub use correct::{correct, curved_quote, CorrectOptions, Correction};
 pub use fonts::{Face, TextContext};
 pub use shape::{
     BreakKind, InlineObject, Item, ItemKind, Kinsoku, ParagraphSource, Run, RunContent,
-    ShapedParagraph,
+    ShapedParagraph, TabTo,
 };
 pub use style::{Caps, FontSlot, FontSpec, RunStyle, TextStyle};
 pub use symbols::symbol_to_unicode;

@@ -1,0 +1,26 @@
+//! Page layout for the documents of [`ferroui_word_model`], on the rendering contracts of
+//! FerroUI.
+
+#![forbid(unsafe_code)]
+
+mod context;
+mod exclusion;
+mod flow;
+mod lines;
+mod locate;
+mod node;
+mod objects;
+mod page;
+mod paint;
+mod shape;
+mod table;
+#[cfg(test)]
+mod tests;
+mod units;
+mod vml;
+
+pub use context::{Markup, Options};
+pub use ferroui_drawingml::drawing::{DrawTarget, Scene};
+pub use locate::{Caret, CellPlace, Locator, ObjectPlace, Patch, Reach, TableEdge, TextHit};
+pub use page::Layout;
+pub use paint::{PagePainter, PaintOptions, Pale};
