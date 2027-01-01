@@ -25,10 +25,11 @@ extern "C" {
     /// Shows a notification (through the service worker of the page where one controls it);
     /// returns an error message, empty when it is shown or handed to the service worker. `texts`
     /// are the title, the body, the tag and the group of the application, the icon, the image and
-    /// the arguments string, empty for none; `flags` 1 silent, 2 until the user closes it;
-    /// `timestamp` in milliseconds since the Unix epoch, negative for none; `buttons` four strings
-    /// for each button: its content, its arguments string, its icon and its invoke URI, empty for
-    /// none.
+    /// the arguments string, empty for none; `flags` 1 silent, 2 until the user closes it, 4 the
+    /// icon as a circle; `timestamp` in milliseconds since the Unix epoch, negative for none;
+    /// `buttons` five strings for each button: its content, its arguments string, its icon, its
+    /// invoke URI, empty for none, and `1` when the page handles the click without coming to the
+    /// front.
     #[wasm_bindgen(js_namespace = NotificationHelper, js_name = show)]
     pub fn show(id: u32, texts: Vec<String>, flags: u32, timestamp: f64, buttons: Vec<String>) -> String;
 
