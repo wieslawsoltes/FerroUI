@@ -144,8 +144,9 @@ members = [
     "src/FerroUI.AnimatedVisuals",
     "src/FerroUI.Controls.PasswordBox",
     "src/FerroUI.Controls.TeachingTip",
-    # Office documents (#2625): the shared DrawingML (#2627), presentations (#2632).
+    # Office documents (#2625): the shared DrawingML (#2627), metafiles (#2627), presentations (#2632).
     "src/OpenXml/FerroUI.DrawingML",
+    "src/OpenXml/FerroUI.Metafile",
     "src/OpenXml/FerroUI.Presentation",
     "src/OpenXml/FerroUI.OpenXml.Charts",
     "src/FerroUI.Pdfium.Sys",
@@ -459,6 +460,7 @@ serde = "1.0"
 serde_json = { version = "1.0", features = ["raw_value"] }
 
 ferroui-drawingml = { version = "=0.7.0-preview.1", path = "src/OpenXml/FerroUI.DrawingML" }
+ferroui-metafile = { version = "=0.7.0-preview.1", path = "src/OpenXml/FerroUI.Metafile" }
 ferroui-document-text = { version = "=0.7.0-preview.1", path = "src/Documents/FerroUI.Documents.Text" }
 ferroui-word-layout = { version = "=0.7.0-preview.1", path = "src/Word/FerroUI.Word.Layout" }
 ferroui-word-model = { version = "=0.7.0-preview.1", path = "src/Word/FerroUI.Word.Model" }
