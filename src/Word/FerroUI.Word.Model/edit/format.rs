@@ -240,6 +240,21 @@ impl Editor {
         self.change_runs(&mut |props, base| props.change_over(over, base))
     }
 
+    /// Replaces the effects of the selected text that have some names: `glow`, `shadow`,
+    /// `reflection`, `textOutline` and `textFill`. The new ones are elements of DrawingML with
+    /// these names.
+    pub fn set_text_effects(&mut self, names: &[&str], new: &[ferroui_openxml::Element]) -> bool {
+        self.change_runs(&mut |props, base| {
+            if props.effects.is_none() {
+                props.effects.clone_from(&base.effects);
+            }
+            props.set_effects(names, new);
+            if props.effects.as_ref().is_some_and(Vec::is_empty) && base.effects.is_none() {
+                props.effects = None;
+            }
+        })
+    }
+
     /// Turns a property of the selected text on, or off where all of it has it.
     pub fn toggle(&mut self, toggle: Toggle) -> bool {
         let on = !self.has(toggle);

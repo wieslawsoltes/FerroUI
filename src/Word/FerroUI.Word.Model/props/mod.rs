@@ -4,6 +4,7 @@
 //! compare and hash as equal and one value serves many runs.
 
 mod common;
+mod effect;
 mod paragraph;
 mod run;
 mod section;

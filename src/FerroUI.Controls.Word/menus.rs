@@ -30,7 +30,7 @@ impl From<WordCommand> for Entry {
     }
 }
 
-fn commands(commands: &[WordCommand]) -> Vec<Entry> {
+pub(crate) fn commands(commands: &[WordCommand]) -> Vec<Entry> {
     commands.iter().copied().map(Entry::from).collect()
 }
 
@@ -53,7 +53,7 @@ impl WordEditor {
     }
 
     /// The items for some entries. A command that cannot run now is gray.
-    fn items(&self, entries: Vec<Entry>, format: &Format) -> Vec<Ref<Control>> {
+    pub(crate) fn items(&self, entries: Vec<Entry>, format: &Format) -> Vec<Ref<Control>> {
         let canvas = self.canvas();
         let keys = crate::canvas::platform_keys().command_modifiers;
         let mut items: Vec<Ref<Control>> = Vec::new();
@@ -92,7 +92,7 @@ impl WordEditor {
             };
             let state = canvas.state(command, format);
             let name = if command.asks() {
-                format!("{name}…")
+                format!("{name}\u{2026}")
             } else {
                 name.to_owned()
             };

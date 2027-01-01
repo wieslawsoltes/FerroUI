@@ -992,7 +992,7 @@ impl Styles {
 }
 
 /// The colours and fonts of a new document.
-fn usual_theme() -> Theme {
+pub(crate) fn usual_theme() -> Theme {
     let a = Ns::A;
     let rgb = |name: &str, value: &str| {
         Element::new(a, name).with_children([Element::new(a, "srgbClr").with_attr("val", value)])
@@ -1097,6 +1097,7 @@ impl Document {
             numbering: self.numbering.clone(),
             theme: self.theme.clone(),
             resources: self.resources.clone(),
+            package: self.package.clone(),
             settings,
             ..Self::default()
         }

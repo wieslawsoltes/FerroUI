@@ -9,11 +9,13 @@
 //! layout found.
 
 mod arrange;
+mod building;
 mod case;
 mod chart;
 mod comment;
 mod control;
 mod convert;
+mod design;
 mod equation;
 mod fields;
 mod find;
@@ -45,6 +47,7 @@ mod tests;
 pub use case::Case;
 pub use control::PlacedControl;
 pub use convert::{DropCapLook, Separator, SortKey, SortKind};
+pub use design::{ParagraphSpacing, StyleSet};
 pub use fields::Field;
 pub use find::{Found, Replacement, Search};
 pub use format::{Format, Toggle};
@@ -86,6 +89,9 @@ pub struct Editor {
     depth: u32,
     /// The format the next typed text has, when it is not the one of the text at the caret.
     typing: Option<Arc<RunProps>>,
+    /// The end of a content control, when what is put there goes behind the control and not into
+    /// it.
+    behind: Option<Position>,
     resolver: Option<Resolver>,
     matches: Option<find::Matches>,
     gesture: Option<gesture::Gesture>,
@@ -114,6 +120,7 @@ impl Editor {
             open: None,
             depth: 0,
             typing: None,
+            behind: None,
             resolver: None,
             matches: None,
             gesture: None,
@@ -158,6 +165,7 @@ impl Editor {
     /// takes the format of the text at the caret.
     pub fn select(&mut self, selection: Selection) {
         let selection = selection.valid(&self.document);
+        self.behind = None;
         if selection != self.selection {
             self.typing = None;
             self.history.interrupt();

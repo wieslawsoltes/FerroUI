@@ -6,7 +6,7 @@ use ferroui_base::threading::{Dispatcher, DispatcherPriority};
 use ferroui_base::utilities::HandlerList;
 use ferroui_document_text::{CorrectOptions, TextContext};
 use ferroui_word_layout::{Layout, Locator, Markup, Options, PagePainter};
-use ferroui_word_model::edit::{Editor, FieldSource, Fragment, Search};
+use ferroui_word_model::edit::{Action, Editor, FieldSource, Fragment, Search};
 use ferroui_word_model::{
     DateNames, DateTime, Document, NumberFormat, ParagraphProps, Position, RunProps, Str, TextRange,
 };
@@ -155,6 +155,8 @@ pub struct WordSession {
     correct: Cell<CorrectOptions>,
     search: RefCell<Option<Rc<Search>>>,
     path: RefCell<Option<PathBuf>>,
+    /// What a choice would do is in the document, as a gesture that is not finished.
+    is_previewing: Cell<bool>,
     /// Pages are made in the background.
     is_making: Cell<bool>,
     last_news: Cell<Option<Instant>>,
@@ -187,6 +189,7 @@ impl WordSession {
             correct: Cell::new(CorrectOptions::default()),
             search: RefCell::default(),
             path: RefCell::default(),
+            is_previewing: Cell::new(false),
             is_making: Cell::new(false),
             last_news: Cell::new(None),
             own: own.clone(),
@@ -202,6 +205,33 @@ impl WordSession {
 
     /// Changes something, and tells every control what is different after it.
     pub fn edit<T>(&self, edit: impl FnOnce(&mut Editor) -> T) -> T {
+        self.preview(None);
+        self.change(edit)
+    }
+
+    /// Shows what an edit would do, for a gallery while the pointer is over a tile. `None` takes
+    /// it back, and so does the next edit. It is not in the history.
+    pub fn preview(&self, edit: Option<&dyn Fn(&mut Editor)>) {
+        match edit {
+            Some(edit) => {
+                if !self.is_previewing.get() {
+                    if self.read(Editor::in_gesture) {
+                        // Something is being dragged or composed.
+                        return;
+                    }
+                    self.change(Editor::begin_gesture);
+                }
+                self.is_previewing.set(true);
+                self.change(|editor| editor.update_gesture(Action::Format, |editor| edit(editor)));
+            }
+            None if self.is_previewing.take() => {
+                self.change(Editor::cancel_gesture);
+            }
+            None => {}
+        }
+    }
+
+    fn change<T>(&self, edit: impl FnOnce(&mut Editor) -> T) -> T {
         let (result, change) = {
             let mut editor = self.editor.borrow_mut();
             let (version, changed) = (editor.version(), editor.is_changed());

@@ -660,13 +660,31 @@ impl Editor {
 
     /// Takes a placeholder away that text is typed in, and returns the format of that text.
     pub(super) fn leave_placeholder(&mut self) -> Option<Arc<RunProps>> {
+        if self.is_behind(&self.selection.focus) {
+            return None;
+        }
         let placed = self.control()?;
         if !placed.control.shows_placeholder || !placed.control.takes_text() {
             return None;
         }
         let mut control = placed.control.clone();
         control.shows_placeholder = false;
-        let props = control.props.clone().unwrap_or_default();
+        let props = control.props.clone().unwrap_or_else(|| {
+            // The look of the placeholder without what makes it one.
+            let run = self
+                .paragraph_at(&placed.range.start)
+                .and_then(|paragraph| {
+                    let run = paragraph.run_of(placed.range.start.offset as usize)?;
+                    Some((*run.props).clone())
+                });
+            let style = self.document.styles.by_name("Placeholder Text");
+            let style = style.map(|style| style.id.clone());
+            let mut props = run.unwrap_or_default();
+            if props.style == style {
+                props.style = None;
+            }
+            Arc::new(props)
+        });
         // One letter stays, so that the control does; the typed text goes behind it.
         self.rewrap(&placed, Some(control));
         let start = placed.range.start.clone();
@@ -677,6 +695,11 @@ impl Editor {
         self.cut(&rest);
         self.selection = Selection::at(rest.start);
         Some(props)
+    }
+
+    /// Whether a place is the end of a control that new text goes behind.
+    pub(super) fn is_behind(&self, position: &Position) -> bool {
+        self.behind.as_ref() == Some(position)
     }
 
     /// Takes the letter away that [`leave_placeholder`](Self::leave_placeholder) left.
