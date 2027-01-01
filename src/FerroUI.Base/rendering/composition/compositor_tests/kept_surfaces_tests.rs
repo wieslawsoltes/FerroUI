@@ -154,7 +154,7 @@ fn what_shows_what_is_behind_it_is_not_kept() {
         sprite.set_brush(Some(brush));
         ElementComposition::set_element_child_visual(card, Some((*sprite).clone()));
     }
-    let ways: [(&str, Shows); 4] = [
+    let ways: [(&str, Shows); 5] = [
         ("a fill", |glass, card| {
             card.set_background(Some((*glass.s.compositor.create_backdrop_brush()).clone().as_brush()));
         }),
@@ -169,6 +169,9 @@ fn what_shows_what_is_behind_it_is_not_kept() {
         }),
         ("what the window shows of the desktop", |glass, card| {
             show_brush(glass, card, (*glass.s.compositor.create_host_backdrop_brush()).clone());
+        }),
+        ("the place of a native view", |_, card| {
+            card.add(&super::places_below_surface_tests::view_host());
         }),
     ];
     // Where an application draws by itself, most such parts are not kept for that alone.

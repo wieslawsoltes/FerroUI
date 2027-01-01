@@ -45,4 +45,12 @@ pub trait INativeControlHostControlTopLevelAttachment: IDisposable {
 
     /// Shows the control in the specified bounds.
     fn show_in_bounds(&self, rect: Rect);
+
+    /// Places the control below the surface of the top-level, where it shows through the place its
+    /// host clears in the scene, or above it. Called before the control is shown, on the platforms
+    /// whose overlay provider draws over native hosts
+    /// (`INativeOverlaySurfaceProvider::draws_over_native_hosts`); the others keep it above.
+    fn set_below_surface(&self, value: bool) {
+        let _ = value;
+    }
 }

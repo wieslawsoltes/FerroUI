@@ -1,4 +1,5 @@
 use super::server_composition_visual_cache::{KeptPicture, KeptSurfacePool};
+use super::places_below::{open_below_group, open_below_opacity};
 use super::walker::{walk, IServerTreeVisitor, TreeWalkContext};
 use super::{OwnDrawing, ServerCompositionVisual};
 use crate::media::{EffectExtensions, RenderOptions, TextOptions};
@@ -296,6 +297,7 @@ impl<'a> RenderContext<'a> {
             self.opacity = effective_opacity;
             crate::perf_count!(RenderVisualOpacitiesPushed);
             self.pools.note_drawn(0, 1);
+            open_below_opacity(visual, self.canvas, effective_new_transform);
             self.canvas.push_opacity(visual_opacity, Some(transformed_sub_tree_bounds.to_rect()));
         }
 
@@ -687,6 +689,7 @@ impl IServerTreeVisitor for RenderContext<'_> {
             // If caching is enabled, draw from cache and skip rendering
             if let Some(cache) = visual.cache() {
                 crate::perf_count!(RenderCachedVisualsDrawn);
+                open_below_group(visual, self.canvas);
                 let (visited, rendered) = cache.draw(self.canvas);
                 self.visited_visuals += visited;
                 self.rendered_visuals += rendered;
@@ -739,12 +742,14 @@ impl IServerTreeVisitor for RenderContext<'_> {
 
         if let (Some(mask), Some(bounds)) = (visual.opacity_mask_brush(), visual.sub_tree_bounds.get()) {
             self.pools.note_drawn(0, 2);
+            open_below_group(visual, self.canvas);
             self.canvas.push_opacity_mask(&*mask, bounds.to_rect());
         }
 
         if let (Some(effect), Some(bounds)) = (visual.effect(), visual.sub_tree_bounds.get()) {
             // The layer, and the passes over its pixels.
             self.pools.note_drawn(0, 10);
+            open_below_group(visual, self.canvas);
             // A custom effect that is an effect graph (#455) is drawn as its
             // graph around the content, as a layer visual draws its effect
             // brush around its children; any other effect is an effect of

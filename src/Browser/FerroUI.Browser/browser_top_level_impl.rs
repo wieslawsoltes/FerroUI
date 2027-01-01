@@ -603,7 +603,7 @@ impl IOptionalFeatureProvider for BrowserTopLevelImpl {
         }
 
         if feature_type == TypeId::of::<dyn ferroui_rendering_contracts::rendering::composition::INativeOverlaySurfaceProvider>() {
-            let provider: Rc<dyn ferroui_rendering_contracts::rendering::composition::INativeOverlaySurfaceProvider> = self
+            let provider = self
                 .overlay_surface_provider
                 .borrow_mut()
                 .get_or_insert_with(|| {
@@ -612,6 +612,12 @@ impl IOptionalFeatureProvider for BrowserTopLevelImpl {
                     )
                 })
                 .clone();
+            let native_host = self.native_control_host.borrow().clone();
+            provider.set_native_host(native_host.and_then(|host| {
+                host.as_any().downcast_ref::<BrowserNativeControlHost>().map(|host| host.element().clone())
+            }));
+            let provider: Rc<dyn ferroui_rendering_contracts::rendering::composition::INativeOverlaySurfaceProvider> =
+                provider;
             return Some(Rc::new(provider));
         }
 

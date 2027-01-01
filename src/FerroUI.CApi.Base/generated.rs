@@ -75981,6 +75981,40 @@ pub extern "C" fn ferro_i_native_overlay_surface_provider_dispose_all_overlays(t
     })
 }
 
+/// Calls `ferroui_base::rendering::composition::INativeOverlaySurfaceProvider::draws_over_native_hosts` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_i_native_overlay_surface_provider_draws_over_native_hosts(this: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        crate::opaque::with_dyn::<dyn ::ferroui_base::rendering::composition::INativeOverlaySurfaceProvider, _>(this, |receiver| {
+            let result = ::ferroui_base::rendering::composition::INativeOverlaySurfaceProvider::draws_over_native_hosts(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::rendering::composition::INativeOverlaySurfaceProvider::set_native_regions` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_i_native_overlay_surface_provider_set_native_regions(this: FerroHandle, shown: FerroHandle, interactive: FerroHandle, render_scaling: f64) -> FerroStatus {
+    shim::run(|| {
+        shim::ui()?;
+        crate::opaque::with_dyn::<dyn ::ferroui_base::rendering::composition::INativeOverlaySurfaceProvider, _>(this, |receiver| {
+            crate::opaque::with::<::ferroui_base::PixelRegion, _>(shown, |shown| {
+                crate::opaque::with::<::ferroui_base::PixelRegion, _>(interactive, |interactive| {
+                    ::ferroui_base::rendering::composition::INativeOverlaySurfaceProvider::set_native_regions(receiver, shown, interactive, render_scaling);
+                    Ok(())
+                })?;
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_base::rendering::composition::server::LIGHT_MAP_CELL` (generated; see `include/ferroui_base.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_base_light_map_cell(out: *mut f64) -> FerroStatus {
@@ -76458,6 +76492,22 @@ pub extern "C" fn ferro_i_custom_draw_operation_dispose(this: FerroHandle) -> Fe
         shim::ui()?;
         crate::opaque::with_dyn::<dyn ::ferroui_base::rendering::scene_graph::ICustomDrawOperation, _>(this, |receiver| {
             ::ferroui_base::rendering::scene_graph::ICustomDrawOperation::dispose(receiver);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::rendering::scene_graph::ICustomDrawOperation::place_below_surface` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_i_custom_draw_operation_place_below_surface(this: FerroHandle, out: *mut crate::FerroBaseRect, present: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let present = unsafe { shim::out(present) }?;
+        shim::ui()?;
+        crate::opaque::with_dyn::<dyn ::ferroui_base::rendering::scene_graph::ICustomDrawOperation, _>(this, |receiver| {
+            let result = ::ferroui_base::rendering::scene_graph::ICustomDrawOperation::place_below_surface(receiver);
+            match result { Some(result) => { present.set(true); out.set(crate::FerroBaseRect::from_rust(&result)); } None => present.set(false), }
             Ok(())
         })?;
         Ok(())

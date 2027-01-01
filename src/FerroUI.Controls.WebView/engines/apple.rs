@@ -881,7 +881,7 @@ impl IWebViewEngineFactory for AppleEngineFactory {
             let controller: Retained<AnyObject> = msg_send![&*configuration, userContentController];
 
             let post = format!("function(text){{window.webkit.messageHandlers.{MESSAGE_HANDLER}.postMessage(text);}}");
-            let source = ns_string(&bridge::document_script(&post));
+            let source = ns_string(&bridge::document_script_with(&post, options.document_script.as_deref()));
             let allocated: objc2::rc::Allocated<AnyObject> = msg_send![script_class, alloc];
             let script: Retained<AnyObject> = msg_send![
                 allocated,

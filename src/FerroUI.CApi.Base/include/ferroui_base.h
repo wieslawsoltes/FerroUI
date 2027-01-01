@@ -25412,6 +25412,14 @@ FerroStatus ferro_i_native_overlay_surface_provider_overlay_contains_point(Ferro
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_i_native_overlay_surface_provider_dispose_all_overlays(FerroHandle this);
 
+// Calls `ferroui_base::rendering::composition::INativeOverlaySurfaceProvider::draws_over_native_hosts`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_native_overlay_surface_provider_draws_over_native_hosts(FerroHandle this, bool* out);
+
+// Calls `ferroui_base::rendering::composition::INativeOverlaySurfaceProvider::set_native_regions`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_native_overlay_surface_provider_set_native_regions(FerroHandle this, FerroHandle shown, FerroHandle interactive, double render_scaling);
+
 // The size of a cell of the light map grid of [`LightMap::size_for`], in
 // units (the grid of 0.4; the render walk samples the map by device pixels,
 // [`LightMap::size_for_scale`]). Any thread.
@@ -25591,6 +25599,10 @@ FerroStatus ferro_i_custom_draw_operation_equals(FerroHandle this, FerroHandle o
 // Calls `ferroui_base::rendering::scene_graph::ICustomDrawOperation::dispose`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_i_custom_draw_operation_dispose(FerroHandle this);
+
+// Calls `ferroui_base::rendering::scene_graph::ICustomDrawOperation::place_below_surface`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_custom_draw_operation_place_below_surface(FerroHandle this, FerroBaseRect* out, bool* present);
 
 // Calls `ferroui_base::media::EffectParameterValue::as_bool`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.

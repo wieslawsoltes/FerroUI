@@ -28,7 +28,8 @@ pub use dialog::{
 pub use engine::{
     CoreWebView2EnvironmentOptions, CoreWebView2WebErrorStatus, IWebViewEngine,
     IWebViewEngineEvents, IWebViewEngineFactory, ScriptCompletion, SnapshotCompletion,
-    WebViewAirspaceMode, WebViewCapabilities, WebViewError, WebViewNavigation, WebViewProxy,
+    WebViewAirspaceMode, WebViewCapabilities, WebViewError, WebViewFrameAccess, WebViewNavigation,
+    WebViewProxy,
 };
 pub use frames::{
     IWebViewFrameProducer, WebViewKeyEvent, WebViewPointerEvent, WebViewPointerEventKind,

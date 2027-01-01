@@ -13278,3 +13278,6 @@
 13277	method ferroui_base::media::imaging::AsyncBitmapImage::value_equals
 13278	function ferroui_base::rendering::composition::effects::try_push_custom_effect_graph
 13279	function ferroui_base::rendering::composition::effects::try_pop_custom_effect_graph
+13280	trait_method ferroui_base::rendering::composition::INativeOverlaySurfaceProvider::draws_over_native_hosts
+13281	trait_method ferroui_base::rendering::composition::INativeOverlaySurfaceProvider::set_native_regions
+13282	trait_method ferroui_base::rendering::scene_graph::ICustomDrawOperation::place_below_surface

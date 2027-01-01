@@ -118,7 +118,48 @@ Before forward draw recording in `ServerCompositionVisual::render`, `compute_opa
 | Media players, WebView frame-capture/Offscreen/GpuSurface modes, custom GPU canvases able to export textures (`IOSurface`, `AHardwareBuffer`, `DXGI HANDLE`, `DMA-BUF`) | **`#1750` `CompositionDrawingSurface::update_shared_frame_async`** | Single unified GPU render pass, full blend/effect/transform compositing, zero OS child-view synchronization overhead. |
 | Live interactive OS controls that **must** remain native views in the window hierarchy (`WKWebView`, `MKMapView`, `AVPlayerViewController`, Android `WebView`/`MapView`, live `NSView`/`HWND`/X11 XID, interactive browser `<iframe>`/`<video>`/DOM inputs) | **`NativeControlHost` Overlay Slicing (`#2489`)** | Preserves native OS input/accessibility/IME inside the host while compositing FerroUI popups, flyouts, InfoBars, FABs, and modal scrims cleanly above it via minimal GPU overlay slices. |
 
-### Two-Stage `OverlaySlicePlanner` & Demand-Rooting (`+0 B` on `samples/HelloWorld`)
+### 5.1 Native views below the surface (#2672)
+
+A platform whose main surface can lie over native views needs no tiles. Its provider answers
+`true` to `INativeOverlaySurfaceProvider::draws_over_native_hosts`, and for a `NativeControlHost`
+in the mode `SlicedGpuOverlay`:
+
+1. **The view is placed below the surface**
+   (`INativeControlHostControlTopLevelAttachment::set_below_surface`).
+2. **The host clears its place in the scene.** `NativeControlHost` draws one operation that clears
+   its bounds, so the view shows through there. What is painted after the host (a flyout, a
+   dialog with its shade, a button over a video) is drawn by the one scene, with its blends,
+   shadows, rounded corners and animations. What clips the host clips the view: a rounded corner
+   above the host rounds the view too.
+3. **A group takes its share of the place.** In an opacity, a mask, an effect or a cache the place
+   would be cleared in the picture of the group only, and what is below the group would show in
+   it. So before a group around such a place begins, the place is taken out of what is drawn so
+   far, by the strength of the group
+   (`src/FerroUI.Compositor/server/server_composition_visual/places_below.rs`). A view in a panel
+   that fades in fades in with it. The strength is exact for opacities in each other; a mask, an
+   effect and a cache are taken as if they let all of the view through. An application that never
+   drew such a place pays one comparison for each group.
+4. **The pointer goes where the view is free.** After each frame that changed something,
+   `src/FerroUI.Controls/native_view_cover.rs` finds where each view shows within the clips of its
+   ancestors, and what painted after its host takes the pointer there. It looks at the visuals
+   after the host among its siblings and after each of its ancestors, and at nothing else. What is
+   not hit-test visible covers nothing. The provider gets both regions
+   (`INativeOverlaySurfaceProvider::set_native_regions`) when one of them changes.
+
+Nothing is read back and nothing is drawn by the CPU. A window without a native view has neither
+the operation nor the regions.
+
+| Platform | Native views | Where the pointer goes |
+|---|---|---|
+| Browser | Below the canvas. The element is not moved in the page, which would load a frame again. | An element over the canvas takes the pointer for the view and ends where the free part of a native view begins. |
+| Windows, X11, Wayland, Android | Above the surface. The pages of a web view are frames in the scene there (`docs/webview.md`, section 2), which have no such limit. | The native view |
+| macOS, iOS | Above the surface | The native view |
+
+Limits in the browser: the pointer of a page is the browser's, so while it is over the free part
+of a native view FerroUI has no pointer events; a drag that began in FerroUI keeps them. A
+transform that is not a move or a scale does not turn the view.
+
+### 5.2 Two-Stage `OverlaySlicePlanner` & Demand-Rooting (`+0 B` on `samples/HelloWorld`)
 
 - **Stage 1 (Slice pruning & Z-merging)**: Post-host visuals whose `PixelRegion` does not intersect any preceding visible native host fold back onto the base GPU surface (0 overlay pass). Non-conflicting slices across interleaved native hosts merge into shared Z-layers.
 - **Stage 2 (Tile minimization)**: Widely separated clusters (e.g. top-left badge + bottom-right FAB over a fullscreen map) split into up to `K` (default 4) disjoint tight GPU overlay tiles whenever splitting saves **> 50%** transparent pixel area over a single AABB.
@@ -127,7 +168,7 @@ Before forward draw recording in `ServerCompositionVisual::render`, `compute_opa
   - **macOS (`ferroui-native`)**: `MacOverlaySurfaceProvider` — pooled `CAMetalLayer` / `CALayer` layer-hosting `NSView` tiles synchronized in `CATransaction` batches with `PixelRegion` `hitTest:` pass-through.
   - **iOS (`ferroui-ios`)**: `IosOverlaySurfaceProvider` — pooled `FerroOverlayUIViewSlot` (`CAMetalLayer` / `CALayer`, `contentsScale = render_scaling`) with `pointInside:withEvent:` `PixelRegion` routing.
   - **Android (`ferroui-android`)**: `AndroidOverlaySurfaceProvider` — `ASurfaceControl` / `AHardwareBuffer` on API 29+ (translucent `TextureView` fallback on API < 29) with `dispatchTouchEvent` `PixelRegion` routing.
-  - **Browser (`ferroui-browser`)**: `BrowserOverlaySurfaceProvider` — pooled `<canvas>` slices positioned in CSS device pixels above `nativeHost` (`pointer-events: none` container + `PixelRegion` capture).
+  - **Browser (`ferroui-browser`)**: `BrowserOverlaySurfaceProvider` — draws over its native hosts (section 5.1): the element lies below the canvas of the view, and no tile is used.
   - **Windows (`ferroui-win32`)**: `Win32OverlaySurfaceProvider` — `IDCompositionVisual` / layered child composition slices with `WM_NCHITTEST` (`HTTRANSPARENT` outside slice `PixelRegion`).
   - **Wayland (`ferroui-wayland`)**: `WaylandOverlaySurfaceProvider` — pooled `wl_subsurface` tiles switching to `Synchronized` mode during resize, setting `wl_surface.set_input_region` & `damage_buffer` from slice `PixelRegion`.
   - **X11 (`ferroui-x11`)**: `X11OverlaySurfaceProvider` — pooled 32-bit ARGB child windows raised above `X11NativeControlHost` holders with XFixes `ShapeInput` masks from slice `PixelRegion`.

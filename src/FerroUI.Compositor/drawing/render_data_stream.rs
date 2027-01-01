@@ -38,6 +38,16 @@ pub fn has_application_drawings() -> bool {
     HAS_APPLICATION_DRAWINGS.load(Ordering::Relaxed)
 }
 
+/// Whether a drawing of this process has let something below the surface show
+/// (`ICustomDrawOperation::place_below_surface`): where none has, no group looks for its places.
+static HAS_PLACES_BELOW_SURFACE: AtomicBool = AtomicBool::new(false);
+
+/// Whether a drawing with a place below the surface was recorded.
+#[inline]
+pub(crate) fn may_have_places_below_surface() -> bool {
+    HAS_PLACES_BELOW_SURFACE.load(Ordering::Relaxed)
+}
+
 const TAG_NOT_SENT: u8 = 0;
 const TAG_BRUSH: u8 = 1;
 const TAG_PEN: u8 = 2;
@@ -302,6 +312,9 @@ impl RenderDataStream {
 
     pub fn draw_custom(&mut self, operation: Option<std::sync::Arc<dyn ICustomDrawOperation>>) {
         note_application_drawing();
+        if operation.as_ref().is_some_and(|operation| operation.place_below_surface().is_some()) {
+            HAS_PLACES_BELOW_SURFACE.store(true, Ordering::Relaxed);
+        }
         let payload = DrawCustomPayload {
             operation: self.resources.intern(operation.map(RenderDataResource::CustomDrawOperation)),
         };

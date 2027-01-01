@@ -26046,6 +26046,10 @@ FerroStatus ferro_i_native_control_host_control_top_level_attachment_hide_with_s
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_i_native_control_host_control_top_level_attachment_show_in_bounds(FerroHandle this, FerroBaseRect rect);
 
+// Calls `ferroui_controls::platform::INativeControlHostControlTopLevelAttachment::set_below_surface`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_native_control_host_control_top_level_attachment_set_below_surface(FerroHandle this, bool value);
+
 // Calls `ferroui_controls::platform::IPlatformDialogImpl::use_system_dialog_by_default`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_i_platform_dialog_impl_use_system_dialog_by_default(FerroHandle this, bool* out);

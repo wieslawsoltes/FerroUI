@@ -6470,6 +6470,7 @@ fn generated_functions_94() {
     assert!(unsafe { ferro_i_native_control_host_control_top_level_attachment_is_compatible_with(0, 0, std::ptr::null_mut()) } < 0, "ferro_i_native_control_host_control_top_level_attachment_is_compatible_with");
     assert!(ferro_i_native_control_host_control_top_level_attachment_hide_with_size(0, zeroed()) < 0, "ferro_i_native_control_host_control_top_level_attachment_hide_with_size");
     assert!(ferro_i_native_control_host_control_top_level_attachment_show_in_bounds(0, zeroed()) < 0, "ferro_i_native_control_host_control_top_level_attachment_show_in_bounds");
+    assert!(ferro_i_native_control_host_control_top_level_attachment_set_below_surface(0, false) < 0, "ferro_i_native_control_host_control_top_level_attachment_set_below_surface");
     assert!(unsafe { ferro_i_platform_dialog_impl_use_system_dialog_by_default(0, std::ptr::null_mut()) } < 0, "ferro_i_platform_dialog_impl_use_system_dialog_by_default");
     assert!(ferro_i_platform_dialog_impl_dismiss(0) < 0, "ferro_i_platform_dialog_impl_dismiss");
     assert!(unsafe { ferro_i_platform_dialog_impl_is_open(0, std::ptr::null_mut()) } < 0, "ferro_i_platform_dialog_impl_is_open");
@@ -6477,11 +6478,11 @@ fn generated_functions_94() {
     assert!(unsafe { ferro_i_popup_impl_popup_positioner(0, std::ptr::null_mut()) } < 0, "ferro_i_popup_impl_popup_positioner");
     assert!(ferro_i_popup_impl_set_window_manager_add_shadow_hint(0, false) < 0, "ferro_i_popup_impl_set_window_manager_add_shadow_hint");
     assert!(ferro_i_popup_impl_take_focus(0) < 0, "ferro_i_popup_impl_take_focus");
-    assert!(ferro_i_popup_impl_set_hit_test_visible(0, false) < 0, "ferro_i_popup_impl_set_hit_test_visible");
 }
 
 #[test]
 fn generated_functions_95() {
+    assert!(ferro_i_popup_impl_set_hit_test_visible(0, false) < 0, "ferro_i_popup_impl_set_hit_test_visible");
     assert!(unsafe { ferro_i_screen_impl_screen_count(0, std::ptr::null_mut()) } < 0, "ferro_i_screen_impl_screen_count");
     assert!(unsafe { ferro_i_screen_impl_screen_from_window(0, 0, std::ptr::null_mut()) } < 0, "ferro_i_screen_impl_screen_from_window");
     assert!(unsafe { ferro_i_screen_impl_screen_from_top_level(0, 0, std::ptr::null_mut()) } < 0, "ferro_i_screen_impl_screen_from_top_level");
@@ -6545,11 +6546,11 @@ fn generated_functions_95() {
     assert!(ferro_i_window_impl_set_extend_client_area_to_decorations_hint(0, false) < 0, "ferro_i_window_impl_set_extend_client_area_to_decorations_hint");
     assert!(ferro_i_window_impl_set_extend_client_area_title_bar_height_hint(0, 0.0) < 0, "ferro_i_window_impl_set_extend_client_area_title_bar_height_hint");
     assert!(unsafe { ferro_i_window_impl_allowed_window_actions(0, std::ptr::null_mut()) } < 0, "ferro_i_window_impl_allowed_window_actions");
-    assert!(ferro_i_window_impl_set_shadow_extents(0, zeroed()) < 0, "ferro_i_window_impl_set_shadow_extents");
 }
 
 #[test]
 fn generated_functions_96() {
+    assert!(ferro_i_window_impl_set_shadow_extents(0, zeroed()) < 0, "ferro_i_window_impl_set_shadow_extents");
     assert!(unsafe { ferro_i_windowing_platform_supports_windows(0, std::ptr::null_mut()) } < 0, "ferro_i_windowing_platform_supports_windows");
     assert!(unsafe { ferro_i_windowing_platform_create_window(0, std::ptr::null_mut()) } < 0, "ferro_i_windowing_platform_create_window");
     assert!(unsafe { ferro_i_windowing_platform_create_embeddable_top_level(0, std::ptr::null_mut()) } < 0, "ferro_i_windowing_platform_create_embeddable_top_level");
@@ -6614,11 +6615,11 @@ fn generated_functions_96() {
     assert!(unsafe { ferro_platform_manager_designer_mode(std::ptr::null_mut()) } < 0, "ferro_platform_manager_designer_mode");
     let status: FerroStatus = ferro_platform_manager_set_designer_scaling_factor(0.0);
     assert!(status <= 0, "ferro_platform_manager_set_designer_scaling_factor");
-    assert!(unsafe { ferro_platform_manager_create_tray_icon(std::ptr::null_mut()) } < 0, "ferro_platform_manager_create_tray_icon");
 }
 
 #[test]
 fn generated_functions_97() {
+    assert!(unsafe { ferro_platform_manager_create_tray_icon(std::ptr::null_mut()) } < 0, "ferro_platform_manager_create_tray_icon");
     assert!(unsafe { ferro_platform_manager_supports_windows(std::ptr::null_mut()) } < 0, "ferro_platform_manager_supports_windows");
     assert!(unsafe { ferro_platform_manager_create_window(std::ptr::null_mut()) } < 0, "ferro_platform_manager_create_window");
     assert!(unsafe { ferro_platform_manager_create_embeddable_window(std::ptr::null_mut()) } < 0, "ferro_platform_manager_create_embeddable_window");
@@ -6682,11 +6683,11 @@ fn generated_functions_97() {
     assert!(unsafe { ferro_popup_gravity_flip_x(-1, std::ptr::null_mut()) } < 0, "ferro_popup_gravity_flip_x");
     assert!(unsafe { ferro_popup_gravity_flip_y(-1, std::ptr::null_mut()) } < 0, "ferro_popup_gravity_flip_y");
     assert!(unsafe { ferro_managed_popup_positioner_screen_info_new(zeroed(), zeroed(), std::ptr::null_mut()) } < 0, "ferro_managed_popup_positioner_screen_info_new");
-    assert!(unsafe { ferro_managed_popup_positioner_screen_info_new_by_value(zeroed(), zeroed(), std::ptr::null_mut()) } < 0, "ferro_managed_popup_positioner_screen_info_new_by_value");
 }
 
 #[test]
 fn generated_functions_98() {
+    assert!(unsafe { ferro_managed_popup_positioner_screen_info_new_by_value(zeroed(), zeroed(), std::ptr::null_mut()) } < 0, "ferro_managed_popup_positioner_screen_info_new_by_value");
     assert!(unsafe { ferro_managed_popup_positioner_screen_info_bounds(0, std::ptr::null_mut()) } < 0, "ferro_managed_popup_positioner_screen_info_bounds");
     assert!(unsafe { ferro_managed_popup_positioner_screen_info_bounds_by_value(std::ptr::null(), std::ptr::null_mut()) } < 0, "ferro_managed_popup_positioner_screen_info_bounds_by_value");
     assert!(unsafe { ferro_managed_popup_positioner_screen_info_working_area(0, std::ptr::null_mut()) } < 0, "ferro_managed_popup_positioner_screen_info_working_area");
@@ -6750,11 +6751,11 @@ fn generated_functions_98() {
     assert!(unsafe { ferro_i_accessibility_node_is_control_element(0, std::ptr::null_mut()) } < 0, "ferro_i_accessibility_node_is_control_element");
     assert!(unsafe { ferro_i_accessibility_node_is_content_element(0, std::ptr::null_mut()) } < 0, "ferro_i_accessibility_node_is_content_element");
     assert!(unsafe { ferro_i_accessibility_node_is_dialog(0, std::ptr::null_mut()) } < 0, "ferro_i_accessibility_node_is_dialog");
-    assert!(unsafe { ferro_i_accessibility_node_is_element_available(0, std::ptr::null_mut()) } < 0, "ferro_i_accessibility_node_is_element_available");
 }
 
 #[test]
 fn generated_functions_99() {
+    assert!(unsafe { ferro_i_accessibility_node_is_element_available(0, std::ptr::null_mut()) } < 0, "ferro_i_accessibility_node_is_element_available");
     assert!(unsafe { ferro_i_accessibility_node_is_password(0, std::ptr::null_mut()) } < 0, "ferro_i_accessibility_node_is_password");
     assert!(unsafe { ferro_i_accessibility_node_is_required_for_form(0, std::ptr::null_mut()) } < 0, "ferro_i_accessibility_node_is_required_for_form");
     assert!(unsafe { ferro_i_accessibility_node_is_popup(0, std::ptr::null_mut()) } < 0, "ferro_i_accessibility_node_is_popup");
@@ -6818,11 +6819,11 @@ fn generated_functions_99() {
     assert!(unsafe { ferro_automation_property_value_default(std::ptr::null_mut()) } < 0, "ferro_automation_property_value_default");
     assert!(unsafe { ferro_controls_i_platform_handle_handle(0, std::ptr::null_mut()) } < 0, "ferro_controls_i_platform_handle_handle");
     assert!(unsafe { ferro_controls_i_platform_handle_handle_descriptor(0, std::ptr::null_mut(), 0, std::ptr::null_mut(), std::ptr::null_mut()) } < 0, "ferro_controls_i_platform_handle_handle_descriptor");
-    assert!(unsafe { ferro_controls_i_platform_handle_equals(0, 0, std::ptr::null_mut()) } < 0, "ferro_controls_i_platform_handle_equals");
 }
 
 #[test]
 fn generated_functions_100() {
+    assert!(unsafe { ferro_controls_i_platform_handle_equals(0, 0, std::ptr::null_mut()) } < 0, "ferro_controls_i_platform_handle_equals");
     assert!(unsafe { ferro_controls_platform_handle_new(0, false, std::ptr::null(), 0, std::ptr::null_mut()) } < 0, "ferro_controls_platform_handle_new");
     assert!(unsafe { ferro_button_subscribe_click(0, None, std::ptr::null_mut(), None, std::ptr::null_mut()) } < 0, "ferro_button_subscribe_click");
     assert!(unsafe { ferro_control_subscribe_request_bring_into_view(0, None, std::ptr::null_mut(), None, std::ptr::null_mut()) } < 0, "ferro_control_subscribe_request_bring_into_view");
@@ -6886,11 +6887,11 @@ fn generated_functions_100() {
     assert!(unsafe { ferro_auto_complete_box_subscribe_selection_changed(0, None, std::ptr::null_mut(), None, std::ptr::null_mut()) } < 0, "ferro_auto_complete_box_subscribe_selection_changed");
     assert!(unsafe { ferro_auto_complete_box_subscribe_query_submitted(0, None, std::ptr::null_mut(), None, std::ptr::null_mut()) } < 0, "ferro_auto_complete_box_subscribe_query_submitted");
     assert!(unsafe { ferro_auto_complete_box_subscribe_text_changed(0, None, std::ptr::null_mut(), None, std::ptr::null_mut()) } < 0, "ferro_auto_complete_box_subscribe_text_changed");
-    assert!(unsafe { ferro_command_bar_subscribe_opening(0, None, std::ptr::null_mut(), None, std::ptr::null_mut()) } < 0, "ferro_command_bar_subscribe_opening");
 }
 
 #[test]
 fn generated_functions_101() {
+    assert!(unsafe { ferro_command_bar_subscribe_opening(0, None, std::ptr::null_mut(), None, std::ptr::null_mut()) } < 0, "ferro_command_bar_subscribe_opening");
     assert!(unsafe { ferro_command_bar_subscribe_opened(0, None, std::ptr::null_mut(), None, std::ptr::null_mut()) } < 0, "ferro_command_bar_subscribe_opened");
     assert!(unsafe { ferro_command_bar_subscribe_closing(0, None, std::ptr::null_mut(), None, std::ptr::null_mut()) } < 0, "ferro_command_bar_subscribe_closing");
     assert!(unsafe { ferro_command_bar_subscribe_closed(0, None, std::ptr::null_mut(), None, std::ptr::null_mut()) } < 0, "ferro_command_bar_subscribe_closed");

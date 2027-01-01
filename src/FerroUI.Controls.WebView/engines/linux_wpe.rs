@@ -1743,6 +1743,8 @@ struct ViewOptions {
     proxy: Option<(CString, Vec<CString>)>,
     /// The data and cache folders of the profile.
     folders: Option<(CString, CString)>,
+    /// The script of the application for every document.
+    script: Option<String>,
 }
 
 impl ViewOptions {
@@ -1755,7 +1757,7 @@ impl ViewOptions {
             let (data, cache) = wpe_input::profile_folders(folder);
             (c_text(&data), c_text(&cache))
         });
-        Self { proxy, folders }
+        Self { proxy, folders, script: options.document_script.clone() }
     }
 
     /// The network session (2.0 API) or web context (1.x APIs) of a view with these options, and
@@ -1913,7 +1915,7 @@ unsafe fn create_view(
     frames: &Arc<ViewFrames>,
     options: &ViewOptions,
 ) -> Option<View> {
-    let script = c_text(&bridge::document_script(POST_MESSAGE));
+    let script = c_text(&bridge::document_script_with(POST_MESSAGE, options.script.as_deref()));
     // Retain WebKit's default singletons once for process lifetime so their C++ `atexit`
     // destructors do not run on the wrong thread during process exit (each `WebKitWebView` is
     // still explicitly closed and unref'd on the WPE thread).

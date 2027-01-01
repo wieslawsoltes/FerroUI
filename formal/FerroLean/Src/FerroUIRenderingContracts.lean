@@ -9,6 +9,7 @@ import FerroLean.Src.FerroUIRenderingContracts.ModuleFilesPart06
 import FerroLean.Src.FerroUIRenderingContracts.ModuleFilesPart07
 import FerroLean.Src.FerroUIRenderingContracts.ModuleFilesPart08
 import FerroLean.Src.FerroUIRenderingContracts.ModuleFilesPart09
+import FerroLean.Src.FerroUIRenderingContracts.NativeHostPlacement
 import FerroLean.Src.FerroUIRenderingContracts.PixelRegionAndArena
 import FerroLean.Src.FerroUIRenderingContracts.RecordingBlocks
 import FerroLean.Src.FerroUIRenderingContracts.Root
