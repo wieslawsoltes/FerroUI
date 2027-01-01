@@ -1025,3 +1025,28 @@ fn a_yellow_handle_follows_the_pointer() {
     let handle = editor.laid().shape(id).unwrap().geometry.handles[0].position;
     assert!((handle.x - 30.0).abs() < 0.1, "{handle:?}");
 }
+
+#[test]
+fn notes_and_the_outline_are_written_as_plain_text() {
+    let mut editor = editor();
+    assert!(editor.set_notes_text(0, "Say hello"));
+    assert!(editor.set_notes_text(0, "Say hello\nand smile"));
+    assert_eq!(editor.notes_text(0), "Say hello\nand smile");
+    assert!(!editor.set_notes_text(0, "Say hello\nand smile"));
+    check(&editor);
+    assert!(editor.undo());
+    assert_eq!(editor.notes_text(0), "");
+
+    assert!(editor.new_slide(Some((0, 1))));
+    let slide = editor.slide().unwrap();
+    let texts = editor.outline(slide);
+    assert!(texts.len() == 2 && texts[0].is_title && !texts[1].is_title);
+    assert!(editor.set_outline_text(slide, texts[0].shape, "Plan"));
+    assert!(editor.set_outline_text(slide, texts[1].shape, "First\n\tDetail\nSecond"));
+    assert_eq!(editor.outline(slide)[1].text, "First\n\tDetail\nSecond");
+    let body = editor.sheet().shape(texts[1].shape).unwrap().text.clone().unwrap();
+    assert_eq!(body.paragraphs[1].properties.level, Some(1));
+    assert!(editor.set_outline_text(slide, texts[1].shape, "First\nDetail\nSecond"));
+    assert_eq!(editor.sheet().title().as_deref(), Some("Plan"));
+    check(&editor);
+}

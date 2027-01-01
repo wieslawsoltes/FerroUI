@@ -2,11 +2,12 @@
 
 use super::{Editor, Selection};
 use crate::model::{
-    Background, CustomShow, Guide, PasteLook, PlaceholderKind, Presentation, Section, Shape, SheetRef, SizeMode,
+    Background, CustomShow, Guide, PasteLook, PlaceholderKind, Presentation, Section, Shape, Sheet, SheetRef, SizeMode,
 };
 use crate::timing::Timing;
 use crate::transition::Transition;
 use ferroui_drawingml::color::ColorScheme;
+use ferroui_drawingml::fill::Fill;
 use ferroui_drawingml::text::{CharacterProperties, ParagraphProperties, TextBody};
 use ferroui_drawingml::theme::FontScheme;
 use std::sync::Arc;
@@ -26,6 +27,24 @@ pub struct Footers {
 pub enum FooterDate {
     Today(String),
     Fixed(String),
+}
+
+/// A background for another sheet: the pictures in it get a relationship there.
+fn moved_background(background: &Background, from: &Sheet, sheet: &mut Sheet) -> Background {
+    let mut background = background.clone();
+    let Background::Own { fill: Fill::Picture(picture), .. } = &mut background else { return background };
+    let mut relate = |id: &str| {
+        let uri = from.resolve(id)?;
+        Some(sheet.relate(ferroui_openxml::rel::IMAGE, &uri))
+    };
+    let svg = picture.blip.svg().and_then(&mut relate);
+    if svg.is_some() {
+        picture.blip.set_svg(svg.as_deref());
+    }
+    if let Some(id) = picture.blip.embed.as_deref().and_then(&mut relate) {
+        picture.blip.embed = Some(id);
+    }
+    background
 }
 
 impl Editor {
@@ -199,15 +218,16 @@ impl Editor {
     }
 
     /// Sets the background of the selected slides, or of the whole presentation with `to_all`.
-    /// `None` is the one of the layout.
+    /// `None` is the one of the layout. A picture in it is one of the sheet that is edited.
     pub fn set_background(&mut self, background: Option<&Background>, to_all: bool) -> bool {
-        let (slides, view) = (self.chosen_slides(), self.view());
+        let (slides, view, from) = (self.chosen_slides(), self.view(), self.sheet());
         self.run_slides("Format Background", |_, document| {
+            let own = |sheet: &mut Sheet| background.map(|background| moved_background(background, &from, sheet));
             match view {
                 _ if to_all => {
                     for master in 0..document.master_count() {
-                        if let Some(background) = background {
-                            document.change_master(master, |sheet| sheet.background = Some(background.clone()));
+                        if background.is_some() {
+                            document.change_master(master, |sheet| sheet.background = own(sheet));
                         }
                         for layout in 0..document.layout_count(master) {
                             document.change_layout(master, layout, |sheet| sheet.background = None);
@@ -217,11 +237,11 @@ impl Editor {
                 }
                 SheetRef::Slide(_) => {
                     for index in &slides {
-                        document.change_slide(*index, |sheet| sheet.background = background.cloned());
+                        document.change_slide(*index, |sheet| sheet.background = own(sheet));
                     }
                 }
                 _ => {
-                    document.change_sheet(view, |sheet| sheet.background = background.cloned())?;
+                    document.change_sheet(view, |sheet| sheet.background = own(sheet))?;
                 }
             }
             Some(slides)
