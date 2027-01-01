@@ -6,6 +6,40 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
   <Styles.Resources>
     <ResourceDictionary>
+      <ControlTheme x:Key="{x:Type PresentationEditor}" TargetType="PresentationEditor">
+        <Setter Property="Background" Value="{DynamicResource ThemeBackgroundBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource ThemeForegroundBrush}" />
+        <Setter Property="Template">
+          <ControlTemplate>
+            <Panel Background="{TemplateBinding Background}">
+              <Grid Name="PART_Grid" ColumnDefinitions="210,5,*,0,0">
+                <Decorator Name="PART_List" />
+                <GridSplitter Grid.Column="1" ResizeDirection="Columns" Background="{DynamicResource ThemeBorderLowBrush}" />
+                <Grid Name="PART_Center" Grid.Column="2" RowDefinitions="Auto,*,5,90">
+                  <Decorator Name="PART_Search" />
+                  <Decorator Name="PART_Editor" Grid.Row="1" />
+                  <GridSplitter Grid.Row="2" ResizeDirection="Rows" Background="{DynamicResource ThemeBorderLowBrush}" />
+                  <Decorator Name="PART_Notes" Grid.Row="3" />
+                </Grid>
+                <GridSplitter Grid.Column="3" ResizeDirection="Columns" Background="{DynamicResource ThemeBorderLowBrush}" />
+                <Decorator Name="PART_Pane" Grid.Column="4" />
+              </Grid>
+              <Border Name="PART_DialogHost" Background="#60000000" IsVisible="False">
+                <Border Background="{DynamicResource ThemeBackgroundBrush}"
+                        BorderBrush="{DynamicResource ThemeBorderLowBrush}"
+                        BorderThickness="1"
+                        CornerRadius="8"
+                        Padding="20"
+                        HorizontalAlignment="Center"
+                        VerticalAlignment="Center">
+                  <Decorator Name="PART_Dialog" />
+                </Border>
+              </Border>
+            </Panel>
+          </ControlTemplate>
+        </Setter>
+      </ControlTheme>
+
       <ControlTheme x:Key="{x:Type SlideEditor}" TargetType="SlideEditor">
         <Setter Property="Background" Value="{DynamicResource ThemeControlLowBrush}" />
         <Setter Property="Foreground" Value="{DynamicResource ThemeForegroundLowBrush}" />

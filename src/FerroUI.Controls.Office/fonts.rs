@@ -39,6 +39,7 @@ pub struct FontBox {
     /// The name that is shown, and what was chosen last.
     shown: RefCell<String>,
     is_showing: Cell<bool>,
+    #[allow(clippy::type_complexity)]
     picked: Rc<HandlerList<dyn Fn(&str)>>,
 }
 

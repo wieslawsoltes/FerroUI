@@ -12,6 +12,7 @@ mod find;
 mod fit;
 mod insert;
 mod lists;
+mod outline;
 mod review;
 mod selection;
 mod shapes;
@@ -29,6 +30,7 @@ pub use correct::CorrectOptions;
 pub use find::FindOptions;
 pub use insert::{image_type, MediaFile};
 pub use lists::ListKind;
+pub use outline::OutlineText;
 pub use selection::{Selection, TextPlace, TextSelection};
 pub use shapes::{ResizeHandle, ResizeOptions};
 pub use slides::{FooterDate, Footers};
@@ -67,6 +69,9 @@ enum Merge {
     DeletingForward,
     /// Moving with the arrow keys.
     Nudging,
+    /// Writing outside of the sheet: the notes of a slide, or a shape in the outline.
+    Notes(usize),
+    Outline(usize, u32),
 }
 
 /// A sheet that was laid out, with the state it is from.

@@ -3,7 +3,6 @@
 //! one shape costs the same on a slide with five shapes and on one with five hundred. The zoom is a
 //! transform of the compositor and records nothing.
 
-use crate::scene_target::SceneTarget;
 use ferroui_base::input::InputElementImpl;
 use ferroui_base::interactivity::InteractiveImpl;
 use ferroui_base::layout::LayoutableImpl;
@@ -14,20 +13,24 @@ use ferroui_base::{
     StyledElementImpl, VisualImpl,
 };
 use ferroui_controls::{Control, ControlImpl, Panel, PanelImpl};
+use ferroui_controls_office::SceneTarget;
+use ferroui_drawingml::drawing::Scene;
 use ferroui_presentation::render::{LaidShape, LaidSheet, SlideRenderer};
 use std::cell::{Cell, RefCell};
 use std::ops::Range;
 use std::rc::Rc;
 
 /// How many shapes one visual has at most.
-const CHUNK: usize = 12;
+pub(crate) const CHUNK: usize = 12;
 
 #[derive(Clone)]
-enum Content {
+pub(crate) enum Content {
     Nothing,
     /// The background and the shapes of the master and the layout.
     Behind(Rc<LaidSheet>),
     Shapes(Rc<LaidSheet>, Range<usize>),
+    /// What was drawn elsewhere, such as a shape in the middle of an animation.
+    Scene(Rc<Scene>),
 }
 
 /// Some of the shapes of a slide.
@@ -52,6 +55,7 @@ impl VisualImpl for SlideLayer {
         match this.content.borrow().clone() {
             Content::Nothing => {}
             Content::Behind(sheet) => renderer.draw_behind(&sheet, &mut target),
+            Content::Scene(scene) => scene.draw(&mut target),
             Content::Shapes(sheet, range) => {
                 for index in range {
                     if !this.is_final.get() || !sheet.shapes[index].is_left_out {
@@ -81,7 +85,15 @@ impl SlideLayer {
         this
     }
 
-    fn set(&self, renderer: &Rc<SlideRenderer>, content: Content, is_same: bool) {
+    /// A layer that leaves out the placeholders that are empty.
+    pub(crate) fn of_show() -> Ref<Self> {
+        let this = Self::new();
+        this.is_final.set(true);
+        this.set_render_transform_origin(RelativePoint::TOP_LEFT);
+        this
+    }
+
+    pub(crate) fn set(&self, renderer: &Rc<SlideRenderer>, content: Content, is_same: bool) {
         *self.renderer.borrow_mut() = Some(Rc::clone(renderer));
         *self.content.borrow_mut() = content;
         if !is_same {

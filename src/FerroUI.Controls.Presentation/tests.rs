@@ -24,7 +24,7 @@ use std::sync::{Arc, OnceLock};
 
 /// Runs a test in the one application of the tests, one after the other.
 #[track_caller]
-fn run(test: impl FnOnce() + Send + 'static) {
+pub(crate) fn run(test: impl FnOnce() + Send + 'static) {
     static SESSION: OnceLock<Arc<HeadlessUnitTestSession>> = OnceLock::new();
     let session = SESSION.get_or_init(|| {
         HeadlessUnitTestSession::start_new(|| {
@@ -43,34 +43,34 @@ fn run(test: impl FnOnce() + Send + 'static) {
 }
 
 /// Two pixels beside each other.
-const PICTURE: &[u8] = b"\
+pub(crate) const PICTURE: &[u8] = b"\
         \x89PNG\x0d\x0a\x1a\x0a\x00\x00\x00\x0dIHDR\x00\x00\x00\x02\x00\x00\x00\x01\x08\x06\x00\x00\x00\xf4\x22\
         \x7f\x8a\x00\x00\x00\x0eIDATx\xdac\xf8\xcf\xc0\xf0\x1f\x04\x01\x10\xf8\x03\xfdS\xfd\x8f\x19\x00\x00\x00\
         \x00IEND\xaeB`\x82";
 
-const NONE: RawInputModifiers = RawInputModifiers::NONE;
-const SHIFT: RawInputModifiers = RawInputModifiers::SHIFT;
-const CONTROL: RawInputModifiers = RawInputModifiers::CONTROL;
+pub(crate) const NONE: RawInputModifiers = RawInputModifiers::NONE;
+pub(crate) const SHIFT: RawInputModifiers = RawInputModifiers::SHIFT;
+pub(crate) const CONTROL: RawInputModifiers = RawInputModifiers::CONTROL;
 
-fn settle() {
+pub(crate) fn settle() {
     Dispatcher::ui_thread().run_jobs(None);
 }
 
 /// A window with a control and a session whose first slide is empty.
-struct Stage<T: ferroui_base::ObjectType> {
-    window: Ref<Window>,
-    control: Ref<T>,
-    session: Rc<PresentationSession>,
+pub(crate) struct Stage<T: ferroui_base::ObjectType> {
+    pub window: Ref<Window>,
+    pub control: Ref<T>,
+    pub session: Rc<PresentationSession>,
 }
 
-fn session() -> Rc<PresentationSession> {
+pub(crate) fn session() -> Rc<PresentationSession> {
     let mut document = Presentation::new();
     document.set_layout(0, 0, 6);
     document.change_slide(0, |sheet| sheet.shapes.clear());
     PresentationSession::new(document)
 }
 
-fn window_with(control: impl IntoRef<Control>, width: f64, height: f64) -> Ref<Window> {
+pub(crate) fn window_with(control: impl IntoRef<Control>, width: f64, height: f64) -> Ref<Window> {
     let window = Window::new();
     window.set_width(width);
     window.set_height(height);
@@ -88,13 +88,13 @@ fn stage() -> Stage<SlideEditor> {
 }
 
 impl<T: ferroui_base::ObjectType> Stage<T> {
-    fn key(&self, key: Key, modifiers: RawInputModifiers) {
+    pub fn key(&self, key: Key, modifiers: RawInputModifiers) {
         self.window.key_press(key, modifiers, PhysicalKey::None, None);
         self.window.key_release(key, modifiers, PhysicalKey::None, None);
         settle();
     }
 
-    fn click_window(&self, at: Point, modifiers: RawInputModifiers) {
+    pub fn click_window(&self, at: Point, modifiers: RawInputModifiers) {
         self.window.mouse_move(at, modifiers);
         self.window.mouse_down(at, MouseButton::Left, modifiers);
         self.window.mouse_up(at, MouseButton::Left, modifiers);
@@ -114,7 +114,7 @@ impl<T: ferroui_base::ObjectType> Stage<T> {
         settle();
     }
 
-    fn close(self) {
+    pub fn close(self) {
         self.window.set_content(None);
         self.window.close();
         settle();

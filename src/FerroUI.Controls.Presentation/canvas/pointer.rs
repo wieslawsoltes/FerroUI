@@ -265,6 +265,10 @@ impl SlideCanvas {
                 if let Some(shape) = shape.flatten() {
                     self.edit(|editor| editor.select(Selection::shape(shape)));
                 }
+                let handler = self.comment_handler.borrow().clone();
+                if let Some(handler) = handler {
+                    handler(&id);
+                }
             }
             Target::Shape(path) => self.press_shape(&path, point, clicks, keys),
             Target::Text(path, place) => {
@@ -499,7 +503,7 @@ impl SlideCanvas {
                 let distance = (point.x - start.x).hypot(point.y - start.y) * self.zoom();
                 if distance >= DRAG_DISTANCE && self.can_move() {
                     let snapper = self.snapper();
-                    let bounds = self.read(|editor| bounds_of(editor)).flatten().unwrap_or_default();
+                    let bounds = self.read(bounds_of).flatten().unwrap_or_default();
                     self.edit(|editor| editor.begin_gesture());
                     drag = Drag::Move { start: *start, snapper, bounds, lines: Vec::new() };
                     *self.drag.borrow_mut() = drag;

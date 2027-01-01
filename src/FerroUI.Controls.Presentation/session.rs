@@ -61,6 +61,8 @@ pub struct PresentationSession {
     view: Cell<ViewOptions>,
     path: RefCell<Option<PathBuf>>,
     author: RefCell<(String, String)>,
+    /// Something is shown as it would be, and is taken back before the next edit.
+    is_previewing: Cell<bool>,
 }
 
 impl PresentationSession {
@@ -85,6 +87,7 @@ impl PresentationSession {
             view: Cell::default(),
             path: RefCell::default(),
             author: RefCell::new(("Author".to_owned(), "A".to_owned())),
+            is_previewing: Cell::new(false),
         })
     }
 
@@ -95,6 +98,36 @@ impl PresentationSession {
 
     /// Changes something, and tells every control what is different after it.
     pub fn edit<T>(&self, edit: impl FnOnce(&mut Editor) -> T) -> T {
+        let was_previewing = self.is_previewing.take();
+        self.change(|editor| {
+            if was_previewing {
+                editor.cancel_gesture();
+            }
+            edit(editor)
+        })
+    }
+
+    /// Shows what an edit would do, for a palette while the pointer is over it. `None` takes it
+    /// back, and so does the next edit. It is not in the history.
+    pub fn preview(&self, edit: Option<&dyn Fn(&mut Editor)>) {
+        match edit {
+            Some(edit) => {
+                if !self.is_previewing.get() && self.read(|editor| editor.is_in_gesture()) {
+                    // Something is being dragged.
+                    return;
+                }
+                self.is_previewing.set(true);
+                self.change(|editor| {
+                    editor.begin_gesture();
+                    editor.update_gesture(|editor| edit(editor));
+                });
+            }
+            None if self.is_previewing.take() => self.change(|editor| editor.cancel_gesture()),
+            None => {}
+        }
+    }
+
+    fn change<T>(&self, edit: impl FnOnce(&mut Editor) -> T) -> T {
         let (result, change) = {
             let mut editor = self.editor.borrow_mut();
             let (version, view, modified) = (editor.version(), editor.view(), editor.is_modified());
