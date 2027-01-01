@@ -330,10 +330,6 @@ impl WXdgPopupProxy {
     pub fn as_shell_surface(&self) -> &WXdgShellSurfaceProxy {
         &self.shell
     }
-
-    pub(crate) fn ack_initial_configure_sync(&self, serial: u32) {
-        self.shell.ack_initial_configure_sync(serial);
-    }
 }
 
 impl Deref for WXdgPopupProxy {

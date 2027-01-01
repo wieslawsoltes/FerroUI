@@ -273,7 +273,9 @@ fn main() {
     ring2.set_solid_color(3, pack_rgba8(40, 210, 120, 255));
     let ring2_bytes = ring2.finish();
 
-    for (backend_id, name) in backends {
+    for (idx, (backend_id, name)) in backends.into_iter().enumerate() {
+        let mut cur_metrics = FerroHostWindowMetrics::default();
+        assert_eq!(unsafe { (api.window_get_metrics)(win_h, &mut cur_metrics) }, FERRO_HOST_OK);
         let mut ren_h = FERRO_HOST_HANDLE_NULL;
         let mut comp_h = FERRO_HOST_HANDLE_NULL;
         let mut target_h = FERRO_HOST_HANDLE_NULL;
@@ -330,12 +332,22 @@ fn main() {
             last_error(api)
         );
 
+        // Resize the real OS window cooperatively (matching swapchain geometry on DX12/Vulkan/Wayland/X11).
+        let (target_lw, target_lh) = if idx % 2 == 0 { (lw + 16.0, lh + 16.0) } else { (lw, lh) };
+        assert_eq!((api.window_set_size)(win_h, target_lw, target_lh), FERRO_HOST_OK);
+        for _ in 0..5 {
+            let _ = unsafe { (api.event_loop_pump)(loop_h, 20, ring_buf.as_mut_ptr(), ring_buf.len() as u32, &mut written) };
+            let _ = unsafe { (api.window_get_metrics)(win_h, &mut cur_metrics) };
+            if (cur_metrics.logical_width - target_lw).abs() < 2.0 && (cur_metrics.logical_height - target_lh).abs() < 2.0 {
+                break;
+            }
+        }
         assert_eq!(
             (api.target_resize)(
                 target_h,
-                (metrics.physical_width + 16).max(1),
-                (metrics.physical_height + 16).max(1),
-                metrics.scale_factor,
+                cur_metrics.physical_width.max(1),
+                cur_metrics.physical_height.max(1),
+                cur_metrics.scale_factor,
             ),
             FERRO_HOST_OK,
             "target_resize failed for {name}: {}",
@@ -350,8 +362,14 @@ fn main() {
         );
 
         println!(
-            "[live-qa] backend={name} PASS (f1 visuals={} full={}, f2 dirty={} full={}, f3 visuals={})",
-            stats1.visuals_rendered, stats1.full_redraw, stats2.dirty_rect_count, stats2.full_redraw, stats3.visuals_rendered
+            "[live-qa] backend={name} PASS (f1 visuals={} full={}, f2 dirty={} full={}, f3 visuals={} {}x{})",
+            stats1.visuals_rendered,
+            stats1.full_redraw,
+            stats2.dirty_rect_count,
+            stats2.full_redraw,
+            stats3.visuals_rendered,
+            cur_metrics.physical_width,
+            cur_metrics.physical_height
         );
 
         let batch = [target_h, comp_h, ren_h];
