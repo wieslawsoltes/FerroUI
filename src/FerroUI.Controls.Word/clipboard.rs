@@ -1,6 +1,8 @@
 //! Copying and pasting between documents, and with other programs: text and pictures.
 
 use crate::canvas::WordCanvas;
+use crate::charts;
+use crate::look;
 use crate::session::WordSession;
 use ferroui_base::input::platform::{ClipboardExtensions, IClipboard};
 use ferroui_base::input::{
@@ -13,9 +15,11 @@ use ferroui_base::threading::Dispatcher;
 use ferroui_base::Visual;
 use ferroui_controls::TopLevel;
 use ferroui_drawingml::drawing::{Image, ImageContent};
+use ferroui_drawingml::fill::Fill;
+use ferroui_drawingml::picture::{Blip, PictureFill};
 use ferroui_openxml::{ct, units::pixels_to_emu};
 use ferroui_word_model::docx;
-use ferroui_word_model::edit::{Editor, Fragment, PasteMode, Picture};
+use ferroui_word_model::edit::{Action, Editor, Fragment, PasteMode, Picture};
 use std::path::Path;
 use std::rc::Rc;
 use std::sync::Arc;
@@ -134,6 +138,28 @@ impl WordSession {
             };
             let picture = self.add_picture(editor, data, "");
             picture.is_some_and(|picture| editor.replace_picture(&at, &picture))
+        })
+    }
+
+    /// Fills the selected shape, or the selected part of a chart, with a picture. Returns whether
+    /// the data is a picture.
+    pub fn fill_with_picture(&self, data: Arc<[u8]>) -> bool {
+        self.edit(|editor| {
+            editor.change(Action::Object, |editor| {
+                let Some(picture) = self.add_picture(editor, data, "") else {
+                    return false;
+                };
+                let is_chart = charts::formatted_part(editor).is_some();
+                let name = match is_chart {
+                    true => Editor::chart_picture(picture.resource),
+                    false => picture.resource.to_string(),
+                };
+                let fill = PictureFill {
+                    rotates_with_shape: Some(true),
+                    ..PictureFill::stretched(Blip::embedded(name))
+                };
+                look::set_fill(editor, &Fill::Picture(Box::new(fill)))
+            })
         })
     }
 

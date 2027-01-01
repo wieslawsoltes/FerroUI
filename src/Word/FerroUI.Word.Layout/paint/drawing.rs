@@ -5,7 +5,7 @@ use super::{DocumentChart, Sheet};
 use crate::context::Rgb;
 use crate::flow::Content;
 use crate::units::emu;
-use ferroui_drawingml::color::{ColorMap, ColorScheme, Rgba, SchemeSlot};
+use ferroui_drawingml::color::{ColorMap, Rgba, SchemeSlot};
 use ferroui_drawingml::drawing::{Scene, ShapeInput};
 use ferroui_drawingml::fill::Fill;
 use ferroui_drawingml::picture::PictureFill;
@@ -52,10 +52,9 @@ pub(crate) struct BoxAt {
     pub shape: Matrix,
 }
 
-/// The colors of the theme of a document, and what its names stand for.
-pub fn document_colors(document: &Document) -> (ColorScheme, ColorMap) {
-    let theme = read_theme(&document.theme);
-    (theme.colors, color_map(&document.settings))
+/// The theme of a document for its drawings, and what its names of colors stand for.
+pub fn document_theme(document: &Document) -> (DrawingTheme, ColorMap) {
+    (read_theme(&document.theme), color_map(&document.settings))
 }
 
 pub(crate) fn read_theme(theme: &Theme) -> DrawingTheme {

@@ -6,6 +6,7 @@ use super::text::PALE;
 use super::WordFlyout;
 use crate::canvas::{brush, pen, WordTool};
 use crate::commands::WordCommand as C;
+use crate::look::{self, change, change_blip, change_effects, change_line, change_solid, line_of};
 use crate::session::WordSession;
 use crate::word_editor::WordEditor;
 use ferroui_base::layout::HorizontalAlignment;
@@ -21,7 +22,7 @@ use ferroui_drawingml::line::{ArrowKind, DashKind, Line, LineDash, LineEnd};
 use ferroui_drawingml::looks::{bevel_presets, EffectGroup, EffectPreset, PictureLook, CAMERAS};
 use ferroui_drawingml::picture::{Blip, PictureEffect};
 use ferroui_drawingml::properties::{Geometry, ShapeProperties, ShapeStyle, StyleEffect};
-use ferroui_drawingml::three_d::{Bevel, Scene3D, Shape3D};
+use ferroui_drawingml::three_d::Bevel;
 use ferroui_drawingml::xml::Named as _;
 use ferroui_openxml::units::{pixels_to_emu, EMU_PER_POINT};
 use ferroui_openxml::Ns;
@@ -39,12 +40,6 @@ fn selected(session: &WordSession) -> Option<(Position, Drawing)> {
         let drawing = editor.document().drawing_at(&at)?.clone();
         Some((at, drawing))
     })
-}
-
-fn change(editor: &mut Editor, change: impl FnOnce(&mut Drawing)) {
-    if let Some(at) = editor.selected_object() {
-        editor.change_drawing(&at, change);
-    }
 }
 
 // ----- Where an object is -----
@@ -254,7 +249,7 @@ pub(super) fn style_gallery(session: &Rc<WordSession>) -> Option<Gallery> {
         Gallery::new((56.0, 38.0), 7)
             .part("Theme Styles", choices)
             .selected(chosen)
-            .rows(&[C::FormatObjectDialog]),
+            .rows(&[C::FormatPane]),
     )
 }
 
@@ -277,35 +272,9 @@ fn line_sample(samples: &Samples, size: (f64, f64), run: Run) -> DrawTile {
     })
 }
 
-/// Gives the selected object an effect, in the place of those of its kind.
-fn change_effects(editor: &mut Editor, apply: impl FnOnce(&mut Effects)) {
-    change(editor, |drawing| {
-        let now = drawing.part("spPr").and_then(Effects::find);
-        let mut effects = now.unwrap_or_default();
-        apply(&mut effects);
-        drawing.set_look(&Effects::ELEMENTS, Some(effects.write()));
-    });
-}
-
-fn change_solid(editor: &mut Editor, apply: impl FnOnce(&mut Scene3D, &mut Shape3D)) {
-    change(editor, |drawing| {
-        let find = |name| {
-            drawing
-                .part("spPr")
-                .and_then(|props| props.child(Ns::A, name))
-        };
-        let mut scene = find("scene3d").map(Scene3D::read).unwrap_or_default();
-        let mut shape = find("sp3d").map(Shape3D::read).unwrap_or_default();
-        apply(&mut scene, &mut shape);
-        let is_flat = scene == Scene3D::default() && shape == Shape3D::default();
-        drawing.set_look(&["scene3d"], (!is_flat).then(|| scene.write()));
-        drawing.set_look(&["sp3d"], (!is_flat).then(|| shape.write()));
-    });
-}
-
 pub(super) fn effect_gallery(session: &Rc<WordSession>) -> Option<Gallery> {
-    let (_, drawing) = selected(session)?;
-    drawing.part("spPr")?;
+    let can_be_solid =
+        session.read(|editor| look::has_line(editor).then(|| look::can_be_solid(editor)))?;
     let samples = Samples::new(session);
     let size = (72.0, 60.0);
     let choice = |name: String, margin: f64, run: Run| Choice {
@@ -324,15 +293,19 @@ pub(super) fn effect_gallery(session: &Rc<WordSession>) -> Option<Gallery> {
         let choices = EffectPreset::all(group).into_iter().map(|preset| {
             let name = preset.name.clone();
             let run: Run = Rc::new(move |editor: &mut Editor| {
-                change_effects(editor, |effects| preset.apply(effects));
+                change_effects(editor, &|effects| preset.apply(effects));
             });
             choice(name, 16.0, run)
         });
         gallery = gallery.part(title, choices.collect());
     }
+    let rows = [C::FormatPane];
+    if !can_be_solid {
+        return Some(gallery.rows(&rows));
+    }
     let bevel = |name: String, bevel: Option<Bevel>| {
         let run: Run = Rc::new(move |editor: &mut Editor| {
-            change_solid(editor, |_, shape| shape.top_bevel = bevel);
+            change_solid(editor, &|_, shape| shape.top_bevel = bevel);
         });
         choice(name, 12.0, run)
     };
@@ -342,18 +315,14 @@ pub(super) fn effect_gallery(session: &Rc<WordSession>) -> Option<Gallery> {
     gallery = gallery.part("Bevel", bevels);
     let cameras = CAMERAS.iter().map(|(camera, name)| {
         let run: Run = Rc::new(move |editor: &mut Editor| {
-            change_solid(editor, |scene, _| {
+            change_solid(editor, &|scene, _| {
                 scene.camera = (*camera).into();
                 (scene.rotation, scene.field_of_view) = (None, None);
             });
         });
         choice((*name).to_string(), 12.0, run)
     });
-    Some(
-        gallery
-            .part("3-D Rotation", cameras.collect())
-            .rows(&[C::FormatObjectDialog]),
-    )
+    Some(gallery.part("3-D Rotation", cameras.collect()).rows(&rows))
 }
 
 // ----- Fill and outline -----
@@ -371,27 +340,12 @@ fn to_fill(color: PaletteColor) -> Fill {
 }
 
 pub(super) fn set_fill(editor: &mut Editor, color: PaletteColor) {
-    change(editor, |drawing| {
-        drawing.set_look(&FILLS, Some(to_fill(color).write()));
-    });
-}
-
-fn line_of(drawing: &Drawing) -> Line {
-    let props = drawing.part("spPr");
-    let line = props.and_then(|props| props.child(Ns::A, "ln"));
-    line.map(Line::read).unwrap_or_default()
-}
-
-fn change_line(editor: &mut Editor, apply: impl FnOnce(&mut Line)) {
-    change(editor, |drawing| {
-        let mut line = line_of(drawing);
-        apply(&mut line);
-        drawing.set_look(&["ln"], Some(line.write("ln")));
-    });
+    look::set_fill(editor, &to_fill(color));
 }
 
 pub(super) fn set_outline(editor: &mut Editor, color: PaletteColor) {
-    change_line(editor, |line| line.fill = Some(to_fill(color)));
+    let fill = to_fill(color);
+    change_line(editor, &|line| line.fill = Some(fill.clone()));
 }
 
 pub(super) fn fill_palette(
@@ -399,8 +353,8 @@ pub(super) fn fill_palette(
     session: &Rc<WordSession>,
     done: &Rc<dyn Fn()>,
 ) -> Option<Ref<Control>> {
-    let (_, drawing) = selected(session)?;
-    let fill = drawing.part("spPr").and_then(Fill::find);
+    let look = session.read(|editor| look::has_area(editor).then(|| look::look(editor)))?;
+    let fill = look.and_then(|look| Some(look.fill.as_ref()?.value.clone()));
     let palette = palette(
         editor,
         (false, Some("No Fill")),
@@ -415,7 +369,7 @@ pub(super) fn fill_palette(
         "Gradient, Pattern and More\u{2026}".into(),
         "FormatPane",
         Rc::new(|editor| {
-            editor.run(C::FormatObjectDialog);
+            editor.run(C::FormatPane);
         }),
     );
     add_rows(&stack, vec![more], editor, done);
@@ -528,13 +482,14 @@ pub(super) fn outline_flyout(
     flyout: WordFlyout,
     done: &Rc<dyn Fn()>,
 ) -> Option<Ref<Control>> {
-    let (_, drawing) = selected(session)?;
-    drawing.part("spPr")?;
-    let line = line_of(&drawing);
+    let (look, is_line) = session.read(|editor| {
+        look::has_line(editor).then(|| (look::look(editor), look::is_line(editor)))
+    })?;
+    let line = look.and_then(|look| Some(look.line.as_ref()?.value.clone()));
     let palette = palette(
         editor,
         (false, Some("No Outline")),
-        color_of(line.fill.as_ref()),
+        color_of(line.and_then(|line| line.fill).as_ref()),
         done,
         set_outline,
         move |editor, color| editor.remember_choice(flyout, color),
@@ -545,12 +500,13 @@ pub(super) fn outline_flyout(
     let weights = WEIGHTS.iter().map(|points| {
         let points = *points;
         let draw = line_tile(move |context, area| draw_weight(context, area, points));
-        let has_style = style_of(&drawing).is_some();
         Choice::new(format!("{points} pt"), draw, move |editor| {
-            change_line(editor, |line| {
+            let look = look::look(editor);
+            let seen = look.and_then(|look| look.line.as_ref()?.value.fill.clone());
+            let is_hidden = seen.is_none_or(|fill| fill == Fill::None);
+            change_line(editor, &|line| {
                 line.width = Some((points * EMU_PER_POINT as f64) as i64);
-                let is_hidden = line.fill == Some(Fill::None);
-                if is_hidden || (line.fill.is_none() && !has_style) {
+                if is_hidden {
                     let accent = SchemeColor::Slot(SchemeSlot::Accent1);
                     line.fill = Some(Fill::Solid(DrawingColor::scheme(accent)));
                 }
@@ -561,18 +517,18 @@ pub(super) fn outline_flyout(
         let kind = *kind;
         let draw = line_tile(move |context, area| draw_dashes(context, area, kind));
         Choice::new(*name, draw, move |editor| {
-            change_line(editor, |line| line.dash = Some(LineDash::Preset(kind)));
+            change_line(editor, &|line| line.dash = Some(LineDash::Preset(kind)));
         })
     });
     let mut gallery = Gallery::new((38.0, 24.0), 5)
         .part("Weight", weights.collect())
         .part("Dashes", dashes.collect());
-    if drawing.is_line() {
+    if is_line {
         let arrows = ENDS.iter().map(|(name, head, tail)| {
             let (head, tail) = (*head, *tail);
             let draw = line_tile(move |context, area| draw_ends(context, area, head, tail));
             Choice::new(*name, draw, move |editor| {
-                change_line(editor, |line| {
+                change_line(editor, &|line| {
                     let end = |kind| Some(LineEnd::new(kind));
                     (line.head, line.tail) = (end(head), end(tail));
                 });
@@ -580,7 +536,7 @@ pub(super) fn outline_flyout(
         });
         gallery = gallery.part("Arrows", arrows.collect());
     }
-    let gallery = gallery.rows(&[C::FormatObjectDialog]).control(editor, done);
+    let gallery = gallery.rows(&[C::FormatPane]).control(editor, done);
     gallery.set_horizontal_alignment(HorizontalAlignment::Left);
     stack.children().add(gallery);
     Some(stack.upcast())
@@ -748,23 +704,12 @@ pub(super) fn picture_style_gallery(session: &Rc<WordSession>) -> Option<Gallery
     Some(
         Gallery::new((66.0, 54.0), 6)
             .part("", choices.collect())
-            .rows(&[C::FormatObjectDialog]),
+            .rows(&[C::FormatPane]),
     )
 }
 
 /// Another way for a picture to show its colors.
 type PictureChange = (String, Rc<dyn Fn(&mut Blip)>);
-
-fn change_blip(drawing: &mut Drawing, apply: &dyn Fn(&mut Blip)) {
-    drawing.edit_part("blipFill", |fill| {
-        let Some(element) = fill.child_mut(Ns::A, "blip") else {
-            return;
-        };
-        let mut blip = Blip::read(element);
-        apply(&mut blip);
-        *element = blip.write();
-    });
-}
 
 fn picture_gallery(
     session: &Rc<WordSession>,
@@ -795,7 +740,7 @@ fn picture_gallery(
         let choices = choices.collect();
         gallery = gallery.part(title, choices);
     }
-    Some(gallery.selected(chosen).rows(&[C::FormatObjectDialog]))
+    Some(gallery.selected(chosen).rows(&[C::FormatPane]))
 }
 
 /// Puts an effect in the place of those of its kind; `None` only takes them away.

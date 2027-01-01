@@ -547,7 +547,7 @@ const PICTURE: Groups = &[
             Flyout(F::PictureEffects, Medium),
         ],
     )
-    .more(C::FormatObjectDialog),
+    .more(C::FormatPane),
     group("Arrange", "Arrange", 10, ARRANGE),
     group(
         "Size",
@@ -585,7 +585,7 @@ const SHAPE: Groups = &[
             Flyout(F::ShapeEffects, Medium),
         ],
     )
-    .more(C::FormatObjectDialog),
+    .more(C::FormatPane),
     group("Arrange", "Arrange", 10, ARRANGE),
     group("Size", "TableProperties", 40, SIZE).more(C::ObjectDialog),
 ];
@@ -606,6 +606,15 @@ const CHART_DESIGN: Groups = &[
         30,
         &[Flyout(F::ChartColors, Large), Gallery(F::ChartStyles)],
     ),
+    group(
+        "Data",
+        "ChartData",
+        50,
+        &[
+            Command(C::SwitchRowColumn, Large),
+            Command(C::EditChartData, Large),
+        ],
+    ),
     group("Type", "ChartType", 20, &[Flyout(F::ChartKinds, Large)]),
 ];
 
@@ -614,11 +623,19 @@ const CHART_FORMAT: Groups = &[
         "Current Selection",
         "SelectObjects",
         30,
-        &[
-            Flyout(F::ChartParts, Large),
-            Command(C::FormatObjectDialog, Medium),
-        ],
+        &[Flyout(F::ChartParts, Large), Command(C::FormatPane, Medium)],
     ),
+    group(
+        "Shape Styles",
+        "QuickStyles",
+        20,
+        &[
+            Color(F::ShapeFill, Medium),
+            Color(F::ShapeOutline, Medium),
+            Flyout(F::ShapeEffects, Medium),
+        ],
+    )
+    .more(C::FormatPane),
     group("Arrange", "Arrange", 10, ARRANGE),
     group("Size", "TableProperties", 40, SIZE).more(C::ObjectDialog),
 ];

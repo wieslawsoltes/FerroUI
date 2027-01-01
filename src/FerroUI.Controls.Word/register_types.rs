@@ -51,6 +51,7 @@ pub fn register_classes() {
         ferroui_markup_xaml::register_types();
         ferroui_controls::register_types();
         ferroui_controls_office::register_types();
+        ferroui_controls_spreadsheet::register_classes();
         TypeInfo::register_namespaces(NAMESPACES);
         TypeInfo::register_table(TYPES);
         crate::rust_paths::register_rust_paths();

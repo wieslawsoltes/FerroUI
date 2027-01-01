@@ -13,6 +13,9 @@ const CHART: &str = "http://schemas.openxmlformats.org/drawingml/2006/chart";
 /// The type of a workbook in a document.
 const WORKBOOK: &str = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 
+/// How the markup of a chart names a picture of the document for which it has no relationship yet.
+const PICTURE: &str = "resource:";
+
 impl Drawing {
     /// A chart in the line, from the index of its part.
     pub fn chart(resource: u32, size: (i64, i64), name: &str) -> Self {
@@ -68,6 +71,7 @@ impl Document {
         let like = like
             .and_then(|like| self.resources.get(like))
             .map(|like| like.target.clone());
+        let resources = Arc::clone(&self.resources);
         let package = self.package_mut();
         let uri = package.free_uri("/word/charts/chart", "xml");
         package.add_part(&uri, ct::CHART, Vec::new());
@@ -108,6 +112,17 @@ impl Document {
             );
             schema::sort_children(&mut chart);
         }
+        chart.visit_mut(&mut |element| {
+            let picture = element
+                .attr_ns(Ns::R, "embed")
+                .and_then(|name| name.strip_prefix(PICTURE)?.parse().ok())
+                .and_then(|picture| resources.get(picture));
+            if let Some(picture) = picture {
+                let target = relative_target(&uri, &picture.target);
+                let id = package.rels_mut(&uri).add(rel::IMAGE, &target, false);
+                element.set_attr(Ns::R, "embed", &*id);
+            }
+        });
         if let Some(part) = package.part_mut(&uri) {
             part.set_data(chart.to_part());
         }
@@ -120,6 +135,12 @@ impl Document {
 }
 
 impl Editor {
+    /// The name for a picture of [`Editor::add_picture`] in the markup of a chart. The chart gets
+    /// its own one for it when it is set.
+    pub fn chart_picture(resource: u32) -> String {
+        format!("{PICTURE}{resource}")
+    }
+
     /// Puts a chart at the caret, with the workbook of its data. It is as wide as the text, but
     /// at most six inches, and gets selected.
     pub fn insert_chart(&mut self, chart: &Element, workbook: &[u8], name: &str) -> bool {

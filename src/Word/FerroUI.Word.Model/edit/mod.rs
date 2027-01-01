@@ -75,7 +75,9 @@ use crate::props::*;
 use crate::resolve::Resolver;
 use crate::{Document, Path, Position, Step, Str, TextRange};
 use history::{Head, History, Record, Splice};
+use std::any::Any;
 use std::ops::Range;
+use std::rc::Rc;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Arc;
 
@@ -112,6 +114,9 @@ pub struct Editor {
     pub overtype: bool,
     /// The document cannot be changed, whatever its protection says.
     pub read_only: bool,
+    /// What the program keeps with the editor for its own use, such as which part of a selected
+    /// chart is meant. It is not in the history.
+    pub attached: Option<Rc<dyn Any>>,
 }
 
 impl Editor {
@@ -136,6 +141,7 @@ impl Editor {
             clock: Box::new(|| None),
             overtype: false,
             read_only: false,
+            attached: None,
         }
     }
 

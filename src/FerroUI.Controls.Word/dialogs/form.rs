@@ -944,10 +944,6 @@ impl Swatch {
     pub fn changed(&self) -> Option<Picked> {
         self.value.get().filter(|value| Some(*value) != self.start)
     }
-
-    pub fn enable(&self, on: bool) {
-        self.view.set_is_enabled(on);
-    }
 }
 
 fn show_color(

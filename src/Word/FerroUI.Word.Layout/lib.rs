@@ -31,7 +31,7 @@ pub use locate::{
 };
 pub use page::{Layout, PageEdge};
 pub use paint::{
-    document_colors, read_diagram, write_diagram, DocumentChart, PagePainter, PaintOptions, Pale,
+    document_theme, read_diagram, write_diagram, DocumentChart, PagePainter, PaintOptions, Pale,
     BORDER_PICTURES,
 };
 pub use shape::author_color;

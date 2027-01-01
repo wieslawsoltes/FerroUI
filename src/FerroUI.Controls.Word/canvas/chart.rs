@@ -3,12 +3,11 @@
 use super::overlay::{circle, pen, polygon, HANDLE, OUTLINE, RADIUS};
 use super::pointer::{far, Drag, Keys};
 use super::WordCanvas;
-use crate::charts::{can_move, change_chart, is_part_of};
+use crate::charts::place_part;
 use ferroui_base::media::DrawingContext;
 use ferroui_base::{Point, Rect, Size};
 use ferroui_openxml_charts::{Part, Region};
 use ferroui_word_layout::ObjectPlace;
-use ferroui_word_model::edit::Action;
 
 /// The least width and height of a part.
 const SMALLEST: f64 = 12.0;
@@ -69,7 +68,7 @@ impl WordCanvas {
     }
 
     /// A point of a chart in the control.
-    pub(crate) fn from_chart(&self, object: &ObjectPlace, at: Point) -> Point {
+    pub(crate) fn point_of_chart(&self, object: &ObjectPlace, at: Point) -> Point {
         let corner = object.place.rect.position();
         let point = Point::new(at.x + corner.x, at.y + corner.y);
         self.to_canvas(object.page, object.place.matrix.transform(point))
@@ -79,7 +78,7 @@ impl WordCanvas {
     fn chart_place(&self) -> Option<ChartPlace> {
         let session = self.session()?;
         let (part, regions) = session.chart_regions()?;
-        let (true, can_resize) = can_move(part) else {
+        let (true, can_resize) = part.can_move() else {
             return None;
         };
         let chart = session.selected_chart()?;
@@ -116,7 +115,7 @@ impl WordCanvas {
                     area.x + area.width * f64::from(x + 1) / 2.0,
                     area.y + area.height * f64::from(y + 1) / 2.0,
                 );
-                handles.push(((x, y), self.from_chart(&place.object, at)));
+                handles.push(((x, y), self.point_of_chart(&place.object, at)));
             }
         }
         handles
@@ -159,20 +158,17 @@ impl WordCanvas {
             session.select_chart_part(None);
             return false;
         }
-        let part = session.chart_part_for_click(hit);
+        let now = session.chart_part();
+        let part = hit.for_click(now);
         if clicks == 2 {
             // The first click has selected it already, and a third one would go on to a point.
-            if !session
-                .chart_part()
-                .is_some_and(|now| now == part || is_part_of(part, now))
-            {
+            if !now.is_some_and(|now| now == part || now == part.whole()) {
                 session.select_chart_part(Some(part));
             }
             return false;
         }
         // The legend can be dragged by its entries, so a click on one selects it at its end.
-        let is_entry =
-            matches!(part, Part::LegendEntry(_)) && session.chart_part() == Some(Part::Legend);
+        let is_entry = matches!(part, Part::LegendEntry(_)) && now == Some(Part::Legend);
         if !is_entry {
             session.select_chart_part(Some(part));
         }
@@ -186,7 +182,7 @@ impl WordCanvas {
         hit.filter(|hit| *hit != Part::ChartArea)
             .is_some_and(|hit| {
                 let now = self.session().and_then(|session| session.chart_part());
-                !(can_move(hit).0 && now == Some(hit))
+                !(hit.can_move().0 && now == Some(hit))
             })
     }
 
@@ -211,12 +207,7 @@ impl WordCanvas {
             area.width / size.width,
             area.height / size.height,
         );
-        self.edit(|editor| {
-            editor.update_gesture(Action::Object, |editor| {
-                let part = drag.place.part;
-                change_chart(editor, |_, chart| chart.set_layout(part, Some(area)));
-            })
-        });
+        self.edit(|editor| place_part(editor, drag.place.part, area));
     }
 
     pub(super) fn release_chart(&self, drag: &ChartDrag) {
@@ -233,8 +224,8 @@ impl WordCanvas {
         let Some((part, regions)) = regions else {
             return;
         };
-        let (_, has_handles) = can_move(part);
-        let to_canvas = |point: Point| self.from_chart(object, point);
+        let (_, has_handles) = part.can_move();
+        let to_canvas = |point: Point| self.point_of_chart(object, point);
         let outline = pen(OUTLINE, 1.0);
         // The points of a long series are not all marked.
         let count: usize = regions

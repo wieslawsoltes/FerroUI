@@ -32,6 +32,8 @@ ferroui-base = { workspace = true, features = ["markup-functions"] }
 ferroui-controls.workspace = true
 # The color and font boxes of the dialogs.
 ferroui-controls-office.workspace = true
+# The cells with the data of charts.
+ferroui-controls-spreadsheet.workspace = true
 # The text of the documents is laid out with it.
 ferroui-document-text.workspace = true
 ferroui-drawingml.workspace = true
@@ -40,9 +42,6 @@ ferroui-markup-xaml.workspace = true
 ferroui-openxml.workspace = true
 ferroui-openxml-charts.workspace = true
 ferroui-printing.workspace = true
-# The data of charts.
-ferroui-spreadsheet-core.workspace = true
-ferroui-spreadsheet-xlsx.workspace = true
 ferroui-word-layout.workspace = true
 ferroui-word-model.workspace = true
 rustc-hash.workspace = true
@@ -57,6 +56,7 @@ ferroui-headless.workspace = true
 ferroui-markup-xaml-loader = { workspace = true, features = ["runtime", "testing", "emitter"] }
 # The examples and the tests draw with the processor, so they need neither a GPU nor Skia.
 ferroui-platform-integration = { workspace = true, features = ["headless-harfbuzz", "vello"] }
+ferroui-spreadsheet-core.workspace = true
 ferroui-themes-fluent.workspace = true
 
 # The group of the crate in the table of the README (docs/release.md).

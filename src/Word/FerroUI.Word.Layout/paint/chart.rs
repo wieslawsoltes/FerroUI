@@ -11,7 +11,7 @@ use std::rc::Rc;
 
 /// A chart of a document as it was drawn.
 pub struct DocumentChart {
-    pub space: ChartSpace,
+    pub space: Rc<ChartSpace>,
     pub drawing: ChartDrawing,
 }
 
@@ -87,6 +87,9 @@ impl Sheet<'_> {
         }
         let drawing = ferroui_openxml_charts::draw(&space, size, &painter, &self.context.text);
         scene.transformed(&Rc::new(drawing.scene()), matrix);
-        *self.chart.borrow_mut() = Some(Rc::new(DocumentChart { space, drawing }));
+        *self.chart.borrow_mut() = Some(Rc::new(DocumentChart {
+            space: Rc::new(space),
+            drawing,
+        }));
     }
 }

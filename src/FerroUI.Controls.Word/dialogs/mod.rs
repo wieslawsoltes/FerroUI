@@ -232,7 +232,6 @@ impl WordEditor {
             WordCommand::NumberValueDialog => list::open_start(&form),
             WordCommand::NewStyleDialog => style::open(&form, None),
             WordCommand::ObjectDialog => object::open_layout(&form),
-            WordCommand::FormatObjectDialog => object::open_format(&form),
             WordCommand::AltTextDialog => object::open_text(&form),
             WordCommand::ControlDialog => control::open(&form),
             WordCommand::PageColorDialog => document::open_background(&form),

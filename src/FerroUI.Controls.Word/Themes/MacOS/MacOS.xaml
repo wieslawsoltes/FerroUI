@@ -12,9 +12,9 @@
         <Setter Property="Template">
           <ControlTemplate>
             <Border Background="{TemplateBinding Background}" ClipToBounds="True">
-              <Grid RowDefinitions="Auto,*" ColumnDefinitions="Auto,Auto,*,Auto">
+              <Grid RowDefinitions="Auto,*,Auto" ColumnDefinitions="Auto,Auto,*,Auto">
                 <Border Name="PART_LeftPane"
-                        Grid.RowSpan="2"
+                        Grid.RowSpan="3"
                         Grid.Column="0"
                         IsVisible="False"
                         Background="{DynamicResource SolidBackgroundFillColorBaseBrush}"
@@ -29,12 +29,21 @@
                               HorizontalScrollBarVisibility="Auto"
                               VerticalScrollBarVisibility="Auto" />
                 <Border Name="PART_RightPane"
-                        Grid.RowSpan="2"
+                        Grid.RowSpan="3"
                         Grid.Column="3"
                         IsVisible="False"
                         Background="{DynamicResource SolidBackgroundFillColorBaseBrush}"
                         BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
                         BorderThickness="1,0,0,0"
+                        TextElement.Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                <Border Name="PART_BottomPane"
+                        Grid.Row="2"
+                        Grid.Column="1"
+                        Grid.ColumnSpan="2"
+                        IsVisible="False"
+                        Background="{DynamicResource SolidBackgroundFillColorBaseBrush}"
+                        BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
+                        BorderThickness="0,1,0,0"
                         TextElement.Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
               </Grid>
             </Border>
@@ -48,4 +57,6 @@
       </ControlTheme>
     </ResourceDictionary>
   </Styles.Resources>
+  <!-- The cells with the data of a chart. -->
+  <StyleInclude Source="ferres://FerroUI.Controls.Spreadsheet/Themes/MacOS/MacOS.xaml" />
 </Styles>

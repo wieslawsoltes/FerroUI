@@ -1,20 +1,22 @@
 //! The document that is edited, shared by all controls that show a part of it.
 
-use crate::charts::ChartState;
-use crate::panes::WordPane;
+use crate::look::Kept;
+use crate::panes::{PaneSide, WordPane};
 use crate::spelling::Spelling;
 use ferroui_base::reactive::{Disposable, IDisposable, Subscription};
 use ferroui_base::threading::{Dispatcher, DispatcherPriority};
 use ferroui_base::utilities::HandlerList;
 use ferroui_document_text::{CorrectOptions, TextContext};
-use ferroui_word_layout::{Layout, Locator, Markup, Options, PagePainter};
+use ferroui_word_layout::{DocumentChart, Layout, Locator, Markup, Options, PagePainter};
 use ferroui_word_model::edit::{Action, Editor, FieldSource, Fragment, Search};
 use ferroui_word_model::{
-    DateNames, DateTime, Document, NumberFormat, ParagraphProps, Position, RunProps, Str, TextRange,
+    DateNames, DateTime, Document, NumberFormat, Object, ParagraphProps, Position, RunProps, Str,
+    TextRange,
 };
 use std::cell::{Cell, RefCell};
 use std::path::{Path, PathBuf};
 use std::rc::{Rc, Weak};
+use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 /// How long pages are made at a time while nothing else happens.
@@ -100,20 +102,27 @@ pub struct ViewOptions {
     pub left_pane: Option<WordPane>,
     /// The pane on the right of the pages.
     pub right_pane: Option<WordPane>,
+    /// The pane under the pages.
+    pub bottom_pane: Option<WordPane>,
     pub layout: Options,
 }
 
 impl ViewOptions {
+    /// The open panes on the left, on the right and under the pages.
+    pub fn panes(&self) -> [Option<WordPane>; 3] {
+        [self.left_pane, self.right_pane, self.bottom_pane]
+    }
+
     pub fn is_pane_open(&self, pane: WordPane) -> bool {
-        [self.left_pane, self.right_pane].contains(&Some(pane))
+        self.panes().contains(&Some(pane))
     }
 
     /// Opens a pane in place of the one on its side, or closes it.
     pub fn set_pane(&mut self, pane: WordPane, is_open: bool) {
-        let side = if pane.is_left() {
-            &mut self.left_pane
-        } else {
-            &mut self.right_pane
+        let side = match pane.side() {
+            PaneSide::Left => &mut self.left_pane,
+            PaneSide::Right => &mut self.right_pane,
+            PaneSide::Bottom => &mut self.bottom_pane,
         };
         if is_open {
             *side = Some(pane);
@@ -134,6 +143,7 @@ impl Default for ViewOptions {
             flow: PageFlow::Column,
             left_pane: None,
             right_pane: None,
+            bottom_pane: None,
             layout: Options {
                 placeholders: true,
                 ..Options::default()
@@ -151,6 +161,9 @@ pub struct CopiedFormat {
     pub paragraph_style: Option<Str>,
 }
 
+/// A chart with the object it is in.
+type DrawnChart = (Arc<Object>, Rc<DocumentChart>);
+
 /// An editor of a document with its pages, and what the controls of one window share: the
 /// clipboard, the copied format and the options.
 pub struct WordSession {
@@ -166,7 +179,8 @@ pub struct WordSession {
     search: RefCell<Option<Rc<Search>>>,
     path: RefCell<Option<PathBuf>>,
     spelling: Spelling,
-    charts: ChartState,
+    /// The chart that was drawn to look into it while its page is not shown.
+    drawn_chart: RefCell<Option<DrawnChart>>,
     /// What a choice would do is in the document, as a gesture that is not finished.
     is_previewing: Cell<bool>,
     /// Pages are made in the background.
@@ -203,7 +217,7 @@ impl WordSession {
             search: RefCell::default(),
             path: RefCell::default(),
             spelling: Spelling::default(),
-            charts: ChartState::default(),
+            drawn_chart: RefCell::default(),
             is_previewing: Cell::new(false),
             is_making: Cell::new(false),
             last_news: Cell::new(None),
@@ -369,8 +383,8 @@ impl WordSession {
         &self.painter
     }
 
-    pub(crate) fn charts(&self) -> &ChartState {
-        &self.charts
+    pub(crate) fn drawn_chart(&self) -> &RefCell<Option<DrawnChart>> {
+        &self.drawn_chart
     }
 
     /// The height of the line of the caret, in points.
@@ -522,6 +536,7 @@ impl WordSession {
 
 fn edit(document: Document) -> Editor {
     let mut editor = Editor::new(document);
+    Kept::attach(&mut editor);
     editor.clock = Box::new(|| {
         // Word writes the local time to the minute, as if it was that of UTC. So what is typed in
         // one minute is one change.

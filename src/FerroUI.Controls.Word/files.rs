@@ -308,6 +308,26 @@ impl WordEditor {
     }
 }
 
+impl WordEditor {
+    /// Asks for a picture and fills the selected shape or the selected part of a chart with it.
+    pub(crate) fn choose_fill_picture(&self) -> bool {
+        self.run_files("Picture Fill", |session, storage| async move {
+            let options = FilePickerOpenOptions::new().with_file_type_filter(vec![pictures()]);
+            let files = storage.open_file_picker_async(options).await;
+            let files = files.map_err(|error| error.to_string())?;
+            let Some(file) = files.first() else {
+                return Ok(());
+            };
+            let data: Arc<[u8]> = read(file).await?.into();
+            if session.fill_with_picture(data) {
+                return Ok(());
+            }
+            let name = file.name();
+            Err(format!("{name} is not a picture that can be shown."))
+        })
+    }
+}
+
 /// The text a document begins with, as a name for its file.
 fn first_line(document: &Document) -> String {
     let body = document.body();

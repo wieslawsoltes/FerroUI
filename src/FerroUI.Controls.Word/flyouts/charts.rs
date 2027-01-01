@@ -4,6 +4,7 @@ use super::gallery::{Choice, Gallery};
 use crate::canvas::brush;
 use crate::charts::{change_chart, insert_chart};
 use crate::menus::Entry;
+use crate::panes::WordPane;
 use crate::session::WordSession;
 use crate::word_editor::WordEditor;
 use ferroui_controls_office::{
@@ -47,7 +48,10 @@ pub(super) fn insert_gallery(session: &Rc<WordSession>) -> Gallery {
     let insert = |editor: &mut Editor, kind: ChartKind| {
         insert_chart(editor, kind);
     };
-    kinds(session, insert).0.without_preview()
+    let gallery = kinds(session, insert).0.without_preview();
+    gallery.after(|editor, _| {
+        editor.show_pane(WordPane::ChartData, true);
+    })
 }
 
 pub(super) fn kind_gallery(session: &Rc<WordSession>) -> Option<Gallery> {

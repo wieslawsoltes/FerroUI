@@ -2,15 +2,21 @@
 
 use super::{run, settle, stage, Stage};
 use crate::flyouts::charts;
+use crate::look;
 use crate::menus::Entry;
-use crate::WordFlyout;
+use crate::{WordCommand, WordFlyout, WordPane};
 use ferroui_base::input::{MouseButton, RawInputModifiers};
 use ferroui_base::{Point, Rect};
 use ferroui_controls_office::chart_part_name;
+use ferroui_drawingml::color::DrawingColor;
+use ferroui_drawingml::fill::Fill;
 use ferroui_openxml_charts::model::{LegendPosition, Series};
 use ferroui_openxml_charts::{ChartKind, Part, Stacking};
 use ferroui_platform_integration::headless::HeadlessWindowExtensions;
-use ferroui_word_model::{docx, Document};
+use ferroui_spreadsheet_core::{CellRef, CellValue, RangeRef};
+use ferroui_word_model::edit::Selection;
+use ferroui_word_model::{docx, Anchor, Document, Path, Position, StoryId};
+use std::time::Duration;
 
 fn chart() -> Stage {
     let stage = stage();
@@ -24,11 +30,17 @@ fn chart() -> Stage {
 }
 
 impl Stage {
+    /// Lets the panes follow the last change, which they do when nobody types.
+    fn wait(&self) {
+        std::thread::sleep(Duration::from_millis(250));
+        settle();
+    }
+
     /// Where a point of the selected chart is in the window.
     fn chart_point(&self, at: Point) -> Point {
         let canvas = self.editor.canvas();
         let object = canvas.selected_object().expect("a chart is selected");
-        let at = canvas.from_chart(&object, at);
+        let at = canvas.point_of_chart(&object, at);
         canvas
             .translate_point(at, &self.window)
             .expect("the canvas is shown")
@@ -106,7 +118,8 @@ fn a_chart_is_inserted_with_its_data() {
         let (names, has_workbook) = names(&document);
         assert_eq!(names, ["Series 1", "Series 2", "Series 3"]);
         assert!(has_workbook);
-        // One step takes it away again.
+        // One step takes it away again, once the keys are not for its cells.
+        stage.editor.canvas().focus();
         stage.keys("Ctrl+Z");
         assert!(!stage.session.has_chart());
     });
@@ -244,5 +257,152 @@ fn the_menus_of_a_chart_have_its_elements_and_parts() {
         assert!(parts.contains(&"Plot Area".to_owned()), "{parts:?}");
         let menu = names(&stage.editor.text_menu());
         assert!(menu.contains(&"Chart Elements".to_owned()), "{menu:?}");
+    });
+}
+
+#[test]
+fn the_cells_of_a_chart_change_it_and_follow_it() {
+    run(|| {
+        let stage = chart();
+        let values = || {
+            let chart = stage.session.selected_chart().expect("a chart");
+            let series = chart.space.series();
+            series
+                .map(|(_, series)| series.values.values.clone())
+                .collect::<Vec<_>>()
+        };
+        let before = values();
+        // A new chart comes with its cells.
+        let cells = stage.editor.chart_data_editor().expect("the cells");
+        assert!(cells.is_attached_to_visual_tree() && cells.bounds().height > 100.0);
+        assert!(cells.is_keyboard_focus_within());
+        let data = cells.session().expect("a workbook");
+        let put = |row: u32, column: u32, text: &str| {
+            let at = CellRef::new(row, column);
+            data.select(&[RangeRef::new(at, at)], at);
+            settle();
+            stage.window.key_text_input(text);
+            stage.keys("Enter");
+        };
+        put(1, 1, "12");
+        assert_eq!(values()[0][0], Some(12.0));
+        // A row below the others becomes a category, and a column beside them a series.
+        let (rows, columns) = (before[0].len() as u32, before.len() as u32);
+        put(rows + 1, 1, "7");
+        assert_eq!(
+            (values()[0].len(), values()[0].last()),
+            (before[0].len() + 1, Some(&Some(7.0)))
+        );
+        put(1, columns + 1, "3");
+        assert_eq!(values().len(), before.len() + 1);
+        // The cells follow what is undone.
+        while values() != before {
+            assert!(stage.session.edit(|editor| editor.undo()));
+        }
+        stage.wait();
+        let first = data.read_workbook(|workbook| {
+            let sheet = workbook.sheet_at(0).expect("a sheet");
+            sheet.cells.value(CellRef::new(1, 1))
+        });
+        assert_eq!(Some(first), before[0][0].map(CellValue::Number));
+        stage.editor.run(WordCommand::SwitchRowColumn);
+        assert_eq!(values().len(), before[0].len());
+        // Without a chart there are no cells.
+        stage.session.edit(|editor| {
+            let start = editor.document().start_of(StoryId::BODY);
+            editor.set_caret(start);
+        });
+        stage.wait();
+        assert!(stage.editor.chart_data_editor().is_none());
+        stage.editor.show_pane(WordPane::ChartData, false);
+    });
+}
+
+#[test]
+fn the_format_goes_to_the_selected_part() {
+    run(|| {
+        let stage = chart();
+        stage.editor.show_pane(WordPane::Format, true);
+        stage.wait();
+        let red = Fill::Solid(DrawingColor::rgb(0xFF_0000));
+        for part in [
+            None,
+            Some(Part::PlotArea),
+            Some(series(1)),
+            Some(point(0, 2)),
+        ] {
+            stage.session.select_chart_part(part);
+            stage.wait();
+            stage.session.edit(|editor| {
+                assert!(look::set_fill(editor, &red), "{part:?}");
+                assert!(look::change_line(editor, &|line| line.width = Some(38_100)));
+            });
+            let look = stage.session.read(look::look).expect("a look");
+            let fill = look.fill.as_ref().map(|fill| &fill.value);
+            let width = look.line.as_ref().and_then(|line| line.value.width);
+            assert_eq!((fill, width), (Some(&red), Some(38_100)), "{part:?}");
+        }
+        let chart = stage.session.selected_chart().expect("a chart");
+        let of_series = |index: usize| {
+            let series = chart.space.series_at(0, index).expect("a series");
+            series.properties.fill.clone()
+        };
+        assert_ne!(of_series(0), Some(red.clone()), "only one of its points");
+        assert_eq!(of_series(1), Some(red));
+        // A line has nothing to fill, and a chart no depth.
+        for (flyout, is_enabled) in [
+            (WordFlyout::ShapeFill, true),
+            (WordFlyout::ShapeEffects, true),
+            (WordFlyout::ShapeStyles, false),
+        ] {
+            assert_eq!(
+                stage.editor.is_flyout_enabled(flyout),
+                is_enabled,
+                "{flyout:?}"
+            );
+        }
+        let _ = stage.window.capture_rendered_frame();
+    });
+}
+
+/// A picture of one red point.
+const POINT: &[u8] = &[
+    0x89, b'P', b'N', b'G', 0x0D, 0x0A, 0x1A, 0x0A, 0, 0, 0, 13, b'I', b'H', b'D', b'R', 0, 0, 0,
+    1, 0, 0, 0, 1, 8, 2, 0, 0, 0, 0x90, 0x77, 0x53, 0xDE, 0, 0, 0, 12, b'I', b'D', b'A', b'T',
+    0x78, 0x9C, 0x63, 0xF8, 0xCF, 0xC0, 0, 0, 3, 1, 1, 0, 0xC9, 0xFE, 0x92, 0xEF, 0, 0, 0, 0, b'I',
+    b'E', b'N', b'D', 0xAE, 0x42, 0x60, 0x82,
+];
+
+#[test]
+fn a_picture_fills_a_shape_and_a_part_of_a_chart() {
+    run(|| {
+        let stage = chart();
+        stage.session.select_chart_part(Some(series(1)));
+        assert!(stage.session.fill_with_picture(POINT.into()));
+        assert!(!stage.session.fill_with_picture(b"no picture"[..].into()));
+        stage.session.edit(|editor| {
+            editor.set_caret(editor.document().start_of(StoryId::BODY));
+            let size = (914_400, 914_400);
+            assert!(editor.insert_shape("rect", size, &Anchor::default(), false));
+        });
+        assert!(stage.session.fill_with_picture(POINT.into()));
+        let data = docx::write_bytes(&stage.session.document(), Default::default()).unwrap();
+        let session = crate::WordSession::new(docx::read_bytes(data).unwrap());
+        let mut filled = 0;
+        for block in 0..2 {
+            let start = Position::new(StoryId::BODY, Path::top(block), 0);
+            session.edit(|editor| {
+                editor.select(Selection::new(start.clone(), start.with_offset(1)));
+            });
+            session.select_chart_part(session.has_chart().then_some(series(1)));
+            let look = session.read(look::look).expect("a shape or a chart");
+            let Some(Fill::Picture(fill)) = look.fill.as_ref().map(|fill| fill.value.clone())
+            else {
+                panic!("no picture in {block}");
+            };
+            let name = fill.blip.embed.as_deref().expect("a part of the file");
+            filled += usize::from(!name.is_empty());
+        }
+        assert_eq!(filled, 2);
     });
 }

@@ -2,6 +2,7 @@
 //! and the keys all run the same ones.
 
 use crate::canvas::{WordCanvas, WordTool};
+use crate::charts;
 use crate::clipboard::PasteOption;
 use crate::dialogs::WrapStyle;
 use crate::panes::WordPane;
@@ -235,7 +236,9 @@ commands! {
     ChangePicture = "Change Picture";
     InsertPicture = "Picture from File";
     ObjectDialog = "Size and Position";
-    FormatObjectDialog = "Format Object";
+    FormatPane = "Format";
+    EditChartData = "Edit Data";
+    SwitchRowColumn = "Switch Row/Column";
     AltTextDialog = "Edit Alt Text";
 
     RichTextControl = "Rich Text Content Control";
@@ -390,7 +393,9 @@ impl WordCommand {
             Is::ShowRulers => "Rulers",
             Is::ShowComments | Is::CommentsPane => "Comments",
             Is::ObjectDialog => "ObjectPosition",
-            Is::FormatObjectDialog => "FormatPane",
+            Is::FormatPane => "FormatPane",
+            Is::EditChartData => "ChartData",
+            Is::SwitchRowColumn => "ChartSwitch",
             Is::AltTextDialog => "Info",
             Is::PictureControl => "InsertPicture",
             Is::DateControl | Is::DateDialog => "InsertDate",
@@ -607,6 +612,8 @@ impl WordCommand {
                     | CommentsPane
                     | ReviewPane
                     | EquationPane
+                    | FormatPane
+                    | EditChartData
                     | EquationDisplay
                     | EquationText
                     | Crop
@@ -1113,6 +1120,7 @@ impl WordCanvas {
                 self.order_object(command)
             }
             Is::Crop => self.toggle_crop(),
+            Is::SwitchRowColumn => edit(&mut charts::switch_chart_rows),
             Is::RemoveLink => edit(&mut |editor| editor.remove_link()),
             Is::OpenLink => self.open_link_here(),
             Is::RemoveControl => edit(&mut |editor| match editor.control() {
@@ -1307,12 +1315,13 @@ impl WordCanvas {
             }
             Is::Crop => self.can_crop(),
             Is::ChangePicture => self.can_crop(),
+            Is::SwitchRowColumn => session.has_chart(),
+            Is::EditChartData => session.has_chart() || view.is_pane_open(WordPane::ChartData),
             Is::RotateRight
             | Is::RotateLeft
             | Is::FlipHorizontal
             | Is::FlipVertical
             | Is::ObjectDialog
-            | Is::FormatObjectDialog
             | Is::AltTextDialog => self.selected_object().is_some(),
             _ if command.wrap().is_some() => self.selected_object().is_some(),
             Is::OpenLink | Is::RemoveLink => session.read(|editor| {

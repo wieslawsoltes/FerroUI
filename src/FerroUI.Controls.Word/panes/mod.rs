@@ -3,7 +3,9 @@
 
 mod changes;
 mod comments;
+mod data;
 mod equation;
+mod format;
 mod navigation;
 mod replace;
 mod rows;
@@ -26,9 +28,19 @@ use ferroui_base::{Ref, Thickness};
 use ferroui_controls::automation::AutomationProperties;
 use ferroui_controls::primitives::Thumb;
 use ferroui_controls::{Button, Dock, DockPanel, ListBox, TextBlock, ToolTip};
+use ferroui_controls_spreadsheet::SpreadsheetEditor;
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use std::time::Duration;
+
+/// Where a pane is.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum PaneSide {
+    Left,
+    Right,
+    /// Under the pages.
+    Bottom,
+}
 
 /// A pane beside the pages.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -47,12 +59,19 @@ pub enum WordPane {
     Equation,
     /// The wrong words, one after the other.
     Spelling,
+    /// The look of the selected picture, shape or part of a chart.
+    Format,
+    /// The cells with the data of the selected chart.
+    ChartData,
 }
 
 impl WordPane {
-    /// Whether it is on the left of the pages.
-    pub fn is_left(self) -> bool {
-        self == Self::Navigation
+    pub fn side(self) -> PaneSide {
+        match self {
+            Self::Navigation => PaneSide::Left,
+            Self::ChartData => PaneSide::Bottom,
+            _ => PaneSide::Right,
+        }
     }
 
     pub fn title(self) -> &'static str {
@@ -65,6 +84,8 @@ impl WordPane {
             Self::Changes => "Revisions",
             Self::Equation => "Equation",
             Self::Spelling => "Spelling",
+            Self::Format => "Format",
+            Self::ChartData => "Chart Data",
         }
     }
 
@@ -77,6 +98,8 @@ impl WordPane {
             WordCommand::ReviewPane => Self::Changes,
             WordCommand::EquationPane => Self::Equation,
             WordCommand::Spelling => Self::Spelling,
+            WordCommand::FormatPane => Self::Format,
+            WordCommand::EditChartData => Self::ChartData,
             _ => return None,
         })
     }
@@ -110,7 +133,7 @@ impl Pane {
     pub fn open(
         editor: &Ref<WordEditor>,
         kind: WordPane,
-        width: &Rc<Cell<f64>>,
+        size: &Rc<Cell<f64>>,
     ) -> Option<Rc<Self>> {
         let session = editor.session()?;
         let frame = DockPanel::new();
@@ -126,7 +149,7 @@ impl Pane {
             timer: RefCell::default(),
             changed: RefCell::default(),
         });
-        this.arrange(editor, width);
+        this.arrange(editor, size);
         match kind {
             WordPane::Navigation => navigation::fill(&this),
             WordPane::Replace => replace::fill(&this),
@@ -136,6 +159,8 @@ impl Pane {
             WordPane::Changes => changes::fill(&this),
             WordPane::Equation => equation::fill(&this),
             WordPane::Spelling => spelling::fill(&this),
+            WordPane::Format => format::fill(&this),
+            WordPane::ChartData => data::fill(&this),
         }
         let weak = Rc::downgrade(&this);
         *this.changed.borrow_mut() = Some(session.changed(move |change| {
@@ -147,28 +172,51 @@ impl Pane {
         Some(this)
     }
 
-    /// The heading with the button to close the pane, and the edge that makes it wider.
-    fn arrange(&self, editor: &Ref<WordEditor>, width: &Rc<Cell<f64>>) {
+    /// The heading with the button to close the pane, and the edge that makes it wider or higher.
+    fn arrange(&self, editor: &Ref<WordEditor>, size: &Rc<Cell<f64>>) {
         let frame = &self.frame;
-        frame.set_width(width.get());
         AutomationProperties::set_name(frame, Some(self.kind.title()));
+        let side = self.kind.side();
+        let is_bottom = side == PaneSide::Bottom;
+        let resize = move |frame: &DockPanel, size: f64| match is_bottom {
+            true => frame.set_height(size),
+            false => frame.set_width(size),
+        };
+        resize(frame, size.get());
         let edge = Thumb::new();
-        edge.set_width(5.0);
         edge.set_background(Some(Brushes::transparent()));
-        edge.set_cursor(Some(Cursor::new(StandardCursorType::SizeWestEast)));
-        let is_left = self.kind.is_left();
-        DockPanel::set_dock(&edge, if is_left { Dock::Right } else { Dock::Left });
-        let (own, width, owner) = (frame.downgrade(), width.clone(), editor.downgrade());
+        let (cursor, place) = match side {
+            PaneSide::Left => (StandardCursorType::SizeWestEast, Dock::Right),
+            PaneSide::Right => (StandardCursorType::SizeWestEast, Dock::Left),
+            PaneSide::Bottom => (StandardCursorType::SizeNorthSouth, Dock::Top),
+        };
+        edge.set_cursor(Some(Cursor::new(cursor)));
+        match is_bottom {
+            true => edge.set_height(5.0),
+            false => edge.set_width(5.0),
+        }
+        DockPanel::set_dock(&edge, place);
+        let (own, size, owner) = (frame.downgrade(), size.clone(), editor.downgrade());
         edge.drag_delta(move |_, e| {
             let Some((frame, editor)) = own.upgrade().zip(owner.upgrade()) else {
                 return;
             };
-            let by = if is_left { e.vector.x } else { -e.vector.x };
-            let most = (editor.bounds().width * 0.6).max(200.0);
-            width.set((width.get() + by).clamp(180.0, most));
-            frame.set_width(width.get());
+            let room = editor.bounds();
+            let (by, room, least) = match side {
+                PaneSide::Left => (e.vector.x, room.width, 180.0),
+                PaneSide::Right => (-e.vector.x, room.width, 180.0),
+                PaneSide::Bottom => (-e.vector.y, room.height, 100.0),
+            };
+            let most = (room * 0.6).max(least + 20.0);
+            size.set((size.get() + by).clamp(least, most));
+            resize(&frame, size.get());
         });
         frame.children().add(edge);
+        self.add_keys(editor);
+        if self.kind == WordPane::ChartData {
+            // It has a heading of its own.
+            return;
+        }
 
         let top = DockPanel::new();
         top.set_margin(Thickness::new(10.0, 8.0, 6.0, 4.0));
@@ -189,9 +237,12 @@ impl Pane {
         title.set_vertical_alignment(VerticalAlignment::Center);
         top.children().add(title);
         self.add(Dock::Top, top.upcast());
+    }
 
+    /// Escape leads back to the pages.
+    fn add_keys(&self, editor: &Ref<WordEditor>) {
         let owner = editor.downgrade();
-        frame.add_handler_with(
+        self.frame.add_handler_with(
             InputElement::key_down_event(),
             move |_, e: &KeyEventArgs| {
                 if let Some(editor) = owner.upgrade() {
@@ -220,16 +271,24 @@ impl Pane {
         self.form.editor.upgrade()
     }
 
-    pub fn set_focus(&self, view: View) {
-        *self.focus.borrow_mut() = Some(view);
+    pub fn set_focus(&self, view: impl Into<Option<View>>) {
+        *self.focus.borrow_mut() = view.into();
+    }
+
+    /// The cells of a workbook that the pane shows.
+    pub fn cells(&self) -> Option<Ref<SpreadsheetEditor>> {
+        self.focus.borrow().as_ref()?.cast::<SpreadsheetEditor>()
     }
 
     /// Moves the focus into the pane when it has been arranged.
     pub fn focus(&self) {
         if let Some(view) = self.focus.borrow().clone() {
-            later(move || match view.cast::<ListBox>() {
-                Some(list) => rows::focus_row(&list),
-                None => {
+            later(move || {
+                if let Some(list) = view.cast::<ListBox>() {
+                    rows::focus_row(&list);
+                } else if let Some(cells) = view.cast::<SpreadsheetEditor>() {
+                    cells.focus_cells();
+                } else {
                     view.focus();
                 }
             });

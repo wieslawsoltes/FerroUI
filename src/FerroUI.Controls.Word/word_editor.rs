@@ -22,6 +22,7 @@ use ferroui_controls::primitives::{
 };
 use ferroui_controls::{Border, ControlImpl, ScrollViewer};
 use ferroui_controls_office::PaletteColor;
+use ferroui_controls_spreadsheet::SpreadsheetEditor;
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
@@ -47,8 +48,8 @@ pub enum ZoomMode {
 
 #[derive(Default)]
 struct Parts {
-    /// Where the panes on the left and on the right are.
-    panes: [Option<Ref<Border>>; 2],
+    /// Where the panes on the left, on the right and under the pages are.
+    panes: [Option<Ref<Border>>; 3],
     scroll_viewer: Option<Ref<ScrollViewer>>,
     horizontal: Option<Ref<WordRuler>>,
     vertical: Option<Ref<WordRuler>>,
@@ -61,8 +62,9 @@ pub struct WordEditor {
     canvas: Ref<WordCanvas>,
     parts: RefCell<Parts>,
     /// The open panes on the left and on the right.
-    panes: RefCell<[Option<Rc<Pane>>; 2]>,
-    pane_widths: [Rc<Cell<f64>>; 2],
+    panes: RefCell<[Option<Rc<Pane>>; 3]>,
+    /// The widths of the panes at the sides, and the height of the one below.
+    pane_sizes: [Rc<Cell<f64>>; 3],
     changes: RefCell<Option<Subscription>>,
     mode: Cell<ZoomMode>,
     is_fitting: Cell<bool>,
@@ -143,7 +145,7 @@ impl TemplatedControlImpl for WordEditor {
             place.set_child(None);
         }
         let parts = Parts {
-            panes: ["PART_LeftPane", "PART_RightPane"]
+            panes: ["PART_LeftPane", "PART_RightPane", "PART_BottomPane"]
                 .map(|name| e.name_scope().find_as::<Border>(name)),
             scroll_viewer: e.name_scope().find_as::<ScrollViewer>("PART_ScrollViewer"),
             horizontal: e.name_scope().find_as::<WordRuler>("PART_HorizontalRuler"),
@@ -211,7 +213,7 @@ impl WordEditor {
             canvas: WordCanvas::new(),
             parts: RefCell::default(),
             panes: RefCell::default(),
-            pane_widths: [260.0, 300.0].map(|width| Rc::new(Cell::new(width))),
+            pane_sizes: [260.0, 300.0, 230.0].map(|size| Rc::new(Cell::new(size))),
             changes: RefCell::default(),
             mode: Cell::default(),
             is_fitting: Cell::new(false),
@@ -243,6 +245,12 @@ impl WordEditor {
             }
         });
         tool.detach();
+        let weak = this.downgrade();
+        this.canvas.set_open_handler(Some(Rc::new(move || {
+            if let Some(this) = weak.upgrade() {
+                this.show_pane(WordPane::Format, true);
+            }
+        })));
         this.connect_menus();
         this
     }
@@ -377,10 +385,15 @@ impl WordEditor {
         open.find(|pane| pane.kind == kind).cloned()
     }
 
+    /// The cells with the data of the selected chart, while they are shown.
+    pub fn chart_data_editor(&self) -> Option<Ref<SpreadsheetEditor>> {
+        self.pane(WordPane::ChartData)?.cells()
+    }
+
     /// Opens and closes the panes as the options of the session say.
     fn update_panes(&self, is_new: bool) {
         let view = self.session().map(|session| session.view_options());
-        let wanted = view.map_or([None, None], |view| [view.left_pane, view.right_pane]);
+        let wanted = view.map_or([None; 3], |view| view.panes());
         let mut is_other = false;
         for (side, wanted) in wanted.into_iter().enumerate() {
             let known = self.panes.borrow()[side].as_ref().map(|pane| pane.kind);
@@ -392,8 +405,8 @@ impl WordEditor {
             if let Some(old) = old {
                 old.close();
             }
-            let width = &self.pane_widths[side];
-            let new = wanted.and_then(|kind| Pane::open(&self.to_ref(), kind, width));
+            let size = &self.pane_sizes[side];
+            let new = wanted.and_then(|kind| Pane::open(&self.to_ref(), kind, size));
             self.panes.borrow_mut()[side] = new;
         }
         if is_other {

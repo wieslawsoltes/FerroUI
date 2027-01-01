@@ -356,6 +356,10 @@ impl WordEditor {
                 menu.push(Entry::Menu("Series Chart Type", series));
             }
             menu.push(Entry::Menu("Chart Elements", charts::elements(session)));
+            menu.extend(commands(&[
+                WordCommand::EditChartData,
+                WordCommand::SwitchRowColumn,
+            ]));
         }
         menu.push(Entry::Menu("Select", charts::parts(session)));
     }
@@ -413,7 +417,7 @@ impl WordEditor {
             C::CaptionDialog,
             C::AltTextDialog,
             C::ObjectDialog,
-            C::FormatObjectDialog,
+            C::FormatPane,
         ]));
     }
 

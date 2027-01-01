@@ -1,7 +1,9 @@
 //! The menus of a ribbon: commands that belong together, and choices that are best read.
 
 use super::WordFlyout as F;
+use crate::charts;
 use crate::commands::{cell_props, WordCommand as C};
+use crate::look;
 use crate::menus::{commands, Entry};
 use crate::session::{PageFlow, ViewOptions, WordSession};
 use crate::word_editor::{WordEditor, ZoomMode};
@@ -692,6 +694,8 @@ impl WordEditor {
             states.any(|state| state.is_enabled)
         };
         let is_open = !self.is_read_only();
+        let reads =
+            |read: fn(&Editor) -> bool| self.session().is_some_and(|session| session.read(read));
         let has_chart = || self.session().is_some_and(|session| session.has_chart());
         match flyout {
             F::Find | F::PageFlow | F::Select => true,
@@ -702,13 +706,16 @@ impl WordEditor {
             }
             F::BringForward => has(&[C::BringForward, C::WrapFront]),
             F::SendBackward => has(&[C::SendBackward, C::WrapBehind]),
-            F::ShapeStyles
-            | F::ShapeFill
-            | F::ShapeOutline
-            | F::ShapeEffects
-            | F::ChangeShape
-            | F::PictureBorder
-            | F::PictureEffects => has(&[C::FormatObjectDialog]),
+            F::ShapeFill => is_open && reads(look::has_area),
+            F::ShapeOutline | F::ShapeEffects | F::PictureBorder | F::PictureEffects => {
+                is_open && reads(look::has_line)
+            }
+            F::ShapeStyles | F::ChangeShape => {
+                is_open
+                    && reads(|editor| {
+                        look::has_line(editor) && charts::chart_space(editor).is_none()
+                    })
+            }
             F::PictureStyles | F::PictureCorrections | F::PictureColor | F::PictureTransparency => {
                 has(&[C::ChangePicture])
             }
