@@ -2645,6 +2645,24 @@ dependencies = [
 ]
 
 [[package]]
+name = "ferroui-controls-presentation"
+version = "0.7.0-preview.1"
+dependencies = [
+ "ferroui-base",
+ "ferroui-build",
+ "ferroui-controls",
+ "ferroui-document-text",
+ "ferroui-drawingml",
+ "ferroui-headless",
+ "ferroui-markup-xaml",
+ "ferroui-markup-xaml-loader",
+ "ferroui-openxml",
+ "ferroui-platform-integration",
+ "ferroui-presentation",
+ "ferroui-themes-fluent",
+]
+
+[[package]]
 name = "ferroui-controls-repeater"
 version = "0.7.0-preview.1"
 dependencies = [

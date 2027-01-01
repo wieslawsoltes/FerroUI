@@ -13,7 +13,7 @@ use ferroui_drawingml::text::Hyperlink;
 use ferroui_drawingml::transform::EmuRect;
 use ferroui_geometry::{Point, Size};
 use ferroui_openxml::units::pixels_to_emu;
-use ferroui_openxml::{ct, rel};
+use ferroui_openxml::{ct, rel, resolve_target};
 use std::sync::Arc;
 
 /// The type and the usual extension of an image, from its first bytes.
@@ -63,6 +63,16 @@ impl Editor {
             ImageContent::Vector(_, size) => *size,
         };
         Some((pixels_to_emu(size.width).max(1), pixels_to_emu(size.height).max(1)))
+    }
+
+    /// The size a picture on the sheet has without being scaled or cropped, in EMU.
+    pub fn picture_size(&self, id: u32) -> Option<(i64, i64)> {
+        let sheet = self.sheet();
+        let blip = &sheet.shape(id)?.picture_fill()?.blip;
+        let relationship =
+            sheet.relationships.get(blip.embed.as_deref()?).filter(|relationship| !relationship.external)?;
+        let uri = resolve_target(&sheet.uri, &relationship.target);
+        self.image_size(&self.document().package().part(&uri)?.data().ok()?)
     }
 
     /// A fill with a picture for the sheet that is edited.

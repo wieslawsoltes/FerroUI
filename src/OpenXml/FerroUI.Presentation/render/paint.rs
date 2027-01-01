@@ -259,14 +259,36 @@ impl SlideRenderer {
 
     /// Draws a sheet, from 0, 0 to its size.
     pub fn draw(&self, sheet: &LaidSheet, target: &mut dyn DrawTarget) {
+        self.draw_behind(sheet, target);
+        self.draw_shapes(sheet, 0..sheet.shapes.len(), target);
+    }
+
+    /// Draws what is behind the shapes of a sheet: its background and what the master and the
+    /// layout show.
+    pub fn draw_behind(&self, sheet: &LaidSheet, target: &mut dyn DrawTarget) {
         sheet.background.draw(target);
-        for laid in sheet.behind.iter().flat_map(|shapes| shapes.iter()).chain(&sheet.shapes) {
+        sheet.behind.iter().flat_map(|shapes| shapes.iter()).for_each(|laid| self.draw_laid(laid, target));
+    }
+
+    /// Draws some of the shapes of a sheet.
+    pub fn draw_shapes(&self, sheet: &LaidSheet, shapes: std::ops::Range<usize>, target: &mut dyn DrawTarget) {
+        for laid in &sheet.shapes[shapes] {
             if let Some(slide) = sheet.slide_image_in(laid) {
                 target.push_transform(laid.to_sheet());
                 slide.draw(target);
                 target.pop();
             }
             self.draw_laid(laid, target);
+        }
+    }
+
+    /// Draws a sheet as it is in a show, without what empty placeholders are for.
+    pub fn draw_final(&self, sheet: &LaidSheet, target: &mut dyn DrawTarget) {
+        self.draw_behind(sheet, target);
+        for index in 0..sheet.shapes.len() {
+            if !sheet.shapes[index].is_left_out {
+                self.draw_shapes(sheet, index..index + 1, target);
+            }
         }
     }
 

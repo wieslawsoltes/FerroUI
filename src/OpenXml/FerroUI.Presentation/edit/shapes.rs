@@ -5,6 +5,7 @@ use crate::model::{Shape, ShapeContent, Sheet};
 use crate::render::{LaidShape, LaidSheet};
 use ferroui_drawingml::effect::Effects;
 use ferroui_drawingml::fill::Fill;
+use ferroui_drawingml::geometry::{GeometryDefinition, PathCommand, PathFill, ShapePath};
 use ferroui_drawingml::line::Line;
 use ferroui_drawingml::properties::{Geometry, ShapeStyle};
 use ferroui_drawingml::text::{
@@ -168,6 +169,25 @@ impl Shape {
         let mut shape = Self::connector(geometry, transform);
         shape.style = Some(Arc::new(ShapeStyle::new_line()));
         shape
+    }
+
+    /// A freeform as it is drawn by hand, from outlines on the sheet in pixels. One whose outlines are
+    /// all open is only a line.
+    pub fn drawn_path(path: &[PathCommand]) -> Option<Self> {
+        let is_closed = path.iter().any(|command| matches!(command, PathCommand::Close));
+        let fill = if is_closed { PathFill::Normal } else { PathFill::None };
+        let path = ShapePath { commands: path.to_vec(), fill, is_stroked: true, is_extrusion_allowed: true };
+        let bounds = path.bounds()?;
+        let emu = |length: f64| pixels_to_emu(length);
+        let place = EmuRect::new(emu(bounds.x), emu(bounds.y), emu(bounds.width).max(1), emu(bounds.height).max(1));
+        let path = path.map(|point| Point::new(emu(point.x - bounds.x) as f64, emu(point.y - bounds.y) as f64));
+        let geometry = GeometryDefinition::of_paths(&[path], place.width as f64, place.height as f64);
+        let mut shape = Self::drawn(Geometry::Custom(Arc::new(geometry)), place);
+        if !is_closed {
+            shape.properties_mut().fill = Some(Fill::None);
+            shape.text = None;
+        }
+        Some(shape)
     }
 
     /// An empty box for text. One that was made with a click gets as wide as its text.
@@ -529,6 +549,16 @@ impl Editor {
             editor.route_connectors(&[shape]);
             changed
         })
+    }
+
+    /// Moves a yellow handle of a shape to a point on the sheet, or as near to it as it can go.
+    pub fn drag_adjust(&mut self, shape: u32, handle: usize, to: Point) -> bool {
+        let laid = self.laid();
+        let Some(laid) = laid.shape(shape) else { return false };
+        let Some((geometry, back)) = laid.geometry_of_shape().zip(laid.to_sheet().try_invert()) else { return false };
+        let adjusts = geometry.drag_handle(laid.size(), handle, to * back);
+        let adjusts: Vec<(&str, f64)> = adjusts.iter().map(|(name, value)| (name.as_str(), *value)).collect();
+        !adjusts.is_empty() && self.set_adjusts(shape, &adjusts)
     }
 
     pub fn rename_shape(&mut self, shape: u32, name: &str) -> bool {
