@@ -596,6 +596,17 @@ check("without the asynchronous clipboard API a paste goes through the paste eve
     await page.waitForService("clipboard", `Some("error:AccessDenied")`);
 });
 
+check("a paste with the keyboard needs no permission to read the clipboard", async (page) => {
+    await withClipboard(page);
+    await page.evaluate(`navigator.clipboard.writeText(" refused").then(() => true)`);
+    await page.setPermission("clipboard-read", "denied");
+    await page.waitFor(`navigator.permissions.query({ name: "clipboard-read" }).then((status) => status.state === "denied")`, 10000);
+    await page.click(...TEXT_BOX);
+    await page.press("End");
+    await page.press("v", ["ctrl"], { ...headlessClipboardKey, commands: ["paste"] });
+    await page.waitFor(`themedView.themedViewState().includes("text=Text box refused;")`, 10000);
+});
+
 check("text dropped on a drop target is delivered with its effect", async (page) => {
     const [x, y] = (await page.services()).drop_target.split(",").map(Number);
     const data = { items: [{ mimeType: "text/plain", data: "dropped text" }], dragOperationsMask: 1 };
