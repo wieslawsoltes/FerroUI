@@ -2590,6 +2590,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "ferroui-controls-office"
+version = "0.7.0-preview.1"
+dependencies = [
+ "ferroui-base",
+ "ferroui-build-scan",
+ "ferroui-controls",
+ "ferroui-controls-color-picker",
+ "ferroui-drawingml",
+ "ferroui-platform-integration",
+ "ferroui-themes-fluent",
+]
+
+[[package]]
 name = "ferroui-controls-opengl"
 version = "0.7.0-preview.1"
 dependencies = [
