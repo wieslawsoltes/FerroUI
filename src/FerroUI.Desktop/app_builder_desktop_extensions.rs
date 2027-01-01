@@ -28,8 +28,12 @@ pub trait AppBuilderDesktopExtensions {
     /// Registers the spell checker of the operating system once the platform services are set
     /// up, so that a `TextBox` with `IsSpellCheckEnabled` underlines its misspelled words
     /// (#1261): `NSSpellChecker` on macOS, the spell checking API of Windows (Windows 8 and
-    /// later). Linux has no spell checker of the platform: spell checking is not available
-    /// there (`ferroui_base::platform::spell_checker()` is `None`), as without this call.
+    /// later). Linux has no spell checker of the platform: with the feature `spell-checker` it is
+    /// the `DictionaryChecker` of `ferroui-spelling` with the Hunspell dictionaries that are
+    /// installed, without it spell checking is not available there
+    /// (`ferroui_base::platform::spell_checker()` is `None`). The `DictionaryChecker` keeps added
+    /// words until the application ends; an application that wants to keep them longer, or has
+    /// dictionaries of its own, registers one itself.
     fn use_platform_spell_checker(&self) -> AppBuilder;
 
     /// Registers the notification service of the operating system once the platform services
@@ -195,7 +199,16 @@ fn register_spell_checker() {
     ferroui_win32::Win32SpellChecker::register();
 }
 
-#[cfg(not(any(target_os = "macos", windows)))]
+#[cfg(all(target_os = "linux", feature = "spell-checker"))]
+fn register_spell_checker() {
+    ferroui_spelling::DictionaryChecker::register();
+}
+
+#[cfg(not(any(
+    target_os = "macos",
+    windows,
+    all(target_os = "linux", feature = "spell-checker")
+)))]
 fn register_spell_checker() {}
 
 /// Registers the notification service of the operating system as

@@ -195,6 +195,9 @@
     "ferroui-skia-ganesh": {
       "Semaphore": 1
     },
+    "ferroui-spelling": {
+      "Dictionary": 1
+    },
     "ferroui-splat": {
       "BooleanDisposable": 1,
       "Comparer": 1,
