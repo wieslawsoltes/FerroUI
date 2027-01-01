@@ -4287,6 +4287,16 @@
         "FerroLean.Src.FerroUIThemesSimple.RootFiles.compiled_xaml_buffer_capacity_and_subslice_safe"
       ],
       "reason": "#2619: regenerated compiled_xaml.rs via regenerate_compiled_xaml after updating DateTimePickerShared XAML (navigation button hover Foreground); zero handwritten Rust logic change."
+    },
+    {
+      "unit": "src/Markup/FerroUI.Markup.Xaml.WinUI",
+      "files": [
+        "src/Markup/FerroUI.Markup.Xaml.WinUI/fixtures/winui_bindings.generated.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.Markup.FerroUIMarkupXamlWinUI.FerroUIMarkupXamlWinUIFixtures.winui_fixture_documents_5_pairwise_distinct"
+      ],
+      "reason": "#2594: regenerated compiled XAML binding fixture with #[optimize(size)] function attributes emitted by rust_emitter; zero semantic or dispatch-table change."
     }
   ]
 }
