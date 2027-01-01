@@ -195,6 +195,55 @@ impl Form {
         });
     }
 
+    /// A number that is taken from elsewhere while its box is empty.
+    pub fn automatic_number(
+        &self,
+        text: &str,
+        get: impl Fn(&Editor) -> Option<f64> + 'static,
+        set: impl Fn(&mut Editor, Option<f64>) + 'static,
+    ) {
+        let input = self.text(
+            text,
+            1,
+            move |editor| get(editor).map(|value| value.to_string()).unwrap_or_default(),
+            move |editor, text| match text.trim() {
+                "" => set(editor, None),
+                text => {
+                    if let Some(value) = text.replace(',', ".").parse().ok().filter(|value: &f64| value.is_finite()) {
+                        set(editor, Some(value));
+                    }
+                }
+            },
+        );
+        input.set_placeholder_text(Some("Auto"));
+    }
+
+    /// One of the names that there are for what is selected. Without any, the row is hidden.
+    pub fn choice_of(
+        &self,
+        text: &str,
+        get: impl Fn(&Editor) -> (Vec<String>, Option<usize>) + 'static,
+        set: impl Fn(&mut Editor, usize) + 'static,
+    ) {
+        let get = Rc::new(get);
+        let (count, selected) = (Rc::clone(&get), Rc::clone(&get));
+        let part = self.group(move |editor| !count(editor).0.is_empty());
+        let names: RefCell<Vec<String>> = RefCell::default();
+        let choice = Rc::new(RefCell::new(None::<Ref<ComboBox>>));
+        let own = Rc::clone(&choice);
+        part.on_update(move |editor| {
+            let (new, _) = get(editor);
+            if let Some(choice) = own.borrow().as_ref().filter(|_| *names.borrow() != new) {
+                choice.items().clear();
+                for name in &new {
+                    choice.items().add(Some(Rc::new(name.clone())));
+                }
+                *names.borrow_mut() = new;
+            }
+        });
+        *choice.borrow_mut() = Some(part.choice(text, &[], move |editor| selected(editor).1, set));
+    }
+
     pub fn check(
         &self,
         text: &str,

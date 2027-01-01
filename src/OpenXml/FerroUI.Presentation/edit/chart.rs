@@ -253,7 +253,7 @@ impl Editor {
 
     /// Replaces the markup of a chart, and its workbook. The other slides and shapes that show the
     /// same part keep what they have.
-    fn put_chart(&mut self, id: u32, markup: Element, workbook: Option<Vec<u8>>) -> bool {
+    pub(super) fn put_chart(&mut self, id: u32, markup: Element, workbook: Option<Vec<u8>>) -> bool {
         fn count(shapes: &[Arc<Shape>], wanted: &str) -> usize {
             let of_shape = |shape: &Arc<Shape>| match &shape.content {
                 ShapeContent::Chart { relationship, .. } => usize::from(&**relationship == wanted),

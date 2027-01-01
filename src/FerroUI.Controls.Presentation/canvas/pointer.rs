@@ -22,7 +22,7 @@ use ferroui_presentation::render::LaidShape;
 use std::rc::Rc;
 
 /// How far the pointer moves before a press becomes a drag.
-const DRAG_DISTANCE: f64 = 3.0;
+pub(super) const DRAG_DISTANCE: f64 = 3.0;
 
 /// By what a selection of text grows while it is dragged.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -110,6 +110,8 @@ pub(super) enum Drag {
         points: Vec<Point>,
     },
     Crop(super::crop::CropDrag),
+    /// Moving a part of a chart, or one of its sides.
+    Chart(super::chart::ChartDrag),
 }
 
 /// What of the keyboard changes a drag.
@@ -218,7 +220,7 @@ impl InputElementImpl for SlideCanvas {
 }
 
 impl SlideCanvas {
-    fn start_drag(&self, drag: Drag) {
+    pub(super) fn start_drag(&self, drag: Drag) {
         *self.drag.borrow_mut() = drag;
         self.overlay.invalidate_visual();
     }
@@ -308,6 +310,9 @@ impl SlideCanvas {
     }
 
     fn press_handle(&self, handle: Handle, point: Point) {
+        if let HandleKind::ChartPart(side) = handle.kind {
+            return self.press_chart_handle(side, point);
+        }
         let Some(laid) = self.laid() else { return };
         let Some(shape) = laid.shape(handle.shape) else { return };
         let snap = self.snapper();
@@ -316,7 +321,7 @@ impl SlideCanvas {
             editor.begin_gesture();
         });
         let drag = match handle.kind {
-            HandleKind::Resize(side) => Drag::Resize {
+            HandleKind::Resize(side) | HandleKind::ChartPart(side) => Drag::Resize {
                 start: point,
                 shape: handle.shape,
                 handle: side,
@@ -362,6 +367,10 @@ impl SlideCanvas {
                 editor.select(Selection::shapes(shapes));
             });
             self.start_drag(Drag::Press { start: point, then: None });
+            return;
+        }
+        let is_chart = self.read(|editor| editor.selected_chart() == Some(id)).unwrap_or(false);
+        if is_chart && self.press_chart(point, clicks) {
             return;
         }
         if clicks == 2 {
@@ -710,6 +719,7 @@ impl SlideCanvas {
                 }
             }
             Drag::Crop(crop) => self.drag_crop(crop, point, keys),
+            Drag::Chart(chart) => self.drag_chart(chart, point, keys),
         }
         *self.drag.borrow_mut() = drag;
         self.overlay.invalidate_visual();
@@ -771,12 +781,13 @@ impl SlideCanvas {
             }
             Drag::Stroke { points } => self.finish_stroke(&points),
             Drag::Crop(_) => self.end_gesture("Crop"),
+            Drag::Chart(chart) => self.release_chart(&chart),
         }
         self.refresh();
         self.update_cursor_at(at);
     }
 
-    fn end_gesture(&self, name: &'static str) {
+    pub(super) fn end_gesture(&self, name: &'static str) {
         self.edit(|editor| editor.end_gesture(name));
     }
 
@@ -790,7 +801,10 @@ impl SlideCanvas {
         let cursor = if self.is_read_only.get() {
             StandardCursorType::Arrow
         } else {
-            self.tool().cursor().unwrap_or_else(|| self.cursor_of(&self.target_at(at)))
+            self.tool().cursor().unwrap_or_else(|| match self.target_at(at) {
+                Target::Shape(_) if self.is_on_chart_part(self.to_sheet(at)) => StandardCursorType::Arrow,
+                target => self.cursor_of(&target),
+            })
         };
         self.set_cursor_type(cursor);
     }
@@ -802,6 +816,7 @@ impl SlideCanvas {
                     let rotation = self.laid().and_then(|laid| Some(laid.shape(handle.shape)?.transform.rotation));
                     resize_cursor(side, f64::from(rotation.unwrap_or(0)) / 60_000.0)
                 }
+                HandleKind::ChartPart(side) => resize_cursor(side, 0.0),
                 HandleKind::Rotate => StandardCursorType::Hand,
                 HandleKind::Adjust(_) => StandardCursorType::Arrow,
                 HandleKind::ConnectorEnd { .. } => StandardCursorType::Cross,

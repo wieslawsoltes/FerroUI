@@ -5,14 +5,14 @@ use super::SlideRenderer;
 use crate::timing::ChartStep;
 use ferroui_drawingml::drawing::{Group, Scene};
 use ferroui_drawingml::geometry::build_geometry;
-use ferroui_geometry::Rect;
+use ferroui_geometry::{Rect, Size};
 use ferroui_openxml::properties::ExtendedProperties;
 use ferroui_openxml_charts::model::ChartSpace;
 use ferroui_openxml_charts::{ChartDrawing, Defaults, Part, Region};
 use std::rc::Rc;
 
 use super::animated::outline;
-use crate::model::ShapeContent;
+use crate::model::{ShapeContent, SheetContext};
 
 /// A chart of a slide with what it looks like.
 pub struct SlideChart {
@@ -111,6 +111,12 @@ impl SlideRenderer {
     /// The chart of a shape; `None` for other shapes, and for a chart that cannot be read.
     pub fn chart(&self, laid: &LaidShape) -> Option<Rc<SlideChart>> {
         laid.chart.get_or_init(|| self.draw_chart(laid).map(Rc::new)).clone()
+    }
+
+    /// Draws a chart that is not in a shape as the sheets with a context would show it.
+    pub fn draw_chart_sample(&self, context: &SheetContext, space: &ChartSpace, size: Size) -> ChartDrawing {
+        let images = super::lay_out::PartImages::of_sheet(&context.package, &context.sheet);
+        ferroui_openxml_charts::draw(space, size, &self.painter(context, &images), &self.text)
     }
 
     fn draw_chart(&self, laid: &LaidShape) -> Option<SlideChart> {

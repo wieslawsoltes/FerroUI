@@ -1,6 +1,7 @@
 //! What the buttons of a ribbon or a tool bar open: galleries that show on the slide what a choice
 //! would do, palettes and menus.
 
+mod charts;
 mod equations;
 mod gallery;
 mod menus;
@@ -12,6 +13,7 @@ mod slides;
 mod tests;
 mod text;
 
+pub(crate) use charts::chart_menu;
 pub use gallery::{FlyoutChoices, FlyoutRow};
 pub use slides::slide_tile;
 
@@ -94,6 +96,15 @@ flyouts! {
     Shapes, "Shapes", "Shapes";
     WordArt, "WordArt", "WordArt";
     Symbols, "Symbol", "Symbol";
+    // Charts
+    InsertChart, "Chart", "Chart";
+    ChartKinds, "Change Chart Type", "ChartType";
+    ChartElements, "Add Chart Element", "ChartElements";
+    ChartLayouts, "Quick Layout", "ChartLayout";
+    ChartColors, "Change Colors", "ChartColors";
+    ChartStyles, "Chart Styles", "ChartStyles";
+    /// The parts of the chart, to select one of them.
+    ChartParts, "Current Selection", "SelectObjects";
     // Equations
     Equations, "Equation", "Equation";
     EquationSymbols, "Symbols", "Symbol";
@@ -202,6 +213,11 @@ impl PresentationEditor {
             F::Animations => motion::effect_gallery(this, false),
             F::AddAnimation => motion::effect_gallery(this, true),
             F::AnimationOptions => motion::effect_options(this),
+            F::InsertChart => charts::insert_gallery(this),
+            F::ChartKinds => charts::kind_gallery(this),
+            F::ChartLayouts => charts::layout_gallery(this),
+            F::ChartColors => charts::color_gallery(this),
+            F::ChartStyles => charts::style_gallery(this),
             _ => equations::gallery(this, flyout),
         }
     }

@@ -185,6 +185,11 @@ commands! {
     DeleteEquationRow, "Delete Row", "";
     DeleteEquationColumn, "Delete Column", "";
 
+    // Charts
+    /// Makes series of the rows of the data, or of its columns again.
+    SwitchRowColumn, "Switch Row/Column", "";
+    EditChartTitle, "Edit Text…", "";
+
     // Arrange
     BringToFront, "Bring to Front", "";
     SendToBack, "Send to Back", "";
@@ -346,6 +351,7 @@ impl EditorCommand {
             C::EquationColumnRight => "InsertColumnRight",
             C::DeleteEquationRow => "DeleteRows",
             C::DeleteEquationColumn => "DeleteColumns",
+            C::SwitchRowColumn => "ChartSwitch",
             _ => self.name(),
         };
         ferroui_controls_office::icon_names().find(|icon| *icon == name)

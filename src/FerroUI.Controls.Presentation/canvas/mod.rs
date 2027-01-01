@@ -2,6 +2,7 @@
 //! to it. It is the content of the scrolling area of a [`SlideEditor`](crate::SlideEditor).
 
 mod caret;
+mod chart;
 mod crop;
 mod keyboard;
 mod overlay;

@@ -10,6 +10,7 @@ use ferroui_drawingml::table::TableProperties;
 use ferroui_drawingml::text::{
     Autofit, Bullet, StrikeKind, TextAlignment, TextAnchor, TextSpacing, TextWrap, UnderlineKind, VerticalText,
 };
+use ferroui_openxml_charts::Part;
 use ferroui_presentation::edit::{Editor, SnapOptions, TextFormat};
 use ferroui_presentation::model::{Shape, ShapeContent, ShapeLock, SheetRef};
 use ferroui_presentation::transition::{Transition, TransitionKind};
@@ -28,6 +29,15 @@ pub struct EquationStatus {
     pub is_empty: bool,
 }
 
+/// The state of the selected chart.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct ChartStatus {
+    /// The part of it that is selected.
+    pub part: Option<Part>,
+    /// That is a title, whose text can be changed.
+    pub has_title_text: bool,
+}
+
 /// The state of an editor for its commands.
 #[derive(Clone, Debug)]
 pub struct EditorStatus {
@@ -43,6 +53,8 @@ pub struct EditorStatus {
     pub is_in_text: bool,
     /// The equation with the caret.
     pub equation: Option<EquationStatus>,
+    /// The selected chart, when it can be changed.
+    pub chart: Option<ChartStatus>,
     /// The selected shapes.
     pub shapes: Vec<Arc<Shape>>,
     /// The properties of the selected table, and whether some of its cells are selected.
@@ -106,6 +118,10 @@ impl EditorStatus {
                     is_empty: math.equations.iter().all(|equation| equation.is_empty()),
                     is_text: editor.is_equation_text(),
                     is_in_grid: editor.is_in_equation_grid(),
+                }),
+                chart: editor.selected_chart().map(|_| ChartStatus {
+                    part: editor.chart_part(),
+                    has_title_text: editor.chart_title_text().is_some(),
                 }),
                 table: editor.selected_table().map(|(_, table, cells)| (table.properties.clone(), cells.is_some())),
                 can_group: editor.can_group(),
@@ -233,6 +249,8 @@ impl EditorStatus {
             C::EquationProfessional | C::EquationLinear | C::EquationLatex | C::EquationText | C::EquationDisplay => {
                 self.equation.is_some()
             }
+            C::SwitchRowColumn => self.chart.is_some(),
+            C::EditChartTitle => self.chart.is_some_and(|chart| chart.has_title_text),
             C::EquationRowAbove
             | C::EquationRowBelow
             | C::EquationColumnLeft

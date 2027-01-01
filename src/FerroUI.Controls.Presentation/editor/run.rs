@@ -371,6 +371,9 @@ impl PresentationEditor {
             C::EquationColumnRight => edit(&|editor| editor.insert_equation_cells(true, true)),
             C::DeleteEquationRow => edit(&|editor| editor.delete_equation_cells(false)),
             C::DeleteEquationColumn => edit(&|editor| editor.delete_equation_cells(true)),
+            // Charts
+            C::SwitchRowColumn => edit(&|editor| editor.switch_chart_rows()),
+            C::EditChartTitle => self.ask_for_chart_title(),
             C::SlideSize => self.ask_for_slide_size(),
             C::ReplaceFonts => self.ask_for_fonts(),
             C::Freeform => self.take_tool(EditorTool::Freeform),

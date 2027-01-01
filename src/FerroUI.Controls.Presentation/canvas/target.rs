@@ -15,6 +15,8 @@ const ROTATE_DISTANCE: f64 = 26.0;
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(super) enum HandleKind {
     Resize(ResizeHandle),
+    /// A side of the selected part of a chart.
+    ChartPart(ResizeHandle),
     Rotate,
     /// The index of an adjust handle of the geometry.
     Adjust(usize),
@@ -100,6 +102,11 @@ impl SlideCanvas {
             if selection.shapes.len() == 1 && !shape.shape.is_locked(ShapeLock::AdjustHandles) {
                 for (index, handle) in shape.geometry.handles.iter().enumerate() {
                     add(HandleKind::Adjust(index), at(handle.position.x, handle.position.y));
+                }
+            }
+            if selection.chart_part().is_some() {
+                for (side, at) in self.chart_handles() {
+                    add(HandleKind::ChartPart(side), at);
                 }
             }
         }

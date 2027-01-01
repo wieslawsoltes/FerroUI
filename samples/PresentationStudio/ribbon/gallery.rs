@@ -74,6 +74,9 @@ impl Form {
             F::TableStyles => {
                 Self { picture: (68.0, 50.0), lines: 1, has_labels: false, columns: (3, 12), beside: (760.0, 1.0) }
             }
+            F::ChartStyles => {
+                Self { picture: (76.0, 54.0), lines: 1, has_labels: false, columns: (3, 12), beside: (560.0, 1.0) }
+            }
             F::EquationSymbols => {
                 Self { picture: (22.0, 22.0), lines: 2, has_labels: false, columns: (4, 20), beside: (1_120.0, 1.0) }
             }
