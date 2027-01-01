@@ -3115,6 +3115,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "ferroui-drawingml"
+version = "0.7.0-preview.1"
+dependencies = [
+ "ferroui-geometry",
+ "ferroui-graphics-contracts",
+ "ferroui-render",
+ "ferroui-rendering-contracts",
+ "smallvec",
+]
+
+[[package]]
 name = "ferroui-dynamic-data"
 version = "0.7.0-preview.1"
 dependencies = [

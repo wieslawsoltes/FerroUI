@@ -235,6 +235,12 @@ Every built-in type, attached property and markup extension is in the default XM
 | [`ferroui-controls-wizard`](https://crates.io/crates/ferroui-controls-wizard) | Guided workflows for FerroUI: a validated wizard definition and session with explicit completion evidence and scoped action receipts, and the Wizard control with its header, step and footer parts and their control themes | [![version](https://img.shields.io/crates/v/ferroui-controls-wizard.svg)](https://crates.io/crates/ferroui-controls-wizard) | [![downloads](https://img.shields.io/crates/d/ferroui-controls-wizard.svg)](https://crates.io/crates/ferroui-controls-wizard) | [![docs.rs](https://img.shields.io/docsrs/ferroui-controls-wizard)](https://docs.rs/ferroui-controls-wizard) |
 | [`ferroui-xaml-behaviors`](https://crates.io/crates/ferroui-xaml-behaviors) | The behaviors, triggers and actions of FerroUI in one crate: the object model, the classic interactions, the custom behaviors, events, drag and drop, responsive classes and animations, each behind a feature | [![version](https://img.shields.io/crates/v/ferroui-xaml-behaviors.svg)](https://crates.io/crates/ferroui-xaml-behaviors) | [![downloads](https://img.shields.io/crates/d/ferroui-xaml-behaviors.svg)](https://crates.io/crates/ferroui-xaml-behaviors) | [![docs.rs](https://img.shields.io/docsrs/ferroui-xaml-behaviors)](https://docs.rs/ferroui-xaml-behaviors) |
 
+**Office documents**
+
+| Crate | Description | Version | Downloads | Documentation |
+|---|---|---|---|---|
+| [`ferroui-drawingml`](https://crates.io/crates/ferroui-drawingml) | DrawingML of Office documents for FerroUI: themes, colors, fills, lines, effects and the geometry of preset and custom shapes, drawn through the rendering contracts | [![version](https://img.shields.io/crates/v/ferroui-drawingml.svg)](https://crates.io/crates/ferroui-drawingml) | [![downloads](https://img.shields.io/crates/d/ferroui-drawingml.svg)](https://crates.io/crates/ferroui-drawingml) | [![docs.rs](https://img.shields.io/docsrs/ferroui-drawingml)](https://docs.rs/ferroui-drawingml) |
+
 **Markup and build**
 
 | Crate | Description | Version | Downloads | Documentation |
