@@ -34,12 +34,16 @@ class FakeElement {
         this.children = [];
         this.parentElement = null;
         this.attributes = {};
+        this.listeners = {};
         this.moves = 0;
         const names = new Set(name === "" ? [] : [name]);
         this.classList = { add: (value) => names.add(value), contains: (value) => names.has(value) };
     }
     get parentNode() { return this.parentElement; }
     setAttribute(name, value) { this.attributes[name] = value; }
+    addEventListener(name, listener) { (this.listeners[name] ??= []).push(listener); }
+    contains(other) { return other === this || this.children.some((child) => child.contains(other)); }
+    hear(name, target, buttons) { this.listeners[name]?.forEach((listener) => listener({ target, buttons })); }
     appendChild(child) {
         child.remove();
         child.parentElement = this;
@@ -124,6 +128,36 @@ test("the pointer goes to the controls in the region and to the view elsewhere",
     NativeControlHost.setInputRegion(host, new Float64Array([0, 0, 10, 10]));
     assert.equal(shields().length, 1, "one element serves every region");
     assert.match(shields()[0].style.clipPath, /ZM0 0h10v10h-10Z"\)$/);
+});
+
+test("a drag that began in the view stays there over the controls", () => {
+    const { container, canvas, host, shields } = view();
+    NativeControlHost.setInputRegion(host, new Float64Array([10, 20, 300, 200]));
+    const clip = shields()[0].style.clipPath;
+    container.hear("pointerdown", shields()[0], 1);
+    assert.equal(shields()[0].style.clipPath, "none");
+    container.hear("pointermove", shields()[0], 1);
+    assert.equal(shields()[0].style.clipPath, "none");
+    // What the drag shows covers the control for a while, and leaves it again.
+    NativeControlHost.setInputRegion(host, new Float64Array([]));
+    NativeControlHost.setInputRegion(host, new Float64Array([10, 20, 150, 200]));
+    assert.equal(shields()[0].style.clipPath, "none");
+    container.hear("pointerup", canvas, 0);
+    assert.match(shields()[0].style.clipPath, /ZM10 20h150v200h-150Z"\)$/);
+    assert.notEqual(shields()[0].style.clipPath, clip);
+
+    // A release outside the window is known by the next move.
+    container.hear("pointerdown", shields()[0], 1);
+    container.hear("pointermove", shields()[0], 0);
+    assert.match(shields()[0].style.clipPath, /^path/);
+});
+
+test("a press in a native control of the page is its own", () => {
+    const { container, host, shields } = view();
+    const { child } = attached(host);
+    NativeControlHost.setInputRegion(host, new Float64Array([10, 20, 300, 200]));
+    container.hear("pointerdown", child, 1);
+    assert.match(shields()[0].style.clipPath, /^path/);
 });
 
 test("an empty region gives the canvas its events again", () => {

@@ -156,7 +156,8 @@ the operation nor the regions.
 | macOS, iOS | Above the surface | The native view |
 
 Limits in the browser: the pointer of a page is the browser's, so while it is over the free part
-of a native view FerroUI has no pointer events; a drag that began in FerroUI keeps them. A
+of a native view FerroUI has no pointer events; a drag that began in FerroUI keeps them (the
+element over the canvas covers the native views until the release). A
 transform that is not a move or a scale does not turn the view.
 
 ### 5.2 Two-Stage `OverlaySlicePlanner` & Demand-Rooting (`+0 B` on `samples/HelloWorld`)
