@@ -250,6 +250,7 @@ ferroui_base::ferro_class_info!(AutoSuggestBox {
 });
 ferro_impl_classes!(AutoSuggestBox: StyledElementImpl, VisualImpl, LayoutableImpl, InteractiveImpl, HeaderedItemsControlImpl);
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for AutoSuggestBox {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
@@ -289,12 +290,14 @@ impl FerroObjectImpl for AutoSuggestBox {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl ControlImpl for AutoSuggestBox {
     fn on_create_automation_peer(this: &Self) -> Ref<AutomationPeer> {
         AutoSuggestBoxAutomationPeer::new(this).upcast()
     }
 }
 
+#[ferroui_base::ferro_override]
 impl ItemsControlImpl for AutoSuggestBox {
     fn on_items_view_collection_changed(this: &Self, args: &ItemsChangedEventArgs<'_>) {
         Self::parent_on_items_view_collection_changed(this, args);
@@ -312,6 +315,7 @@ impl ItemsControlImpl for AutoSuggestBox {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl InputElementImpl for AutoSuggestBox {
     fn on_got_focus(this: &Self, args: &FocusChangedEventArgs) {
         Self::parent_on_got_focus(this, args);
@@ -334,6 +338,7 @@ impl InputElementImpl for AutoSuggestBox {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl TemplatedControlImpl for AutoSuggestBox {
     fn on_apply_template(this: &Self, args: &TemplateAppliedEventArgs) {
         Self::parent_on_apply_template(this, args);

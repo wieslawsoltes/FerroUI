@@ -23,6 +23,7 @@ ferro_class_info!(XamlChartsResources {
     interfaces: [Rc<dyn IResourceProvider>, Rc<dyn IResourceDictionary>, Rc<dyn IThemeVariantProvider>],
 });
 ferro_impl_classes!(XamlChartsResources: ResourceProviderImpl);
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for XamlChartsResources {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);

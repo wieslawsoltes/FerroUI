@@ -18,6 +18,7 @@ fn winui_measure_constraint_rounding_follows_the_inherited_layout_option() {
 
     ferro_class!(ConstraintRecorder: Layoutable);
     ferro_impl_classes!(ConstraintRecorder: FerroObjectImpl, StyledElementImpl, VisualImpl);
+    #[crate::ferro_override]
     impl LayoutableImpl for ConstraintRecorder {
         fn measure_override(this: &Self, available: Size) -> Size {
             this.available.set(available);

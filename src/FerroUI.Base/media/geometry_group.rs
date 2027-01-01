@@ -17,6 +17,7 @@ pub struct GeometryGroup {
 ferro_class!(GeometryGroup: Geometry);
 crate::ferro_class_info!(GeometryGroup { new: GeometryGroup::new });
 
+#[crate::ferro_override]
 impl FerroObjectImpl for GeometryGroup {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
@@ -33,6 +34,7 @@ impl FerroObjectImpl for GeometryGroup {
     }
 }
 
+#[crate::ferro_override]
 impl GeometryImpl for GeometryGroup {
     fn clone_geometry(this: &Self) -> Ref<Geometry> {
         let result = GeometryGroup::new();

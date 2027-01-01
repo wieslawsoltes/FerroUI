@@ -36,6 +36,7 @@ ferro_impl_classes!(
 
 ferroui_base::ferro_impl_classes!(HeaderedContentControl: FerroObjectImpl);
 
+#[ferroui_base::ferro_override]
 impl ContentControlImpl for HeaderedContentControl {
     fn register_content_presenter(this: &Self, presenter: &ContentPresenter) -> bool {
         let mut result = Self::parent_register_content_presenter(this, presenter);

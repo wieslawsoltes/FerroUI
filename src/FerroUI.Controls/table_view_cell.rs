@@ -70,6 +70,7 @@ ferro_impl_classes!(
     ContentControlImpl
 );
 
+#[ferroui_base::ferro_override]
 impl InputElementImpl for TableViewCell {
     fn on_pointer_pressed(this: &Self, e: &PointerPressedEventArgs) {
         Self::parent_on_pointer_pressed(this, e);

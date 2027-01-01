@@ -2722,7 +2722,7 @@ impl<'a> Emitter<'a> {
         let static_resource = self.types.framework_path(FrameworkType::StaticResourceExtension).unwrap_or_default();
         let (statements, resources) = on_demand::with_held_resources(statements, &static_resource);
         let mut text = format!(
-            "/// Adds the content of the object at `{document}({},{})` when somebody first reads it.\nfn {function}(\n",
+            "/// Adds the content of the object at `{document}({},{})` when somebody first reads it.\n#[optimize(size)]\nfn {function}(\n",
             node.line(),
             node.position()
         );
@@ -3907,6 +3907,7 @@ impl<'a> Emitter<'a> {
             node.line(),
             node.position()
         ));
+        text.push_str("#[optimize(size)]\n");
         text.push_str(&format!("fn {function}(\n"));
         text.push_str("    service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,\n");
         text.push_str(
@@ -6114,6 +6115,7 @@ pub fn emit_function<'a>(
     ));
     source.push('\n');
     source.push_str(&format!("/// Generated from `{document_text}`.\n"));
+    source.push_str("#[optimize(size)]\n");
     source.push_str(&format!("pub fn {function_name}(\n"));
     source.push_str("    service_provider: ::core::option::Option<::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>>,\n");
     match populate {
@@ -6495,6 +6497,7 @@ fn split_into_parts_with_backend(
         let part_name = format!("{function_name}_part_{}", parts.len());
         let mut part = String::new();
         part.push_str(&format!("/// Part {} of `{function_name}` (`{document_text}`).\n", parts.len()));
+        part.push_str("#[optimize(size)]\n");
         part.push_str(&format!("fn {part_name}(\n"));
         for name in &run_captured {
             part.push_str(&format!("    {name}: {},\n", types[name]));
@@ -6752,7 +6755,7 @@ mod tests {
         for (index, call) in split[1..split.len() - 1].iter().enumerate() {
             assert_eq!(call, &format!("    build_x_part_{index}(context.clone(), dictionary_0.clone())?;"));
         }
-        assert!(parts[0].starts_with("/// Part 0 of `build_x` (`x.xaml`).\nfn build_x_part_0(\n    context: Context,\n    dictionary_0: Dictionary,\n)"));
+        assert!(parts[0].starts_with("/// Part 0 of `build_x` (`x.xaml`).\n#[optimize(size)]\nfn build_x_part_0(\n    context: Context,\n    dictionary_0: Dictionary,\n)"));
         // Every statement is in exactly one part, in the order of the body; a declaration and its use stay together.
         let joined: String = parts.concat();
         let mut position = 0;

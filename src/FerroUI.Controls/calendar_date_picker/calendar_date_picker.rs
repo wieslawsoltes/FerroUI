@@ -165,6 +165,7 @@ ferro_class_info!(CalendarDatePicker {
 
 ferro_impl_classes!(CalendarDatePicker: StyledElementImpl, VisualImpl, LayoutableImpl, InteractiveImpl);
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for CalendarDatePicker {
     /// Initializes a new instance of the [`CalendarDatePicker`] class.
     fn constructed(this: &Self) {
@@ -283,6 +284,7 @@ impl FerroObjectImpl for CalendarDatePicker {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl InputElementImpl for CalendarDatePicker {
     fn on_pointer_pressed(this: &Self, e: &PointerPressedEventArgs) {
         Self::parent_on_pointer_pressed(this, e);
@@ -419,6 +421,7 @@ impl InputElementImpl for CalendarDatePicker {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl TemplatedControlImpl for CalendarDatePicker {
     fn on_apply_template(this: &Self, e: &TemplateAppliedEventArgs) {
         if let Some(subscriptions) = this.calendar_subscriptions.take() {
@@ -600,12 +603,14 @@ impl TemplatedControlImpl for CalendarDatePicker {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl ControlImpl for CalendarDatePicker {
     fn on_create_automation_peer(this: &Self) -> Ref<crate::automation::peers::AutomationPeer> {
         crate::automation::peers::CalendarDatePickerAutomationPeer::new(this).upcast()
     }
 }
 
+#[ferroui_base::ferro_override]
 impl CalendarDatePickerImpl for CalendarDatePicker {
     fn on_date_validation_error(this: &Self, e: &CalendarDatePickerDateValidationErrorEventArgs) {
         for (_, handler) in this.date_validation_error.snapshot().iter() {

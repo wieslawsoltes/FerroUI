@@ -836,7 +836,58 @@ def package_of(table: dict, name: str) -> str:
     return table["classes"][name][3] if len(table["classes"][name]) > 2 else "FerroUI.Base" if crate == "ferroui_base" else ""
 
 
-def member_function(table: dict, m: dict) -> list:
+def discover_cold_vtable_slots() -> dict[str, set[str]]:
+    """Return `{ClassName: {slot_name, ...}}` for every `cold { fn slot(...); }` block declared in
+    `ferro_class!` invocations under `src/`."""
+    cold: dict[str, set[str]] = {}
+    class_re = re.compile(r"ferro_class!\s*\{\s*([A-Za-z_][A-Za-z0-9_]*)\s*:")
+    for path in sorted((ROOT / "src").rglob("*.rs")):
+        text = path.read_text(encoding="utf-8", errors="ignore")
+        if "cold {" not in text or "ferro_class!" not in text:
+            continue
+        for match in class_re.finditer(text):
+            cls = match.group(1)
+            # Find the matching closing brace of `ferro_class! { ... }`.
+            start = text.find("{", match.start())
+            depth = 0
+            end = start
+            for i in range(start, len(text)):
+                ch = text[i]
+                if ch == "{":
+                    depth += 1
+                elif ch == "}":
+                    depth -= 1
+                    if depth == 0:
+                        end = i
+                        break
+            block = text[start:end + 1]
+            c_match = re.search(r"\bcold\s*\{", block)
+            if not c_match:
+                continue
+            c_start = block.find("{", c_match.start())
+            c_depth = 0
+            c_end = c_start
+            for i in range(c_start, len(block)):
+                ch = block[i]
+                if ch == "{":
+                    c_depth += 1
+                elif ch == "}":
+                    c_depth -= 1
+                    if c_depth == 0:
+                        c_end = i
+                        break
+            cold_block = block[c_start:c_end + 1]
+            slots = set(re.findall(r"\bfn\s+([A-Za-z_][A-Za-z0-9_]*)\s*\(", cold_block))
+            if slots:
+                cold.setdefault(cls, set()).update(slots)
+    return cold
+
+
+def slot_field(cls: str, slot: str, cold: dict[str, set[str]]) -> str:
+    return f"cold.{slot}" if slot in cold.get(cls, ()) else slot
+
+
+def member_function(table: dict, m: dict, cold: dict[str, set[str]]) -> list:
     """The function .NET calls a member of a class of FerroUI by: for `base.` of an override, or the member itself where nothing overrides it. Each has one
     of its own, so that a program the library is linked into has the members of the classes it uses. None for an event, for what only FerroUI calls, and for an
     abstract member no class of these packages has (`overrides`): it has no `base.`."""
@@ -844,7 +895,8 @@ def member_function(table: dict, m: dict) -> list:
         return []
     if m.get("signal") or "routed" in m or "told" in m or "parameters" in m and "again" not in m and not is_laid(m) and "changes" not in m:
         return []
-    own, returned, runs, failed = f"(original(this).{m['slot']})", "FerroStatus", "run_member", 'crate::managed::not_supported("the library was built without this class")'
+    field = slot_field(m["class"], m["slot"], cold)
+    own, returned, runs, failed = f"(original(this).{field})", "FerroStatus", "run_member", 'crate::managed::not_supported("the library was built without this class")'
     with_values = is_laid(m) or "changes" in m
     body = f"object.downcast_ref::<{m['class']}>()"
     if "asks" in m:
@@ -878,7 +930,7 @@ def member_function(table: dict, m: dict) -> list:
             *("    " + line for line in run), "}", ""]
 
 
-def rust_members(table: dict) -> list:
+def rust_members(table: dict, cold: dict[str, set[str]]) -> list:
     """The members of `members` on the side of FerroUI: the slot .NET answers in, and what runs for `base.`, which is the member of the FerroUI class or the
     function of `base`. What `around` says is done before .NET answers and after."""
     out = [f"pub const MEMBER_{upper(m['class'])}_{m['slot'].upper()}: i32 = {i};" for i, m in enumerate(table["members"])] + [""]
@@ -888,13 +940,14 @@ def rust_members(table: dict) -> list:
     for m in table["members"]:
         if not is_slot(m):
             continue
+        field = slot_field(m["class"], m["slot"], cold)
         out += [attribute for attribute in [feature_of(table, m["class"])] if attribute]
         if "changes" in m:
             # One that takes a value and returns another of the same type: .NET changes it in its place.
             kind = "ferroui_base::media::" + m["changes"]
             out += [f"fn {slot_of(m)}(this: &{m['class']}, value: {kind}) -> {kind} {{", "    let mut values = [value];",
                     f"    if crate::managed_input::overridden_with(this.upcast(), MEMBER_{upper(m['class'])}_{m['slot'].upper()}, &mut values) {{", "        values[0]", "    } else {",
-                    f"        (original_table(this).{m['slot']})(this, value)", "    }", "}", ""]
+                    f"        (original_table(this).{field})(this, value)", "    }", "}", ""]
             continue
         if is_laid(m):
             # What it takes and what it answers lie in the room of the call; what it changes in its place follows the answer.
@@ -903,7 +956,7 @@ def rust_members(table: dict) -> list:
             asked = f"crate::managed_input::asked_with(this.upcast(), MEMBER_{upper(m['class'])}_{m['slot'].upper()}, ({''.join(laid_from(name, kind) + ', ' for name, kind, _ in given).strip()}))"
             if drawn := drawn_of(m):
                 asked = f"crate::custom_draw::Drawing::with({drawn}, |{drawn}| {asked})"
-            own = f"{m['base'] if 'base' in m else f'(original_table(this).{m["slot"]})'}(this{names})"
+            own = f"{m['base'] if 'base' in m else f'(original_table(this).{field})'}(this{names})"
             out += [f"fn {slot_of(m)}(this: &{m['class']}{taken}){f' -> {answers}' if answers else ''} {{"]
             if back:
                 out += [f"    let Some((answer, {', '.join(f'{name}_now' for name, _, _ in back)})) = {asked} else {{", f"        return {own};", "    };",
@@ -916,13 +969,13 @@ def rust_members(table: dict) -> list:
         if "routed" in m:
             # It takes an event: .NET has the arguments of it as for any other.
             out += [f"fn {slot_of(m)}(this: &{m['class']}, e: &{m['args']}) {{", f"    if !crate::by_event::told(this.upcast(), MEMBER_{upper(m['class'])}_{m['slot'].upper()}, e) {{",
-                    f"        (original_table(this).{m['slot']})(this, e);", "    }", "}", ""]
+                    f"        (original_table(this).{field})(this, e);", "    }", "}", ""]
             continue
         if "changed" in m:
             # .NET tells the member of the change of its own property, with the objects that are its values (`changed` of the bridge).
             count = len(m["declared"].split(", "))
             out += [f"fn {slot_of(m)}(this: &{m['class']}, {', '.join(f'{name}: {m["changed"]}' for name in ('before', 'now')[:count])}) {{", "    if crate::managed::peer_data(this.upcast()).is_none() {",
-                    f"        (original_table(this).{m['slot']})(this, {', '.join(('before', 'now')[:count])});", "    }", "}", ""]
+                    f"        (original_table(this).{field})(this, {', '.join(('before', 'now')[:count])});", "    }", "}", ""]
             continue
         if "parameters" in m:
             # What it takes stays here: .NET gets one number of it, and asks for the rest while the call runs (`within`).
@@ -930,22 +983,31 @@ def rust_members(table: dict) -> list:
             passed = "".join(", " + part.split(":")[0] for part in taken)
             out += [f"fn {slot_of(m)}(this: &{m['class']}{''.join(', ' + part for part in taken)}) {{", *([f"    let _within = {m['within']};"] if "within" in m else []),
                     f"    if !crate::managed_input::overridden_with(this.upcast(), MEMBER_{upper(m['class'])}_{m['slot'].upper()}, &mut [{m.get('value', '0i64')}]) {{",
-                    f"        (original_table(this).{m['slot']})(this{passed});", "    }", "}", ""]
+                    f"        (original_table(this).{field})(this{passed});", "    }", "}", ""]
             continue
         taken, given = (f", e: Option<&{m['takes']}>", ", e") if "takes" in m else ("", "")
         out += [f"fn {slot_of(m)}(this: &{m['class']}{taken}) {{", f"    if !overridden_member(this.upcast(), MEMBER_{upper(m['class'])}_{m['slot'].upper()}) {{",
-                f"        (original_table(this).{m['slot']})(this{given});", "    }", "}", ""]
+                f"        (original_table(this).{field})(this{given});", "    }", "}", ""]
     out += ["/// Replaces the members of a table a class of .NET overrides.", "///", "/// # Safety",
             "/// `table` is a copy of the table of the most-derived class of `object`.",
             "pub(crate) unsafe fn patch_members(table: *mut u8, object: &FerroObject) {"]
     for name in dict.fromkeys(m["class"] for m in table["members"] if is_slot(m) and hook_of(m) == "Members"):
         attribute = feature_of(table, name)
+        cls_members = [m for m in table["members"] if m["class"] == name and is_slot(m) and hook_of(m) == "Members"]
+        hot_m = [m for m in cls_members if m["slot"] not in cold.get(name, ())]
+        cold_m = [m for m in cls_members if m["slot"] in cold.get(name, ())]
         out += [*(["    " + attribute] if attribute else []), f"    if object.is::<{name}>() {{", "        // SAFETY: a table starts with the one of its base class.",
                 f"        let table = unsafe {{ &mut *(table as *mut <{name} as ObjectType>::VTable) }};"]
-        out += [f"        table.{m['slot']} = {slot_of(m)};" for m in table["members"] if m["class"] == name and is_slot(m) and hook_of(m) == "Members"] + ["    };" if attribute else "    }"]
+        out += [f"        table.{m['slot']} = {slot_of(m)};" for m in hot_m]
+        if cold_m:
+            out += ["        let mut cold = *table.cold;"]
+            out += [f"        cold.{m['slot']} = {slot_of(m)};" for m in cold_m]
+            out += ["        table.cold = Box::leak(Box::new(cold));"]
+        out += ["    };" if attribute else "    }"]
     out += ["}", ""]
     for _, m in asks_of(table):
-        out += [f"fn {slot_of(m)}(this: &{m['class']}) -> {m['asks']} {{", f"    asked_member(this.upcast(), MEMBER_{upper(m['class'])}_{m['slot'].upper()}).unwrap_or_else(|| (original_table(this).{m['slot']})(this))", "}", ""]
+        field = slot_field(m["class"], m["slot"], cold)
+        out += [f"fn {slot_of(m)}(this: &{m['class']}) -> {m['asks']} {{", f"    asked_member(this.upcast(), MEMBER_{upper(m['class'])}_{m['slot'].upper()}).unwrap_or_else(|| (original_table(this).{field})(this))", "}", ""]
     out += ["/// Replaces the members of a table a class of .NET answers for, each where `hooks` has the bit of it.", "///", "/// # Safety",
             "/// `table` is a copy of the table of the most-derived class of `object`.", "pub(crate) unsafe fn patch_asked(table: *mut u8, object: &FerroObject, hooks: u32) {"]
     for m in table["members"]:
@@ -953,17 +1015,24 @@ def rust_members(table: dict) -> list:
             continue
         # A class of FerroUI that seals the member runs its own.
         sealed = "".join(f" && !object.is::<{o['class']}>()" for o in table["members"] if o["slot"] == m["slot"] and str(o.get("call")).startswith("sealed"))
-        out += [f"    if hooks & crate::managed_calls::HOOK_{upper(m['hook'])} != 0 && object.is::<{m['class']}>(){sealed} {{", "        // SAFETY: a table starts with the one of its base class.",
-                f"        unsafe {{ (*(table as *mut <{m['class']} as ObjectType>::VTable)).{m['slot']} = {slot_of(m)} }};", "    }"]
+        out += [f"    if hooks & crate::managed_calls::HOOK_{upper(m['hook'])} != 0 && object.is::<{m['class']}>(){sealed} {{", "        // SAFETY: a table starts with the one of its base class."]
+        if m["slot"] in cold.get(m["class"], ()):
+            out += [f"        let table = unsafe {{ &mut *(table as *mut <{m['class']} as ObjectType>::VTable) }};",
+                    "        let mut cold = *table.cold;",
+                    f"        cold.{m['slot']} = {slot_of(m)};",
+                    "        table.cold = Box::leak(Box::new(cold));", "    }"]
+        else:
+            out += [f"        unsafe {{ (*(table as *mut <{m['class']} as ObjectType>::VTable)).{m['slot']} = {slot_of(m)} }};", "    }"]
     out += ["}", ""]
     for m in table["members"]:
-        out += member_function(table, m)
+        out += member_function(table, m, cold)
     out += ["/// Runs a member of the FerroUI class of an element that takes an event (`routed` in `members`). False: it has no such member.", "pub(crate) fn call_member_by(object: &FerroObject, member: i32, args: &dyn IRoutedEventArgs) -> bool {", "    match member {"]
     for m in table["members"]:
         if "routed" in m and not m.get("signal"):
+            field = slot_field(m["class"], m["slot"], cold)
             args = "Some(args.as_routed_event_args())" if m["args"] == "RoutedEventArgs" else f"args.downcast_ref::<{m['args']}>()"
             out += [*("        " + attribute for attribute in [feature_of(table, m["class"])] if attribute),
-                    f"        MEMBER_{upper(m['class'])}_{m['slot'].upper()} => object.downcast_ref::<{m['class']}>().zip({args}).map(|(this, e)| (original(this).{m['slot']})(this, e)).is_some(),"]
+                    f"        MEMBER_{upper(m['class'])}_{m['slot'].upper()} => object.downcast_ref::<{m['class']}>().zip({args}).map(|(this, e)| (original(this).{field})(this, e)).is_some(),"]
     out += ["        _ => false,", "    }", "}", ""]
     signals = [m for m in table["members"] if m.get("signal")]
     number_of = lambda m: f"MEMBER_{upper(m['class'])}_{m['slot'].upper()}"
@@ -1041,33 +1110,52 @@ def rust_events(table: dict) -> str:
             "pub(crate) fn number_of(owner: &str, name: &str) -> Option<i32> {", "    Some(match (owner, name) {"]
     out += [f'        ("{event.get("owner", "InputElement")}", "{pascal(event["name"])}") => {event["name"].upper()},' for event in events]
     out += ["        _ => return None,", "    })", "}", ""]
+    cold = discover_cold_vtable_slots()
     for event in members:
         name, kind = event["name"], event["args"]
-        out += [f"fn {name}_slot(this: &{event.get('owner', 'InputElement')}, e: &{'dyn IRoutedEventArgs' if 'of' in event else kind}) {{", f"    if !overridden(this.upcast(), e, {name.upper()}) {{",
-                f"        (original_table(this).on_{name})(this, e);", "    }", "}", ""]
+        owner = event.get("owner", "InputElement")
+        field = slot_field(owner, f"on_{name}", cold)
+        out += [f"fn {name}_slot(this: &{owner}, e: &{'dyn IRoutedEventArgs' if 'of' in event else kind}) {{", f"    if !overridden(this.upcast(), e, {name.upper()}) {{",
+                f"        (original_table(this).{field})(this, e);", "    }", "}", ""]
     out += ["/// Replaces the members of the input in a table.", "pub(crate) fn patch(table: &mut InputTable) {"]
-    out += [f"    table.on_{event['name']} = {event['name']}_slot;" for event in members if "owner" not in event]
+    input_ev = [event for event in members if "owner" not in event]
+    hot_in = [event for event in input_ev if f"on_{event['name']}" not in cold.get("InputElement", ())]
+    cold_in = [event for event in input_ev if f"on_{event['name']}" in cold.get("InputElement", ())]
+    out += [f"    table.on_{event['name']} = {event['name']}_slot;" for event in hot_in]
+    if cold_in:
+        out += ["    let mut cold = *table.cold;"]
+        out += [f"    cold.on_{event['name']} = {event['name']}_slot;" for event in cold_in]
+        out += ["    table.cold = Box::leak(Box::new(cold));"]
     out += ["}", ""]
     for hook, owned in hooked(members).items():
         owner = owned[0]["owner"]
+        hot_o = [event for event in owned if f"on_{event['name']}" not in cold.get(owner, ())]
+        cold_o = [event for event in owned if f"on_{event['name']}" in cold.get(owner, ())]
         out += [f"/// Replaces the members of a table for `HOOK_{upper(hook)}`.", f"pub(crate) fn patch_{snake(hook)}(table: &mut <{owner} as ObjectType>::VTable) {{"]
-        out += [f"    table.on_{event['name']} = {event['name']}_slot;" for event in owned] + ["}", ""]
+        out += [f"    table.on_{event['name']} = {event['name']}_slot;" for event in hot_o]
+        if cold_o:
+            out += ["    let mut cold = *table.cold;"]
+            out += [f"    cold.on_{event['name']} = {event['name']}_slot;" for event in cold_o]
+            out += ["    table.cold = Box::leak(Box::new(cold));"]
+        out += ["}", ""]
     out += ["/// Runs the member of the FerroUI class of an element for the event `kind`.",
             "pub(crate) fn call_original(this: &InputElement, args: &dyn IRoutedEventArgs, kind: i32) {", "    let table = original(this);", "    match kind {"]
     for event in members:
         if "owner" in event:
             owner = event["owner"]
+            field = slot_field(owner, f"on_{event['name']}", cold)
             out += [f"        {event['name'].upper()} => {{", f"            let object: &FerroObject = this.upcast();",
                     f"            if let Some((this, e)) = object.downcast_ref::<{owner}>().zip(args.downcast_ref::<{event['args']}>()) {{",
-                    f"                (original(this).on_{event['name']})(this, e);", "            }", "        }"]
+                    f"                (original(this).{field})(this, e);", "            }", "        }"]
             continue
+        field = slot_field("InputElement", f"on_{event['name']}", cold)
         if "of" in event:
-            out += [f"        {event['name'].upper()} => (table.on_{event['name']})(this, args),"]
+            out += [f"        {event['name'].upper()} => (table.{field})(this, args),"]
             continue
         out += [f"        {event['name'].upper()} => {{", f"            if let Some(e) = args.downcast_ref::<{event['args']}>() {{",
-                f"                (table.on_{event['name']})(this, e);", "            }", "        }"]
+                f"                (table.{field})(this, e);", "            }", "        }"]
     out += ["        _ => {}", "    }", "}", ""]
-    out += rust_members(table)
+    out += rust_members(table, cold)
     # What only .NET calls has a function and needs no number here; what is written by hand may name one.
     named = "\n".join([*(line for line in out if not line.startswith("pub const MEMBER_")), *(path.read_text(encoding="utf-8") for path in sorted(RUST_EVENTS.parent.glob("*.rs")) if path != RUST_EVENTS)])
     named = set(re.findall(r"\bMEMBER_\w+", named))
@@ -3356,8 +3444,8 @@ def csharp_peers() -> str:
         return source[start:source.index("\n}\n", start)]
 
     def members(text: str) -> list:
-        found = re.findall(r"^        (\d+) (\w+)\((.*?)\) -> (.*),$", text, re.M)
-        return [(int(number), pascal(name), [part.split(": ") for part in taken.split(", ") if part], returned) for number, name, taken, returned in found]
+        found = re.findall(r"^ {8,12}(\d+) (\w+)\((.*?)\) -> (.*),$", text, re.M)
+        return sorted([(int(number), pascal(name), [part.split(": ") for part in taken.split(", ") if part], returned) for number, name, taken, returned in found], key=lambda item: item[0])
 
     def given(taken: list, value: str) -> list:
         """What is read from a value for the arguments: two of them are in two numbers."""

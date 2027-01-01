@@ -206,6 +206,7 @@ pub struct ErrorCollectingTextBox {
 ferro_class!(ErrorCollectingTextBox: StyledElement);
 ferro_impl_classes!(ErrorCollectingTextBox: StyledElementImpl);
 
+#[crate::ferro_override]
 impl FerroObjectImpl for ErrorCollectingTextBox {
     fn update_data_validation(
         this: &Self,

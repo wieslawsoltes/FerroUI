@@ -47,6 +47,7 @@ ferro_impl_classes!(
     TopLevelImpl
 );
 
+#[ferroui_base::ferro_override]
 impl LayoutableImpl for TestTopLevel {
     fn measure_core(this: &Self, available_size: Size) -> Size {
         this.measured.set(this.measured.get() + 1);

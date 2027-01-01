@@ -38,12 +38,14 @@ ferro_impl_classes!(
     TopLevelImpl
 );
 
+#[ferroui_base::ferro_override]
 impl ControlImpl for EmbeddableControlRoot {
     fn on_create_automation_peer(this: &Self) -> Ref<crate::automation::peers::AutomationPeer> {
         crate::automation::peers::EmbeddableControlRootAutomationPeer::new(this).upcast()
     }
 }
 
+#[ferroui_base::ferro_override]
 impl TemplatedControlImpl for EmbeddableControlRoot {
     fn on_apply_template(this: &Self, e: &crate::primitives::TemplateAppliedEventArgs) {
         use crate::primitives::TemplatedControlImplExt;
@@ -54,6 +56,7 @@ impl TemplatedControlImpl for EmbeddableControlRoot {
 
 impl IFocusScope for EmbeddableControlRoot {}
 
+#[ferroui_base::ferro_override]
 impl InputElementImpl for EmbeddableControlRoot {
     fn is_focus_scope(_this: &Self) -> bool {
         true
@@ -66,6 +69,7 @@ ferroui_base::ferro_overrides! { impl StyledElementImpl for EmbeddableControlRoo
     }
 } }
 
+#[ferroui_base::ferro_override]
 impl LayoutableImpl for EmbeddableControlRoot {
     fn measure_override(this: &Self, mut available_size: Size) -> Size {
         if this.enforce_client_size.get() {
@@ -79,6 +83,7 @@ impl LayoutableImpl for EmbeddableControlRoot {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl EmbeddableControlRootImpl for EmbeddableControlRoot {
     fn dispose(this: &Self) {
         if let Some(platform_impl) = this.platform_impl() {

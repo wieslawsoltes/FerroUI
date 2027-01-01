@@ -210,6 +210,10 @@ impl Theme {
         self.element.attr("name").unwrap_or_default()
     }
 
+    pub fn set_name(&mut self, name: &str) {
+        Arc::make_mut(&mut self.element).set_attr(Ns::NONE, "name", name);
+    }
+
     pub fn element(&self) -> &Arc<Element> {
         &self.element
     }

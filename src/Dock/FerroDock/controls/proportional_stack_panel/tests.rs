@@ -328,6 +328,7 @@ impl PolicyPanel {
         panel
     }
 }
+#[ferroui_base::ferro_override]
 impl ProportionalStackPanelImpl for PolicyPanel {
     fn get_proportional_dimension(this: &Self, size: Size, splitter: f64) -> f64 {
         max(
@@ -457,6 +458,7 @@ struct MeasuringControl {
 }
 ferro_class!(MeasuringControl:Control);
 ferro_impl_classes!(MeasuringControl:FerroObjectImpl,StyledElementImpl,VisualImpl,InteractiveImpl,InputElementImpl,ControlImpl);
+#[ferroui_base::ferro_override]
 impl LayoutableImpl for MeasuringControl {
     fn measure_override(this: &Self, size: Size) -> Size {
         this.constraint.set(size);
@@ -479,6 +481,7 @@ struct MeasurementPanel {
 }
 ferro_class!(MeasurementPanel:ProportionalStackPanel);
 ferro_impl_classes!(MeasurementPanel:FerroObjectImpl,StyledElementImpl,VisualImpl,LayoutableImpl,InteractiveImpl,InputElementImpl,ControlImpl,PanelImpl);
+#[ferroui_base::ferro_override]
 impl ProportionalStackPanelImpl for MeasurementPanel {
     fn get_measure_constraint(this: &Self, size: Size, gaps: f64) -> Size {
         this.offered.set(size);

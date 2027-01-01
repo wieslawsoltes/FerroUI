@@ -52,6 +52,7 @@ ferro_impl_classes!(
     SelectingItemsControlImpl
 );
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for ContextMenu {
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         Self::parent_on_property_changed(this, change);
@@ -68,6 +69,7 @@ impl FerroObjectImpl for ContextMenu {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl VisualImpl for ContextMenu {
     fn on_attached_to_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
         Self::parent_on_attached_to_visual_tree(this, e);
@@ -80,6 +82,7 @@ impl VisualImpl for ContextMenu {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl MenuBaseImpl for ContextMenu {
     /// Opens the menu.
     fn open(this: &Self) {

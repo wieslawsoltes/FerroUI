@@ -30,12 +30,14 @@ ferro_impl_classes!(
     CanvasImpl
 );
 
+#[ferroui_base::ferro_override]
 impl VisualImpl for TextSelectorLayer {
     fn bypass_flow_direction_policies(_this: &Self) -> bool {
         true
     }
 }
 
+#[ferroui_base::ferro_override]
 impl LayoutableImpl for TextSelectorLayer {
     fn measure_override(this: &Self, available_size: Size) -> Size {
         for child in this.children().snapshot().iter() {

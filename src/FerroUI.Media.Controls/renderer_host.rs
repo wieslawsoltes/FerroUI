@@ -109,6 +109,7 @@ ferro_class_info!(RendererHost {
     new: RendererHost::new
 });
 ferro_impl_classes!(RendererHost:StyledElementImpl,LayoutableImpl,InteractiveImpl,InputElementImpl,PanelImpl);
+#[ferroui_base::ferro_override]
 impl ControlImpl for RendererHost {
     fn on_create_automation_peer(
         this: &Self,
@@ -119,6 +120,7 @@ impl ControlImpl for RendererHost {
 ferro_properties! {impl RendererHost {
     pub fn schedule_property()->StyledProperty<RenderSchedule>{FerroProperty::register::<Self,_>("Schedule",RenderSchedule::OnInvalidation)}
 }}
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for RendererHost {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
@@ -166,6 +168,7 @@ impl FerroObjectImpl for RendererHost {
         }
     }
 }
+#[ferroui_base::ferro_override]
 impl VisualImpl for RendererHost {
     fn on_attached_to_visual_tree(this: &Self, args: &VisualTreeAttachmentEventArgs) {
         Self::parent_on_attached_to_visual_tree(this, args);

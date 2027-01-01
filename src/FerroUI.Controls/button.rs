@@ -104,6 +104,7 @@ ferroui_base::ferro_class_info!(Button { new: Button::new });
 
 ferro_impl_classes!(Button: LayoutableImpl, InteractiveImpl, ContentControlImpl);
 
+#[ferroui_base::ferro_override]
 impl ControlImpl for Button {
     fn on_create_automation_peer(this: &Self) -> Ref<crate::automation::peers::AutomationPeer> {
         crate::automation::peers::ButtonAutomationPeer::new(this).upcast()
@@ -261,6 +262,7 @@ ferroui_base::ferro_overrides! { impl StyledElementImpl for Button {
     }
 } }
 
+#[ferroui_base::ferro_override]
 impl VisualImpl for Button {
     fn on_attached_to_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
         Self::parent_on_attached_to_visual_tree(this, e);
@@ -293,6 +295,7 @@ impl VisualImpl for Button {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl InputElementImpl for Button {
     fn is_enabled_core(this: &Self) -> bool {
         Self::parent_is_enabled_core(this)
@@ -410,6 +413,7 @@ impl InputElementImpl for Button {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl TemplatedControlImpl for Button {
     fn on_apply_template(this: &Self, e: &TemplateAppliedEventArgs) {
         Self::parent_on_apply_template(this, e);
@@ -421,6 +425,7 @@ impl TemplatedControlImpl for Button {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl ButtonImpl for Button {
     fn uses_default_command_enablement(_this: &Self) -> bool {
         true

@@ -34,6 +34,7 @@ ferro_class!(SwipeGestureRecognizer: GestureRecognizer);
 crate::ferro_class_info!(SwipeGestureRecognizer { new: SwipeGestureRecognizer::new });
 ferro_impl_classes!(SwipeGestureRecognizer: FerroObjectImpl, StyledElementImpl);
 
+#[crate::ferro_override]
 impl GestureRecognizerImpl for SwipeGestureRecognizer {
     fn pointer_pressed(this: &Self, e: &PointerPressedEventArgs) {
         if !this.is_enabled() {

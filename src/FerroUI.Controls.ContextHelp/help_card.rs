@@ -72,6 +72,7 @@ ferro_class!(HelpCard: TemplatedControl);
 ferroui_base::ferro_class_info!(HelpCard { new: HelpCard::new });
 ferro_impl_classes!(HelpCard: StyledElementImpl, VisualImpl, LayoutableImpl, InteractiveImpl, ControlImpl);
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for HelpCard {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
@@ -97,6 +98,7 @@ impl FerroObjectImpl for HelpCard {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl TemplatedControlImpl for HelpCard {
     fn on_apply_template(this: &Self, e: &TemplateAppliedEventArgs) {
         Self::parent_on_apply_template(this, e);
@@ -129,6 +131,7 @@ impl TemplatedControlImpl for HelpCard {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl InputElementImpl for HelpCard {
     fn on_key_down(this: &Self, e: &KeyEventArgs) {
         Self::parent_on_key_down(this, e);

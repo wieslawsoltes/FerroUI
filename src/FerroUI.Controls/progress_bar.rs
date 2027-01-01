@@ -306,6 +306,7 @@ ferroui_base::ferro_class_info!(ProgressBar {
 });
 ferro_impl_classes!(ProgressBar: StyledElementImpl, VisualImpl, InteractiveImpl, InputElementImpl);
 
+#[ferroui_base::ferro_override]
 impl ControlImpl for ProgressBar {
     fn on_create_automation_peer(this: &Self) -> Ref<crate::automation::peers::AutomationPeer> {
         crate::automation::peers::ProgressBarAutomationPeer::new(this).upcast()
@@ -355,6 +356,7 @@ ferroui_base::ferro_overrides! { impl FerroObjectImpl for ProgressBar {
     }
 } }
 
+#[ferroui_base::ferro_override]
 impl LayoutableImpl for ProgressBar {
     fn measure_override(this: &Self, available_size: Size) -> Size {
         let mut desired = Self::parent_measure_override(this, available_size);
@@ -388,6 +390,7 @@ impl LayoutableImpl for ProgressBar {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl TemplatedControlImpl for ProgressBar {
     fn on_apply_template(this: &Self, e: &TemplateAppliedEventArgs) {
         // Dispose any previous track size listener.

@@ -33,6 +33,7 @@ ferro_impl_classes!(
 ferro_class_info!(GesturePinchRotationPage { new: GesturePinchRotationPage::new });
 xaml_class!(GesturePinchRotationPage, "/Pages/Gestures/GesturePinchRotationPage.xaml");
 
+#[ferroui_base::ferro_override]
 impl VisualImpl for GesturePinchRotationPage {
     fn on_attached_to_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
         Self::parent_on_attached_to_visual_tree(this, e);

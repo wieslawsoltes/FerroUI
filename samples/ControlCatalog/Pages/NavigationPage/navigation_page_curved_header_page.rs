@@ -163,6 +163,7 @@ ferro_impl_classes!(
 ferro_class_info!(NavigationPageCurvedHeaderPage { new: NavigationPageCurvedHeaderPage::new });
 xaml_class!(NavigationPageCurvedHeaderPage, "/Pages/NavigationPage/NavigationPageCurvedHeaderPage.xaml");
 
+#[ferroui_base::ferro_override]
 impl ControlImpl for NavigationPageCurvedHeaderPage {
     fn on_loaded(this: &Self, e: &RoutedEventArgs) {
         Self::parent_on_loaded(this, e);
@@ -172,6 +173,7 @@ impl ControlImpl for NavigationPageCurvedHeaderPage {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for NavigationPageCurvedHeaderPage {
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         Self::parent_on_property_changed(this, change);

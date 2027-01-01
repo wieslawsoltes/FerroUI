@@ -153,6 +153,7 @@ ferro_class! {
 
 ferroui_base::ferro_impl_classes!(PopupFlyoutBase: FerroObjectImpl);
 
+#[ferroui_base::ferro_override]
 impl FlyoutBaseImpl for PopupFlyoutBase {
     /// Shows the flyout at the given control. Sealed in the reference:
     /// derived classes override `show_at_core`.
@@ -167,6 +168,7 @@ impl FlyoutBaseImpl for PopupFlyoutBase {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl PopupFlyoutBaseImpl for PopupFlyoutBase {
     fn hide_core(this: &Self, can_cancel: bool) -> bool {
         // Deviation (DEVIATIONS.md, Popup): `PopupFlyoutBase.HideCore` has no request

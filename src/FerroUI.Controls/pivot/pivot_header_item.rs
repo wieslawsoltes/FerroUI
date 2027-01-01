@@ -54,6 +54,7 @@ ferro_impl_classes!(
     ContentControlImpl
 );
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for PivotHeaderItem {
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         Self::parent_on_property_changed(this, change);
@@ -64,8 +65,10 @@ impl FerroObjectImpl for PivotHeaderItem {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl ControlImpl for PivotHeaderItem {}
 
+#[ferroui_base::ferro_override]
 impl TemplatedControlImpl for PivotHeaderItem {
     fn on_apply_template(this: &Self, e: &TemplateAppliedEventArgs) {
         Self::parent_on_apply_template(this, e);
@@ -73,6 +76,7 @@ impl TemplatedControlImpl for PivotHeaderItem {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl InputElementImpl for PivotHeaderItem {
     fn on_pointer_entered(this: &Self, e: &PointerEventArgs) {
         Self::parent_on_pointer_entered(this, e);

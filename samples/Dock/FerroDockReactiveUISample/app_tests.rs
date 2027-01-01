@@ -621,6 +621,7 @@ impl DesktopTestApp {
         })
     }
 }
+#[ferroui_base::ferro_override]
 impl ferroui_controls::ApplicationImpl for DesktopTestApp {
     fn register_services(this: &Self) {
         let lifetime = DesktopTestLifetime::new();
@@ -649,6 +650,7 @@ impl SingleTestApp {
         })
     }
 }
+#[ferroui_base::ferro_override]
 impl ferroui_controls::ApplicationImpl for SingleTestApp {
     fn register_services(this: &Self) {
         this.set_application_lifetime(Some(Rc::new(SingleLifetime::default())));

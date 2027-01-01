@@ -17,6 +17,9 @@
 //! to a load by URI, and an application that trims its themes keeps them all (#568, step 3 of
 //! docs/porting/theme-trimming.md). Looking types up by name alone (`type-tables`) does not.
 
+#[cfg(target_os = "linux")]
+use syn as _;
+
 fn main() {
     ferroui_build_scan::export::Export::from_env().run();
     if std::env::var_os("CARGO_FEATURE_FULL_THEMES").is_some() {

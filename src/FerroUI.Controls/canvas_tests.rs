@@ -77,6 +77,7 @@ struct PlacingCanvas {
 ferro_class!(PlacingCanvas: Canvas);
 ferro_impl_classes!(PlacingCanvas: FerroObjectImpl, StyledElementImpl, VisualImpl, InteractiveImpl, InputElementImpl, ControlImpl, PanelImpl);
 
+#[ferroui_base::ferro_override]
 impl LayoutableImpl for PlacingCanvas {
     fn measure_override(this: &Self, available_size: Size) -> Size {
         if this.is_measuring_at_its_size {
@@ -87,6 +88,7 @@ impl LayoutableImpl for PlacingCanvas {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl CanvasImpl for PlacingCanvas {
     fn arrange_child(this: &Self, child: &Ref<Control>, final_size: Size) {
         this.placed.set(this.placed.get() + 1);

@@ -80,6 +80,7 @@ ferro_class_info!(OpenGlControlBase {});
 
 ferro_impl_classes!(OpenGlControlBase: StyledElementImpl, LayoutableImpl, InteractiveImpl, InputElementImpl, ControlImpl);
 
+#[ferroui_base::ferro_override]
 impl OpenGlControlBaseImpl for OpenGlControlBase {
     fn on_open_gl_init(_this: &Self, _gl: &GlInterface) {}
 
@@ -92,6 +93,7 @@ impl OpenGlControlBaseImpl for OpenGlControlBase {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl VisualImpl for OpenGlControlBase {
     fn on_detached_from_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
         this.do_cleanup();
@@ -106,6 +108,7 @@ impl VisualImpl for OpenGlControlBase {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for OpenGlControlBase {
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         let visual = this.visual.borrow().clone();

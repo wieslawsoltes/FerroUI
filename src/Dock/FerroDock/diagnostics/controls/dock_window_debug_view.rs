@@ -18,6 +18,7 @@ ferro_class_info!(DockWindowDebugView {
     new: DockWindowDebugView::new
 });
 ferro_impl_classes!(DockWindowDebugView:StyledElementImpl,VisualImpl,LayoutableImpl,InteractiveImpl,InputElementImpl,ControlImpl,TemplatedControlImpl,ContentControlImpl);
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for DockWindowDebugView {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);

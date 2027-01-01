@@ -18,6 +18,7 @@ ferro_class_info!(ProportionalDockSplitterDebugView {
     new: ProportionalDockSplitterDebugView::new
 });
 ferro_impl_classes!(ProportionalDockSplitterDebugView:StyledElementImpl,VisualImpl,LayoutableImpl,InteractiveImpl,InputElementImpl,ControlImpl,TemplatedControlImpl,ContentControlImpl);
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for ProportionalDockSplitterDebugView {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);

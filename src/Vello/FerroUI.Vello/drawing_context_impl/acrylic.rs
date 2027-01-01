@@ -9,7 +9,7 @@
 //! the two fills is weighted by the coverage on its own.
 
 use super::DrawingContextImpl;
-use crate::helpers::image_decoding_helper::decode_image;
+use crate::helpers::image_decoding_helper::decode_png;
 use crate::helpers::pixel_format_helper::to_image;
 use crate::scene::{VelloSceneBrush, VelloSceneImage, VelloScenePaint};
 use crate::vello_extensions::rounded_rect_path;
@@ -36,8 +36,7 @@ fn acrylic_noise() -> Option<ImageData> {
     ACRYLIC_NOISE.with(|noise| {
         noise
             .get_or_init(|| {
-                let decoded = decode_image(&mut &NOISE_ASSET[..]).ok()?;
-                let (mut rgba, width, height) = (decoded.rgba, decoded.width, decoded.height);
+                let (mut rgba, width, height, _opaque) = decode_png(NOISE_ASSET).ok()?;
 
                 for pixel in rgba.chunks_exact_mut(4) {
                     let alpha = pixel[3] as u32;

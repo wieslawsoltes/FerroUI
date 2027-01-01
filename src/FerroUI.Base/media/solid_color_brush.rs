@@ -21,7 +21,12 @@ ferro_class!(SolidColorBrush: Brush);
 crate::ferro_class_info!(SolidColorBrush { new: SolidColorBrush::new });
 ferro_impl_classes!(SolidColorBrush: FerroObjectImpl);
 
+#[crate::ferro_override]
 impl BrushImpl for SolidColorBrush {
+    fn to_brush_interface(this: &Self) -> std::rc::Rc<dyn crate::media::IBrush> {
+        std::rc::Rc::new(crate::media::ref_adapter::RefAdapter(this.to_ref()))
+    }
+
     fn factory(_this: &Self) -> Option<ServerBrushFactory> {
         Some(|c| ServerCompositionSimpleSolidColorBrush::new(c))
     }

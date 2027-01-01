@@ -174,6 +174,7 @@ struct TestPointerEvents {
 ferro_class!(TestPointerEvents: PointerEventsBehavior);
 ferroui_base::ferro_impl_classes!(TestPointerEvents: FerroObjectImpl, StyledElementImpl, StyledElementBehaviorImpl);
 
+#[ferroui_base::ferro_override]
 impl PointerEventsBehaviorImpl for TestPointerEvents {
     fn on_pointer_pressed(this: &Self, _sender: &Interactive, _e: &PointerPressedEventArgs) {
         this.pressed.set(this.pressed.get() + 1);
@@ -291,6 +292,7 @@ struct ArgsTapped {
 ferro_class!(ArgsTapped: TappedEventBehavior);
 ferroui_base::ferro_impl_classes!(ArgsTapped: FerroObjectImpl, StyledElementImpl, StyledElementBehaviorImpl);
 
+#[ferroui_base::ferro_override]
 impl TappedEventBehaviorImpl for ArgsTapped {
     fn on_tapped(this: &Self, _sender: &Interactive, e: &dyn IRoutedEventArgs) {
         this.is_tapped_args.set(e.is::<TappedEventArgs>());

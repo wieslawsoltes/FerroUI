@@ -377,6 +377,7 @@ ferroui_base::ferro_properties! { impl CollectionViewSource {
     );
 } }
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for CollectionViewSource {
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         if change.property() == Self::source_property().as_property()

@@ -93,6 +93,7 @@ ferroui_base::ferro_overrides! { impl StyledElementImpl for TableViewColumnHeade
     }
 } }
 
+#[ferroui_base::ferro_override]
 impl LayoutableImpl for TableViewColumnHeadersPresenter {
     fn measure_override(this: &Self, available_size: Size) -> Size {
         let Some(table_view) = this.table_view() else { return Size::default() };

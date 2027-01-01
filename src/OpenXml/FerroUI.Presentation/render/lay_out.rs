@@ -462,7 +462,8 @@ impl Frame<'_> {
             _ => None,
         };
         let text = self.text(shape, &geometry, size, to_sheet, &field).map(Rc::new);
-        let is_empty = shape.placeholder.is_some()
+        // The place for the slide on a page of notes is never empty.
+        let is_empty = shape.placeholder.as_ref().is_some_and(|place| place.kind != PlaceholderKind::SlideImage)
             && matches!(shape.content, ShapeContent::Shape)
             && shape.text.as_ref().is_none_or(|text| text.is_empty());
         Rc::new(LaidShape {

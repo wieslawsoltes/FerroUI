@@ -390,6 +390,7 @@ impl AnimValue {
     }
 
     #[cold]
+    #[optimize(size)]
     fn eq_boxed(&self, b: &BoxedValue) -> bool {
         let any = b.as_any();
         match self {

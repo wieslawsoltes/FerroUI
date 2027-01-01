@@ -82,6 +82,7 @@ ferro_class_info!(ContentPagePerformancePage {
 });
 xaml_class!(ContentPagePerformancePage, "/Pages/ContentPage/ContentPagePerformancePage.xaml");
 
+#[ferroui_base::ferro_override]
 impl ControlImpl for ContentPagePerformancePage {
     /// `async void`.
     fn on_loaded(this: &Self, e: &RoutedEventArgs) {

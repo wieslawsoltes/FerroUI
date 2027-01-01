@@ -211,6 +211,7 @@ impl AnimationInstance {
     }
 
     #[cold]
+    #[optimize(size)]
     fn boxed_value_or_default(&self, cell: &RefCell<Option<BoxedValue>>) -> BoxedValue {
         let value = cell.borrow().clone();
         value.unwrap_or_else(|| self.animator.default_value_anim().into_boxed())

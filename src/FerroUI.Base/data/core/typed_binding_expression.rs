@@ -46,42 +46,49 @@ pub type HandleGetter<TSource, TValue> = Rc<dyn Fn(&Rc<TSource>) -> Result<TValu
 pub type HandleSetter<TSource, TValue> = Rc<dyn Fn(&Rc<TSource>, TValue)>;
 
 #[cold]
+#[optimize(size)]
 #[inline(never)]
 fn needs_handle(name: &str) -> BindingError {
     BindingError::message(format!("Property {name} is accessed through the shared handle of its owner."))
 }
 
 #[cold]
+#[optimize(size)]
 #[inline(never)]
 fn wrong_owner_type() -> BindingError {
     BindingError::message("The property owner is of the wrong type.")
 }
 
 #[cold]
+#[optimize(size)]
 #[inline(never)]
 fn no_setter(name: &str) -> BindingError {
     BindingError::message(format!("Property {name} doesn't have a setter"))
 }
 
 #[cold]
+#[optimize(size)]
 #[inline(never)]
 fn no_getter_panic(name: &str) -> ! {
     panic!("Property {name} doesn't have a getter")
 }
 
 #[cold]
+#[optimize(size)]
 #[inline(never)]
 fn no_setter_panic(name: &str) -> ! {
     panic!("Property {name} doesn't have a setter")
 }
 
 #[cold]
+#[optimize(size)]
 #[inline(never)]
 fn needs_handle_panic(name: &str) -> ! {
     panic!("{}", needs_handle(name))
 }
 
 #[cold]
+#[optimize(size)]
 #[inline(never)]
 fn get_error_panic(name: &str, error: &BindingError) -> ! {
     panic!("Error getting '{name}': {error}")
@@ -119,6 +126,7 @@ fn value_from_untyped<TValue: PropertyValue>(property_name: &str, value: Option<
 }
 
 #[cold]
+#[optimize(size)]
 #[inline(never)]
 fn conversion_error(property_name: &str, value: Option<&BoxedValue>, target: ValueType) -> BindingError {
     BindingError::message(format!(
@@ -996,6 +1004,7 @@ impl TypedBindingCore {
     }
 
     #[cold]
+    #[optimize(size)]
     #[inline(never)]
     fn log_data_context_mismatch(&self, actual: &str) {
         let expected = self.property.source_type_name();
@@ -1006,6 +1015,7 @@ impl TypedBindingCore {
     }
 
     #[cold]
+    #[optimize(size)]
     #[inline(never)]
     fn log_get_error(&self, error: &BindingError) {
         let name = self.property.name();

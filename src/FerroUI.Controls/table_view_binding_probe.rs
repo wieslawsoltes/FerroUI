@@ -27,6 +27,7 @@ ferro_class!(TableViewBindingProbe: StyledElement);
 ferro_class_info!(TableViewBindingProbe { new: TableViewBindingProbe::new });
 ferro_impl_classes!(TableViewBindingProbe: StyledElementImpl);
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for TableViewBindingProbe {
     fn update_data_validation(
         this: &Self,

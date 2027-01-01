@@ -15,6 +15,7 @@ pub(crate) struct DockAdornerWindowAutomationPeer {
 ferro_class!(DockAdornerWindowAutomationPeer:WindowAutomationPeer);
 ferroui_base::ferro_class_info!(DockAdornerWindowAutomationPeer {});
 ferro_impl_classes!(DockAdornerWindowAutomationPeer:FerroObjectImpl,ControlAutomationPeerImpl);
+#[ferroui_base::ferro_override]
 impl AutomationPeerImpl for DockAdornerWindowAutomationPeer {
     fn get_class_name_core(_this: &Self) -> String {
         "DockAdornerWindow".into()

@@ -32,7 +32,12 @@ required-features = ["desktop"]
 default = []
 # `launch`, `open_window`: an application on the platform of the operating system with the Fluent
 # theme, rendered by Skia.
-desktop = ["desktop-platform", "ferroui-desktop/skia"]
+desktop = ["desktop-platform", "ferroui-desktop/skia", "ferroui-desktop/linux-dbus"]
+# Skia desktop entry point using the thin Unix-socket D-Bus settings client on Linux (zero `zbus`).
+desktop-thin-dbus = ["desktop-platform", "ferroui-desktop/skia", "ferroui-desktop/linux-thin-dbus"]
+# Opt-in Linux D-Bus selection when pairing with `vello` or `desktop-platform`.
+linux-dbus = ["ferroui-desktop?/linux-dbus"]
+linux-thin-dbus = ["ferroui-desktop?/linux-thin-dbus"]
 # The same entry points without a render backend; one of the features below, or `desktop`, adds it.
 desktop-platform = ["dep:ferroui-desktop", "dep:ferroui-themes-fluent"]
 # The entry points rendered by Vello instead of Skia, which is then not linked: its CPU mode, and

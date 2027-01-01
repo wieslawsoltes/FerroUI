@@ -169,6 +169,7 @@ ferroui_base::ferro_impl_classes!(
     TreeDataGridImpl
 );
 
+#[ferroui_base::ferro_override]
 impl LayoutableImpl for CountingTreeDataGrid {
     fn measure_override(this: &Self, available_size: Size) -> Size {
         increment(&this.counters.grid_measures);
@@ -204,6 +205,7 @@ ferroui_base::ferro_impl_classes!(
     ControlImpl
 );
 
+#[ferroui_base::ferro_override]
 impl LayoutableImpl for CountingRowsPresenter {
     fn measure_override(this: &Self, available_size: Size) -> Size {
         increment(&this.counters.rows_presenter_measures);
@@ -239,6 +241,7 @@ ferroui_base::ferro_impl_classes!(
     ControlImpl
 );
 
+#[ferroui_base::ferro_override]
 impl LayoutableImpl for CountingColumnHeadersPresenter {
     fn measure_override(this: &Self, available_size: Size) -> Size {
         increment(&this.counters.headers_presenter_measures);
@@ -274,6 +277,7 @@ ferroui_base::ferro_impl_classes!(
     ControlImpl
 );
 
+#[ferroui_base::ferro_override]
 impl LayoutableImpl for CountingCellsPresenter {
     fn measure_override(this: &Self, available_size: Size) -> Size {
         increment(&this.counters.cells_presenter_measures);
@@ -286,6 +290,7 @@ impl LayoutableImpl for CountingCellsPresenter {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl TreeDataGridCellsPresenterImpl for CountingCellsPresenter {
     fn measure_element(this: &Self, index: i32, element: &Ref<Control>, available_size: Size) -> Size {
         if let Some(previous) = element.previous_measure() {
@@ -327,6 +332,7 @@ ferroui_base::ferro_impl_classes!(
     TreeDataGridRowImpl
 );
 
+#[ferroui_base::ferro_override]
 impl LayoutableImpl for CountingRow {
     fn measure_override(this: &Self, available_size: Size) -> Size {
         increment(&this.counters.row_measures);
@@ -365,6 +371,7 @@ ferroui_base::ferro_impl_classes!(
     TreeDataGridCellImpl
 );
 
+#[ferroui_base::ferro_override]
 impl LayoutableImpl for CountingTextCell {
     fn measure_override(this: &Self, available_size: Size) -> Size {
         increment(&this.counters.cell_measures);
@@ -415,6 +422,7 @@ ferroui_base::ferro_impl_classes!(
     ButtonImpl
 );
 
+#[ferroui_base::ferro_override]
 impl LayoutableImpl for CountingColumnHeader {
     fn measure_override(this: &Self, available_size: Size) -> Size {
         increment(&this.counters.header_measures);

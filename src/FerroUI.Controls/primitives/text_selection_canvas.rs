@@ -82,6 +82,7 @@ ferro_impl_classes!(
     CanvasImpl
 );
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for TextSelectionHandleCanvas {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
@@ -176,6 +177,7 @@ impl FerroObjectImpl for TextSelectionHandleCanvas {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl LayoutableImpl for TextSelectionHandleCanvas {
     fn measure_override(this: &Self, available_size: Size) -> Size {
         if this.show_handles() {

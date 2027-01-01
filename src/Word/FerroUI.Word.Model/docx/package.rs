@@ -502,6 +502,27 @@ impl Saver<'_> {
         }
     }
 
+    /// Gives the last paragraph of every comment an identifier.
+    fn name_comments(&mut self) {
+        let mut used = FxHashSet::default();
+        for (_, story) in self.document.stories() {
+            story.visit_paragraphs(&mut |paragraph| used.extend(paragraph.id));
+        }
+        let mut next = 0x1000_0001;
+        for comment in self.document.comments.iter() {
+            let last = self
+                .document
+                .story(comment.story)
+                .and_then(|story| story.blocks.last()?.paragraph());
+            if last.is_some_and(|last| last.id.is_none()) {
+                while !used.insert(next) {
+                    next += 1;
+                }
+                self.names.comments.insert(comment.story, next);
+            }
+        }
+    }
+
     /// Every note keeps its number; new ones get numbers of their own.
     fn name_notes(&mut self) {
         for notes in [&self.document.footnotes, &self.document.endnotes] {
@@ -660,6 +681,7 @@ impl Saver<'_> {
                 .retain(|relationship| !parts.contains(&&*relationship.rel_type));
             return;
         }
+        self.name_comments();
         self.part(
             package,
             parts[0],
@@ -677,6 +699,7 @@ impl Saver<'_> {
                 .last()?
                 .paragraph()?
                 .id
+                .or_else(|| self.names.comments.get(&comment.story).copied())
         };
         let threads = package.related(&self.main, parts[1]).is_some();
         if threads

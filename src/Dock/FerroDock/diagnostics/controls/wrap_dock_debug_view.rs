@@ -18,6 +18,7 @@ ferro_class_info!(WrapDockDebugView {
     new: WrapDockDebugView::new
 });
 ferro_impl_classes!(WrapDockDebugView:StyledElementImpl,VisualImpl,LayoutableImpl,InteractiveImpl,InputElementImpl,ControlImpl,TemplatedControlImpl,ContentControlImpl);
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for WrapDockDebugView {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);

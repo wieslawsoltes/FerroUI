@@ -63,6 +63,7 @@ ferro_impl_classes!(CameraPreview:StyledElementImpl,LayoutableImpl,InteractiveIm
 ferro_properties! {impl CameraPreview {
     pub fn stretch_property()->StyledProperty<Stretch> {FerroProperty::register::<Self,_>("Stretch",Stretch::Uniform)}
 }}
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for CameraPreview {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
@@ -106,6 +107,7 @@ impl FerroObjectImpl for CameraPreview {
         }
     }
 }
+#[ferroui_base::ferro_override]
 impl VisualImpl for CameraPreview {
     fn on_attached_to_visual_tree(this: &Self, args: &VisualTreeAttachmentEventArgs) {
         Self::parent_on_attached_to_visual_tree(this, args);

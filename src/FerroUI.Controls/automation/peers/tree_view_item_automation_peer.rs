@@ -25,6 +25,7 @@ ferroui_base::ferro_class_info!(TreeViewItemAutomationPeer { interfaces: [
     Rc<dyn IExpandCollapseProvider> => ProviderAdapter::as_expand_collapse_provider,
     Rc<dyn ISelectionItemProvider> => ProviderAdapter::as_selection_item_provider] });
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for TreeViewItemAutomationPeer {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);

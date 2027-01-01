@@ -1207,12 +1207,14 @@ impl TreeDataGrid {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl TreeDataGridImpl for TreeDataGrid {
     fn create_default_element_factory(_this: &Self) -> Rc<TreeDataGridElementFactory> {
         TreeDataGridElementFactory::new()
     }
 }
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for TreeDataGrid {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
@@ -1256,6 +1258,7 @@ impl FerroObjectImpl for TreeDataGrid {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl VisualImpl for TreeDataGrid {
     fn on_attached_to_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
         Self::parent_on_attached_to_visual_tree(this, e);
@@ -1287,6 +1290,7 @@ impl VisualImpl for TreeDataGrid {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl TemplatedControlImpl for TreeDataGrid {
     fn on_apply_template(this: &Self, e: &TemplateAppliedEventArgs) {
         let old_headers = this.column_headers_presenter.borrow_mut().take();
@@ -1338,6 +1342,7 @@ impl TemplatedControlImpl for TreeDataGrid {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl InputElementImpl for TreeDataGrid {
     fn on_key_down(this: &Self, e: &KeyEventArgs) {
         Self::parent_on_key_down(this, e);
@@ -1387,6 +1392,7 @@ impl InputElementImpl for TreeDataGrid {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl ControlImpl for TreeDataGrid {
     fn on_create_automation_peer(this: &Self) -> Ref<AutomationPeer> {
         TreeDataGridAutomationPeer::new(this).upcast()

@@ -39,6 +39,7 @@ ferro_impl_classes!(
     ControlImpl
 );
 
+#[ferroui_base::ferro_override]
 impl LayoutableImpl for LayoutTestControl {
     fn measure_override(this: &Self, available_size: Size) -> Size {
         this.measured.set(true);
@@ -144,6 +145,7 @@ ferro_impl_classes!(
     ControlImpl
 );
 
+#[ferroui_base::ferro_override]
 impl LayoutableImpl for LayoutTestRoot {
     fn measure_override(this: &Self, available_size: Size) -> Size {
         this.measured.set(true);

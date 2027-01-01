@@ -52,6 +52,7 @@ ferro_properties! {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl FocusBehaviorBaseImpl for FocusBehaviorBase {
     fn focus(this: &Self) -> bool {
         if !this.is_enabled() {

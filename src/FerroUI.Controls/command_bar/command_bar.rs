@@ -329,6 +329,7 @@ ferro_class_info!(CommandBar {
 
 ferro_impl_classes!(CommandBar: StyledElementImpl, InteractiveImpl, InputElementImpl, ControlImpl);
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for CommandBar {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
@@ -429,6 +430,7 @@ impl FerroObjectImpl for CommandBar {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl VisualImpl for CommandBar {
     fn on_attached_to_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
         Self::parent_on_attached_to_visual_tree(this, e);
@@ -444,6 +446,7 @@ impl VisualImpl for CommandBar {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl LayoutableImpl for CommandBar {
     fn measure_override(this: &Self, available_size: Size) -> Size {
         let new_constraint = if available_size.width.is_finite() { available_size.width } else { f64::INFINITY };
@@ -457,6 +460,7 @@ impl LayoutableImpl for CommandBar {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl TemplatedControlImpl for CommandBar {
     fn on_apply_template(this: &Self, e: &TemplateAppliedEventArgs) {
         Self::parent_on_apply_template(this, e);

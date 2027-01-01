@@ -91,6 +91,7 @@ enum BadgeState {
     BadgeWithImageSource,
 }
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for PersonPicture {
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         Self::parent_on_property_changed(this, change);
@@ -123,6 +124,7 @@ impl FerroObjectImpl for PersonPicture {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl ControlImpl for PersonPicture {
     fn on_create_automation_peer(this: &Self) -> Ref<AutomationPeer> {
         PersonPictureAutomationPeer::new(this).upcast()
@@ -173,6 +175,7 @@ impl ControlImpl for PersonPicture {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl TemplatedControlImpl for PersonPicture {
     fn on_apply_template(this: &Self, args: &TemplateAppliedEventArgs) {
         Self::parent_on_apply_template(this, args);

@@ -3,8 +3,10 @@
 use ferroui_geometry::{Matrix, Point, Rect};
 use ferroui_rendering_contracts::media::effects::{EffectExtensions, IEffect};
 use ferroui_rendering_contracts::media::imaging::{Bitmap, BitmapBlendingMode};
-use ferroui_rendering_contracts::media::{IBrush, IPen};
-use ferroui_rendering_contracts::platform::{IDrawingContextImpl, IGeometryImpl, IGlyphRunImpl};
+use ferroui_rendering_contracts::media::{GlyphRun, IBrush, IPen};
+use ferroui_rendering_contracts::platform::{
+    IDrawingContextImpl, IGeometryImpl, IGlyphRunImpl, IPlatformRenderInterface,
+};
 use std::rc::Rc;
 use std::sync::Arc;
 
@@ -26,6 +28,8 @@ pub enum DrawCommand {
     Glyphs {
         run: Arc<dyn IGlyphRunImpl>,
         brush: Rc<dyn IBrush>,
+        /// What the run was made from, for what needs the outlines of its letters or its text.
+        source: Option<Rc<GlyphRun>>,
     },
     Group(Rc<Group>),
 }
@@ -117,7 +121,13 @@ impl Scene {
     }
 
     pub fn glyphs(&mut self, run: Arc<dyn IGlyphRunImpl>, brush: Rc<dyn IBrush>) {
-        self.push(DrawCommand::Glyphs { run, brush });
+        self.push(DrawCommand::Glyphs { run, brush, source: None });
+    }
+
+    /// Adds letters that keep where they come from.
+    pub fn glyph_run(&mut self, source: &Rc<GlyphRun>, brush: Rc<dyn IBrush>, render: &dyn IPlatformRenderInterface) {
+        let run = source.platform_impl_with(render);
+        self.push(DrawCommand::Glyphs { run, brush, source: Some(Rc::clone(source)) });
     }
 
     pub fn group(&mut self, group: Group) {
@@ -159,8 +169,8 @@ impl Scene {
                 DrawCommand::Image { bitmap, opacity, source, target } => {
                     DrawCommand::Image { bitmap: mask(bitmap), opacity: *opacity, source: *source, target: *target }
                 }
-                DrawCommand::Glyphs { run, .. } => {
-                    DrawCommand::Glyphs { run: Arc::clone(run), brush: Rc::clone(brush) }
+                DrawCommand::Glyphs { run, source, .. } => {
+                    DrawCommand::Glyphs { run: Arc::clone(run), brush: Rc::clone(brush), source: source.clone() }
                 }
                 DrawCommand::Group(group) => DrawCommand::Group(Rc::new(Group {
                     content: Rc::new(group.content.silhouette(brush, pen, mask)),
@@ -180,7 +190,8 @@ impl Scene {
                 DrawCommand::Image { bitmap, opacity, source, target: area } => {
                     target.draw_image(bitmap, *opacity, *source, *area);
                 }
-                DrawCommand::Glyphs { run, brush } => target.draw_glyphs(brush, run),
+                DrawCommand::Glyphs { run, brush, source: Some(source) } => target.draw_glyph_run(brush, run, source),
+                DrawCommand::Glyphs { run, brush, source: None } => target.draw_glyphs(brush, run),
                 DrawCommand::Group(group) => group.draw(target),
             }
         }
@@ -255,6 +266,10 @@ pub trait DrawTarget {
     );
     fn draw_image(&mut self, bitmap: &Rc<Bitmap>, opacity: f64, source: Rect, target: Rect);
     fn draw_glyphs(&mut self, brush: &Rc<dyn IBrush>, run: &Arc<dyn IGlyphRunImpl>);
+    /// Draws letters together with what they were made from, for a target that keeps their text.
+    fn draw_glyph_run(&mut self, brush: &Rc<dyn IBrush>, run: &Arc<dyn IGlyphRunImpl>, _source: &Rc<GlyphRun>) {
+        self.draw_glyphs(brush, run);
+    }
     fn push_transform(&mut self, transform: Matrix);
     fn push_clip(&mut self, clip: &Arc<dyn IGeometryImpl>);
     fn push_opacity(&mut self, opacity: f64, bounds: Rect);

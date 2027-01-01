@@ -25,6 +25,7 @@ impl NewApplication for App {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl ApplicationImpl for App {
     fn initialize(this: &Self) {
         crate::register_types();

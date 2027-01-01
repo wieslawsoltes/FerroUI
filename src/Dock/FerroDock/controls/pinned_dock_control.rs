@@ -66,17 +66,20 @@ pub struct PinnedDockControl {
 ferro_class!(PinnedDockControl:TemplatedControl);
 ferro_class_info!(PinnedDockControl {new:PinnedDockControl::new,markup:{attributes:[TemplatePart("PART_PinnedDock",type(Ref<ContentControl>)),TemplatePart("PART_PinnedDockGrid",type(Ref<Grid>)),TemplatePart("PART_PinnedDockSplitter",type(Ref<Thumb>))]}});
 ferro_impl_classes!(PinnedDockControl:FerroObjectImpl,StyledElementImpl,ferroui_base::VisualImpl,InteractiveImpl,InputElementImpl);
+#[ferroui_base::ferro_override]
 impl ControlImpl for PinnedDockControl {
     fn on_create_automation_peer(this: &Self) -> Ref<AutomationPeer> {
         PinnedDockControlAutomationPeer::new(this).upcast()
     }
 }
+#[ferroui_base::ferro_override]
 impl LayoutableImpl for PinnedDockControl {
     fn measure_override(this: &Self, size: Size) -> Size {
         this.apply_pinned_dock_size();
         Self::parent_measure_override(this, size)
     }
 }
+#[ferroui_base::ferro_override]
 impl TemplatedControlImpl for PinnedDockControl {
     fn on_apply_template(this: &Self, e: &TemplateAppliedEventArgs) {
         Self::parent_on_apply_template(this, e);

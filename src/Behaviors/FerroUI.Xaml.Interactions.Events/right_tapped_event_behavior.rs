@@ -29,6 +29,7 @@ ferro_class! {
 
 ferroui_base::ferro_impl_classes!(RightTappedEventBehavior: FerroObjectImpl, StyledElementImpl);
 
+#[ferroui_base::ferro_override]
 impl RightTappedEventBehaviorImpl for RightTappedEventBehavior {
     fn on_right_tapped(_this: &Self, _sender: &Interactive, _e: &dyn IRoutedEventArgs) {}
 }

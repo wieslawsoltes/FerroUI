@@ -27,7 +27,7 @@ impl BlurEffect {
 
     /// Creates the class data.
     pub fn construct() -> Self {
-        Self { base: Effect::construct() }
+        Self { base: Effect::construct_with_adapter(crate::media::effects::i_effect::blur_effect_adapter) }
     }
 
     pub fn new() -> Ref<Self> {

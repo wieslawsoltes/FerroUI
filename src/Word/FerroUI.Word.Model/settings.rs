@@ -1,5 +1,6 @@
 use crate::props::*;
 use crate::Str;
+use ferroui_openxml::password::{self, HashAlgorithm};
 use ferroui_openxml::units::{on_off, twips};
 use ferroui_openxml::{schema, Element, Ns};
 
@@ -34,6 +35,51 @@ pub struct Protection {
     pub password: Option<(Str, Str, Str, u32)>,
 }
 
+impl Protection {
+    const ROUNDS: u32 = 100_000;
+
+    /// The same protection, which only the password takes away.
+    pub fn with_password(self, password: &str) -> Self {
+        let algorithm = HashAlgorithm::Sha512;
+        let salt = password::salt();
+        let hash = password::hash(
+            algorithm,
+            &password::word_key(password),
+            &salt,
+            Self::ROUNDS,
+        );
+        Self {
+            password: Some((
+                algorithm.name().into(),
+                password::to_base64(&hash).into(),
+                password::to_base64(&salt).into(),
+                Self::ROUNDS,
+            )),
+            ..self
+        }
+    }
+
+    /// Whether the password takes the protection away; any one does when none was set.
+    pub fn accepts(&self, password: &str) -> bool {
+        let Some((algorithm, hash, salt, rounds)) = &self.password else {
+            return true;
+        };
+        let known = (
+            HashAlgorithm::parse(algorithm),
+            password::from_base64(hash),
+            password::from_base64(salt),
+        );
+        let (Some(algorithm), Some(hash), Some(salt)) = known else {
+            return false;
+        };
+        // More rounds than any program asks for would only keep the user waiting.
+        let rounds = (*rounds).min(10_000_000);
+        [&password::word_key(password), password]
+            .iter()
+            .any(|text| password::hash(algorithm, text, &salt, rounds) == hash)
+    }
+}
+
 impl Default for Settings {
     fn default() -> Self {
         let compat = |name: &str, value: &str| {
@@ -64,6 +110,16 @@ impl Default for Settings {
 impl Settings {
     pub fn value(&self, local: &str) -> Option<&str> {
         self.element.child_val(W, local)
+    }
+
+    /// A setting with everything in it.
+    pub fn element(&self, local: &str) -> Option<&Element> {
+        self.element.child(W, local)
+    }
+
+    /// The settings of equations, `m:mathPr`.
+    pub fn math(&self) -> Option<&Element> {
+        self.element.child(Ns::M, "mathPr")
     }
 
     /// A setting that is on or off.
@@ -248,5 +304,27 @@ impl Settings {
             },
         )?;
         element.attr("val")
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_protection_is_only_taken_away_by_its_password() {
+        let protection = Protection {
+            kind: Some(ProtectionKind::ReadOnly),
+            enforced: true,
+            ..Protection::default()
+        };
+        assert!(protection.accepts("anything"));
+        let mut settings = Settings::default();
+        settings.set_protection(&protection.with_password("open sesame"));
+        let read = settings.protection();
+        assert_eq!(read.kind, Some(ProtectionKind::ReadOnly));
+        assert!(read.accepts("open sesame"));
+        assert!(!read.accepts("open"));
+        assert!(!read.accepts(""));
     }
 }

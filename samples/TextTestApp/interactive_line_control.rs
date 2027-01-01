@@ -178,6 +178,7 @@ const HORIZONTAL_SPACING: f64 = 5.0;
 const ARROW_SIZE: f64 = 5.0;
 const LABEL_FONT_SIZE: f64 = 9.0;
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for InteractiveLineControl {
     /// The body of the constructor of the managed original.
     fn constructed(this: &Self) {
@@ -258,6 +259,7 @@ impl FerroObjectImpl for InteractiveLineControl {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl LayoutableImpl for InteractiveLineControl {
     fn measure_override(this: &Self, _available_size: Size) -> Size {
         if this.text_line().is_none() {
@@ -270,6 +272,7 @@ impl LayoutableImpl for InteractiveLineControl {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl VisualImpl for InteractiveLineControl {
     fn render(this: &Self, context: &mut DrawingContext) {
         let Some(text_line) = this.text_line() else {

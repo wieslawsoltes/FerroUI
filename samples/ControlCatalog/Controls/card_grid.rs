@@ -49,6 +49,7 @@ ferro_properties! {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl LayoutableImpl for CardGrid {
     fn measure_override(this: &Self, available_size: Size) -> Size {
         let count = this.visible_count();

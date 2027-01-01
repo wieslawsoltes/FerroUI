@@ -1178,12 +1178,14 @@ ferro_impl_classes!(
     TemplatedControlImpl
 );
 
+#[ferroui_base::ferro_override]
 impl StyledElementImpl for ItemsControlWithContainer {
     fn style_key_override(_this: &Self) -> &'static TypeInfo {
         ItemsControl::TYPE
     }
 }
 
+#[ferroui_base::ferro_override]
 impl ItemsControlImpl for ItemsControlWithContainer {
     fn create_container_for_item_override(
         _this: &Self,
@@ -1216,6 +1218,7 @@ ferro_impl_classes!(
     crate::ContentControlImpl
 );
 
+#[ferroui_base::ferro_override]
 impl StyledElementImpl for ContainerControl {
     fn style_key_override(_this: &Self) -> &'static TypeInfo {
         ContentControl::TYPE
@@ -1342,7 +1345,9 @@ fn a_data_template_selector_subclass_selects_through_its_core_methods() {
         base: DataTemplateSelector,
     }
     ferro_class!(CanvasSelector: DataTemplateSelector);
+    #[ferroui_base::ferro_override]
     impl FerroObjectImpl for CanvasSelector {}
+    #[ferroui_base::ferro_override]
     impl DataTemplateSelectorImpl for CanvasSelector {
         fn select_template_core_with_container(
             _this: &Self,

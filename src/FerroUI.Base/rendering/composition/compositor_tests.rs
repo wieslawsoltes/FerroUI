@@ -57,6 +57,7 @@ pub(crate) struct TestBorder {
 ferro_class!(TestBorder: Visual);
 ferro_impl_classes!(TestBorder: FerroObjectImpl, StyledElementImpl);
 
+#[crate::ferro_override]
 impl VisualImpl for TestBorder {
     fn render(this: &Self, context: &mut DrawingContext) {
         let background = this.background.borrow().clone();
@@ -688,6 +689,7 @@ struct ClearingHost {
 ferro_class!(ClearingHost: Visual);
 ferro_impl_classes!(ClearingHost: FerroObjectImpl, StyledElementImpl);
 
+#[crate::ferro_override]
 impl VisualImpl for ClearingHost {
     fn on_detached_from_visual_tree(this: &Self, _e: &VisualTreeAttachmentEventArgs) {
         ElementComposition::set_element_child_visual(this, None);
@@ -7639,6 +7641,7 @@ fn reentrant_hit_test_first_on_indexed_container_does_not_panic() {
     ferro_class!(ReentrantOverlay: Visual);
     ferro_impl_classes!(ReentrantOverlay: FerroObjectImpl, StyledElementImpl);
 
+    #[crate::ferro_override]
     impl VisualImpl for ReentrantOverlay {
         fn custom_hit_test(this: &Self, point: Point) -> Option<bool> {
             if let (Some(renderer), Some(root), Some(pass_through)) = (
@@ -7712,6 +7715,7 @@ fn has_custom_hit_test_avoids_calling_custom_hit_test_during_render_pass() {
     ferro_class!(CountingCustomHitTestVisual: Visual);
     ferro_impl_classes!(CountingCustomHitTestVisual: FerroObjectImpl, StyledElementImpl);
 
+    #[crate::ferro_override]
     impl VisualImpl for CountingCustomHitTestVisual {
         fn has_custom_hit_test(_this: &Self) -> bool {
             true

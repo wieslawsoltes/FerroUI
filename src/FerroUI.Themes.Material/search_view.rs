@@ -89,6 +89,7 @@ ferro_properties! { impl MaterialSearchView {
     }
 } }
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for MaterialSearchView {
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         Self::parent_on_property_changed(this, change);
@@ -111,6 +112,7 @@ impl FerroObjectImpl for MaterialSearchView {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl VisualImpl for MaterialSearchView {
     fn on_attached_to_visual_tree(this: &Self, event: &VisualTreeAttachmentEventArgs) {
         Self::parent_on_attached_to_visual_tree(this, event);
@@ -137,6 +139,7 @@ impl VisualImpl for MaterialSearchView {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl LayoutableImpl for MaterialSearchView {
     fn measure_override(this: &Self, available: Size) -> Size {
         let first = Self::parent_measure_override(this, available);
@@ -182,6 +185,7 @@ impl LayoutableImpl for MaterialSearchView {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl TemplatedControlImpl for MaterialSearchView {
     fn on_apply_template(this: &Self, event: &TemplateAppliedEventArgs) {
         Self::parent_on_apply_template(this, event);
@@ -237,6 +241,7 @@ impl TemplatedControlImpl for MaterialSearchView {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl InputElementImpl for MaterialSearchView {
     fn on_got_focus(this: &Self, event: &FocusChangedEventArgs) {
         Self::parent_on_got_focus(this, event);

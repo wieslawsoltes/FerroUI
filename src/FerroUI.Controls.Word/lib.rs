@@ -1,0 +1,55 @@
+//! ferroui-controls-word
+
+// The markup of other crates and the compiled markup of this one name the types of this crate by
+// the name of the crate.
+extern crate self as ferroui_controls_word;
+
+// `compiled_xaml` (the compiled markup of the theme documents) and `compiled_markup` (the loader
+// table of the crate and `register()`), which the build script generates. It clones literals that
+// could be copied; the rest of the crate stays checked.
+#[allow(clippy::clone_on_copy)]
+mod generated {
+    ferroui_markup_xaml::include_compiled_xaml!();
+}
+#[doc(hidden)]
+pub use generated::*;
+
+#[cfg(any(test, feature = "document-assets"))]
+mod assets;
+mod canvas;
+mod clipboard;
+mod colors;
+mod commands;
+mod describe;
+mod dialogs;
+mod equations;
+mod files;
+mod menus;
+mod panes;
+mod register_types;
+mod ruler;
+mod rust_paths;
+mod scene_target;
+mod session;
+#[cfg(test)]
+mod tests;
+mod themes;
+mod typing;
+mod word_editor;
+
+pub use canvas::{Motion, PageView, WordCanvas, WordOverlay, WordTool};
+pub use clipboard::PasteOption;
+pub use commands::{CommandState, WordCommand};
+pub use dialogs::WordDialog;
+pub use equations::{
+    equation_structures, equation_symbols, equation_tiles, known_equations, EquationContent,
+    EquationGroup, EquationItem,
+};
+pub use panes::WordPane;
+pub use register_types::{register_classes, register_types, ASSEMBLY};
+pub use ruler::WordRuler;
+pub use session::{CopiedFormat, PageFlow, SessionChange, ViewOptions, WordSession};
+pub use themes::{
+    WordFluentTheme, WordMacOSTheme, WordMaterialTheme, WordSimpleTheme, WordWinUITheme,
+};
+pub use word_editor::{WordEditor, ZoomMode, MAX_ZOOM_FACTOR, MIN_ZOOM_FACTOR};

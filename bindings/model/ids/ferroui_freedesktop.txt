@@ -1,0 +1,2 @@
+# The stable IDs of the generated items of `ferroui_freedesktop` (append-only; written by ferroui-capi-gen).
+1	const ferroui_freedesktop::IM_MODULE_VARIABLE

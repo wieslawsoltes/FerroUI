@@ -17,6 +17,7 @@ pub(crate) struct StubAction {
 ferro_class!(StubAction: StyledElementAction);
 ferroui_base::ferro_impl_classes!(StubAction: FerroObjectImpl, StyledElementImpl);
 
+#[ferroui_base::ferro_override]
 impl StyledElementActionImpl for StubAction {
     fn execute(this: &Self, sender: Option<&BoxedValue>, parameter: Option<&BoxedValue>) -> Option<BoxedValue> {
         this.execute_count.set(this.execute_count.get() + 1);

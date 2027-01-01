@@ -158,6 +158,7 @@ ferro_properties! { impl MaterialAppBar {
     pub fn overlapped_fraction_property() -> DirectProperty<MaterialAppBar, f64> { FerroProperty::register_direct::<Self, _>("OverlappedFraction", |o| o.overlapped_fraction(), None, 0.0) }
 } }
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for MaterialAppBar {
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         Self::parent_on_property_changed(this, change);
@@ -203,6 +204,7 @@ impl FerroObjectImpl for MaterialAppBar {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl VisualImpl for MaterialAppBar {
     fn on_attached_to_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
         Self::parent_on_attached_to_visual_tree(this, e);
@@ -235,6 +237,7 @@ impl VisualImpl for MaterialAppBar {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl TemplatedControlImpl for MaterialAppBar {
     fn on_apply_template(this: &Self, e: &TemplateAppliedEventArgs) {
         Self::parent_on_apply_template(this, e);
@@ -263,6 +266,7 @@ impl TemplatedControlImpl for MaterialAppBar {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl InputElementImpl for MaterialAppBar {
     fn on_pointer_pressed(this: &Self, e: &PointerPressedEventArgs) {
         Self::parent_on_pointer_pressed(this, e);

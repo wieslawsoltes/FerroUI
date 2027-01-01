@@ -34,6 +34,7 @@ macro_rules! test_trigger {
         ferro_class!($name: StyledElementTriggerOfT);
         ferroui_base::ferro_impl_classes!($name: FerroObjectImpl, StyledElementImpl);
 
+        #[ferroui_base::ferro_override]
         impl StyledElementBehaviorImpl for $name {
             $($hooks)*
         }
@@ -237,6 +238,7 @@ struct SiblingRemovingBehavior {
 ferro_class!(SiblingRemovingBehavior: BehaviorOfT);
 ferroui_base::ferro_impl_classes!(SiblingRemovingBehavior: FerroObjectImpl);
 
+#[ferroui_base::ferro_override]
 impl BehaviorImpl for SiblingRemovingBehavior {
     fn on_attached(this: &Self) {
         Self::parent_on_attached(this);
@@ -266,6 +268,7 @@ struct SiblingAddingBehavior {
 ferro_class!(SiblingAddingBehavior: BehaviorOfT);
 ferroui_base::ferro_impl_classes!(SiblingAddingBehavior: FerroObjectImpl);
 
+#[ferroui_base::ferro_override]
 impl BehaviorImpl for SiblingAddingBehavior {
     fn on_attached(this: &Self) {
         Self::parent_on_attached(this);

@@ -69,6 +69,7 @@ ferroui_base::ferro_properties! { impl TreeDataGridColumnHeadersPresenter {
     );
 } }
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for TreeDataGridColumnHeadersPresenter {
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         if change.property() == Self::items_property().as_property() {
@@ -102,6 +103,7 @@ ferroui_base::ferro_overrides! { impl StyledElementImpl for TreeDataGridColumnHe
     }
 } }
 
+#[ferroui_base::ferro_override]
 impl VisualImpl for TreeDataGridColumnHeadersPresenter {
     fn on_attached_to_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
         Self::parent_on_attached_to_visual_tree(this, e);
@@ -125,6 +127,7 @@ impl VisualImpl for TreeDataGridColumnHeadersPresenter {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl LayoutableImpl for TreeDataGridColumnHeadersPresenter {
     fn measure_override(this: &Self, available_size: Size) -> Size {
         this.presenter.measure_override(this, available_size)
@@ -138,6 +141,7 @@ impl LayoutableImpl for TreeDataGridColumnHeadersPresenter {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl ControlImpl for TreeDataGridColumnHeadersPresenter {
     fn on_create_automation_peer(this: &Self) -> Ref<AutomationPeer> {
         crate::automation::peers::TreeDataGridColumnHeadersPresenterAutomationPeer::new(this).upcast()

@@ -32,6 +32,7 @@ ferroui_base::ferro_class_info!(TreeDataGridAutomationPeer {
     interfaces: [Rc<dyn ISelectionProvider> => TreeDataGridAutomationPeer::as_selection_provider]
 });
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for TreeDataGridAutomationPeer {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
@@ -49,8 +50,10 @@ impl FerroObjectImpl for TreeDataGridAutomationPeer {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl ControlAutomationPeerImpl for TreeDataGridAutomationPeer {}
 
+#[ferroui_base::ferro_override]
 impl AutomationPeerImpl for TreeDataGridAutomationPeer {
     fn get_automation_control_type_core(_this: &Self) -> AutomationControlType {
         AutomationControlType::DataGrid

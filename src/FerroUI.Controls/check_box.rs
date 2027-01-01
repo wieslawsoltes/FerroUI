@@ -29,6 +29,7 @@ ferro_impl_classes!(
     ToggleButtonImpl
 );
 
+#[ferroui_base::ferro_override]
 impl InputElementImpl for CheckBox {
     fn on_pointer_pressed(this: &Self, e: &PointerPressedEventArgs) {
         let was_checked = this.is_checked();

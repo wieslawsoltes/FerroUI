@@ -52,7 +52,10 @@ mod styled_value_impls {
 
     // SAFETY: the clone and the comparison are derived, and all fields are numbers.
     ferroui_system::styled_value!(unsafe stated_with_comparison
-        Point, Rect, Size, Vector, Thickness, CornerRadius, Matrix, RelativePoint, Vector3D,
+        Point, Size, Vector, Thickness, CornerRadius,
+    );
+    ferroui_system::styled_value!(unsafe shared_stated_with_comparison
+        Rect, Matrix, RelativePoint, Vector3D,
     );
     ferroui_system::styled_value!(shared
         PixelPoint, PixelSize, PixelRect, PixelVector, RelativeRect, RelativeScalar, RoundedRect,

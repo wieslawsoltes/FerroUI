@@ -87,6 +87,7 @@ ferro_impl_classes!(
     ControlImpl
 );
 
+#[ferroui_base::ferro_override]
 impl PanelImpl for VirtualizingPanel {
     fn invalidate_measure_on_children_changed(_this: &Self) {
         // Don't invalidate measure when children are added or removed: the
@@ -94,6 +95,7 @@ impl PanelImpl for VirtualizingPanel {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl VirtualizingPanelImpl for VirtualizingPanel {
     fn scroll_into_view(_this: &Self, _index: i32) -> Option<Ref<Control>> {
         ferroui_base::refuse!(NotSupported, return None, "VirtualizingPanel is abstract.")

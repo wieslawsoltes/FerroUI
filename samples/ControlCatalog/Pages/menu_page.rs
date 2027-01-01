@@ -36,6 +36,7 @@ ferro_impl_classes!(
 ferro_class_info!(MenuPage { new: MenuPage::new });
 xaml_class!(MenuPage, "/Pages/MenuPage.xaml");
 
+#[ferroui_base::ferro_override]
 impl StyledElementImpl for MenuPage {
     fn on_data_context_changed(this: &Self) {
         // Taken out first: the view of a model is set without a borrow of the field held.

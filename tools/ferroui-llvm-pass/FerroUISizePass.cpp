@@ -37,7 +37,10 @@
 #include "llvm/ADT/Hashing.h"
 #include "llvm/ADT/SmallVector.h"
 #include "llvm/ADT/StringRef.h"
+#include "llvm/Config/llvm-config.h"
+#include "llvm/Demangle/Demangle.h"
 #include "llvm/IR/Constants.h"
+#include "llvm/IR/DataLayout.h"
 #include "llvm/IR/Function.h"
 #include "llvm/IR/GlobalVariable.h"
 #include "llvm/IR/IRBuilder.h"
@@ -129,6 +132,16 @@ static cl::opt<std::string> OrderSymbolPrefix(
     "ferroui-order-prefix",
     cl::desc("Symbol prefix for -ferroui-emit-order-file ('auto' adds '_' for Mach-O, '' for ELF/COFF)"),
     cl::init("auto"));
+
+static cl::opt<bool> EnableVfeWpdInPipeline(
+    "ferroui-enable-vfe-wpd",
+    cl::desc("Run ferroui-vfe-wpd (dead VTable slot elimination + monomorphic/noop devirtualization) inside ferroui-size-pipeline"),
+    cl::init(false));
+
+static cl::opt<bool> EnableRelativeVTablesInPipeline(
+    "ferroui-relative-vtables",
+    cl::desc("Run ferroui-relative-vtables (PC-relative i32 VTable lowering) inside ferroui-size-pipeline"),
+    cl::init(false));
 
 // ---------------------------------------------------------------------------
 // Pass 1: Constant-Parameterized Generic Function Merging
@@ -783,12 +796,26 @@ struct FerroMergeSimilarFunctionsPass
 // Pass 2: Whole-Program FerroUI OOP Root & Dead VTable Slot Trimming
 // ---------------------------------------------------------------------------
 
+static std::string demangleSymbol(StringRef Raw) {
+  return llvm::demangle(Raw.str());
+}
+
+static bool symbolMatches(StringRef Raw, StringRef Sub1, StringRef Sub2 = "") {
+  auto matches = [&](StringRef Name) {
+    return Name.contains(Sub1) && (Sub2.empty() || Name.contains(Sub2));
+  };
+  if (matches(Raw))
+    return true;
+  std::string Dem = demangleSymbol(Raw);
+  return matches(Dem);
+}
+
 static bool constantContainsSubstr(const Constant *C, StringRef Needle,
                                    DenseSet<const Constant *> &Visited) {
   if (!C || !Visited.insert(C).second)
     return false;
   if (auto *GV = dyn_cast<GlobalValue>(C))
-    return GV->getName().contains(Needle);
+    return symbolMatches(GV->getName(), Needle);
   for (unsigned i = 0, E = C->getNumOperands(); i < E; ++i) {
     if (auto *OpC = dyn_cast<Constant>(C->getOperand(i))) {
       if (constantContainsSubstr(OpC, Needle, Visited))
@@ -804,7 +831,7 @@ static Constant *replaceMatchingPtrsInConstant(Constant *C, StringRef Needle,
   if (!C)
     return C;
   if (auto *GV = dyn_cast<GlobalValue>(C)) {
-    if (GV->getName().contains(Needle)) {
+    if (symbolMatches(GV->getName(), Needle)) {
       ++ReplacedCount;
       return Replacement;
     }
@@ -848,11 +875,21 @@ static bool hasFunctionMatching(const Module &M, StringRef Sub1,
   for (const Function &F : M) {
     if (F.isDeclaration())
       continue;
-    StringRef N = F.getName();
-    if (N.contains(Sub1) && (Sub2.empty() || N.contains(Sub2)))
+    if (symbolMatches(F.getName(), Sub1, Sub2))
       return true;
   }
   return false;
+}
+
+static bool isTypeInfoGlobal(const GlobalVariable &GV) {
+  StringRef Raw = GV.getName();
+  if (Raw.contains("FERRO_OBJECT_TYPE") ||
+      (Raw.contains("StaticType") && Raw.contains("TYPE")))
+    return true;
+  std::string Dem = demangleSymbol(Raw);
+  StringRef D(Dem);
+  return D.contains("FERRO_OBJECT_TYPE") ||
+         (D.contains("StaticType") && D.contains("::TYPE"));
 }
 
 struct FerroOopRootTrimPass : public PassInfoMixin<FerroOopRootTrimPass> {
@@ -864,10 +901,12 @@ struct FerroOopRootTrimPass : public PassInfoMixin<FerroOopRootTrimPass> {
     unsigned UnregisterSlotsCut = 0;
 
     // 1. Check whether runtime MarkupType reflection is consumed anywhere in the module.
+    //    Uses `llvm::demangle` so both legacy Rust mangling and `v0` (`_R...`) match.
     bool HasMarkupConsumer =
+        hasFunctionMatching(M, "MarkupType::find") ||
         hasFunctionMatching(M, "metadata", "MarkupType4find") ||
         hasFunctionMatching(M, "metadata", "MarkupType12find_by_name") ||
-        hasFunctionMatching(M, "metadata", "members") ||
+        hasFunctionMatching(M, "MarkupType::members") ||
         hasFunctionMatching(M, "ferroui_markup_xaml_loader") ||
         hasFunctionMatching(M, "ferroui_diagnostics") ||
         hasFunctionMatching(M, "ferroui_hot_reload") ||
@@ -879,19 +918,17 @@ struct FerroOopRootTrimPass : public PassInfoMixin<FerroOopRootTrimPass> {
 
     if (DoTrimMarkup) {
       Constant *NullPtr = ConstantPointerNull::get(PointerType::getUnqual(M.getContext()));
-      // Null `MARKUP` pointers inside `StaticType::TYPE` globals.
+      // Null `MARKUP` pointers inside `StaticType::TYPE` and `FERRO_OBJECT_TYPE` globals.
       for (GlobalVariable &GV : M.globals()) {
-        if (!GV.hasInitializer())
+        if (!GV.hasInitializer() || !isTypeInfoGlobal(GV))
           continue;
-        if (GV.getName().contains("StaticType") && GV.getName().contains("TYPE")) {
-          Constant *Orig = GV.getInitializer();
-          unsigned Count = 0;
-          Constant *Updated = replaceMatchingPtrsInConstant(Orig, "MARKUP", NullPtr, Count);
-          if (Count > 0) {
-            GV.setInitializer(Updated);
-            MarkupSlotsNulled += Count;
-            Changed = true;
-          }
+        Constant *Orig = GV.getInitializer();
+        unsigned Count = 0;
+        Constant *Updated = replaceMatchingPtrsInConstant(Orig, "MARKUP", NullPtr, Count);
+        if (Count > 0) {
+          GV.setInitializer(Updated);
+          MarkupSlotsNulled += Count;
+          Changed = true;
         }
       }
       // Rewrite `MarkupType::register_used` / `register_table` to no-ops and erase
@@ -901,9 +938,8 @@ struct FerroOopRootTrimPass : public PassInfoMixin<FerroOopRootTrimPass> {
       for (Function &F : M) {
         if (F.isDeclaration())
           continue;
-        StringRef Name = F.getName();
-        if (Name.contains("MarkupType") &&
-            (Name.contains("register_used") || Name.contains("register_table"))) {
+        if (symbolMatches(F.getName(), "MarkupType", "register_used") ||
+            symbolMatches(F.getName(), "MarkupType", "register_table")) {
           if (F.getReturnType()->isVoidTy()) {
             for (User *U : F.users()) {
               if (auto *CB = dyn_cast<CallBase>(U)) {
@@ -939,18 +975,16 @@ struct FerroOopRootTrimPass : public PassInfoMixin<FerroOopRootTrimPass> {
     if (DoTrimValueTypes) {
       Constant *NullPtr = ConstantPointerNull::get(PointerType::getUnqual(M.getContext()));
       for (GlobalVariable &GV : M.globals()) {
-        if (!GV.hasInitializer())
+        if (!GV.hasInitializer() || !isTypeInfoGlobal(GV))
           continue;
-        if (GV.getName().contains("StaticType") && GV.getName().contains("TYPE")) {
-          Constant *Orig = GV.getInitializer();
-          unsigned Count = 0;
-          Constant *Updated =
-              replaceMatchingPtrsInConstant(Orig, "register_object", NullPtr, Count);
-          if (Count > 0) {
-            GV.setInitializer(Updated);
-            HandleRegSlotsNulled += Count;
-            Changed = true;
-          }
+        Constant *Orig = GV.getInitializer();
+        unsigned Count = 0;
+        Constant *Updated =
+            replaceMatchingPtrsInConstant(Orig, "register_object", NullPtr, Count);
+        if (Count > 0) {
+          GV.setInitializer(Updated);
+          HandleRegSlotsNulled += Count;
+          Changed = true;
         }
       }
     }
@@ -958,13 +992,16 @@ struct FerroOopRootTrimPass : public PassInfoMixin<FerroOopRootTrimPass> {
     // 3. Dead PropertyRoutes::route_unregister / StyledCodec::unregister trimming:
     //    `MetadataTable<T>::unregister` is only reachable via `unregister_by_module`,
     //    which no standalone application calls (docs/binary-size.md §5.5).
+    //    Matches both legacy and Rust `v0` mangling via `symbolMatches`.
     if (TrimDeadUnregister && !hasFunctionMatching(M, "unregister_by_module")) {
       for (Function &F : M) {
         if (F.isDeclaration() || !F.getReturnType()->isVoidTy())
           continue;
-        StringRef Name = F.getName();
-        if ((Name.contains("StyledCodec") && Name.contains("10unregister")) ||
-            (Name.contains("PropertyRoutes") && Name.contains("16route_unregister"))) {
+        bool IsUnregister =
+            symbolMatches(F.getName(), "StyledCodec", "::unregister") ||
+            symbolMatches(F.getName(), "StyledCodec", "10unregister") ||
+            symbolMatches(F.getName(), "PropertyRoutes", "route_unregister");
+        if (IsUnregister) {
           F.deleteBody();
           BasicBlock *Entry = BasicBlock::Create(M.getContext(), "entry", &F);
           IRBuilder<>(Entry).CreateRetVoid();
@@ -983,6 +1020,546 @@ struct FerroOopRootTrimPass : public PassInfoMixin<FerroOopRootTrimPass> {
              << " cut_unregister_routes=" << UnregisterSlotsCut << "\n";
     }
     return Changed ? PreservedAnalyses::none() : PreservedAnalyses::all();
+  }
+};
+
+// ---------------------------------------------------------------------------
+// Pass 2b: Whole-Program FerroUI VTable VFE + Devirtualization (`ferroui-vfe-wpd`)
+// ---------------------------------------------------------------------------
+
+static bool isFerroVTableGlobal(const GlobalVariable &GV) {
+  if (!GV.hasInitializer() || !GV.isConstant() || !GV.hasLocalLinkage())
+    return false;
+  if (!isa<ConstantStruct>(GV.getInitializer()) &&
+      !isa<ConstantArray>(GV.getInitializer()))
+    return false;
+  StringRef Raw = GV.getName();
+  if (Raw.contains("VTABLE") || Raw.contains("VTable") || Raw.contains("vtable"))
+    return true;
+  std::string Dem = demangleSymbol(Raw);
+  StringRef D(Dem);
+  return D.contains("::VTABLE") || D.contains("VTable");
+}
+
+static bool isNoOpVoidFunction(const Function *F) {
+  if (!F || F->isDeclaration() || !F->getReturnType()->isVoidTy())
+    return false;
+  if (F->size() != 1)
+    return false;
+  const BasicBlock &BB = F->getEntryBlock();
+  for (const Instruction &I : BB) {
+    if (isa<ReturnInst>(&I))
+      return true;
+    if (!I.isDebugOrPseudoInst())
+      return false;
+  }
+  return false;
+}
+
+static void collectVTableSlots(Constant *C, const DataLayout &DL,
+                               uint64_t BaseOffset,
+                               DenseMap<uint64_t, SmallVector<Function *, 4>> &SlotTargets,
+                               bool &AllPtrLeaves) {
+  if (auto *CS = dyn_cast<ConstantStruct>(C)) {
+    const StructLayout *SL = DL.getStructLayout(CS->getType());
+    for (unsigned i = 0, E = CS->getNumOperands(); i < E; ++i) {
+      collectVTableSlots(CS->getOperand(i), DL,
+                         BaseOffset + SL->getElementOffset(i), SlotTargets,
+                         AllPtrLeaves);
+    }
+    return;
+  }
+  if (auto *CA = dyn_cast<ConstantArray>(C)) {
+    uint64_t ElemSize = DL.getTypeAllocSize(CA->getType()->getElementType());
+    for (unsigned i = 0, E = CA->getNumOperands(); i < E; ++i) {
+      collectVTableSlots(CA->getOperand(i), DL, BaseOffset + i * ElemSize,
+                         SlotTargets, AllPtrLeaves);
+    }
+    return;
+  }
+  if (auto *F = dyn_cast<Function>(C->stripPointerCasts())) {
+    SlotTargets[BaseOffset].push_back(F);
+    return;
+  }
+  if (isa<ConstantPointerNull>(C)) {
+    SlotTargets[BaseOffset]; // record slot existence
+    return;
+  }
+  // Sub-table pointers (e.g. cold VTable pointer) or other pointer constants are allowed
+  // without breaking VTable slot collection; non-pointer scalars are ignored for slot calls.
+  if (!C->getType()->isPointerTy()) {
+    AllPtrLeaves = false;
+  }
+}
+
+static Constant *nullDeadSlotsInConstant(Constant *C, const DataLayout &DL,
+                                         uint64_t BaseOffset,
+                                         const DenseSet<uint64_t> &DeadOffsets,
+                                         Constant *NullPtr,
+                                         unsigned &NulledCount) {
+  if (auto *CS = dyn_cast<ConstantStruct>(C)) {
+    const StructLayout *SL = DL.getStructLayout(CS->getType());
+    SmallVector<Constant *, 16> Elems;
+    bool Changed = false;
+    for (unsigned i = 0, E = CS->getNumOperands(); i < E; ++i) {
+      Constant *Op = CS->getOperand(i);
+      Constant *NewOp = nullDeadSlotsInConstant(
+          Op, DL, BaseOffset + SL->getElementOffset(i), DeadOffsets, NullPtr,
+          NulledCount);
+      Changed |= (NewOp != Op);
+      Elems.push_back(NewOp);
+    }
+    return Changed ? ConstantStruct::get(CS->getType(), Elems) : C;
+  }
+  if (auto *CA = dyn_cast<ConstantArray>(C)) {
+    uint64_t ElemSize = DL.getTypeAllocSize(CA->getType()->getElementType());
+    SmallVector<Constant *, 16> Elems;
+    bool Changed = false;
+    for (unsigned i = 0, E = CA->getNumOperands(); i < E; ++i) {
+      Constant *Op = CA->getOperand(i);
+      Constant *NewOp = nullDeadSlotsInConstant(
+          Op, DL, BaseOffset + i * ElemSize, DeadOffsets, NullPtr, NulledCount);
+      Changed |= (NewOp != Op);
+      Elems.push_back(NewOp);
+    }
+    return Changed ? ConstantArray::get(CA->getType(), Elems) : C;
+  }
+  if (DeadOffsets.contains(BaseOffset) &&
+      isa<Function>(C->stripPointerCasts())) {
+    ++NulledCount;
+    return NullPtr;
+  }
+  return C;
+}
+
+/// Checks if a pointer value is loaded at a known constant byte offset from a VTable root
+/// (either a direct VTable global or a loaded VTable pointer from a known VTable family).
+static bool traceConstantByteOffset(const Value *V, const DataLayout &DL,
+                                    const Value *&Root, int64_t &ByteOffset) {
+  ByteOffset = 0;
+  const Value *Cur = V;
+  for (unsigned Depth = 0; Depth < 8; ++Depth) {
+    if (auto *GEP = dyn_cast<GEPOperator>(Cur)) {
+      APInt Off(DL.getIndexSizeInBits(GEP->getPointerAddressSpace()), 0);
+      if (!GEP->accumulateConstantOffset(DL, Off))
+        return false;
+      ByteOffset += Off.getSExtValue();
+      Cur = GEP->getPointerOperand();
+      continue;
+    }
+    if (auto *BC = dyn_cast<BitCastOperator>(Cur)) {
+      Cur = BC->getOperand(0);
+      continue;
+    }
+    break;
+  }
+  Root = Cur;
+  return true;
+}
+
+struct FerroVfeWpdPass : public PassInfoMixin<FerroVfeWpdPass> {
+  PreservedAnalyses run(Module &M, ModuleAnalysisManager &) {
+    const DataLayout &DL = M.getDataLayout();
+    SmallVector<GlobalVariable *, 64> VTables;
+    DenseSet<const GlobalVariable *> VTableSet;
+    DenseMap<uint64_t, SmallVector<Function *, 4>> SlotTargets;
+
+    for (GlobalVariable &GV : M.globals()) {
+      if (!isFerroVTableGlobal(GV))
+        continue;
+      VTables.push_back(&GV);
+      VTableSet.insert(&GV);
+      bool AllPtr = true;
+      collectVTableSlots(GV.getInitializer(), DL, 0, SlotTargets, AllPtr);
+    }
+
+    if (VTables.empty())
+      return PreservedAnalyses::all();
+
+    // Track every pointer SSA value that may hold a VTable address (direct VTable globals,
+    // selects/PHIs of VTables, or loads from memory locations that received a VTable store).
+    DenseSet<const Value *> VTablePtrs;
+    DenseSet<const Value *> VTableSlotAddrs;
+    for (GlobalVariable *GV : VTables)
+      VTablePtrs.insert(GV);
+
+    // Track offsets read from any VTable pointer and detect any opaque escape (e.g. passed
+    // to an external function or dynamically indexed GEP) that makes VFE unsafe.
+    DenseSet<uint64_t> LiveOffsets;
+    DenseSet<uint64_t> NonCallLiveOffsets;
+    bool OpaqueVTableEscape = false;
+    SmallVector<std::pair<CallBase *, uint64_t>, 32> VirtualCalls;
+
+    // Seed: identify loads that may read a VTable pointer stored into an object header or
+    // global, and walk direct uses of VTable globals.
+    auto checkUseOfVTableRoot = [&](const Value *VRoot) {
+      for (const User *U : VRoot->users()) {
+        if (auto *GEP = dyn_cast<GEPOperator>(U)) {
+          const Value *Root = nullptr;
+          int64_t Off = 0;
+          if (!traceConstantByteOffset(GEP, DL, Root, Off) || Off < 0) {
+            OpaqueVTableEscape = true;
+            continue;
+          }
+          for (const User *GU : GEP->users()) {
+            if (auto *LI = dyn_cast<LoadInst>(GU)) {
+              uint64_t UOff = static_cast<uint64_t>(Off);
+              LiveOffsets.insert(UOff);
+              for (const User *LU : LI->users()) {
+                if (auto *CB = dyn_cast<CallBase>(LU)) {
+                  if (CB->getCalledOperand() == LI) {
+                    VirtualCalls.push_back({const_cast<CallBase *>(CB), UOff});
+                    continue;
+                  }
+                }
+                NonCallLiveOffsets.insert(UOff);
+              }
+            } else {
+              OpaqueVTableEscape = true;
+            }
+          }
+        } else if (auto *LI = dyn_cast<LoadInst>(U)) {
+          LiveOffsets.insert(0);
+          for (const User *LU : LI->users()) {
+            if (auto *CB = dyn_cast<CallBase>(LU)) {
+              if (CB->getCalledOperand() == LI) {
+                VirtualCalls.push_back({const_cast<CallBase *>(CB), 0});
+                continue;
+              }
+            }
+            NonCallLiveOffsets.insert(0);
+          }
+        } else if (auto *SI = dyn_cast<StoreInst>(U)) {
+          if (SI->getValueOperand() == VRoot) {
+            // VTable pointer stored into an object/slot: check all loads from that pointer
+            // or mark conservatively if it escapes beyond local analysis.
+            if (auto *AI = dyn_cast<AllocaInst>(SI->getPointerOperand())) {
+              VTableSlotAddrs.insert(AI);
+            } else {
+              OpaqueVTableEscape = true;
+            }
+          }
+        } else if (isa<Constant>(U)) {
+          // Reference from another constant (e.g. StaticType::TYPE, ConstantStruct, or parent
+          // VTable embedding a cold sub-table): conservatively mark as escaping because loads
+          // through the enclosing aggregate are not traced here.
+          if (isa<ConstantAggregate>(U) || isa<ConstantExpr>(U)) {
+            OpaqueVTableEscape = true;
+          } else if (auto *ParentGV = dyn_cast<GlobalVariable>(U)) {
+            if (!ParentGV->hasLocalLinkage())
+              OpaqueVTableEscape = true;
+          } else {
+            OpaqueVTableEscape = true;
+          }
+        } else if (auto *Sel = dyn_cast<SelectInst>(U)) {
+          if (Sel->getTrueValue() == VRoot || Sel->getFalseValue() == VRoot)
+            VTablePtrs.insert(Sel);
+        } else if (auto *PN = dyn_cast<PHINode>(U)) {
+          VTablePtrs.insert(PN);
+        } else {
+          OpaqueVTableEscape = true;
+        }
+      }
+    };
+
+    // Fixed-point over VTablePtrs (including selects/PHIs and local alloca reloads).
+    SmallVector<const Value *, 64> Worklist(VTablePtrs.begin(), VTablePtrs.end());
+    DenseSet<const Value *> Visited;
+    while (!Worklist.empty()) {
+      const Value *V = Worklist.pop_back_val();
+      if (!Visited.insert(V).second)
+        continue;
+      size_t PrevSize = VTablePtrs.size();
+      checkUseOfVTableRoot(V);
+      for (const Value *SlotAddr : VTableSlotAddrs) {
+        for (const User *SU : SlotAddr->users()) {
+          if (auto *LI = dyn_cast<LoadInst>(SU)) {
+            if (VTablePtrs.insert(LI).second)
+              Worklist.push_back(LI);
+          }
+        }
+      }
+      if (VTablePtrs.size() != PrevSize) {
+        for (const Value *NP : VTablePtrs) {
+          if (!Visited.contains(NP))
+            Worklist.push_back(NP);
+        }
+      }
+    }
+
+    bool Changed = false;
+    unsigned NoOpCallsElided = 0;
+    unsigned DevirtCalls = 0;
+    unsigned DeadSlotsNulled = 0;
+
+    // 1. WPD: devirtualize calls whose slot has 1 unique non-null target (or all no-ops)
+    //    when no opaque escape could synthesize an unknown VTable at that slot.
+    if (!OpaqueVTableEscape) {
+      SmallVector<CallBase *, 16> CallsToErase;
+      for (auto &[CB, Off] : VirtualCalls) {
+        auto It = SlotTargets.find(Off);
+        if (It == SlotTargets.end() || It->second.empty())
+          continue;
+        DenseSet<Function *> Unique;
+        bool AllNoOp = true;
+        for (Function *Target : It->second) {
+          Unique.insert(Target);
+          if (!isNoOpVoidFunction(Target))
+            AllNoOp = false;
+        }
+        if (AllNoOp && CB->getType()->isVoidTy() && isa<CallInst>(CB)) {
+          CallsToErase.push_back(CB);
+          ++NoOpCallsElided;
+          Changed = true;
+          continue;
+        }
+        if (Unique.size() == 1) {
+          Function *OnlyTarget = *Unique.begin();
+          if (OnlyTarget->getFunctionType() == CB->getFunctionType() &&
+              OnlyTarget->getCallingConv() == CB->getCallingConv()) {
+            CB->setCalledFunction(OnlyTarget);
+            ++DevirtCalls;
+            Changed = true;
+          }
+        }
+      }
+      for (CallBase *CB : CallsToErase)
+        CB->eraseFromParent();
+
+      // Recompute live offsets after devirtualization/noop elision while ALWAYS preserving
+      // slots observed by non-call reads (e.g. function-pointer identity comparisons).
+      if (Changed) {
+        LiveOffsets = NonCallLiveOffsets;
+        for (auto &[CB, Off] : VirtualCalls) {
+          if (std::find(CallsToErase.begin(), CallsToErase.end(), CB) != CallsToErase.end())
+            continue;
+          if (!CB->getCalledFunction())
+            LiveOffsets.insert(Off);
+        }
+      }
+
+      // 2. VFE: null every VTable function slot that has zero live reads anywhere.
+      DenseSet<uint64_t> DeadOffsets;
+      for (auto &KV : SlotTargets) {
+        if (!LiveOffsets.contains(KV.first))
+          DeadOffsets.insert(KV.first);
+      }
+      if (!DeadOffsets.empty()) {
+        Constant *NullPtr = ConstantPointerNull::get(PointerType::getUnqual(M.getContext()));
+        for (GlobalVariable *GV : VTables) {
+          unsigned Count = 0;
+          Constant *Updated = nullDeadSlotsInConstant(
+              GV->getInitializer(), DL, 0, DeadOffsets, NullPtr, Count);
+          if (Count > 0) {
+            GV->setInitializer(Updated);
+            DeadSlotsNulled += Count;
+            Changed = true;
+          }
+        }
+      }
+    }
+
+    if (PrintSizeStats) {
+      errs() << "[ferroui-vfe-wpd] vtables=" << VTables.size()
+             << " opaque_escape=" << OpaqueVTableEscape
+             << " | dead_slots_nulled=" << DeadSlotsNulled
+             << " noop_calls_elided=" << NoOpCallsElided
+             << " devirt_calls=" << DevirtCalls << "\n";
+    }
+    return Changed ? PreservedAnalyses::none() : PreservedAnalyses::all();
+  }
+};
+
+// ---------------------------------------------------------------------------
+// Pass 2c: PC-Relative 32-bit VTable Lowering (`ferroui-relative-vtables`)
+// ---------------------------------------------------------------------------
+
+struct FerroRelativeVTablePass : public PassInfoMixin<FerroRelativeVTablePass> {
+  PreservedAnalyses run(Module &M, ModuleAnalysisManager &) {
+    // PC-relative 32-bit VTables rely on ELF PC-relative relocations and small/medium code
+    // model (<= +-2 GiB displacement); skip Mach-O (ARM64e PAC / Mach-O relocs) and COFF.
+    Triple TT(M.getTargetTriple());
+    if (!TT.isOSBinFormatELF())
+      return PreservedAnalyses::all();
+    if (auto CM = M.getCodeModel(); CM && *CM == CodeModel::Large)
+      return PreservedAnalyses::all();
+
+    const DataLayout &DL = M.getDataLayout();
+    LLVMContext &Ctx = M.getContext();
+    Type *I32Ty = Type::getInt32Ty(Ctx);
+    Type *I64Ty = Type::getInt64Ty(Ctx);
+    uint64_t PtrSize = DL.getPointerSize();
+    if (PtrSize != 8)
+      return PreservedAnalyses::all();
+
+    auto isEligibleSlot = [](Constant *Op) -> bool {
+      if (isa<ConstantPointerNull>(Op))
+        return true;
+      auto *Fn = dyn_cast<Function>(Op->stripPointerCasts());
+      return Fn && Fn->isDSOLocal() && !Fn->isDeclaration();
+    };
+
+    SmallVector<GlobalVariable *, 32> Candidates;
+    for (GlobalVariable &GV : M.globals()) {
+      if (!isFerroVTableGlobal(GV))
+        continue;
+      if (GV.hasSection() || GV.isExternallyInitialized() || !GV.isDSOLocal())
+        continue;
+      auto *Init = GV.getInitializer();
+      // Only lower flat constant structs/arrays of dso_local function/null slots.
+      SmallVector<Constant *, 32> Slots;
+      bool FlatPtrTable = true;
+      if (auto *CS = dyn_cast<ConstantStruct>(Init)) {
+        const StructLayout *SL = DL.getStructLayout(CS->getType());
+        if (SL->getSizeInBytes() != CS->getNumOperands() * PtrSize)
+          FlatPtrTable = false;
+        for (unsigned i = 0, E = CS->getNumOperands(); i < E && FlatPtrTable; ++i) {
+          Constant *Op = CS->getOperand(i);
+          if (SL->getElementOffset(i) != i * PtrSize || !Op->getType()->isPointerTy())
+            FlatPtrTable = false;
+          else if (!isEligibleSlot(Op))
+            FlatPtrTable = false;
+          else
+            Slots.push_back(Op);
+        }
+      } else if (auto *CA = dyn_cast<ConstantArray>(Init)) {
+        if (!CA->getType()->getElementType()->isPointerTy())
+          FlatPtrTable = false;
+        for (unsigned i = 0, E = CA->getNumOperands(); i < E && FlatPtrTable; ++i) {
+          Constant *Op = CA->getOperand(i);
+          if (!isEligibleSlot(Op))
+            FlatPtrTable = false;
+          else
+            Slots.push_back(Op);
+        }
+      } else {
+        FlatPtrTable = false;
+      }
+      if (!FlatPtrTable || Slots.size() < 2)
+        continue;
+
+      // Verify every user of GV is a constant-offset GEP -> non-volatile ptr load, or a
+      // direct non-volatile ptr load at offset 0 (no escaping pointer stores/casts).
+      bool SafeUsers = !GV.use_empty();
+      for (const User *U : GV.users()) {
+        if (auto *LI = dyn_cast<LoadInst>(U)) {
+          if (LI->isVolatile() || !LI->getType()->isPointerTy()) {
+            SafeUsers = false;
+            break;
+          }
+        } else if (auto *GEP = dyn_cast<GEPOperator>(U)) {
+          const Value *Root = nullptr;
+          int64_t Off = 0;
+          if (!traceConstantByteOffset(GEP, DL, Root, Off) || Root != &GV ||
+              Off < 0 || (static_cast<uint64_t>(Off) % PtrSize) != 0 ||
+              (static_cast<uint64_t>(Off) / PtrSize) >= Slots.size()) {
+            SafeUsers = false;
+            break;
+          }
+          for (const User *GU : GEP->users()) {
+            auto *LI = dyn_cast<LoadInst>(GU);
+            if (!LI || LI->isVolatile() || !LI->getType()->isPointerTy()) {
+              SafeUsers = false;
+              break;
+            }
+          }
+          if (!SafeUsers)
+            break;
+        } else {
+          SafeUsers = false;
+          break;
+        }
+      }
+      if (SafeUsers)
+        Candidates.push_back(&GV);
+    }
+
+    unsigned TablesLowered = 0;
+    unsigned SlotsLowered = 0;
+
+    for (GlobalVariable *GV : Candidates) {
+      SmallVector<Constant *, 32> Slots;
+      if (auto *CS = dyn_cast<ConstantStruct>(GV->getInitializer())) {
+        for (unsigned i = 0, E = CS->getNumOperands(); i < E; ++i)
+          Slots.push_back(CS->getOperand(i));
+      } else {
+        auto *CA = cast<ConstantArray>(GV->getInitializer());
+        for (unsigned i = 0, E = CA->getNumOperands(); i < E; ++i)
+          Slots.push_back(CA->getOperand(i));
+      }
+
+      ArrayType *RelArrTy = ArrayType::get(I32Ty, Slots.size());
+      GlobalVariable *RelGV = new GlobalVariable(
+          M, RelArrTy, /*isConstant=*/true, GlobalValue::InternalLinkage,
+          /*Initializer=*/nullptr, GV->getName() + ".relvt");
+      RelGV->setUnnamedAddr(GlobalValue::UnnamedAddr::Global);
+      RelGV->setAlignment(Align(4));
+
+      Constant *BaseI64 = ConstantExpr::getPtrToInt(RelGV, I64Ty);
+      SmallVector<Constant *, 32> RelEntries;
+      RelEntries.reserve(Slots.size());
+      for (Constant *Slot : Slots) {
+        if (isa<ConstantPointerNull>(Slot)) {
+          RelEntries.push_back(ConstantInt::get(I32Ty, 0));
+        } else {
+          Constant *TargetI64 = ConstantExpr::getPtrToInt(Slot, I64Ty);
+          Constant *DiffI64 = ConstantExpr::getSub(TargetI64, BaseI64);
+          RelEntries.push_back(ConstantExpr::getTrunc(DiffI64, I32Ty));
+        }
+      }
+      RelGV->setInitializer(ConstantArray::get(RelArrTy, RelEntries));
+
+      Function *LoadRelFn = Intrinsic::getOrInsertDeclaration(
+          &M, Intrinsic::load_relative, {I32Ty});
+      auto rewriteLoad = [&](LoadInst *LI, uint64_t SlotIdx) {
+        IRBuilder<> B(LI);
+        Value *Idx[] = {ConstantInt::get(I64Ty, 0), ConstantInt::get(I64Ty, SlotIdx)};
+        Value *ElemPtr = B.CreateInBoundsGEP(RelArrTy, RelGV, Idx, "relvt.slot");
+        LoadInst *RelOff = B.CreateLoad(I32Ty, ElemPtr, "relvt.off");
+        RelOff->setAlignment(Align(4));
+        Value *ByteOffset = ConstantInt::get(I32Ty, static_cast<uint32_t>(SlotIdx * 4));
+        Value *TargetPtr = B.CreateCall(LoadRelFn, {RelGV, ByteOffset}, "relvt.fn");
+        Value *IsNull = B.CreateICmpEQ(RelOff, ConstantInt::get(I32Ty, 0), "relvt.isnull");
+        Value *Resolved = B.CreateSelect(
+            IsNull, ConstantPointerNull::get(cast<PointerType>(LI->getType())),
+            TargetPtr, "relvt.resolved");
+        LI->replaceAllUsesWith(Resolved);
+        LI->eraseFromParent();
+      };
+
+      SmallVector<User *, 16> Users(GV->users().begin(), GV->users().end());
+      for (User *U : Users) {
+        if (auto *LI = dyn_cast<LoadInst>(U)) {
+          rewriteLoad(LI, 0);
+        } else if (auto *GEP = dyn_cast<GEPOperator>(U)) {
+          const Value *Root = nullptr;
+          int64_t Off = 0;
+          traceConstantByteOffset(GEP, DL, Root, Off);
+          uint64_t SlotIdx = static_cast<uint64_t>(Off) / PtrSize;
+          SmallVector<User *, 8> GUsers(GEP->users().begin(), GEP->users().end());
+          for (User *GU : GUsers) {
+            rewriteLoad(cast<LoadInst>(GU), SlotIdx);
+          }
+          if (auto *GEPI = dyn_cast<Instruction>(GEP)) {
+            if (GEPI->use_empty())
+              GEPI->eraseFromParent();
+          }
+        }
+      }
+
+      if (GV->use_empty())
+        GV->eraseFromParent();
+      ++TablesLowered;
+      SlotsLowered += static_cast<unsigned>(Slots.size());
+    }
+
+    if (PrintSizeStats && TablesLowered > 0) {
+      errs() << "[ferroui-relative-vtables] lowered " << TablesLowered
+             << " VTables (" << SlotsLowered << " ptr->i32 slots, ~"
+             << (SlotsLowered * 4) << " B table + " << (SlotsLowered * 24)
+             << " B .rela.dyn saved)\n";
+    }
+    return TablesLowered > 0 ? PreservedAnalyses::none() : PreservedAnalyses::all();
   }
 };
 
@@ -1082,6 +1659,22 @@ struct FerroEmitOrderFilePass : public PassInfoMixin<FerroEmitOrderFilePass> {
   }
 };
 
+static void addFerroSizePipeline(ModulePassManager &MPM) {
+  MPM.addPass(FerroOopRootTrimPass());
+  if (EnableVfeWpdInPipeline) {
+    MPM.addPass(FerroVfeWpdPass());
+  }
+  MPM.addPass(GlobalDCEPass());
+  MPM.addPass(FerroPgoColdOptPass());
+  MPM.addPass(FerroMergeSimilarFunctionsPass());
+  if (EnableRelativeVTablesInPipeline) {
+    MPM.addPass(FerroRelativeVTablePass());
+  }
+  MPM.addPass(GlobalDCEPass());
+  MPM.addPass(StripDeadPrototypesPass());
+  MPM.addPass(FerroEmitOrderFilePass());
+}
+
 } // namespace
 
 extern "C" LLVM_ATTRIBUTE_WEAK ::llvm::PassPluginLibraryInfo
@@ -1102,6 +1695,14 @@ llvmGetPassPluginInfo() {
                 MPM.addPass(FerroOopRootTrimPass());
                 return true;
               }
+              if (Name == "ferroui-vfe-wpd") {
+                MPM.addPass(FerroVfeWpdPass());
+                return true;
+              }
+              if (Name == "ferroui-relative-vtables") {
+                MPM.addPass(FerroRelativeVTablePass());
+                return true;
+              }
               if (Name == "ferroui-pgo-cold-opt") {
                 MPM.addPass(FerroPgoColdOptPass());
                 return true;
@@ -1111,30 +1712,27 @@ llvmGetPassPluginInfo() {
                 return true;
               }
               if (Name == "ferroui-size-pipeline") {
-                MPM.addPass(FerroOopRootTrimPass());
-                MPM.addPass(GlobalDCEPass());
-                MPM.addPass(FerroPgoColdOptPass());
-                MPM.addPass(FerroMergeSimilarFunctionsPass());
-                MPM.addPass(GlobalDCEPass());
-                MPM.addPass(StripDeadPrototypesPass());
-                MPM.addPass(FerroEmitOrderFilePass());
+                addFerroSizePipeline(MPM);
                 return true;
               }
               return false;
             });
         // Also hook into rustc's LTO end when loaded via `-Z llvm-plugins`.
+#if LLVM_VERSION_MAJOR >= 20
         PB.registerOptimizerLastEPCallback(
             [](ModulePassManager &MPM, OptimizationLevel Level, ThinOrFullLTOPhase Phase) {
               if (Phase == ThinOrFullLTOPhase::FullLTOPostLink ||
                   (Phase == ThinOrFullLTOPhase::None && Level.isOptimizingForSize())) {
-                MPM.addPass(FerroOopRootTrimPass());
-                MPM.addPass(GlobalDCEPass());
-                MPM.addPass(FerroPgoColdOptPass());
-                MPM.addPass(FerroMergeSimilarFunctionsPass());
-                MPM.addPass(GlobalDCEPass());
-                MPM.addPass(StripDeadPrototypesPass());
-                MPM.addPass(FerroEmitOrderFilePass());
+                addFerroSizePipeline(MPM);
               }
             });
+#else
+        PB.registerOptimizerLastEPCallback(
+            [](ModulePassManager &MPM, OptimizationLevel Level) {
+              if (Level.isOptimizingForSize()) {
+                addFerroSizePipeline(MPM);
+              }
+            });
+#endif
       }};
 }

@@ -68,6 +68,7 @@ ferro_properties! { impl ItemContainer {
     }
 } }
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for ItemContainer {
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         Self::parent_on_property_changed(this, change);
@@ -96,6 +97,7 @@ impl FerroObjectImpl for ItemContainer {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl TemplatedControlImpl for ItemContainer {
     fn on_apply_template(this: &Self, e: &TemplateAppliedEventArgs) {
         let panel = e.name_scope().find_as::<Panel>(CONTAINER_ROOT);
@@ -116,6 +118,7 @@ impl TemplatedControlImpl for ItemContainer {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl InputElementImpl for ItemContainer {
     fn on_pointer_entered(this: &Self, e: &PointerEventArgs) {
         Self::parent_on_pointer_entered(this, e);

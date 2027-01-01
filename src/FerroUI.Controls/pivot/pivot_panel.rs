@@ -157,6 +157,7 @@ fn child_name(child: &Control) -> Option<String> {
     child.name()
 }
 
+#[ferroui_base::ferro_override]
 impl LayoutableImpl for PivotPanel {
     fn measure_override(this: &Self, available_size: Size) -> Size {
         let mut layout_element = None;

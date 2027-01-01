@@ -37,12 +37,14 @@ ferro_impl_classes!(
     FerroObjectImpl
 );
 
+#[ferroui_base::ferro_override]
 impl ControlImpl for GridView {
     fn on_create_automation_peer(this: &Self) -> Ref<crate::automation::peers::AutomationPeer> {
         crate::automation::peers::GridViewAutomationPeer::new(this).upcast()
     }
 }
 
+#[ferroui_base::ferro_override]
 impl ItemsControlImpl for GridView {
     fn create_container_for_item_override(
         this: &Self,
@@ -123,6 +125,7 @@ ferro_impl_classes!(
     FerroObjectImpl
 );
 
+#[ferroui_base::ferro_override]
 impl ControlImpl for GridViewItem {
     fn on_create_automation_peer(this: &Self) -> Ref<crate::automation::peers::AutomationPeer> {
         crate::automation::peers::GridViewItemAutomationPeer::new(this).upcast()

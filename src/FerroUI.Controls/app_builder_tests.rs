@@ -35,6 +35,7 @@ struct TestApp {
 ferro_class!(TestApp: Application);
 ferro_impl_classes!(TestApp: FerroObjectImpl);
 
+#[ferroui_base::ferro_override]
 impl ApplicationImpl for TestApp {
     fn initialize(this: &Self) {
         Self::parent_initialize(this);

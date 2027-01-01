@@ -27,6 +27,7 @@ ferroui_base::ferro_class_info!(CalendarDatePickerAutomationPeer {
     ]
 });
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for CalendarDatePickerAutomationPeer {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);

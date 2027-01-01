@@ -3,7 +3,7 @@
 mod comments;
 mod dialogs;
 mod files;
-mod menus;
+pub(crate) mod menus;
 mod preview;
 mod run;
 mod status;
@@ -12,8 +12,10 @@ mod tests;
 
 use crate::canvas::SlideCanvas;
 use crate::commands::EditorCommand;
+use crate::flyouts::EditorFlyout;
 use crate::outline::OutlineView;
 use crate::panes::Pane;
+use crate::print::PresentationPrintOptions;
 use crate::search::SearchBar;
 use crate::session::{PresentationSession, SessionChange};
 use crate::show::{ShowHost, ShowMedia};
@@ -33,6 +35,7 @@ use ferroui_controls::primitives::{
     TemplateAppliedEventArgs, TemplatedControl, TemplatedControlImpl, TemplatedControlImplExt,
 };
 use ferroui_controls::{Control, ControlImpl, Decorator, Grid, GridLength, GridUnitType, TextBox};
+use ferroui_controls_office::PaletteColor;
 use ferroui_presentation::model::SheetRef;
 pub use status::EditorStatus;
 use std::cell::{Cell, RefCell};
@@ -114,6 +117,7 @@ pub struct PresentationEditor {
     is_status_posted: Cell<bool>,
     #[allow(clippy::type_complexity)]
     requests: Rc<HandlerList<dyn Fn(&EditorRequest)>>,
+    print_options: RefCell<PresentationPrintOptions>,
     comment: RefCell<Option<String>>,
     written_comment: RefCell<Option<String>>,
     comment_handlers: Rc<HandlerList<dyn Fn()>>,
@@ -122,6 +126,8 @@ pub struct PresentationEditor {
     preview: RefCell<Option<preview::Preview>>,
     show: RefCell<Option<Rc<ShowHost>>>,
     show_media: RefCell<Option<Rc<dyn ShowMedia>>>,
+    /// The colors that were chosen last, by the flyout they are from.
+    last_colors: RefCell<Vec<(EditorFlyout, PaletteColor)>>,
 }
 
 ferro_class!(PresentationEditor: TemplatedControl);
@@ -241,6 +247,7 @@ impl PresentationEditor {
             status_handlers: Rc::new(HandlerList::new()),
             is_status_posted: Cell::new(false),
             requests: Rc::new(HandlerList::new()),
+            print_options: RefCell::default(),
             comment: RefCell::default(),
             written_comment: RefCell::default(),
             comment_handlers: Rc::new(HandlerList::new()),
@@ -248,6 +255,7 @@ impl PresentationEditor {
             preview: RefCell::default(),
             show: RefCell::default(),
             show_media: RefCell::default(),
+            last_colors: RefCell::default(),
         }
     }
 
@@ -382,8 +390,17 @@ impl PresentationEditor {
         &self.editor
     }
 
-    fn canvas(&self) -> Ref<SlideCanvas> {
+    pub(crate) fn canvas(&self) -> Ref<SlideCanvas> {
         self.editor.canvas().clone()
+    }
+
+    /// Gives the keys to the slide, as after a choice in a menu or a ribbon.
+    pub fn focus_slide(&self) -> bool {
+        self.canvas().focus()
+    }
+
+    pub(crate) fn last_colors(&self) -> &RefCell<Vec<(EditorFlyout, PaletteColor)>> {
+        &self.last_colors
     }
 
     /// The small pictures of the slides.
@@ -599,7 +616,7 @@ impl PresentationEditor {
         crate::util::subscribe(&self.status_handlers, Rc::new(handler))
     }
 
-    fn post_status(&self) {
+    pub(crate) fn post_status(&self) {
         if self.is_status_posted.replace(true) {
             return;
         }

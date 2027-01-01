@@ -11,6 +11,7 @@ pub struct ThumbAutomationPeer {
 ferro_class!(ThumbAutomationPeer: ControlAutomationPeer);
 ferroui_base::ferro_class_info!(ThumbAutomationPeer {});
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for ThumbAutomationPeer {}
 ferroui_base::ferro_impl_classes!(ThumbAutomationPeer: ControlAutomationPeerImpl);
 

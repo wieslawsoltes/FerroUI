@@ -18,6 +18,7 @@ ferro_class!(BitmapCache: CacheMode);
 crate::ferro_class_info!(BitmapCache { new: BitmapCache::new });
 ferro_impl_classes!(BitmapCache: StyledElementImpl);
 
+#[crate::ferro_override]
 impl FerroObjectImpl for BitmapCache {
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         let current = this.current.borrow().clone();
@@ -35,6 +36,7 @@ impl FerroObjectImpl for BitmapCache {
     }
 }
 
+#[crate::ferro_override]
 impl CacheModeImpl for BitmapCache {
     // We currently only allow visual to be attached to one compositor at a time, so keep it simple for now
     fn get_for_compositor(this: &Self, c: &Rc<Compositor>) -> Rc<CompositionCacheMode> {

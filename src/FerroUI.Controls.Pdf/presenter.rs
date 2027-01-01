@@ -117,6 +117,7 @@ ferroui_base::ferro_class_info!(PdfPagesPresenter { new: PdfPagesPresenter::new 
 ferro_impl_classes!(PdfPagesPresenter: StyledElementImpl, InteractiveImpl, InputElementImpl, ControlImpl, PanelImpl);
 ferro_impl_classes!(PdfPagesPresenter: FerroObjectImpl);
 
+#[ferroui_base::ferro_override]
 impl VisualImpl for PdfPagesPresenter {
     fn on_attached_to_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
         Self::parent_on_attached_to_visual_tree(this, e);
@@ -143,6 +144,7 @@ impl VisualImpl for PdfPagesPresenter {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl LayoutableImpl for PdfPagesPresenter {
     fn measure_override(this: &Self, available_size: Size) -> Size {
         this.update_layout(available_size.width);
@@ -804,6 +806,7 @@ ferroui_base::ferro_class_info!(PdfPageVisual { new: PdfPageVisual::new });
 ferro_impl_classes!(PdfPageVisual: StyledElementImpl, InteractiveImpl, ControlImpl, LayoutableImpl);
 ferro_impl_classes!(PdfPageVisual: FerroObjectImpl);
 
+#[ferroui_base::ferro_override]
 impl VisualImpl for PdfPageVisual {
     fn render(this: &Self, context: &mut DrawingContext) {
         let bounds = Rect::from_size(this.bounds().size());
@@ -838,6 +841,7 @@ impl VisualImpl for PdfPageVisual {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl InputElementImpl for PdfPageVisual {
     fn on_pointer_pressed(this: &Self, e: &PointerPressedEventArgs) {
         Self::parent_on_pointer_pressed(this, e);
@@ -1017,6 +1021,7 @@ ferroui_base::ferro_class_info!(PdfPageOverlay { new: PdfPageOverlay::new });
 ferro_impl_classes!(PdfPageOverlay: StyledElementImpl, InteractiveImpl, InputElementImpl, ControlImpl, LayoutableImpl);
 ferro_impl_classes!(PdfPageOverlay: FerroObjectImpl);
 
+#[ferroui_base::ferro_override]
 impl VisualImpl for PdfPageOverlay {
     fn render(this: &Self, context: &mut DrawingContext) {
         let page_size = this.page_size.get();
@@ -1109,6 +1114,7 @@ ferroui_base::ferro_class_info!(PdfPageTile { new: PdfPageTile::new });
 ferro_impl_classes!(PdfPageTile: StyledElementImpl, InteractiveImpl, InputElementImpl, ControlImpl, LayoutableImpl);
 ferro_impl_classes!(PdfPageTile: FerroObjectImpl);
 
+#[ferroui_base::ferro_override]
 impl VisualImpl for PdfPageTile {
     fn render(this: &Self, context: &mut DrawingContext) {
         let Some(scene) = this.scene.borrow().clone() else { return };

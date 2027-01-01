@@ -85,6 +85,7 @@ ferro_class! {
 
 ferroui_base::ferro_impl_classes!(Behavior: FerroObjectImpl);
 
+#[ferroui_base::ferro_override]
 impl BehaviorImpl for Behavior {
     fn on_attached(_this: &Self) {}
 

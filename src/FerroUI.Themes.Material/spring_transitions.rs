@@ -62,7 +62,9 @@ ferroui_base::ferro_class_info!(MaterialThicknessTransition {
 
 macro_rules! implement_transition {
     ($name:ident, $value:ty, $animator:ty) => {
+        #[ferroui_base::ferro_override]
         impl FerroObjectImpl for $name {}
+        #[ferroui_base::ferro_override]
         impl TransitionBaseImpl for $name {
             fn apply(
                 this: &Self,

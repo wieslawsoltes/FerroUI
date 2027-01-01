@@ -61,6 +61,7 @@ ferroui_base::ferro_overrides! { impl AutomationPeerImpl for RichEditBoxAutomati
         )
     }
 } }
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for RichEditBoxAutomationPeer {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);

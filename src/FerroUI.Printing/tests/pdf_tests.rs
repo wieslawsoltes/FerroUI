@@ -279,6 +279,36 @@ fn grayscale_output_is_written_in_device_gray() {
 }
 
 #[test]
+fn an_image_is_known_by_its_pixels() {
+    let page = |shade: u8| RecordedPage {
+        page_size: Size::new(100.0, 100.0),
+        commands: vec![PageCommand::Image {
+            image: PageImageData { width: 16, height: 16, rgba: Rc::from(vec![shade; 16 * 16 * 4]) },
+            opacity: 1.0,
+            source_rect: Rect::new(0.0, 0.0, 16.0, 16.0),
+            dest_rect: Rect::new(0.0, 0.0, 50.0, 50.0),
+        }],
+        unsupported: Vec::new(),
+    };
+    let mut writer = PdfDocumentWriter::new(PdfOptions::default());
+    // Each page is gone when the next one is made, which then mostly gets the same memory.
+    for shade in [10, 20, 30, 10] {
+        writer.add_page(&page(shade));
+    }
+    let pdf = PdfFile::parse(writer.finish());
+    let used: Vec<String> = pdf
+        .pages()
+        .into_iter()
+        .map(|page| {
+            let content = pdf.content(page);
+            let start = content.find("/Im").expect("the page has an image");
+            content[start..].split_whitespace().next().unwrap().to_owned()
+        })
+        .collect();
+    assert_eq!(["/Im0", "/Im1", "/Im2", "/Im0"], used[..]);
+}
+
+#[test]
 fn the_writer_lists_what_it_approximates() {
     let mut writer = PdfDocumentWriter::new(PdfOptions::default());
     let page = RecordedPage {

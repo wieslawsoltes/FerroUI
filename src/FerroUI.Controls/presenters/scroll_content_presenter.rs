@@ -185,6 +185,7 @@ ferroui_base::ferro_overrides! { impl FerroObjectImpl for ScrollContentPresenter
     }
 } }
 
+#[ferroui_base::ferro_override]
 impl VisualImpl for ScrollContentPresenter {
     fn on_attached_to_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
         Self::parent_on_attached_to_visual_tree(this, e);
@@ -204,6 +205,7 @@ impl VisualImpl for ScrollContentPresenter {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl LayoutableImpl for ScrollContentPresenter {
     fn measure_hold_override(this: &Self, constraint: Size) -> Option<ferroui_base::layout::MeasureHold> {
         let child = match this.child() {
@@ -243,6 +245,7 @@ impl LayoutableImpl for ScrollContentPresenter {
         Some(ferroui_base::layout::MeasureHold::new(w, h))
     }
 
+    #[optimize(speed)]
     fn measure_override(this: &Self, available_size: Size) -> Size {
         let child = match this.child() {
             Some(child) if this.state.logical_scroll_subscription.borrow().is_none() => child,
@@ -275,6 +278,7 @@ impl LayoutableImpl for ScrollContentPresenter {
         child.desired_size().inflate(padding).constrain(available_size)
     }
 
+    #[optimize(speed)]
     fn arrange_override(this: &Self, final_size: Size) -> Size {
         let child = match this.child() {
             Some(child) if this.state.logical_scroll_subscription.borrow().is_none() => child,
@@ -285,6 +289,7 @@ impl LayoutableImpl for ScrollContentPresenter {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl InputElementImpl for ScrollContentPresenter {
     fn on_pointer_wheel_changed(this: &Self, e: &PointerWheelEventArgs) {
         // Not upstream: Ctrl and the wheel zoom the content of a scroll viewer whose `ZoomMode`

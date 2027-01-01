@@ -31,6 +31,7 @@ ferroui_base::ferro_overrides! { impl StyledElementImpl for DockAdornerWindow {
         <Self as ferroui_base::StaticType>::TYPE
     }
 } }
+#[ferroui_base::ferro_override]
 impl ControlImpl for DockAdornerWindow {
     fn on_create_automation_peer(this: &Self) -> Ref<AutomationPeer> {
         DockAdornerWindowAutomationPeer::new(this).upcast()

@@ -5,7 +5,7 @@ description = "Fluent Motion Studio showcasing interactive FerroUI controls, com
 version.workspace = true
 edition.workspace = true
 # The optional application ribbon uses the current FerroRibbon component MSRV.
-rust-version = "1.93"
+rust-version = "1.101"
 license.workspace = true
 repository.workspace = true
 publish = false
@@ -36,7 +36,7 @@ ferroui-themes-winui = { workspace = true }
 ferroui-markup-xaml = { workspace = true }
 ferroribbon = { workspace = true }
 ferroribbon-core = { workspace = true }
-ferroui-desktop = { path = "../../src/FerroUI.Desktop", default-features = false, optional = true }
+ferroui-desktop = { path = "../../src/FerroUI.Desktop", default-features = false, optional = true, features = ["linux-dbus"] }
 ferroui-headless = { workspace = true, optional = true }
 ferroui-skia = { workspace = true, optional = true }
 ferroui-platform-integration = { workspace = true, optional = true }

@@ -95,6 +95,7 @@ pub struct SwipeItem {
 ferro_class!(SwipeItem: FerroObject);
 ferro_class_info!(SwipeItem { new: SwipeItem::new, markup: { namespace: "FerroUI.Controls" } });
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for SwipeItem {
     // SwipeItem::OnPropertyChanged: the text and the icon source of an `XamlUICommand`.
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {

@@ -700,43 +700,9 @@ ferro_markup_type!(struct Decimal {
 
 pub(crate) fn register_decimal_value_type() {
     use crate::data::core::ValueTypes;
-    ValueTypes::register_display::<Decimal>();
+    // Display, parsing from `String`/`&'static str`, and all scalar/bool <-> `Decimal`
+    // conversions are handled centrally by `ValueTypes`'s non-generic scalar engine.
     ValueTypes::register_nullable::<Decimal>();
-    ValueTypes::register_parse::<Decimal>(|s| Decimal::parse(s).ok());
-    ValueTypes::register_conversion::<String, Option<Decimal>>(|s| Decimal::parse(s).ok().map(Some));
-    ValueTypes::register_conversion::<&'static str, Decimal>(|s| Decimal::parse(s).ok());
-    ValueTypes::register_conversion::<&'static str, Option<Decimal>>(|s| Decimal::parse(s).ok().map(Some));
-
-    macro_rules! integers {
-        ($($ty:ty),*) => {
-            $(
-                ValueTypes::register_conversion::<$ty, Decimal>(|v| Some(Decimal::from(*v)));
-                ValueTypes::register_conversion::<$ty, Option<Decimal>>(|v| Some(Some(Decimal::from(*v))));
-            )*
-        };
-    }
-    integers!(i8, i16, i32, i64, u8, u16, u32, u64, isize, usize);
-
-    ValueTypes::register_conversion::<f64, Decimal>(|v| Decimal::try_from_f64(*v));
-    ValueTypes::register_conversion::<f64, Option<Decimal>>(|v| Decimal::try_from_f64(*v).map(Some));
-    ValueTypes::register_conversion::<f32, Decimal>(|v| Decimal::try_from_f32(*v));
-    ValueTypes::register_conversion::<f32, Option<Decimal>>(|v| Decimal::try_from_f32(*v).map(Some));
-    ValueTypes::register_conversion::<Decimal, f64>(|v| Some(v.to_f64()));
-    ValueTypes::register_conversion::<Decimal, Option<f64>>(|v| Some(Some(v.to_f64())));
-    ValueTypes::register_conversion::<Decimal, f32>(|v| Some(v.to_f32()));
-    ValueTypes::register_conversion::<Decimal, Option<f32>>(|v| Some(Some(v.to_f32())));
-
-    macro_rules! to_integers {
-        ($($ty:ty),*) => {
-            $(
-                ValueTypes::register_conversion::<Decimal, $ty>(|v| <$ty>::try_from(v.round_to_integer()).ok());
-                ValueTypes::register_conversion::<Decimal, Option<$ty>>(|v| {
-                    <$ty>::try_from(v.round_to_integer()).ok().map(Some)
-                });
-            )*
-        };
-    }
-    to_integers!(i8, i16, i32, i64, u8, u16, u32, u64, isize, usize);
 }
 
 ferro_markup_enum!(flags NumberStyles {

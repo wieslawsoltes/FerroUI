@@ -203,6 +203,7 @@ impl Place {
 
 impl Place {
     #[cold]
+    #[optimize(size)]
     #[inline(never)]
     fn drop_slow(&self, word: u64) {
         if word & HAS_SHARED_ANSWER != 0 {

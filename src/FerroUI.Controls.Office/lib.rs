@@ -10,6 +10,8 @@
 //! - [`FontBox`] and [`FontSizeBox`].
 //! - [`ShapeGallery`]: the preset shapes.
 //! - [`TableSizePicker`]: the rows and columns of a new table.
+//! - [`TileView`]: one such picture by itself, for the galleries of a ribbon.
+//! - [`OfficeIcon`]: the icons of commands. A ribbon takes them as text from [`icon_text`].
 //! - [`SceneTarget`]: what draws a scene of DrawingML into a control.
 //!
 //! The controls have no themes of their own. They take the text color from around them, and are
@@ -18,6 +20,7 @@
 extern crate self as ferroui_controls_office;
 
 mod fonts;
+mod icons;
 mod palette;
 mod palette_color;
 mod register_types;
@@ -30,10 +33,11 @@ mod tests;
 mod tiles;
 
 pub use fonts::{FontBox, FontSizeBox, FONT_SIZES};
-pub use palette::{recent_colors, remember_color, ColorButton, ColorPalette};
+pub use icons::{draw_icon, icon_names, icon_text, OfficeIcon};
+pub use palette::{flyout_row, recent_colors, remember_color, ColorButton, ColorPalette};
 pub use palette_color::{PaletteColor, STANDARD_COLORS, THEME_COLORS};
 pub use register_types::{register_types, ASSEMBLY};
 pub use scene_target::SceneTarget;
 pub use shapes::{shape_icon, ShapeGallery};
 pub use table_size::TableSizePicker;
-pub use tiles::{Tile, TileGallery, TileGroup};
+pub use tiles::{DrawTile, Tile, TileGallery, TileGroup, TileLabels, TileView};

@@ -77,6 +77,9 @@ pub struct ParagraphSource<'a> {
     /// Room between East Asian text and digits.
     pub auto_space_digits: bool,
     pub kinsoku: Kinsoku<'a>,
+    /// Places in the text, in their order, where a line can end beside those that the text has,
+    /// as between the parts of an equation.
+    pub breaks: &'a [usize],
 }
 
 impl<'a> ParagraphSource<'a> {
@@ -89,6 +92,7 @@ impl<'a> ParagraphSource<'a> {
             auto_space_letters: false,
             auto_space_digits: false,
             kinsoku: Kinsoku::default(),
+            breaks: &[],
         }
     }
 }
@@ -966,6 +970,17 @@ impl ShapedParagraph {
                     measure => map[measure as usize - 1] + 1,
                 };
                 place.wrap = map[place.wrap as usize];
+            }
+        }
+        for &at in source.breaks {
+            let at = at as u32;
+            let index = places.partition_point(|place| place.wrap < at);
+            if places.get(index).is_none_or(|place| place.wrap != at) {
+                let place = Opportunity {
+                    measure: at,
+                    wrap: at,
+                };
+                places.insert(index, place);
             }
         }
         self.breaks = places;

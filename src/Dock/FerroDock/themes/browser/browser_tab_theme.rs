@@ -31,6 +31,7 @@ pub struct BrowserTabTheme {
 }
 ferro_class!(BrowserTabTheme:Styles);
 ferro_class_info!(BrowserTabTheme{new:BrowserTabTheme::new,interfaces:[Rc<dyn IStyle> =>BrowserTabTheme::style_of,Rc<dyn IResourceProvider> =>BrowserTabTheme::resource_provider_of],markup:{constructors:[(Option<Rc<dyn IServiceProvider>>)=>BrowserTabTheme::with_service_provider]}});
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for BrowserTabTheme {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);

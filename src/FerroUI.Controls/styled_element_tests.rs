@@ -121,6 +121,7 @@ ferro_impl_classes!(
     ControlImpl
 );
 
+#[ferroui_base::ferro_override]
 impl StyledElementImpl for StylingRoot {
     fn is_logical_root(this: &Self) -> bool {
         Self::parent_is_logical_root(this)
@@ -153,6 +154,7 @@ struct RecordingResourceDictionary {
 ferro_class!(RecordingResourceDictionary: ResourceDictionary);
 ferro_impl_classes!(RecordingResourceDictionary: FerroObjectImpl);
 
+#[ferroui_base::ferro_override]
 impl ResourceProviderImpl for RecordingResourceDictionary {
     fn has_resources(this: &Self) -> bool {
         Self::parent_has_resources(this)
@@ -210,6 +212,7 @@ ferro_impl_classes!(
     ControlImpl
 );
 
+#[ferroui_base::ferro_override]
 impl StyledElementImpl for TestControl {
     fn on_data_context_begin_update(this: &Self) {
         raise(&this.data_context_begin_update, this);
@@ -267,6 +270,7 @@ ferro_impl_classes!(
     StackPanelImpl
 );
 
+#[ferroui_base::ferro_override]
 impl StyledElementImpl for TestStackPanel {
     fn on_data_context_begin_update(this: &Self) {
         raise(&this.data_context_begin_update, this);

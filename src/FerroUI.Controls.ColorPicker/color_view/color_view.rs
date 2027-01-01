@@ -59,6 +59,7 @@ ferro_class! {
 ferro_impl_classes!(ColorView: StyledElementImpl, VisualImpl, LayoutableImpl, InteractiveImpl, InputElementImpl, ControlImpl);
 ferroui_base::ferro_class_info!(ColorView { new: ColorView::new });
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for ColorView {
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         if this.ignore_property_changed.get() {
@@ -128,6 +129,7 @@ impl FerroObjectImpl for ColorView {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl TemplatedControlImpl for ColorView {
     fn on_apply_template(this: &Self, e: &TemplateAppliedEventArgs) {
         let disposables = std::mem::take(&mut *this.hex_text_box_disposables.borrow_mut());
@@ -166,6 +168,7 @@ impl TemplatedControlImpl for ColorView {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl ColorViewImpl for ColorView {
     fn validate_selection(_this: &Self) {
         // Obsolete: no-op. Will be removed in a future release.

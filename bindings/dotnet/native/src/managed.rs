@@ -350,7 +350,7 @@ fn arrange_slot(this: &Layoutable, final_size: Size) -> Size {
 pub(crate) fn arrange_core_slot(this: &Layoutable, rect: Rect) {
     let visual: &Visual = this.upcast();
     let before = visual.bounds();
-    (original_table(this).arrange_core)(this, rect);
+    (original_table(this).cold.arrange_core)(this, rect);
     let after = visual.bounds();
     if before != after {
         if let Some((peer, calls)) = managed(this.upcast()) {
@@ -362,7 +362,7 @@ pub(crate) fn arrange_core_slot(this: &Layoutable, rect: Rect) {
 }
 
 fn measure_invalidated_slot(this: &Layoutable) {
-    (original_table(this).on_measure_invalidated)(this);
+    (original_table(this).cold.on_measure_invalidated)(this);
     if let Some((peer, calls)) = managed(this.upcast()) {
         // SAFETY: as in `measure_slot`.
         unsafe { (calls.measure_invalidated)(peer.data) };
@@ -370,12 +370,12 @@ fn measure_invalidated_slot(this: &Layoutable) {
 }
 
 fn data_context_begin_slot(this: &StyledElement) {
-    (original_table(this).on_data_context_begin_update)(this);
+    (original_table(this).cold.on_data_context_begin_update)(this);
     tell_data_context(this, DATA_CONTEXT_BEGINS);
 }
 
 fn data_context_end_slot(this: &StyledElement) {
-    (original_table(this).on_data_context_end_update)(this);
+    (original_table(this).cold.on_data_context_end_update)(this);
     tell_data_context(this, DATA_CONTEXT_ENDS);
 }
 
@@ -404,7 +404,7 @@ fn template_child_of(this: &Layoutable) -> usize {
 /// Tells .NET when the root its template built is gone: the control has no template any more, or one of a theme.
 fn change_template_slot(this: &Layoutable) {
     let before = template_child_of(this);
-    (original_table(this).apply_template)(this);
+    (original_table(this).cold.apply_template)(this);
     let after = template_child_of(this);
     if before == after {
         return;
@@ -636,12 +636,14 @@ fn patched(original: *const FerroObjectVTable, size: usize, hooks: u32, class: *
         std::ptr::copy_nonoverlapping(original as *const u8, table, size);
         (*(table as *mut FerroObjectVTable)).on_property_changed_core = if class.is_null() { crate::store::made_slot } else { crate::store::changed_slot };
         if !class.is_null() {
-            (*(table as *mut FerroObjectVTable)).type_info = (*class).type_info;
             if object.is::<StyledElement>() {
-                (*(table as *mut StyledTable)).style_key_override = style_key_slot;
+                let styled = &mut *(table as *mut StyledTable);
+                styled.style_key_override = style_key_slot;
                 if hooks & HOOK_DATA_CONTEXT != 0 {
-                    (*(table as *mut StyledTable)).on_data_context_begin_update = data_context_begin_slot;
-                    (*(table as *mut StyledTable)).on_data_context_end_update = data_context_end_slot;
+                    let mut cold = *styled.cold;
+                    cold.on_data_context_begin_update = data_context_begin_slot;
+                    cold.on_data_context_end_update = data_context_end_slot;
+                    styled.cold = Box::leak(Box::new(cold));
                 }
             }
             if object.is::<Visual>() {
@@ -675,11 +677,15 @@ fn patched(original: *const FerroObjectVTable, size: usize, hooks: u32, class: *
             if hooks & HOOK_ARRANGE != 0 {
                 layout.arrange_override = arrange_slot;
             }
-            if hooks & HOOK_BOUNDS != 0 {
-                layout.arrange_core = arrange_core_slot;
-            }
-            if hooks & HOOK_MEASURE_INVALIDATED != 0 {
-                layout.on_measure_invalidated = measure_invalidated_slot;
+            if hooks & (HOOK_BOUNDS | HOOK_MEASURE_INVALIDATED) != 0 {
+                let mut cold = *layout.cold;
+                if hooks & HOOK_BOUNDS != 0 {
+                    cold.arrange_core = arrange_core_slot;
+                }
+                if hooks & HOOK_MEASURE_INVALIDATED != 0 {
+                    cold.on_measure_invalidated = measure_invalidated_slot;
+                }
+                layout.cold = Box::leak(Box::new(cold));
             }
         }
         if object.is::<InputElement>() && hooks & HOOK_INPUT != 0 {
@@ -693,7 +699,10 @@ fn patched(original: *const FerroObjectVTable, size: usize, hooks: u32, class: *
         }
         crate::managed_events::patch_asked(table, object, hooks);
         if object.is::<TemplatedControl>() && hooks & HOOK_TEMPLATE != 0 {
-            (*(table as *mut LayoutTable)).apply_template = change_template_slot;
+            let layout = &mut *(table as *mut LayoutTable);
+            let mut cold = *layout.cold;
+            cold.apply_template = change_template_slot;
+            layout.cold = Box::leak(Box::new(cold));
             (*(table as *mut TemplatedTable)).on_apply_template = apply_template_slot;
         }
         crate::class_parts::patch(table, object, hooks);
@@ -723,8 +732,13 @@ fn give_table(object: &FerroObject, hooks: u32, class: *const ManagedClass) -> b
     };
     let table = patched(original, size, hooks, class, object);
     // SAFETY: the table is a copy of the one of the most-derived class of the object, which is
-    // instantiated: its reference to itself is set, and the one given here is not kept.
-    unsafe { object.attach(Weak::<()>::new(), table) };
+    // instantiated, and `class` (when non-null) lives as long as the process.
+    unsafe {
+        if !class.is_null() {
+            object.set_type_info((*class).type_info);
+        }
+        object.set_vtable(table);
+    }
     true
 }
 
@@ -870,7 +884,7 @@ fn make_first(made_as: &'static TypeInfo, managed: Option<&'static ManagedClass>
     match managed {
         Some(class) if std::ptr::eq(class.made_as, object.get_type()) && give_table(&object, class.hooks.get().unwrap_or(0), class) => {
             let table = FerroObject::vtable_of::<FerroObject>(&object) as *const FerroObjectVTable as *const ();
-            class.maker.set(Some(Maker { make, table, size: object.memory().len() + 2 * std::mem::size_of::<usize>() }));
+            class.maker.set(Some(Maker { make, table, size: object.memory().len() + 3 * std::mem::size_of::<usize>() }));
         }
         _ => {
             give_table(&object, 0, std::ptr::null());
@@ -937,8 +951,13 @@ pub unsafe extern "C" fn ferro_dotnet_make(class: *const TypeInfo, count: i32, m
                 Some(maker) => {
                     let object = (maker.make)();
                     // SAFETY: the table is the one of the class for what this constructor makes, as `give_table` gave it to the first;
-                    // the object is already instantiated by `(maker.make)()`.
-                    unsafe { object.set_vtable(maker.table) };
+                    // the object is already instantiated by `(maker.make)()`, and `class.type_info` lives as long as the process.
+                    unsafe {
+                        if let Some(class) = managed {
+                            object.set_type_info(class.type_info);
+                        }
+                        object.set_vtable(maker.table);
+                    }
                     object
                 }
                 None => {

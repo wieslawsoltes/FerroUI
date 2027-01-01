@@ -26,6 +26,7 @@ ferroui_base::ferro_class_info!(InlineUIContainer {
 
 ferroui_base::ferro_impl_classes!(InlineUIContainer: StyledElementImpl);
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for InlineUIContainer {
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         Self::parent_on_property_changed(this, change);
@@ -82,6 +83,7 @@ impl FerroObjectImpl for InlineUIContainer {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl TextElementImpl for InlineUIContainer {
     fn on_inline_host_changed(
         this: &Self,
@@ -109,6 +111,7 @@ impl TextElementImpl for InlineUIContainer {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl InlineImpl for InlineUIContainer {
     fn build_text_run(this: &Self, text_runs: &mut Vec<Rc<dyn TextRun>>) {
         // A container without a child contributes no run.

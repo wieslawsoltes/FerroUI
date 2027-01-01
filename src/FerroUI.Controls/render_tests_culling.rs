@@ -181,6 +181,7 @@ ferro_impl_classes!(
     ControlImpl
 );
 
+#[ferroui_base::ferro_override]
 impl VisualImpl for TestControl {
     fn render(this: &Self, _context: &mut DrawingContext) {
         this.rendered.set(true);

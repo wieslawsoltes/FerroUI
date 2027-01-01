@@ -62,6 +62,7 @@ pub struct NotifyOrderBase {
 
 ferro_class!(NotifyOrderBase: FerroObject);
 
+#[crate::ferro_override]
 impl FerroObjectImpl for NotifyOrderBase {
     fn on_property_changed_core(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         log(format!("{}.core> {}", this.name, describe(change)));
@@ -103,6 +104,7 @@ pub struct NotifyOrderDerived {
 
 ferro_class!(NotifyOrderDerived: NotifyOrderBase);
 
+#[crate::ferro_override]
 impl FerroObjectImpl for NotifyOrderDerived {
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         log(format!("{}.derived>", this.name));

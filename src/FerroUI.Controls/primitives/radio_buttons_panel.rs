@@ -36,6 +36,7 @@ ferroui_base::ferro_class_info!(RadioButtonsPanel { new: RadioButtonsPanel::new 
 ferro_impl_classes!(RadioButtonsPanel: StyledElementImpl, VisualImpl, InteractiveImpl, InputElementImpl, ControlImpl, PanelImpl);
 ferroui_base::ferro_impl_classes!(RadioButtonsPanel: FerroObjectImpl);
 
+#[ferroui_base::ferro_override]
 impl LayoutableImpl for RadioButtonsPanel {
     fn measure_override(this: &Self, available_size: Size) -> Size {
         let children = this.children().snapshot();

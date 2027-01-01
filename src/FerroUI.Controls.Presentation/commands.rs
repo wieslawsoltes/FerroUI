@@ -297,6 +297,38 @@ impl EditorCommand {
         Self::ALL.iter().copied().find(|command| command.name() == name)
     }
 
+    /// The icon of the command, for [`OfficeIcon`](ferroui_controls_office::OfficeIcon) and
+    /// [`icon_text`](ferroui_controls_office::icon_text). Commands that are best read have none.
+    pub fn icon(self) -> Option<&'static str> {
+        use EditorCommand as C;
+        let name = match self {
+            C::NewPresentation => "New",
+            C::ExportPdf => "Export",
+            C::ExportSelection => "ExportPictures",
+            C::FormatPainterLocked | C::CopyFormat => "FormatPainter",
+            C::CopySlide => "Copy",
+            C::CutSlide => "Cut",
+            C::MoveSlideUp | C::MoveSectionUp | C::MoveParagraphUp | C::MoveAnimationEarlier => "MoveUp",
+            C::MoveSlideDown | C::MoveSectionDown | C::MoveParagraphDown | C::MoveAnimationLater => "MoveDown",
+            C::ResetPictureSize => "ResetPicture",
+            C::NotesPageView => "NotesPage",
+            C::NotesMasterView => "Notes",
+            C::CloseMaster => "Close",
+            C::ShowRulers => "Rulers",
+            C::ShowGridlines => "Gridlines",
+            C::ShowGuides => "Guides",
+            C::ShowComments | C::CommentsPane => "Comments",
+            C::ReplaceFonts => "Font",
+            C::DeleteAllComments => "DeleteComment",
+            C::DeleteLayout => "DeleteSlide",
+            C::DuplicateLayout => "DuplicateSlide",
+            C::TextRotated90 | C::TextRotated270 | C::TextStacked => "TextDirection",
+            C::OpenLink => "InsertLink",
+            _ => self.name(),
+        };
+        ferroui_controls_office::icon_names().find(|icon| *icon == name)
+    }
+
     /// The keys that run the command on this platform.
     pub fn gestures(self) -> Vec<KeyGesture> {
         let command = platform_keys().command_modifiers;
@@ -310,7 +342,7 @@ impl EditorCommand {
     }
 
     /// The command for keys that are pressed.
-    pub(crate) fn for_keys(e: &KeyEventArgs) -> Option<Self> {
+    pub fn for_keys(e: &KeyEventArgs) -> Option<Self> {
         let command = platform_keys().command_modifiers;
         let runs = |keys: &str| gesture(keys, command).is_some_and(|gesture| gesture.matches(Some(e)));
         Self::ALL.iter().copied().find(|command| {
@@ -321,7 +353,7 @@ impl EditorCommand {
 
     /// Whether the keys of the command work while something other than the slide has the focus,
     /// such as the notes, where the keys for characters are for their own text.
-    pub(crate) fn is_global(self) -> bool {
+    pub fn is_global(self) -> bool {
         use EditorCommand as C;
         matches!(
             self,

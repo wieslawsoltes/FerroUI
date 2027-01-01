@@ -33,6 +33,7 @@ ferro_class!(WriteableBitmapPage: Control);
 ferro_impl_classes!(WriteableBitmapPage: FerroObjectImpl, LayoutableImpl, InteractiveImpl, InputElementImpl, ControlImpl);
 ferro_class_info!(WriteableBitmapPage { new: WriteableBitmapPage::new });
 
+#[ferroui_base::ferro_override]
 impl StyledElementImpl for WriteableBitmapPage {
     fn on_attached_to_logical_tree(this: &Self, e: &LogicalTreeAttachmentEventArgs) {
         *this.unpremul_bitmap.borrow_mut() = Some(WriteableBitmap::new(
@@ -67,6 +68,7 @@ impl StyledElementImpl for WriteableBitmapPage {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl VisualImpl for WriteableBitmapPage {
     fn render(this: &Self, context: &mut DrawingContext) {
         let unpremul_bitmap = this.unpremul_bitmap.borrow();

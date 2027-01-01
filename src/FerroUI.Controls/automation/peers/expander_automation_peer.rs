@@ -20,6 +20,7 @@ ferroui_base::ferro_class_info!(ExpanderAutomationPeer {
     interfaces: [Rc<dyn IExpandCollapseProvider> => ProviderAdapter::as_expand_collapse_provider]
 });
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for ExpanderAutomationPeer {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);

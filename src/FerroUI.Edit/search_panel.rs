@@ -59,6 +59,7 @@ ferroui_base::ferro_class_info!(SearchPanel {
     new: SearchPanel::new
 });
 ferro_impl_classes!(SearchPanel:StyledElementImpl,VisualImpl,LayoutableImpl,InteractiveImpl,InputElementImpl,ControlImpl);
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for SearchPanel {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);

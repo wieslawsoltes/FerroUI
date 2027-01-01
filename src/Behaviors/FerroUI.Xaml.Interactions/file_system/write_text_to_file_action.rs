@@ -36,6 +36,7 @@ ferro_properties! {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl StyledElementActionImpl for WriteTextToFileAction {
     /// Writes the text (creating the file, or replacing its content unless
     /// [`append`](WriteTextToFileAction::append)). Returns true if it was written; else false.

@@ -55,6 +55,7 @@ ferroui_base::ferro_overrides! { impl StyledElementImpl for SplitMenuFlyoutItem 
     }
 } }
 
+#[ferroui_base::ferro_override]
 impl VisualImpl for SplitMenuFlyoutItem {
     fn render(this: &Self, context: &mut DrawingContext) {
         Self::parent_render(this, context);
@@ -70,6 +71,7 @@ impl VisualImpl for SplitMenuFlyoutItem {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl InputElementImpl for SplitMenuFlyoutItem {
     fn on_pointer_pressed(this: &Self, e: &PointerPressedEventArgs) {
         let point = e.get_current_point(Some(this));

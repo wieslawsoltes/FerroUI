@@ -79,6 +79,7 @@ ferroui_base::ferro_properties! { impl TreeDataGridExpanderCell {
     );
 } }
 
+#[ferroui_base::ferro_override]
 impl TemplatedControlImpl for TreeDataGridExpanderCell {
     fn on_apply_template(this: &Self, e: &TemplateAppliedEventArgs) {
         *this.content_container.borrow_mut() = e.name_scope().find_as::<Decorator>("PART_Content");
@@ -89,6 +90,7 @@ impl TemplatedControlImpl for TreeDataGridExpanderCell {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl TreeDataGridCellImpl for TreeDataGridExpanderCell {
     fn realize(
         this: &Self,

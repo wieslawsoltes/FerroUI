@@ -31,6 +31,7 @@ ferro_impl_classes!(
 
 ferroui_base::ferro_impl_classes!(UniformGrid: FerroObjectImpl);
 
+#[ferroui_base::ferro_override]
 impl LayoutableImpl for UniformGrid {
     fn measure_override(this: &Self, available_size: Size) -> Size {
         this.update_rows_and_columns();

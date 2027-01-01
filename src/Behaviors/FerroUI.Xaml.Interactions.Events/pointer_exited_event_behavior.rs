@@ -27,6 +27,7 @@ ferro_class! {
 
 ferroui_base::ferro_impl_classes!(PointerExitedEventBehavior: FerroObjectImpl, StyledElementImpl);
 
+#[ferroui_base::ferro_override]
 impl PointerExitedEventBehaviorImpl for PointerExitedEventBehavior {
     fn on_pointer_leave(_this: &Self, _sender: &Interactive, _e: &PointerEventArgs) {}
 }

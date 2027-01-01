@@ -54,7 +54,8 @@ impl Places {
         open.clear();
         sorted.clear();
         sorted.extend(rects.iter().filter(|rect| rect.left < rect.right && rect.top < rect.bottom));
-        sorted.sort_unstable_by(|one, other| one.top.total_cmp(&other.top));
+        use ferroui_system::collections::SharedSort;
+        sorted.sort_shared_by(|one, other| one.top.total_cmp(&other.top));
         for rect in sorted.iter() {
             open.retain(|&at| apart[at].bottom > rect.top);
             let mut pieces: SmallVec<[LtrbRect; 8]> = SmallVec::from_slice(&[*rect]);

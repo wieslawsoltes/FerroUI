@@ -18,6 +18,7 @@ ferro_class_info!(StackDockDebugView {
     new: StackDockDebugView::new
 });
 ferro_impl_classes!(StackDockDebugView:StyledElementImpl,VisualImpl,LayoutableImpl,InteractiveImpl,InputElementImpl,ControlImpl,TemplatedControlImpl,ContentControlImpl);
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for StackDockDebugView {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);

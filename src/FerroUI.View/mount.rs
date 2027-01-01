@@ -107,30 +107,18 @@ impl Placed {
 
 impl Host {
     fn of(control: &Ref<Control>) -> Option<Host> {
-        // A popup shows its child in a root of its own, above the window: the
-        // child is in the logical tree and under the owner of the popup, but
-        // outside its visual tree (what a portal is in React).
-        if control.cast::<ferroui_controls::primitives::Popup>().is_some() {
-            fn wrap(child: Option<Ref<Control>>) -> BoxedValue {
-                Rc::new(child)
+        // A popup shows its child in a root of its own, above the window, and a viewbox holds
+        // one child in its `Child` property. Look up the `Child` property via the property registry
+        // on the control's live `TypeInfo` so apps that never construct a `Popup` or `Viewbox` do
+        // not statically link `PopupRoot`, `OverlayPopupHost`, `LightDismissOverlayLayer`, or `Viewbox`.
+        let control_type = control.get_type();
+        if control_type.is_or_derives_from_named("Popup") || control_type.is_or_derives_from_named("Viewbox") {
+            if let Some(child_prop) = ferroui_base::FerroPropertyRegistry::instance().find_registered(control_type, "Child") {
+                fn wrap(child: Option<Ref<Control>>) -> BoxedValue {
+                    Rc::new(child)
+                }
+                return Some(Host::Typed(control.clone(), child_prop, wrap));
             }
-            return Some(Host::Typed(
-                control.clone(),
-                ferroui_controls::primitives::Popup::child_property().as_property(),
-                wrap,
-            ));
-        }
-        // A viewbox is a control, not a decorator, but holds one child in its `Child` (as the
-        // `Child` content property of the reference): the child of an element goes there.
-        if control.cast::<ferroui_controls::Viewbox>().is_some() {
-            fn wrap(child: Option<Ref<Control>>) -> BoxedValue {
-                Rc::new(child)
-            }
-            return Some(Host::Typed(
-                control.clone(),
-                ferroui_controls::Viewbox::child_property().as_property(),
-                wrap,
-            ));
         }
         if let Some(panel) = control.cast::<Panel>() {
             return Some(Host::Panel(panel));
