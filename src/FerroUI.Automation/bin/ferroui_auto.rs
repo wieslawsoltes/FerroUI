@@ -133,9 +133,6 @@ fn main() -> ExitCode {
             "--headless" => {
                 headless = true;
             }
-            "--shutdown-on-stdin-eof" => {
-                shutdown_on_stdin_eof = true;
-            }
             "--browser-site" => match next_flag_value(&args, &mut i, "--browser-site") {
                 Ok(v) => browser_site = Some(PathBuf::from(v)),
                 Err(code) => return code,
@@ -319,6 +316,7 @@ fn run_serve(args: &[String]) -> ExitCode {
     let mut app_exe: Option<String> = None;
     let mut app_args: Vec<String> = Vec::new();
     let mut headless = false;
+    let mut shutdown_on_stdin_eof = false;
     let mut connect_addr: Option<String> = None;
     let mut token: Option<String> = None;
     let mut browser_site: Option<String> = None;
@@ -349,6 +347,9 @@ fn run_serve(args: &[String]) -> ExitCode {
             },
             "--headless" => {
                 headless = true;
+            }
+            "--shutdown-on-stdin-eof" => {
+                shutdown_on_stdin_eof = true;
             }
             "--connect" => match next_flag_value(args, &mut i, "--connect") {
                 Ok(v) => connect_addr = Some(v.to_owned()),
@@ -545,6 +546,9 @@ fn run_bridge(args: &[String]) -> ExitCode {
             "--headless" => {
                 headless = true;
             }
+            "--shutdown-on-stdin-eof" => {
+                shutdown_on_stdin_eof = true;
+            }
             "--chrome" => match next_flag_value(args, &mut i, "--chrome") {
                 Ok(v) => chrome_path = Some(PathBuf::from(v)),
                 Err(code) => return code,
@@ -610,7 +614,7 @@ fn run_bridge(args: &[String]) -> ExitCode {
     );
     eprintln!("Connect Playwright with chromium.connectOverCDP(\"{}\") or Puppeteer with puppeteer.connect({{ browserURL: \"{}\" }})", server.http_url(), server.http_url());
     eprintln!("Press Ctrl+C to stop.");
-    wait_for_shutdown_signal();
+    wait_for_shutdown_signal(shutdown_on_stdin_eof);
     server.stop();
     drop(server);
     ExitCode::SUCCESS
