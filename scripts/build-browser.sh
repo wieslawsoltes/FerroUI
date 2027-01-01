@@ -479,7 +479,8 @@ fi
 [ "$STATUS" -eq 0 ] || exit "$STATUS"
 
 echo "== site"
-BUILT="$BUILD_DIR/wasm32-unknown-emscripten/$PROFILE"
+PROFILE_DIR="$BUILD_DIR/wasm32-unknown-emscripten/$PROFILE"
+BUILT="$PROFILE_DIR"
 [ "$KIND" = "example" ] && BUILT="$BUILT/examples"
 # The script of the module names the WebAssembly file it loads: the name of the target with `-`
 # replaced by `_` for a binary, the name of the target for an example.
@@ -542,14 +543,67 @@ cp "$CRATE/dist/image-decode-worker.js" "$CRATE/dist/image-decode-worker.js.map"
 cp "$CRATE/dist/ferroui-sw.js" "$CRATE/dist/ferroui-sw.js.map" "$OUT"/
 cp "$BUILT/$APPLICATION.js" "$BUILT/$WASM" "$OUT"/
 # The JavaScript modules of `#[wasm_bindgen(inline_js = ..)]` and `module = ..`, which the script of
-# the module imports from snippets/ next to it. wasm-bindgen writes them beside the linker output,
-# in deps/ (cargo copies the module to the profile directory but not its snippets).
-for SNIPPETS in "$BUILT/deps/snippets" "$BUILT/snippets"; do
-  if [ -d "$SNIPPETS" ]; then
-    mkdir -p "$OUT/snippets"
-    cp -R "$SNIPPETS"/. "$OUT/snippets"/
-  fi
-done
+# the module imports from snippets/ next to it. wasm-bindgen writes them beside the linker output:
+# under deps/ before Cargo 1.101, and under build/<crate>/<hash>/out/ from Cargo 1.101 onward
+# (cargo copies the module to the profile directory but not its snippets).
+node -e 'const fs = require("fs"), path = require("path");
+  const [profileDir, builtDir, outDir, appJs, wasmFile] = process.argv.slice(1);
+  const js = fs.readFileSync(path.join(outDir, appJs), "utf8");
+  const needed = new Set();
+  for (const m of js.matchAll(/["\x27]\.\/snippets\/([^"\x27]+)["\x27]/g)) needed.add(m[1]);
+  const roots = [];
+  const addIfDir = (p) => { if (fs.existsSync(p) && fs.statSync(p).isDirectory()) roots.push(p); };
+  addIfDir(path.join(builtDir, "deps", "snippets"));
+  addIfDir(path.join(builtDir, "snippets"));
+  const buildRoot = path.join(profileDir, "build");
+  if (fs.existsSync(buildRoot)) {
+    const matched = [], other = [];
+    for (const pkg of fs.readdirSync(buildRoot)) {
+      const pkgDir = path.join(buildRoot, pkg);
+      if (!fs.statSync(pkgDir).isDirectory()) continue;
+      for (const hash of fs.readdirSync(pkgDir)) {
+        const out = path.join(pkgDir, hash, "out");
+        const snip = path.join(out, "snippets");
+        if (!fs.existsSync(snip) || !fs.statSync(snip).isDirectory()) continue;
+        const mtime = fs.statSync(snip).mtimeMs;
+        if (fs.existsSync(path.join(out, wasmFile)) || fs.existsSync(path.join(out, appJs))) {
+          matched.push([mtime, snip]);
+        } else {
+          other.push([mtime, snip]);
+        }
+      }
+    }
+    matched.sort((a, b) => b[0] - a[0]);
+    other.sort((a, b) => b[0] - a[0]);
+    for (const [, p] of matched) roots.push(p);
+    for (const [, p] of other) roots.push(p);
+  }
+  if (needed.size > 0) {
+    const copiedDirs = new Set();
+    fs.mkdirSync(path.join(outDir, "snippets"), { recursive: true });
+    for (const rel of needed) {
+      const dest = path.join(outDir, "snippets", rel);
+      const top = rel.split("/")[0];
+      if (!fs.existsSync(dest)) {
+        for (const root of roots) {
+          if (fs.existsSync(path.join(root, rel))) {
+            if (!copiedDirs.has(top)) {
+              fs.cpSync(path.join(root, top), path.join(outDir, "snippets", top), { recursive: true });
+              copiedDirs.add(top);
+            }
+            break;
+          }
+        }
+      }
+      if (!fs.existsSync(dest)) {
+        console.error(`missing wasm-bindgen snippet imported by ${appJs}: snippets/${rel}`);
+        process.exit(1);
+      }
+    }
+  } else if (roots.length > 0) {
+    fs.mkdirSync(path.join(outDir, "snippets"), { recursive: true });
+    fs.cpSync(roots[0], path.join(outDir, "snippets"), { recursive: true });
+  }' "$PROFILE_DIR" "$BUILT" "$OUT" "$APPLICATION.js" "$WASM"
 # The loader, through which a host page imports the script of the module: in a site with one module
 # it imports that one; scripts/browser/combine-site.mjs makes a site with both, where it chooses.
 cp "$ROOT/scripts/browser/threads/ferroui-loader.js" "$OUT"/
