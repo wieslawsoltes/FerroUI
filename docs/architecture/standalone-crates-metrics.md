@@ -29,6 +29,7 @@ This document records measured dependency counts, clean `--release` build wall t
 > - `standalone-canvas-2d` ships both native Linux Wayland + X11 + headless windowing (`ferroui-window`) and Vello CPU + HarfBuzz 2D rendering (`ferroui-render`) in **13.01 MiB stripped** (**-44.5%** size, **1.89×** faster clean build).
 > - `standalone-window-wgpu` embeds `wgpu 30` + `naga` (accounting for the majority of its 401.49 s build time) with **zero FerroUI renderer** and **zero UI framework crates**, producing a **12.38 MiB stripped** binary (**-47.2%** smaller than `hello-world`).
 > - `ferroui-window --no-default-features --features wayland` compiles with **zero X11 crates** (`ferroui-x11` absent from the dependency graph) in **99.08 s** (**-79.4%** vs full FerroUI).
+> - Standalone compositor and host C ABI crates added in PR #2524 (`x86_64-unknown-linux-gnu`, default features): `ferroui-compositor` depends on **53** normal crates with zero UI or windowing dependencies; `ferroui-host-capi` depends on **121** normal crates and produces a **5.50 MiB stripped** (`5,765,872 B`; `7.24 MiB` / `7,592,848 B` unstripped) shared library (`libferroui_host_capi.so`, **-76.5%** vs `hello-world`, 97 s `--release` build).
 
 ## Enforced CI Dependency-Isolation Gates
 
