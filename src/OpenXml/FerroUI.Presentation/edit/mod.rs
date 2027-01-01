@@ -1,0 +1,396 @@
+//! Editing a presentation: what is selected, the commands, and undo and redo.
+//!
+//! An [`Editor`] has no window. A control shows its [sheet](Editor::laid) and its
+//! [`Selection`], and turns keys and the pointer into its commands. Every command is one step of the
+//! undo history; the changes of a [gesture](Editor::begin_gesture) are one step together.
+
+mod arrange;
+mod clipboard;
+mod connector;
+mod correct;
+mod find;
+mod fit;
+mod insert;
+mod lists;
+mod review;
+mod selection;
+mod shapes;
+mod slides;
+mod snap;
+mod table;
+#[cfg(test)]
+mod tests;
+mod text;
+
+pub use arrange::{Alignment, Order};
+pub use clipboard::{Clip, ClipKind, CopiedFormat};
+pub use connector::{ConnectorEnd, ConnectorKind};
+pub use correct::CorrectOptions;
+pub use find::FindOptions;
+pub use insert::{image_type, MediaFile};
+pub use lists::ListKind;
+pub use selection::{Selection, TextPlace, TextSelection};
+pub use shapes::{ResizeHandle, ResizeOptions};
+pub use slides::{FooterDate, Footers};
+pub use snap::{Snap, SnapLine, SnapOptions, Snapper};
+pub use text::{LetterCase, Motion, TextFormat, TextView};
+
+use crate::model::{Presentation, Sheet, SheetRef};
+use crate::render::{FieldValues, LaidSheet, RenderOptions, SlideRenderer};
+use ferroui_drawingml::text::CharacterProperties;
+use std::cell::RefCell;
+use std::rc::Rc;
+use std::sync::Arc;
+
+/// Everything that undo brings back.
+#[derive(Clone)]
+struct State {
+    document: Presentation,
+    view: SheetRef,
+    slides: Vec<usize>,
+    selection: Selection,
+    /// The number of this state of the document. Another one means that something was changed.
+    version: u64,
+}
+
+struct Step {
+    /// The state before the command.
+    state: State,
+    name: &'static str,
+}
+
+/// Commands that follow each other and are one step together.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Merge {
+    Typing,
+    DeletingBack,
+    DeletingForward,
+    /// Moving with the arrow keys.
+    Nudging,
+}
+
+/// A sheet that was laid out, with the state it is from.
+struct Laid {
+    view: SheetRef,
+    version: u64,
+    sheet: Rc<LaidSheet>,
+}
+
+/// A presentation that is edited.
+pub struct Editor {
+    renderer: Rc<SlideRenderer>,
+    state: State,
+    /// What text that is typed next looks like, when it is not like the text around it.
+    typed: Option<Arc<CharacterProperties>>,
+    undo: Vec<Step>,
+    redo: Vec<Step>,
+    merge: Option<Merge>,
+    gesture: Option<State>,
+    /// How many commands are running: one can call others.
+    depth: u32,
+    next_version: u64,
+    saved: u64,
+    laid: RefCell<Vec<Laid>>,
+    now: Option<crate::render::DateTime>,
+    /// The shapes that were duplicated last, and the copies.
+    duplicated: Option<(Vec<u32>, Vec<u32>)>,
+}
+
+/// How many steps can be undone.
+const HISTORY: usize = 500;
+/// How many sheets are kept laid out: the one that is edited and those beside it in the list.
+const LAID: usize = 24;
+
+impl Editor {
+    pub fn new(renderer: Rc<SlideRenderer>, document: Presentation) -> Self {
+        Self {
+            renderer,
+            state: State {
+                document,
+                view: SheetRef::Slide(0),
+                slides: vec![0],
+                selection: Selection::default(),
+                version: 0,
+            },
+            typed: None,
+            undo: Vec::new(),
+            redo: Vec::new(),
+            merge: None,
+            gesture: None,
+            depth: 0,
+            next_version: 1,
+            saved: 0,
+            laid: RefCell::default(),
+            now: None,
+            duplicated: None,
+        }
+    }
+
+    pub fn document(&self) -> &Presentation {
+        &self.state.document
+    }
+
+    pub fn renderer(&self) -> &Rc<SlideRenderer> {
+        &self.renderer
+    }
+
+    /// A number that is another one after every change of the document, and the old one again after
+    /// it is undone.
+    pub fn version(&self) -> u64 {
+        self.state.version
+    }
+
+    /// Whether there is something to save.
+    pub fn is_modified(&self) -> bool {
+        self.state.version != self.saved
+    }
+
+    /// Says that the document was saved as it is now.
+    pub fn mark_saved(&mut self) {
+        self.saved = self.state.version;
+    }
+
+    /// The time for fields with the date.
+    pub fn set_now(&mut self, now: Option<crate::render::DateTime>) {
+        if self.now != now {
+            self.now = now;
+            self.laid.get_mut().clear();
+        }
+    }
+
+    /// The sheet that is edited.
+    pub fn view(&self) -> SheetRef {
+        self.state.view
+    }
+
+    /// Edits another sheet.
+    pub fn set_view(&mut self, view: SheetRef) {
+        if let SheetRef::Notes(_) | SheetRef::NotesMaster = view {
+            self.state.document.ensure_notes_master();
+        }
+        if self.state.view == view || self.state.document.sheet(view).is_none() {
+            return;
+        }
+        self.state.view = view;
+        if let SheetRef::Slide(index) | SheetRef::Notes(index) = view {
+            if !self.state.slides.contains(&index) {
+                self.state.slides = vec![index];
+            }
+        }
+        self.select(Selection::default());
+    }
+
+    /// The slide that is edited, or the one whose notes are.
+    pub fn slide(&self) -> Option<usize> {
+        match self.state.view {
+            SheetRef::Slide(index) | SheetRef::Notes(index) => Some(index),
+            _ => None,
+        }
+    }
+
+    /// The sheet that is edited, as it is in the document.
+    pub fn sheet(&self) -> Arc<Sheet> {
+        let sheet = self.state.document.sheet(self.state.view);
+        sheet.unwrap_or_else(|| Arc::new(Sheet::new(crate::model::SheetKind::Slide, "")))
+    }
+
+    /// The sheet that is edited, laid out.
+    pub fn laid(&self) -> Rc<LaidSheet> {
+        let empty = || {
+            let sheet = self.sheet();
+            let context = self.state.document.context(&sheet);
+            Rc::new(self.renderer.lay_out(context, self.state.document.slide_size(), RenderOptions::default(), None))
+        };
+        self.laid_at(self.state.view).unwrap_or_else(empty)
+    }
+
+    /// A sheet of the document, laid out. It is kept until something in it changes.
+    pub fn laid_at(&self, view: SheetRef) -> Option<Rc<LaidSheet>> {
+        let version = self.state.version;
+        let mut all = self.laid.borrow_mut();
+        let place = all.iter().position(|laid| laid.view == view);
+        if let Some(laid) = place.map(|place| &all[place]).filter(|laid| laid.version == version) {
+            return Some(Rc::clone(&laid.sheet));
+        }
+        let document = &self.state.document;
+        let sheet = document.sheet(view)?;
+        let number = match view {
+            SheetRef::Slide(index) | SheetRef::Notes(index) => Some(document.first_number() + index as i32),
+            _ => None,
+        };
+        let options = RenderOptions { fields: FieldValues { number, now: self.now }, shows_prompts: true };
+        let previous = place.map(|place| all.remove(place).sheet);
+        let context = document.context(&sheet);
+        let mut laid = self.renderer.lay_out(context, document.sheet_size(view), options, previous.as_deref());
+        if let SheetRef::Notes(index) = view {
+            let slide = document.slide(index);
+            let options = RenderOptions { shows_prompts: false, ..options };
+            let slide = self.renderer.lay_out(document.context(&slide), document.slide_size(), options, None);
+            laid = self.renderer.with_slide_image(laid, &slide);
+        }
+        let laid = Rc::new(laid);
+        if all.len() >= LAID {
+            all.remove(0);
+        }
+        all.push(Laid { view, version, sheet: Rc::clone(&laid) });
+        Some(laid)
+    }
+
+    pub fn selection(&self) -> &Selection {
+        &self.state.selection
+    }
+
+    /// Selects something else. What is typed next is a step of its own.
+    pub fn select(&mut self, selection: Selection) {
+        if self.state.selection != selection {
+            self.state.selection = selection;
+            self.typed = None;
+            self.merge = None;
+        }
+    }
+
+    /// The slides that are selected in the list of slides, in their order.
+    pub fn selected_slides(&self) -> &[usize] {
+        &self.state.slides
+    }
+
+    /// Selects slides and shows one of them.
+    pub fn select_slides(&mut self, slides: &[usize], current: usize) {
+        let count = self.state.document.slide_count();
+        let mut slides: Vec<usize> = slides.iter().copied().filter(|index| *index < count).collect();
+        slides.sort_unstable();
+        slides.dedup();
+        if current >= count {
+            return;
+        }
+        if !slides.contains(&current) {
+            slides = vec![current];
+        }
+        self.state.slides = slides;
+        let view = match self.state.view {
+            SheetRef::Notes(_) => SheetRef::Notes(current),
+            _ => SheetRef::Slide(current),
+        };
+        self.set_view(view);
+    }
+
+    /// Runs a command. `edit` says whether it changed something; when it did not, everything stays
+    /// as it was.
+    fn run(&mut self, name: &'static str, merge: Option<Merge>, edit: impl FnOnce(&mut Self) -> bool) -> bool {
+        if self.depth > 0 {
+            return edit(self);
+        }
+        let before = self.state.clone();
+        self.depth += 1;
+        let is_changed = edit(self);
+        self.depth -= 1;
+        if !is_changed {
+            self.state = before;
+            return false;
+        }
+        self.state.version = self.next_version;
+        self.next_version += 1;
+        if self.gesture.is_some() {
+            return true;
+        }
+        self.redo.clear();
+        let is_merged = merge.is_some() && self.merge == merge && !self.undo.is_empty();
+        if !is_merged {
+            self.push_undo(Step { state: before, name });
+        }
+        self.merge = merge;
+        if merge != Some(Merge::Typing) {
+            self.typed = None;
+        }
+        true
+    }
+
+    fn push_undo(&mut self, step: Step) {
+        if self.undo.len() >= HISTORY {
+            self.undo.remove(0);
+        }
+        self.undo.push(step);
+    }
+
+    /// Says inside of a command that the document changed, before the sheet is laid out again in it.
+    fn touch(&mut self) {
+        self.state.version = self.next_version;
+        self.next_version += 1;
+    }
+
+    /// Changes the sheet that is edited, inside of a command.
+    fn change_sheet<T>(&mut self, change: impl FnOnce(&mut Sheet) -> T) -> Option<T> {
+        let view = self.state.view;
+        let result = self.state.document.change_sheet(view, change);
+        self.touch();
+        result
+    }
+
+    /// Begins a change that goes on while the pointer moves, such as dragging a shape.
+    pub fn begin_gesture(&mut self) {
+        if self.gesture.is_none() {
+            self.gesture = Some(self.state.clone());
+        }
+    }
+
+    pub fn is_in_gesture(&self) -> bool {
+        self.gesture.is_some()
+    }
+
+    /// Replaces what the gesture did so far with what `edit` does.
+    pub fn update_gesture(&mut self, edit: impl FnOnce(&mut Self)) {
+        if let Some(start) = &self.gesture {
+            self.state = start.clone();
+        }
+        edit(self);
+    }
+
+    /// Ends a gesture. All it did is one step of the history.
+    pub fn end_gesture(&mut self, name: &'static str) {
+        let Some(start) = self.gesture.take() else { return };
+        if start.version != self.state.version {
+            self.redo.clear();
+            self.push_undo(Step { state: start, name });
+            self.merge = None;
+        }
+    }
+
+    /// Takes back what the gesture did.
+    pub fn cancel_gesture(&mut self) {
+        if let Some(start) = self.gesture.take() {
+            self.state = start;
+        }
+    }
+
+    /// The name of the command that undo takes back.
+    pub fn undo_name(&self) -> Option<&'static str> {
+        self.undo.last().map(|step| step.name)
+    }
+
+    pub fn redo_name(&self) -> Option<&'static str> {
+        self.redo.last().map(|step| step.name)
+    }
+
+    pub fn undo(&mut self) -> bool {
+        self.cancel_gesture();
+        let Some(step) = self.undo.pop() else { return false };
+        let state = std::mem::replace(&mut self.state, step.state);
+        self.redo.push(Step { state, name: step.name });
+        self.after_history();
+        true
+    }
+
+    pub fn redo(&mut self) -> bool {
+        self.cancel_gesture();
+        let Some(step) = self.redo.pop() else { return false };
+        let state = std::mem::replace(&mut self.state, step.state);
+        self.undo.push(Step { state, name: step.name });
+        self.after_history();
+        true
+    }
+
+    fn after_history(&mut self) {
+        self.merge = None;
+        self.typed = None;
+    }
+}

@@ -284,10 +284,11 @@ impl PixelOperation {
             PixelOperation::Grayscale => gray(luma),
             PixelOperation::Threshold(threshold) => gray(f64::from(u8::from(luma >= threshold))),
             PixelOperation::Luminance { brightness, contrast } => {
-                // As the picture tools do it: the contrast turns the curve about its middle, the
-                // brightness moves it, and both limits are black and white.
+                // The contrast turns the curve about its middle, and the brightness moves it. It counts
+                // half, as in the older form of the same effect (`gain` and `blacklevel` of VML): the
+                // "Washout" of 70% brighter with 70% less contrast goes from a light gray to white.
                 let slope = if contrast < 0.0 { 1.0 + contrast } else { 1.0 / (1.0 - contrast.min(0.9999)) };
-                let channel = |value: f64| ((value - 0.5) * slope + 0.5 + brightness).clamp(0.0, 1.0);
+                let channel = |value: f64| ((value - 0.5) * slope + 0.5 + brightness / 2.0).clamp(0.0, 1.0);
                 Rgba {
                     red: channel(color.red),
                     green: channel(color.green),

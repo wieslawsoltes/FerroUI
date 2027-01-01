@@ -1,0 +1,175 @@
+//! What a sheet takes from others: placeholders from the layout and the master, text styles from
+//! the master, and colors from the theme.
+
+use super::{Background, Shape, Sheet, SheetKind, TextStyles};
+use ferroui_drawingml::color::ColorMap;
+use ferroui_drawingml::fill::Fill;
+use ferroui_drawingml::properties::{
+    Appearance, FontIndex, Geometry, ShapeProperties, ShapeStyle, Styled, ThemeContext,
+};
+use ferroui_drawingml::table::TableStyleList;
+use ferroui_drawingml::text::{BodyProperties, CharacterProperties, ListStyle, ParagraphProperties, TextFont};
+use ferroui_drawingml::theme::Theme;
+use ferroui_drawingml::transform::Transform2D;
+use ferroui_openxml::Package;
+use std::sync::Arc;
+
+/// A sheet with the ones it is based on.
+#[derive(Clone, Debug)]
+pub struct SheetContext {
+    pub sheet: Arc<Sheet>,
+    pub layout: Option<Arc<Sheet>>,
+    pub master: Option<Arc<Sheet>>,
+    pub theme: Arc<Theme>,
+    /// The part of the theme, whose relationships lead to the pictures in it.
+    pub theme_uri: Arc<str>,
+    pub colors: ColorMap,
+    pub table_styles: Arc<TableStyleList>,
+    /// The file with the pictures and the charts.
+    pub package: Arc<Package>,
+    pub(super) default_text: Arc<ListStyle>,
+}
+
+impl SheetContext {
+    pub fn theme_context(&self) -> ThemeContext<'_> {
+        ThemeContext { theme: &self.theme, map: &self.colors }
+    }
+
+    /// The context of the layout or the master behind the sheet, for the shapes that are shown from
+    /// there. Their colors are those of the sheet in front.
+    pub fn behind(&self, kind: SheetKind) -> Option<SheetContext> {
+        let (sheet, master) = match kind {
+            SheetKind::Layout => (self.layout.clone()?, self.master.clone()),
+            _ => (self.master.clone()?, None),
+        };
+        Some(Self { sheet, layout: None, master, ..self.clone() })
+    }
+
+    /// Whether another context gives every shape the same look.
+    pub fn is_same(&self, other: &Self) -> bool {
+        let same = |one: &Option<Arc<Sheet>>, two: &Option<Arc<Sheet>>| match (one, two) {
+            (Some(one), Some(two)) => Arc::ptr_eq(one, two),
+            (None, None) => true,
+            _ => false,
+        };
+        same(&self.layout, &other.layout)
+            && same(&self.master, &other.master)
+            && Arc::ptr_eq(&self.theme, &other.theme)
+            && self.colors == other.colors
+            && Arc::ptr_eq(&self.default_text, &other.default_text)
+            && Arc::ptr_eq(&self.table_styles, &other.table_styles)
+    }
+
+    /// The placeholders a shape is based on: the one of the layout and the one of the master.
+    pub fn bases(&self, shape: &Shape) -> [Option<&Arc<Shape>>; 2] {
+        let Some(placeholder) = &shape.placeholder else { return [None, None] };
+        let layout = self.layout.as_ref().and_then(|layout| placeholder.in_layout(&layout.shapes));
+        let of_layout = layout.and_then(|shape| shape.placeholder.as_ref());
+        let master = self.master.as_ref().and_then(|master| of_layout.unwrap_or(placeholder).in_master(&master.shapes));
+        [layout, master]
+    }
+
+    fn chain<'s>(&'s self, shape: &'s Shape) -> impl Iterator<Item = &'s Shape> {
+        std::iter::once(shape).chain(self.bases(shape).into_iter().flatten().map(|base| &**base))
+    }
+
+    /// Where a shape is, in the coordinates of the group it is in.
+    pub fn transform(&self, shape: &Shape) -> Option<Transform2D> {
+        self.chain(shape).find_map(|shape| shape.properties.transform)
+    }
+
+    pub fn geometry(&self, shape: &Shape) -> Option<Geometry> {
+        self.chain(shape).find_map(|shape| shape.properties.geometry.clone())
+    }
+
+    pub fn style<'s>(&'s self, shape: &'s Shape) -> Option<&'s Arc<ShapeStyle>> {
+        self.chain(shape).find_map(|shape| shape.style.as_ref())
+    }
+
+    /// How a shape is painted. `group` is the fill of the group it is in.
+    pub fn appearance(&self, shape: &Shape, group: Option<&Styled<Fill>>) -> Appearance {
+        let chain: Vec<&ShapeProperties> = self.chain(shape).map(|shape| &*shape.properties).collect();
+        Appearance::resolve(&chain, self.style(shape).map(|style| &**style), group, self.theme_context())
+    }
+
+    /// The properties of the text body of a shape.
+    pub fn body_properties(&self, shape: &Shape) -> BodyProperties {
+        let mut properties = BodyProperties::default();
+        for text in self.chain(shape).filter_map(|shape| shape.text.as_ref()) {
+            properties.inherit(&text.properties);
+        }
+        properties
+    }
+
+    /// What the text of a shape inherits beside the styles of the shape itself.
+    pub fn text_styles(&self, shape: &Shape) -> ListStyle {
+        let mut styles = ListStyle::default();
+        for text in self.bases(shape).into_iter().flatten().filter_map(|base| base.text.as_ref()) {
+            styles.inherit(&text.list_style);
+        }
+        let of_master = self.master.as_ref().unwrap_or(&self.sheet).text_styles.as_ref();
+        match (&shape.placeholder, of_master) {
+            (Some(placeholder), Some(master)) => {
+                let TextStyles { title, body, other } = &**master;
+                let is_notes = matches!(self.sheet.kind, SheetKind::Notes | SheetKind::NotesMaster);
+                styles.inherit(match placeholder.kind {
+                    kind if kind.is_title() => title,
+                    kind if kind.is_body() || is_notes => body,
+                    _ => other,
+                });
+            }
+            (None, _) => {
+                if let Some(style) = self.style(shape) {
+                    styles.inherit(&font_of(style));
+                }
+            }
+            _ => {}
+        }
+        styles.inherit(&self.default_text);
+        if let (None, Some(master)) = (&shape.placeholder, of_master) {
+            styles.inherit(&master.other);
+        }
+        styles
+    }
+
+    /// What text inherits that is in no shape, such as the one of a table.
+    pub fn plain_styles(&self) -> ListStyle {
+        let mut styles = ListStyle::clone(&self.default_text);
+        if let Some(master) = self.master.as_ref().unwrap_or(&self.sheet).text_styles.as_ref() {
+            styles.inherit(&master.other);
+        }
+        styles
+    }
+
+    /// The fill behind the shapes.
+    pub fn background(&self) -> Option<Styled<Fill>> {
+        let sheets = [Some(&self.sheet), self.layout.as_ref(), self.master.as_ref()];
+        let background = sheets.into_iter().flatten().find_map(|sheet| sheet.background.as_ref())?;
+        match background {
+            Background::Own { fill, .. } => Some(Styled { value: fill.clone(), placeholder: None }),
+            Background::Theme(reference) => {
+                let context = self.theme_context();
+                let placeholder = reference.color.as_ref().map(|color| context.resolve(color));
+                Some(Styled { value: self.theme.formats.fill(reference.index)?.clone(), placeholder })
+            }
+        }
+    }
+}
+
+/// The font and the color that the style of a shape gives to its text.
+fn font_of(style: &ShapeStyle) -> ListStyle {
+    let fonts = match style.font {
+        FontIndex::Major => Some(["+mj-lt", "+mj-ea", "+mj-cs"]),
+        FontIndex::Minor => Some(["+mn-lt", "+mn-ea", "+mn-cs"]),
+        FontIndex::None => None,
+    };
+    let font = |index: usize| fonts.map(|fonts| TextFont::new(fonts[index]));
+    let characters = CharacterProperties {
+        fill: style.font_color.clone().map(Fill::Solid),
+        latin: font(0),
+        east_asian: font(1),
+        complex: font(2),
+        ..CharacterProperties::default()
+    };
+    ListStyle::uniform(ParagraphProperties { characters: Some(Arc::new(characters)), ..ParagraphProperties::default() })
+}

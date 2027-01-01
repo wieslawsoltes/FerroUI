@@ -1,7 +1,7 @@
 //! The properties of a shape (`spPr`) and the references of its style to the theme (`style`)
 //! (ECMA-376 Part 1, 20.1.2.2.35 and 20.1.2.2.37).
 
-use crate::color::{ColorContext, ColorMap, DrawingColor, Rgba};
+use crate::color::{ColorContext, ColorMap, DrawingColor, Rgba, SchemeColor, SchemeSlot, TransformKind};
 use crate::effect::Effects;
 use crate::fill::{Fill, FILLS};
 use crate::geometry::{GeometryDefinition, PresetShape, ShapeGeometry};
@@ -241,7 +241,83 @@ pub struct ShapeStyle {
     pub font_color: Option<DrawingColor>,
 }
 
+named_enum! {
+    /// How much there is to see of a style of the theme, by the names it has in the gallery.
+    pub enum StyleEffect {
+        ColoredOutline = "Colored Outline",
+        ColoredFill = "Colored Fill",
+        LightOutline = "Light 1 Outline, Colored Fill",
+        Subtle = "Subtle Effect",
+        Moderate = "Moderate Effect",
+        Intense = "Intense Effect",
+    }
+}
+
+impl StyleEffect {
+    pub const ALL: [Self; 6] =
+        [Self::ColoredOutline, Self::ColoredFill, Self::LightOutline, Self::Subtle, Self::Moderate, Self::Intense];
+}
+
 impl ShapeStyle {
+    /// The colors the gallery has each style in.
+    pub const COLORS: [SchemeColor; 7] = [
+        SchemeColor::Slot(SchemeSlot::Dark1),
+        SchemeColor::Slot(SchemeSlot::Accent1),
+        SchemeColor::Slot(SchemeSlot::Accent2),
+        SchemeColor::Slot(SchemeSlot::Accent3),
+        SchemeColor::Slot(SchemeSlot::Accent4),
+        SchemeColor::Slot(SchemeSlot::Accent5),
+        SchemeColor::Slot(SchemeSlot::Accent6),
+    ];
+
+    fn with(indexes: [u32; 3], color: SchemeColor, font_color: SchemeColor) -> Self {
+        let reference = |index| StyleReference::new(index, DrawingColor::scheme(color));
+        Self {
+            line: reference(indexes[0]),
+            fill: reference(indexes[1]),
+            effect: reference(indexes[2]),
+            font: FontIndex::Minor,
+            font_color: Some(DrawingColor::scheme(font_color)),
+        }
+    }
+
+    /// A style of the gallery for shapes.
+    pub fn of_gallery(effect: StyleEffect, color: SchemeColor) -> Self {
+        let (dark, light) = (SchemeColor::Slot(SchemeSlot::Dark1), SchemeColor::Slot(SchemeSlot::Light1));
+        match effect {
+            StyleEffect::ColoredOutline => {
+                let fill = StyleReference::new(1, DrawingColor::scheme(light));
+                Self { fill, ..Self::with([2, 1, 0], color, dark) }
+            }
+            StyleEffect::ColoredFill => {
+                let line = DrawingColor::scheme(color).with(TransformKind::Shade, 50_000);
+                Self { line: StyleReference::new(2, line), ..Self::with([2, 1, 0], color, light) }
+            }
+            StyleEffect::LightOutline => {
+                let line = StyleReference::new(3, DrawingColor::scheme(light));
+                Self { line, ..Self::with([3, 1, 1], color, light) }
+            }
+            StyleEffect::Subtle => Self::with([1, 2, 1], color, dark),
+            StyleEffect::Moderate => Self::with([1, 3, 2], color, light),
+            StyleEffect::Intense => Self::with([0, 3, 3], color, light),
+        }
+    }
+
+    /// A style of the gallery for lines; `weight` is 1, 2 or 3.
+    pub fn of_line(weight: u32, color: SchemeColor) -> Self {
+        Self::with([weight, 0, weight.saturating_sub(1)], color, SchemeColor::Text1)
+    }
+
+    /// The style of a shape that was just drawn.
+    pub fn new_shape() -> Self {
+        Self::of_gallery(StyleEffect::ColoredFill, SchemeColor::Slot(SchemeSlot::Accent1))
+    }
+
+    /// The style of a line that was just drawn.
+    pub fn new_line() -> Self {
+        Self::of_line(1, SchemeColor::Slot(SchemeSlot::Accent1))
+    }
+
     pub fn read(element: &Element) -> Self {
         let reference = |name| element.child_local(name).map(StyleReference::read).unwrap_or_default();
         let font = element.child_local("fontRef");
