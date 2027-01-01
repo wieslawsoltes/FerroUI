@@ -34,13 +34,40 @@ pub struct Source {
     custom: CustomProperties,
 }
 
+/// What a Word file is for. The ends of the names of the files say the same: Word opens none
+/// where the two differ.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+pub enum DocumentKind {
+    #[default]
+    Document,
+    /// With macros, which the other kinds cannot have.
+    MacroDocument,
+    Template,
+    MacroTemplate,
+}
+
+impl DocumentKind {
+    fn content_type(self) -> &'static str {
+        match self {
+            Self::Document => ct::WORD_DOCUMENT,
+            Self::MacroDocument => ct::WORD_MACRO_DOCUMENT,
+            Self::Template => ct::WORD_TEMPLATE,
+            Self::MacroTemplate => ct::WORD_MACRO_TEMPLATE,
+        }
+    }
+
+    pub fn has_macros(self) -> bool {
+        matches!(self, Self::MacroDocument | Self::MacroTemplate)
+    }
+}
+
 /// How a document is written.
 #[derive(Clone, Copy, Debug, Default)]
 pub struct SaveOptions {
     /// Writes every part anew, also those nobody changed.
     pub rewrite: bool,
-    /// Writes a template.
-    pub template: bool,
+    /// Without one the file is a document, with macros when it has some.
+    pub kind: Option<DocumentKind>,
 }
 
 /// Opens a Word file.
@@ -370,6 +397,9 @@ pub fn write(document: &Document, options: SaveOptions) -> Result<Package> {
     for (data, id) in std::mem::take(&mut saver.names.diagrams) {
         name_diagram_drawing(&mut package, &data, &id);
     }
+    if options.kind.is_some_and(|kind| !kind.has_macros()) {
+        remove_macros(&mut package, &saver.main);
+    }
     remove_orphans(&mut package);
     Ok(package)
 }
@@ -409,6 +439,13 @@ fn name_diagram_drawing(package: &mut Package, data: &str, id: &str) {
     if is_changed {
         part.set_data(element.to_part());
     }
+}
+
+/// Removes the macros, which a file that says it has none must not have.
+fn remove_macros(package: &mut Package, main: &str) {
+    let of_macros = [rel::VBA_PROJECT, rel::WORD_ATTACHED_TOOLBARS];
+    let relationships = package.rels_mut(main);
+    relationships.retain(|relationship| !of_macros.contains(&&*relationship.rel_type));
 }
 
 /// Removes the parts no relationship leads to any more.
@@ -637,15 +674,10 @@ impl Saver<'_> {
         let same = self.source.is_some_and(|source| {
             Arc::ptr_eq(&source.section, &document.section) && same_background(source)
         });
-        let content_type = if options.template {
-            ct::WORD_TEMPLATE
-        } else {
-            ct::WORD_DOCUMENT
-        };
+        let content_type = options.kind.unwrap_or_default().content_type();
         if let Some(part) = package.part_mut(&self.main) {
-            // A document with macros stays one.
-            let macros = part.content_type().contains("macroEnabled");
-            if !macros && part.content_type() != content_type {
+            let is_kept = options.kind.is_none() && part.content_type().contains("macroEnabled");
+            if !is_kept && part.content_type() != content_type {
                 part.set_content_type(content_type);
             }
         }

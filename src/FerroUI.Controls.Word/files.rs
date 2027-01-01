@@ -10,18 +10,18 @@ use ferroui_base::platform::storage::{
 use ferroui_base::threading::Dispatcher;
 use ferroui_base::{Ref, Visual};
 use ferroui_controls::TopLevel;
+use ferroui_openxml::Error;
 use ferroui_printing::{
     PrintDialogOptions, PrintJob, PrintJobResult, PrintSettings, PrintTicket,
     TopLevelPrintExtensions,
 };
-use ferroui_word_model::{docx, Document};
+use ferroui_word_model::files::{self, FileFormat};
+use ferroui_word_model::Document;
 use std::future::Future;
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::sync::Arc;
-
-const DOCUMENT: &str = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
 
 fn kind(name: &str, patterns: &[&str], types: &[&str]) -> Rc<FilePickerFileType> {
     let kind = FilePickerFileType::new(Some(name));
@@ -31,9 +31,23 @@ fn kind(name: &str, patterns: &[&str], types: &[&str]) -> Rc<FilePickerFileType>
     kind
 }
 
-fn documents() -> Rc<FilePickerFileType> {
-    let patterns = ["*.docx", "*.docm", "*.dotx", "*.dotm"];
-    kind("Word Documents", &patterns, &[DOCUMENT])
+fn kind_of(format: FileFormat) -> Rc<FilePickerFileType> {
+    let extensions = format.extensions().iter();
+    let patterns: Vec<String> = extensions.map(|one| format!("*.{one}")).collect();
+    let patterns: Vec<&str> = patterns.iter().map(String::as_str).collect();
+    kind(format.name(), &patterns, &[format.media_type()])
+}
+
+/// What can be opened: first all of it, then each kind.
+fn documents() -> Vec<Rc<FilePickerFileType>> {
+    let all = FileFormat::ALL.into_iter();
+    let extensions = all.clone().flat_map(|format| format.extensions());
+    let patterns = extensions.map(|one| format!("*.{one}")).collect();
+    let any = FilePickerFileType::new(Some("All Documents"));
+    any.set_patterns(Some(patterns));
+    let types = all.clone().map(|format| format.media_type().to_owned());
+    any.set_mime_types(Some(types.collect()));
+    std::iter::once(any).chain(all.map(kind_of)).collect()
 }
 
 fn pictures() -> Rc<FilePickerFileType> {
@@ -113,9 +127,14 @@ pub(crate) fn open_address(visual: &Visual, address: &str) -> bool {
     true
 }
 
-/// A document from the data of a file. A template gives a new document.
-pub(crate) fn read_document(data: &[u8]) -> Result<Document, String> {
-    docx::read_bytes(data).map_err(|error| error.to_string())
+/// A document from the data of a file.
+fn read_document(data: &[u8], path: Option<&Path>) -> Result<Document, String> {
+    files::read(data, path).map_err(|error| match error {
+        Error::CompoundFile => "The file has a password or is from a version of Word before \
+                                2007. Neither can be opened."
+            .to_owned(),
+        error => error.to_string(),
+    })
 }
 
 impl WordEditor {
@@ -151,13 +170,14 @@ impl WordEditor {
     pub(crate) fn open_file(&self) -> bool {
         self.leave(|this| {
             this.run_files("Open", |session, storage| async move {
-                let options = FilePickerOpenOptions::new().with_file_type_filter(vec![documents()]);
+                let options = FilePickerOpenOptions::new().with_file_type_filter(documents());
                 let files = storage.open_file_picker_async(options).await;
                 let files = files.map_err(|error| error.to_string())?;
                 let Some(file) = files.first() else {
                     return Ok(());
                 };
-                let document = read_document(&read(file).await?)?;
+                let path = path_of(file).unwrap_or_else(|| file.name().into());
+                let document = read_document(&read(file).await?, Some(&path))?;
                 session.open(document, path_of(file).as_deref());
                 Ok(())
             });
@@ -169,7 +189,7 @@ impl WordEditor {
         let path = path.to_owned();
         self.leave(move |this| {
             let data = std::fs::read(&path).map_err(|error| error.to_string());
-            match data.and_then(|data| read_document(&data)) {
+            match data.and_then(|data| read_document(&data, Some(&path))) {
                 Ok(document) => {
                     if let Some(session) = this.session() {
                         session.open(document, Some(&path));
@@ -194,26 +214,34 @@ impl WordEditor {
         let this: Ref<Self> = self.to_ref();
         self.run_files("Save", move |session, storage| async move {
             let document = session.document();
-            let data = docx::write_bytes(&document, Default::default());
-            let data = data.map_err(|error| error.to_string())?;
+            let write_as = |format: FileFormat| {
+                let data = format.write(&document);
+                data.map_err(|error| error.to_string())
+            };
             let path = session.path();
-            // What was made from a template is saved as a document of its own.
-            let is_kept = |path: &PathBuf| path.extension().is_some_and(|known| known == "docx");
-            if let Some(path) = path.clone().filter(is_kept).filter(|_| !elsewhere) {
-                write_path(&path, &data).map_err(|error| error.to_string())?;
-                session.saved_to(Some(&path));
+            let format = path.as_deref().and_then(FileFormat::of_path);
+            if let (Some(path), Some(format), false) = (&path, format, elsewhere) {
+                write_path(path, &write_as(format)?).map_err(|error| error.to_string())?;
+                session.saved_to(Some(path));
                 then(&this);
                 return Ok(());
             }
+            // The kind it has now is offered first.
+            let format = format.unwrap_or_default();
+            let others = FileFormat::ALL.into_iter().filter(|other| *other != format);
+            let kinds = std::iter::once(format).chain(others).map(kind_of);
+            let extension = format.extensions()[0];
             let name = Self::document_name(&session);
             let mut options = FilePickerSaveOptions::new()
-                .with_default_extension("docx")
-                .with_file_type_choices(vec![kind("Word Document", &["*.docx"], &[DOCUMENT])]);
-            options.set_suggested_file_name(Some(format!("{name}.docx")));
+                .with_default_extension(extension)
+                .with_file_type_choices(kinds.collect());
+            options.set_suggested_file_name(Some(format!("{name}.{extension}")));
             let file = storage.save_file_picker_async(options).await;
             let Some(file) = file.map_err(|error| error.to_string())? else {
                 return Ok(());
             };
+            let format = FileFormat::of_path(Path::new(&file.name())).unwrap_or(format);
+            let data = write_as(format)?;
             write(&file, &data).await?;
             session.saved_to(path_of(&file).as_deref());
             then(&this);

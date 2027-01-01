@@ -24,6 +24,7 @@ mod commands;
 mod describe;
 mod dialogs;
 mod equations;
+mod exchange;
 mod files;
 mod flyouts;
 mod languages;

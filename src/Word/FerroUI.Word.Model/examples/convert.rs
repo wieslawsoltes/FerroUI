@@ -3,40 +3,21 @@
 //! prints the plain text. After `--check rtf` or `--check html` each file is written in that
 //! format and read again, and what is not the same then is printed.
 
+use ferroui_word_model::files::{self, FileFormat};
 use ferroui_word_model::props::*;
 use ferroui_word_model::resolve::{CellFormat, Resolver};
-use ferroui_word_model::{docx, html, rtf, Block, Content, Document, Object};
+use ferroui_word_model::{html, rtf, Block, Content, Document, Object};
+use std::path::Path;
 use std::sync::Arc;
 
 fn read(file: &str) -> Result<Document, String> {
     let bytes = std::fs::read(file).map_err(|error| error.to_string())?;
-    let document = match file.rsplit('.').next() {
-        Some("rtf") => rtf::read(&bytes),
-        Some("html" | "htm") => {
-            let folder = std::path::Path::new(file).parent();
-            // Only pictures beside the file.
-            let picture = |address: &str| {
-                let name = address.strip_prefix("./").unwrap_or(address);
-                if name.contains([':', '\\']) || name.starts_with('/') || name.contains("..") {
-                    return None;
-                }
-                let data = std::fs::read(folder?.join(name)).ok()?;
-                Some((data, String::new()))
-            };
-            Ok(html::read(&html::text_of_file(&bytes), Some(&picture)))
-        }
-        _ => docx::read_bytes(bytes),
-    };
-    document.map_err(|error| error.to_string())
+    files::read(&bytes, Some(Path::new(file))).map_err(|error| error.to_string())
 }
 
 fn write(document: &Document, file: &str) -> Result<(), String> {
-    let bytes = match file.rsplit('.').next() {
-        Some("rtf") => rtf::write(document),
-        Some("html" | "htm") => html::write(document, &html::Options::default()).into_bytes(),
-        _ => docx::write_bytes(document, docx::SaveOptions::default())
-            .map_err(|error| error.to_string())?,
-    };
+    let format = FileFormat::of_path(Path::new(file)).ok_or("a name with an end that is known")?;
+    let bytes = format.write(document).map_err(|error| error.to_string())?;
     std::fs::write(file, bytes).map_err(|error| error.to_string())
 }
 

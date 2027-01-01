@@ -139,6 +139,14 @@ impl Fragment {
         self.whole
     }
 
+    /// Whether there is nothing in it, neither text nor an object.
+    pub fn is_empty(&self) -> bool {
+        self.document.body().blocks.iter().all(|block| {
+            let paragraph = block.paragraph();
+            paragraph.is_some_and(|paragraph| paragraph.text.is_empty())
+        })
+    }
+
     pub fn text(&self) -> String {
         let mut text = self.document.body().plain_text();
         if !self.whole && text.ends_with('\n') {

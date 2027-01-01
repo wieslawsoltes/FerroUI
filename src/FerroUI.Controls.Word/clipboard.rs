@@ -2,6 +2,7 @@
 
 use crate::canvas::WordCanvas;
 use crate::charts;
+use crate::exchange;
 use crate::look;
 use crate::session::WordSession;
 use ferroui_base::input::platform::{ClipboardExtensions, IClipboard};
@@ -61,7 +62,7 @@ fn open(data: &[u8], is_whole: bool) -> Option<Fragment> {
 }
 
 /// A picture of the clipboard or of a drop, as a file.
-fn png(bitmap: &Bitmap) -> Option<Arc<[u8]>> {
+pub(crate) fn png(bitmap: &Bitmap) -> Option<Arc<[u8]>> {
     let mut data = Vec::new();
     bitmap
         .save(
@@ -234,6 +235,7 @@ impl WordCanvas {
         if !text.is_empty() {
             item.set_text(Some(&text));
         }
+        exchange::offer(&item, &fragment);
         let format = format_of(fragment.is_whole());
         item.set_with(&format, move || {
             docx::write_bytes(&fragment.to_document(), Default::default())
@@ -289,6 +291,10 @@ impl WordCanvas {
                         return;
                     }
                 }
+                if let Some(fragment) = exchange::pasted(&clipboard, &formats).await {
+                    this.paste_fragment(&fragment, option);
+                    return;
+                }
                 if let Ok(Some(files)) = clipboard.try_get_files_async().await {
                     this.leave_equation(true);
                     if session.insert_files(&files) {
@@ -297,8 +303,13 @@ impl WordCanvas {
                 }
             }
             let text = clipboard.try_get_text_async().await.ok().flatten();
-            if let Some(text) = text.filter(|text| !text.is_empty()) {
-                this.paste_fragment(&Fragment::from_text(&text), PasteOption::Text);
+            let text = text.filter(|text| !text.is_empty());
+            let mut fragment = text.map(|text| Fragment::from_text(&text));
+            if fragment.is_none() && option == PasteOption::Text {
+                fragment = exchange::pasted(&clipboard, &formats).await;
+            }
+            if let Some(fragment) = fragment {
+                this.paste_fragment(&fragment, PasteOption::Text);
             } else if let Ok(Some(bitmap)) = clipboard.try_get_bitmap_async().await {
                 if let Some(data) = png(&bitmap) {
                     this.leave_equation(true);
@@ -326,6 +337,7 @@ impl WordCanvas {
         data.contains(&DataFormat::file())
             || data.contains(&DataFormat::bitmap())
             || data.contains(&DataFormat::text())
+            || exchange::is_offered(&**data)
             || [false, true]
                 .into_iter()
                 .any(|is_whole| data.contains(&format_of(is_whole)))
@@ -349,6 +361,10 @@ impl WordCanvas {
             .try_get_files()
             .is_some_and(|files| session.insert_files(&files))
         {
+            return;
+        }
+        if let Some(fragment) = exchange::dropped(&**data) {
+            session.paste_fragment(&fragment, PasteOption::Destination);
             return;
         }
         if let Some(data) = data.try_get_bitmap().and_then(|bitmap| png(&bitmap)) {

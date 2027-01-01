@@ -11,6 +11,7 @@
 //!   the caret.
 //! - [`docx`] reads and writes the files. What the model does not know is kept and written back.
 //! - [`rtf`] and [`html`] read and write files and the clipboard in these formats.
+//! - [`files`] knows the kinds of files, by what is in them and by their names.
 //! - [`edit`] changes a document in steps that can be undone.
 //! - [`resolve`] computes the formatting that styles, lists and direct properties give together.
 //!
@@ -31,6 +32,7 @@ pub mod edit;
 mod exchange;
 pub mod fields;
 mod figures;
+pub mod files;
 mod formula;
 pub mod html;
 mod numbering;
