@@ -3,18 +3,19 @@
 //! this page. Scrolling records nothing.
 
 use super::overlay::{brush, pen};
-use crate::scene_target::SceneTarget;
 use crate::session::WordSession;
 use ferroui_base::input::InputElementImpl;
 use ferroui_base::interactivity::InteractiveImpl;
 use ferroui_base::layout::LayoutableImpl;
 use ferroui_base::media::immutable::ImmutableTransform;
-use ferroui_base::media::{DrawingContext, ITransform};
+use ferroui_base::media::{DrawingContext, Geometry, ITransform, StreamGeometry};
+use ferroui_base::platform::IGeometryContext;
 use ferroui_base::{
-    ferro_class, ferro_impl_classes, instantiate, FerroObjectImpl, Matrix, Rect, Ref,
+    ferro_class, ferro_impl_classes, instantiate, FerroObjectImpl, Matrix, Point, Rect, Ref,
     RelativePoint, Size, StyledElementImpl, VisualImpl,
 };
 use ferroui_controls::{Control, ControlImpl, Panel, PanelImpl};
+use ferroui_controls_office::SceneTarget;
 use ferroui_word_layout::{PaintOptions, Patch};
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
@@ -105,11 +106,18 @@ pub(super) struct Marks {
     pub patches: Vec<Patch>,
 }
 
+/// Text on a page with a wavy line under it: its box, and the height of its baseline.
+pub(super) type Wave = (Patch, f64);
+
+/// The color of the lines under wrong words.
+const WRONG: u32 = 0xFFE8_1123;
+
 /// The selection and other marks over a page.
 #[repr(C)]
 pub struct MarkLayer {
     base: Control,
     marks: RefCell<Vec<Marks>>,
+    waves: RefCell<Vec<Wave>>,
     scale: Cell<f64>,
     recorded: Cell<usize>,
 }
@@ -154,7 +162,38 @@ impl VisualImpl for MarkLayer {
                 }
             }
         }
+        if let Some(waves) = waves(&this.waves.borrow()) {
+            context.draw_geometry(None, Some(&pen(WRONG, 1.0)), &waves);
+        }
     }
+}
+
+/// The lines under some texts as one geometry, so that they are drawn at once.
+fn waves(texts: &[Wave]) -> Option<Ref<Geometry>> {
+    const RISE: f64 = 1.0;
+    const STEP: f64 = 2.0;
+    if texts.is_empty() {
+        return None;
+    }
+    let geometry = StreamGeometry::new();
+    let mut lines = geometry.open();
+    for (patch, baseline) in texts {
+        let (rect, matrix) = (patch.rect, patch.matrix);
+        // Under the letters, but not in the next line.
+        let y = (baseline + 2.5).min(rect.bottom() - RISE);
+        let mut x = rect.x;
+        let mut is_up = true;
+        lines.begin_figure(matrix.transform(Point::new(x, y)), false);
+        while x < rect.right() {
+            x = (x + STEP).min(rect.right());
+            let to = Point::new(x, if is_up { y - RISE } else { y + RISE });
+            lines.line_to(matrix.transform(to), true);
+            is_up = !is_up;
+        }
+        lines.end_figure(false);
+    }
+    drop(lines);
+    Some(geometry.upcast())
 }
 
 impl MarkLayer {
@@ -164,6 +203,7 @@ impl MarkLayer {
         Self {
             base: Control::construct(),
             marks: RefCell::default(),
+            waves: RefCell::default(),
             scale: Cell::new(1.0),
             recorded: Cell::new(0),
         }
@@ -285,9 +325,10 @@ impl PageView {
         }
     }
 
-    pub(super) fn set_marks(&self, marks: Vec<Marks>) {
-        if *self.marks.marks.borrow() != marks {
+    pub(super) fn set_marks(&self, marks: Vec<Marks>, waves: Vec<Wave>) {
+        if *self.marks.marks.borrow() != marks || *self.marks.waves.borrow() != waves {
             *self.marks.marks.borrow_mut() = marks;
+            *self.marks.waves.borrow_mut() = waves;
             self.marks.invalidate_visual();
         }
     }

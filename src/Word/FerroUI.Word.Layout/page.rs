@@ -7,9 +7,10 @@ use crate::node::{Kept, Node, Outline, Section};
 use crate::objects::{Area, FloatContent, Place};
 use crate::paint::PagePainter;
 use crate::shape::{styleref, Live, NoteAt, Uses};
+use crate::turn::Turn;
 use crate::units::twips;
 use ferroui_document_text::TextContext;
-use ferroui_geometry::Rect;
+use ferroui_geometry::{Matrix, Rect};
 use ferroui_word_model::*;
 use rustc_hash::{FxHashMap, FxHashSet};
 use std::cell::RefCell;
@@ -332,9 +333,19 @@ pub(crate) struct Part {
     /// Where the story is edited on the page.
     pub area: Area,
     pub content: Rc<Content>,
+    /// How the text lies on the page. What is above is as the text sees it.
+    pub turn: Option<Turn>,
     /// For the body the section and the number of the line before the first one.
     pub section: usize,
     pub line: i32,
+}
+
+impl Part {
+    /// Leads from the content to the page.
+    pub fn matrix(&self) -> Matrix {
+        let moved = Matrix::create_translation(self.left, self.top);
+        self.turn.map_or(moved, |turn| moved * turn.matrix())
+    }
 }
 
 /// A page with everything on it.
@@ -348,6 +359,8 @@ pub(crate) struct Page {
     pub width: f64,
     pub height: f64,
     pub place: Place,
+    /// How the body lies on the page; the headers and footers are level.
+    pub turn: Option<Turn>,
     pub parts: Vec<Part>,
     /// The lines between columns and over notes: from, to.
     pub rules: Vec<((f64, f64), (f64, f64))>,
@@ -968,6 +981,7 @@ impl Layout {
             odd,
             cell: false,
             above: false,
+            turn: None,
         };
         let mut top = distance;
         let mut content = stand_alone(&self.context, &outline.nodes, live, &place, column, top);
@@ -1038,7 +1052,9 @@ impl Layout {
                     odd,
                     cell: false,
                     above: false,
+                    turn: None,
                 },
+                turn: None,
                 parts: Vec::new(),
                 rules: Vec::new(),
                 uses: Uses::default(),
@@ -1081,8 +1097,18 @@ impl Layout {
             odd,
             cell: false,
             above: true,
+            turn: None,
         };
-        let (fill, next) = self.fill_page(start, &live, &place, body);
+        let direction = section.props.text_direction.unwrap_or(TextDirection::LrTb);
+        let turn = Turn::new(direction, width, height);
+        let turned = turn.map(|turn| Place {
+            page: turn.area_inward(place.page),
+            margins: turn.area_inward(place.margins),
+            turn: Some(turn),
+            ..place.clone()
+        });
+        let body = turn.map_or(body, |turn| turn.area_inward(body));
+        let (fill, next) = self.fill_page(start, &live, turned.as_ref().unwrap_or(&place), body);
         let Fill {
             parts: mut filled,
             rules,
@@ -1126,10 +1152,12 @@ impl Layout {
                     ..geometry.margins
                 },
                 content,
+                turn: None,
                 section: 0,
                 line: 0,
             });
         }
+        filled.iter_mut().for_each(|part| part.turn = turn);
         parts.append(&mut filled);
         let mut used: Vec<StoryId> = parts
             .iter()
@@ -1147,6 +1175,7 @@ impl Layout {
             width,
             height,
             place,
+            turn,
             parts,
             rules,
             uses,
@@ -1331,6 +1360,7 @@ impl Layout {
         let (size, other) = (new.size(), old.size());
         new.start == Some(SectionStart::Continuous)
             && (size.width, size.height) == (other.width, other.height)
+            && turns(new) == turns(old)
     }
 
     /// The columns of a section: their left edges and widths.
@@ -1443,6 +1473,7 @@ impl Layout {
                     bottom: fill.body.bottom,
                 },
                 content: Rc::new(content),
+                turn: None,
                 section: start.section,
                 line,
             });
@@ -1633,6 +1664,7 @@ impl Layout {
                     bottom: y + height,
                 },
                 content,
+                turn: None,
                 section: 0,
                 line: 0,
             }),
@@ -1674,6 +1706,7 @@ impl Layout {
                         bottom: y + height,
                     },
                     content: Rc::new(flowed.content),
+                    turn: None,
                     section: 0,
                     line: 0,
                 });
@@ -1721,6 +1754,7 @@ impl Layout {
                     bottom: y + fill.notes.separator,
                 },
                 content,
+                turn: None,
                 section: 0,
                 line: 0,
             }),
@@ -1746,12 +1780,18 @@ impl Layout {
                     bottom: y + item.height,
                 },
                 content: item.content.clone(),
+                turn: None,
                 section: 0,
                 line: 0,
             });
             y += item.height;
         }
     }
+}
+
+/// How the text of a section is turned.
+fn turns(section: &SectionProps) -> i32 {
+    section.text_direction.map_or(0, TextDirection::turns)
 }
 
 /// How many lines of a content have a number.

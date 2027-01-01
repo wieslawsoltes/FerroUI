@@ -76,6 +76,8 @@ pub(crate) struct ParagraphNode {
     pub notes: SmallVec<[Str; 1]>,
     /// Nothing of the paragraph is shown.
     pub hidden: bool,
+    /// The lines go from top to bottom, with upright East Asian text.
+    pub upright: bool,
     pub metrics: OnceCell<Metrics>,
     pub shape: RefCell<Option<Rc<Shape>>>,
     pub lines: RefCell<SmallVec<[Rc<Lines>; 1]>>,
@@ -262,6 +264,16 @@ impl Outline {
         } else {
             Vec::new()
         };
+        let direction = |section: &Section| section.props.text_direction;
+        if !self
+            .sections
+            .iter()
+            .map(direction)
+            .eq(sections.iter().map(direction))
+        {
+            // The glyphs of a text from top to bottom are others.
+            *self = Self::default();
+        }
         let new = &story.blocks;
         let old = self
             .source
@@ -311,6 +323,7 @@ impl Outline {
             sections: &sections,
             section: sections.partition_point(|section| section.nodes.end <= before),
             state,
+            cell_upright: None,
         };
         let mut nodes = old_nodes;
         let mut states = old_states;
@@ -399,6 +412,8 @@ struct Builder<'c> {
     sections: &'c [Section],
     section: usize,
     state: Rc<State>,
+    /// The lines go from top to bottom in the cell that is made.
+    cell_upright: Option<bool>,
 }
 
 /// Whether what is in these elements is not shown.
@@ -558,12 +573,17 @@ impl Builder<'_> {
         // A paragraph goes with its mark when nothing is left in it.
         let mark_hidden = !options.hidden_text && paragraph.mark.vanish == Some(true);
         let hidden = removed || (!visible && mark_hidden && paragraph.section.is_none());
+        let upright = self.cell_upright.unwrap_or_else(|| {
+            let section = self.sections.get(self.section);
+            section.is_some_and(|section| is_upright(section.props.text_direction, true))
+        });
         if let Some(old) = old {
             let same = Arc::ptr_eq(&old.block, block)
                 && Arc::ptr_eq(&old.format, &format)
                 && old.label == label
                 && old.fields == fields
-                && old.notes == notes;
+                && old.notes == notes
+                && old.upright == upright;
             if same {
                 return old.clone();
             }
@@ -575,6 +595,7 @@ impl Builder<'_> {
             fields,
             notes,
             hidden,
+            upright,
             metrics: OnceCell::new(),
             shape: RefCell::default(),
             lines: RefCell::default(),
@@ -712,11 +733,21 @@ impl Builder<'_> {
                     .or(old.cells.get(at))
             });
             let old_nodes = old_cell.filter(|old| Arc::ptr_eq(&old.format, &format));
+            let direction = cell.props.text_direction.or(format.cell.text_direction);
+            let outer = self.cell_upright;
+            let turns = direction.map_or(0, TextDirection::turns);
+            let section = self.sections.get(self.section);
+            let section = section.and_then(|section| section.props.text_direction);
+            let is_turned = turns != 0 && turns == section.map_or(0, TextDirection::turns);
+            if turns != 0 && !is_turned {
+                self.cell_upright = Some(is_upright(direction, false));
+            }
             let nodes = self.nodes(
                 &cell.blocks,
                 old_nodes.map_or(&[], |old| &old.nodes),
                 &format,
             );
+            self.cell_upright = outer;
             let node = match old_nodes {
                 Some(old)
                     if Arc::ptr_eq(&old.cell, cell)
@@ -729,6 +760,10 @@ impl Builder<'_> {
                 _ => {
                     let mut props = format.cell.clone();
                     props.apply_over(&cell.props);
+                    // The text of a turned section is in no need of another turn.
+                    if is_turned {
+                        props.text_direction = None;
+                    }
                     Rc::new(CellNode {
                         cell: cell.clone(),
                         props,
@@ -754,6 +789,16 @@ impl Builder<'_> {
             class,
             numbered,
         })
+    }
+}
+
+/// Whether East Asian text stands upright in lines from top to bottom. That is so in a section, but
+/// a cell has a direction of its own for it.
+pub(crate) fn is_upright(direction: Option<TextDirection>, section: bool) -> bool {
+    match direction {
+        Some(TextDirection::TbRlV | TextDirection::TbLrV) => true,
+        Some(TextDirection::TbRl) => section,
+        _ => false,
     }
 }
 

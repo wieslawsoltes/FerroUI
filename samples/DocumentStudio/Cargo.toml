@@ -1,0 +1,64 @@
+[package]
+name = "document-studio"
+default-run = "document-studio"
+description = "A complete editor of Word documents, made of the document controls of FerroUI and FerroRibbon"
+version.workspace = true
+edition.workspace = true
+# The ribbon is a component with a newer compiler than the framework.
+rust-version = "1.93"
+license.workspace = true
+repository.workspace = true
+publish = false
+autotests = false
+autobenches = false
+autoexamples = false
+autobins = false
+
+[lib]
+path = "lib.rs"
+
+[[bin]]
+name = "document-studio"
+path = "main.rs"
+test = false
+required-features = ["desktop"]
+
+# Pictures of the window without a screen: `-- FOLDER [DOCUMENT]`.
+[[bin]]
+name = "document-studio-preview"
+path = "preview.rs"
+test = false
+required-features = ["preview"]
+
+[features]
+default = ["skia"]
+desktop = ["dep:ferroui-desktop"]
+skia = ["desktop", "ferroui-desktop/skia"]
+direct2d = ["desktop", "ferroui-desktop/direct2d-runtime-shaders"]
+quartz-metal = ["desktop", "ferroui-desktop/quartz-runtime-shaders"]
+preview = ["dep:ferroui-headless", "dep:ferroui-platform-integration"]
+
+[dependencies]
+ferroui-base.workspace = true
+ferroui-controls.workspace = true
+ferroui-controls-office.workspace = true
+ferroui-controls-word.workspace = true
+ferroui-desktop = { path = "../../src/FerroUI.Desktop", default-features = false, optional = true }
+ferroui-headless = { workspace = true, optional = true }
+ferroui-openxml.workspace = true
+# The pictures are drawn with the processor, so they need neither a GPU nor Skia.
+ferroui-platform-integration = { workspace = true, optional = true, features = ["headless-harfbuzz", "vello"] }
+ferroui-printing.workspace = true
+ferroui-word-model.workspace = true
+studio-support = { path = "../StudioSupport" }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+# The spell checker where the system has none. It uses the dictionaries that are installed.
+ferroui-spelling.workspace = true
+
+[dev-dependencies]
+ferroribbon.workspace = true
+ferroui-base = { workspace = true, features = ["testing"] }
+ferroui-controls = { workspace = true, features = ["testing"] }
+ferroui-headless.workspace = true
+ferroui-platform-integration = { workspace = true, features = ["headless-harfbuzz", "vello"] }

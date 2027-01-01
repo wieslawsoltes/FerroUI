@@ -1,7 +1,8 @@
 //! The menus at the pointer and at the content controls.
 
 use crate::commands::WordCommand;
-use crate::session::Source;
+use crate::session::{Source, WordSession};
+use crate::spelling::Misspelling;
 use crate::word_editor::WordEditor;
 use ferroui_base::utilities::DateTime as Day;
 use ferroui_base::{Point, Rect, Ref, Size};
@@ -30,7 +31,7 @@ impl From<WordCommand> for Entry {
     }
 }
 
-fn commands(commands: &[WordCommand]) -> Vec<Entry> {
+pub(crate) fn commands(commands: &[WordCommand]) -> Vec<Entry> {
     commands.iter().copied().map(Entry::from).collect()
 }
 
@@ -53,7 +54,7 @@ impl WordEditor {
     }
 
     /// The items for some entries. A command that cannot run now is gray.
-    fn items(&self, entries: Vec<Entry>, format: &Format) -> Vec<Ref<Control>> {
+    pub(crate) fn items(&self, entries: Vec<Entry>, format: &Format) -> Vec<Ref<Control>> {
         let canvas = self.canvas();
         let keys = crate::canvas::platform_keys().command_modifiers;
         let mut items: Vec<Ref<Control>> = Vec::new();
@@ -92,7 +93,7 @@ impl WordEditor {
             };
             let state = canvas.state(command, format);
             let name = if command.asks() {
-                format!("{name}…")
+                format!("{name}\u{2026}")
             } else {
                 name.to_owned()
             };
@@ -144,7 +145,8 @@ impl WordEditor {
             return Vec::new();
         };
         let is_on = |command| canvas.state(command, &format).is_enabled;
-        let mut menu = commands(&[C::Cut, C::Copy]);
+        let mut menu = self.spelling_entries(&session);
+        menu.extend(commands(&[C::Cut, C::Copy]));
         menu.push(Entry::Menu(
             "Paste Options",
             vec![
@@ -240,6 +242,61 @@ impl WordEditor {
             menu.push(C::NewComment.into());
         }
         menu
+    }
+
+    /// What can be done with a wrong word at the caret.
+    fn spelling_entries(&self, session: &Rc<WordSession>) -> Vec<Entry> {
+        let at = session.read(|editor| {
+            let range = editor.selection().range();
+            (!self.canvas().is_read_only() && range.start.path == range.end.path)
+                .then_some(range.start)
+        });
+        let found = at.and_then(|at| session.misspelling_at(&at));
+        let Some(found) = found else {
+            return Vec::new();
+        };
+        let entry = |name: &str, act: fn(&WordSession, &Misspelling)| {
+            let found = found.clone();
+            let run: Rc<dyn Fn(&Self)> = Rc::new(move |this| {
+                if let Some(session) = this.session() {
+                    act(&session, &found);
+                }
+            });
+            Entry::Other(name.to_owned(), false, run)
+        };
+        let mut entries: Vec<Entry> = Vec::new();
+        if found.is_repeated {
+            entries.push(entry("Delete Repeated Word", |session, found| {
+                session.correct(found, None);
+            }));
+        } else {
+            let words = session.suggestions(&found).into_iter().take(5);
+            entries.extend(words.map(|word| {
+                let (found, with) = (found.clone(), word.clone());
+                let run: Rc<dyn Fn(&Self)> = Rc::new(move |this| {
+                    if let Some(session) = this.session() {
+                        session.correct(&found, Some(&with));
+                    }
+                });
+                Entry::Other(word, false, run)
+            }));
+            if !entries.is_empty() {
+                entries.push(Entry::Line);
+            }
+        }
+        entries.push(entry("Ignore", |session, found| {
+            session.ignore_once(found);
+        }));
+        if !found.is_repeated {
+            entries.push(entry("Ignore All", |session, found| {
+                session.ignore_word(&found.word);
+            }));
+            entries.push(entry("Add to Dictionary", |session, found| {
+                session.add_word(&found.word);
+            }));
+        }
+        entries.extend([WordCommand::Spelling.into(), Entry::Line]);
+        entries
     }
 
     fn add_table_entries(&self, menu: &mut Vec<Entry>) {

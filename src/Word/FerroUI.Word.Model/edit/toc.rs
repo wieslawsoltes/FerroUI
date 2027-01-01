@@ -11,6 +11,9 @@ use crate::{FieldCode, Path, Position, Str, TextRange};
 use rustc_hash::FxHashMap;
 use std::sync::Arc;
 
+/// The gallery that the content control around a table of contents names.
+const CONTENTS: &str = "Table of Contents";
+
 /// How a new table of contents looks.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ContentsOptions {
@@ -409,6 +412,56 @@ impl Editor {
         blocks
     }
 
+    /// Takes the table of contents away with its title: the one with the caret, or the first one.
+    pub fn remove_contents(&mut self) -> bool {
+        let story = StoryId::BODY;
+        let is_one = |block: &Arc<Block>| {
+            Wrap::control(block.wrap()).is_some_and(|(_, control)| {
+                matches!(&control.kind, ControlKind::Gallery { gallery: Some(name), .. }
+                    if &**name == CONTENTS)
+            })
+        };
+        let blocks = &self.document.body().blocks;
+        let focus = &self.selection.focus;
+        let here = (focus.story == story).then_some(focus.path.block as usize);
+        let here = here.filter(|index| blocks.get(*index).is_some_and(is_one));
+        let Some(within) = here.or_else(|| blocks.iter().position(is_one)) else {
+            return false;
+        };
+        let before = blocks[..within]
+            .iter()
+            .rev()
+            .take_while(|block| is_one(block));
+        let first = within - before.count();
+        let count = blocks[first..]
+            .iter()
+            .take_while(|block| is_one(block))
+            .count();
+        let range = TextRange {
+            start: Position::new(story, Path::top(first), 0),
+            end: Position::new(story, Path::top(first + count - 1), 0),
+        };
+        if self.read_only || !self.can_edit(&range) {
+            return false;
+        }
+        let is_all = count == blocks.len();
+        self.change(Action::Delete, |editor| {
+            let with = if is_all {
+                vec![Arc::new(Block::Paragraph(Paragraph::default()))]
+            } else {
+                Vec::new()
+            };
+            editor.replace_blocks(story, &Path::top(first), count, with);
+            let at = first.min(editor.document.body().blocks.len() - 1);
+            editor.selection = Selection::at(editor.document.start_of(story));
+            let place = Position::new(story, Path::top(at), 0);
+            if editor.document.paragraph(&place).is_some() {
+                editor.selection = Selection::at(place);
+            }
+        });
+        true
+    }
+
     /// Puts a table of contents, or a list of figures, before the paragraph with the caret.
     pub fn insert_contents(&mut self, options: &ContentsOptions, source: &dyn FieldSource) -> bool {
         let place = self.selection.range().start;
@@ -434,7 +487,7 @@ impl Editor {
             let gallery = WrapKind::Control(Control {
                 kind: ControlKind::Gallery {
                     list: false,
-                    gallery: Some("Table of Contents".into()),
+                    gallery: Some(CONTENTS.into()),
                     category: None,
                     unique: true,
                 },

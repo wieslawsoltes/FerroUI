@@ -211,6 +211,12 @@ impl WordCanvas {
         editor.is_some_and(|editor| editor.ask_for(command))
     }
 
+    /// How the editor around the canvas finds its zoom.
+    pub(crate) fn zoom_mode(&self) -> Option<crate::ZoomMode> {
+        let editor = self.find_ancestor_of_type::<crate::WordEditor>(false);
+        editor.map(|editor| editor.zoom_mode())
+    }
+
     /// Opens the panes and the dialogs for the commands that need one. The handler returns
     /// whether it has something for the command; otherwise the editor opens its own dialog.
     pub fn set_request_handler(&self, handler: Option<Rc<dyn Fn(WordCommand) -> bool>>) {

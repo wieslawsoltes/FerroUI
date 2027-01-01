@@ -6,6 +6,7 @@
 mod context;
 mod exclusion;
 mod flow;
+mod hyphens;
 mod lines;
 mod locate;
 mod math;
@@ -17,6 +18,7 @@ mod shape;
 mod table;
 #[cfg(test)]
 mod tests;
+mod turn;
 mod units;
 mod vml;
 
@@ -28,5 +30,8 @@ pub use locate::{
     TableEdge, TextHit,
 };
 pub use page::{Layout, PageEdge};
-pub use paint::{document_colors, DocumentChart, PagePainter, PaintOptions, Pale};
+pub use paint::{
+    document_colors, read_diagram, write_diagram, DocumentChart, PagePainter, PaintOptions, Pale,
+    BORDER_PICTURES,
+};
 pub use shape::author_color;

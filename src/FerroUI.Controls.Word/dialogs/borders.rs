@@ -9,8 +9,11 @@ use super::page::{page_borders, with_page_borders};
 use super::preview::{filled_page, Preview};
 use super::DialogButtons;
 use crate::canvas::pen;
+use crate::session::WordSession;
 use ferroui_base::media::DrawingContext;
 use ferroui_base::{Point, Rect};
+use ferroui_controls_office::SceneTarget;
+use ferroui_word_layout::BORDER_PICTURES;
 use ferroui_word_model::edit::{Editor, SectionScope, Selection, Side};
 use ferroui_word_model::*;
 use std::cell::{Cell, RefCell};
@@ -48,6 +51,51 @@ const KINDS: [(BorderKind, &str); 24] = [
     (BorderKind::Outset, "Outset"),
     (BorderKind::Inset, "Inset"),
 ];
+
+/// A line, or a row of pictures around a page by its name in the file.
+#[derive(Clone, Copy, PartialEq)]
+enum Pattern {
+    Line(BorderKind),
+    Pictures(&'static str),
+}
+
+impl Pattern {
+    fn of(border: &Border) -> Self {
+        let pictures = border.art.as_deref();
+        let known = BORDER_PICTURES
+            .iter()
+            .find(|(name, _)| Some(*name) == pictures);
+        known.map_or(Self::Line(border.kind), |(name, _)| Self::Pictures(name))
+    }
+
+    /// The patterns with their names. Only pages have pictures around them.
+    fn all(has_pictures: bool) -> Vec<(Self, String)> {
+        let lines = KINDS.map(|(kind, name)| (Self::Line(kind), name.to_owned()));
+        let pictures = BORDER_PICTURES.iter().filter(|_| has_pictures);
+        let pictures = pictures.map(|(name, shown)| (Self::Pictures(name), (*shown).to_owned()));
+        lines.into_iter().chain(pictures).collect()
+    }
+}
+
+/// Draws a pattern for the list.
+fn draw_pattern(
+    session: &WordSession,
+    pattern: &Pattern,
+    context: &mut DrawingContext,
+    area: Rect,
+) {
+    match pattern {
+        Pattern::Line(kind) => draw_line(kind, context, area),
+        Pattern::Pictures(name) => {
+            let (size, gray) = (area.height, [0x70; 3]);
+            let scene = session.painter().border_row(name, area.width, size, gray);
+            let state =
+                context.push_transform(ferroui_base::Matrix::create_translation(area.x, area.y));
+            scene.draw(&mut SceneTarget::new(context));
+            context.pop(state);
+        }
+    }
+}
 
 /// Draws a line of a border for the list.
 fn draw_line(kind: &BorderKind, context: &mut DrawingContext, area: Rect) {
@@ -155,10 +203,13 @@ const SIDES: [(Side, &str); 8] = [
     (Side::Up, "Diagonal up"),
 ];
 
+/// The size in points of the pictures for the thinnest line.
+const PICTURE: u16 = 7;
+
 /// The lines and the fields that change them.
 struct Lines {
     preset: Choice<Preset>,
-    kind: Choice<BorderKind>,
+    kind: Choice<Pattern>,
     color: Swatch,
     width: Choice<u16>,
     checks: Vec<(Side, Check)>,
@@ -176,12 +227,17 @@ impl Lines {
         sides: &[Side],
         presets: &[(Preset, &str)],
         now: [Option<Border>; 8],
+        has_pictures: bool,
     ) -> Self {
         let first = now.iter().flatten().find(|border| border.is_visible());
         let usual = Border::single(4, Color::Auto);
-        let first = first.filter(|first| first.art.is_none()).unwrap_or(&usual);
-        let kinds = KINDS.map(|(kind, name)| (kind, name.to_owned())).to_vec();
-        let kind = form.picture_choice(kinds, Some(&first.kind), draw_line);
+        let first = first.unwrap_or(&usual);
+        let session = form.session.clone();
+        let draw = move |pattern: &Pattern, context: &mut DrawingContext, area: Rect| {
+            draw_pattern(&session, pattern, context, area);
+        };
+        let patterns = Pattern::all(has_pictures);
+        let kind = form.picture_choice(patterns, Some(&Pattern::of(first)), draw);
         let color = form.color(Some(first.color), Some([0, 0, 0]), None);
         let widths: [(u16, &str); 9] = [
             (2, "\u{BC} pt"),
@@ -194,10 +250,14 @@ impl Lines {
             (36, "4\u{BD} pt"),
             (48, "6 pt"),
         ];
+        let now_size = match first.art {
+            Some(_) => first.size.saturating_sub(PICTURE) * 2,
+            None => first.size,
+        };
         let size = widths
             .iter()
             .map(|(size, _)| *size)
-            .min_by_key(|size| size.abs_diff(first.size));
+            .min_by_key(|size| size.abs_diff(now_size));
         let width = form.choice(&widths, size.as_ref());
         let is_on = |side: &Side| {
             let index = SIDES.iter().position(|(known, _)| known == side)?;
@@ -234,11 +294,21 @@ impl Lines {
 
     /// The line that the fields describe.
     fn pen(&self) -> Border {
-        Border {
-            kind: self.kind.get().unwrap_or(BorderKind::Single),
-            size: self.width.get().unwrap_or(4),
-            color: self.color.color().unwrap_or(Color::Auto),
-            ..Border::NONE
+        let size = self.width.get().unwrap_or(4);
+        let color = self.color.color().unwrap_or(Color::Auto);
+        match self.kind.get() {
+            Some(Pattern::Pictures(name)) => Border {
+                kind: BorderKind::Single,
+                art: Some(name.into()),
+                size: PICTURE + size / 2,
+                color,
+                ..Border::NONE
+            },
+            Some(Pattern::Line(kind)) => Border {
+                kind,
+                ..Border::single(size, color)
+            },
+            None => Border::single(size, color),
         }
     }
 
@@ -696,7 +766,7 @@ pub(super) fn open(form: &Rc<Form>, for_page: bool) -> bool {
             (Preset::Custom, "Custom"),
         ]
     };
-    let lines = Rc::new(Lines::new(form, sides, presets, now));
+    let lines = Rc::new(Lines::new(form, sides, presets, now, false));
     let fill = Rc::new(Fill::new(form, shading));
     let preview = Preview::sized(&session, 220.0, 130.0);
     let around = Rc::new(PageLines::new(form));
@@ -834,6 +904,7 @@ impl PageLines {
                 (Preset::Custom, "Custom"),
             ],
             now,
+            true,
         );
         let space = |border: &Option<Border>| {
             let space = border.as_ref().map_or(24, |border| border.space);

@@ -80,6 +80,12 @@ impl Editor {
         let wrap = self
             .paragraph_at(position)
             .and_then(|paragraph| wrap_between(paragraph, position.offset as usize));
+        let wrap = if self.is_behind(position) {
+            let inner = Wrap::control(wrap.as_ref()).map(|(control, _)| control.parent.clone());
+            inner.unwrap_or(wrap)
+        } else {
+            wrap
+        };
         self.inserted(wrap)
     }
 

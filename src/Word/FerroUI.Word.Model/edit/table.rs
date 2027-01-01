@@ -327,7 +327,9 @@ impl Editor {
             editor.delete_selected();
             let position = editor.selection.focus.clone();
             let width = editor.text_width(&position);
-            let sides = 216;
+            // Before Word 2013 the text in the cells was at the margin, and now the border is.
+            let is_old = editor.document.settings.compatibility_mode() < 15;
+            let sides = if is_old { 216 } else { 0 };
             let each = (width + sides) / columns as i32;
             let mut table = Table::new(rows, &vec![each; columns]);
             let style = editor.need_style("Table Grid");
@@ -1131,6 +1133,24 @@ impl Editor {
         })
     }
 
+    /// Gives the table a style by its name. A style that every program knows is added to the
+    /// document.
+    pub fn set_table_style_by_name(&mut self, name: &str) -> bool {
+        let known = self.document.styles.by_name(name);
+        let id = match known.map(|style| style.id.clone()) {
+            Some(id) => id,
+            None => {
+                let Some(style) = crate::builtin_style(name) else {
+                    return false;
+                };
+                let id = style.id.clone();
+                self.put_style(style);
+                id
+            }
+        };
+        self.set_table_style(&id)
+    }
+
     pub fn set_table_style(&mut self, id: &str) -> bool {
         let style = crate::Str::from(id);
         self.change_table(|props| {
@@ -1144,6 +1164,32 @@ impl Editor {
             props.borders = None;
             props.shading = None;
         })
+    }
+
+    /// Takes the style, the borders and the colors of the table away.
+    pub fn clear_table_style(&mut self) -> bool {
+        self.change(Action::Table, |editor| {
+            let is_done = editor.set_table_style("");
+            editor.change_table(|props| (props.style, props.look) = (None, None)) && is_done
+        })
+    }
+
+    /// The properties of the table that the selection is in.
+    pub fn table_props(&self) -> Option<&TableProps> {
+        let cells = self.selected_cells()?;
+        self.table_at(&cells).map(|table| &*table.props)
+    }
+
+    /// Selects all cells of the table that the selection is in.
+    pub fn select_table(&mut self) -> bool {
+        let all = self
+            .selected_cells()
+            .and_then(|cells| Selection::of_table(&self.document, cells.story, &cells.table));
+        let is_table = all.is_some();
+        if let Some(all) = all {
+            self.select(all);
+        }
+        is_table
     }
 
     fn change_cells_of_table(&mut self, mut change: impl FnMut(&mut CellProps)) -> bool {

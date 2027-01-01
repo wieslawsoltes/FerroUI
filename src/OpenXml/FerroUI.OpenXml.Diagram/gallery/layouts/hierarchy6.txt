@@ -1,0 +1,102 @@
+node chart
+  vars chPref=1 dir branches levels exact
+  alg composite
+  shape
+  - tree.w = w
+  - tree.h = h
+  node tree
+    alg hierChild linDir=fromL|fromR vertAlign=t
+    shape
+    - *text.w = w
+    - *text.h = *text.w * 0.66
+    - *text.primFontSz == 65
+    - *root.sp = *text.w * 0.264
+    - sibSp = *text.w * 0.3
+    - *below.sibSp = *text.w * 0.3
+    each ch node cnt=1
+      node root
+        alg hierRoot hierAlign=tCtrCh
+        shape
+        node text style=node0
+          vars chPref=3
+          alg tx
+          shape roundRect adj=0.1
+          of self node
+          - marg = primFontSz * 0.3
+          ! primFontSz 5
+        node below
+          alg hierChild linDir=fromL|fromR
+          shape
+          each ch node
+            each precedSib parTrans st=-1 cnt=1
+              node line style=parChTrans1D2
+                alg conn connRout=bend bendPt=end dim=1D endSty=noArr begPts=bCtr endPts=tCtr srcNode=text dstNode=text
+                shape conn z=-999
+                of self parTrans
+                - w = 1
+                - h = 1
+                - connDist
+                - begPad
+                - endPad
+            node root
+              alg hierRoot hierAlign=tCtrCh
+              shape
+              node text style=node2
+                vars chPref=3
+                alg tx
+                shape roundRect adj=0.1
+                of self node
+                - marg = primFontSz * 0.3
+                ! primFontSz 5
+              node below
+                alg hierChild linDir=fromL|fromR
+                shape
+                each ch node
+                  each precedSib parTrans st=-1 cnt=1
+                    node line style=parChTrans1D3
+                      alg conn connRout=bend bendPt=end dim=1D endSty=noArr begPts=bCtr endPts=tCtr srcNode=text dstNode=text
+                      shape conn z=-999
+                      of self parTrans
+                      - w = 1
+                      - h = 1
+                      - connDist
+                      - begPad
+                      - endPad
+                  node root
+                    alg hierRoot hierAlign=tCtrCh
+                    shape
+                    node text style=node3
+                      vars chPref=3
+                      alg tx
+                      shape roundRect adj=0.1
+                      of self node
+                      - marg = primFontSz * 0.3
+                      ! primFontSz 5
+                    node below
+                      alg hierChild linDir=fromL|fromR
+                      shape
+                      each ch node name=deeper
+                        each precedSib parTrans st=-1 cnt=1
+                          node line style=parChTrans1D4
+                            alg conn connRout=bend bendPt=end dim=1D endSty=noArr begPts=bCtr endPts=tCtr srcNode=text dstNode=text
+                            shape conn z=-999
+                            of self parTrans
+                            - w = 1
+                            - h = 1
+                            - connDist
+                            - begPad
+                            - endPad
+                        node root
+                          alg hierRoot hierAlign=tCtrCh
+                          shape
+                          node text style=node4
+                            vars chPref=3
+                            alg tx
+                            shape roundRect adj=0.1
+                            of self node
+                            - marg = primFontSz * 0.3
+                            ! primFontSz 5
+                          node below
+                            alg hierChild linDir=fromL|fromR
+                            shape
+                            each ref=deeper

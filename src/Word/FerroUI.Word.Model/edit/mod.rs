@@ -9,11 +9,14 @@
 //! layout found.
 
 mod arrange;
+mod building;
 mod case;
 mod chart;
 mod comment;
 mod control;
 mod convert;
+mod design;
+mod diagram;
 mod equation;
 mod fields;
 mod find;
@@ -28,6 +31,7 @@ mod object;
 mod outline;
 mod paragraph;
 mod places;
+mod proof;
 mod refs;
 mod review;
 mod section;
@@ -45,6 +49,8 @@ mod tests;
 pub use case::Case;
 pub use control::PlacedControl;
 pub use convert::{DropCapLook, Separator, SortKey, SortKind};
+pub use design::{ParagraphSpacing, StyleSet};
+pub use diagram::DiagramParts;
 pub use fields::Field;
 pub use find::{Found, Replacement, Search};
 pub use format::{Format, Toggle};
@@ -54,11 +60,12 @@ pub use list::Outline;
 pub use object::{lies_across, Corner, ObjectOrder, Picture, ShapeLook};
 pub use outline::Heading;
 pub use places::PlaceKind;
+pub use proof::ProofText;
 pub use refs::{is_bookmark_name, Bookmark, Shown, Target, TargetKind};
 pub use review::{Change, ChangeFilter, ChangeKind};
 pub use section::{PageNumberPlace, SectionScope, Watermark};
 pub use selection::{CellRange, Selection};
-pub use stats::Statistics;
+pub use stats::{Counter, Statistics};
 pub use table::{Shift, Side};
 pub use toc::ContentsOptions;
 pub use update::{FieldSource, FieldUpdate, NoSource};
@@ -86,6 +93,9 @@ pub struct Editor {
     depth: u32,
     /// The format the next typed text has, when it is not the one of the text at the caret.
     typing: Option<Arc<RunProps>>,
+    /// The end of a content control, when what is put there goes behind the control and not into
+    /// it.
+    behind: Option<Position>,
     resolver: Option<Resolver>,
     matches: Option<find::Matches>,
     gesture: Option<gesture::Gesture>,
@@ -114,6 +124,7 @@ impl Editor {
             open: None,
             depth: 0,
             typing: None,
+            behind: None,
             resolver: None,
             matches: None,
             gesture: None,
@@ -158,6 +169,7 @@ impl Editor {
     /// takes the format of the text at the caret.
     pub fn select(&mut self, selection: Selection) {
         let selection = selection.valid(&self.document);
+        self.behind = None;
         if selection != self.selection {
             self.typing = None;
             self.history.interrupt();

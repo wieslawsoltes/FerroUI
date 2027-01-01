@@ -450,6 +450,7 @@ pub(super) fn open_properties(form: &Rc<Form>) -> bool {
     let text_direction = form.choice(
         &[
             (TextDirection::LrTb, "Horizontal"),
+            (TextDirection::TbRlV, "From top to bottom"),
             (TextDirection::TbRl, "Turned right"),
             (TextDirection::BtLr, "Turned left"),
         ],

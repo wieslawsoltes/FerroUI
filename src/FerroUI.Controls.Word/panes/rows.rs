@@ -2,6 +2,7 @@
 
 use crate::dialogs::form::{later, View};
 use ferroui_base::input::{InputElement, Key, KeyEventArgs};
+use ferroui_base::interactivity::RoutingStrategies;
 use ferroui_base::layout::HorizontalAlignment;
 use ferroui_base::{BoxedValue, Ref, Thickness};
 use ferroui_controls::templates::FuncDataTemplate;
@@ -90,15 +91,18 @@ impl Rows {
                 }
             });
         let list = self.view.downgrade();
-        self.view.add_handler(
+        // Before the row has it, which would only choose itself again.
+        self.view.add_handler_with(
             InputElement::key_down_event(),
             move |_, e: &KeyEventArgs| {
                 let chosen = list.upgrade().and_then(|list| chosen(&list));
                 if let (Key::Enter, Some(index)) = (e.key, chosen) {
-                    enter(index);
                     e.set_handled(true);
+                    enter(index);
                 }
             },
+            RoutingStrategies::TUNNEL,
+            false,
         );
     }
 
@@ -110,6 +114,7 @@ impl Rows {
         make: impl Fn(usize) -> Option<View> + 'static,
     ) {
         self.is_filling.set(true);
+        let had_focus = self.view.is_keyboard_focus_within();
         let offset = scroller(&self.view).map(|scroll| scroll.offset());
         *self.make.borrow_mut() = Some(Rc::new(make));
         let indices = (0..count).map(|index| Rc::new(index) as BoxedValue);
@@ -118,6 +123,11 @@ impl Rows {
         self.view
             .set_selected_index(chosen.map_or(-1, |index| index as i32));
         self.is_filling.set(false);
+        if had_focus {
+            // The row that had it is gone.
+            let list = self.view.clone();
+            later(move || focus_row(&list));
+        }
         // The list stays where it was scrolled to.
         if let Some(offset) = offset.filter(|offset| offset.y > 0.0) {
             let list = self.view.clone();
@@ -146,6 +156,14 @@ impl Rows {
 
     pub fn chosen(&self) -> Option<usize> {
         chosen(&self.view)
+    }
+}
+
+/// Focuses the chosen row. The list itself cannot have the focus.
+pub(super) fn focus_row(list: &ListBox) {
+    list.update_layout();
+    if let Some(row) = list.container_from_index(list.selected_index().max(0)) {
+        row.focus();
     }
 }
 

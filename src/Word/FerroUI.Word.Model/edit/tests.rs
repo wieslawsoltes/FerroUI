@@ -1803,3 +1803,169 @@ fn a_diagram_keeps_its_shapes() {
     let data = crate::docx::write_bytes(other.document(), Default::default()).unwrap();
     assert!(has_shapes(&crate::docx::read_bytes(data).unwrap()));
 }
+
+#[test]
+fn a_cover_page_is_put_before_the_text_and_taken_away() {
+    let mut editor = Editor::new(Document::blank());
+    editor.insert_text("The text");
+    let cover = |text: &str| {
+        let mut cover = Editor::new(Document::blank());
+        cover.insert_text(text);
+        Fragment::new(cover.document().clone(), false)
+    };
+    assert!(!editor.has_cover());
+    assert!(editor.set_cover(Some(&cover("One"))));
+    assert!(editor.has_cover());
+    let text = |editor: &Editor| editor.document().body().plain_text();
+    assert_eq!(text(&editor), "One\n\nThe text\n");
+    let last = editor.document().body().blocks[1].clone();
+    assert!(format!("{last:?}").contains("Page"), "{last:?}");
+    // The caret is behind the cover.
+    assert_eq!(editor.selection().focus.path, Path::top(2));
+    // A new one takes the place of the old one.
+    assert!(editor.set_cover(Some(&cover("Two"))));
+    assert_eq!(text(&editor), "Two\n\nThe text\n");
+    assert!(editor.set_cover(None));
+    assert_eq!(text(&editor), "The text\n");
+    assert!(!editor.set_cover(None));
+    editor.undo();
+    assert!(editor.has_cover());
+}
+
+#[test]
+fn prompts_keep_their_look_when_they_are_filled() {
+    let mut editor = Editor::new(Document::blank());
+    let mut large = RunProps {
+        bold: Some(true),
+        ..RunProps::default()
+    };
+    large.set_size(60);
+    editor.format_text(&large);
+    assert!(editor.insert_prompt("Title", "[Title]"));
+    // What follows is not in the control.
+    editor.insert_text(" and");
+    let text = |editor: &Editor| editor.document().body().plain_text();
+    assert_eq!(text(&editor), "[Title] and\n");
+    let inside = Position::new(StoryId::BODY, Path::top(0), 3);
+    assert!(editor.document().control_at(&inside).is_some());
+    let behind = Position::new(StoryId::BODY, Path::top(0), 10);
+    assert!(editor.document().control_at(&behind).is_none());
+    editor.set_caret(inside.clone());
+    editor.insert_text("Report");
+    assert_eq!(text(&editor), "Report and\n");
+    editor.set_caret(inside);
+    let format = editor.format();
+    assert_eq!(format.run.bold, Some(true));
+    assert_eq!(format.run.size, Some(60));
+}
+
+#[test]
+fn page_numbers_are_taken_out_of_headers() {
+    let mut editor = Editor::new(Document::blank());
+    let place = PageNumberPlace::Footer(Justification::Center);
+    assert!(!editor.remove_page_numbers());
+    editor.insert_page_number(place, Some(["Page ", " of "]));
+    editor.fill_header(false, &mut |editor| {
+        editor.insert_text("Chapter ");
+        editor.insert_field("PAGE", "1");
+    });
+    assert!(editor.remove_page_numbers());
+    let story = |editor: &Editor, footer| {
+        let story = editor.document().header_of(0, footer, PageKind::Default);
+        let content = editor.document().story(story.unwrap()).unwrap();
+        content.plain_text()
+    };
+    assert_eq!(story(&editor, true), "\n");
+    assert_eq!(story(&editor, false), "Chapter \n");
+    assert!(!editor.remove_page_numbers());
+}
+
+#[test]
+fn a_table_of_contents_is_taken_away_with_its_title() {
+    let mut editor = Editor::new(Document::blank());
+    editor.insert_text("One\nTwo");
+    editor.set_style_by_name("heading 1");
+    editor.set_caret(editor.document().start_of(StoryId::BODY));
+    assert!(!editor.remove_contents());
+    editor.insert_contents(&ContentsOptions::default(), &NoSource);
+    assert!(editor.document().body().blocks.len() > 3);
+    assert!(editor.remove_contents());
+    assert_eq!(editor.document().body().plain_text(), "One\nTwo\n");
+}
+
+#[test]
+fn a_style_set_changes_the_styles_and_not_the_text() {
+    let mut editor = Editor::new(Document::blank());
+    editor.insert_text("Heading");
+    editor.set_style_by_name("heading 1");
+    let size = |editor: &Editor| {
+        let style = editor.document().styles.by_name("heading 1").unwrap();
+        (style.props.run.size, style.props.run.color)
+    };
+    let before = size(&editor);
+    for set in StyleSet::all() {
+        assert!(editor.set_style_set(set), "{}", set.name);
+        assert_eq!(editor.document().body().plain_text(), "Heading\n");
+    }
+    assert_ne!(size(&editor), before);
+    while editor.undo() {}
+    for spacing in ParagraphSpacing::ALL {
+        editor.set_paragraph_spacing(spacing.after, spacing.line);
+        assert_eq!(editor.paragraph_spacing(), (spacing.after, spacing.line));
+    }
+    let colors = [[1, 2, 3]; 12];
+    assert!(editor.set_theme_colors("Mine", &colors));
+    assert!(editor.set_theme_fonts("Mine", "One", "Two"));
+    assert_eq!(editor.theme_names(), (Some("Mine"), Some("Mine")));
+}
+
+#[test]
+fn effects_of_text_are_those_of_shapes_with_transparency() {
+    let parse = |text: &str| ferroui_openxml::Element::parse(text).unwrap();
+    let glow = parse(
+        "<a:glow xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\" rad=\"63500\">\
+         <a:schemeClr val=\"accent1\"><a:alpha val=\"40000\"/></a:schemeClr></a:glow>",
+    );
+    let mut editor = Editor::new(Document::blank());
+    editor.insert_text("Text");
+    editor.select(Selection::new(
+        editor.document().start_of(StoryId::BODY),
+        editor.document().end_of(StoryId::BODY),
+    ));
+    assert!(editor.set_text_effects(&["glow"], std::slice::from_ref(&glow)));
+    let effects = editor.format().run.effects.unwrap();
+    let alpha = effects[0]
+        .descendant(ferroui_openxml::Ns::W14, "alpha")
+        .unwrap();
+    assert_eq!(
+        alpha.attr_ns(ferroui_openxml::Ns::W14, "val"),
+        Some("60000")
+    );
+    assert_eq!(
+        effects[0].attr_ns(ferroui_openxml::Ns::W14, "rad"),
+        Some("63500")
+    );
+    let back = RunProps::drawing_effect(&effects, "glow", "glow").unwrap();
+    assert_eq!(back.to_xml(), glow.to_xml());
+    editor.set_text_effects(&["glow"], &[]);
+    assert!(editor.format().run.effects.is_none_or(|all| all.is_empty()));
+}
+
+#[test]
+fn counting_again_counts_the_same() {
+    let mut editor = Editor::new(Document::blank());
+    let mut counter = Counter::default();
+    editor.insert_text("One two three\nfour five");
+    let count = counter.count(editor.document(), true);
+    assert_eq!(count, editor.document().statistics(true));
+    assert_eq!((count.words, count.paragraphs), (5, 2));
+    editor.insert_table(2, 2);
+    editor.insert_text("six");
+    let count = counter.count(editor.document(), true);
+    assert_eq!(count, editor.document().statistics(true));
+    assert_eq!(count.words, 6);
+    editor.undo();
+    editor.undo();
+    let count = counter.count(editor.document(), true);
+    assert_eq!(count, editor.document().statistics(true));
+}

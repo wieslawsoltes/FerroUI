@@ -1,0 +1,34 @@
+node equation
+  vars dir exact
+  alg lin linDir=fromL|fromR fallback=2D
+  shape
+  - node.w = w
+  - node.h = node.w
+  - sign.w = node.w * 0.58
+  - sign.h = sign.w
+  - gap.w = node.w * 0.0812
+  - node.primFontSz == 65
+  each ch node
+    node node style=node1
+      vars bullets
+      alg tx txAnchorVertCh=mid
+      shape ellipse
+      of desOrSelf node
+      - marg = primFontSz * 0.1
+      ! primFontSz 5
+    each followSib sibTrans cnt=1
+      node gap
+        alg sp
+        shape
+      node sign style=sibTrans2D1
+        alg tx
+        if cnt followSib node = 1
+          shape mathEqual
+        else
+          shape mathPlus
+        of self sibTrans
+        - marg = 0
+        ! primFontSz 5
+      node gap
+        alg sp
+        shape

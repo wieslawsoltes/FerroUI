@@ -2,13 +2,16 @@
 
 use crate::canvas::{WordCanvas, MARGIN};
 use crate::commands::WordCommand;
+use crate::flyouts::WordFlyout;
 use crate::panes::{Pane, WordPane};
+use crate::print::WordPrintOptions;
 use crate::ruler::WordRuler;
 use crate::session::{SessionChange, WordSession};
 use ferroui_base::input::{InputElement, InputElementImpl, KeyModifiers, PointerDeltaEventArgs};
 use ferroui_base::interactivity::{InteractiveImpl, RoutingStrategies};
 use ferroui_base::layout::{LayoutableImpl, Orientation};
-use ferroui_base::reactive::Subscription;
+use ferroui_base::reactive::{Disposable, IDisposable, Subscription};
+use ferroui_base::utilities::HandlerList;
 use ferroui_base::{
     ferro_class, ferro_impl_classes, ferro_properties, instantiate, FerroObjectImpl,
     FerroObjectImplExt, FerroProperty, FerroPropertyChangedEventArgs, Point, Ref, Size,
@@ -18,6 +21,7 @@ use ferroui_controls::primitives::{
     TemplateAppliedEventArgs, TemplatedControl, TemplatedControlImpl, TemplatedControlImplExt,
 };
 use ferroui_controls::{Border, ControlImpl, ScrollViewer};
+use ferroui_controls_office::PaletteColor;
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
@@ -64,6 +68,12 @@ pub struct WordEditor {
     is_fitting: Cell<bool>,
     /// The zoom is changed by a gesture, so the pages are recorded again only after it.
     is_zooming: Cell<bool>,
+    /// The color that was chosen last in each palette.
+    last_colors: RefCell<Vec<(WordFlyout, PaletteColor)>>,
+    status_handlers: Rc<HandlerList<dyn Fn()>>,
+    print_options: RefCell<WordPrintOptions>,
+    /// A dialog of the editor is open.
+    open_dialogs: Cell<usize>,
 }
 
 ferro_class!(WordEditor: TemplatedControl);
@@ -113,8 +123,10 @@ impl FerroObjectImpl for WordEditor {
             this.canvas
                 .set_zoom(this.zoom_factor(), this.is_zooming.get());
             this.invalidate_rulers();
+            this.raise_status();
         } else if property == Self::is_read_only_property().as_property() {
             this.canvas.set_is_read_only(this.is_read_only());
+            this.raise_status();
         } else if property == Self::is_metric_property().as_property() {
             this.invalidate_rulers();
         }
@@ -204,19 +216,81 @@ impl WordEditor {
             mode: Cell::default(),
             is_fitting: Cell::new(false),
             is_zooming: Cell::new(false),
+            last_colors: RefCell::default(),
+            status_handlers: Rc::new(HandlerList::new()),
+            print_options: RefCell::default(),
+            open_dialogs: Cell::new(0),
         }
     }
 
     pub fn new() -> Ref<Self> {
         let this = instantiate!(Self::construct());
         let weak = this.downgrade();
+        let seen = Cell::new(0);
         this.canvas.moved(move || {
             if let Some(this) = weak.upgrade() {
                 this.invalidate_rulers();
+                let page = this.canvas.current_page();
+                if seen.replace(page) != page {
+                    this.raise_status();
+                }
             }
         });
+        let weak = this.downgrade();
+        let tool = this.canvas.tool_changed(move || {
+            if let Some(this) = weak.upgrade() {
+                this.raise_status();
+            }
+        });
+        tool.detach();
         this.connect_menus();
         this
+    }
+
+    /// Calls a handler each time the buttons of an application can show something else: after a
+    /// change of the document, the selection, the options, the zoom, the tool or the page that is
+    /// seen.
+    pub fn status_changed(&self, handler: impl Fn() + 'static) -> Subscription {
+        let handlers = Rc::clone(&self.status_handlers);
+        let token = handlers.add(Rc::new(handler));
+        let disposable: Rc<dyn IDisposable> = Disposable::create(move || {
+            handlers.remove(token);
+        });
+        disposable.into()
+    }
+
+    pub(crate) fn raise_status(&self) {
+        for (_, handler) in self.status_handlers.snapshot().iter() {
+            handler();
+        }
+    }
+
+    /// How the document is printed, and exported to PDF.
+    pub fn print_options(&self) -> WordPrintOptions {
+        self.print_options.borrow().clone()
+    }
+
+    pub fn set_print_options(&self, options: WordPrintOptions) {
+        *self.print_options.borrow_mut() = options;
+    }
+
+    /// Whether one of the dialogs of the editor is open. The keys of commands are for it then.
+    pub fn has_dialog(&self) -> bool {
+        self.open_dialogs.get() > 0
+    }
+
+    pub(crate) fn count_dialog(&self, is_open: bool) {
+        let count = self.open_dialogs.get();
+        let count = if is_open {
+            count + 1
+        } else {
+            count.saturating_sub(1)
+        };
+        self.open_dialogs.set(count);
+    }
+
+    pub(crate) fn last_colors(&self) -> &RefCell<Vec<(WordFlyout, PaletteColor)>> {
+        &self.last_colors
     }
 
     /// The part that is edited, with its tools.
@@ -250,6 +324,17 @@ impl WordEditor {
             WordCommand::Open => self.open_file(),
             WordCommand::Save => self.save_file(false),
             WordCommand::SaveAs => self.save_file(true),
+            WordCommand::Print => self.print(None),
+            WordCommand::ExportPdf => self.export_pdf(),
+            WordCommand::ZoomIn => self.zoom_to_step(true),
+            WordCommand::ZoomOut => self.zoom_to_step(false),
+            WordCommand::Zoom100 => {
+                self.set_zoom_mode(ZoomMode::Fixed);
+                self.set_zoom_factor(1.0);
+                true
+            }
+            WordCommand::ZoomPageWidth => self.toggle_zoom_mode(ZoomMode::PageWidth),
+            WordCommand::ZoomWholePage => self.toggle_zoom_mode(ZoomMode::WholePage),
             WordCommand::InsertPicture | WordCommand::ChangePicture => self.choose_picture(command),
             WordCommand::Find => self.show_pane(WordPane::Navigation, true),
             WordCommand::Replace => self.show_pane(WordPane::Replace, true),
@@ -344,6 +429,7 @@ impl WordEditor {
             self.fit();
         }
         self.invalidate_rulers();
+        self.raise_status();
     }
 
     pub fn zoom_factor(&self) -> f64 {
@@ -364,6 +450,27 @@ impl WordEditor {
     pub fn set_zoom_mode(&self, mode: ZoomMode) {
         self.mode.set(mode);
         self.fit();
+        self.raise_status();
+    }
+
+    fn toggle_zoom_mode(&self, mode: ZoomMode) -> bool {
+        let is_on = self.mode.get() == mode;
+        self.set_zoom_mode(if is_on { ZoomMode::Fixed } else { mode });
+        true
+    }
+
+    /// Goes to the next ten percent.
+    fn zoom_to_step(&self, larger: bool) -> bool {
+        let now = self.zoom_factor();
+        let step = now * 10.0;
+        let next = if larger {
+            (step + 1.01).floor()
+        } else {
+            (step - 0.01).ceil() - 1.0
+        };
+        let next = (next / 10.0).clamp(MIN_ZOOM_FACTOR, MAX_ZOOM_FACTOR);
+        self.zoom_by(next / now);
+        next != now
     }
 
     pub fn is_read_only(&self) -> bool {

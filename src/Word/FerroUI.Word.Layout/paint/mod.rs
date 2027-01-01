@@ -1,21 +1,27 @@
 //! Drawing of pages, as scenes over the rendering contracts.
 
+mod art;
 mod chart;
+mod diagram;
 mod drawing;
 mod effects;
 mod ink;
 mod page;
 mod text;
+mod upright;
 mod vml;
 
 pub(crate) use text::LinesScene;
 
 use crate::context::Context;
 use crate::flow::{Content, FragmentKind};
+use crate::node::is_upright;
 use crate::objects::{Area, FloatBox, FloatContent};
 use crate::shape::Live;
 use crate::table::{Edge, TableBox};
+pub use art::PICTURES as BORDER_PICTURES;
 pub use chart::DocumentChart;
+pub use diagram::{read_diagram, write_diagram};
 pub use drawing::document_colors;
 pub(crate) use drawing::BoxAt;
 use ferroui_drawingml::color::ColorMap;
@@ -80,6 +86,24 @@ pub struct PagePainter {
 }
 
 impl PagePainter {
+    /// A row of one of the pictures for page borders, by the [name](BORDER_PICTURES) that files
+    /// have, with its top left corner at the origin.
+    pub fn border_row(&self, name: &str, length: f64, size: f64, color: [u8; 3]) -> Scene {
+        let mut scene = Scene::new();
+        let top = ink::Side::Top;
+        art::row(
+            &self.ink,
+            &mut scene,
+            name,
+            top,
+            (0.0, length),
+            0.0,
+            size,
+            color,
+        );
+        scene
+    }
+
     pub fn new(render: Rc<dyn IPlatformRenderInterface>) -> Self {
         let images = ImageCache::default();
         images.add_vector_reader(ferroui_metafile::vector_reader());
@@ -145,6 +169,8 @@ pub(crate) struct Sheet<'a> {
     chart: RefCell<Option<Rc<DocumentChart>>>,
     /// How many text boxes are around the content.
     depth: std::cell::Cell<usize>,
+    /// East Asian characters stand upright in the lines, which go from top to bottom.
+    upright: std::cell::Cell<bool>,
 }
 
 impl Sheet<'_> {
@@ -159,10 +185,14 @@ impl Sheet<'_> {
             render: &*self.ink.render,
             images: &self.painter.images,
             source,
-            context: ThemeContext {
-                theme: &self.theme.0,
-                map: &self.theme.1,
-            },
+            context: self.theme_context(),
+        }
+    }
+
+    fn theme_context(&self) -> ThemeContext<'_> {
+        ThemeContext {
+            theme: &self.theme.0,
+            map: &self.theme.1,
         }
     }
 
@@ -170,7 +200,14 @@ impl Sheet<'_> {
         let at = (corner.0 + float.left, corner.1 + float.top);
         match &float.content {
             FloatContent::Drawing(object) => {
-                self.drawing(scene, object, at, (float.width, float.height), ground)
+                let size = (float.width, float.height);
+                if float.turn.is_none() {
+                    return self.drawing(scene, object, at, size, ground);
+                }
+                let mut upright = Scene::new();
+                self.drawing(&mut upright, object, (0.0, 0.0), size, ground);
+                let moved = Matrix::create_translation(corner.0, corner.1);
+                scene.transformed(&Rc::new(upright), float.matrix() * moved);
             }
             FloatContent::Blocks(content) => self.content(scene, content, at, ground),
         }
@@ -279,7 +316,10 @@ impl Sheet<'_> {
                 self.content(&mut inner, &cell.content, at, *ground);
             } else {
                 let mut text = Scene::new();
+                let upright = is_upright(cell.node.props.text_direction, false);
+                let outer = self.upright.replace(upright);
                 self.content(&mut text, &cell.content, (0.0, 0.0), *ground);
+                self.upright.set(outer);
                 self.changes.borrow_mut().truncate(changes);
                 let turn = if cell.turns == 1 {
                     Matrix::new(0.0, 1.0, -1.0, 0.0, at.0, at.1)

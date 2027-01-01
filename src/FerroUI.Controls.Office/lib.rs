@@ -38,6 +38,7 @@ mod table_size;
 #[cfg(test)]
 mod tests;
 mod tiles;
+mod word_icons;
 
 pub use charts::{
     chart_colors, chart_elements, chart_families, chart_labels, chart_layouts, chart_part_name, chart_styles,

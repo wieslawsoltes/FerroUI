@@ -441,6 +441,89 @@ fn the_caret_goes_down_through_a_table() {
 }
 
 #[test]
+fn lines_go_from_top_to_bottom() {
+    let renderer = platform();
+    let drawing = concat!(
+        r#"<w:r><w:pict><v:rect style="position:absolute;margin-left:30pt;margin-top:60pt;"#,
+        r#"width:60pt;height:30pt;z-index:5;mso-position-horizontal-relative:page;"#,
+        r#"mso-position-vertical-relative:page"/></w:pict></w:r>"#,
+    );
+    let text = "word ".repeat(30);
+    let body = format!("<w:p>{drawing}<w:r><w:t>{text}</w:t></w:r></w:p>");
+    let section = format!(r#"<w:sectPr>{PAGE}<w:textDirection w:val="tbRl"/></w:sectPr>"#);
+    let layout = laid_out(&with_parts(&format!("{body}{section}"), "", &[]));
+    let painter = PagePainter::new(renderer.render_interface().clone());
+    let locator = layout.locator(&painter);
+    // The page is 600 by 400 with margins of 100: the first line is at the right side.
+    let start = Position::new(StoryId::BODY, Path::top(0), 1);
+    let first = locator.caret(&start, false, 0).unwrap();
+    assert_eq!(first.place.turns(), 1);
+    let bounds = first.place.bounds();
+    assert!((first.along() - 100.0).abs() < 1.0, "{bounds:?}");
+    assert!(bounds.x >= 480.0 && bounds.right() <= 500.5, "{bounds:?}");
+    // One character on is further down, and the next line is further left.
+    let next = locator
+        .caret(&start.with_offset(2), false, 0)
+        .unwrap()
+        .place
+        .bounds();
+    assert!(next.y > bounds.y && (next.x - bounds.x).abs() < 0.1);
+    let below = locator
+        .beside_line(&start, false, first.along(), false, 0)
+        .unwrap();
+    let below = locator.caret(&below.position, below.trailing, 0).unwrap();
+    let under = below.place.bounds();
+    assert!((bounds.x - under.x - 20.0).abs() < 1.0, "{under:?}");
+    assert!((below.along() - first.along()).abs() < 1.0);
+    // A click finds the place again, and the shape stands upright where the page has it.
+    let point = (under.center().x, under.y + 0.5);
+    let hit = locator.hit(0, point, crate::Reach::Body).unwrap();
+    let again = locator.caret(&hit.position, hit.trailing, 0).unwrap();
+    assert_eq!(again.place.bounds(), under);
+    let object = Position::new(StoryId::BODY, Path::top(0), 0);
+    let place = locator.object(&object, 0).unwrap().place.bounds();
+    assert_eq!(
+        (place.x, place.y, place.width, place.height),
+        (40.0, 80.0, 80.0, 40.0)
+    );
+    let (wrong, count) = walk(&layout, &painter, 1_000);
+    assert!(wrong.is_empty(), "{wrong:#?}");
+    assert_eq!(count, 150);
+    let options = PaintOptions::default();
+    assert!(layout.paint(0, &painter, options).is_some());
+}
+
+#[test]
+fn east_asian_text_can_fit_and_stand_in_two_lines() {
+    let renderer = platform();
+    let body = concat!(
+        r#"<w:p><w:r><w:rPr><w:fitText w:val="3000" w:id="1"/></w:rPr><w:t>abcd</w:t></w:r>"#,
+        r#"<w:r><w:t>x</w:t></w:r></w:p>"#,
+        r#"<w:p><w:r><w:rPr><w:eastAsianLayout w:id="2" w:combine="1"/></w:rPr>"#,
+        r#"<w:t xml:space="preserve">wide wide </w:t></w:r><w:r><w:rPr><w:b/><w:eastAsianLayout w:id="2" w:combine="1"/>"#,
+        r#"</w:rPr><w:t>wide wide</w:t></w:r><w:r><w:t>x</w:t></w:r></w:p>"#,
+        r#"<w:p><w:r><w:t>wide wide wide wide</w:t></w:r></w:p>"#,
+    );
+    let layout = laid_out(&document(body));
+    let painter = PagePainter::new(renderer.render_interface().clone());
+    let locator = layout.locator(&painter);
+    let x = |paragraph: usize, offset: usize| {
+        let at = Position::new(StoryId::BODY, Path::top(paragraph), offset);
+        locator.caret(&at, false, 0).unwrap().place.bounds().x
+    };
+    // 3000 twips are 200 pixels.
+    assert!((x(0, 4) - x(0, 0) - 200.0).abs() < 0.5);
+    // Half the size and half the length.
+    let (small, large) = (x(1, 19) - x(1, 0), x(2, 19) - x(2, 0));
+    assert!(
+        small > large * 0.2 && small < large * 0.35,
+        "{small} {large}"
+    );
+    let (wrong, _) = walk(&layout, &painter, 1_000);
+    assert!(wrong.is_empty(), "{wrong:#?}");
+}
+
+#[test]
 fn words_are_found() {
     let renderer = platform();
     let layout = laid_out(&document(&paragraph("", "It's a small, old house.")));
@@ -597,4 +680,103 @@ fn an_equation_alone_is_in_the_middle() {
     // The text is from 100 to 500.
     let middle = patch.bounds().center().x;
     assert!((middle - 300.0).abs() < 1.0, "{middle}");
+}
+
+/// How many lines of the first page end with a hyphen.
+#[cfg(feature = "hyphenation")]
+fn hyphens(layout: &Layout) -> Vec<bool> {
+    let parts = layout.parts(0);
+    let fragments = parts.iter().flat_map(|part| &part.content.blocks);
+    let lines = fragments.flat_map(|fragment| match &fragment.kind {
+        FragmentKind::Paragraph(paragraph) => {
+            &paragraph.lines.lines[paragraph.first..paragraph.last]
+        }
+        FragmentKind::Table(_) => &[],
+    });
+    let is_divided =
+        |line: &crate::lines::LineBox| line.line.ends == ferroui_document_text::LineEnd::Hyphen;
+    lines.map(is_divided).collect()
+}
+
+#[test]
+#[cfg(feature = "hyphenation")]
+fn words_are_divided_when_the_document_says_so() {
+    let text = "international characterization ".repeat(40);
+    let body = paragraph(r#"<w:ind w:end="6400"/>"#, &text);
+    let count = |settings: &str| {
+        let layout = laid_out(&with_parts(&body, settings, &[]));
+        hyphens(&layout)
+    };
+    assert!(!count("").contains(&true));
+    let on = r#"<w:autoHyphenation/><w:hyphenationZone w:val="100"/>"#;
+    let divided = count(on);
+    assert!(divided.contains(&true));
+    assert!(divided.windows(2).any(|lines| lines == [true, true]));
+    let limited = count(&format!(r#"{on}<w:consecutiveHyphenLimit w:val="1"/>"#));
+    assert!(limited.contains(&true));
+    assert!(!limited.windows(2).any(|lines| lines == [true, true]));
+    let not_here = paragraph(r#"<w:suppressAutoHyphens/><w:ind w:end="6400"/>"#, &text);
+    let layout = laid_out(&with_parts(&not_here, on, &[]));
+    assert!(!hyphens(&layout).contains(&true));
+}
+
+#[test]
+fn diagrams_are_laid_out_and_keep_their_shapes() {
+    use crate::{read_diagram, write_diagram};
+    use ferroui_openxml::Relationships;
+    use ferroui_openxml_diagram::{Diagram, LayoutKind, NodePlace};
+    use ferroui_word_model::edit::{DiagramParts, Editor};
+
+    let renderer = platform();
+    let painter = PagePainter::new(renderer.render_interface().clone());
+    let empty = laid_out(&document("<w:p/>"));
+    let size = (3_000_000, 2_000_000);
+    let write = |diagram: &Diagram| {
+        let layout = painter.lay_out_diagram(&empty, diagram, size);
+        write_diagram(diagram, &layout, Relationships::default())
+    };
+    let mut diagram = Diagram::create(LayoutKind::BasicProcess, &[(0, "One"), (0, "Two")]);
+    let mut editor = Editor::new(Document::blank());
+    assert!(editor.insert_diagram(&write(&diagram), size, "Process"));
+    let at = editor.selected_object().expect("it is selected");
+    let shapes = |parts: &DiagramParts| {
+        let drawing = parts.shapes.as_ref().expect("the shapes");
+        ferroui_openxml_diagram::drawing::read(drawing).len()
+    };
+    let first = editor.document().diagram_at(&at).unwrap();
+    assert_eq!(shapes(&first), 3, "two boxes and an arrow");
+
+    // A change has parts of its own, so the one before comes back.
+    diagram.add_node(None, NodePlace::After, "Three");
+    assert!(editor.set_diagram(&at, &write(&diagram)));
+    assert_eq!(shapes(&editor.document().diagram_at(&at).unwrap()), 5);
+    assert!(editor.undo());
+    assert_eq!(editor.document().diagram_at(&at).unwrap(), first);
+    assert!(editor.redo());
+
+    // The file has the shapes too, and only the parts that are used.
+    let data = ferroui_word_model::docx::write_bytes(editor.document(), Default::default());
+    let document = read_bytes(data.unwrap()).unwrap();
+    let mut parts = document.diagram_at(&at).unwrap();
+    assert_eq!(shapes(&parts), 5);
+    let count = |kind: &str| {
+        let parts = document.package().parts().iter();
+        parts.filter(|part| part.uri().contains(kind)).count()
+    };
+    assert_eq!((count("diagrams/data"), count("diagrams/layout")), (1, 1));
+    let known = read_diagram(&parts).unwrap().outline();
+    let texts: Vec<&str> = known.iter().map(|entry| &*entry.text).collect();
+    assert_eq!(texts, ["One", "Two", "Three"]);
+
+    // Without the saved shapes, those of the layout are drawn.
+    let drawn = |document: &Document| {
+        let scene = laid_out(document).paint(0, &painter, PaintOptions::default());
+        let scene = scene.unwrap();
+        (scene.count(), scene.bounds())
+    };
+    let with = drawn(editor.document());
+    assert!(with.0 > 5, "{with:?}");
+    parts.shapes = None;
+    assert!(editor.set_diagram(&at, &parts));
+    assert_eq!(drawn(editor.document()), with);
 }

@@ -1,0 +1,31 @@
+node list
+  vars dir exact
+  alg snake grDir=tL|tR flowDir=row contDir=sameDir off=ctr
+  shape
+  - item.w = w
+  - space.w = item.w * 0.1
+  - sp = space.w * 0.5
+  - *text.primFontSz == 65
+  each ch node
+    node item
+      alg composite ar=0.943
+      shape
+      - picture.w = w
+      - picture.h = h * 0.65
+      - text.w = w
+      - text.t = h * 0.65
+      - text.h = h * 0.35
+      node picture style=node1
+        alg sp
+        shape roundRect pic
+      node text style=revTx
+        vars bullets
+        alg tx
+        shape rect
+        of desOrSelf node
+        - bMarg = 0
+        ! primFontSz 5
+    each followSib sibTrans cnt=1
+      node space
+        alg sp
+        shape

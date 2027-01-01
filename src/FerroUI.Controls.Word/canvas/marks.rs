@@ -1,6 +1,6 @@
 //! What is marked over the pages: the selection, what was looked for, and text with comments.
 
-use super::page::Marks;
+use super::page::{Marks, Wave};
 use super::WordCanvas;
 use crate::session::WordSession;
 use ferroui_word_layout::{Locator, Patch};
@@ -34,6 +34,28 @@ fn on_page(ranges: &[TextRange], blocks: Option<(usize, usize)>) -> &[TextRange]
     &ranges[from.min(to)..to]
 }
 
+/// The wrong words on a page.
+fn wrong_words(
+    session: &WordSession,
+    editor: &Editor,
+    locator: &Locator<'_>,
+    page: usize,
+    blocks: Option<(usize, usize)>,
+) -> Vec<Wave> {
+    let mut waves = Vec::new();
+    for story in editor.document().shown_stories() {
+        let blocks = match story {
+            StoryId::BODY if blocks.is_none() => continue,
+            StoryId::BODY => blocks,
+            _ => None,
+        };
+        session.visit_mistakes(editor, story, blocks, &mut |range| {
+            waves.extend(locator.text_lines(page, &range));
+        });
+    }
+    waves
+}
+
 impl WordCanvas {
     /// Brings the marks of all shown pages up to date.
     pub(super) fn update_marks(&self) {
@@ -44,6 +66,7 @@ impl WordCanvas {
         let in_equation = self.equation_marks();
         let known = self.marks.borrow();
         let shows_comments = session.view_options().shows_comments;
+        let checks_spelling = session.checks_spelling();
         for view in self.views.borrow().iter() {
             let page = view.page();
             let blocks = session.layout(|layout, _| layout.page_blocks(page));
@@ -76,9 +99,13 @@ impl WordCanvas {
                 add(SELECTED, self.selected_patches(editor, locator, page));
                 let here = in_equation.iter().filter(|(at, _)| *at == page);
                 add(SELECTED, here.map(|(_, patch)| *patch).collect());
-                all
+                let waves = match checks_spelling {
+                    true => wrong_words(&session, editor, locator, page, blocks),
+                    false => Vec::new(),
+                };
+                (all, waves)
             });
-            view.set_marks(marks);
+            view.set_marks(marks.0, marks.1);
         }
     }
 

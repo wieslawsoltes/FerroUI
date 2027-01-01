@@ -7,6 +7,7 @@ use ferroui_base::input::platform::PlatformHotkeyConfiguration;
 use ferroui_base::input::{Key, KeyEventArgs, KeyGesture, KeyModifiers};
 use ferroui_base::{FerroLocator, LocatorExtensions};
 use ferroui_controls::Application;
+use ferroui_word_layout::Caret;
 use ferroui_word_model::chars;
 use ferroui_word_model::edit::{Editor, Selection};
 use ferroui_word_model::{Position, StoryKind};
@@ -205,7 +206,8 @@ impl WordCanvas {
         let edge = edges
             .into_iter()
             .find(|(gestures, ..)| matches(gestures, e));
-        let (motion, forward, extends) = match (edge, e.key) {
+        let key = self.line_key(e.key);
+        let (motion, forward, extends) = match (edge, key) {
             (Some((_, motion, forward, extends)), _) => (motion, forward, extends),
             (None, Key::Home | Key::End) if alt => (Motion::RowEdge, e.key == Key::End, shift),
             (None, Key::PageUp | Key::PageDown) => {
@@ -220,7 +222,7 @@ impl WordCanvas {
                 if !shift && !word && self.nudge(e.key, command) {
                     return true;
                 }
-                let forward = (e.key == Key::Right) != self.is_right_to_left();
+                let forward = (key == Key::Right) != self.is_right_to_left();
                 (
                     if word {
                         Motion::Word
@@ -241,7 +243,7 @@ impl WordCanvas {
                     } else {
                         Motion::Line
                     },
-                    e.key == Key::Down,
+                    key == Key::Down,
                     shift,
                 )
             }
@@ -251,16 +253,32 @@ impl WordCanvas {
         true
     }
 
-    fn is_right_to_left(&self) -> bool {
+    /// The place of the end of the selection that moves.
+    fn focus_caret(&self) -> Option<Caret> {
         let near = self.focus_page.get();
-        self.session().is_some_and(|session| {
-            session
-                .locate(|editor, locator| {
-                    let selection = editor.selection();
-                    locator.caret(&selection.focus, selection.trailing, near)
-                })
-                .is_some_and(|caret| caret.right_to_left)
+        self.session()?.locate(|editor, locator| {
+            let selection = editor.selection();
+            locator.caret(&selection.focus, selection.trailing, near)
         })
+    }
+
+    /// The arrow key that does in level text what this one does in the text with the caret.
+    fn line_key(&self, key: Key) -> Key {
+        if !matches!(key, Key::Left | Key::Right | Key::Up | Key::Down) {
+            return key;
+        }
+        let turns = self.focus_caret().map_or(0, |caret| caret.place.turns());
+        match (turns, key) {
+            (1, Key::Down) | (3, Key::Up) => Key::Right,
+            (1, Key::Up) | (3, Key::Down) => Key::Left,
+            (1, Key::Left) | (3, Key::Right) => Key::Down,
+            (1, Key::Right) | (3, Key::Left) => Key::Up,
+            _ => key,
+        }
+    }
+
+    fn is_right_to_left(&self) -> bool {
+        self.focus_caret().is_some_and(|caret| caret.right_to_left)
     }
 
     /// Moves a floating object that is selected.

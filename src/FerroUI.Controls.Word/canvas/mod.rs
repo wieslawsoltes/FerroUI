@@ -655,9 +655,14 @@ impl WordCanvas {
         self.focus_page.get()
     }
 
-    /// The page in the middle of the visible part.
+    /// The page with the caret where it is seen, or else the one in the middle of the visible part.
     pub fn current_page(&self) -> usize {
         let seen = self.viewport.get();
+        let page = self.focus_page.get();
+        let is_seen = |place: Rect| place.y < seen.bottom() && place.bottom() > seen.y;
+        if self.page_rect(page).is_some_and(is_seen) {
+            return page;
+        }
         self.page_at(Point::new(self.middle.get(), seen.y + seen.height / 2.0))
             .unwrap_or(0)
     }

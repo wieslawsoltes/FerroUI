@@ -517,6 +517,11 @@ impl Sheet<'_> {
             shape: place,
         });
         let mut scene = Scene::new();
+        let stands = matches!(
+            body.vertical,
+            Some(VerticalText::EastAsian | VerticalText::Mongolian)
+        );
+        let outer = self.upright.replace(stands);
         match turned {
             None => self.story(&mut scene, story, (left, top + shift), line, ground),
             Some(_) => {
@@ -525,6 +530,7 @@ impl Sheet<'_> {
                 scene.transformed(&Rc::new(text), turn);
             }
         }
+        self.upright.set(outer);
         if free < -1.0 && body.autofit != Some(Autofit::Shape) {
             let mut clipped = Scene::new();
             let rect = Rect::new(area.x, area.y, area.width, area.height);

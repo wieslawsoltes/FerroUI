@@ -1162,6 +1162,25 @@ dependencies = [
 ]
 
 [[package]]
+name = "document-studio"
+version = "0.7.0-preview.1"
+dependencies = [
+ "ferroribbon",
+ "ferroui-base",
+ "ferroui-controls",
+ "ferroui-controls-office",
+ "ferroui-controls-word",
+ "ferroui-desktop",
+ "ferroui-headless",
+ "ferroui-openxml",
+ "ferroui-platform-integration",
+ "ferroui-printing",
+ "ferroui-spelling",
+ "ferroui-word-model",
+ "studio-support",
+]
+
+[[package]]
 name = "downcast-rs"
 version = "1.2.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2842,9 +2861,11 @@ dependencies = [
  "ferroui-markup-xaml-loader",
  "ferroui-openxml",
  "ferroui-platform-integration",
+ "ferroui-printing",
  "ferroui-themes-fluent",
  "ferroui-word-layout",
  "ferroui-word-model",
+ "rustc-hash 2.1.3",
 ]
 
 [[package]]
@@ -3097,6 +3118,7 @@ dependencies = [
  "ferroui-platform-integration",
  "ferroui-quartz",
  "ferroui-skia",
+ "ferroui-spelling",
  "ferroui-vello",
  "ferroui-win32",
  "ferroui-x11",
@@ -4268,6 +4290,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "ferroui-openxml-diagram"
+version = "0.7.0-preview.1"
+dependencies = [
+ "ferroui-document-text",
+ "ferroui-drawingml",
+ "ferroui-geometry",
+ "ferroui-openxml",
+ "ferroui-platform-core",
+ "ferroui-render",
+ "ferroui-rendering-contracts",
+]
+
+[[package]]
 name = "ferroui-openxml-math"
 version = "0.7.0-preview.1"
 dependencies = [
@@ -4951,6 +4986,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "ferroui-spelling"
+version = "0.7.0-preview.1"
+dependencies = [
+ "encoding_rs",
+ "ferroui-platform-core",
+ "ferroui-windowing-contracts",
+ "icu_normalizer",
+ "icu_segmenter",
+]
+
+[[package]]
 name = "ferroui-splat"
 version = "0.7.0-preview.1"
 dependencies = [
@@ -5489,11 +5535,13 @@ dependencies = [
  "ferroui-metafile",
  "ferroui-openxml",
  "ferroui-openxml-charts",
+ "ferroui-openxml-diagram",
  "ferroui-openxml-math",
  "ferroui-platform-core",
  "ferroui-render",
  "ferroui-rendering-contracts",
  "ferroui-word-model",
+ "hypher",
  "rustc-hash 2.1.3",
  "smallvec",
 ]
@@ -6478,6 +6526,12 @@ dependencies = [
  "tracing",
  "windows-registry",
 ]
+
+[[package]]
+name = "hypher"
+version = "0.1.8"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "45f2b4f6b5da34d400d4c112eadcc14512cc5d04307a8eee182586d9bebd7ce6"
 
 [[package]]
 name = "iana-time-zone"
@@ -9675,6 +9729,20 @@ dependencies = [
  "parking_lot",
  "phf_shared",
  "precomputed-hash",
+]
+
+[[package]]
+name = "studio-support"
+version = "0.7.0-preview.1"
+dependencies = [
+ "ferroribbon",
+ "ferroribbon-core",
+ "ferroui-base",
+ "ferroui-controls",
+ "ferroui-controls-office",
+ "ferroui-openxml",
+ "ferroui-printing",
+ "ferroui-themes-winui",
 ]
 
 [[package]]

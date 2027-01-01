@@ -11,22 +11,9 @@ use ferroui_drawingml::properties::{Appearance, Styled};
 use ferroui_geometry::{Matrix, Size};
 use ferroui_openxml::{Element, Ns};
 use ferroui_rendering_contracts::media::GlyphRun;
+use ferroui_word_model::RunProps;
 use std::rc::Rc;
 use std::sync::Arc;
-
-/// An element of the word processor in the names of DrawingML, which it follows.
-fn drawing_element(element: &Element, local: &str) -> Element {
-    let mut copy = element.clone();
-    copy.visit_mut(&mut |element| {
-        element.ns = Ns::A;
-        element
-            .attributes
-            .iter_mut()
-            .for_each(|attribute| attribute.ns = Ns::NONE);
-    });
-    copy.local = local.into();
-    copy
-}
 
 impl Sheet<'_> {
     /// Draws glyphs with the effects `w14` adds to a run.
@@ -37,13 +24,13 @@ impl Sheet<'_> {
         color: Rgb,
         effects: &[Arc<Element>],
     ) {
-        let find = |local: &str| effects.iter().find(|effect| &*effect.local == local);
+        let find = |name: &str, local: &str| RunProps::drawing_effect(effects, name, local);
         let bounds = glyphs.bounds();
         self.with_shapes(|painter, _| {
             let colors = painter.context.colors(None);
             let area = PaintArea::new(bounds);
-            let fill = find("textFill").and_then(|fill| Fill::find(&drawing_element(fill, "fill")));
-            let line = find("textOutline").map(|line| Line::read(&drawing_element(line, "ln")));
+            let fill = find("textFill", "fill").and_then(|fill| Fill::find(&fill));
+            let line = find("textOutline", "ln").map(|line| Line::read(&line));
             let brush = match &fill {
                 Some(Fill::None) => None,
                 Some(fill) => fill_brush(painter, fill, &colors, &area),
@@ -55,13 +42,11 @@ impl Sheet<'_> {
             });
             let mut text = Scene::new();
             let solid = matches!(fill, None | Some(Fill::Solid(_)));
-            match (
-                solid && pen.is_none(),
-                brush,
-                glyphs.try_build_geometry_impl(),
-            ) {
+            let outline = glyphs.try_build_geometry_impl();
+            let outline_bounds = outline.as_ref().map(|outline| outline.bounds());
+            match (solid && pen.is_none(), brush, outline) {
                 (true, Some(brush), _) | (_, Some(brush), None) => {
-                    text.glyphs(glyphs.platform_impl(), brush)
+                    text.glyph_run(glyphs, brush, &*self.ink.render)
                 }
                 (_, brush, Some(outline)) => {
                     text.geometry(&outline, brush.map(|brush| brush as _), pen)
@@ -75,9 +60,8 @@ impl Sheet<'_> {
                 ("reflection", "reflection"),
             ];
             for (own, name) in names {
-                if let Some(effect) = find(own) {
-                    list.push(drawing_element(effect, name));
-                }
+                list.children
+                    .extend(find(own, name).map(ferroui_openxml::xml::Node::Element));
             }
             let effects = Effects::read(&list);
             if effects.is_empty() {
@@ -92,6 +76,8 @@ impl Sheet<'_> {
                 }),
                 ..Appearance::default()
             };
+            // A reflection begins where the letters end, and not at the end of the line.
+            let bounds = outline_bounds.unwrap_or(bounds);
             let (x, y) = (bounds.x, bounds.y);
             let mut moved = Scene::new();
             moved.transformed(&Rc::new(text), Matrix::create_translation(-x, -y));

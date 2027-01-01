@@ -339,6 +339,27 @@ impl Drawing {
         })
     }
 
+    /// Gives a shape a style of the theme, which is a `wps:style`.
+    pub fn set_style(&mut self, style: Element) -> bool {
+        let is_shape = self
+            .graphic_content()
+            .is_some_and(|content| content.is(Ns::WPS, "wsp"));
+        is_shape
+            && self.edit(|place| {
+                use ferroui_openxml::xml::Node;
+                let Some(shape) = find_mut(place, &|element| element.is(Ns::WPS, "wsp")) else {
+                    return;
+                };
+                let is = |node: &Node, name: &str| {
+                    matches!(node, Node::Element(child) if child.is(Ns::WPS, name))
+                };
+                shape.children.retain(|node| !is(node, "style"));
+                let props = shape.children.iter().position(|node| is(node, "spPr"));
+                let at = props.map_or(0, |index| index + 1);
+                shape.children.insert(at, Node::Element(style));
+            })
+    }
+
     /// Whether the handles keep the height in proportion to the width.
     pub fn keeps_ratio(&self) -> bool {
         self.place().is_some_and(|place| {

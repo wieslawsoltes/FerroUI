@@ -144,11 +144,13 @@ members = [
     "src/FerroUI.AnimatedVisuals",
     "src/FerroUI.Controls.PasswordBox",
     "src/FerroUI.Controls.TeachingTip",
+    "src/FerroUI.Spelling",
     # Office documents (#2625): the shared DrawingML (#2627), metafiles (#2627), presentations (#2632).
     "src/OpenXml/FerroUI.DrawingML",
     "src/OpenXml/FerroUI.Metafile",
     "src/OpenXml/FerroUI.Presentation",
     "src/OpenXml/FerroUI.OpenXml.Charts",
+    "src/OpenXml/FerroUI.OpenXml.Diagram",
     "src/OpenXml/FerroUI.OpenXml.Math",
     "src/FerroUI.Pdfium.Sys",
     "src/FerroUI.Controls.Pdf",
@@ -383,7 +385,9 @@ members = [
     "samples/SingleProjectSandbox",
     "samples/GpuInterop",
     "samples/PhysicsSandbox",
+    "samples/DocumentStudio",
     "samples/PresentationStudio",
+    "samples/StudioSupport",
     "samples/FluxRelay",
     "samples/StandaloneWindowWgpu",
     "samples/StandaloneCanvas2D",
@@ -475,6 +479,7 @@ ferroui-word-model = { version = "=0.7.0-preview.1", path = "src/Word/FerroUI.Wo
 ferroui-presentation = { version = "=0.7.0-preview.1", path = "src/OpenXml/FerroUI.Presentation" }
 ferroui-openxml = { version = "=0.7.0-preview.1", path = "src/OpenXml/FerroUI.OpenXml" }
 ferroui-openxml-charts = { version = "=0.7.0-preview.1", path = "src/OpenXml/FerroUI.OpenXml.Charts" }
+ferroui-openxml-diagram = { version = "=0.7.0-preview.1", path = "src/OpenXml/FerroUI.OpenXml.Diagram" }
 ferroui-openxml-math = { version = "=0.7.0-preview.1", path = "src/OpenXml/FerroUI.OpenXml.Math" }
 ferroui-pretext-contracts = { version = "=0.7.0-preview.1", path = "src/Pretext/FerroUI.Pretext.Contracts" }
 ferroui-pretext = { version = "=0.7.0-preview.1", path = "src/Pretext/FerroUI.Pretext" }
@@ -540,6 +545,7 @@ ferroui-controls-map = { version = "=0.7.0-preview.1", path = "src/FerroUI.Contr
 ferroui-animated-visuals = { version = "=0.7.0-preview.1", path = "src/FerroUI.AnimatedVisuals" }
 ferroui-controls-password-box = { version = "=0.7.0-preview.1", path = "src/FerroUI.Controls.PasswordBox" }
 ferroui-controls-teaching-tip = { version = "=0.7.0-preview.1", path = "src/FerroUI.Controls.TeachingTip" }
+ferroui-spelling = { version = "=0.7.0-preview.1", path = "src/FerroUI.Spelling" }
 ferroui-controls-context-help = { version = "=0.7.0-preview.1", path = "src/FerroUI.Controls.ContextHelp" }
 ferroui-controls-wizard = { version = "=0.7.0-preview.1", path = "src/FerroUI.Controls.Wizard" }
 ferroui-printing = { version = "=0.7.0-preview.1", path = "src/FerroUI.Printing" }
@@ -665,6 +671,8 @@ encoding_rs = { version = "=0.8.42", default-features = false }
 # versions cannot be resolved together. The text preparation of the Pretext port (segmentation) and
 # the formatting of the ProTranslate port (locales, numbers, calendars, dates) take them from here,
 # with the compiled data and without the default features; a crate adds the features it needs.
+# The places to divide words, by the patterns of each language.
+hypher = "0.1.8"
 icu_segmenter = { version = "2.4", default-features = false, features = ["compiled_data"] }
 icu_locale_core = "2.4"
 icu_properties = "2.4"

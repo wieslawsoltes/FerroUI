@@ -1,12 +1,13 @@
 //! The document that is edited, shared by all controls that show a part of it.
 
 use crate::panes::WordPane;
+use crate::spelling::Spelling;
 use ferroui_base::reactive::{Disposable, IDisposable, Subscription};
 use ferroui_base::threading::{Dispatcher, DispatcherPriority};
 use ferroui_base::utilities::HandlerList;
 use ferroui_document_text::{CorrectOptions, TextContext};
 use ferroui_word_layout::{Layout, Locator, Markup, Options, PagePainter};
-use ferroui_word_model::edit::{Editor, FieldSource, Fragment, Search};
+use ferroui_word_model::edit::{Action, Editor, FieldSource, Fragment, Search};
 use ferroui_word_model::{
     DateNames, DateTime, Document, NumberFormat, ParagraphProps, Position, RunProps, Str, TextRange,
 };
@@ -33,6 +34,8 @@ pub struct SessionChange {
     pub options: bool,
     /// What is looked for.
     pub search: bool,
+    /// More is known of the spelling.
+    pub spelling: bool,
     /// The whole document was replaced by another one.
     pub reset: bool,
 }
@@ -45,6 +48,7 @@ impl SessionChange {
         pages: true,
         options: true,
         search: true,
+        spelling: true,
         reset: true,
     };
 
@@ -56,6 +60,7 @@ impl SessionChange {
             pages: self.pages || other.pages,
             options: self.options || other.options,
             search: self.search || other.search,
+            spelling: self.spelling || other.spelling,
             reset: self.reset || other.reset,
         }
     }
@@ -87,6 +92,8 @@ pub struct ViewOptions {
     pub shows_rulers: bool,
     /// The text that has comments is marked.
     pub shows_comments: bool,
+    /// Wrong words are looked for and marked, where the application has a spell checker.
+    pub checks_spelling: bool,
     pub flow: PageFlow,
     /// The pane on the left of the pages.
     pub left_pane: Option<WordPane>,
@@ -122,6 +129,7 @@ impl Default for ViewOptions {
             shows_gridlines: true,
             shows_rulers: false,
             shows_comments: true,
+            checks_spelling: true,
             flow: PageFlow::Column,
             left_pane: None,
             right_pane: None,
@@ -148,6 +156,7 @@ pub struct WordSession {
     editor: RefCell<Editor>,
     layout: RefCell<Layout>,
     painter: PagePainter,
+    text: Rc<TextContext>,
     handlers: Rc<HandlerList<dyn Fn(SessionChange)>>,
     view: Cell<ViewOptions>,
     clip: RefCell<Option<Rc<Fragment>>>,
@@ -155,6 +164,9 @@ pub struct WordSession {
     correct: Cell<CorrectOptions>,
     search: RefCell<Option<Rc<Search>>>,
     path: RefCell<Option<PathBuf>>,
+    spelling: Spelling,
+    /// What a choice would do is in the document, as a gesture that is not finished.
+    is_previewing: Cell<bool>,
     /// Pages are made in the background.
     is_making: Cell<bool>,
     last_news: Cell<Option<Instant>>,
@@ -175,11 +187,12 @@ impl WordSession {
         text: Rc<TextContext>,
         document: Document,
     ) -> Rc<Self> {
-        let layout = Layout::new(text, &document, ViewOptions::default().layout);
+        let layout = Layout::new(Rc::clone(&text), &document, ViewOptions::default().layout);
         let session = Rc::new_cyclic(|own| Self {
             editor: RefCell::new(edit(document)),
             layout: RefCell::new(layout),
             painter,
+            text,
             handlers: Rc::new(HandlerList::new()),
             view: Cell::default(),
             clip: RefCell::default(),
@@ -187,12 +200,28 @@ impl WordSession {
             correct: Cell::new(CorrectOptions::default()),
             search: RefCell::default(),
             path: RefCell::default(),
+            spelling: Spelling::default(),
+            is_previewing: Cell::new(false),
             is_making: Cell::new(false),
             last_news: Cell::new(None),
             own: own.clone(),
         });
         session.make_pages();
+        session.spelling_changed(SessionChange::ALL);
         session
+    }
+
+    pub(crate) fn downgrade(&self) -> Weak<Self> {
+        self.own.clone()
+    }
+
+    pub(crate) fn spelling(&self) -> &Spelling {
+        &self.spelling
+    }
+
+    /// The fonts, and how text is laid out with them.
+    pub(crate) fn text(&self) -> Rc<TextContext> {
+        Rc::clone(&self.text)
     }
 
     /// Reads something of the editor.
@@ -202,6 +231,33 @@ impl WordSession {
 
     /// Changes something, and tells every control what is different after it.
     pub fn edit<T>(&self, edit: impl FnOnce(&mut Editor) -> T) -> T {
+        self.preview(None);
+        self.change(edit)
+    }
+
+    /// Shows what an edit would do, for a gallery while the pointer is over a tile. `None` takes
+    /// it back, and so does the next edit. It is not in the history.
+    pub fn preview(&self, edit: Option<&dyn Fn(&mut Editor)>) {
+        match edit {
+            Some(edit) => {
+                if !self.is_previewing.get() {
+                    if self.read(Editor::in_gesture) {
+                        // Something is being dragged or composed.
+                        return;
+                    }
+                    self.change(Editor::begin_gesture);
+                }
+                self.is_previewing.set(true);
+                self.change(|editor| editor.update_gesture(Action::Format, |editor| edit(editor)));
+            }
+            None if self.is_previewing.take() => {
+                self.change(Editor::cancel_gesture);
+            }
+            None => {}
+        }
+    }
+
+    fn change<T>(&self, edit: impl FnOnce(&mut Editor) -> T) -> T {
         let (result, change) = {
             let mut editor = self.editor.borrow_mut();
             let (version, changed) = (editor.version(), editor.is_changed());
@@ -245,6 +301,7 @@ impl WordSession {
     }
 
     pub(crate) fn raise(&self, change: SessionChange) {
+        self.spelling_changed(change);
         for (_, handler) in self.handlers.snapshot().iter() {
             handler(change);
         }

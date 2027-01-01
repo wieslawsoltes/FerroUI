@@ -1,0 +1,121 @@
+# Word documents (`ferroui-controls-word`)
+
+FerroUI opens, shows, edits, prints and saves Word documents (`.docx`, `.docm`, `.dotx`, `.dotm`)
+without Word and without a browser. It is a clean-room implementation from the published standard
+(ECMA-376) and from files; there is no code of another word processor in it.
+
+```bash
+cargo run --release -p document-studio -- letter.docx
+```
+
+## The crates
+
+| Crate | What it has | Needs a window |
+| --- | --- | --- |
+| [`ferroui-openxml`](../src/OpenXml/FerroUI.OpenXml) | The package, its parts and relations, XML that keeps what it does not know, units, properties. Used for workbooks and presentations too. | no |
+| [`ferroui-word-model`](../src/Word/FerroUI.Word.Model) | The document: reading, writing, styles, lists, fields, and every edit with undo. | no |
+| [`ferroui-word-layout`](../src/Word/FerroUI.Word.Layout) | Lines, pages, tables, floating objects and notes, and their drawing as scenes. | no |
+| [`ferroui-controls-word`](../src/FerroUI.Controls.Word) | The editor as a control, with rulers, dialogs, panes, menus and galleries, and its themes. | yes |
+| [`document-studio`](../samples/DocumentStudio) | The application with a ribbon, a File page and a status bar. | yes |
+
+Shapes, pictures and effects are drawn by `ferroui-drawingml`, charts by `ferroui-openxml-charts`,
+equations by `ferroui-openxml-math`, and old pictures (WMF, EMF) by `ferroui-metafile`. The editors
+for presentations and workbooks use the same crates, so a chart looks the same in all of them.
+
+## The editor in an application
+
+```rust
+use ferroui_controls_word::{WordCommand, WordEditor, WordSession, WordWinUITheme};
+use ferroui_word_model::{docx::read_bytes, Document};
+
+application.styles().add(WordWinUITheme::new().as_style());
+
+let session = WordSession::new(read_bytes(std::fs::read("letter.docx")?)?);
+let editor = WordEditor::new();
+editor.set_session(Some(&session));
+window.set_content(Some(Rc::new(editor.clone())));
+
+editor.run(WordCommand::Bold);
+```
+
+There is a theme for each design: `WordFluentTheme`, `WordSimpleTheme`, `WordWinUITheme`,
+`WordMacOSTheme` and `WordMaterialTheme`.
+
+- A `WordSession` is an open document: its text, selection and undo steps, the pages, and the options
+  of the view. Several editors can show the same session.
+- A `WordCanvas` shows the pages and takes the keys and the pointer. Alone it is a viewer, or an
+  editor without anything around it.
+- A `WordEditor` adds the rulers, the panes and the dialogs around a canvas.
+
+Commands are values. `WordCommand::ALL` has all of them, each with a name, an icon and its keys;
+`WordCanvas::state` says whether one can run now and whether it is on, and `WordEditor::run` runs
+it. `WordFlyout` is the same for menus, galleries and palettes. A menu or a ribbon needs nothing
+else, and the one of Document Studio is a table of them
+([`tabs.rs`](../samples/DocumentStudio/tabs.rs)).
+
+`WordEditor::status_changed` tells when a bar around the editor should look again.
+
+## Editing without a window
+
+`Editor` does to a document what a person does, and keeps the steps for undo:
+
+```rust
+use ferroui_word_model::docx::{write_bytes, SaveOptions};
+use ferroui_word_model::edit::Editor;
+use ferroui_word_model::Document;
+
+let mut editor = Editor::new(Document::blank());
+editor.insert_text("Annual Report");
+editor.set_style_by_name("Title");
+editor.new_paragraph();
+editor.insert_table(3, 4);
+let bytes = write_bytes(editor.document(), SaveOptions::default())?;
+```
+
+A `Document` is cheap to copy: blocks that did not change are shared between the copies. Undo, the
+preview of a style while the pointer is over it, and writing a file on another thread are all such
+copies.
+
+What the model does not know is kept and written again at its place, so that a document that was made
+by another program loses nothing when it is saved here.
+
+## What the layout knows
+
+Beside the lines, tables, columns, floating objects, footnotes and endnotes of every document, the
+layout has what only some documents use:
+
+- Hyphenation by the patterns of each language, with the zone and the limit of the settings.
+- Right-to-left and complex text, East Asian rules for the ends of lines, emphasis marks, fitted
+  text, two lines in one, and text above text (ruby).
+- Text from top to bottom in sections, cells and text boxes: East Asian characters stand upright,
+  and the keys with arrows follow the lines.
+- Borders of pages with pictures, line numbers, watermarks, and headers for first and even pages.
+
+## Spelling
+
+The editor checks the text with the checker of the platform, or with any other
+`ISpellChecker` that an application registers. Wrong words get a wave, suggestions are in the
+context menu, and the Spelling pane (F7) goes through the document. Each run is checked in its own
+language.
+
+## Printing and PDF
+
+`WordSession::print_pages` gives the pages to `ferroui-printing`, with the page sizes of each
+section. `WordSession::pdf` writes a PDF document with text that can be searched and copied.
+`WordPrintOptions` says which pages, and whether changes and comments are shown.
+
+## How it stays fast
+
+- Layout is by paragraph. An edit lays out its paragraph, and then only as many pages as it takes
+  until a page begins at the same place as before. Pages that nobody has seen are laid out while the
+  application has nothing to do.
+- A page is a scene that is made once and drawn by the compositor. Scrolling and zooming do not lay
+  out or record anything again. The caret, the selection and the handles of objects are in a layer
+  of their own.
+- Text is shaped once for each run and kept for as long as the run is the same.
+
+## What is not there yet
+
+Macros are kept and not run. Mail merge, the add-ins of Word and documents in the binary format
+(`.doc`) are not supported. The open points are in
+[#2630](https://github.com/wieslawsoltes/FerroUI/issues/2630).
