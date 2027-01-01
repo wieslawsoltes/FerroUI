@@ -1,0 +1,18 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ferroui-testing"
+version = "0.7.0a1"
+description = "Zero-dependency Python helpers for testing FerroUI apps with Playwright, Selenium 4 (Classic & BiDi), Appium, and Robot Framework"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = []
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["ferroui_testing*"]
+
+[tool.setuptools.package-data]
+ferroui_testing = ["py.typed"]

@@ -55,6 +55,13 @@ impl<'a> FlatTree<'a> {
         (0..self.nodes.len()).collect()
     }
 
+    fn descendants_strict(&self, start: usize, out: &mut Vec<usize>) {
+        for &c in &self.nodes[start].children {
+            out.push(c);
+            self.descendants_strict(c, out);
+        }
+    }
+
     fn descendants_inclusive(&self, start: usize, out: &mut Vec<usize>) {
         out.push(start);
         for &c in &self.nodes[start].children {
@@ -65,7 +72,7 @@ impl<'a> FlatTree<'a> {
     fn attr_value(&self, idx: usize, attr: &str) -> Option<String> {
         let el = self.nodes[idx].info;
         match attr {
-            "id" | "resource-id" | "automation-id" => el
+            "id" | "resource-id" | "automation-id" | "data-testid" => el
                 .automation_id
                 .clone()
                 .or_else(|| el.name.clone()),
@@ -75,25 +82,31 @@ impl<'a> FlatTree<'a> {
                 .or_else(|| el.name.clone())
                 .or_else(|| el.automation_name.clone()),
             "name" => el.name.clone().or_else(|| el.automation_name.clone()),
-            "label" | "content-desc" | "automation-name" => {
+            "label" | "content-desc" | "automation-name" | "aria-label" => {
                 el.automation_name.clone().or_else(|| el.text.clone())
             }
             "text" => el.text.clone().or_else(|| el.automation_name.clone()),
-            "value" => el
+            "value" | "aria-valuenow" => el
                 .value
                 .clone()
                 .or_else(|| el.text.clone())
                 .or_else(|| el.range_value.map(|v| format!("{v}"))),
-            "type" | "class" | "tag" => Some(el.type_name.clone()),
+            "type" | "class" | "tag" | "data-ferroui-type" => Some(el.type_name.clone()),
             "classes" => Some(el.classes.join(" ")),
-            "role" => el.role.clone(),
+            "role" => {
+                let raw = el.role.as_deref().unwrap_or(&el.type_name);
+                Some(xpath_role_to_aria(raw, &el.type_name).to_owned())
+            }
             "enabled" => Some(el.enabled.to_string()),
+            "disabled" => (!el.enabled).then(|| "true".to_owned()),
+            "aria-disabled" => Some((!el.enabled).to_string()),
             "visible" | "displayed" => Some(el.visible.to_string()),
+            "hidden" => (!el.visible).then(|| "true".to_owned()),
             "focused" => Some(el.focused.to_string()),
             "hittable" | "clickable" => Some(el.hittable.to_string()),
-            "checked" => el.checked.map(|b| b.to_string()),
-            "selected" => el.selected.or(el.checked).map(|b| b.to_string()),
-            "expanded" => el.expanded.map(|b| b.to_string()),
+            "checked" | "aria-checked" => el.checked.map(|b| b.to_string()),
+            "selected" | "aria-selected" => el.selected.or(el.checked).map(|b| b.to_string()),
+            "expanded" | "aria-expanded" => el.expanded.map(|b| b.to_string()),
             "x" => Some(format!("{}", el.bounds.x.round() as i64)),
             "y" => Some(format!("{}", el.bounds.y.round() as i64)),
             "width" => Some(format!("{}", el.bounds.width.round() as i64)),
@@ -120,6 +133,56 @@ impl<'a> FlatTree<'a> {
     }
 }
 
+fn xpath_role_to_aria<'a>(role: &'a str, type_name: &str) -> &'a str {
+    if type_name.eq_ignore_ascii_case("ToggleSwitch") {
+        return "switch";
+    }
+    match role.to_ascii_lowercase().as_str() {
+        "button" | "splitbutton" => "button",
+        "checkbox" => "checkbox",
+        "radiobutton" => "radio",
+        "combobox" => "combobox",
+        "comboboxitem" | "listitem" => "option",
+        "list" => "listbox",
+        "edit" => "textbox",
+        "hyperlink" => "link",
+        "image" => "img",
+        "menu" => "menu",
+        "menubar" => "menubar",
+        "menuitem" => "menuitem",
+        "progressbar" => "progressbar",
+        "scrollbar" => "scrollbar",
+        "slider" => "slider",
+        "spinner" => "spinbutton",
+        "statusbar" => "status",
+        "tab"
+            if role == "tab"
+                && !type_name.eq_ignore_ascii_case("TabControl")
+                && !type_name.eq_ignore_ascii_case("TabStrip") =>
+        {
+            "tab"
+        }
+        "tab" => "tablist",
+        "tabitem" => "tab",
+        "text" => "text",
+        "toolbar" => "toolbar",
+        "tooltip" => "tooltip",
+        "tree" => "tree",
+        "treeitem" => "treeitem",
+        "datagrid" | "table" | "calendar" => "grid",
+        "dataitem" => "row",
+        "header" => "rowgroup",
+        "headeritem" => "columnheader",
+        "document" => "document",
+        "separator" => "separator",
+        "group" | "expander" => "group",
+        "window" | "pane" | "scrollviewer" => "region",
+        "titlebar" => "banner",
+        "switch" => "switch",
+        _ => role,
+    }
+}
+
 // =============================================================================
 // 1. XPath 1.0 Evaluator
 // =============================================================================
@@ -127,6 +190,7 @@ impl<'a> FlatTree<'a> {
 #[derive(Clone, Debug)]
 enum Axis {
     Child,
+    Descendant,
     DescendantOrSelf,
     SelfNode,
     Parent,
@@ -210,6 +274,17 @@ impl XVal {
 /// Evaluates an XPath 1.0 expression (including `|` unions, axes, functions, and positional
 /// predicates) against the given UI tree roots, returning all matching elements in document order.
 pub fn eval_xpath(roots: &[TreeNode], xpath: &str) -> Result<Vec<ElementInfo>> {
+    eval_xpath_scoped(roots, xpath, false)
+}
+
+/// Evaluates an XPath 1.0 expression with optional element-root context scoping (`scoped_to_root`:
+/// when `true`, the context node is `roots[0]`, matching `POST /element/:id/element` and BiDi
+/// `startNodes`, so `.//Tag` and `./Tag` search descendants without returning `roots[0]` itself).
+pub fn eval_xpath_scoped(
+    roots: &[TreeNode],
+    xpath: &str,
+    scoped_to_root: bool,
+) -> Result<Vec<ElementInfo>> {
     let trimmed = xpath.trim();
     if trimmed.is_empty() {
         return Err(AutomationError::invalid_input("empty XPath expression"));
@@ -218,9 +293,14 @@ pub fn eval_xpath(roots: &[TreeNode], xpath: &str) -> Result<Vec<ElementInfo>> {
     let branches = split_top_level(trimmed, '|');
     let mut seen = HashSet::new();
     let mut out = Vec::new();
+    let ctx_start = if scoped_to_root && !flat.roots.is_empty() {
+        Some(flat.roots[0])
+    } else {
+        None
+    };
     for branch in branches {
         let steps = parse_xpath_path(branch.trim())?;
-        let matches = eval_steps(&flat, &steps, None);
+        let matches = eval_steps(&flat, &steps, ctx_start);
         for idx in matches {
             if seen.insert(idx) {
                 out.push(flat.nodes[idx].info.clone());
@@ -238,14 +318,26 @@ fn eval_steps(flat: &FlatTree<'_>, steps: &[Step], context_start: Option<usize>)
     };
 
     for step in steps {
-        let mut next = Vec::new();
+        let mut next: Vec<Option<usize>> = Vec::new();
         let mut seen = HashSet::new();
         for &ctx in &current {
+            if matches!(step.axis, Axis::SelfNode) && ctx.is_none() {
+                // `.` at virtual document root preserves document-root context so `.//Tag` and
+                // `./Root` resolve identically to `//Tag` and `/Root`.
+                if !next.contains(&None) {
+                    next.push(None);
+                }
+                continue;
+            }
             let mut candidates = Vec::new();
             match step.axis {
                 Axis::Child => match ctx {
                     None => candidates.extend(flat.roots.iter().copied()),
                     Some(id) => candidates.extend(flat.nodes[id].children.iter().copied()),
+                },
+                Axis::Descendant => match ctx {
+                    None => candidates.extend(flat.all_indices()),
+                    Some(id) => flat.descendants_strict(id, &mut candidates),
                 },
                 Axis::DescendantOrSelf => match ctx {
                     None => candidates.extend(flat.all_indices()),
@@ -459,7 +551,24 @@ fn eval_expr(flat: &FlatTree<'_>, idx: usize, pos1: usize, last: usize, expr: &E
     }
 }
 
+const MAX_QUERY_LEN: usize = 16 * 1024;
+const MAX_QUERY_DEPTH: usize = 64;
+
 fn parse_xpath_path(input: &str) -> Result<Vec<Step>> {
+    if input.len() > MAX_QUERY_LEN {
+        return Err(AutomationError::invalid_input(format!(
+            "XPath expression exceeds {MAX_QUERY_LEN} byte limit"
+        )));
+    }
+    parse_xpath_path_depth(input, 0)
+}
+
+fn parse_xpath_path_depth(input: &str, depth: usize) -> Result<Vec<Step>> {
+    if depth > MAX_QUERY_DEPTH {
+        return Err(AutomationError::invalid_input(format!(
+            "XPath nesting exceeds maximum depth of {MAX_QUERY_DEPTH}"
+        )));
+    }
     let mut i = 0;
     let mut steps = Vec::new();
 
@@ -483,7 +592,7 @@ fn parse_xpath_path(input: &str) -> Result<Vec<Step>> {
         let mut axis = Axis::Child;
         if chars[i] == '/' {
             if i + 1 < chars.len() && chars[i + 1] == '/' {
-                axis = Axis::DescendantOrSelf;
+                axis = Axis::Descendant;
                 i += 2;
             } else {
                 axis = Axis::Child;
@@ -541,7 +650,8 @@ fn parse_xpath_path(input: &str) -> Result<Vec<Step>> {
         let rest = if let Some((ax_name, after)) = seg.split_once("::") {
             axis = match ax_name.trim() {
                 "child" => Axis::Child,
-                "descendant" | "descendant-or-self" => Axis::DescendantOrSelf,
+                "descendant" => Axis::Descendant,
+                "descendant-or-self" => Axis::DescendantOrSelf,
                 "self" => Axis::SelfNode,
                 "parent" => Axis::Parent,
                 "ancestor" | "ancestor-or-self" => Axis::Ancestor,
@@ -561,7 +671,7 @@ fn parse_xpath_path(input: &str) -> Result<Vec<Step>> {
         let (node_test, pred_strs) = split_node_and_predicates(rest)?;
         let mut predicates = Vec::with_capacity(pred_strs.len());
         for p in pred_strs {
-            predicates.push(parse_expr(&p)?);
+            predicates.push(parse_expr_depth(&p, depth + 1)?);
         }
         steps.push(Step {
             axis,
@@ -635,7 +745,12 @@ fn split_node_and_predicates(seg: &str) -> Result<(String, Vec<String>)> {
     ))
 }
 
-fn parse_expr(input: &str) -> Result<Expr> {
+fn parse_expr_depth(input: &str, depth: usize) -> Result<Expr> {
+    if depth > MAX_QUERY_DEPTH {
+        return Err(AutomationError::invalid_input(format!(
+            "XPath expression nesting exceeds maximum depth of {MAX_QUERY_DEPTH}"
+        )));
+    }
     let s = strip_outer_parens(input.trim());
     if s.is_empty() {
         return Err(AutomationError::invalid_input("empty XPath predicate"));
@@ -643,11 +758,17 @@ fn parse_expr(input: &str) -> Result<Expr> {
 
     // Lowest precedence: `or`
     if let Some((l, r)) = split_keyword_op(s, "or") {
-        return Ok(Expr::Or(Box::new(parse_expr(l)?), Box::new(parse_expr(r)?)));
+        return Ok(Expr::Or(
+            Box::new(parse_expr_depth(l, depth + 1)?),
+            Box::new(parse_expr_depth(r, depth + 1)?),
+        ));
     }
     // Next: `and`
     if let Some((l, r)) = split_keyword_op(s, "and") {
-        return Ok(Expr::And(Box::new(parse_expr(l)?), Box::new(parse_expr(r)?)));
+        return Ok(Expr::And(
+            Box::new(parse_expr_depth(l, depth + 1)?),
+            Box::new(parse_expr_depth(r, depth + 1)?),
+        ));
     }
     // Comparisons: `!=`, `<=`, `>=`, `=`, `<`, `>`
     for (tok, op) in [
@@ -661,8 +782,8 @@ fn parse_expr(input: &str) -> Result<Expr> {
         if let Some((l, r)) = split_binary_token(s, tok) {
             return Ok(Expr::Compare {
                 op,
-                lhs: Box::new(parse_expr(l)?),
-                rhs: Box::new(parse_expr(r)?),
+                lhs: Box::new(parse_expr_depth(l, depth + 1)?),
+                rhs: Box::new(parse_expr_depth(r, depth + 1)?),
             });
         }
     }
@@ -696,7 +817,7 @@ fn parse_expr(input: &str) -> Result<Expr> {
                 let mut args = Vec::new();
                 if !inner.is_empty() {
                     for part in split_top_level(inner, ',') {
-                        args.push(parse_expr(part.trim())?);
+                        args.push(parse_expr_depth(part.trim(), depth + 1)?);
                     }
                 }
                 if fname == "not" && args.len() == 1 {
@@ -711,7 +832,7 @@ fn parse_expr(input: &str) -> Result<Expr> {
     }
 
     // Relative path expression inside predicate (e.g. `[TextBlock]` or `[.//Button]`).
-    let steps = parse_xpath_path(s)?;
+    let steps = parse_xpath_path_depth(s, depth + 1)?;
     Ok(Expr::Path(steps))
 }
 
@@ -873,6 +994,11 @@ fn split_binary_token<'a>(s: &'a str, tok: &str) -> Option<(&'a str, &'a str)> {
 /// Evaluates an Android `UiSelector` expression (e.g.
 /// `new UiSelector().resourceId("DemoButton").textContains("Standard")`).
 pub fn eval_android_uiautomator(roots: &[TreeNode], expr: &str) -> Result<Vec<ElementInfo>> {
+    if expr.len() > MAX_QUERY_LEN {
+        return Err(AutomationError::invalid_input(format!(
+            "UiSelector expression exceeds {MAX_QUERY_LEN} byte limit"
+        )));
+    }
     let flat = FlatTree::from_roots(roots);
     let mut clauses: Vec<(String, String)> = Vec::new();
     let mut idx = 0usize;
@@ -915,7 +1041,11 @@ pub fn eval_android_uiautomator(roots: &[TreeNode], expr: &str) -> Result<Vec<El
                 if !method.is_empty() {
                     clauses.push((method, arg));
                 }
+                if idx < chars.len() && chars[idx] == ')' {
+                    idx += 1;
+                }
             }
+            continue;
         }
         idx += 1;
     }
@@ -1013,29 +1143,46 @@ pub fn eval_android_uiautomator(roots: &[TreeNode], expr: &str) -> Result<Vec<El
 
 /// Evaluates an iOS `NSPredicate` expression (e.g. `type == 'XCUIElementTypeButton' AND label CONTAINS 'Standard'`).
 pub fn eval_ios_predicate(roots: &[TreeNode], predicate: &str) -> Result<Vec<ElementInfo>> {
+    if predicate.len() > MAX_QUERY_LEN {
+        return Err(AutomationError::invalid_input(format!(
+            "iOS predicate exceeds {MAX_QUERY_LEN} byte limit"
+        )));
+    }
     let flat = FlatTree::from_roots(roots);
     let mut out = Vec::new();
     for idx in flat.all_indices() {
-        if eval_predicate_node(&flat, idx, predicate.trim())? {
+        if eval_predicate_node_depth(&flat, idx, predicate.trim(), 0)? {
             out.push(flat.nodes[idx].info.clone());
         }
     }
     Ok(out)
 }
 
-fn eval_predicate_node(flat: &FlatTree<'_>, idx: usize, expr: &str) -> Result<bool> {
+fn eval_predicate_node_depth(
+    flat: &FlatTree<'_>,
+    idx: usize,
+    expr: &str,
+    depth: usize,
+) -> Result<bool> {
+    if depth > MAX_QUERY_DEPTH {
+        return Err(AutomationError::invalid_input(format!(
+            "iOS predicate nesting exceeds maximum depth of {MAX_QUERY_DEPTH}"
+        )));
+    }
     let s = strip_outer_parens(expr.trim());
     if let Some((l, r)) = split_keyword_op(s, "OR") {
-        return Ok(eval_predicate_node(flat, idx, l)? || eval_predicate_node(flat, idx, r)?);
+        return Ok(eval_predicate_node_depth(flat, idx, l, depth + 1)?
+            || eval_predicate_node_depth(flat, idx, r, depth + 1)?);
     }
     if let Some((l, r)) = split_keyword_op(s, "AND") {
-        return Ok(eval_predicate_node(flat, idx, l)? && eval_predicate_node(flat, idx, r)?);
+        return Ok(eval_predicate_node_depth(flat, idx, l, depth + 1)?
+            && eval_predicate_node_depth(flat, idx, r, depth + 1)?);
     }
     if let Some(rest) = s
         .strip_prefix("NOT ")
         .or_else(|| s.strip_prefix("not "))
     {
-        return Ok(!eval_predicate_node(flat, idx, rest)?);
+        return Ok(!eval_predicate_node_depth(flat, idx, rest, depth + 1)?);
     }
 
     for kw in [
@@ -1110,8 +1257,46 @@ fn bool_or_str_eq(got: &str, want: &str) -> bool {
         )
 }
 
+fn split_class_chain_segments(raw: &str) -> Vec<&str> {
+    let mut out = Vec::new();
+    let mut start = 0usize;
+    let mut quote: Option<char> = None;
+    let mut in_backtick = false;
+    let mut bracket_depth = 0usize;
+    for (idx, c) in raw.char_indices() {
+        if let Some(q) = quote {
+            if c == q {
+                quote = None;
+            }
+        } else if in_backtick {
+            if c == '`' {
+                in_backtick = false;
+            }
+        } else {
+            match c {
+                '\'' | '"' => quote = Some(c),
+                '`' => in_backtick = true,
+                '[' => bracket_depth += 1,
+                ']' => bracket_depth = bracket_depth.saturating_sub(1),
+                '/' if bracket_depth == 0 => {
+                    out.push(&raw[start..idx]);
+                    start = idx + 1;
+                }
+                _ => {}
+            }
+        }
+    }
+    out.push(&raw[start..]);
+    out
+}
+
 /// Evaluates an iOS Class Chain expression (e.g. ``**/XCUIElementTypeButton[`label == "Standard button"`][1]``).
 pub fn eval_ios_class_chain(roots: &[TreeNode], chain: &str) -> Result<Vec<ElementInfo>> {
+    if chain.len() > MAX_QUERY_LEN {
+        return Err(AutomationError::invalid_input(format!(
+            "iOS class chain exceeds {MAX_QUERY_LEN} byte limit"
+        )));
+    }
     let flat = FlatTree::from_roots(roots);
     let mut current: Vec<Option<usize>> = vec![None];
     let raw = chain.trim();
@@ -1119,7 +1304,7 @@ pub fn eval_ios_class_chain(roots: &[TreeNode], chain: &str) -> Result<Vec<Eleme
         return Err(AutomationError::invalid_input("empty iOS class chain"));
     }
 
-    for segment in raw.split('/') {
+    for segment in split_class_chain_segments(raw) {
         let seg = segment.trim();
         if seg.is_empty() {
             continue;
@@ -1169,7 +1354,7 @@ pub fn eval_ios_class_chain(roots: &[TreeNode], chain: &str) -> Result<Vec<Eleme
                 let inner = &pt[1..pt.len() - 1];
                 let mut kept = Vec::new();
                 for id in matched {
-                    if eval_predicate_node(&flat, id, inner)? {
+                    if eval_predicate_node_depth(&flat, id, inner, 0)? {
                         kept.push(id);
                     }
                 }

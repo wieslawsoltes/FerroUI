@@ -9535,6 +9535,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "testing-showcase"
+version = "0.7.0-preview.1"
+dependencies = [
+ "ferroui-automation",
+ "ferroui-base",
+ "ferroui-controls",
+ "ferroui-devtools",
+ "ferroui-headless",
+ "ferroui-inspect",
+ "ferroui-platform-integration",
+ "ferroui-themes-simple",
+ "ferroui-vello",
+ "serde_json",
+]
+
+[[package]]
 name = "text-test-app"
 version = "0.7.0-preview.1"
 dependencies = [
