@@ -59,7 +59,9 @@ pub struct SlideRenderer {
 
 impl SlideRenderer {
     pub fn new(render: Rc<dyn IPlatformRenderInterface>, text: TextContext) -> Self {
-        Self { render, text, images: ImageCache::default(), graphics: Vec::new(), behind: RefCell::default() }
+        let images = ImageCache::default();
+        images.add_vector_reader(ferroui_metafile::vector_reader());
+        Self { render, text, images, graphics: Vec::new(), behind: RefCell::default() }
     }
 
     /// Adds a renderer of charts or of other graphics in frames.
