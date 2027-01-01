@@ -9,14 +9,14 @@ use crate::show::ShowPreview;
 use ferroui_base::media::{DrawingContext, FlowDirection, FontFamily, FormattedText, Typeface};
 use ferroui_base::utilities::Locale;
 use ferroui_base::{Point, Rect, Size};
-use ferroui_controls_office::{DrawTile, TileLabels};
+use ferroui_controls_office::{DrawTile, Tile, TileLabels};
 use ferroui_drawingml::color::{ColorContext, ColorMap, ColorScheme, DrawingColor, SchemeColor, SchemeSlot};
 use ferroui_drawingml::drawing::Scene;
 use ferroui_drawingml::fill::Fill;
 use ferroui_drawingml::theme::FontScheme;
 use ferroui_presentation::edit::{BackgroundTone, Editor};
 use ferroui_presentation::model::{Design, DesignColors, DesignFonts, Presentation, SheetRef};
-use ferroui_presentation::render::{LaidShape, LaidSheet};
+use ferroui_presentation::render::{LaidShape, LaidSheet, SlideRenderer};
 use ferroui_presentation::transition::{Frame, Transition, TransitionKind};
 use std::rc::Rc;
 
@@ -121,6 +121,16 @@ fn theme_picture(context: &mut DrawingContext, sheet: &LaidSheet, _scale: f64) {
         let rect = Rect::new(width * 0.09 + index as f64 * side * 1.15, height * 0.76, side, height * 0.07);
         context.draw_rectangle(Some(&brush(argb(&theme.colors, slot))), None, rect, 0.0, 0.0, &Default::default());
     }
+}
+
+/// A tile with the sheet of a presentation, such as its first slide. `make` is called when the tile
+/// is first seen.
+pub fn slide_tile(
+    renderer: &Rc<SlideRenderer>,
+    name: impl Into<String>,
+    make: impl Fn() -> Option<(Presentation, SheetRef)> + 'static,
+) -> Tile {
+    Tile { name: name.into(), draw: sheet_tile(renderer, make, |_, _, _| {}, false) }
 }
 
 pub(super) fn theme_gallery(editor: &PresentationEditor) -> Option<Gallery> {

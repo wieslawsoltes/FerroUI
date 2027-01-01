@@ -378,6 +378,7 @@ members = [
     "samples/SingleProjectSandbox",
     "samples/GpuInterop",
     "samples/PhysicsSandbox",
+    "samples/PresentationStudio",
     "samples/FluxRelay",
     "samples/StandaloneWindowWgpu",
     "samples/StandaloneCanvas2D",

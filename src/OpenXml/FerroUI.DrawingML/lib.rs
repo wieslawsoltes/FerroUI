@@ -4,6 +4,7 @@
 //!
 //! - [`color`], [`fill`], [`line`], [`effect`], [`picture`] and [`three_d`]: how a shape is
 //!   painted; [`geometry`]: its outline; [`transform`]: where it is.
+//! - [`designs`]: the colors and fonts of the galleries of themes.
 //! - [`diagram`]: the shapes of SmartArt.
 //! - [`looks`]: ready-made looks for the galleries of an editor.
 //! - [`table`]: tables, their styles, their layout and their changes.
@@ -18,6 +19,7 @@
 #![forbid(unsafe_code)]
 
 pub mod color;
+pub mod designs;
 pub mod diagram;
 pub mod drawing;
 pub mod effect;

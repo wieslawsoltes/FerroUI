@@ -1,7 +1,7 @@
 //! Finding and replacing text, and fonts.
 
 use super::{Editor, Selection, TextPlace, TextSelection};
-use crate::model::{ShapeContent, Sheet, SheetRef};
+use crate::model::{Presentation, ShapeContent, Sheet, SheetRef};
 use ferroui_drawingml::text::{TextBody, TextFont, TextRange};
 use std::sync::Arc;
 
@@ -41,6 +41,40 @@ fn texts(sheet: &Sheet) -> Vec<(TextPlace, Arc<TextBody>)> {
 impl FindOptions {
     fn in_text(&self, text: &TextBody) -> Vec<TextRange> {
         text.find(&self.text, self.matches_case, self.whole_words)
+    }
+}
+
+/// How much there is in a presentation.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Statistics {
+    pub slides: usize,
+    /// How many of the slides the show leaves out.
+    pub hidden_slides: usize,
+    /// How many slides have notes.
+    pub notes: usize,
+    /// The words and the paragraphs with text on the slides, and in the notes.
+    pub words: usize,
+    pub paragraphs: usize,
+}
+
+impl Presentation {
+    pub fn statistics(&self) -> Statistics {
+        let mut found = Statistics { slides: self.slide_count(), ..Statistics::default() };
+        let mut count = |text: &TextBody| {
+            for paragraph in &text.paragraphs {
+                let words = paragraph.text().split_whitespace().count();
+                found.words += words;
+                found.paragraphs += usize::from(words > 0);
+            }
+        };
+        for slide in self.slides() {
+            texts(&slide).iter().for_each(|(_, text)| count(text));
+        }
+        let notes: Vec<TextBody> = (0..self.slide_count()).filter_map(|slide| self.notes(slide)).collect();
+        notes.iter().for_each(&mut count);
+        found.notes = notes.iter().filter(|notes| !notes.is_empty()).count();
+        found.hidden_slides = self.slides().filter(|slide| slide.is_hidden()).count();
+        found
     }
 }
 

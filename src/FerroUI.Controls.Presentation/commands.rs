@@ -342,7 +342,7 @@ impl EditorCommand {
     }
 
     /// The command for keys that are pressed.
-    pub(crate) fn for_keys(e: &KeyEventArgs) -> Option<Self> {
+    pub fn for_keys(e: &KeyEventArgs) -> Option<Self> {
         let command = platform_keys().command_modifiers;
         let runs = |keys: &str| gesture(keys, command).is_some_and(|gesture| gesture.matches(Some(e)));
         Self::ALL.iter().copied().find(|command| {
@@ -353,7 +353,7 @@ impl EditorCommand {
 
     /// Whether the keys of the command work while something other than the slide has the focus,
     /// such as the notes, where the keys for characters are for their own text.
-    pub(crate) fn is_global(self) -> bool {
+    pub fn is_global(self) -> bool {
         use EditorCommand as C;
         matches!(
             self,
