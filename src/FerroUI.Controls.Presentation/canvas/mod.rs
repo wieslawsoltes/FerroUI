@@ -4,14 +4,18 @@
 mod caret;
 mod chart;
 mod crop;
+mod dropper;
 mod keyboard;
+mod nodes;
 mod overlay;
 mod pointer;
 mod target;
 mod text_client;
 mod tools;
 
+pub(crate) use dropper::TakeColor;
 pub(crate) use keyboard::platform_keys;
+pub use nodes::NodeCommand;
 pub use overlay::SlideOverlay;
 pub(crate) use overlay::{brush, pen};
 pub use tools::EditorTool;
@@ -33,6 +37,7 @@ use ferroui_base::{
     ferro_class, ferro_impl_classes, instantiate, FerroObjectImpl, Matrix, Point, Rect, Ref, RelativePoint, Size,
     StyledElementImpl, Vector, Visual, VisualImpl,
 };
+use ferroui_controls::automation::peers::AutomationPeer;
 use ferroui_controls::{ControlImpl, Panel, PanelImpl};
 use ferroui_presentation::edit::{Editor, TextPlace};
 use ferroui_presentation::render::LaidSheet;
@@ -64,8 +69,12 @@ pub struct SlideCanvas {
     points: RefCell<Vec<Point>>,
     /// Where the pointer is, on the sheet.
     pointer: Cell<Option<Point>>,
+    /// The slide that a color is taken from.
+    pixels: RefCell<Option<dropper::Pixels>>,
     /// The picture that is cropped.
     cropped: Cell<Option<u32>>,
+    /// The shape whose points are edited.
+    nodes: nodes::NodeState,
     client: RefCell<Option<Rc<SlideTextClient>>>,
     /// Whether text of an input method that is not finished is in the document.
     composing: Cell<bool>,
@@ -92,7 +101,14 @@ ferroui_base::ferro_class_info!(SlideCanvas {
     new: SlideCanvas::new,
     markup: { namespace: "FerroUI.Controls" },
 });
-ferro_impl_classes!(SlideCanvas: StyledElementImpl, InteractiveImpl, PanelImpl, FerroObjectImpl, ControlImpl);
+ferro_impl_classes!(SlideCanvas: StyledElementImpl, InteractiveImpl, PanelImpl, FerroObjectImpl);
+
+#[ferroui_base::ferro_override]
+impl ControlImpl for SlideCanvas {
+    fn on_create_automation_peer(this: &Self) -> Ref<AutomationPeer> {
+        crate::automation::canvas_peer(this)
+    }
+}
 
 impl VisualImpl for SlideCanvas {
     fn render(this: &Self, context: &mut DrawingContext) {
@@ -182,7 +198,9 @@ impl SlideCanvas {
             drag: RefCell::new(Drag::None),
             points: RefCell::default(),
             pointer: Cell::new(None),
+            pixels: RefCell::default(),
             cropped: Cell::new(None),
+            nodes: Default::default(),
             client: RefCell::default(),
             composing: Cell::new(false),
             is_read_only: Cell::new(false),
@@ -228,8 +246,12 @@ impl SlideCanvas {
     }
 
     fn on_changed(&self, change: SessionChange) {
+        if change.document || change.view || !self.is_picking_color() {
+            self.forget_pixels();
+        }
         if change.view || change.reset {
             self.cropped.set(None);
+            self.leave_points();
             self.points.borrow_mut().clear();
             *self.drag.borrow_mut() = Drag::None;
             self.composing.set(false);
@@ -239,6 +261,9 @@ impl SlideCanvas {
             if self.cropped.get().is_some() && self.cropped.get() != selected {
                 self.cropped.set(None);
             }
+            if self.edited_points().is_some_and(|shape| Some(shape) != selected) {
+                self.leave_points();
+            }
         }
         self.refresh();
         if change.selection || change.document {
@@ -246,6 +271,7 @@ impl SlideCanvas {
             self.notify_text_client(change);
         }
         self.update_cursor();
+        crate::automation::refresh(self);
     }
 
     /// Shows the sheet as it is now.

@@ -1,11 +1,12 @@
 //! The presentation that is edited, shared by all controls that show a part of it.
 
+use crate::canvas::TakeColor;
 use ferroui_base::reactive::{Disposable, IDisposable, Subscription};
 use ferroui_base::utilities::HandlerList;
 use ferroui_document_text::TextContext;
 use ferroui_presentation::edit::{Clip, CopiedFormat, CorrectOptions, Editor, SnapOptions};
 use ferroui_presentation::model::{Presentation, SheetRef};
-use ferroui_presentation::render::{DateTime, LaidSheet, SlideRenderer};
+use ferroui_presentation::render::{LaidSheet, SlideRenderer, SlideTime};
 use std::cell::{Cell, RefCell};
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
@@ -63,6 +64,7 @@ pub struct PresentationSession {
     author: RefCell<(String, String)>,
     /// Something is shown as it would be, and is taken back before the next edit.
     is_previewing: Cell<bool>,
+    color_picker: RefCell<Option<TakeColor>>,
 }
 
 impl PresentationSession {
@@ -75,6 +77,7 @@ impl PresentationSession {
 
     /// A session with a renderer that was made for it, such as one that draws charts of its own.
     pub fn with_renderer(renderer: Rc<SlideRenderer>, document: Presentation) -> Rc<Self> {
+        renderer.images().add_vector_reader(ferroui_controls_office::svg_reader());
         let mut editor = Editor::new(renderer, document);
         editor.set_now(Some(now()));
         Rc::new(Self {
@@ -88,6 +91,7 @@ impl PresentationSession {
             path: RefCell::default(),
             author: RefCell::new(("Author".to_owned(), "A".to_owned())),
             is_previewing: Cell::new(false),
+            color_picker: RefCell::default(),
         })
     }
 
@@ -165,7 +169,11 @@ impl PresentationSession {
         }
     }
 
-    fn raise_options(&self) {
+    pub(crate) fn color_picker(&self) -> &RefCell<Option<TakeColor>> {
+        &self.color_picker
+    }
+
+    pub(crate) fn raise_options(&self) {
         self.raise(SessionChange { options: true, ..SessionChange::default() });
     }
 
@@ -276,9 +284,9 @@ impl PresentationSession {
 }
 
 /// The local time, for fields with the date and for comments.
-pub(crate) fn now() -> DateTime {
+pub(crate) fn now() -> SlideTime {
     let now = ferroui_base::utilities::DateTime::now();
-    DateTime {
+    SlideTime {
         year: now.year(),
         month: now.month() as u8,
         day: now.day() as u8,

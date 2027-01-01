@@ -2,6 +2,7 @@
 
 use crate::commands::EditorCommand;
 use crate::editor::{EditorStatus, PresentationEditor};
+use crate::session::PresentationSession;
 use ferroui_base::layout::HorizontalAlignment;
 use ferroui_base::{Ref, Thickness, WeakRef};
 use ferroui_controls::primitives::ScrollBarVisibility;
@@ -332,6 +333,7 @@ pub(super) fn palette(
             }
         })
         .detach();
+    let close = Rc::clone(done);
     let (weak, done) = (editor.to_ref().downgrade(), Rc::clone(done));
     palette
         .picked(move |color| {
@@ -343,5 +345,32 @@ pub(super) fn palette(
             editor.focus_slide();
         })
         .detach();
+    connect_eyedropper(&palette, {
+        let weak = editor.to_ref().downgrade();
+        move || weak.upgrade()?.session()
+    });
+    let done = Rc::clone(&close);
+    palette.eyedropper_requested(move || done()).detach();
     palette
+}
+
+/// Lets a palette take a color from the slide.
+pub(crate) fn connect_eyedropper(
+    palette: &Ref<ColorPalette>,
+    session: impl Fn() -> Option<Rc<PresentationSession>> + 'static,
+) {
+    palette.set_has_eyedropper(true);
+    let weak = palette.downgrade();
+    palette
+        .eyedropper_requested(move || {
+            let (Some(palette), Some(session)) = (weak.upgrade(), session()) else { return };
+            session.preview(None);
+            // The palette stays alive until the color is there.
+            session.pick_color(Rc::new(move |color| {
+                if let Some(color) = color {
+                    palette.pick(PaletteColor::of_color(color));
+                }
+            }));
+        })
+        .detach();
 }

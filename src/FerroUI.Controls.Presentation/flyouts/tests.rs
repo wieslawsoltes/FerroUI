@@ -3,9 +3,10 @@
 use super::EditorFlyout as F;
 use crate::commands::EditorCommand;
 use crate::editor::PresentationEditor;
-use crate::tests::{run, session, settle, window_with, Stage, PICTURE};
-use ferroui_base::{ObjectType, Ref, StaticType, Visual};
-use ferroui_controls::{Control, MenuFlyout};
+use crate::tests::{run, session, settle, window_with, Stage, NONE, PICTURE};
+use ferroui_base::interactivity::RoutedEventArgs;
+use ferroui_base::{ObjectType, Point, Ref, StaticType, Visual};
+use ferroui_controls::{Button, Control, MenuFlyout, TextBlock};
 use ferroui_controls_office::{icon_names, ColorPalette, PaletteColor, ShapeGallery, TableSizePicker, TileGallery};
 use ferroui_drawingml::color::{SchemeColor, SchemeSlot};
 use ferroui_drawingml::fill::Fill;
@@ -45,6 +46,19 @@ impl Opened {
         gallery.pick(index);
         settle();
         assert!(self.is_done.get());
+    }
+
+    /// Clicks the row with a text.
+    fn press_row(&self, text: &str) {
+        fn find(root: &Ref<Visual>, text: &str) -> Option<Ref<Button>> {
+            root.visual_children().to_vec().iter().find_map(|child| {
+                let label = child.clone().cast::<TextBlock>().filter(|label| label.text().as_deref() == Some(text));
+                label.and_then(|label| label.find_ancestor_of_type::<Button>(false)).or_else(|| find(child, text))
+            })
+        }
+        let button = find(&self.window.clone().upcast(), text).expect("the flyout has such a row");
+        button.raise_event(&RoutedEventArgs::with_event(Button::click_event()));
+        settle();
     }
 
     fn close(self) {
@@ -156,7 +170,7 @@ fn every_flyout_has_something_for_its_selection() {
                     let push = TransitionKind::all().iter().position(|kinds| kinds.len() > 1).unwrap();
                     editors.pick(F::Transitions, push);
                 }
-                F::GroupShapes => {
+                F::GroupShapes | F::MergeShapes => {
                     let both = Selection::shapes(vec![editors.shape, editors.picture]);
                     editors.stage.session.edit(|editor| editor.select(both));
                 }
@@ -308,6 +322,29 @@ fn shapes_tables_and_colors_are_chosen() {
         assert_eq!(fill(), Some(accent));
         assert!(!control.apply_last_color(F::Shapes));
 
+        // A color is taken from the slide: here from the same shape, which stays as it is.
+        let opened = editors.open(F::FontColor).unwrap();
+        opened.press_row("Eyedropper");
+        assert!(session.is_picking_color());
+        let bounds = session.read(|editor| editor.selected()[0].bounds());
+        let canvas = control.slide_editor().canvas();
+        let at = canvas.to_canvas(Point::new(bounds.x + 12.0, bounds.center().y));
+        editors.stage.click_window(canvas.translate_point(at, &editors.stage.window).unwrap(), NONE);
+        assert!(!session.is_picking_color());
+        let shown = session.read(|editor| {
+            let context = &editor.laid().context;
+            let solid = |fill: Option<Fill>| match fill {
+                Some(Fill::Solid(color)) => Some(color.resolve(&context.theme_context().colors(None)).to_color()),
+                _ => None,
+            };
+            (
+                solid(editor.selected()[0].shape.properties.fill.clone()),
+                solid(editor.text_format().characters.fill.clone()),
+            )
+        });
+        assert!(shown.0.is_some() && shown.0 == shown.1, "{shown:?}");
+        opened.close();
+
         let opened = editors.open(F::Table).unwrap();
         opened.part::<TableSizePicker>().pick(4, 2);
         opened.close();
@@ -341,6 +378,16 @@ fn flyouts_are_filled_when_they_open() {
         flyout.hide();
         settle();
         assert!(!content());
+
+        // What is wider than the flyouts of the theme is not scrolled sideways.
+        let flyout = control.flyout(F::InsertChart);
+        flyout.show_at(control);
+        settle();
+        let content = flyout.clone().cast::<ferroui_controls::Flyout>().unwrap().content().unwrap();
+        let content = content.as_any().downcast_ref::<Ref<Control>>().unwrap().clone();
+        let scroller = content.find_ancestor_of_type::<ferroui_controls::ScrollViewer>(false).unwrap();
+        assert!(scroller.extent().width <= scroller.viewport().width + 0.5, "{:?}", scroller.extent());
+        flyout.hide();
         editors.close();
     });
 }

@@ -14,6 +14,7 @@ mod tests;
 mod text;
 
 pub(crate) use charts::chart_menu;
+pub(crate) use gallery::connect_eyedropper;
 pub use gallery::{FlyoutChoices, FlyoutRow};
 pub use slides::slide_tile;
 
@@ -23,7 +24,7 @@ use crate::editor::PresentationEditor;
 use ferroui_base::media::Color;
 use ferroui_base::Ref;
 use ferroui_controls::primitives::FlyoutBase;
-use ferroui_controls::{Control, Flyout, MenuFlyout};
+use ferroui_controls::{Control, Flyout, FlyoutPresenter, MenuFlyout};
 use ferroui_controls_office::PaletteColor;
 use ferroui_drawingml::color::{SchemeColor, SchemeSlot};
 use std::rc::Rc;
@@ -129,6 +130,7 @@ flyouts! {
     Arrange, "Arrange", "Arrange";
     AlignShapes, "Align", "AlignLeft";
     GroupShapes, "Group", "Group";
+    MergeShapes, "Merge Shapes", "MergeShapes";
     RotateShapes, "Rotate", "RotateRight";
     BringForward, "Bring Forward", "BringForward";
     SendBackward, "Send Backward", "SendBackward";
@@ -292,6 +294,20 @@ impl PresentationEditor {
                     }
                 });
                 let content = this.flyout_content(kind, done);
+                if let Some(content) = &content {
+                    let weak = content.downgrade();
+                    content
+                        .attached_to_visual_tree(move |_| {
+                            // Themes have flyouts for text in mind. A gallery is as wide as it is made.
+                            let content = weak.upgrade();
+                            let presenter =
+                                content.and_then(|content| content.find_ancestor_of_type::<FlyoutPresenter>(false));
+                            if let Some(presenter) = presenter {
+                                presenter.set_max_width(f64::INFINITY);
+                            }
+                        })
+                        .detach();
+                }
                 flyout.set_content(content.map(|content| Rc::new(content) as _));
             })
             .detach();

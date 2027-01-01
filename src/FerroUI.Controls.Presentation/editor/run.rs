@@ -6,6 +6,7 @@ use crate::clipboard::{keep, paste, PasteOption};
 use crate::commands::EditorCommand;
 use crate::session::{PresentationSession, ViewOptions};
 use ferroui_base::Visual;
+use ferroui_drawingml::geometry::Merge;
 use ferroui_drawingml::table::{CellRange, TableProperties};
 use ferroui_drawingml::text::{
     Autofit, ParagraphProperties, TextAlignment, TextAnchor, TextSpacing, TextWrap, VerticalText,
@@ -373,6 +374,7 @@ impl PresentationEditor {
             C::DeleteEquationColumn => edit(&|editor| editor.delete_equation_cells(true)),
             // Charts
             C::SwitchRowColumn => edit(&|editor| editor.switch_chart_rows()),
+            C::EditChartData => self.toggle_chart_data(),
             C::EditChartTitle => self.ask_for_chart_title(),
             C::SlideSize => self.ask_for_slide_size(),
             C::ReplaceFonts => self.ask_for_fonts(),
@@ -391,6 +393,15 @@ impl PresentationEditor {
             C::SendBackward => edit(&|editor| editor.order_shapes(Order::Backward)),
             C::Group => edit(&|editor| editor.group()),
             C::Ungroup => edit(&|editor| editor.ungroup()),
+            C::EditPoints => {
+                canvas.toggle_points();
+                canvas.focus()
+            }
+            C::MergeUnion => edit(&|editor| editor.merge_shapes(Merge::Union)),
+            C::MergeCombine => edit(&|editor| editor.merge_shapes(Merge::Combine)),
+            C::MergeFragment => edit(&|editor| editor.merge_shapes(Merge::Fragment)),
+            C::MergeIntersect => edit(&|editor| editor.merge_shapes(Merge::Intersect)),
+            C::MergeSubtract => edit(&|editor| editor.merge_shapes(Merge::Subtract)),
             C::AlignLeft => align(Alignment::Left),
             C::AlignCenter => align(Alignment::Center),
             C::AlignRight => align(Alignment::Right),
@@ -533,6 +544,7 @@ impl PresentationEditor {
             C::AnimationPane => self.toggle_pane(EditorPane::Animation),
             C::CommentsPane => self.toggle_pane(EditorPane::Comments),
             C::SelectionPane => self.toggle_pane(EditorPane::Selection),
+            C::ReuseSlides => self.toggle_pane(EditorPane::Reuse),
             // Masters
             C::DuplicateLayout => edit(&|editor| editor.duplicate_layout()),
             C::DeleteLayout => edit(&|editor| editor.delete_layout()),

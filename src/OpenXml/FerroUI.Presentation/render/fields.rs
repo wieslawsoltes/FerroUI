@@ -4,7 +4,7 @@ use ferroui_drawingml::text::Field;
 
 /// A date and a time, as the clock of the user has it.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
-pub struct DateTime {
+pub struct SlideTime {
     pub year: i32,
     /// From 1 to 12.
     pub month: u8,
@@ -30,7 +30,7 @@ const MONTHS: [&str; 12] = [
 ];
 const DAYS: [&str; 7] = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
-impl DateTime {
+impl SlideTime {
     fn weekday(self) -> usize {
         // Sakamoto's method for the Gregorian calendar.
         const SHIFT: [i32; 12] = [0, 3, 2, 5, 0, 3, 5, 1, 4, 6, 2, 4];
@@ -68,7 +68,7 @@ impl DateTime {
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct FieldValues {
     pub number: Option<i32>,
-    pub now: Option<DateTime>,
+    pub now: Option<SlideTime>,
 }
 
 impl FieldValues {
@@ -86,14 +86,14 @@ mod tests {
 
     #[test]
     fn dates_have_the_formats_of_their_fields() {
-        let date = DateTime { year: 2024, month: 2, day: 9, hour: 15, minute: 4, second: 5 };
+        let date = SlideTime { year: 2024, month: 2, day: 9, hour: 15, minute: 4, second: 5 };
         let format = |number: u32| date.format(&format!("datetime{number}")).unwrap();
         assert_eq!(format(1), "2/9/2024");
         assert_eq!(format(2), "Friday, February 9, 2024");
         assert_eq!(format(5), "9-Feb-24");
         assert_eq!(format(8), "2/9/2024 3:04 PM");
         assert_eq!(format(11), "15:04:05");
-        assert_eq!(DateTime { hour: 0, ..date }.format("datetime12").unwrap(), "12:04 AM");
+        assert_eq!(SlideTime { hour: 0, ..date }.format("datetime12").unwrap(), "12:04 AM");
         assert_eq!(date.format("slidename"), None);
     }
 }

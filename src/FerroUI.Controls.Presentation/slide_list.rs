@@ -24,6 +24,7 @@ use ferroui_base::{
     FerroPropertyChangedEventArgs, Point, Rect, Ref, Size, StyledElementImpl, StyledProperty, Thickness, VisualImpl,
     VisualImplExt, VisualTreeAttachmentEventArgs,
 };
+use ferroui_controls::automation::peers::AutomationPeer;
 use ferroui_controls::documents::TextElement;
 use ferroui_controls::primitives::{
     TemplateAppliedEventArgs, TemplatedControl, TemplatedControlImpl, TemplatedControlImplExt,
@@ -32,8 +33,10 @@ use ferroui_controls::{Control, ControlImpl, Panel, PanelImpl, ScrollViewer};
 use ferroui_openxml::SmallStr;
 use ferroui_presentation::edit::Editor;
 use ferroui_presentation::model::SheetRef;
+use rustc_hash::FxBuildHasher;
 use std::cell::{Cell, RefCell};
 use std::collections::HashSet;
+use std::hash::BuildHasher;
 use std::rc::Rc;
 use std::time::Duration;
 
@@ -54,6 +57,17 @@ enum Identity {
     Master(usize),
     Layout(usize, usize),
     Section(SmallStr),
+}
+
+impl Identity {
+    fn key(&self) -> u64 {
+        match self {
+            Self::Slide(id) => u64::from(*id),
+            Self::Master(master) => 1 << 40 | *master as u64,
+            Self::Layout(master, layout) => 2 << 40 | (*master as u64) << 20 | *layout as u64,
+            Self::Section(id) => 3 << 40 | FxBuildHasher.hash_one(&**id) >> 32,
+        }
+    }
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -353,7 +367,14 @@ pub struct SlideListPanel {
 
 ferro_class!(SlideListPanel: Panel);
 ferroui_base::ferro_class_info!(SlideListPanel { new: SlideListPanel::new });
-ferro_impl_classes!(SlideListPanel: StyledElementImpl, InteractiveImpl, PanelImpl, FerroObjectImpl, ControlImpl);
+ferro_impl_classes!(SlideListPanel: StyledElementImpl, InteractiveImpl, PanelImpl, FerroObjectImpl);
+
+#[ferroui_base::ferro_override]
+impl ControlImpl for SlideListPanel {
+    fn on_create_automation_peer(this: &Self) -> Ref<AutomationPeer> {
+        crate::automation::list_peer(this)
+    }
+}
 
 impl VisualImpl for SlideListPanel {
     fn render(this: &Self, context: &mut DrawingContext) {
@@ -416,6 +437,8 @@ impl LayoutableImpl for SlideListPanel {
             }
         }
         this.line.arrange(Rect::from_size(final_size));
+        drop(entries);
+        crate::automation::refresh(this);
         final_size
     }
 }
@@ -516,7 +539,7 @@ impl SlideListPanel {
         self.invalidate_measure();
     }
 
-    fn session(&self) -> Option<Rc<PresentationSession>> {
+    pub(crate) fn session(&self) -> Option<Rc<PresentationSession>> {
         self.session.borrow().clone()
     }
 
@@ -765,6 +788,7 @@ impl SlideListPanel {
                 header.set_look(&section.name, section.slides.len(), collapsed.contains(&section.id));
             }
         });
+        crate::automation::refresh(self);
     }
 
     /// Scrolls to the slide that is edited.
@@ -786,6 +810,13 @@ impl SlideListPanel {
 
     fn entry_at(&self, at: Point) -> Option<Entry> {
         self.entries.borrow().iter().find(|entry| entry.rect.contains(at)).cloned()
+    }
+
+    /// Everything in the list with a key that stays the same, for the automation.
+    #[allow(clippy::type_complexity)]
+    pub(crate) fn places(&self) -> Vec<(u64, Result<SheetRef, usize>, Rect)> {
+        let entries = self.entries.borrow();
+        entries.iter().map(|entry| (entry.identity.key(), entry.view, entry.rect)).collect()
     }
 
     /// The slides of the list in its order.

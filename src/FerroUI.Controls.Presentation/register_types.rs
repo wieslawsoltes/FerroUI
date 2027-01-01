@@ -19,8 +19,8 @@ const TYPES: &[&TypeInfo] = &[
     <crate::GradientBar as StaticType>::TYPE,
     <crate::OutlineView as StaticType>::TYPE,
     <crate::PresentationEditor as StaticType>::TYPE,
+    <crate::PresentationSearchBar as StaticType>::TYPE,
     <crate::PresenterView as StaticType>::TYPE,
-    <crate::SearchBar as StaticType>::TYPE,
     <crate::ShowInkLayer as StaticType>::TYPE,
     <crate::ShowSurface as StaticType>::TYPE,
     <crate::SlideCanvas as StaticType>::TYPE,
@@ -61,6 +61,7 @@ pub fn register_classes() {
         ferroui_markup_xaml::register_types();
         ferroui_controls::register_types();
         ferroui_controls_office::register_types();
+        ferroui_controls_spreadsheet::register_classes();
         TypeInfo::register_namespaces(NAMESPACES);
         TypeInfo::register_table(TYPES);
         crate::rust_paths::register_rust_paths();

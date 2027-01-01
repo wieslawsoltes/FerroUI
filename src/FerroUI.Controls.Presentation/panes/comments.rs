@@ -26,7 +26,7 @@ struct Note {
 }
 
 #[derive(Clone, PartialEq)]
-struct Thread {
+struct CommentThread {
     note: Note,
     replies: Vec<Note>,
     is_resolved: bool,
@@ -114,17 +114,17 @@ impl CommentsPane {
         let empty = label("There are no comments on this slide.");
         form.add(empty.clone());
         form.add(list.clone());
-        type Shown = (Vec<Thread>, Option<String>, Option<String>);
+        type Shown = (Vec<CommentThread>, Option<String>, Option<String>);
         let shown: RefCell<Option<Shown>> = RefCell::default();
         let (own, owner) = (form.clone(), Rc::clone(&editor));
         form.on_update(move |editor| {
-            let thread = |comment: &Comment| Thread {
+            let thread = |comment: &Comment| CommentThread {
                 note: note_of(editor, comment),
                 replies: comment.replies.iter().map(|reply| note_of(editor, reply)).collect(),
                 is_resolved: comment.status != CommentStatus::Active,
             };
             let comments = if editor.slide().is_some() { editor.comments() } else { Vec::new() };
-            let threads: Vec<Thread> = comments.iter().map(thread).collect();
+            let threads: Vec<CommentThread> = comments.iter().map(thread).collect();
             let pane_owner = owner.borrow().as_ref().and_then(WeakRef::upgrade);
             let (current, written) =
                 pane_owner.map(|owner| (owner.current_comment(), owner.written_comment())).unwrap_or_default();
@@ -262,7 +262,13 @@ fn make_note(form: &Form, owner: &Owner, note: &Note, written: Option<&str>) -> 
     panel.upcast()
 }
 
-fn make_card(form: &Form, owner: &Owner, thread: &Thread, is_current: bool, written: Option<&str>) -> Ref<Border> {
+fn make_card(
+    form: &Form,
+    owner: &Owner,
+    thread: &CommentThread,
+    is_current: bool,
+    written: Option<&str>,
+) -> Ref<Border> {
     let panel = StackPanel::new();
     panel.set_spacing(6.0);
     panel.children().add(make_note(form, owner, &thread.note, written));

@@ -27,6 +27,12 @@ pub(crate) fn commands(commands: &[EditorCommand]) -> Vec<Entry> {
     commands.iter().copied().map(Entry::from).collect()
 }
 
+/// The ways to make one shape of several.
+pub(crate) fn merge_menu() -> Vec<Entry> {
+    use EditorCommand as C;
+    commands(&[C::MergeUnion, C::MergeCombine, C::MergeFragment, C::MergeIntersect, C::MergeSubtract])
+}
+
 impl PresentationEditor {
     /// The items for some entries. A command that cannot be used now is grey.
     pub(crate) fn items(&self, entries: Vec<Entry>) -> Vec<Rc<dyn AnyValue>> {
@@ -94,6 +100,9 @@ impl PresentationEditor {
     pub(crate) fn canvas_menu(&self) -> Vec<Entry> {
         use EditorCommand as C;
         let Some(status) = self.status() else { return Vec::new() };
+        if status.is_editing_points {
+            return self.node_menu();
+        }
         let mut menu = commands(&[C::Cut, C::Copy]);
         menu.push(Entry::Menu("Paste Options", commands(&[C::Paste, C::PasteSource, C::PasteText])));
         menu.push(Entry::Line);
@@ -168,7 +177,13 @@ impl PresentationEditor {
                 align.extend(commands(&[C::DistributeHorizontally, C::DistributeVertically, C::AlignToSlide]));
                 menu.push(Entry::Menu("Align", align));
             }
+            if status.can_merge_shapes {
+                menu.push(Entry::Menu("Merge Shapes", merge_menu()));
+            }
             menu.push(Entry::Line);
+            if status.can_edit_points && !status.has_pictures() {
+                menu.extend([C::EditPoints.into(), Entry::Line]);
+            }
             if status.has_pictures() {
                 menu.extend(commands(&[C::Crop, C::ChangePicture, C::ResetPicture, C::ResetPictureSize]));
                 menu.push(Entry::Line);
@@ -182,6 +197,18 @@ impl PresentationEditor {
         }
         menu.extend(commands(&[C::NewComment, C::FormatPane]));
         menu
+    }
+
+    /// What can be done with a point of a shape, or a line between two.
+    fn node_menu(&self) -> Vec<Entry> {
+        let commands = self.slide_editor().canvas().node_commands().into_iter();
+        let entries = commands.map(|(command, is_on)| {
+            let run: Rc<dyn Fn(&Self)> = Rc::new(move |this: &Self| {
+                this.slide_editor().canvas().run_node_command(command);
+            });
+            Entry::Other(command.label().to_owned(), is_on, run)
+        });
+        entries.collect()
     }
 
     /// The layouts of the presentation, with the one of the slide on.

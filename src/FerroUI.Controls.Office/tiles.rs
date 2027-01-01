@@ -1,5 +1,6 @@
 //! Many small pictures to choose one from.
 
+use crate::automation::{AutomationParts, PartChoice, PartState, PartsAutomationPeer};
 use ferroui_base::input::{
     InputElement, InputElementImpl, InputElementImplExt, Key, KeyEventArgs, PointerEventArgs, PointerPressedEventArgs,
     PointerReleasedEventArgs, PointerUpdateKind,
@@ -17,6 +18,7 @@ use ferroui_base::{
     ferro_class, ferro_impl_classes, ferro_properties, instantiate, FerroObjectImpl, FerroProperty, Point, Rect, Ref,
     Size, StyledElementImpl, StyledProperty, VisualImpl, WeakRef,
 };
+use ferroui_controls::automation::peers::{AutomationControlType, AutomationPeer};
 use ferroui_controls::documents::TextElement;
 use ferroui_controls::{Control, ControlImpl, Panel, PanelImpl, ToolTip};
 use std::cell::{Cell, RefCell};
@@ -69,6 +71,7 @@ impl TileGroup {
 const TITLE: f64 = 24.0;
 
 /// A tile in the order of all of them, with its place.
+#[derive(Clone, Copy)]
 struct Place {
     group: usize,
     tile: usize,
@@ -93,7 +96,7 @@ pub struct TileGallery {
 
 ferro_class!(TileGallery: Panel);
 ferroui_base::ferro_class_info!(TileGallery { new: TileGallery::new, markup: { namespace: "FerroUI.Controls" } });
-ferro_impl_classes!(TileGallery: StyledElementImpl, InteractiveImpl, PanelImpl, FerroObjectImpl, ControlImpl);
+ferro_impl_classes!(TileGallery: StyledElementImpl, InteractiveImpl, PanelImpl, FerroObjectImpl);
 
 ferro_properties! {
     impl TileGallery {
@@ -119,6 +122,58 @@ ferro_properties! {
         /// The tile that is chosen, counted through all groups; -1 for none.
         pub fn selected_index_property() -> StyledProperty<i32> {
             FerroProperty::register::<Self, _>("SelectedIndex", -1)
+        }
+    }
+}
+
+#[ferroui_base::ferro_override]
+impl ControlImpl for TileGallery {
+    fn on_create_automation_peer(this: &Self) -> Ref<AutomationPeer> {
+        let parts = Rc::new(GalleryParts(this.to_ref().downgrade()));
+        PartsAutomationPeer::new(this, AutomationControlType::List, parts).upcast()
+    }
+}
+
+/// The tiles by their numbers.
+struct GalleryParts(WeakRef<TileGallery>);
+
+impl AutomationParts for GalleryParts {
+    fn name(&self) -> Option<String> {
+        None
+    }
+
+    fn parts(&self, of: Option<u64>) -> Vec<u64> {
+        let gallery = self.0.upgrade().filter(|_| of.is_none());
+        (0..gallery.map_or(0, |gallery| gallery.count() as u64)).collect()
+    }
+
+    fn state(&self, part: u64) -> Option<PartState> {
+        let gallery = self.0.upgrade()?;
+        let index = usize::try_from(part).ok()?;
+        let place = *gallery.places.borrow().get(index)?;
+        let groups = gallery.groups.borrow();
+        let group = groups.get(place.group)?;
+        Some(PartState {
+            kind: AutomationControlType::ListItem,
+            name: group.tiles.get(place.tile)?.name.clone(),
+            description: Some(group.title.clone()).filter(|title| !title.is_empty()),
+            value: None,
+            bounds: place.rect,
+            is_selected: Some(gallery.selected() == Some(index)),
+        })
+    }
+
+    fn choose(&self, part: u64, choice: PartChoice) -> bool {
+        let Some(gallery) = self.0.upgrade().filter(|_| choice != PartChoice::Remove) else { return false };
+        gallery.pick(part as usize);
+        true
+    }
+
+    fn bring_into_view(&self, part: u64) {
+        if let Some((gallery, rect)) =
+            self.0.upgrade().and_then(|gallery| Some((gallery.clone(), gallery.place_of(part as usize)?)))
+        {
+            gallery.bring_into_view_rect(rect);
         }
     }
 }
@@ -228,7 +283,10 @@ impl TileGallery {
         ]);
         Self::selected_index_property()
             .changed()
-            .add_class_handler::<Self>(|this, _| this.mark.invalidate_visual())
+            .add_class_handler::<Self>(|this, _| {
+                this.mark.invalidate_visual();
+                PartsAutomationPeer::refresh(this);
+            })
             .detach();
         TextElement::foreground_property()
             .changed()
@@ -334,6 +392,7 @@ impl TileGallery {
     pub fn set_groups(&self, groups: Vec<TileGroup>) {
         self.groups.replace(groups);
         self.preview(None);
+        PartsAutomationPeer::refresh(self);
         self.invalidate_measure();
         self.invalidate_visual();
     }
@@ -590,6 +649,7 @@ impl VisualImpl for TileView {
 }
 
 impl TileView {
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self { base: Control::construct(), draw: RefCell::new(None) }
     }

@@ -6,6 +6,7 @@ use ferroui_base::layout::{HorizontalAlignment, VerticalAlignment};
 use ferroui_base::media::{FontWeight, TextWrapping};
 use ferroui_base::utilities::Decimal;
 use ferroui_base::{Ref, Thickness, WeakRef};
+use ferroui_controls::automation::AutomationProperties;
 use ferroui_controls::{
     Button, CheckBox, ComboBox, Control, Dock, DockPanel, Expander, NumericUpDown, StackPanel, TextBlock, TextBox,
 };
@@ -160,7 +161,9 @@ impl Form {
         label.set_width(LABEL);
         DockPanel::set_dock(&label, Dock::Left);
         row.children().add(label);
-        row.children().add(control.into_ref());
+        let control = control.into_ref();
+        AutomationProperties::set_name(&control, Some(text));
+        row.children().add(control);
         self.add(row);
     }
 
@@ -385,6 +388,8 @@ fn connect_palette(
     state: &Rc<FormState>,
     set: &Rc<dyn Fn(&mut Editor, PaletteColor)>,
 ) {
+    let own = Rc::clone(state);
+    crate::flyouts::connect_eyedropper(palette, move || own.session.borrow().clone());
     let (own, change) = (Rc::clone(state), Rc::clone(set));
     palette.picked(move |color| Form::edit(&own, |editor| change(editor, color))).detach();
     let (own, change) = (Rc::clone(state), Rc::clone(set));

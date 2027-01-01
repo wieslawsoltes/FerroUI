@@ -1,10 +1,12 @@
 //! The whole editor: the slides at the side, the slide, its notes, and a pane.
 
+mod chart_data;
 mod comments;
 mod dialogs;
 mod files;
 pub(crate) mod menus;
 mod preview;
+mod reuse;
 mod run;
 mod status;
 #[cfg(test)]
@@ -16,11 +18,12 @@ use crate::flyouts::EditorFlyout;
 use crate::outline::OutlineView;
 use crate::panes::Pane;
 use crate::print::PresentationPrintOptions;
-use crate::search::SearchBar;
+use crate::search::PresentationSearchBar;
 use crate::session::{PresentationSession, SessionChange};
 use crate::show::{ShowHost, ShowMedia};
 use crate::slide_editor::SlideEditor;
 use crate::slide_list::{ListTarget, SlideList};
+use chart_data::ChartData;
 use ferroui_base::input::{InputElementImpl, InputElementImplExt, Key, KeyEventArgs};
 use ferroui_base::interactivity::InteractiveImpl;
 use ferroui_base::layout::LayoutableImpl;
@@ -37,6 +40,7 @@ use ferroui_controls::primitives::{
 use ferroui_controls::{Control, ControlImpl, Decorator, Grid, GridLength, GridUnitType, TextBox};
 use ferroui_controls_office::PaletteColor;
 use ferroui_presentation::model::SheetRef;
+pub(crate) use reuse::SlideSource;
 pub use status::{ChartStatus, EditorStatus, EquationStatus};
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
@@ -60,6 +64,8 @@ pub enum EditorPane {
     Animation,
     Comments,
     Selection,
+    /// The slides of another presentation.
+    Reuse,
 }
 
 /// A command that the editor leaves to the application, such as one for a slide show.
@@ -83,6 +89,8 @@ struct Parts {
     editor: Option<Ref<Decorator>>,
     search: Option<Ref<Decorator>>,
     pane: Option<Ref<Decorator>>,
+    /// Where the notes are, or the cells of a chart.
+    notes: Option<Ref<Decorator>>,
     dialog: Option<Ref<Decorator>>,
     /// What is around the dialog, over the whole editor.
     dialog_host: Option<Ref<Control>>,
@@ -99,7 +107,7 @@ pub struct PresentationEditor {
     outline: Ref<OutlineView>,
     editor: Ref<SlideEditor>,
     notes: Ref<TextBox>,
-    search: Ref<SearchBar>,
+    search: Ref<PresentationSearchBar>,
     session: RefCell<Option<Rc<PresentationSession>>>,
     changes: RefCell<Option<Subscription>>,
     parts: RefCell<Parts>,
@@ -110,7 +118,9 @@ pub struct PresentationEditor {
     is_writing_notes: Cell<bool>,
     /// The width of the list, the height of the notes and the width of the pane, for when they are
     /// shown again.
-    lengths: Cell<[f64; 3]>,
+    lengths: Cell<[f64; 4]>,
+    /// Which of them the part under the slide has.
+    below: Cell<usize>,
     /// The slide that was shown before the masters were.
     before_master: Cell<SheetRef>,
     status_handlers: Rc<HandlerList<dyn Fn()>>,
@@ -121,6 +131,10 @@ pub struct PresentationEditor {
     comment: RefCell<Option<String>>,
     written_comment: RefCell<Option<String>>,
     comment_handlers: Rc<HandlerList<dyn Fn()>>,
+    source: RefCell<Option<Rc<SlideSource>>>,
+    /// The cells of a chart, in the place of the notes.
+    chart_data: RefCell<Option<Rc<ChartData>>>,
+    source_handlers: Rc<HandlerList<dyn Fn()>>,
     /// What the dialog is about, and what its button does.
     dialog: RefCell<Option<dialogs::Dialog>>,
     preview: RefCell<Option<preview::Preview>>,
@@ -175,16 +189,10 @@ impl TemplatedControlImpl for PresentationEditor {
         Self::parent_on_apply_template(this, e);
         {
             let old = this.parts.take();
-            let decorators = [old.list, old.editor, old.search, old.pane, old.dialog];
+            let decorators = [old.list, old.editor, old.search, old.pane, old.notes, old.dialog];
             decorators.into_iter().flatten().for_each(|part| part.set_child(None));
         }
         let scope = e.name_scope();
-        if let Some(notes) = scope.find_as::<Decorator>("PART_Notes") {
-            if let Some(parent) = this.notes.parent().and_then(|parent| parent.cast::<Decorator>()) {
-                parent.set_child(None);
-            }
-            notes.set_child(Some(this.notes.clone().upcast::<Control>()));
-        }
         let parts = Parts {
             grid: scope.find_as("PART_Grid"),
             center: scope.find_as("PART_Center"),
@@ -192,6 +200,7 @@ impl TemplatedControlImpl for PresentationEditor {
             editor: scope.find_as("PART_Editor"),
             search: scope.find_as("PART_Search"),
             pane: scope.find_as("PART_Pane"),
+            notes: scope.find_as("PART_Notes"),
             dialog: scope.find_as("PART_Dialog"),
             dialog_host: scope.find_as("PART_DialogHost"),
         };
@@ -233,7 +242,7 @@ impl PresentationEditor {
             outline: OutlineView::new(),
             editor: SlideEditor::new(),
             notes: TextBox::new(),
-            search: SearchBar::new(),
+            search: PresentationSearchBar::new(),
             session: RefCell::default(),
             changes: RefCell::default(),
             parts: RefCell::default(),
@@ -242,7 +251,8 @@ impl PresentationEditor {
             shows_notes: Cell::new(true),
             aligns_to_slide: Cell::new(false),
             is_writing_notes: Cell::new(false),
-            lengths: Cell::new([210.0, 90.0, 300.0]),
+            lengths: Cell::new([210.0, 90.0, 300.0, 240.0]),
+            below: Cell::new(1),
             before_master: Cell::new(SheetRef::Slide(0)),
             status_handlers: Rc::new(HandlerList::new()),
             is_status_posted: Cell::new(false),
@@ -251,6 +261,9 @@ impl PresentationEditor {
             comment: RefCell::default(),
             written_comment: RefCell::default(),
             comment_handlers: Rc::new(HandlerList::new()),
+            source: RefCell::default(),
+            chart_data: RefCell::default(),
+            source_handlers: Rc::new(HandlerList::new()),
             dialog: RefCell::default(),
             preview: RefCell::default(),
             show: RefCell::default(),
@@ -426,7 +439,7 @@ impl PresentationEditor {
     }
 
     /// The bar for finding and replacing.
-    pub fn search_bar(&self) -> &Ref<SearchBar> {
+    pub fn search_bar(&self) -> &Ref<PresentationSearchBar> {
         &self.search
     }
 
@@ -439,6 +452,7 @@ impl PresentationEditor {
         if change.document || change.view {
             self.show_notes_text();
         }
+        self.follow_chart_data();
         if change.view {
             self.arrange_parts();
         }
@@ -530,6 +544,10 @@ impl PresentationEditor {
             _ => self.editor.clone().upcast(),
         };
         let has_notes = self.shows_notes.get() && view != EditorView::Sorter && is_slide;
+        let cells = self.chart_data_control().filter(|_| view != EditorView::Sorter);
+        let has_cells = cells.is_some();
+        // The notes and the cells of a chart have heights of their own.
+        let (below, has_below) = (if has_cells { 3 } else { 1 }, has_notes || has_cells);
         let pane = self.pane.borrow().as_ref().map(|(_, pane)| pane.control());
         let mut lengths = self.lengths.get();
         if let Some(grid) = &parts.grid {
@@ -553,16 +571,20 @@ impl PresentationEditor {
             if rows.count() > 3 {
                 let (line, row) = (rows.get(2), rows.get(3));
                 if row.height().value() > 0.0 {
-                    lengths[1] = row.height().value();
+                    lengths[self.below.get()] = row.height().value();
                 }
-                row.set_min_height(if has_notes { 28.0 } else { 0.0 });
-                row.set_height(pixels(if has_notes { lengths[1] } else { 0.0 }));
-                line.set_height(pixels(if has_notes { SPLITTER } else { 0.0 }));
+                row.set_min_height(if has_below { 28.0 } else { 0.0 });
+                row.set_height(pixels(if has_below { lengths[below] } else { 0.0 }));
+                line.set_height(pixels(if has_below { SPLITTER } else { 0.0 }));
             }
         }
         self.lengths.set(lengths);
-        self.notes.set_is_visible(has_notes);
-        for (part, child) in [(&parts.list, side), (&parts.editor, Some(center)), (&parts.pane, pane)] {
+        self.below.set(below);
+        self.notes.set_is_visible(has_notes && !has_cells);
+        let below = cells.unwrap_or_else(|| self.notes.clone().upcast());
+        let children =
+            [(&parts.list, side), (&parts.editor, Some(center)), (&parts.pane, pane), (&parts.notes, Some(below))];
+        for (part, child) in children {
             let Some(part) = part else { continue };
             if part.child() != child {
                 part.set_child(child);

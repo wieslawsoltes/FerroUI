@@ -110,6 +110,7 @@ pub(super) enum Drag {
         points: Vec<Point>,
     },
     Crop(super::crop::CropDrag),
+    Node(super::nodes::NodeDrag),
     /// Moving a part of a chart, or one of its sides.
     Chart(super::chart::ChartDrag),
 }
@@ -141,6 +142,14 @@ impl InputElementImpl for SlideCanvas {
         this.focus();
         let point = e.get_current_point(Some(this));
         let keys = Keys::of(e.key_modifiers());
+        if this.is_picking_color() {
+            match point.properties.is_left_button_pressed {
+                true => this.take_color(this.to_sheet(point.position)),
+                false => this.stop_picking_color(),
+            }
+            e.set_handled(true);
+            return;
+        }
         if point.properties.is_right_button_pressed {
             this.press_right(point.position);
             e.set_handled(true);
@@ -157,7 +166,7 @@ impl InputElementImpl for SlideCanvas {
         this.set_pointer(Some(this.to_sheet(at)));
         if matches!(&*this.drag.borrow(), Drag::None) {
             this.update_cursor_at(at);
-            if !this.points.borrow().is_empty() || this.shows_sites() {
+            if !this.points.borrow().is_empty() || this.shows_sites() || this.is_picking_color() {
                 this.overlay.invalidate_visual();
             }
             return;
@@ -249,6 +258,7 @@ impl SlideCanvas {
         match self.target_at(at) {
             Target::Handle(handle) => self.press_handle(handle, point),
             Target::Crop(side) => self.press_crop(side, point),
+            Target::Node(part) => self.press_node(part, point, keys),
             Target::ColumnLine(table, column) => {
                 let width = self.table_lengths(table, true).get(column).copied().unwrap_or(0);
                 self.edit(|editor| {
@@ -497,6 +507,7 @@ impl SlideCanvas {
         self.set_tool(EditorTool::Select);
         let point = self.to_sheet(at);
         match self.target_at(at) {
+            _ if self.press_node_menu(at) => {}
             Target::Text(_, place) => {
                 let inside = self.read(|editor| {
                     if let Some(equation) = editor.selection().equation() {
@@ -719,6 +730,7 @@ impl SlideCanvas {
                 }
             }
             Drag::Crop(crop) => self.drag_crop(crop, point, keys),
+            Drag::Node(node) => self.drag_node(node, point, keys),
             Drag::Chart(chart) => self.drag_chart(chart, point, keys),
         }
         *self.drag.borrow_mut() = drag;
@@ -781,6 +793,7 @@ impl SlideCanvas {
             }
             Drag::Stroke { points } => self.finish_stroke(&points),
             Drag::Crop(_) => self.end_gesture("Crop"),
+            Drag::Node(node) => self.release_node(&node),
             Drag::Chart(chart) => self.release_chart(&chart),
         }
         self.refresh();
@@ -800,6 +813,8 @@ impl SlideCanvas {
     fn update_cursor_at(&self, at: Point) {
         let cursor = if self.is_read_only.get() {
             StandardCursorType::Arrow
+        } else if self.is_picking_color() {
+            StandardCursorType::Cross
         } else {
             self.tool().cursor().unwrap_or_else(|| match self.target_at(at) {
                 Target::Shape(_) if self.is_on_chart_part(self.to_sheet(at)) => StandardCursorType::Arrow,
@@ -823,6 +838,8 @@ impl SlideCanvas {
             },
             Target::Crop(Some(side)) => resize_cursor(*side, 0.0),
             Target::Crop(None) | Target::Shape(_) => StandardCursorType::SizeAll,
+            Target::Node(super::nodes::NodePart::Segment(..)) => StandardCursorType::Cross,
+            Target::Node(_) => StandardCursorType::Hand,
             Target::ColumnLine(..) => StandardCursorType::SizeWestEast,
             Target::RowLine(..) => StandardCursorType::SizeNorthSouth,
             Target::Text(..) => StandardCursorType::Ibeam,

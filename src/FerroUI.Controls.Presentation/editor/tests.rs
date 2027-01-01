@@ -6,9 +6,10 @@ use crate::commands::EditorCommand as C;
 use crate::slide_list::ListTarget;
 use crate::tests::{run, session, settle, window_with, Stage, CONTROL, NONE, PICTURE, SHIFT};
 use ferroui_base::input::{Key, RawInputModifiers};
+use ferroui_base::interactivity::RoutedEventArgs;
 use ferroui_base::{ObjectType, Point, Ref, Visual};
 use ferroui_controls::{Button, CheckBox, ComboBox, Expander, ListBox, NumericUpDown, TextBox};
-use ferroui_controls_office::{ColorButton, PaletteColor};
+use ferroui_controls_office::{ColorButton, PaletteColor, TileView};
 use ferroui_drawingml::fill::Fill;
 use ferroui_drawingml::geometry::PresetShape;
 use ferroui_drawingml::properties::Geometry;
@@ -17,12 +18,13 @@ use ferroui_drawingml::text::TextBody;
 use ferroui_drawingml::transform::EmuRect;
 use ferroui_openxml::units::{pixels_to_emu, EMU_PER_INCH};
 use ferroui_openxml_charts::model::AxisKind;
-use ferroui_openxml_charts::{ChartKind, Part, Stacking};
+use ferroui_openxml_charts::{ChartKind, ChartSpace, Defaults, Part, Stacking};
 use ferroui_platform_integration::headless::HeadlessWindowExtensions;
 use ferroui_presentation::edit::{FooterDate, Selection, TextPlace};
 use ferroui_presentation::model::{Presentation, Shape, SheetRef};
 use ferroui_presentation::show::{LinkAction, ShowKind, ShowSettings};
 use ferroui_presentation::timing::{Preset, Target, Trigger};
+use ferroui_spreadsheet_core::{CellRef, CellValue, RangeRef};
 use std::cell::Cell;
 use std::rc::Rc;
 use std::sync::Arc;
@@ -233,6 +235,7 @@ fn views_show_their_parts() {
             (C::FormatPane, EditorPane::Format),
             (C::AnimationPane, EditorPane::Animation),
             (C::SelectionPane, EditorPane::Selection),
+            (C::ReuseSlides, EditorPane::Reuse),
             (C::CommentsPane, EditorPane::Comments),
         ] {
             stage.execute(command);
@@ -241,6 +244,102 @@ fn views_show_their_parts() {
         }
         stage.execute(C::CommentsPane);
         assert_eq!(control.pane(), None);
+        stage.close();
+    });
+}
+
+#[test]
+fn slides_of_another_presentation_are_taken() {
+    run(|| {
+        let stage = stage();
+        stage.execute(C::ReuseSlides);
+        let button = |name: &str| {
+            let is_it = |button: &Ref<Button>| {
+                button.content().is_some_and(|text| text.as_any().downcast_ref::<String>().is_some_and(|it| it == name))
+            };
+            stage.all::<Button>().into_iter().find(is_it).filter(|button| button.is_effectively_visible())
+        };
+        assert!(button("Browse…").is_some() && button("Insert").is_none());
+        let mut other = Presentation::new();
+        for _ in 0..30 {
+            other.insert_slide(1, 0, 1);
+        }
+        let count = other.slide_count();
+        stage.control.reuse_slides("Other.pptx", other);
+        settle();
+        let insert = button("Insert").unwrap();
+        assert!(!insert.is_enabled());
+        let list = stage.all::<ListBox>().into_iter().find(|list| list.item_count() == count as i32);
+        let list = list.expect("the list of the slides");
+        // Only the slides that are seen have a picture.
+        let rows = stage.all::<TileView>().len();
+        assert!(rows > 2 && rows < count, "{rows}");
+        list.selection().select(1);
+        list.selection().select(3);
+        assert!(insert.is_enabled());
+        let before = stage.session.read(|editor| editor.document().slide_count());
+        let press = |button: &Ref<Button>| {
+            button.raise_event(&RoutedEventArgs::with_event(Button::click_event()));
+        };
+        press(&insert);
+        assert_eq!(stage.session.read(|editor| editor.document().slide_count()), before + 2);
+        press(&button("Insert All").unwrap());
+        assert_eq!(stage.session.read(|editor| editor.document().slide_count()), before + 2 + count);
+        press(&button("Use Design").unwrap());
+        stage.close();
+    });
+}
+
+#[test]
+fn the_data_of_a_chart_are_edited_under_the_slide() {
+    run(|| {
+        let stage = stage();
+        let chart = stage.session.edit(|editor| editor.insert_chart(ChartKind::Column(Stacking::None))).unwrap();
+        settle();
+        let values = || {
+            stage.session.read(|editor| {
+                let space = ChartSpace::read(&editor.chart_markup(chart).unwrap(), Defaults::Later).unwrap();
+                space.series().map(|(_, series)| series.values.values.clone()).collect::<Vec<_>>()
+            })
+        };
+        let before = values();
+        stage.execute(C::EditChartData);
+        assert!(stage.control.status().unwrap().is_checked(C::EditChartData));
+        assert!(!stage.control.notes_box().is_effectively_visible());
+        let cells = stage.control.chart_data_editor().unwrap();
+        assert!(cells.is_attached_to_visual_tree() && cells.bounds().height > 100.0);
+        assert!(cells.is_keyboard_focus_within());
+        let data = cells.session().unwrap();
+        // A value that is typed is seen in the chart.
+        let at = CellRef::new(1, 1);
+        let put = |row: u32, column: u32, text: &str| {
+            let at = CellRef::new(row, column);
+            data.select(&[RangeRef::new(at, at)], at);
+            settle();
+            stage.window.key_text_input(text);
+            stage.key(Key::Enter, NONE);
+        };
+        put(1, 1, "12");
+        assert_eq!(values()[0][0], Some(12.0));
+        // A row below the others becomes a category, and a column beside them a series.
+        let (rows, columns) = (before[0].len() as u32, before.len() as u32);
+        put(rows + 1, 1, "7");
+        assert_eq!((values()[0].len(), values()[0].last()), (before[0].len() + 1, Some(&Some(7.0))));
+        put(1, columns + 1, "3");
+        assert_eq!(values().len(), before.len() + 1);
+        // Undo takes back all that was typed, and the cells follow it.
+        stage.execute(C::Undo);
+        assert_eq!(values(), before);
+        assert!(stage.control.chart_data_editor().is_some());
+        let value = data.read_workbook(|workbook| workbook.sheet_at(0).unwrap().cells.value(at));
+        assert_eq!(value, CellValue::Number(before[0][0].unwrap()));
+        stage.execute(C::SwitchRowColumn);
+        assert_eq!(values().len(), before[0].len());
+        // The cells go with the chart.
+        stage.session.edit(|editor| editor.new_slide(None));
+        settle();
+        assert!(stage.control.chart_data_editor().is_none());
+        assert!(stage.control.notes_box().is_effectively_visible());
         stage.close();
     });
 }
@@ -645,6 +744,7 @@ fn menus_are_about_what_is_selected() {
         let id = stage.add("Text");
         stage.select(&[id]);
         let shape = menu(stage.control.canvas_menu());
+        assert!(has(&shape, "Edit Points") && !has(&shape, "Merge Shapes"));
         assert!(has(&shape, "Group") && !has(&shape, "Crop") && !has(&shape, "Merge Cells"));
         stage.session.edit(|editor| editor.edit_shape(TextPlace { shape: id, cell: None }, true));
         assert!(has(&menu(stage.control.canvas_menu()), "Bullets"));
@@ -732,6 +832,94 @@ fn another_presentation_takes_the_place_of_one() {
         stage.control.set_session(None);
         settle();
         assert!(stage.control.status().is_none() && !stage.control.execute(C::NewSlide));
+        stage.close();
+    });
+}
+
+#[test]
+fn a_screen_reader_finds_and_changes_what_is_on_a_slide() {
+    use ferroui_controls::automation::peers::{AutomationControlType, AutomationPeer, ControlAutomationPeer};
+    use ferroui_controls::automation::provider::{ISelectionItemProvider, ISelectionProvider, IValueProvider};
+
+    run(|| {
+        let stage = stage();
+        let one = stage.add("One");
+        let table = stage.session.edit(|editor| editor.insert_table(2, 3, None, BuiltInStyle::DEFAULT)).unwrap();
+        stage.session.edit(|editor| editor.select(Selection::default()));
+        settle();
+        let canvas = stage.control.slide_editor().canvas().clone();
+        let peer = ControlAutomationPeer::create_peer_for_element(&canvas);
+        assert_eq!(peer.get_automation_control_type(), AutomationControlType::Document);
+        assert!(peer.get_name().starts_with("Slide 1"), "{}", peer.get_name());
+
+        let told = Rc::new(Cell::new(0));
+        let count = Rc::clone(&told);
+        let changed = peer.children_changed(move || count.set(count.get() + 1));
+        let find = |kind: AutomationControlType, name: &str| -> Ref<AutomationPeer> {
+            let all = peer.get_children();
+            let named = |child: &&Ref<AutomationPeer>| {
+                child.get_automation_control_type() == kind && child.get_name().starts_with(name)
+            };
+            all.iter().find(named).cloned().unwrap_or_else(|| panic!("there is no {name}"))
+        };
+        let shape = find(AutomationControlType::Edit, "Rectangle");
+        let value = shape.get_provider::<dyn IValueProvider>().unwrap();
+        assert_eq!((value.value().as_deref(), value.is_read_only()), (Some("One"), false));
+        value.set_value(Some("Another\nText")).unwrap();
+        assert_eq!(value.value().as_deref(), Some("Another\nText"));
+        value.set_value(Some("")).unwrap();
+        assert_eq!(value.value().as_deref(), Some(""));
+        stage.execute(C::Undo);
+        stage.execute(C::Undo);
+        assert_eq!(value.value().as_deref(), Some("One"));
+
+        stage.select(&[]);
+
+        // Where it is in the window, and that it can be selected.
+        let bounds = stage.session.read(|editor| editor.laid().shape(one).unwrap().bounds());
+        let corner = canvas.translate_point(canvas.to_canvas(bounds.position()), &stage.window).unwrap();
+        let place = shape.get_bounding_rectangle();
+        assert!((place.x - corner.x).abs() < 1.0 && (place.y - corner.y).abs() < 1.0, "{place:?} {corner:?}");
+        let item = shape.get_provider::<dyn ISelectionItemProvider>().unwrap();
+        assert!(!item.is_selected());
+        item.select().unwrap();
+        assert!(item.is_selected());
+        let grid = find(AutomationControlType::Table, "Table");
+        grid.get_provider::<dyn ISelectionItemProvider>().unwrap().add_to_selection().unwrap();
+        assert_eq!(stage.session.read(|editor| editor.selection().shapes.clone()), [one, table]);
+        assert_eq!(
+            peer.get_provider::<dyn ISelectionProvider>().unwrap().get_selection(),
+            [shape.clone(), grid.clone()]
+        );
+
+        let cells = grid.get_children();
+        assert_eq!(cells.len(), 6);
+        assert_eq!(cells[4].get_name(), "Row 2, Column 2");
+        assert_eq!(cells[4].get_parent(), Some(grid));
+        cells[4].get_provider::<dyn IValueProvider>().unwrap().set_value(Some("42")).unwrap();
+        assert_eq!(cells[4].get_name(), "42");
+        cells[4].get_provider::<dyn ISelectionItemProvider>().unwrap().select().unwrap();
+        let selected = stage.session.read(|editor| editor.selection().cells).unwrap();
+        assert!(selected.contains(1, 1) && !selected.contains(0, 0));
+
+        // A shape that is gone has no more to say.
+        assert_eq!(told.get(), 0);
+        stage.select(&[one]);
+        stage.execute(C::Delete);
+        assert_eq!(told.get(), 1);
+        assert!(!shape.is_element_available());
+        assert_eq!(shape.get_provider::<dyn IValueProvider>().and_then(|value| value.value()), None);
+        drop(changed);
+
+        // The list has every slide.
+        stage.session.edit(|editor| editor.duplicate_slides());
+        settle();
+        let panel = stage.control.slide_list().panel().clone();
+        let slides = ControlAutomationPeer::create_peer_for_element(&panel).get_children();
+        assert_eq!(slides.len(), stage.session.read(|editor| editor.document().slide_count()));
+        assert!(slides[1].get_name().starts_with("Slide 2"));
+        slides[0].get_provider::<dyn ISelectionItemProvider>().unwrap().select().unwrap();
+        assert_eq!(stage.session.read(|editor| editor.view()), SheetRef::Slide(0));
         stage.close();
     });
 }

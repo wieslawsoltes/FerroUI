@@ -138,15 +138,20 @@ impl SlideCanvas {
                 self.draw_crop(context, shape);
                 continue;
             }
+            if self.edited_points() == Some(*id) {
+                self.draw_nodes(context);
+                continue;
+            }
             self.draw_outline(context, shape, selection.text.is_some());
         }
         self.draw_chart_part(context);
-        if !is_gesture && self.cropped.get().is_none() {
+        if !is_gesture && self.cropped.get().is_none() && self.edited_points().is_none() {
             for handle in self.handles() {
                 self.draw_handle(context, &handle);
             }
         }
         self.draw_drag(context);
+        self.draw_dropper(context);
     }
 
     fn draw_outline(&self, context: &mut DrawingContext, laid: &Rc<LaidShape>, is_edited: bool) {

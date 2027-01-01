@@ -16,6 +16,7 @@
 //! - [`chart_families`], [`chart_elements`], [`chart_layouts`], [`chart_colors`] and
 //!   [`chart_styles`]: what there is to choose for a chart, with [`chart_tile`] for its pictures.
 //! - [`OfficeIcon`]: the icons of commands. A ribbon takes them as text from [`icon_text`].
+//! - [`PartsAutomationPeer`]: what screen readers find in a control that draws its parts itself.
 //! - [`SceneTarget`]: what draws a scene of DrawingML into a control.
 //!
 //! The controls have no themes of their own. They take the text color from around them, and are
@@ -23,23 +24,27 @@
 
 extern crate self as ferroui_controls_office;
 
+mod automation;
 mod charts;
 mod equations;
 mod fonts;
 mod icons;
 mod palette;
 mod palette_color;
+mod recorder;
 mod register_types;
 mod rust_paths;
 mod scene_target;
 mod shapes;
 mod sheet_icons;
+mod svg;
 mod table_size;
 #[cfg(test)]
 mod tests;
 mod tiles;
 mod word_icons;
 
+pub use automation::{AutomationParts, PartAutomationPeer, PartChoice, PartState, PartsAutomationPeer};
 pub use charts::{
     chart_colors, chart_elements, chart_families, chart_labels, chart_layouts, chart_part_name, chart_styles,
     chart_tile, colors_tile, label_position_name, sample_chart, ChartChoice, ChartElement, ChartFamilyKinds,
@@ -54,5 +59,6 @@ pub use palette_color::{PaletteColor, STANDARD_COLORS, THEME_COLORS};
 pub use register_types::{register_types, ASSEMBLY};
 pub use scene_target::SceneTarget;
 pub use shapes::{shape_icon, ShapeGallery};
+pub use svg::svg_reader;
 pub use table_size::TableSizePicker;
 pub use tiles::{DrawTile, Tile, TileGallery, TileGroup, TileLabels, TileView};
