@@ -1478,6 +1478,572 @@ fn w3c_webdriver_bidi_standalone_and_hybrid_websocket_roundtrip() {
     assert!(log.lock().unwrap().iter().any(|e| e == "action:showcase.reset"));
 }
 
+#[cfg(all(feature = "client", not(target_arch = "wasm32")))]
+#[test]
+fn cdp_bridge_method_routing_and_semantic_element_classification() {
+    use crate::cdp_bridge::{
+        classify_cdp_method, classify_semantic_element, extract_cdp_url_from_line, CdpRoute,
+    };
+    use serde_json::json;
+
+    assert_eq!(
+        classify_cdp_method("Input.dispatchMouseEvent", &json!({})),
+        CdpRoute::FerroUiOnly
+    );
+    assert_eq!(
+        classify_cdp_method("Page.captureScreenshot", &json!({})),
+        CdpRoute::FerroUiOnly
+    );
+    assert_eq!(
+        classify_cdp_method("FerroUI.getSnapshot", &json!({})),
+        CdpRoute::FerroUiOnly
+    );
+    assert_eq!(
+        classify_cdp_method("Page.navigate", &json!({ "url": "ferroui://page/Buttons" })),
+        CdpRoute::FerroUiOnly
+    );
+    assert_eq!(
+        classify_cdp_method("Page.reload", &json!({})),
+        CdpRoute::FerroUiOnly
+    );
+    assert_eq!(
+        classify_cdp_method("Page.navigate", &json!({ "url": "about:blank" })),
+        CdpRoute::ChromiumPassthrough
+    );
+    assert_eq!(
+        crate::cdp_bridge::CdpBridgeConfig::connect("http://127.0.0.1:9222")
+            .sync_interval(std::time::Duration::from_millis(50))
+            .sync_interval,
+        std::time::Duration::from_millis(50)
+    );
+    assert_eq!(
+        classify_cdp_method("Emulation.setDeviceMetricsOverride", &json!({})),
+        CdpRoute::DualRoute
+    );
+    assert_eq!(
+        classify_cdp_method("Emulation.setEmulatedMedia", &json!({})),
+        CdpRoute::DualRoute
+    );
+    assert_eq!(
+        classify_cdp_method("Runtime.callFunctionOn", &json!({})),
+        CdpRoute::ChromiumSynced
+    );
+    assert_eq!(
+        classify_cdp_method("Accessibility.getFullAXTree", &json!({})),
+        CdpRoute::ChromiumSynced
+    );
+    assert_eq!(
+        classify_cdp_method("Target.setAutoAttach", &json!({})),
+        CdpRoute::ChromiumPassthrough
+    );
+
+    let btn = classify_semantic_element(&json!({ "role": "button", "controlType": "Button" }));
+    assert_eq!(btn.tag, "button");
+    assert!(btn.is_interactive);
+
+    let chk = classify_semantic_element(&json!({ "role": "checkbox", "controlType": "CheckBox" }));
+    assert_eq!(chk.tag, "input");
+    assert_eq!(chk.input_type, Some("checkbox"));
+    assert!(chk.is_atomic && chk.is_interactive);
+
+    let pw = classify_semantic_element(
+        &json!({ "role": "textbox", "controlType": "TextBox", "isPassword": true }),
+    );
+    assert_eq!(pw.tag, "input");
+    assert_eq!(pw.input_type, Some("password"));
+    assert!(pw.is_atomic);
+
+    let area = classify_semantic_element(
+        &json!({ "role": "textbox", "controlType": "TextBox", "multiline": true }),
+    );
+    assert_eq!(area.tag, "textarea");
+    assert!(area.is_atomic);
+
+    let sw = classify_semantic_element(&json!({ "role": "checkbox", "controlType": "ToggleSwitch" }));
+    assert_eq!(sw.tag, "button");
+    assert_eq!(sw.explicit_role, Some("switch"));
+
+    let h1 = classify_semantic_element(&json!({ "role": "", "controlType": "TextBlock", "headingLevel": 1 }));
+    assert_eq!(h1.tag, "h1");
+    assert!(h1.is_atomic);
+
+    assert_eq!(
+        extract_cdp_url_from_line("FerroUI CDP: http://127.0.0.1:9229"),
+        Some("http://127.0.0.1:9229".to_owned())
+    );
+    assert_eq!(
+        extract_cdp_url_from_line("FERROUI_CDP_URL=http://127.0.0.1:41234/"),
+        Some("http://127.0.0.1:41234".to_owned())
+    );
+}
+
+#[cfg(all(feature = "client", not(target_arch = "wasm32")))]
+#[test]
+fn cdp_bridge_live_projection_with_headless_chrome() {
+    use crate::cdp_bridge::{CdpBridgeConfig, CdpBridgeServer};
+    use crate::driver::find_chrome_executable;
+    use base64::Engine;
+    use serde_json::{json, Value};
+    use std::io::{BufRead, BufReader, Write};
+    use std::net::TcpListener;
+    use std::sync::atomic::{AtomicBool, Ordering};
+    use std::sync::{Arc, Mutex};
+    use tungstenite::Message;
+
+    if find_chrome_executable().is_none() {
+        return;
+    }
+
+    // Minimal mock FerroUI DevToolsServer speaking /json/list + /devtools/page/1 WebSocket.
+    let listener = TcpListener::bind("127.0.0.1:0").expect("bind mock FerroUI CDP");
+    let ferro_addr = listener.local_addr().unwrap();
+    let stop_mock = Arc::new(AtomicBool::new(false));
+    let seen_methods = Arc::new(Mutex::new(Vec::<String>::new()));
+    let text_value = Arc::new(Mutex::new("Initial".to_owned()));
+    let mock_png_b64 = {
+        let img = ImageBuffer::solid(64, 32, Rgba::rgb(12, 120, 220));
+        base64::engine::general_purpose::STANDARD.encode(img.to_png().unwrap())
+    };
+
+    let stop_bg = stop_mock.clone();
+    let methods_bg = seen_methods.clone();
+    let seen_patterns: Arc<Mutex<Vec<String>>> = Arc::new(Mutex::new(Vec::new()));
+    let patterns_bg = seen_patterns.clone();
+    let text_bg = text_value.clone();
+    let png_bg = mock_png_b64.clone();
+    std::thread::spawn(move || {
+        let _ = listener.set_nonblocking(true);
+        while !stop_bg.load(Ordering::Acquire) {
+            let Ok((stream, _)) = listener.accept() else {
+                std::thread::sleep(std::time::Duration::from_millis(5));
+                continue;
+            };
+            let _ = stream.set_nonblocking(false);
+            let mut writer = stream.try_clone().unwrap();
+            let mut reader = BufReader::new(stream);
+            let mut head = Vec::new();
+            let mut req_line = String::new();
+            if reader.read_line(&mut req_line).unwrap_or(0) == 0 {
+                continue;
+            }
+            head.extend_from_slice(req_line.as_bytes());
+            let mut is_ws = false;
+            loop {
+                let mut h = String::new();
+                if reader.read_line(&mut h).unwrap_or(0) == 0 {
+                    break;
+                }
+                head.extend_from_slice(h.as_bytes());
+                if h.trim().is_empty() {
+                    break;
+                }
+                if h.to_ascii_lowercase().contains("upgrade: websocket") {
+                    is_ws = true;
+                }
+            }
+            if !is_ws {
+                let body = json!([{
+                    "id": "1",
+                    "type": "page",
+                    "title": "Bridge Mock Window",
+                    "webSocketDebuggerUrl": format!("ws://{ferro_addr}/devtools/page/1")
+                }])
+                .to_string();
+                let resp = format!(
+                    "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}",
+                    body.len(),
+                    body
+                );
+                let _ = writer.write_all(resp.as_bytes());
+                let _ = writer.flush();
+                continue;
+            }
+
+            struct Prefix(Vec<u8>, usize, std::net::TcpStream);
+            impl std::io::Read for Prefix {
+                fn read(&mut self, b: &mut [u8]) -> std::io::Result<usize> {
+                    if self.1 < self.0.len() {
+                        let n = (self.0.len() - self.1).min(b.len());
+                        b[..n].copy_from_slice(&self.0[self.1..self.1 + n]);
+                        self.1 += n;
+                        return Ok(n);
+                    }
+                    self.2.read(b)
+                }
+            }
+            impl std::io::Write for Prefix {
+                fn write(&mut self, b: &[u8]) -> std::io::Result<usize> {
+                    self.2.write(b)
+                }
+                fn flush(&mut self) -> std::io::Result<()> {
+                    self.2.flush()
+                }
+            }
+            let leftover = reader.buffer().to_vec();
+            head.extend_from_slice(&leftover);
+            let raw_tcp = reader.into_inner();
+            drop(writer);
+            let Ok(mut ws) = tungstenite::accept(Prefix(head, 0, raw_tcp)) else {
+                continue;
+            };
+            while !stop_bg.load(Ordering::Acquire) {
+                let Ok(Message::Text(txt)) = ws.read() else {
+                    break;
+                };
+                let req: Value = serde_json::from_str(&txt).unwrap();
+                let id = req["id"].as_u64().unwrap_or(0);
+                let method = req["method"].as_str().unwrap_or("");
+                methods_bg.lock().unwrap().push(method.to_owned());
+                let result = match method {
+                    "FerroUI.getSnapshot" => {
+                        let current_val = text_bg.lock().unwrap().clone();
+                        json!({
+                            "revision": 1,
+                            "title": "Bridge Mock Window",
+                            "width": 640.0,
+                            "height": 480.0,
+                            "scale": 1.0,
+                            "themeVariant": "Light",
+                            "nodes": [
+                                {
+                                    "nodeId": 2, "parentId": null, "children": [3, 4],
+                                    "controlType": "Window", "role": "region",
+                                    "accessibleName": "Bridge Mock Window",
+                                    "bounds": { "x": 0.0, "y": 0.0, "width": 640.0, "height": 480.0 },
+                                    "visible": true, "enabled": true, "focusable": false, "focused": false,
+                                    "isPassword": false, "multiline": false, "readOnly": false,
+                                    "isDialog": false, "isHitTestVisible": true, "opacity": 1.0, "zIndex": 0
+                                },
+                                {
+                                    "nodeId": 3, "parentId": 2, "children": [],
+                                    "controlType": "Button", "testId": "SubmitBtn", "role": "button",
+                                    "accessibleName": "Submit Order", "text": "Submit Order",
+                                    "bounds": { "x": 20.0, "y": 20.0, "width": 140.0, "height": 36.0 },
+                                    "visible": true, "enabled": true, "focusable": true, "focused": false,
+                                    "isPassword": false, "multiline": false, "readOnly": false,
+                                    "isDialog": false, "isHitTestVisible": true, "opacity": 1.0, "zIndex": 0
+                                },
+                                {
+                                    "nodeId": 4, "parentId": 2, "children": [],
+                                    "controlType": "TextBox", "testId": "NameInput", "role": "textbox",
+                                    "accessibleName": "Your name", "value": current_val, "placeholder": "Enter name",
+                                    "bounds": { "x": 20.0, "y": 80.0, "width": 200.0, "height": 32.0 },
+                                    "visible": true, "enabled": true, "focusable": true, "focused": false,
+                                    "isPassword": false, "multiline": false, "readOnly": false,
+                                    "isDialog": false, "isHitTestVisible": true, "opacity": 1.0, "zIndex": 0
+                                }
+                            ]
+                        })
+                    }
+                    "FerroUI.invokePattern" => {
+                        if let Some(pat) = req["params"]["pattern"].as_str() {
+                            patterns_bg.lock().unwrap().push(pat.to_owned());
+                        }
+                        if let Some(v) = req["params"]["value"].as_str() {
+                            *text_bg.lock().unwrap() = v.to_owned();
+                        }
+                        json!({ "ok": true })
+                    }
+                    "Page.captureScreenshot" => json!({ "data": png_bg }),
+                    _ => json!({}),
+                };
+                let _ = ws.send(Message::Text(json!({ "id": id, "result": result }).to_string().into()));
+            }
+        }
+    });
+
+    let dirs_before: usize = std::fs::read_dir(std::env::temp_dir())
+        .map(|it| {
+            it.flatten()
+                .filter(|e| {
+                    e.file_name()
+                        .to_string_lossy()
+                        .starts_with("ferroui-cdp-bridge-")
+                })
+                .count()
+        })
+        .unwrap_or(0);
+
+    let bridge = CdpBridgeServer::start(CdpBridgeConfig::connect(format!("http://{ferro_addr}")))
+        .expect("start CdpBridgeServer");
+
+    // Verify /json/version advertises bridge WebSocket URL and validates Host/Origin strictly
+    let ver_raw = crate::driver::http_get_localhost(bridge.local_addr().port(), "/json/version")
+        .expect("GET /json/version");
+    let ver: Value = serde_json::from_str(&ver_raw).unwrap();
+    assert!(ver["Browser"].as_str().unwrap().starts_with("FerroUI-CDP-Bridge/"));
+
+    let raw_http = |req: &str| -> String {
+        let mut s = std::net::TcpStream::connect(bridge.local_addr()).unwrap();
+        s.write_all(req.as_bytes()).unwrap();
+        s.flush().unwrap();
+        let mut out = String::new();
+        let _ = std::io::Read::read_to_string(&mut s, &mut out);
+        out
+    };
+    let portless_host = raw_http("GET /json/version HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n");
+    assert!(portless_host.starts_with("HTTP/1.1 200 OK"));
+    assert!(
+        portless_host.contains(&format!("ws://localhost:{}/devtools/browser", bridge.local_addr().port())),
+        "expected bridge port preserved in webSocketDebuggerUrl, got: {portless_host}"
+    );
+    let dup_host = raw_http(
+        "GET /json/version HTTP/1.1\r\nHost: 127.0.0.1:9222\r\nHost: evil.example\r\nConnection: close\r\n\r\n",
+    );
+    assert!(dup_host.starts_with("HTTP/1.1 400 Bad Request"));
+    let null_origin = raw_http(
+        "GET /json/version HTTP/1.1\r\nHost: 127.0.0.1\r\nOrigin: null\r\nConnection: close\r\n\r\n",
+    );
+    assert!(null_origin.starts_with("HTTP/1.1 403 Forbidden"));
+    let missing_host = raw_http("GET /json/version HTTP/1.1\r\nConnection: close\r\n\r\n");
+    assert!(missing_host.starts_with("HTTP/1.1 400 Bad Request"));
+    let wrong_port_host = raw_http(
+        "GET /json/version HTTP/1.1\r\nHost: 127.0.0.1:1\r\nConnection: close\r\n\r\n",
+    );
+    assert!(wrong_port_host.starts_with("HTTP/1.1 403 Forbidden"));
+    let dup_origin = raw_http(&format!(
+        "GET /json/version HTTP/1.1\r\nHost: 127.0.0.1:{}\r\nOrigin: https://evil.example\r\nOrigin: http://127.0.0.1:{}\r\nConnection: close\r\n\r\n",
+        bridge.local_addr().port(),
+        bridge.local_addr().port(),
+    ));
+    assert!(dup_origin.starts_with("HTTP/1.1 400 Bad Request"));
+    let cross_port_origin = raw_http(&format!(
+        "GET /json/version HTTP/1.1\r\nHost: 127.0.0.1:{}\r\nOrigin: http://localhost:1\r\nConnection: close\r\n\r\n",
+        bridge.local_addr().port(),
+    ));
+    assert!(cross_port_origin.starts_with("HTTP/1.1 403 Forbidden"));
+
+    // Connect a CDP page client through the bridge and verify real Chromium V8 DOM projection + routing!
+    let list_raw = crate::driver::http_get_localhost(bridge.local_addr().port(), "/json/list")
+        .expect("GET /json/list");
+    let list: Value = serde_json::from_str(&list_raw).unwrap();
+    let page_ws_url = list[0]["webSocketDebuggerUrl"].as_str().unwrap();
+    let (mut client, _) = tungstenite::connect(page_ws_url).expect("connect bridge page WS");
+
+    let send_cdp = |ws: &mut tungstenite::WebSocket<_>, id: u64, method: &str, params: Value| -> Value {
+        ws.send(Message::Text(json!({ "id": id, "method": method, "params": params }).to_string().into()))
+            .unwrap();
+        loop {
+            if let Message::Text(t) = ws.read().unwrap() {
+                let v: Value = serde_json::from_str(&t).unwrap();
+                if v.get("id").and_then(Value::as_u64) == Some(id) {
+                    return v;
+                }
+            }
+        }
+    };
+
+    // 1. Real Chromium V8 evaluates DOM projected from FerroUI.getSnapshot
+    let dom_check = send_cdp(
+        &mut client,
+        1,
+        "Runtime.evaluate",
+        json!({
+            "expression": "(() => { const b = document.querySelector('[data-testid=\"SubmitBtn\"]'); const i = document.querySelector('[data-testid=\"NameInput\"]'); return { title: document.title, btnTag: b?.tagName, btnText: b?.textContent, inputPlaceholder: i?.placeholder, inputVal: i?.value }; })()",
+            "returnByValue": true
+        }),
+    );
+    let val = &dom_check["result"]["result"]["value"];
+    assert_eq!(val["title"], "Bridge Mock Window");
+    assert_eq!(val["btnTag"], "BUTTON");
+    assert_eq!(val["btnText"], "Submit Order");
+    assert_eq!(val["inputPlaceholder"], "Enter name");
+    assert_eq!(val["inputVal"], "Initial");
+
+    // 2. Enable Runtime to activate the zero-drain `Runtime.addBinding` (`__ferrouiAction`) push path,
+    //    then perform a Playwright-style select() + DOM fill() + synthetic click() -> all sync back to FerroUI!
+    let _ = send_cdp(&mut client, 2, "Runtime.enable", json!({}));
+    let _ = send_cdp(
+        &mut client,
+        3,
+        "Runtime.evaluate",
+        json!({
+            "expression": "(() => { const i = document.querySelector('[data-testid=\"NameInput\"]'); i.focus(); i.select(); i.value = 'Playwright'; i.dispatchEvent(new Event('input', { bubbles: true })); document.querySelector('[data-testid=\"SubmitBtn\"]').click(); })()",
+            "returnByValue": true
+        }),
+    );
+    assert_eq!(text_value.lock().unwrap().as_str(), "Playwright");
+    assert!(
+        seen_patterns.lock().unwrap().iter().any(|p| p == "select_all"),
+        "expected input.select() to dispatch FerroUI.invokePattern(select_all)"
+    );
+
+    // 2b. Verify incremental delta sync updates projected DOM value after FerroUI mutation!
+    let delta_check = send_cdp(
+        &mut client,
+        4,
+        "Runtime.evaluate",
+        json!({
+            "expression": "(() => ({ hasDelta: typeof window.__ferrouiApplyDelta === 'function', val: document.querySelector('[data-testid=\"NameInput\"]')?.value }))()",
+            "returnByValue": true
+        }),
+    );
+    assert_eq!(delta_check["result"]["result"]["value"]["hasDelta"], true);
+    assert_eq!(delta_check["result"]["result"]["value"]["val"], "Playwright");
+
+    // 2c. A second client WITHOUT Runtime.enable must still flush DOM mutations via fallback queue
+    //     even though window.__ferrouiAction already exists on the page!
+    let (mut client2, _) = tungstenite::connect(page_ws_url).expect("connect second bridge page WS");
+    let _ = send_cdp(
+        &mut client2,
+        1,
+        "Runtime.evaluate",
+        json!({
+            "expression": "(() => { const i = document.querySelector('[data-testid=\"NameInput\"]'); i.value = 'SecondClient'; i.dispatchEvent(new Event('input', { bubbles: true })); })()",
+            "returnByValue": true
+        }),
+    );
+    assert_eq!(text_value.lock().unwrap().as_str(), "SecondClient");
+    let _ = client2.close(None);
+
+    // 2d. Emulation.setDeviceMetricsOverride DPR must persist across syncs until clearDeviceMetricsOverride.
+    let _ = send_cdp(
+        &mut client,
+        7,
+        "Emulation.setDeviceMetricsOverride",
+        json!({ "width": 500, "height": 400, "deviceScaleFactor": 2, "mobile": false }),
+    );
+    let dpr_check = send_cdp(
+        &mut client,
+        8,
+        "Runtime.evaluate",
+        json!({ "expression": "window.devicePixelRatio", "returnByValue": true }),
+    );
+    assert_eq!(dpr_check["result"]["result"]["value"], json!(2));
+    let _ = send_cdp(&mut client, 9, "Emulation.clearDeviceMetricsOverride", json!({}));
+
+    // 2e. Non-ferroui:// Page.navigate (about:blank) must not corrupt subsequent delta syncs;
+    //     projection & style must self-heal cleanly on the next Runtime.evaluate!
+    let _ = send_cdp(&mut client, 10, "Page.navigate", json!({ "url": "about:blank" }));
+    std::thread::sleep(std::time::Duration::from_millis(80));
+    let recovered = send_cdp(
+        &mut client,
+        11,
+        "Runtime.evaluate",
+        json!({
+            "expression": "(() => ({ hasBtn: Boolean(document.querySelector('[data-testid=\"SubmitBtn\"]')), hasStyle: Boolean(document.getElementById('ferroui-projection-style')) }))()",
+            "returnByValue": true
+        }),
+    );
+    assert_eq!(recovered["result"]["result"]["value"]["hasBtn"], json!(true));
+    assert_eq!(recovered["result"]["result"]["value"]["hasStyle"], json!(true));
+
+    // 3. Input.dispatchMouseEvent routes directly to FerroUI!
+    let mouse = send_cdp(
+        &mut client,
+        5,
+        "Input.dispatchMouseEvent",
+        json!({ "type": "mousePressed", "x": 50, "y": 35, "button": "left", "clickCount": 1 }),
+    );
+    assert!(mouse.get("error").is_none());
+
+    // 4. Page.captureScreenshot routes directly to FerroUI (returns FerroUI's exact 64x32 PNG)!
+    let shot = send_cdp(&mut client, 6, "Page.captureScreenshot", json!({ "format": "png" }));
+    assert_eq!(shot["result"]["data"].as_str(), Some(mock_png_b64.as_str()));
+
+    let _ = client.close(None);
+    stop_mock.store(true, Ordering::Release);
+    drop(bridge);
+    assert!(seen_methods.lock().unwrap().iter().any(|m| m == "Input.dispatchMouseEvent"));
+    assert!(seen_methods.lock().unwrap().iter().any(|m| m == "Page.captureScreenshot"));
+    assert!(seen_methods.lock().unwrap().iter().any(|m| m == "FerroUI.invokePattern"));
+    let dirs_after: usize = std::fs::read_dir(std::env::temp_dir())
+        .map(|it| {
+            it.flatten()
+                .filter(|e| {
+                    e.file_name()
+                        .to_string_lossy()
+                        .starts_with("ferroui-cdp-bridge-")
+                })
+                .count()
+        })
+        .unwrap_or(0);
+    assert!(
+        dirs_after <= dirs_before,
+        "expected CdpBridgeServer::drop to clean up its temp dir ({dirs_before} -> {dirs_after})"
+    );
+}
+
+#[cfg(all(feature = "client", not(target_arch = "wasm32")))]
+#[test]
+fn cdp_bridge_round2_roles_and_security_validation() {
+    use crate::cdp_bridge::{
+        classify_semantic_element, is_loopback_host, is_loopback_origin, PROJECTION_RUNTIME_JS,
+    };
+    use serde_json::json;
+
+    // `headingLevel: 0` must NOT project as `h1` (matches JS & Lean bounds [1, 6]).
+    let non_heading = classify_semantic_element(&json!({
+        "controlType": "TextBlock",
+        "headingLevel": 0,
+        "text": "Body copy"
+    }));
+    assert_eq!(non_heading.tag, "span");
+    assert_eq!(non_heading.explicit_role, None);
+
+    // Explicit `role: "heading"` without `headingLevel` defaults to `h2`
+    let role_heading = classify_semantic_element(&json!({
+        "controlType": "TextBlock",
+        "role": "heading",
+        "text": "Section Title"
+    }));
+    assert_eq!(role_heading.tag, "h2");
+    assert!(role_heading.is_atomic);
+
+    // Expanded WAI-ARIA roles match PROJECTION_RUNTIME_JS
+    assert_eq!(
+        classify_semantic_element(&json!({ "role": "toolbar" })).explicit_role,
+        Some("toolbar")
+    );
+    assert_eq!(
+        classify_semantic_element(&json!({ "role": "menuitemradio" })).explicit_role,
+        Some("menuitemradio")
+    );
+    assert_eq!(
+        classify_semantic_element(&json!({ "role": "gridcell" })).explicit_role,
+        Some("gridcell")
+    );
+    assert_eq!(
+        classify_semantic_element(&json!({ "role": "tabpanel" })).explicit_role,
+        Some("tabpanel")
+    );
+    assert!(classify_semantic_element(&json!({ "role": "separator" })).is_atomic);
+    assert_eq!(
+        classify_semantic_element(&json!({ "controlType": "toggleswitch" })).explicit_role,
+        Some("switch")
+    );
+    assert!(PROJECTION_RUNTIME_JS.contains("__ferrouiApplyDelta"));
+    assert!(PROJECTION_RUNTIME_JS.contains("__ferrouiAction"));
+    assert!(PROJECTION_RUNTIME_JS.contains("selectAll"));
+
+    // Loopback Host & Origin validation rejects DNS-rebinding, userinfo, invalid ports & null Origin
+    assert!(is_loopback_host("127.0.0.1:9222"));
+    assert!(is_loopback_host("localhost:9222"));
+    assert!(is_loopback_host("localhost"));
+    assert!(is_loopback_host("[::1]:9222"));
+    assert!(is_loopback_host("[::1]"));
+    assert!(!is_loopback_host("evil.com:9222"));
+    assert!(!is_loopback_host("127.0.0.1.evil.com"));
+    assert!(!is_loopback_host("[::1]evil"));
+    assert!(!is_loopback_host("localhost@evil.com"));
+    assert!(!is_loopback_host("localhost:0"));
+    assert!(!is_loopback_host("localhost:99999"));
+    assert!(!is_loopback_host("localhost:abc"));
+    assert!(!is_loopback_host("localhost:9222:80"));
+    assert!(!is_loopback_host("[::1]:0"));
+    assert!(!is_loopback_host("[::1]:99999"));
+
+    assert!(is_loopback_origin("http://127.0.0.1:3000"));
+    assert!(is_loopback_origin("http://localhost:8080"));
+    assert!(is_loopback_origin("ws://[::1]:9222"));
+    assert!(!is_loopback_origin("null"));
+    assert!(!is_loopback_origin(""));
+    assert!(!is_loopback_origin("http://localhost@evil.com"));
+    assert!(!is_loopback_origin("http://localhost:9222/path"));
+    assert!(!is_loopback_origin("https://attacker.example"));
+    assert!(!is_loopback_origin("javascript:alert(1)"));
+}
+
 #[test]
 fn css_combinators_pseudos_and_quoted_attributes_parse_accurately() {
     // Selector list (comma)
@@ -2228,4 +2794,44 @@ fn security_hardening_rce_locked_caps_parsers_utf8_and_iife() {
     assert_eq!(last_cmd.lock().unwrap().as_deref(), Some("focus:7"));
 }
 
+#[cfg(all(feature = "client", not(target_arch = "wasm32")))]
+#[test]
+fn cdp_bridge_security_host_origin_history_and_projection_hardening() {
+    use crate::cdp_bridge::{
+        classify_cdp_method, is_allowed_bridge_host, is_allowed_bridge_origin, CdpRoute,
+        PROJECTION_RUNTIME_JS,
+    };
+    use serde_json::json;
 
+    // P1-8: Host must be loopback on the exact bound port (or portless loopback normalized to bound port).
+    assert!(is_allowed_bridge_host("127.0.0.1:9222", 9222));
+    assert!(is_allowed_bridge_host("localhost:9222", 9222));
+    assert!(is_allowed_bridge_host("[::1]:9222", 9222));
+    assert!(is_allowed_bridge_host("localhost", 9222));
+    assert!(!is_allowed_bridge_host("127.0.0.1:9223", 9222));
+    assert!(!is_allowed_bridge_host("evil.com:9222", 9222));
+
+    // P1-8: Origin must be exact same-origin loopback port or devtools:// (not arbitrary localhost port).
+    assert!(is_allowed_bridge_origin("http://127.0.0.1:9222", 9222));
+    assert!(is_allowed_bridge_origin("http://localhost:9222", 9222));
+    assert!(is_allowed_bridge_origin("ws://[::1]:9222", 9222));
+    assert!(is_allowed_bridge_origin("devtools://devtools", 9222));
+    assert!(is_allowed_bridge_origin("chrome-devtools://devtools", 9222));
+    assert!(!is_allowed_bridge_origin("http://127.0.0.1:3000", 9222));
+    assert!(!is_allowed_bridge_origin("http://localhost:8080", 9222));
+    assert!(!is_allowed_bridge_origin("https://evil.example", 9222));
+    assert!(!is_allowed_bridge_origin("null", 9222));
+
+    // P2-4: History navigation routes to FerroUI.
+    assert_eq!(
+        classify_cdp_method("Page.getNavigationHistory", &json!({})),
+        CdpRoute::FerroUiOnly
+    );
+    assert_eq!(
+        classify_cdp_method("Page.navigateToHistoryEntry", &json!({ "entryId": 1 })),
+        CdpRoute::FerroUiOnly
+    );
+
+    // P2-4: Projection style element ID is reserved against testId collisions.
+    assert!(PROJECTION_RUNTIME_JS.contains("'ferroui-projection-style'"));
+}

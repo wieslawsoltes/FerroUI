@@ -30,6 +30,7 @@ fn print_usage() {
            ferroui-auto screenshot <out.png> [TARGET]\n\
            ferroui-auto audit [TARGET]\n\
            ferroui-auto serve [--port <4723>] [--app <exe> [--arg <arg>]... [--headless]] [--connect <host:port> [--token <hex>]] [--browser-site <dir>] [--cdp <url>]\n\
+           ferroui-auto bridge (--launch <exe> [--arg <arg>]... [--headless] | --cdp <url> | --upstream <url>) [--port <9222>] [--chrome <path>] [--sync-ms <75>]\n\
            ferroui-auto golden compare <expected.png> <actual.png> [--diff <out.png>] [--sbs <out.png>] [--threshold <0.002>] [--color-threshold <0.10>] [--min-ssim <0.985>] [--mask x,y,w,h] [--no-aa]\n\
            ferroui-auto golden approve --results <golden_results.json> --baselines <dir> [--filter <substr>]\n\
            ferroui-auto golden report --results <golden_results.json> --out <golden_report.html>\n\
@@ -85,6 +86,7 @@ fn main() -> ExitCode {
             return ExitCode::SUCCESS;
         }
         "serve" => return run_serve(&args[1..]),
+        "bridge" => return run_bridge(&args[1..]),
         "golden" => return run_golden(&args[1..]),
         _ => {}
     }
@@ -314,6 +316,7 @@ fn run_serve(args: &[String]) -> ExitCode {
     let mut app_exe: Option<String> = None;
     let mut app_args: Vec<String> = Vec::new();
     let mut headless = false;
+    let mut shutdown_on_stdin_eof = false;
     let mut connect_addr: Option<String> = None;
     let mut token: Option<String> = None;
     let mut browser_site: Option<String> = None;
@@ -344,6 +347,9 @@ fn run_serve(args: &[String]) -> ExitCode {
             },
             "--headless" => {
                 headless = true;
+            }
+            "--shutdown-on-stdin-eof" => {
+                shutdown_on_stdin_eof = true;
             }
             "--connect" => match next_flag_value(args, &mut i, "--connect") {
                 Ok(v) => connect_addr = Some(v.to_owned()),
@@ -429,7 +435,7 @@ fn run_serve(args: &[String]) -> ExitCode {
         server.bidi_ws_url()
     );
     eprintln!("Press Ctrl+C to stop.");
-    wait_for_shutdown_signal();
+    wait_for_shutdown_signal(shutdown_on_stdin_eof);
     server.stop();
     drop(server);
     ExitCode::SUCCESS
@@ -457,8 +463,8 @@ extern "system" {
     ) -> i32;
 }
 
-fn wait_for_shutdown_signal() {
-    SHUTDOWN_REQUESTED.store(false, std::sync::atomic::Ordering::Relaxed);
+fn wait_for_shutdown_signal(shutdown_on_stdin_eof: bool) {
+    SHUTDOWN_REQUESTED.store(false, std::sync::atomic::Ordering::Release);
     #[cfg(unix)]
     unsafe {
         libc::signal(
@@ -474,9 +480,144 @@ fn wait_for_shutdown_signal() {
     unsafe {
         SetConsoleCtrlHandler(Some(handle_console_ctrl), 1);
     }
-    while !SHUTDOWN_REQUESTED.load(std::sync::atomic::Ordering::Relaxed) {
+    if shutdown_on_stdin_eof {
+        let _ = thread::Builder::new()
+            .name("FerroUI Stdin EOF Watch".to_owned())
+            .spawn(|| {
+                use std::io::Read as _;
+                let mut stdin = std::io::stdin().lock();
+                let mut buf = [0u8; 64];
+                loop {
+                    match stdin.read(&mut buf) {
+                        Ok(0) | Err(_) => {
+                            SHUTDOWN_REQUESTED.store(true, std::sync::atomic::Ordering::Release);
+                            break;
+                        }
+                        Ok(_) => {}
+                    }
+                }
+            });
+    }
+    while !SHUTDOWN_REQUESTED.load(std::sync::atomic::Ordering::Acquire) {
         thread::sleep(Duration::from_millis(50));
     }
+}
+
+fn run_bridge(args: &[String]) -> ExitCode {
+    use ferroui_automation::cdp_bridge::{CdpBridgeConfig, CdpBridgeServer};
+
+    let mut port: u16 = 9222;
+    let mut cdp_url: Option<String> = None;
+    let mut launch_exe: Option<PathBuf> = None;
+    let mut launch_args: Vec<String> = Vec::new();
+    let mut headless = false;
+    let mut shutdown_on_stdin_eof = false;
+    let mut chrome_path: Option<PathBuf> = None;
+    let mut sync_ms: Option<u64> = None;
+    let mut i = 0;
+    while i < args.len() {
+        match args[i].as_str() {
+            "-h" | "--help" => {
+                print_usage();
+                return ExitCode::SUCCESS;
+            }
+            "--port" => match parse_flag_value::<u16>(args, &mut i, "--port") {
+                Ok(p) => port = p,
+                Err(code) => return code,
+            },
+            "--cdp" | "--upstream" => {
+                let flag = args[i].as_str();
+                match next_flag_value(args, &mut i, flag) {
+                    Ok(v) => cdp_url = Some(v.to_owned()),
+                    Err(code) => return code,
+                }
+            }
+            "--launch" | "--app" => {
+                let flag = args[i].as_str();
+                match next_flag_value(args, &mut i, flag) {
+                    Ok(v) => launch_exe = Some(PathBuf::from(v)),
+                    Err(code) => return code,
+                }
+            }
+            "--arg" => match next_flag_value(args, &mut i, "--arg") {
+                Ok(v) => launch_args.push(v.to_owned()),
+                Err(code) => return code,
+            },
+            "--headless" => {
+                headless = true;
+            }
+            "--shutdown-on-stdin-eof" => {
+                shutdown_on_stdin_eof = true;
+            }
+            "--chrome" => match next_flag_value(args, &mut i, "--chrome") {
+                Ok(v) => chrome_path = Some(PathBuf::from(v)),
+                Err(code) => return code,
+            },
+            "--sync-ms" => match parse_flag_value::<u64>(args, &mut i, "--sync-ms") {
+                Ok(ms) => sync_ms = Some(ms.max(10)),
+                Err(code) => return code,
+            },
+            other => {
+                eprintln!("error: unknown bridge argument '{other}'");
+                print_usage();
+                return ExitCode::from(2);
+            }
+        }
+        i += 1;
+    }
+
+    let mut config = if let Some(exe) = launch_exe {
+        let mut launch = LaunchConfig::new(exe);
+        let mut has_headless = false;
+        for a in launch_args {
+            if a == "--headless" {
+                has_headless = true;
+            }
+            launch = launch.arg(a);
+        }
+        if headless {
+            if !has_headless {
+                launch = launch.arg("--headless");
+            }
+            launch = launch.env("FERROUI_HEADLESS", "1");
+        }
+        CdpBridgeConfig::launch(launch)
+    } else if let Some(url) = cdp_url {
+        CdpBridgeConfig::connect(url)
+    } else {
+        eprintln!(
+            "error: `ferroui-auto bridge` requires `--launch <executable>` or `--cdp <url>` / `--upstream <url>`"
+        );
+        return ExitCode::from(2);
+    };
+    config = config.listen_port(port);
+    if let Some(chrome) = chrome_path {
+        config = config.chrome_executable(chrome);
+    }
+    if let Some(ms) = sync_ms {
+        config = config.sync_interval(Duration::from_millis(ms));
+    }
+
+    let server = match CdpBridgeServer::start(config) {
+        Ok(s) => s,
+        Err(e) => {
+            eprintln!("failed to start FerroUI Semantic CDP Projection Bridge: {e}");
+            return ExitCode::FAILURE;
+        }
+    };
+    println!("FERROUI_CDP_BRIDGE_URL={}", server.http_url());
+    println!("FERROUI_CDP_BRIDGE_WS={}", server.browser_ws_url());
+    eprintln!(
+        "FerroUI Semantic CDP Projection Bridge ready at {} (backing FerroUI CDP: {})",
+        server.http_url(),
+        server.ferroui_cdp_url()
+    );
+    eprintln!("Connect Playwright with chromium.connectOverCDP(\"{}\") or Puppeteer with puppeteer.connect({{ browserURL: \"{}\" }})", server.http_url(), server.http_url());
+    eprintln!("Press Ctrl+C to stop.");
+    wait_for_shutdown_signal(shutdown_on_stdin_eof);
+    server.stop();
+    drop(server);
+    ExitCode::SUCCESS
 }
 
 fn run_golden(args: &[String]) -> ExitCode {

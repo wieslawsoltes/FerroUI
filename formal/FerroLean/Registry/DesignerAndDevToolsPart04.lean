@@ -205,7 +205,10 @@ def laws : List LawEntry := [
   LawEntry.mk "FerroLean.Src.Tools.CargoFerro.VrooomApkGuardrail.cargo_ferro_doctor_apk_guardrail_fails_closed_on_vrooom" "designerAndDevTools" "src/tools/cargo-ferro/doctor.rs" "L95-L170" "cargo-ferro doctor Android APK guardrail fails closed whenever vulkan.vrooom.so or libvulkan_vrooom.so is staged in an APK directory.",
   LawEntry.mk "FerroLean.Src.FerroUIAutomation.W3cWebDriverBiDi.bidi_error_code_count_exact" "Automation/BiDi" "src/FerroUI.Automation/appium/bidi.rs" "L46-L83" "All 13 canonical W3C WebDriver BiDi error codes have pairwise-distinct wire strings and bijective parsing.",
   LawEntry.mk "FerroLean.Src.FerroUIAutomation.W3cWebDriverBiDi.bidi_modules_count_and_distinct" "Automation/BiDi" "src/FerroUI.Automation/appium/bidi.rs" "L34-L45" "All 8 implemented W3C WebDriver BiDi module namespaces are non-empty and pairwise distinct.",
-  LawEntry.mk "FerroLean.Src.FerroUIAutomation.W3cWebDriverBiDi.bidi_subscription_empty_and_monotone" "Automation/BiDi" "src/FerroUI.Automation/appium/bidi.rs" "L149-L156" "BiDi event subscription matching emits zero events on empty sets and is monotone under union."
+  LawEntry.mk "FerroLean.Src.FerroUIAutomation.W3cWebDriverBiDi.bidi_subscription_empty_and_monotone" "Automation/BiDi" "src/FerroUI.Automation/appium/bidi.rs" "L149-L156" "BiDi event subscription matching emits zero events on empty sets and is monotone under union.",
+  LawEntry.mk "FerroLean.Src.FerroUIAutomation.CdpSemanticBridge.cdp_bridge_routing_sound" "Automation/CdpBridge" "src/FerroUI.Automation/cdp_bridge.rs" "L78-L115" "Semantic CDP Projection Bridge 4-way method routing sends Input/Screenshot/FerroUI exclusively to FerroUI and dual-routes Emulation.",
+  LawEntry.mk "FerroLean.Src.FerroUIAutomation.CdpSemanticBridge.projected_inputs_always_atomic" "Automation/CdpBridge" "src/FerroUI.Automation/cdp_bridge.rs" "L119-L566" "Every projected HTML input and textarea element is atomic so internal FerroUI template children never nest inside void elements.",
+  LawEntry.mk "FerroLean.Src.FerroUIAutomation.CdpSemanticBridge.heading_level_clamp_bounds_and_idempotent" "Automation/CdpBridge" "src/FerroUI.Automation/cdp_bridge.rs" "L154-L170" "Projected HTML heading levels clamp strictly into [1, 6] (h1..h6) and are idempotent."
 ]
 
 end FerroLean.Registry.DesignerAndDevToolsPart04

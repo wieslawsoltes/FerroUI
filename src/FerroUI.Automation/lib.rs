@@ -48,6 +48,9 @@ pub mod server;
 pub mod browser_bridge;
 
 #[cfg(all(feature = "client", not(target_arch = "wasm32")))]
+pub mod cdp_bridge;
+
+#[cfg(all(feature = "client", not(target_arch = "wasm32")))]
 pub mod driver;
 
 #[cfg(all(feature = "headless", not(target_arch = "wasm32")))]
@@ -97,6 +100,10 @@ pub mod prelude {
     pub use crate::selector::{by, Selector};
     pub use crate::video::{VideoArtifact, VideoFormat, VideoRecorder};
 
+    #[cfg(all(feature = "client", not(target_arch = "wasm32")))]
+    pub use crate::cdp_bridge::{
+        CdpBridgeConfig, CdpBridgeServer, CdpRoute, ProjectedElement,
+    };
     #[cfg(all(feature = "client", not(target_arch = "wasm32")))]
     pub use crate::driver::{
         AndroidAdbDriver, AutomationDriver, BrowserCdpDriver, BrowserLaunchConfig, IosSimDriver,

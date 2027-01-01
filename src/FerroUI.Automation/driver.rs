@@ -800,7 +800,7 @@ impl AutomationDriver for BrowserCdpDriver {
     }
 }
 
-fn pick_free_port() -> Result<u16> {
+pub(crate) fn pick_free_port() -> Result<u16> {
     let listener = TcpListener::bind("127.0.0.1:0")?;
     Ok(listener.local_addr()?.port())
 }
@@ -963,7 +963,7 @@ fn wait_for_cdp_page_ws(
     }
 }
 
-fn http_get_localhost(port: u16, path: &str) -> Result<String> {
+pub(crate) fn http_get_localhost(port: u16, path: &str) -> Result<String> {
     let mut stream = TcpStream::connect(("127.0.0.1", port))?;
     let _ = stream.set_nonblocking(false);
     let _ = stream.set_read_timeout(Some(Duration::from_secs(2)));
