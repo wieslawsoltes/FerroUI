@@ -30,6 +30,8 @@ pub struct TableSizePicker {
     /// The columns and rows that are marked.
     size: Cell<(usize, usize)>,
     picked: Rc<HandlerList<dyn Fn(usize, usize)>>,
+    #[allow(clippy::type_complexity)]
+    previewed: Rc<HandlerList<dyn Fn(Option<(usize, usize)>)>>,
 }
 
 ferro_class!(TableSizePicker: Control);
@@ -122,7 +124,12 @@ impl TableSizePicker {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
     #[ferroui_base::constructor]
     pub fn construct() -> Self {
-        Self { base: Control::construct(), size: Cell::new((0, 0)), picked: Rc::new(HandlerList::new()) }
+        Self {
+            base: Control::construct(),
+            size: Cell::new((0, 0)),
+            picked: Rc::new(HandlerList::new()),
+            previewed: Rc::new(HandlerList::new()),
+        }
     }
 
     pub fn new() -> Ref<Self> {
@@ -132,6 +139,12 @@ impl TableSizePicker {
     /// Calls a handler with the number of columns and the one of rows.
     pub fn picked(&self, handler: impl Fn(usize, usize) + 'static) -> Subscription {
         subscribe(&self.picked, Rc::new(handler))
+    }
+
+    /// Calls a handler with the size under the pointer, and with `None` when it leaves, for an
+    /// editor that shows the table already.
+    pub fn previewed(&self, handler: impl Fn(Option<(usize, usize)>) + 'static) -> Subscription {
+        subscribe(&self.previewed, Rc::new(handler))
     }
 
     fn size_at(&self, point: Point) -> (usize, usize) {
@@ -147,10 +160,14 @@ impl TableSizePicker {
     fn mark(&self, size: (usize, usize)) {
         if self.size.replace(size) != size {
             self.invalidate_visual();
+            for (_, handler) in self.previewed.snapshot().iter() {
+                handler((size.0 > 0).then_some(size));
+            }
         }
     }
 
-    fn pick(&self, columns: usize, rows: usize) {
+    /// Does what a click on a size does.
+    pub fn pick(&self, columns: usize, rows: usize) {
         for (_, handler) in self.picked.snapshot().iter() {
             handler(columns, rows);
         }

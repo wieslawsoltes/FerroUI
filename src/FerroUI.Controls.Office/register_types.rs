@@ -24,6 +24,7 @@ const TYPES: &[&TypeInfo] = &[
     <crate::ShapeGallery as StaticType>::TYPE,
     <crate::TableSizePicker as StaticType>::TYPE,
     <crate::TileGallery as StaticType>::TYPE,
+    <crate::TileView as StaticType>::TYPE,
 ];
 
 /// Registers the types of this crate for markup. Cheap and idempotent.

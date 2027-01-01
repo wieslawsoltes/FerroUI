@@ -46,7 +46,8 @@ pub enum PictureEffect {
     },
     /// Every color replaced, the alpha kept.
     ColorReplace(DrawingColor),
-    /// A shift of hue (60,000ths of a degree), saturation and luminance.
+    /// A shift of hue (60,000ths of a degree) and of luminance. The saturation is changed by a part
+    /// of what it is: -100 % makes gray, 100 % makes twice of it.
     Hsl {
         hue: i32,
         saturation: i32,
