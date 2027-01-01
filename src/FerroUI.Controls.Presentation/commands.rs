@@ -271,6 +271,10 @@ commands! {
     ClearTable, "Clear Table", "";
 
     // Review
+    Spelling, "Spelling", "F7";
+    CheckSpelling, "Check Spelling as You Type", "";
+    /// Whether the selected text is left out when the spelling is checked.
+    SkipSpelling, "Do Not Check Spelling", "";
     NewComment, "New Comment", "Ctrl+Alt+M";
     DeleteComment, "Delete Comment", "";
     DeleteAllComments, "Delete All Comments on This Slide", "";
@@ -390,6 +394,7 @@ impl EditorCommand {
             C::DiagramToShapes => "Shapes",
             C::DiagramTextPane => "OutlineView",
             C::DiagramPicture => "InsertPicture",
+            C::CheckSpelling => "Spelling",
             _ => self.name(),
         };
         ferroui_controls_office::icon_names().find(|icon| *icon == name)
@@ -432,6 +437,7 @@ impl EditorCommand {
                 | C::Replace
                 | C::NewSlide
                 | C::NewComment
+                | C::Spelling
                 | C::ShowRulers
                 | C::ShowGridlines
                 | C::ShowGuides

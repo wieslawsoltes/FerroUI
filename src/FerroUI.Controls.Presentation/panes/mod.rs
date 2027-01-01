@@ -8,6 +8,7 @@ mod format;
 mod reuse;
 mod rows;
 mod selection;
+mod spelling;
 
 use crate::editor::{EditorPane, PresentationEditor};
 use ferroui_base::layout::VerticalAlignment;
@@ -32,6 +33,7 @@ pub(crate) fn create(kind: EditorPane) -> Rc<dyn Pane> {
         EditorPane::Comments => comments::CommentsPane::create(),
         EditorPane::Selection => selection::SelectionPane::create(),
         EditorPane::Reuse => reuse::ReusePane::create(),
+        EditorPane::Spelling => spelling::SpellingPane::create(),
         EditorPane::DiagramText => diagram::DiagramPane::create(),
     }
 }

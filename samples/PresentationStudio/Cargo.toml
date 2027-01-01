@@ -84,6 +84,8 @@ ferroui-media-video-windows = { workspace = true, optional = true }
 ferroui-media-windows = { workspace = true, optional = true, features = ["controls"] }
 
 [target.'cfg(target_os = "linux")'.dependencies]
+# The spell checker where the system has none. It uses the dictionaries that are installed.
+ferroui-spelling.workspace = true
 ferroui-media-linux = { workspace = true, optional = true, features = ["controls"] }
 ferroui-media-video-linux = { workspace = true, optional = true }
 

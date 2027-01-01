@@ -257,6 +257,7 @@ impl EditorStatus {
             F::Animations | F::AddAnimation => on_slide && has_shapes,
             F::AnimationOptions | F::AnimationStart | F::AnimationTrigger => has(&[C::RemoveAnimations]),
             F::Shapes | F::WordArt | F::Table => is_open,
+            F::Languages => has(&[C::SkipSpelling]),
             F::InsertChart => is_open,
             F::ChartKinds | F::ChartElements | F::ChartLayouts | F::ChartColors | F::ChartStyles | F::ChartParts => {
                 is_open && status.chart.is_some()

@@ -415,6 +415,12 @@ pub const TABS: &[Tab] = &[
         "R",
         &[
             group(
+                "Proofing",
+                "Spelling",
+                70,
+                &[Command(C::Spelling, Large), Flyout(F::Languages, Large), Check(C::CheckSpelling)],
+            ),
+            group(
                 "Comments",
                 "NewComment",
                 90,

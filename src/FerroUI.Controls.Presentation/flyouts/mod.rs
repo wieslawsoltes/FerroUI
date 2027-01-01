@@ -170,6 +170,8 @@ flyouts! {
     AnimationTrigger, "Trigger", "Trigger";
     // Comments and the view
     DeleteComments, "Delete", "DeleteComment";
+    /// The language of the selected text, for the spelling.
+    Languages, "Language", "Language";
     Guides, "Guides", "Guides";
 }
 
@@ -214,6 +216,7 @@ impl PresentationEditor {
             F::TextEffects => text::effect_gallery(this),
             F::WordArt => text::insert_gallery(this),
             F::Symbols => text::symbol_gallery(this),
+            F::Languages => text::language_gallery(this),
             F::Bullets => text::list_gallery(this, false),
             F::Numbering => text::list_gallery(this, true),
             F::ShapeStyles => shapes::style_gallery(this),

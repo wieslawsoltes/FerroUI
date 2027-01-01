@@ -68,6 +68,8 @@ pub enum EditorPane {
     Reuse,
     /// The text of the selected SmartArt graphic.
     DiagramText,
+    /// The wrong words, one after the other.
+    Spelling,
 }
 
 /// A command that the editor leaves to the application, such as one for a slide show.
@@ -402,7 +404,14 @@ impl PresentationEditor {
             }));
         }
         self.show_notes_text();
+        self.follow_spelling();
         self.post_status();
+    }
+
+    /// The notes are checked as the slide is.
+    fn follow_spelling(&self) {
+        let checks = self.session().is_some_and(|session| session.view_options().checks_spelling);
+        self.notes.set_is_spell_check_enabled(checks);
     }
 
     /// The part with the slide.
@@ -456,6 +465,9 @@ impl PresentationEditor {
         }
         if change.document || change.view {
             self.show_notes_text();
+        }
+        if change.options {
+            self.follow_spelling();
         }
         self.follow_chart_data();
         if change.view {

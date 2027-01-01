@@ -115,6 +115,9 @@ impl OutlineView {
                 if change.document || change.slides || change.view {
                     this.update();
                 }
+                if change.options {
+                    this.follow_spelling();
+                }
             })
         });
         self.update();
@@ -208,10 +211,22 @@ impl OutlineView {
         }
     }
 
+    fn checks_spelling(&self) -> bool {
+        self.session().is_some_and(|session| session.view_options().checks_spelling)
+    }
+
+    fn follow_spelling(&self) {
+        let checks = self.checks_spelling();
+        for entry in self.rows.borrow().iter().flat_map(|row| &row.entries) {
+            entry.input.set_is_spell_check_enabled(checks);
+        }
+    }
+
     fn new_entry(&self, slide: usize, text: &OutlineText) -> Entry {
         let (shape, is_title) = (text.shape, text.is_title);
         let input = TextBox::new();
         input.set_text_wrapping(TextWrapping::Wrap);
+        input.set_is_spell_check_enabled(self.checks_spelling());
         input.set_accepts_return(!is_title);
         input.set_border_thickness(Thickness::uniform(0.0));
         input.set_background(Some(crate::util::solid(Color::from_argb(0, 0, 0, 0))));

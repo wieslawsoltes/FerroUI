@@ -2,12 +2,13 @@
 
 use super::gallery::{palette, Choice, Gallery, Row};
 use super::sample::{inside, Samples};
+use super::slides::write;
 use crate::commands::EditorCommand as C;
 use crate::editor::{EditorPane, PresentationEditor};
 use crate::flyouts::EditorFlyout;
-use ferroui_base::{Ref, Size};
+use ferroui_base::{Point, Ref, Size};
 use ferroui_controls::{Control, StackPanel};
-use ferroui_controls_office::{PaletteColor, TileLabels};
+use ferroui_controls_office::{language_name, DrawTile, PaletteColor, TileLabels, LANGUAGES};
 use ferroui_drawingml::fill::Fill;
 use ferroui_drawingml::looks::{EffectGroup, EffectPreset, TextLook};
 use ferroui_drawingml::text::{
@@ -293,4 +294,26 @@ pub(super) fn symbol_gallery(editor: &PresentationEditor) -> Option<Gallery> {
         }
         Some(gallery)
     })
+}
+
+/// The languages: those of the presentation, then all.
+pub(super) fn language_gallery(editor: &PresentationEditor) -> Option<Gallery> {
+    let (used, current) =
+        editor.session()?.read(|editor| (editor.languages(), editor.text_format().characters.language));
+    let choice = |tag: &str| {
+        let code = tag.split('-').next().unwrap_or(tag).to_uppercase();
+        let draw: DrawTile = Rc::new(move |context, rect| {
+            write(context, &code, "Inter", 11.0, 0xFF2F_80DA, Point::new(rect.x + 6.0, rect.y + 5.0));
+        });
+        let tag = tag.to_owned();
+        Choice::new(language_name(&tag).to_owned(), draw, move |editor: &mut Editor| {
+            editor.set_language(&tag);
+        })
+    };
+    let all =
+        LANGUAGES.iter().map(|(tag, _)| *tag).filter(|tag| used.iter().all(|used| !used.eq_ignore_ascii_case(tag)));
+    let selected = current.and_then(|current| used.iter().position(|used| *used == current));
+    let gallery = Gallery::new((38.0, 26.0), 1).labels(TileLabels::Beside(210.0)).without_preview();
+    let gallery = gallery.part("In This Presentation", used.iter().map(|tag| choice(tag)).collect());
+    Some(gallery.part("All Languages", all.map(choice).collect()).selected(selected).rows(&[C::SkipSpelling]))
 }

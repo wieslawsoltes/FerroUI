@@ -11,6 +11,8 @@ use ferroui_controls_office::known_equations;
 use ferroui_controls_presentation::{EditorCommand, EditorFlyout};
 use ferroui_drawingml::geometry::{Merge, PresetShape};
 use ferroui_drawingml::properties::Geometry;
+#[cfg(target_os = "linux")]
+use ferroui_drawingml::text::TextBody;
 use ferroui_drawingml::transform::EmuRect;
 use ferroui_openxml_charts::{ChartKind, Part, Stacking};
 use ferroui_openxml_diagram::LayoutKind;
@@ -145,6 +147,21 @@ fn main() {
                 run(200);
                 save(&menu, &folder.join(format!("flyout-{}.png", flyout.name())));
                 menu.close();
+            }
+            #[cfg(target_os = "linux")]
+            {
+                ferroui_spelling::DictionaryChecker::register();
+                studio.session().edit(|editor| {
+                    editor.new_slide(None);
+                    let text = TextBody::new("A recieved leter about the the colour of teh new bulding in Warsaw.");
+                    let at = EmuRect::new(1_500_000, 2_000_000, 7_000_000, 1_200_000);
+                    editor.insert_shape("Insert Text Box", Shape::text_box(text, at), "TextBox");
+                    editor.set_language("en-US");
+                });
+                studio.editor().execute(EditorCommand::Spelling);
+                assert!(ribbon.select_tab_id("review"));
+                run(1_500);
+                save(&window, &folder.join("spelling.png"));
             }
             studio.editor().show_pane(None);
             if let Some(path) = &path {

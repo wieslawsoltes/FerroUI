@@ -76,7 +76,7 @@ pub(super) fn new_slide_gallery(editor: &PresentationEditor) -> Option<Gallery> 
 }
 
 /// Draws a text that starts at a point.
-fn write(context: &mut DrawingContext, text: &str, font: &str, size: f64, argb: u32, at: Point) {
+pub(super) fn write(context: &mut DrawingContext, text: &str, font: &str, size: f64, argb: u32, at: Point) {
     let family = Typeface::from(FontFamily::new(font));
     let brush = Some(brush(argb));
     let text = FormattedText::new(text, Locale::UNKNOWN, FlowDirection::LeftToRight, family, size, brush);

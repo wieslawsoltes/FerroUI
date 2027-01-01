@@ -238,7 +238,13 @@ impl EditorStatus {
             C::OpenLink => return self.has_link,
             C::PreviousComment | C::NextComment => return self.comments > 0 || slides > 1,
             C::NormalView | C::OutlineView | C::SorterView | C::NotesPageView => return slides > 0,
-            C::MasterView | C::NotesMasterView | C::ShowComments | C::CommentsPane | C::SelectionPane => return true,
+            C::Spelling
+            | C::CheckSpelling
+            | C::MasterView
+            | C::NotesMasterView
+            | C::ShowComments
+            | C::CommentsPane
+            | C::SelectionPane => return true,
             C::ReuseSlides => return !self.is_master(),
             C::ShowRulers | C::ShowGridlines | C::ShowGuides | C::SnapToGrid | C::SmartGuides => {
                 return self.is_sheet_shown()
@@ -272,6 +278,7 @@ impl EditorStatus {
             C::MoveSectionUp => self.section.is_some_and(|section| section > 0),
             C::MoveSectionDown => self.section.is_some_and(|section| section + 1 < self.sections),
             C::Bold | C::Italic | C::Underline | C::Strikethrough | C::Superscript | C::Subscript => has_text,
+            C::SkipSpelling => has_text,
             C::GrowFont | C::ShrinkFont | C::ClearFormatting => has_text,
             C::SentenceCase | C::LowerCase | C::UpperCase | C::EachWordCase | C::ToggleCase => has_text,
             C::AlignTextLeft | C::AlignTextCenter | C::AlignTextRight | C::JustifyText | C::DistributeText => has_text,
@@ -420,6 +427,9 @@ impl EditorStatus {
             C::ShowGridlines => self.options.shows_grid,
             C::ShowGuides => self.options.shows_guides,
             C::ShowComments => self.options.shows_comments,
+            C::Spelling => self.pane == Some(EditorPane::Spelling),
+            C::CheckSpelling => self.options.checks_spelling,
+            C::SkipSpelling => characters.no_proof == Some(true),
             C::SnapToGrid => self.snap.grid.is_some(),
             C::SmartGuides => self.snap.to_shapes,
             C::Notes => self.shows_notes,
@@ -502,6 +512,9 @@ impl EditorStatus {
                 | C::ShowGridlines
                 | C::ShowGuides
                 | C::ShowComments
+                | C::Spelling
+                | C::CheckSpelling
+                | C::SkipSpelling
                 | C::SnapToGrid
                 | C::SmartGuides
                 | C::Notes

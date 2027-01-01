@@ -5,11 +5,15 @@
 use super::pointer::Drag;
 use super::target::{Handle, HandleKind};
 use super::SlideCanvas;
+use crate::session::PresentationSession;
 use ferroui_base::input::InputElementImpl;
 use ferroui_base::interactivity::InteractiveImpl;
 use ferroui_base::layout::LayoutableImpl;
 use ferroui_base::media::immutable::{ImmutableDashStyle, ImmutablePen, ImmutableSolidColorBrush};
-use ferroui_base::media::{Color, DrawingContext, IBrush, IImmutableBrush, IPen, PenLineCap, PenLineJoin};
+use ferroui_base::media::{
+    Color, DrawingContext, Geometry, IBrush, IImmutableBrush, IPen, PenLineCap, PenLineJoin, StreamGeometry,
+};
+use ferroui_base::platform::IGeometryContext;
 use ferroui_base::{
     ferro_class, ferro_impl_classes, instantiate, FerroObjectImpl, Matrix, Point, Rect, Ref, StyledElementImpl,
     VisualImpl, WeakRef,
@@ -33,6 +37,8 @@ const GRID: u32 = 0x3880_8080;
 const SELECTED_TEXT: u32 = 0x5A2B_7CD3;
 /// Behind an equation with the caret.
 const EQUATION: u32 = 0x1E2B_7CD3;
+/// The lines under wrong words.
+const WRONG: u32 = 0xFFE8_1123;
 const SELECTED_CELLS: u32 = 0x3A2B_7CD3;
 pub(super) const ACCENT: u32 = 0xFF2B_7CD3;
 /// The radius of a handle.
@@ -107,6 +113,32 @@ pub(super) fn polygon(context: &mut DrawingContext, pen: &Rc<dyn IPen>, points: 
     }
 }
 
+/// A wavy line below each of some areas, as one geometry, so that they are drawn at once.
+fn waves(areas: &[(Rect, Matrix)], zoom: f64) -> Option<Ref<Geometry>> {
+    const RISE: f64 = 1.0;
+    const STEP: f64 = 2.0;
+    if areas.is_empty() {
+        return None;
+    }
+    let geometry = StreamGeometry::new();
+    let mut lines = geometry.open();
+    for (area, matrix) in areas {
+        // The waves have the same size at every zoom.
+        let (rise, step) = (RISE / zoom, STEP / zoom);
+        let y = area.bottom() - rise;
+        let (mut x, mut is_up) = (area.x, true);
+        lines.begin_figure(matrix.transform(Point::new(x, y)), false);
+        while x < area.right() {
+            x = (x + step).min(area.right());
+            lines.line_to(matrix.transform(Point::new(x, if is_up { y - rise } else { y + rise })), true);
+            is_up = !is_up;
+        }
+        lines.end_figure(false);
+    }
+    drop(lines);
+    Some(geometry.upcast())
+}
+
 fn fill(context: &mut DrawingContext, color: u32, rect: Rect) {
     context.draw_rectangle(Some(&brush(color)), None, rect, 0.0, 0.0, &Default::default());
 }
@@ -131,6 +163,7 @@ impl SlideCanvas {
         if self.is_read_only.get() {
             return;
         }
+        self.draw_mistakes(context, &session);
         self.draw_text_selection(context);
         let selection = session.read(|editor| editor.selection().clone());
         let is_gesture = session.read(|editor| editor.is_in_gesture()) && !self.composing.get();
@@ -197,6 +230,28 @@ impl SlideCanvas {
                 context.draw_line(&pen, tip, Point::new(tip.x - 0.3, tip.y - 3.2));
                 context.draw_line(&pen, tip, Point::new(tip.x - 3.3, tip.y + 0.6));
             }
+        }
+    }
+
+    /// The places of wrong words, in the coordinates of their texts, with the way from there.
+    pub(crate) fn mistakes(&self, session: &PresentationSession) -> Vec<(Rect, Matrix)> {
+        let (zoom, origin) = (self.zoom(), self.origin());
+        let to_canvas = Matrix::new(zoom, 0.0, 0.0, zoom, origin.x, origin.y);
+        let mut found = Vec::new();
+        session.read(|editor| {
+            session.visit_mistakes(editor, &mut |place, range| {
+                let Some(view) = editor.text_view(place) else { return };
+                let Some(layout) = view.layout() else { return };
+                let matrix = view.to_sheet() * to_canvas;
+                found.extend(layout.selection(range).into_iter().map(|area| (area, matrix)));
+            });
+        });
+        found
+    }
+
+    fn draw_mistakes(&self, context: &mut DrawingContext, session: &PresentationSession) {
+        if let Some(waves) = waves(&self.mistakes(session), self.zoom()) {
+            context.draw_geometry(None, Some(&pen(WRONG, 1.0)), &waves);
         }
     }
 

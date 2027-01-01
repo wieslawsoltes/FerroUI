@@ -7,8 +7,9 @@ use crate::slide_list::ListTarget;
 use crate::tests::{run, session, settle, window_with, Stage, CONTROL, NONE, PICTURE, SHIFT};
 use ferroui_base::input::{Key, RawInputModifiers};
 use ferroui_base::interactivity::RoutedEventArgs;
+use ferroui_base::platform::{register_spell_checker, ISpellChecker, SpellCheckCompletion, SpellingError};
 use ferroui_base::{ObjectType, Point, Ref, Visual};
-use ferroui_controls::{Button, CheckBox, ComboBox, Expander, ListBox, NumericUpDown, TextBox};
+use ferroui_controls::{Button, CheckBox, ComboBox, Expander, ListBox, NumericUpDown, TextBlock, TextBox};
 use ferroui_controls_office::DiagramOutline;
 use ferroui_controls_office::{ColorButton, PaletteColor, TileView};
 use ferroui_drawingml::fill::Fill;
@@ -22,12 +23,12 @@ use ferroui_openxml_charts::model::AxisKind;
 use ferroui_openxml_charts::{ChartKind, ChartSpace, Defaults, Part, Stacking};
 use ferroui_openxml_diagram::LayoutKind;
 use ferroui_platform_integration::headless::HeadlessWindowExtensions;
-use ferroui_presentation::edit::{FooterDate, Selection, TextPlace};
+use ferroui_presentation::edit::{FooterDate, Selection, TextPlace, TextSelection};
 use ferroui_presentation::model::{Presentation, Shape, SheetRef};
 use ferroui_presentation::show::{LinkAction, ShowKind, ShowSettings};
 use ferroui_presentation::timing::{Preset, Target, Trigger};
 use ferroui_spreadsheet_core::{CellRef, CellValue, RangeRef};
-use std::cell::Cell;
+use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use std::sync::Arc;
 
@@ -994,6 +995,129 @@ fn smart_art_is_edited_on_the_slide_and_in_its_pane() {
         assert!(stage.control.status().unwrap().is_checked(C::ReverseDiagram));
         stage.execute(C::DiagramToShapes);
         assert!(stage.control.status().unwrap().diagram.is_none() && outline.inputs().is_empty());
+        stage.close();
+    });
+}
+
+/// A checker to which every word with a `q` is wrong.
+#[derive(Default)]
+struct Words {
+    right: RefCell<Vec<String>>,
+}
+
+impl ISpellChecker for Words {
+    fn check_spelling(&self, text: Rc<[u16]>, _: Option<&str>, done: SpellCheckCompletion) {
+        let mut errors = Vec::new();
+        let mut start = 0;
+        for word in text.split(|unit| *unit == 0x20 || *unit == 0x2E) {
+            let known = String::from_utf16_lossy(word);
+            if known.contains('q') && !self.right.borrow().contains(&known) {
+                errors.push(SpellingError::new(start, word.len()));
+            }
+            start += word.len() + 1;
+        }
+        done(errors);
+    }
+
+    fn suggestions(&self, word: &str, _: Option<&str>) -> Vec<String> {
+        vec![word.replace('q', "k"), word.replace('q', "g")]
+    }
+
+    fn ignore_word(&self, word: &str) {
+        self.right.borrow_mut().push(word.to_owned());
+    }
+
+    fn add_to_dictionary(&self, word: &str) {
+        self.ignore_word(word);
+    }
+}
+
+#[test]
+fn wrong_words_are_marked_and_corrected() {
+    run(|| {
+        register_spell_checker(Rc::new(Words::default()));
+        let stage = stage();
+        assert!(stage.control.notes_box().is_spell_check_enabled());
+        let shape = stage.add("A qat and a doq on on the mat");
+        let (canvas, session) = (stage.control.slide_editor().canvas(), &stage.session);
+        let words = || {
+            let mut found = Vec::new();
+            session.read(|editor| {
+                session.visit_mistakes(editor, &mut |place, range| {
+                    found.push(editor.text_body(place).unwrap().text_in(range));
+                });
+            });
+            settle();
+            found
+        };
+        let text = || session.read(|editor| editor.text_body(TextPlace { shape, cell: None }).unwrap().text());
+        words();
+        assert_eq!(words(), ["qat", "doq", "on"]);
+        assert_eq!(canvas.mistakes(session).len(), 3);
+        // A word is wrong only when it is done.
+        session.edit(|editor| editor.edit_shape(TextPlace { shape, cell: None }, false));
+        canvas.focus();
+        for letter in [" ", "q", "u"] {
+            stage.window.key_text_input(letter);
+            settle();
+            words();
+            assert_eq!(words(), ["qat", "doq", "on"], "after {letter}");
+        }
+        stage.window.key_text_input(" ");
+        settle();
+        words();
+        assert_eq!(words(), ["qat", "doq", "on", "qu"]);
+        // The menu of a wrong word has what may have been meant.
+        let pick = |name: &str| {
+            let menu = stage.control.canvas_menu();
+            let entry = menu.iter().find_map(|entry| match entry {
+                Entry::Other(label, _, run) if label == name => Some(Rc::clone(run)),
+                _ => None,
+            });
+            entry.unwrap_or_else(|| panic!("no {name} in the menu"))(&stage.control);
+            settle();
+            words();
+        };
+        let find = |misspelled: &str| {
+            session.edit(|editor| {
+                let found = editor.text_body(TextPlace { shape, cell: None }).unwrap().find(misspelled, true, true);
+                editor.select(Selection::text(TextPlace { shape, cell: None }, TextSelection::range(found[0])));
+            });
+        };
+        find("doq");
+        pick("dog");
+        assert_eq!(text(), "A qat and a dog on on the mat qu ");
+        find("qu");
+        pick("Ignore");
+        assert_eq!(words(), ["qat", "on"]);
+        assert!(stage.control.status().unwrap().is_checked(C::SkipSpelling));
+        // The pane goes from word to word, also to those on other slides.
+        stage.execute(C::DuplicateSlide);
+        stage.execute(C::Spelling);
+        let sentence = || {
+            let shown = stage.all::<TextBlock>().into_iter().filter(|text| text.is_effectively_visible());
+            shown.filter_map(|text| text.text()).collect::<Vec<_>>()
+        };
+        let selected = || {
+            session.read(|editor| {
+                let (_, text, body) = editor.edited_text().unwrap();
+                (editor.slide().unwrap(), body.text_in(text.to_range()))
+            })
+        };
+        assert!(sentence().iter().any(|text| text == "Not in the dictionary"));
+        assert_eq!(selected(), (1, "qat".to_owned()));
+        stage.press("Change All");
+        assert_eq!(selected(), (1, "on".to_owned()));
+        stage.press("Delete");
+        assert_eq!(selected(), (0, "on".to_owned()));
+        assert_eq!(text(), "A kat and a dog on on the mat qu ");
+        stage.press("Ignore Once");
+        assert!(sentence().iter().any(|text| text.starts_with("The spelling check is complete")), "{:?}", sentence());
+        session.edit(|editor| editor.set_view(SheetRef::Slide(1)));
+        assert_eq!(text(), "A kat and a dog on the mat qu ");
+        stage.execute(C::CheckSpelling);
+        assert!(!stage.control.notes_box().is_spell_check_enabled());
+        assert!(!session.checks_spelling() && canvas.mistakes(session).is_empty());
         stage.close();
     });
 }

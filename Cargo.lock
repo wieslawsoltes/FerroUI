@@ -8286,6 +8286,7 @@ dependencies = [
  "ferroui-platform-integration",
  "ferroui-presentation",
  "ferroui-printing",
+ "ferroui-spelling",
  "ferroui-themes-winui",
 ]
 
