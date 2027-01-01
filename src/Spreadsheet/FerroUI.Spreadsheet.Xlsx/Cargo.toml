@@ -19,6 +19,11 @@ autoexamples = false
 [lib]
 path = "lib.rs"
 
+[features]
+default = ["regex"]
+# The functions with regular expressions of the calculation engine.
+regex = ["ferroui-spreadsheet-core/regex"]
+
 [dependencies]
 ferroui-drawingml.workspace = true
 ferroui-openxml.workspace = true
