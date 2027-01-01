@@ -1,0 +1,45 @@
+[package]
+name = "ferroui-spreadsheet-xlsx"
+description = "Reads and writes Excel workbooks (.xlsx, .xlsm, .xltx) and CSV files for the spreadsheet engine of FerroUI, and keeps what it does not know"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+
+# Unit tests live next to the code, not as integration test targets.
+autotests = false
+autobenches = false
+autoexamples = false
+
+[lib]
+path = "lib.rs"
+
+[features]
+default = ["regex"]
+# The functions with regular expressions of the calculation engine.
+regex = ["ferroui-spreadsheet-core/regex"]
+
+[dependencies]
+ferroui-drawingml.workspace = true
+ferroui-openxml.workspace = true
+ferroui-spreadsheet-core.workspace = true
+rustc-hash.workspace = true
+ryu.workspace = true
+
+# The group of the crate in the table of the README (docs/release.md).
+[package.metadata.release]
+group = "documents"
+
+# Reads and writes files, and says what is different afterwards.
+[[example]]
+name = "check"
+path = "examples/check.rs"
+
+[[example]]
+name = "time"
+path = "examples/time.rs"
