@@ -594,7 +594,7 @@ pub(crate) fn write_package(workbook: &Workbook, source: &Source, format: FileFo
         original.palette.theme == workbook.palette.theme && original.theme_fonts == workbook.theme_fonts
     });
     if !same_theme {
-        let theme = write_theme(&source.theme, workbook).element().to_part();
+        let theme = theme_of(&source.theme, workbook).element().to_part();
         replace_part(&mut package, &uri, rel::THEME, "/xl/theme/theme1.xml", ct::THEME, theme);
     }
     if writer.people.len() != source.people.len() {
@@ -708,7 +708,8 @@ fn rename_pivot_sources(package: &mut Package, workbook: &Workbook, original: Op
     Ok(())
 }
 
-fn write_theme(theme: &Theme, workbook: &Workbook) -> Theme {
+/// A theme with the colors and the fonts that a workbook has now.
+pub fn theme_of(theme: &Theme, workbook: &Workbook) -> Theme {
     let mut theme = theme.clone();
     let mut colors = theme.colors.clone();
     for (slot, rgb) in THEME_COLORS.iter().zip(workbook.palette.theme) {

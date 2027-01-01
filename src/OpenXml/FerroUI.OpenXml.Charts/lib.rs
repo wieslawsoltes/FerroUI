@@ -8,12 +8,15 @@
 //! [`edit::create`] makes a new chart from a table of cells, and [`edit::ChartEditor`] changes one:
 //! its kind, its data, its elements and how they look. It changes the markup of the part, so what is
 //! not understood here stays in the file. [`data::refresh`] takes new values from the cells.
+//!
+//! [`figure`] draws shapes and pictures that are not on a slide, such as those in a chart.
 
 #![forbid(unsafe_code)]
 
 pub mod data;
 mod draw;
 pub mod edit;
+pub mod figure;
 mod kind;
 mod looks;
 pub mod model;

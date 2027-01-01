@@ -7,6 +7,7 @@
 
 mod cells;
 mod clipboard;
+mod drawings;
 mod fill;
 mod filters;
 mod find;
@@ -21,11 +22,13 @@ mod tools;
 
 pub use cells::{Clear, Entry, Merge};
 pub use clipboard::{Clip, PasteOperation, PasteOptions, PasteWhat};
+pub use drawings::Arrange;
 pub use fill::{FillMode, CUSTOM_LISTS};
 pub use filters::{DateItem, FilterItems};
 pub(crate) use filters::period;
 pub use find::{FindOptions, Found, LookIn};
 pub use moves::Shift;
+pub use outline::Group;
 pub use tables::built_in_table_style;
 pub use tools::{ColumnFormat, Duplicates, SelectionSummary, TextColumns};
 

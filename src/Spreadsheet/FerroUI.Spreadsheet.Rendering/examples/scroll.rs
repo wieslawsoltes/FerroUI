@@ -21,7 +21,7 @@ use ferroui_rendering_contracts::platform::{IFontManagerImpl, IPlatformRenderInt
 use ferroui_rendering_contracts::rendering::testing::ManualRenderLoop;
 use ferroui_spreadsheet_core::address::{CellRef, RangeRef};
 use ferroui_spreadsheet_core::{Calculator, Environment};
-use ferroui_spreadsheet_rendering::{Cache, Colors, Overlay, SceneView, SheetScene};
+use ferroui_spreadsheet_rendering::{Cache, Colors, DrawingLayer, Overlay, SceneView, SheetScene};
 use std::path::Path;
 use std::rc::Rc;
 use std::sync::Arc;
@@ -69,13 +69,14 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         Ok(())
     };
     for file in arguments {
-        let (mut workbook, _) = ferroui_spreadsheet_xlsx::read(std::fs::read(&file)?)?;
+        let (mut workbook, source) = ferroui_spreadsheet_xlsx::read(std::fs::read(&file)?)?;
         let environment = Environment::default();
         Calculator::new().calculate_all(&mut workbook, &environment);
         let stem = Path::new(&file).file_stem().unwrap_or_default().to_string_lossy().into_owned();
         let Some(sheet) = workbook.active().map(|sheet| sheet.id) else { continue };
         println!("{file}");
         let mut scene = SheetScene::new(&compositor, cache.clone());
+        scene.set_drawings(DrawingLayer::new(&source));
         target.set_root(Some(scene.root()));
         let settings = SceneView { size, density: 1.0, zoom: 1.0, scroll: (0, 0), second_scroll: (0, 0) };
         scene.set_view(settings);
