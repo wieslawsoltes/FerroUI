@@ -1,7 +1,7 @@
 //! Pictures, sounds, videos and links.
 
 use super::{Editor, Selection, TextPlace};
-use crate::model::{Background, Presentation, Shape, ShapeContent, SheetRef};
+use crate::model::{Background, PlaceholderKind as K, Presentation, Shape, ShapeContent, SheetRef};
 use crate::show::LinkAction;
 use crate::timing::{Effect, MediaCommand, MediaNode, Trigger};
 use ferroui_drawingml::drawing::{Image, ImageContent};
@@ -98,7 +98,8 @@ impl Editor {
         let mut id = None;
         self.run("Insert Picture", None, |editor| {
             let Some(blip) = editor.picture_blip(data) else { return false };
-            if let Some(place) = editor.free_placeholder().filter(|_| at.is_none()) {
+            if let Some(place) = editor.free_placeholder(&[K::Object, K::Picture, K::ClipArt]).filter(|_| at.is_none())
+            {
                 editor.fill_placeholder(place, size, |shape, crop| {
                     let fill = PictureFill { crop, ..PictureFill::stretched(blip.clone()) };
                     let mut picture = Shape::picture(blip.clone(), EmuRect::default());
@@ -132,14 +133,12 @@ impl Editor {
         bounds
     }
 
-    /// An empty placeholder that can have something else than text: the selected one, or the first.
-    fn free_placeholder(&self) -> Option<u32> {
-        use crate::model::PlaceholderKind as K;
+    /// An empty placeholder of some kinds: the selected one, or the first.
+    pub(super) fn free_placeholder(&self, kinds: &[K]) -> Option<u32> {
         let sheet = self.sheet();
         let is_free = |shape: &&Arc<Shape>| {
-            shape.placeholder.as_ref().is_some_and(|place| {
-                matches!(place.kind, K::Object | K::Picture | K::Media | K::ClipArt | K::Chart | K::Table | K::Diagram)
-            }) && matches!(shape.content, ShapeContent::Shape)
+            shape.placeholder.as_ref().is_some_and(|place| kinds.contains(&place.kind))
+                && matches!(shape.content, ShapeContent::Shape)
                 && shape.text.as_ref().is_none_or(|text| text.is_empty())
         };
         let selected = self.state.selection.single().and_then(|id| sheet.shape(id)).filter(is_free);
@@ -153,8 +152,7 @@ impl Editor {
         let bounds = place.transform.bounds;
         let (width, height) = (bounds.width.max(1) as f64, bounds.height.max(1) as f64);
         let (own_width, own_height) = (size.0 as f64, size.1 as f64);
-        let is_picture =
-            place.shape.placeholder.as_ref().is_some_and(|place| place.kind == crate::model::PlaceholderKind::Picture);
+        let is_picture = place.shape.placeholder.as_ref().is_some_and(|place| place.kind == K::Picture);
         let mut crop = RelativeInsets::ZERO;
         let mut inner = None;
         if is_picture {

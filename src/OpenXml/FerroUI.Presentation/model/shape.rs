@@ -260,6 +260,24 @@ impl Shape {
         shape
     }
 
+    /// Makes an empty placeholder the one of something else, such as a table or a chart.
+    pub(crate) fn become_content(&mut self, mut content: Shape) {
+        (content.id, content.name) = (self.id, self.name.clone());
+        content.placeholder = self.placeholder.take();
+        *self = content;
+    }
+
+    /// Shows the chart of a relationship. The element is a new one also where the relationship is the
+    /// same, which tells that the part was changed.
+    pub(crate) fn set_chart(&mut self, relationship: &str) {
+        if let ShapeContent::Chart { relationship: known, element, .. } = &mut self.content {
+            *known = SmallStr::new(relationship);
+            let mut chart = Element::clone(element);
+            chart.set_attr(Ns::R, "id", relationship);
+            *element = Arc::new(chart);
+        }
+    }
+
     /// Reads a child of `p:spTree`. `None` for an element that is no shape.
     pub fn read(element: &Element) -> Option<Self> {
         if element.is(Ns::MC, "AlternateContent") {
