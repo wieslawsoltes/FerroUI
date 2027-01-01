@@ -189,7 +189,7 @@ pub(super) fn relative_luminance(color: Rgba) -> f64 {
 }
 
 /// The hue in degrees, the saturation and the luminance of a color.
-pub(super) fn to_hsl(color: Rgba) -> (f64, f64, f64) {
+pub(crate) fn to_hsl(color: Rgba) -> (f64, f64, f64) {
     let Rgba { red, green, blue, .. } = color;
     let (high, low) = (red.max(green).max(blue), red.min(green).min(blue));
     let chroma = high - low;
@@ -208,7 +208,7 @@ pub(super) fn to_hsl(color: Rgba) -> (f64, f64, f64) {
 }
 
 /// The color of a hue in degrees, a saturation and a luminance; the hue wraps around.
-pub(super) fn from_hsl(hue: f64, saturation: f64, luminance: f64, alpha: f64) -> Rgba {
+pub(crate) fn from_hsl(hue: f64, saturation: f64, luminance: f64, alpha: f64) -> Rgba {
     let sector = hue.rem_euclid(360.0) / 60.0;
     let (saturation, luminance) = (saturation.clamp(0.0, 1.0), luminance.clamp(0.0, 1.0));
     let chroma = (1.0 - (2.0 * luminance - 1.0).abs()) * saturation;
