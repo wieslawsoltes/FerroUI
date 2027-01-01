@@ -146,6 +146,10 @@ in the mode `SlicedGpuOverlay`:
    not hit-test visible covers nothing. The provider gets both regions
    (`INativeOverlaySurfaceProvider::set_native_regions`) when one of them changes.
 
+The place is the bounds of the host: what a native view shows outside of them is under the surface.
+A native view asks for no size, so a host in a panel that gives its content the height it asks for (a
+`ScrollViewer`) needs a `Height` or `MinHeight`.
+
 Nothing is read back and nothing is drawn by the CPU. A window without a native view has neither
 the operation nor the regions.
 
