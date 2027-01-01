@@ -1,0 +1,27 @@
+node cycle
+  vars dir exact
+  alg cycle stAng=0 spanAng=360|-360
+  shape
+  - node.w = w
+  - node.primFontSz == 65
+  - sibSp = node.w * 0.35
+  each ch node
+    node node style=node1
+      vars bullets
+      alg tx
+      shape roundRect
+      of desOrSelf node
+      - h = w * 0.65
+      - marg = primFontSz * 0.3
+      ! primFontSz 5
+    if cnt par doc ch node > 1
+      each followSib sibTrans cnt=1 last
+        node line style=sibTrans1D1
+          alg conn dim=1D connRout=curve begPts=radial endPts=radial
+          shape conn
+          of self sibTrans
+          - h = 1
+          - w = 1
+          - connDist
+          - begPad = connDist * 0.2
+          - endPad = connDist * 0.2

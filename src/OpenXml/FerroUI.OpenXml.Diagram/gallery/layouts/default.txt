@@ -1,0 +1,22 @@
+node diagram
+  vars dir exact
+  alg snake grDir=tL|tR flowDir=row contDir=sameDir off=ctr
+  shape
+  - node.w = w
+  - node.h = node.w * 0.6
+  - node.h ==
+  - space.w = node.w * 0.1
+  - sp = space.w
+  - node.primFontSz == 65
+  each ch node
+    node node style=node1
+      vars bullets
+      alg tx
+      shape rect
+      of desOrSelf node
+      - marg = primFontSz * 0.3
+      ! primFontSz 5
+    each followSib sibTrans cnt=1
+      node space
+        alg sp
+        shape

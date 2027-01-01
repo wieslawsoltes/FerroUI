@@ -1,0 +1,23 @@
+node list
+  vars dir exact
+  alg lin linDir=fromL|fromR
+  shape
+  - node.w = w
+  - node.h = h
+  - node.primFontSz == 65
+  - space.w = node.w * 0.075
+  each ch node
+    node node style=node1
+      vars bullets
+      alg tx
+      shape flowChartManualOperation rot=-90|90
+      of desOrSelf node
+      - tMarg = primFontSz * 0.1
+      - bMarg = primFontSz * 0.1
+      - lMarg = primFontSz * 0.5
+      - rMarg = primFontSz * 0.5
+      ! primFontSz 5
+    each followSib sibTrans cnt=1
+      node space
+        alg sp
+        shape

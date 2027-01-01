@@ -1,0 +1,32 @@
+node process
+  vars dir exact
+  alg composite horzAlign=ctr
+  shape
+  - back.w = w * 0.85
+  - back.h = h
+  - back.ctrX = w * 0.5
+  - row.w = w
+  - row.h = h * 0.4
+  - row.ctrY = h * 0.5
+  node back style=bgShp
+    alg sp
+    shape rightArrow|leftArrow
+  node row
+    alg lin linDir=fromL|fromR
+    shape
+    - node.w = w
+    - node.h = h
+    - node.primFontSz == 65
+    - space.w = node.w * 0.05
+    each ch node
+      node node style=node1
+        vars bullets
+        alg tx
+        shape roundRect
+        of desOrSelf node
+        - marg = primFontSz * 0.3
+        ! primFontSz 5
+      each followSib sibTrans cnt=1
+        node space
+          alg sp
+          shape
