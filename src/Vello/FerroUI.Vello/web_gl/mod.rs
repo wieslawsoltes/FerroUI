@@ -462,7 +462,7 @@ impl VelloWebGlGpu {
                     gpu: self.clone(),
                     target: RefCell::new(Some(target)),
                     rendering_modes: rendering_modes.to_vec(),
-                    use_opacity_save_layer: use_opacity_save_layer.unwrap_or(false),
+                    use_opacity_save_layer,
                     recycled_sink: Rc::new(RefCell::new(None)),
                     retained_frame: Rc::new(RefCell::new(None)),
                 }));
@@ -1348,7 +1348,7 @@ pub struct VelloWebGlRenderTarget {
     gpu: Rc<VelloWebGlGpu>,
     target: RefCell<Option<Rc<dyn IGlPlatformSurfaceRenderTarget>>>,
     rendering_modes: Vec<VelloRenderingMode>,
-    use_opacity_save_layer: bool,
+    use_opacity_save_layer: Option<bool>,
     recycled_sink: Rc<RefCell<Option<Box<dyn crate::scene::IVelloSceneSink>>>>,
     /// Previous presented frame retained on the GPU so dirty-rect updates only
     /// re-record and rasterize changed tiles instead of the entire scene.
