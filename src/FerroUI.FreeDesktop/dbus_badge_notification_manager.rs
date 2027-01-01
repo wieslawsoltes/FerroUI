@@ -129,7 +129,7 @@ impl IBadgeNotificationManagerImpl for DBusBadgeNotificationManager {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::test_support::{pump_until, scope, show, TestConnections, BUS_NAME};
+    use crate::test_support::{pump_until, scope, show, TestConnections};
     use futures_util::StreamExt;
     use std::sync::{Arc, Mutex};
 
@@ -202,7 +202,6 @@ mod tests {
     fn the_dock_is_told_the_count_and_that_there_is_none() {
         let _scope = scope();
         let connections = TestConnections::new("/dock", |builder| builder.serve_at("/dock", Dock));
-        connections.start(BUS_NAME);
         let received = updates(&connections);
         let manager =
             DBusBadgeNotificationManager::with_connection(Some(connections.client.clone()), Some("org.example.Chat".into()));
