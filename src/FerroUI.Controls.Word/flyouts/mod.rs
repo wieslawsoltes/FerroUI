@@ -1,6 +1,7 @@
 //! What the buttons of a ribbon or a tool bar open: galleries that show on the pages what a
 //! choice would do, palettes and menus.
 
+pub(crate) mod charts;
 mod gallery;
 mod menus;
 mod objects;
@@ -78,6 +79,7 @@ flyouts! {
     CoverPage, "Cover Page", "CoverPage";
     Table, "Table", "Table";
     Shapes, "Shapes", "Shapes";
+    Chart, "Chart", "Chart";
     TextBox, "Text Box", "TextBox";
     WordArt, "WordArt", "WordArt";
     DropCap, "Drop Cap", "DropCap";
@@ -127,6 +129,13 @@ flyouts! {
     PictureTransparency, "Transparency", "Transparency";
     PictureBorder, "Picture Border", "PictureBorder";
     PictureEffects, "Picture Effects", "ShapeEffects";
+    // Charts
+    ChartElements, "Add Chart Element", "ChartElements";
+    ChartLayouts, "Quick Layout", "ChartLayout";
+    ChartStyles, "Chart Styles", "ChartStyles";
+    ChartColors, "Change Colors", "ChartColors";
+    ChartKinds, "Change Chart Type", "ChartType";
+    ChartParts, "Chart Elements", "SelectObjects";
     // Tables
     TableStyles, "Table Styles", "TableStyles";
     CellShading, "Shading", "ShapeFill";
@@ -212,6 +221,11 @@ impl WordEditor {
             F::PictureColor => objects::recolor_gallery(&session),
             F::PictureTransparency => objects::transparency_gallery(&session),
             F::TableStyles => tables::style_gallery(&session),
+            F::Chart => Some(charts::insert_gallery(&session)),
+            F::ChartKinds => charts::kind_gallery(&session),
+            F::ChartLayouts => charts::layout_gallery(&session),
+            F::ChartStyles => charts::style_gallery(&session),
+            F::ChartColors => charts::color_gallery(&session),
             _ => None,
         }
     }

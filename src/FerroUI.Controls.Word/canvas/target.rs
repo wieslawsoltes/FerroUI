@@ -25,6 +25,8 @@ pub(super) enum Handle {
 #[derive(Clone, Debug)]
 pub(super) enum Target {
     Handle(Handle),
+    /// The sides that a handle of a part of a chart moves.
+    ChartHandle(i8, i8),
     /// The corner that selects a table.
     Table(StoryId, Path),
     /// An edge between columns or rows.
@@ -131,6 +133,10 @@ impl WordCanvas {
 
     pub(super) fn target_at(&self, at: Point) -> Target {
         let near = |place: &Point| (place.x - at.x).abs() <= NEAR && (place.y - at.y).abs() <= NEAR;
+        let mut of_part = self.chart_handles().into_iter();
+        if let Some(((x, y), _)) = of_part.find(|(_, place)| near(place)) {
+            return Target::ChartHandle(x, y);
+        }
         if let Some((handle, _)) = self.handles().into_iter().find(|(_, place)| near(place)) {
             return Target::Handle(handle);
         }
@@ -207,11 +213,11 @@ impl WordCanvas {
         })
     }
 
-    pub(super) fn cursor_of(&self, target: &Target) -> StandardCursorType {
+    pub(super) fn cursor_of(&self, target: &Target, at: Point) -> StandardCursorType {
         use StandardCursorType as Is;
         match target {
             Target::Handle(Handle::Rotate) => Is::Hand,
-            Target::Handle(Handle::Resize(x, y)) => {
+            Target::Handle(Handle::Resize(x, y)) | Target::ChartHandle(x, y) => {
                 let matrix = self
                     .selected_object()
                     .map(|object| object.place.matrix)
@@ -235,6 +241,7 @@ impl WordCanvas {
             Target::TableEdge(..) => Is::SizeWestEast,
             Target::Column(..) => Is::Arrow,
             Target::Row(..) | Target::Cell(..) | Target::Margin(..) => Is::Arrow,
+            Target::Object(object) if self.is_on_chart_part(object, at) => Is::Arrow,
             Target::Object(object) if object.floating => Is::SizeAll,
             Target::Object(_) | Target::Control => Is::Arrow,
             Target::Text(_, hit) if self.is_on_link(hit) => Is::Hand,

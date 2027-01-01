@@ -9,7 +9,7 @@ use ferroui_base::threading::{
     CancellationToken, Dispatcher, DispatcherFrame, DispatcherPriority, DispatcherTimer,
 };
 use ferroui_controls::{AppBuilder, Application, Window};
-use ferroui_controls_word::WordCommand;
+use ferroui_controls_word::{WordCommand, WordFlyout};
 use ferroui_platform_integration::headless::{
     FerroHeadlessPlatform, FerroHeadlessPlatformExtensions, FerroHeadlessPlatformOptions,
     HeadlessUnitTestSession, HeadlessWindowExtensions,
@@ -94,6 +94,13 @@ fn pictures(folder: &Path, path: Option<&Path>) {
     run(60);
     ribbon.select_tab_id("equation");
     save(&window, &folder.join("equation.png"));
+    let insert = studio.editor().flyout_choices(WordFlyout::Chart);
+    assert!(insert.expect("kinds of charts").pick(0), "a chart");
+    run(60);
+    for tab in ["chart-design", "chart"] {
+        ribbon.select_tab_id(tab);
+        save(&window, &folder.join(format!("{tab}.png")));
+    }
     ribbon.set_is_backstage_open(true);
     run(200);
     for page in shell.backstage().pages() {

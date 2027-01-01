@@ -283,6 +283,14 @@ impl WordCanvas {
 
     /// Moves a floating object that is selected.
     fn nudge(&self, key: Key, fine: bool) -> bool {
+        // Up and down go through the parts of a chart, left and right through the points of a series.
+        if let Some(session) = self
+            .session()
+            .filter(|session| session.chart_part().is_some())
+        {
+            let is_back = matches!(key, Key::Left | Key::Down);
+            return session.step_chart_part(is_back, matches!(key, Key::Left | Key::Right));
+        }
         let step = if fine { 1.0 } else { 8.0 };
         let (x, y) = match key {
             Key::Left => (-step, 0.0),
@@ -300,6 +308,9 @@ impl WordCanvas {
         let Some(session) = self.session() else {
             return false;
         };
+        if session.delete_chart_part() {
+            return true;
+        }
         let to = session.locate(|editor, locator| {
             let focus = &editor.selection().focus;
             match (forward, word) {
@@ -364,6 +375,13 @@ impl WordCanvas {
             return self.toggle_crop();
         }
         if self.extends.replace(false) {
+            return true;
+        }
+        if let Some(session) = self
+            .session()
+            .filter(|session| session.chart_part().is_some())
+        {
+            session.select_chart_part(None);
             return true;
         }
         let is_left = self.edit(|editor| {

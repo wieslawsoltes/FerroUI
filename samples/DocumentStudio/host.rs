@@ -248,6 +248,7 @@ impl Host for Word {
             WordFlyout::Styles => form((82.0, 50.0), (3, 12), (1_010.0, 1.0)),
             WordFlyout::StyleSets => form((84.0, 52.0), (3, 12), (640.0, 1.0)),
             WordFlyout::PictureStyles => form((66.0, 54.0), (3, 12), (820.0, 1.0)),
+            WordFlyout::ChartStyles => form((84.0, 56.0), (3, 8), (560.0, 1.0)),
             WordFlyout::TableStyles => form((64.0, 48.0), (3, 12), (700.0, 1.0)),
             _ => form((56.0, 46.0), (3, 12), (820.0, 1.0)),
         }
@@ -261,10 +262,16 @@ impl Host for Word {
                 ^ std::sync::Arc::as_ptr(&document.styles) as usize;
             let theme = std::sync::Arc::as_ptr(&document.theme) as usize;
             let object = match flyout {
-                WordFlyout::PictureStyles => editor.selected_object(),
+                WordFlyout::PictureStyles | WordFlyout::ChartStyles => editor.selected_object(),
                 _ => None,
             };
-            format!("{styles:x} {theme:x} {object:?}")
+            // A chart is another one after each change, as its tiles show what it has.
+            let chart = object
+                .as_ref()
+                .filter(|_| flyout == WordFlyout::ChartStyles)
+                .and_then(|at| document.drawing_at(at))
+                .and_then(|drawing| drawing.chart_resource());
+            format!("{styles:x} {theme:x} {object:?} {chart:?}")
         })
     }
 

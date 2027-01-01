@@ -340,13 +340,36 @@ impl WordEditor {
         menu.push(Entry::Line);
     }
 
+    fn add_chart_entries(&self, session: &WordSession, menu: &mut Vec<Entry>) {
+        use crate::flyouts::charts;
+        if !self.is_read_only() {
+            if session.chart_part().is_some() {
+                let delete: Rc<dyn Fn(&Self)> = Rc::new(|this| {
+                    if let Some(session) = this.session() {
+                        session.delete_chart_part();
+                    }
+                });
+                menu.push(Entry::Other("Delete".to_owned(), false, delete));
+            }
+            let series = charts::series_kinds(session);
+            if !series.is_empty() {
+                menu.push(Entry::Menu("Series Chart Type", series));
+            }
+            menu.push(Entry::Menu("Chart Elements", charts::elements(session)));
+        }
+        menu.push(Entry::Menu("Select", charts::parts(session)));
+    }
+
     fn add_object_entries(&self, menu: &mut Vec<Entry>) {
         use WordCommand as C;
         let is_picture = self
             .canvas()
             .format()
             .is_some_and(|format| self.canvas().state(C::Crop, &format).is_enabled);
-        if is_picture {
+        let chart = self.session().filter(|session| session.has_chart());
+        if let Some(session) = chart {
+            self.add_chart_entries(&session, menu);
+        } else if is_picture {
             menu.extend(commands(&[C::Crop, C::ChangePicture]));
         } else {
             let edit: Rc<dyn Fn(&Self)> = Rc::new(|this| {

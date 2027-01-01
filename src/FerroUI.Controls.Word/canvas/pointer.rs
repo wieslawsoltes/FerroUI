@@ -1,6 +1,7 @@
 //! What a pointer does to the pages: setting the caret, selecting, dragging text and objects, and
 //! drawing with the tools.
 
+use super::chart::ChartDrag;
 use super::objects::ObjectDrag;
 use super::tables::EdgeDrag;
 use super::target::Target;
@@ -52,6 +53,7 @@ pub(super) enum Drag {
         copies: bool,
     },
     Object(Box<ObjectDrag>),
+    Chart(Box<ChartDrag>),
     Edge(Box<EdgeDrag>),
     Rows(StoryId, Path, usize),
     Columns(StoryId, Path, usize),
@@ -176,7 +178,7 @@ pub(super) fn far(start: Point, at: Point) -> bool {
 }
 
 impl WordCanvas {
-    fn start_drag(&self, drag: Drag) {
+    pub(super) fn start_drag(&self, drag: Drag) {
         *self.drag.borrow_mut() = drag;
         self.overlay.invalidate_visual();
     }
@@ -188,6 +190,9 @@ impl WordCanvas {
         match drag {
             Drag::None => return false,
             Drag::Object(_) | Drag::Edge(_) => {
+                self.edit(|editor| editor.cancel_gesture());
+            }
+            Drag::Chart(drag) if drag.is_moving => {
                 self.edit(|editor| editor.cancel_gesture());
             }
             _ => {}
@@ -214,6 +219,7 @@ impl WordCanvas {
                     self.start_drag(Drag::Object(Box::new(drag)));
                 }
             }
+            Target::ChartHandle(x, y) => self.press_chart_handle((x, y), at),
             Target::Table(story, table) => {
                 self.select_table(story, &table);
             }
@@ -239,6 +245,9 @@ impl WordCanvas {
                 self.start_drag(Drag::Cells(story, table, (row, cell)));
             }
             Target::Object(object) => {
+                if self.press_chart(&object, at, clicks) {
+                    return;
+                }
                 if clicks == 2 {
                     self.open_object(&object);
                     return;
@@ -407,6 +416,7 @@ impl WordCanvas {
         let target = self.target_at(at);
         match &target {
             Target::Object(object) => {
+                self.press_chart(object, at, 2);
                 let end = object
                     .position
                     .with_offset(object.position.offset as usize + 1);
@@ -503,6 +513,15 @@ impl WordCanvas {
                     self.drag_object(object, at, keys);
                 }
             }
+            Drag::Chart(chart) => {
+                if !chart.is_moving && chart.is_far(at) {
+                    chart.is_moving = true;
+                    self.edit(|editor| editor.begin_gesture());
+                }
+                if chart.is_moving {
+                    self.drag_chart(chart, at, keys);
+                }
+            }
             Drag::Edge(edge) => {
                 edge.is_moving |= edge.is_far(at);
                 if edge.is_moving {
@@ -577,6 +596,7 @@ impl WordCanvas {
             Drag::Object(_) | Drag::Edge(_) => {
                 self.edit(|editor| editor.end_gesture());
             }
+            Drag::Chart(chart) => self.release_chart(&chart),
             Drag::Draw { start, .. } => self.draw(start, at, keys),
             _ => {}
         }
@@ -715,7 +735,7 @@ impl WordCanvas {
         }
         let cursor = match self.tool().cursor() {
             Some(cursor) => cursor,
-            None => self.cursor_of(&self.target_at(at)),
+            None => self.cursor_of(&self.target_at(at), at),
         };
         self.set_cursor_type(cursor);
     }

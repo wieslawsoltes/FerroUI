@@ -109,7 +109,11 @@ const INSERT: Groups = &[
         "Illustrations",
         "InsertPicture",
         80,
-        &[Command(C::InsertPicture, Large), Flyout(F::Shapes, Large)],
+        &[
+            Command(C::InsertPicture, Large),
+            Flyout(F::Shapes, Large),
+            Flyout(F::Chart, Large),
+        ],
     ),
     group(
         "Links",
@@ -586,7 +590,40 @@ const SHAPE: Groups = &[
     group("Size", "TableProperties", 40, SIZE).more(C::ObjectDialog),
 ];
 
-/// A chart and a diagram, which are arranged as other objects are.
+const CHART_DESIGN: Groups = &[
+    group(
+        "Chart Layouts",
+        "ChartLayout",
+        40,
+        &[
+            Flyout(F::ChartElements, Large),
+            Flyout(F::ChartLayouts, Large),
+        ],
+    ),
+    group(
+        "Chart Styles",
+        "ChartStyles",
+        30,
+        &[Flyout(F::ChartColors, Large), Gallery(F::ChartStyles)],
+    ),
+    group("Type", "ChartType", 20, &[Flyout(F::ChartKinds, Large)]),
+];
+
+const CHART_FORMAT: Groups = &[
+    group(
+        "Current Selection",
+        "SelectObjects",
+        30,
+        &[
+            Flyout(F::ChartParts, Large),
+            Command(C::FormatObjectDialog, Medium),
+        ],
+    ),
+    group("Arrange", "Arrange", 10, ARRANGE),
+    group("Size", "TableProperties", 40, SIZE).more(C::ObjectDialog),
+];
+
+/// A diagram, which is arranged as other objects are.
 const OBJECT: Groups = &[
     group("Arrange", "Arrange", 10, ARRANGE),
     group("Size", "TableProperties", 40, SIZE).more(C::ObjectDialog),
@@ -648,7 +685,8 @@ const TABS: &[Tab<Word>] = &[
     tab("table-layout", "Table Layout", "JL", TABLE_LAYOUT).of(Context::Table),
     tab("picture", "Picture Format", "JP", PICTURE).of(Context::Picture),
     tab("shape", "Shape Format", "JD", SHAPE).of(Context::Shape),
-    tab("chart", "Chart Format", "JC", OBJECT).of(Context::Chart),
+    tab("chart-design", "Chart Design", "JC", CHART_DESIGN).of(Context::Chart),
+    tab("chart", "Chart Format", "JA", CHART_FORMAT).of(Context::Chart),
     tab("diagram", "SmartArt Format", "JS", OBJECT).of(Context::Diagram),
     tab("equation", "Equation", "JE", EQUATION).of(Context::Equation),
 ];

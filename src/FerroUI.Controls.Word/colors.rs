@@ -3,7 +3,9 @@
 use crate::session::WordSession;
 use ferroui_base::media;
 use ferroui_controls_office::PaletteColor;
-use ferroui_drawingml::color::{ColorContext, ColorMap, ColorScheme, SchemeColor, SchemeSlot};
+use ferroui_drawingml::color::{
+    ColorContext, ColorMap, ColorScheme, DrawingColor, Rgba, SchemeColor, SchemeSlot,
+};
 use ferroui_word_layout::document_colors;
 use ferroui_word_model::{Color, FontRef, ThemeColor, ThemeFont};
 
@@ -62,6 +64,16 @@ impl Colors {
         };
         let media::Color { r, g, b, .. } = color.resolve(&context)?;
         Some([r, g, b])
+    }
+
+    /// A color of a drawing as it is seen.
+    pub fn rgba(&self, color: &DrawingColor) -> Rgba {
+        let context = ColorContext {
+            scheme: &self.scheme,
+            map: &self.map,
+            placeholder: None,
+        };
+        color.resolve(&context)
     }
 
     pub fn to_model(&self, color: PaletteColor) -> Color {

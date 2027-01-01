@@ -1,7 +1,9 @@
 //! Charts.
 
 use super::Sheet;
-use ferroui_drawingml::drawing::{Image, ImageSource, Scene};
+use crate::page::Layout;
+use ferroui_drawingml::drawing::{Image, ImageSource, Painter as ShapePainter, Scene};
+use ferroui_drawingml::properties::ThemeContext;
 use ferroui_geometry::{Matrix, Size};
 use ferroui_openxml::{rel, Element, Ns, Package};
 use ferroui_openxml_charts::{ChartDrawing, ChartSpace, Defaults};
@@ -27,6 +29,26 @@ impl ImageSource for PartImages<'_> {
             data: part.data().ok()?,
             content_type: part.content_type().into(),
         })
+    }
+}
+
+impl super::PagePainter {
+    /// Draws a chart that is not on a page, with the colors and the fonts of the document.
+    pub fn draw_chart(&self, layout: &Layout, space: &ChartSpace, size: Size) -> ChartDrawing {
+        let theme = self.theme(&layout.context);
+        let painter = ShapePainter {
+            render: &*self.ink.render,
+            images: &self.images,
+            source: &PartImages {
+                package: layout.context.document.package(),
+                part: "",
+            },
+            context: ThemeContext {
+                theme: &theme.0,
+                map: &theme.1,
+            },
+        };
+        ferroui_openxml_charts::draw(space, size, &painter, &layout.context.text)
     }
 }
 

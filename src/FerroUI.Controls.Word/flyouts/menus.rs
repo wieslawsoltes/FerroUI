@@ -565,6 +565,8 @@ impl F {
                 | F::SendBackward
                 | F::AlignObjects
                 | F::RotateObjects
+                | F::ChartElements
+                | F::ChartParts
                 | F::SelectCells
                 | F::DeleteCells
                 | F::FitTable
@@ -647,6 +649,8 @@ impl WordEditor {
                 ]),
                 commands(&[C::ObjectDialog]),
             ]),
+            F::ChartElements => super::charts::elements(&session),
+            F::ChartParts => super::charts::parts(&session),
             F::SelectCells => {
                 commands(&[C::SelectCell, C::SelectColumn, C::SelectRow, C::SelectTable])
             }
@@ -688,6 +692,7 @@ impl WordEditor {
             states.any(|state| state.is_enabled)
         };
         let is_open = !self.is_read_only();
+        let has_chart = || self.session().is_some_and(|session| session.has_chart());
         match flyout {
             F::Find | F::PageFlow | F::Select => true,
             F::PasteOptions => has(&[C::Paste]),
@@ -707,6 +712,12 @@ impl WordEditor {
             F::PictureStyles | F::PictureCorrections | F::PictureColor | F::PictureTransparency => {
                 has(&[C::ChangePicture])
             }
+            F::ChartParts => has_chart(),
+            F::ChartElements
+            | F::ChartLayouts
+            | F::ChartStyles
+            | F::ChartColors
+            | F::ChartKinds => is_open && has_chart(),
             F::TableStyles | F::CellShading | F::SelectCells | F::DeleteCells | F::FitTable => {
                 has(&[C::SelectTable])
             }

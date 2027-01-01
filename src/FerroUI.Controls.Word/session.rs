@@ -1,5 +1,6 @@
 //! The document that is edited, shared by all controls that show a part of it.
 
+use crate::charts::ChartState;
 use crate::panes::WordPane;
 use crate::spelling::Spelling;
 use ferroui_base::reactive::{Disposable, IDisposable, Subscription};
@@ -165,6 +166,7 @@ pub struct WordSession {
     search: RefCell<Option<Rc<Search>>>,
     path: RefCell<Option<PathBuf>>,
     spelling: Spelling,
+    charts: ChartState,
     /// What a choice would do is in the document, as a gesture that is not finished.
     is_previewing: Cell<bool>,
     /// Pages are made in the background.
@@ -201,6 +203,7 @@ impl WordSession {
             search: RefCell::default(),
             path: RefCell::default(),
             spelling: Spelling::default(),
+            charts: ChartState::default(),
             is_previewing: Cell::new(false),
             is_making: Cell::new(false),
             last_news: Cell::new(None),
@@ -364,6 +367,10 @@ impl WordSession {
 
     pub fn painter(&self) -> &PagePainter {
         &self.painter
+    }
+
+    pub(crate) fn charts(&self) -> &ChartState {
+        &self.charts
     }
 
     /// The height of the line of the caret, in points.

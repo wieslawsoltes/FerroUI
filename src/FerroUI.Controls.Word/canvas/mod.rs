@@ -4,6 +4,7 @@
 //! seen, each at its own place, so a document of thousands of pages costs as much as one of five.
 
 mod caret;
+mod chart;
 mod controls;
 mod equation;
 mod keyboard;

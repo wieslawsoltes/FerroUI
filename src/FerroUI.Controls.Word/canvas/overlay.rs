@@ -26,8 +26,8 @@ use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 /// The colors of the handles, which are the same over every page.
-const OUTLINE: u32 = 0xFF7A_7A7A;
-const HANDLE: u32 = 0xFFFF_FFFF;
+pub(super) const OUTLINE: u32 = 0xFF7A_7A7A;
+pub(super) const HANDLE: u32 = 0xFFFF_FFFF;
 const ACCENT: u32 = 0xFF2B_7CD3;
 const CONTROL: u32 = 0xFF9A_9A9A;
 const CONTROL_TAB: u32 = 0xFFE6_E6E6;
@@ -36,7 +36,7 @@ const EDGE_TAB: u32 = 0xFFE1_ECF7;
 const TEXT: u32 = 0xFF1F_3B5B;
 const CROP: u32 = 0xFF20_2020;
 /// The radius of a handle.
-const RADIUS: f64 = 5.0;
+pub(super) const RADIUS: f64 = 5.0;
 
 pub(crate) fn brush(argb: u32) -> Rc<dyn IBrush> {
     Rc::new(ImmutableSolidColorBrush::new(Color::from_uint32(argb)))
@@ -114,7 +114,22 @@ impl WordOverlay {
     }
 }
 
-fn polygon(context: &mut DrawingContext, pen: &Rc<dyn IPen>, points: &[Point], is_closed: bool) {
+pub(super) fn circle(context: &mut DrawingContext, fill: u32, edge: u32, at: Point, radius: f64) {
+    context.draw_ellipse_at(
+        Some(&brush(fill)),
+        Some(&pen(edge, 1.0)),
+        at,
+        radius,
+        radius,
+    );
+}
+
+pub(super) fn polygon(
+    context: &mut DrawingContext,
+    pen: &Rc<dyn IPen>,
+    points: &[Point],
+    is_closed: bool,
+) {
     for pair in points.windows(2) {
         context.draw_line(pen, pair[0], pair[1]);
     }
@@ -261,6 +276,7 @@ impl WordCanvas {
         ]
         .map(|corner| self.to_canvas(object.page, matrix.transform(corner)));
         polygon(context, &pen(OUTLINE, 1.0), &corners, true);
+        self.draw_chart_part(context, &object);
         if matches!(&*self.drag.borrow(), Drag::Object(drag) if drag.is_moving) {
             return;
         }
@@ -296,6 +312,9 @@ impl WordCanvas {
                 }
             }
             return;
+        }
+        for (_, at) in self.chart_handles() {
+            circle(context, HANDLE, OUTLINE, at, RADIUS - 1.0);
         }
         for (handle, at) in handles {
             let fill = brush(HANDLE);
