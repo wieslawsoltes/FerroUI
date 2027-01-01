@@ -106,6 +106,10 @@ platform-menu = ["ferroui-native/platform-menu"]
 # edges and the momentum of the system in the scroll viewers. Opt-in on the desktop, so an
 # application that does not ask for them links none of it.
 trackpad-scroll = ["ferroui-base/trackpad-scroll", "ferroui-native/trackpad-scroll"]
+# The spell checker of `use_platform_spell_checker` on Linux, which has none of its own
+# (`ferroui-spelling`, with the Hunspell dictionaries that are installed). Opt-in on the desktop, so an
+# application that does not check spelling does not build it; macOS and Windows have their own.
+spell-checker = ["dep:ferroui-spelling"]
 # Shown-window frame capture and GPU frame comparison (#2257, #2368). Off by default so
 # applications that do not capture frames link none of it.
 frame-capture = ["ferroui-base/frame-capture", "ferroui-skia?/frame-capture"]
@@ -134,6 +138,8 @@ ferroui-platform-integration = { workspace = true, features = ["x11"] }
 # The notification server of the desktop (`use_platform_app_notifications`, #1276); the X11
 # platform depends on the crate already.
 ferroui-freedesktop = { path = "../FerroUI.FreeDesktop", version = "=0.7.0-preview.1", default-features = false }
+# The spell checker of the feature `spell-checker`.
+ferroui-spelling = { workspace = true, optional = true }
 
 [dev-dependencies]
 # The example opens a window before the compositing renderer exists and

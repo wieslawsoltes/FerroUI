@@ -3057,6 +3057,7 @@ dependencies = [
  "ferroui-platform-integration",
  "ferroui-quartz",
  "ferroui-skia",
+ "ferroui-spelling",
  "ferroui-vello",
  "ferroui-win32",
  "ferroui-x11",
@@ -4881,6 +4882,17 @@ dependencies = [
  "flate2",
  "roxmltree 0.20.0",
  "skia-safe",
+]
+
+[[package]]
+name = "ferroui-spelling"
+version = "0.7.0-preview.1"
+dependencies = [
+ "encoding_rs",
+ "ferroui-platform-core",
+ "ferroui-windowing-contracts",
+ "icu_normalizer",
+ "icu_segmenter",
 ]
 
 [[package]]
