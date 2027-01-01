@@ -68,6 +68,7 @@ ferro_class!(ScrollGestureRecognizer: GestureRecognizer);
 crate::ferro_class_info!(ScrollGestureRecognizer { new: ScrollGestureRecognizer::new });
 ferro_impl_classes!(ScrollGestureRecognizer: FerroObjectImpl, StyledElementImpl);
 
+#[crate::ferro_override]
 impl GestureRecognizerImpl for ScrollGestureRecognizer {
     fn pointer_pressed(this: &Self, e: &PointerPressedEventArgs) {
         let point = e.get_current_point(None);

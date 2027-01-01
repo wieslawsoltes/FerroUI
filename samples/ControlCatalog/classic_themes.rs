@@ -18,8 +18,10 @@ ferro_class!(ClassicThemes: ResourceDictionary);
 ferro_class_info!(ClassicThemes { new: ClassicThemes::new });
 xaml_class!(ClassicThemes, "/ClassicThemes.xaml");
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for ClassicThemes {}
 
+#[ferroui_base::ferro_override]
 impl ResourceProviderImpl for ClassicThemes {}
 
 impl ClassicThemes {

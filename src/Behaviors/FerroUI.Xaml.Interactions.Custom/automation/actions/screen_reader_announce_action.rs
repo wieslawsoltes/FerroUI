@@ -34,6 +34,7 @@ ferro_properties! {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl StyledElementActionImpl for ScreenReaderAnnounceAction {
     fn execute(this: &Self, sender: Option<&BoxedValue>, _parameter: Option<&BoxedValue>) -> Option<BoxedValue> {
         let control = sender.and_then(object_of).and_then(|sender| sender.cast::<Control>());

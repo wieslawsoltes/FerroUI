@@ -46,6 +46,7 @@ ferro_class_info!(NotificationsPage {
 });
 xaml_class!(NotificationsPage, "/Pages/NotificationsPage.xaml");
 
+#[ferroui_base::ferro_override]
 impl VisualImpl for NotificationsPage {
     fn on_attached_to_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
         Self::parent_on_attached_to_visual_tree(this, e);

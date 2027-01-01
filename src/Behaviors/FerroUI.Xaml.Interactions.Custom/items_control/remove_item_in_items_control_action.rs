@@ -23,6 +23,7 @@ ferro_class!(RemoveItemInItemsControlAction: StyledElementAction);
 ferro_class_info!(RemoveItemInItemsControlAction { new: RemoveItemInItemsControlAction::new });
 ferroui_base::ferro_impl_classes!(RemoveItemInItemsControlAction: FerroObjectImpl, StyledElementImpl);
 
+#[ferroui_base::ferro_override]
 impl StyledElementActionImpl for RemoveItemInItemsControlAction {
     /// Executes the action.
     ///

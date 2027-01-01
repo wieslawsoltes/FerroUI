@@ -84,6 +84,7 @@ fn solid(color: Color) -> Rc<ImmutableSolidColorBrush> {
     Rc::new(ImmutableSolidColorBrush::new(color))
 }
 
+#[ferroui_base::ferro_override]
 impl VisualImpl for KeyTipOverlay {
     fn render(this: &Self, context: &mut DrawingContext<'_>) {
         let bounds = this.bounds().size();

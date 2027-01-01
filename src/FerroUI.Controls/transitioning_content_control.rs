@@ -44,6 +44,7 @@ ferro_impl_classes!(
     TemplatedControlImpl
 );
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for TransitioningContentControl {
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         if change.property() == ContentControl::content_property().as_property() {
@@ -55,6 +56,7 @@ impl FerroObjectImpl for TransitioningContentControl {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl VisualImpl for TransitioningContentControl {
     fn on_attached_to_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
         Self::parent_on_attached_to_visual_tree(this, e);
@@ -62,6 +64,7 @@ impl VisualImpl for TransitioningContentControl {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl LayoutableImpl for TransitioningContentControl {
     fn arrange_override(this: &Self, final_size: Size) -> Size {
         let result = Self::parent_arrange_override(this, final_size);
@@ -125,6 +128,7 @@ impl LayoutableImpl for TransitioningContentControl {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl ContentControlImpl for TransitioningContentControl {
     fn register_content_presenter(this: &Self, presenter: &ContentPresenter) -> bool {
         if Self::parent_register_content_presenter(this, presenter) {

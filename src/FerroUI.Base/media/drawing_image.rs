@@ -21,6 +21,7 @@ pub struct DrawingImage {
 ferro_class!(DrawingImage: FerroObject);
 crate::ferro_class_info!(DrawingImage { new: DrawingImage::new, interfaces: [std::rc::Rc<dyn crate::media::IImage>] });
 
+#[crate::ferro_override]
 impl FerroObjectImpl for DrawingImage {
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         Self::parent_on_property_changed(this, change);

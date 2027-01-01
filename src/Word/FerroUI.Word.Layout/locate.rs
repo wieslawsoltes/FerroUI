@@ -2,19 +2,22 @@
 //! the way of the caret over the lines.
 
 use crate::flow::{Content, Fragment, FragmentKind, ParagraphBox};
+use crate::lines::LineBox;
 use crate::node::{Node, ParagraphNode};
-use crate::objects::{self, FloatBox, FloatContent};
+use crate::objects::{self, FloatBox, FloatContent, Inline};
 use crate::page::{Layout, Part};
 use crate::paint::PagePainter;
 use crate::shape::Shape;
 use crate::table::TableBox;
 use ferroui_document_text::ItemKind;
 use ferroui_geometry::{Matrix, Point, Rect};
+use ferroui_openxml_math::MathLayout;
 use ferroui_rendering_contracts::media::text_formatting::unicode::{
     SentenceBreakEnumerator, WordBreakEnumerator,
 };
 use ferroui_word_model::*;
 use std::cmp::Ordering;
+use std::collections::BTreeMap;
 use std::rc::Rc;
 use std::sync::Arc;
 
@@ -77,6 +80,114 @@ pub struct TextHit {
     /// The object at the point. A point on the text of a shape has the shape and a position in
     /// its text.
     pub object: Option<ObjectPlace>,
+    /// The place in the equation at the point.
+    pub equation: Option<EquationHit>,
+}
+
+/// A place in an equation.
+#[derive(Clone, Debug, PartialEq)]
+pub struct EquationHit {
+    /// In front of the character that stands for the equation.
+    pub position: Position,
+    pub at: ferroui_openxml_math::Position,
+}
+
+/// An equation on the pages.
+#[derive(Clone)]
+pub struct EquationPlace {
+    /// In front of the character that stands for the equation.
+    pub position: Position,
+    /// The pieces of it that a line can be broken between.
+    pub parts: Vec<EquationPart>,
+}
+
+#[derive(Clone)]
+pub struct EquationPart {
+    pub page: usize,
+    pub layout: Rc<MathLayout>,
+    /// Takes places of the layout to those of the page.
+    pub matrix: Matrix,
+}
+
+impl EquationPlace {
+    /// Where the caret stands for a place in the equation.
+    pub fn caret(&self, at: &ferroui_openxml_math::Position) -> Option<Caret> {
+        self.parts.iter().find_map(|part| {
+            let caret = part.layout.caret(at)?;
+            let rect = Rect::new(caret.x, caret.top, 0.0, caret.bottom - caret.top);
+            Some(Caret {
+                page: part.page,
+                place: Patch {
+                    rect,
+                    matrix: part.matrix,
+                },
+                right_to_left: false,
+            })
+        })
+    }
+
+    /// The areas of a selection in it.
+    pub fn selection(&self, selection: &ferroui_openxml_math::Selection) -> Vec<(usize, Patch)> {
+        let of_part = |part: &EquationPart| {
+            let (page, matrix) = (part.page, part.matrix);
+            let areas = part.layout.selection(selection);
+            areas
+                .into_iter()
+                .map(move |rect| (page, Patch { rect, matrix }))
+                .collect::<Vec<_>>()
+        };
+        self.parts.iter().flat_map(of_part).collect()
+    }
+
+    /// The place in the equation nearest to a point of a page.
+    pub fn hit(&self, page: usize, point: Point) -> Option<ferroui_openxml_math::Position> {
+        let inward = |part: &EquationPart| {
+            let inverse = part.matrix.try_invert()?;
+            Some(inverse.transform(point))
+        };
+        let distance = |part: &&EquationPart| {
+            let Some(point) = inward(part) else {
+                return f64::MAX;
+            };
+            let area = part.layout.bounds();
+            away(point.x, area.left(), area.right())
+                + away(point.y, area.top(), area.bottom()) * 4.0
+        };
+        let part = self
+            .parts
+            .iter()
+            .filter(|part| part.page == page)
+            .min_by(|one, other| distance(one).total_cmp(&distance(other)))?;
+        Some(part.layout.hit(inward(part)?))
+    }
+
+    /// The place above or below another one in the equation, or nothing when that is outside.
+    pub fn beside(
+        &self,
+        at: &ferroui_openxml_math::Position,
+        x: f64,
+        up: bool,
+    ) -> Option<ferroui_openxml_math::Position> {
+        let part = self
+            .parts
+            .iter()
+            .find(|part| part.layout.caret(at).is_some())?;
+        if up {
+            part.layout.above(at, x)
+        } else {
+            part.layout.below(at, x)
+        }
+    }
+
+    /// The areas of the whole equation.
+    pub fn areas(&self) -> Vec<(usize, Patch)> {
+        let area = |part: &EquationPart| {
+            let rect = part.layout.bounds();
+            let matrix = part.matrix;
+            (part.page, Patch { rect, matrix })
+        };
+        self.parts.iter().map(area).collect()
+    }
 }
 
 /// Which parts of the pages a click can reach.
@@ -499,6 +610,11 @@ impl Locator<'_> {
             .find_map(|page| Some((page, self.trace(page, position, trailing)?)))
     }
 
+    /// Whether a page shows a position.
+    pub(crate) fn has(&self, page: usize, position: &Position) -> bool {
+        self.trace(page, position, false).is_some()
+    }
+
     /// The page a position is on. Stories that are on several pages are searched from `near` on.
     pub fn page_of(&self, position: &Position, near: usize) -> Option<usize> {
         self.find(position, false, near).map(|(page, _)| page)
@@ -560,6 +676,65 @@ impl Locator<'_> {
             },
             right_to_left: text.is_right_to_left(),
         })
+    }
+
+    /// The column of the paragraph of a position: its left and right edge, and as much of its
+    /// height as is on the page.
+    pub fn column(&self, position: &Position, near: usize) -> Option<(usize, Patch)> {
+        let (page, trace) = self.find(position, false, near)?;
+        let (spot, paragraph) = trace.inner();
+        let rect = Rect::new(
+            paragraph.left,
+            paragraph.top,
+            paragraph.lines.width(),
+            paragraph.bottom - paragraph.top,
+        );
+        let matrix = spot.matrix;
+        Some((page, Patch { rect, matrix }))
+    }
+
+    /// The paragraph of a story that an object at a point of a page belongs to best: the one
+    /// beside its top. Returns its start and what offsets from its column and its top count from.
+    pub fn anchor_near(
+        &self,
+        page: usize,
+        story: StoryId,
+        point: (f64, f64),
+    ) -> Option<(Position, Point)> {
+        let parts = &self.layout.pages.get(page)?.page.parts;
+        let mut best: Option<((f64, f64), Position, Point)> = None;
+        for part in parts.iter().filter(|part| part.story == story) {
+            let spot = self.spot(page, part);
+            let at = spot.inward(Point::new(point.0, point.1));
+            for fragment in &spot.content.blocks {
+                let FragmentKind::Paragraph(paragraph) = &fragment.kind else {
+                    continue;
+                };
+                if !paragraph.starts() {
+                    continue;
+                }
+                let (left, top) = (paragraph.left, paragraph.origin);
+                let beside = away(at.x, left, left + paragraph.lines.width());
+                // One below the point is taken only when there is none above it.
+                let down = if top <= at.y {
+                    at.y - top
+                } else {
+                    1e6 + top - at.y
+                };
+                let score = (beside, down);
+                let is_better = best.as_ref().is_none_or(|(known, ..)| {
+                    (score.0.total_cmp(&known.0))
+                        .then(score.1.total_cmp(&known.1))
+                        .is_lt()
+                });
+                if is_better {
+                    let position = Position::new(spot.story, spot.base.path(fragment.block), 0);
+                    let origin = spot.matrix.transform(Point::new(left, top));
+                    best = Some((score, position, origin));
+                }
+            }
+        }
+        best.map(|(_, position, origin)| (position, origin))
     }
 
     /// What is at a point of a page.
@@ -706,6 +881,7 @@ impl Locator<'_> {
             trailing: false,
             inside: true,
             object: Some(found),
+            equation: None,
         })
     }
 
@@ -774,6 +950,13 @@ impl Locator<'_> {
                 if let Some(object) = object {
                     return Some(object);
                 }
+                let in_line = (
+                    local.x - paragraph.left - line.left,
+                    local.y - top - line.top,
+                );
+                let equation = on_line
+                    .then(|| self.hit_equation(spot, fragment.block, &shape, line, in_line))
+                    .flatten();
                 let is_last = paragraph.first + index + 1 == paragraph.lines.lines.len();
                 let offset = shape.offset(hit.offset);
                 Some(TextHit {
@@ -784,6 +967,7 @@ impl Locator<'_> {
                             && hit.offset > line.line.range().start,
                     inside: hit.inside && on_line,
                     object: None,
+                    equation,
                 })
             }
             FragmentKind::Table(table) => {
@@ -1156,6 +1340,96 @@ impl Locator<'_> {
             trailing: hit.trailing || goes_on && hit.offset == range.end && !range.is_empty(),
             inside: hit.inside,
             object: None,
+            equation: self.hit_equation(
+                &found.spot,
+                fragment.block,
+                &shape,
+                line,
+                (x - paragraph.left - line.left, line.baseline),
+            ),
+        })
+    }
+
+    /// The place in an equation at a point of a line.
+    fn hit_equation(
+        &self,
+        spot: &Spot,
+        block: usize,
+        shape: &Shape,
+        line: &LineBox,
+        (x, y): (f64, f64),
+    ) -> Option<EquationHit> {
+        let (run, equation, piece) = shape.text.visual_runs(&line.line).find_map(|run| {
+            if x < run.x || x > run.x + run.width {
+                return None;
+            }
+            match &shape.runs.get(run.run)?.object.as_ref()?.1 {
+                Inline::Equation(equation, piece) => Some((run, equation.clone(), *piece)),
+                _ => None,
+            }
+        })?;
+        let layout = equation.pieces.get(piece)?;
+        let first = run.start - piece;
+        Some(EquationHit {
+            position: Position::new(spot.story, spot.base.path(block), shape.offset(first)),
+            at: layout.hit(Point::new(x - run.x, y - line.baseline)),
+        })
+    }
+
+    /// The equation behind a position with its places on the pages.
+    pub fn equation(&self, position: &Position, near: usize) -> Option<EquationPlace> {
+        let pages = self.pages_of(position, near);
+        let mut parts: Vec<EquationPart> = Vec::new();
+        for page in pages {
+            let mut search = |spot: &Spot| {
+                if spot.story != position.story {
+                    return;
+                }
+                for fragment in &spot.content.blocks {
+                    let FragmentKind::Paragraph(paragraph) = &fragment.kind else {
+                        continue;
+                    };
+                    if spot.base.path(fragment.block) != position.path {
+                        continue;
+                    }
+                    let shape = self.shape(page, &paragraph.node);
+                    for line in paragraph.boxes() {
+                        for run in shape.text.visual_runs(&line.line) {
+                            let object =
+                                shape.runs.get(run.run).and_then(|run| run.object.as_ref());
+                            let Some((_, Inline::Equation(equation, piece))) = object else {
+                                continue;
+                            };
+                            let is_meant =
+                                shape.offset(run.start - piece) == position.offset as usize;
+                            let Some(layout) = equation.pieces.get(*piece).filter(|_| is_meant)
+                            else {
+                                continue;
+                            };
+                            let origin = Matrix::create_translation(
+                                paragraph.left + line.left + run.x,
+                                paragraph.origin + line.top + line.baseline,
+                            );
+                            parts.push(EquationPart {
+                                page,
+                                layout: layout.clone(),
+                                matrix: origin * spot.matrix,
+                            });
+                        }
+                    }
+                }
+            };
+            for part in &self.layout.pages[page].page.parts {
+                let spot = self.spot(page, part);
+                self.visit_contents(page, &spot, position.story, &mut search);
+            }
+            if position.story != StoryId::BODY && !parts.is_empty() {
+                break;
+            }
+        }
+        (!parts.is_empty()).then(|| EquationPlace {
+            position: position.clone(),
+            parts,
         })
     }
 
@@ -1326,6 +1600,7 @@ impl Locator<'_> {
                     matrix: spot.matrix,
                 }
                 .bounds();
+                let on_page = |x: f64, y: f64| spot.matrix.transform(Point::new(x, y));
                 let node = &table.node;
                 let mut offer = |distance: f64, edge: TableEdge| {
                     if distance <= reach && best.as_ref().is_none_or(|(known, _)| distance < *known)
@@ -1355,20 +1630,50 @@ impl Locator<'_> {
                             [(left, column), (right, column + span)]
                         };
                         for (at, index) in ends {
-                            offer((x - at).abs(), edge(index, false, table.left + at));
+                            let place = on_page(table.left + at, table.top).x;
+                            offer((x - at).abs(), edge(index, false, place));
                         }
                     }
                     if on_column {
                         let bottom = cell.top + cell.height;
                         offer(
                             (y - bottom).abs() + 0.01,
-                            edge(cell.row, true, table.top + bottom),
+                            edge(cell.row, true, on_page(table.left, table.top + bottom).y),
                         );
                     }
                 }
             });
         }
         best.map(|(_, edge)| edge)
+    }
+
+    /// The widths of the columns of the grid in twips as they were laid out. Absent when the rows
+    /// on the page do not show all of them.
+    pub fn grid(&self, page: usize, story: StoryId, table: &Path) -> Option<Vec<i32>> {
+        let mut edges: BTreeMap<usize, f64> = BTreeMap::new();
+        self.visit_tables(page, story, &mut |_, path, found| {
+            if path != *table {
+                return;
+            }
+            let is_mirrored = found.node.props.right_to_left == Some(true);
+            for cell in &found.cells {
+                let (left, right) = (cell.left, cell.left + cell.width);
+                let ends = if is_mirrored {
+                    (found.width - right, found.width - left)
+                } else {
+                    (left, right)
+                };
+                edges.insert(cell.node.column, ends.0);
+                edges.insert(cell.node.column + cell.node.span, ends.1);
+            }
+        });
+        let last = *edges.keys().next_back()?;
+        if edges.len() != last + 1 {
+            return None;
+        }
+        let edges: Vec<f64> = edges.into_values().collect();
+        let width = |pair: &[f64]| ((pair[1] - pair[0]) * 15.0).round() as i32;
+        Some(edges.windows(2).map(width).collect())
     }
 
     /// The corner of each table on a page, for the handle that selects or moves it.

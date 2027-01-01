@@ -13,6 +13,7 @@ pub struct LiveAxis {
 }
 ferro_class!(LiveAxis: FerroObject);
 ferro_class_info!(LiveAxis { new: LiveAxis::new });
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for LiveAxis {}
 impl LiveAxis {
     pub fn construct() -> Self {
@@ -281,6 +282,7 @@ ferro_class!(LiveDateTimeAxis: LiveAxis);
 ferro_class_info!(LiveDateTimeAxis {
     new: LiveDateTimeAxis::new
 });
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for LiveDateTimeAxis {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
@@ -346,6 +348,7 @@ ferro_class!(TimeSpanAxis: LiveAxis);
 ferro_class_info!(TimeSpanAxis {
     new: TimeSpanAxis::new
 });
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for TimeSpanAxis {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);

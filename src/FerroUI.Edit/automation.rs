@@ -27,6 +27,7 @@ ferroui_base::ferro_class_info!(TextEditorAutomationPeer {
         Rc<dyn ITextProvider2> => TextEditorAutomationPeer::as_text_provider2,
     ]
 });
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for TextEditorAutomationPeer {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
@@ -43,7 +44,9 @@ impl FerroObjectImpl for TextEditorAutomationPeer {
         }
     }
 }
+#[ferroui_base::ferro_override]
 impl ControlAutomationPeerImpl for TextEditorAutomationPeer {}
+#[ferroui_base::ferro_override]
 impl AutomationPeerImpl for TextEditorAutomationPeer {
     fn get_automation_control_type_core(_this: &Self) -> AutomationControlType {
         AutomationControlType::Edit

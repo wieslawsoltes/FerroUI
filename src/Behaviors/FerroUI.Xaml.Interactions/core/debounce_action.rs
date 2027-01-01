@@ -92,6 +92,7 @@ ferroui_base::ferro_overrides! {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl StyledElementActionImpl for DebounceAction {
     /// Starts (or restarts) the delay; the child actions run with the sender and the parameter
     /// of the last invocation when it elapses. Returns nothing.

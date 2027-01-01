@@ -69,6 +69,7 @@ pub(crate) struct CountingAction {
 ferro_class!(CountingAction: Action);
 ferroui_base::ferro_impl_classes!(CountingAction: FerroObjectImpl);
 
+#[ferroui_base::ferro_override]
 impl ActionImpl for CountingAction {
     fn execute(this: &Self, _sender: Option<&BoxedValue>, _parameter: Option<&BoxedValue>) -> Option<BoxedValue> {
         this.execution_count.set(this.execution_count.get() + 1);

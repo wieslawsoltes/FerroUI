@@ -253,6 +253,7 @@ pub(super) struct OwnDrawing {
 ferro_class!(OwnDrawing: Visual);
 ferro_impl_classes!(OwnDrawing: FerroObjectImpl, StyledElementImpl);
 
+#[crate::ferro_override]
 impl VisualImpl for OwnDrawing {
     fn render(this: &Self, context: &mut DrawingContext) {
         let bounds = Rect::from_size(this.bounds().size());

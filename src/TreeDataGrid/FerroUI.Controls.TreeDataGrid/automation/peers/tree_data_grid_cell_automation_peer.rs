@@ -16,10 +16,13 @@ pub struct TreeDataGridCellAutomationPeer {
 ferro_class!(TreeDataGridCellAutomationPeer: ControlAutomationPeer);
 ferroui_base::ferro_class_info!(TreeDataGridCellAutomationPeer {});
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for TreeDataGridCellAutomationPeer {}
 
+#[ferroui_base::ferro_override]
 impl ControlAutomationPeerImpl for TreeDataGridCellAutomationPeer {}
 
+#[ferroui_base::ferro_override]
 impl AutomationPeerImpl for TreeDataGridCellAutomationPeer {
     fn get_automation_control_type_core(_this: &Self) -> AutomationControlType {
         AutomationControlType::Custom

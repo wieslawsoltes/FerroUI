@@ -156,6 +156,7 @@ ferroui_base::ferro_class_info!(TextBox { new: TextBox::new });
 
 ferro_impl_classes!(TextBox: StyledElementImpl, InteractiveImpl);
 
+#[ferroui_base::ferro_override]
 impl ControlImpl for TextBox {
     fn on_create_automation_peer(this: &Self) -> Ref<crate::automation::peers::AutomationPeer> {
         crate::automation::peers::TextBoxAutomationPeer::new(this).upcast()
@@ -286,6 +287,7 @@ ferroui_base::ferro_overrides! { impl FerroObjectImpl for TextBox {
     }
 } }
 
+#[ferroui_base::ferro_override]
 impl VisualImpl for TextBox {
     fn on_attached_to_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
         Self::parent_on_attached_to_visual_tree(this, e);
@@ -314,6 +316,7 @@ impl VisualImpl for TextBox {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl LayoutableImpl for TextBox {
     fn apply_template(this: &Self) {
         // The base class does not raise on_apply_template when a null template
@@ -378,6 +381,7 @@ impl LayoutableImpl for TextBox {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl InputElementImpl for TextBox {
     fn on_got_focus(this: &Self, e: &FocusChangedEventArgs) {
         Self::parent_on_got_focus(this, e);
@@ -1100,6 +1104,7 @@ impl InputElementImpl for TextBox {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl TemplatedControlImpl for TextBox {
     fn on_apply_template(this: &Self, e: &TemplateAppliedEventArgs) {
         let presenter = e.name_scope().get_as::<TextPresenter>("PART_TextPresenter");
@@ -1124,6 +1129,7 @@ impl TemplatedControlImpl for TextBox {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl TextBoxImpl for TextBox {
     fn coerce_text(this: &Self, value: Option<String>) -> Option<String> {
         if !this.state.is_undoing_redoing.get() {

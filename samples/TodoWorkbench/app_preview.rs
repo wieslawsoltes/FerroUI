@@ -191,6 +191,7 @@ ferro_properties! {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for PreviewBadge {
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         Self::parent_on_property_changed(this, change);

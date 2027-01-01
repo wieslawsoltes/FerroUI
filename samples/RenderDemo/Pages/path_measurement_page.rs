@@ -35,6 +35,7 @@ ferro_class!(PathMeasurementPage: Control);
 ferro_impl_classes!(PathMeasurementPage: FerroObjectImpl, LayoutableImpl, InteractiveImpl, InputElementImpl, ControlImpl);
 ferro_class_info!(PathMeasurementPage { new: PathMeasurementPage::new });
 
+#[ferroui_base::ferro_override]
 impl StyledElementImpl for PathMeasurementPage {
     fn on_attached_to_logical_tree(this: &Self, e: &LogicalTreeAttachmentEventArgs) {
         *this.bitmap.borrow_mut() = Some(RenderTargetBitmap::with_dpi(PixelSize::new(500, 500), Vector::new(96.0, 96.0)));
@@ -50,6 +51,7 @@ impl StyledElementImpl for PathMeasurementPage {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl VisualImpl for PathMeasurementPage {
     fn render(this: &Self, context: &mut DrawingContext) {
         let bitmap = this.bitmap.borrow();

@@ -60,13 +60,16 @@ ferro_class_info!(CameraCaptureUI {
     new: CameraCaptureUI::new
 });
 ferro_impl_classes!(CameraCaptureUI:StyledElementImpl,LayoutableImpl,InteractiveImpl,InputElementImpl);
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for CameraCaptureUI {}
+#[ferroui_base::ferro_override]
 impl VisualImpl for CameraCaptureUI {
     fn on_detached_from_visual_tree(this: &Self, args: &VisualTreeAttachmentEventArgs) {
         this.cancel();
         Self::parent_on_detached_from_visual_tree(this, args);
     }
 }
+#[ferroui_base::ferro_override]
 impl TemplatedControlImpl for CameraCaptureUI {
     fn on_template_changed(this: &Self, args: &FerroPropertyChangedEventArgs<'_>) {
         this.cancel();
@@ -414,6 +417,7 @@ impl CameraCaptureUI {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl ControlImpl for CameraCaptureUI {
     fn on_create_automation_peer(
         this: &Self,

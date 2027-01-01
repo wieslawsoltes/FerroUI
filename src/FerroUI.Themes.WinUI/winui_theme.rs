@@ -68,6 +68,7 @@ ferro_class_info!(WinUITheme {
     },
 });
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for WinUITheme {
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         Self::parent_on_property_changed(this, change);
@@ -120,12 +121,8 @@ impl WinUITheme {
         HIGH_CONTRAST.with(Clone::clone)
     }
 
-    /// Field initialisation; see [`Styles::construct`]. Registers the
-    /// acrylic of the theme for the prewarm of the GPU programs, made after
-    /// the first frame of a window rather than when a pane, a flyout or a
-    /// menu first shows the material (#437).
+    /// Field initialisation; see [`Styles::construct`].
     pub fn construct() -> Self {
-        ferroui_base::media::AcrylicBrush::register_effect_prewarm();
         Self {
             base: Styles::construct(),
             compact_styles: OnceCell::new(),
@@ -148,12 +145,16 @@ impl WinUITheme {
     /// Creates the theme; `sp` is the parent's service provider.
     ///
     /// The full theme: every unit of its compiled markup. A later load of the theme by URI gets the
-    /// full theme too, unless the application registered the units it keeps.
+    /// full theme too, unless the application registered the units it keeps. Also registers the
+    /// acrylic of the theme for GPU program prewarm (#437); trimmed themes constructed via
+    /// [`with_parts`](Self::with_parts) register acrylic prewarm lazily when `AcrylicBrush` is
+    /// actually initialized.
     ///
     /// # Panics
     /// Panics if the documents of the theme fail to load, or if the loaded
     /// document lacks the compact styles.
     pub fn with_service_provider(sp: Option<Rc<dyn IServiceProvider>>) -> Ref<Self> {
+        ferroui_base::media::AcrylicBrush::register_effect_prewarm();
         let parts = crate::compiled_xaml::THEME_UNITS;
         rt::register_theme_parts_if_absent(crate::compiled_xaml::THEME_CLASS, parts);
         Self::with_parts(sp, parts)

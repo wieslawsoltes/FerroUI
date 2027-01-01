@@ -52,6 +52,7 @@ ferro_class_info!(TopmostWindowTest {
 });
 xaml_class!(TopmostWindowTest, "/TopmostWindowTest.xaml", create: TopmostWindowTest::new("OwnerWindow"));
 
+#[ferroui_base::ferro_override]
 impl TopLevelImpl for TopmostWindowTest {
     fn on_closed(this: &Self) {
         Self::parent_on_closed(this);

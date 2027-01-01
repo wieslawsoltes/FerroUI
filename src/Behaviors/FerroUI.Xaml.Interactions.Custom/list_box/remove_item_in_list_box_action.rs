@@ -23,6 +23,7 @@ ferro_class!(RemoveItemInListBoxAction: StyledElementAction);
 ferro_class_info!(RemoveItemInListBoxAction { new: RemoveItemInListBoxAction::new });
 ferroui_base::ferro_impl_classes!(RemoveItemInListBoxAction: FerroObjectImpl, StyledElementImpl);
 
+#[ferroui_base::ferro_override]
 impl StyledElementActionImpl for RemoveItemInListBoxAction {
     fn execute(this: &Self, sender: Option<&BoxedValue>, _parameter: Option<&BoxedValue>) -> Option<BoxedValue> {
         if !this.is_enabled() {

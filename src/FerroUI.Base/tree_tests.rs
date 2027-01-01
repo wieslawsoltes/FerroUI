@@ -20,6 +20,7 @@ pub struct TestRoot {
 ferro_class!(TestRoot: InputElement);
 ferro_impl_classes!(TestRoot: FerroObjectImpl, VisualImpl, LayoutableImpl, InteractiveImpl, InputElementImpl);
 
+#[crate::ferro_override]
 impl StyledElementImpl for TestRoot {
     fn is_logical_root(_this: &Self) -> bool {
         true
@@ -44,6 +45,7 @@ pub struct Leaf {
 ferro_class!(Leaf: Layoutable);
 ferro_impl_classes!(Leaf: FerroObjectImpl, StyledElementImpl, VisualImpl);
 
+#[crate::ferro_override]
 impl LayoutableImpl for Leaf {
     fn measure_override(this: &Self, available_size: Size) -> Size {
         this.measured_with.set(Some(available_size));
@@ -398,6 +400,7 @@ fn an_element_is_told_another_data_context_where_it_has_something_to_do() {
     }
     ferro_class!(Always: Layoutable);
     ferro_impl_classes!(Always: FerroObjectImpl, VisualImpl, LayoutableImpl);
+    #[crate::ferro_override]
     impl StyledElementImpl for Always {
         fn on_data_context_changed(this: &Self) {
             Self::parent_on_data_context_changed(this);
@@ -412,6 +415,7 @@ fn an_element_is_told_another_data_context_where_it_has_something_to_do() {
     }
     ferro_class!(Sometimes: Layoutable);
     ferro_impl_classes!(Sometimes: FerroObjectImpl, VisualImpl, LayoutableImpl);
+    #[crate::ferro_override]
     impl StyledElementImpl for Sometimes {
         fn hears_data_context(this: &Self) -> bool {
             this.wants.get() || Self::parent_hears_data_context(this)
@@ -756,6 +760,7 @@ mod leaving_tests {
         }
     } }
 
+    #[crate::ferro_override]
     impl LayoutableImpl for Node {
         fn measure_override(this: &Self, available_size: Size) -> Size {
             tell(this, &format!("measure {}", available_size.width), None);

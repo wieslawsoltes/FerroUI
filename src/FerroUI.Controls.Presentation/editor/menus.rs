@@ -5,6 +5,7 @@ use crate::commands::EditorCommand;
 use crate::slide_list::{ListTarget, SlideList};
 use ferroui_base::{AnyValue, Point, Ref};
 use ferroui_controls::{Control, MenuFlyout, MenuItem, MenuItemToggleType, Separator};
+use ferroui_controls_office::OfficeIcon;
 use std::rc::Rc;
 
 /// An item of a menu.
@@ -22,13 +23,13 @@ impl From<EditorCommand> for Entry {
     }
 }
 
-fn commands(commands: &[EditorCommand]) -> Vec<Entry> {
+pub(crate) fn commands(commands: &[EditorCommand]) -> Vec<Entry> {
     commands.iter().copied().map(Entry::from).collect()
 }
 
 impl PresentationEditor {
     /// The items for some entries. A command that cannot be used now is grey.
-    fn items(&self, entries: Vec<Entry>) -> Vec<Rc<dyn AnyValue>> {
+    pub(crate) fn items(&self, entries: Vec<Entry>) -> Vec<Rc<dyn AnyValue>> {
         let Some(status) = self.status() else { return Vec::new() };
         let mut items: Vec<Rc<dyn AnyValue>> = Vec::new();
         for entry in entries {
@@ -40,6 +41,9 @@ impl PresentationEditor {
                 }
                 Entry::Command(command) => {
                     item.set_header(Some(Rc::new(command.label().to_owned())));
+                    if let Some(icon) = command.icon().and_then(OfficeIcon::of) {
+                        item.set_icon(Some(Rc::new(icon)));
+                    }
                     item.set_is_enabled(status.is_enabled(command));
                     item.set_input_gesture(command.gestures().into_iter().next());
                     if EditorStatus::is_toggle(command) {

@@ -7,7 +7,7 @@ use ferroui_drawingml::color::DrawingColor;
 use ferroui_drawingml::fill::Fill;
 use ferroui_drawingml::text::{
     Autofit, BodyProperties, CharacterProperties, Field, Paragraph, ParagraphProperties, Run, RunContent,
-    TextAlignment, TextAnchor, TextBody, TextLayout, TextPosition, TextRange, UnderlineKind, VerticalText,
+    TextAlignment, TextAnchor, TextBody, TextFont, TextLayout, TextPosition, TextRange, UnderlineKind, VerticalText,
 };
 use ferroui_geometry::{Matrix, Point};
 use ferroui_rendering_contracts::media::Color;
@@ -597,6 +597,43 @@ impl Editor {
         let is_set = self.text_format().characters.baseline.is_some_and(|own| own.signum() == baseline.signum());
         let baseline = Some(if is_set { 0 } else { baseline });
         self.format_characters("Baseline", &CharacterProperties { baseline, ..Default::default() })
+    }
+
+    /// The font of the headings or of the text of the theme, by the name a list of fonts has for it.
+    pub fn theme_fonts(&self) -> [String; 2] {
+        let laid = self.laid();
+        let fonts = &laid.context.theme.fonts;
+        [format!("{} (Headings)", fonts.major.latin), format!("{} (Body)", fonts.minor.latin)]
+    }
+
+    /// The font that the selected text has in common, as [`Editor::theme_fonts`] names it when it is
+    /// one of the theme.
+    pub fn font(&self) -> Option<String> {
+        let font = self.text_format().characters.latin?;
+        let [heading, body] = self.theme_fonts();
+        Some(match &*font.typeface {
+            "+mj-lt" => heading,
+            "+mn-lt" => body,
+            name => name.to_owned(),
+        })
+    }
+
+    /// Gives the selected text a font. Those of [`Editor::theme_fonts`] change with the theme.
+    pub fn set_font(&mut self, name: &str) -> bool {
+        let [heading, body] = self.theme_fonts();
+        let (latin, complex) = match name {
+            _ if name == heading => ("+mj-lt", "+mj-cs"),
+            _ if name == body => ("+mn-lt", "+mn-cs"),
+            _ => (name, name),
+        };
+        let (latin, complex) = (Some(TextFont::new(latin)), Some(TextFont::new(complex)));
+        self.format_characters("Font", &CharacterProperties { latin, complex, ..Default::default() })
+    }
+
+    /// Gives the selected text a size in points.
+    pub fn set_font_size(&mut self, points: f64) -> bool {
+        let size = Some((points.clamp(1.0, 4_000.0) * 100.0).round() as i32);
+        self.format_characters("Font Size", &CharacterProperties { size, ..Default::default() })
     }
 
     /// The next larger or smaller size for every run.

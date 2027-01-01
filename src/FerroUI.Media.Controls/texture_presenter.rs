@@ -85,6 +85,7 @@ ferro_class_info!(TexturePresenter {
     new: TexturePresenter::new
 });
 ferro_impl_classes!(TexturePresenter:LayoutableImpl,StyledElementImpl,InteractiveImpl,InputElementImpl,ControlImpl);
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for TexturePresenter {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
@@ -105,6 +106,7 @@ impl FerroObjectImpl for TexturePresenter {
 ferro_properties! {impl TexturePresenter {
     pub fn stretch_property()->StyledProperty<Stretch> {FerroProperty::register::<Self,_>("Stretch",Stretch::Uniform)}
 }}
+#[ferroui_base::ferro_override]
 impl VisualImpl for TexturePresenter {
     fn on_attached_to_visual_tree(this: &Self, args: &VisualTreeAttachmentEventArgs) {
         Self::parent_on_attached_to_visual_tree(this, args);

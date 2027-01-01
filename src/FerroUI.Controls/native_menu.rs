@@ -39,6 +39,7 @@ pub struct NativeMenu {
 ferro_class!(NativeMenu: FerroObject);
 ferro_class_info!(NativeMenu { new: NativeMenu::new });
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for NativeMenu {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);

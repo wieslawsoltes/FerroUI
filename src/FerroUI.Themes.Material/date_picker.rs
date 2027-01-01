@@ -198,6 +198,7 @@ impl MaterialDatePicker {
     ferro_routed_event! { pub fn confirmed_event() -> RoutedEvent<RoutedEventArgs> { RoutedEvent::register::<Self, _>("Confirmed", RoutingStrategies::BUBBLE) } }
     ferro_routed_event! { pub fn dismissed_event() -> RoutedEvent<RoutedEventArgs> { RoutedEvent::register::<Self, _>("Dismissed", RoutingStrategies::BUBBLE) } }
 }
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for MaterialDatePicker {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
@@ -262,11 +263,13 @@ impl FerroObjectImpl for MaterialDatePicker {
         }
     }
 }
+#[ferroui_base::ferro_override]
 impl ControlImpl for MaterialDatePicker {
     fn on_create_automation_peer(this: &Self) -> Ref<AutomationPeer> {
         MaterialDatePickerAutomationPeer::new(this).upcast()
     }
 }
+#[ferroui_base::ferro_override]
 impl VisualImpl for MaterialDatePicker {
     fn on_attached_to_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
         Self::parent_on_attached_to_visual_tree(this, e);
@@ -294,6 +297,7 @@ impl VisualImpl for MaterialDatePicker {
         Self::parent_on_detached_from_visual_tree(this, e);
     }
 }
+#[ferroui_base::ferro_override]
 impl TemplatedControlImpl for MaterialDatePicker {
     fn on_apply_template(this: &Self, e: &TemplateAppliedEventArgs) {
         Self::parent_on_apply_template(this, e);
@@ -1821,6 +1825,7 @@ pub struct MaterialDatePickerAutomationPeer {
 ferro_class!(MaterialDatePickerAutomationPeer:ControlAutomationPeer);
 ferro_class_info!(MaterialDatePickerAutomationPeer{interfaces:[Rc<dyn ISelectionProvider> => MaterialDatePickerAutomationPeer::provider]});
 ferro_impl_classes!(MaterialDatePickerAutomationPeer:FerroObjectImpl,ControlAutomationPeerImpl);
+#[ferroui_base::ferro_override]
 impl AutomationPeerImpl for MaterialDatePickerAutomationPeer {
     fn get_automation_control_type_core(_: &Self) -> AutomationControlType {
         AutomationControlType::Calendar

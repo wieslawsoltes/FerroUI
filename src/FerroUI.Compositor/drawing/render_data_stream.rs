@@ -497,7 +497,7 @@ impl RenderDataStream {
                         Some(brush) => RenderDataResource::Brush(brush),
                         // A composition brush the compositor paints itself
                         // (winui-materials.md).
-                        None => match super::painted_brush_of(&object) {
+                        None => match super::try_painted_brush_of(&object) {
                             Some(brush) => RenderDataResource::Brush(brush),
                             None => panic!("the server object referenced by render data is not a brush"),
                         },

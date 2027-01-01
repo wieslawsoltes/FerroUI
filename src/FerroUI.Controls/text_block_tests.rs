@@ -2250,6 +2250,7 @@ ferroui_base::ferro_impl_classes!(
     crate::ControlImpl
 );
 
+#[ferroui_base::ferro_override]
 impl crate::TextBlockImpl for WrappingTextBlock {
     fn create_text_layout(this: &Self, text: Option<&str>) -> Rc<ferroui_base::media::text_formatting::TextLayout> {
         use ferroui_base::media::text_formatting::{

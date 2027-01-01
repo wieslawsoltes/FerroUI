@@ -197,6 +197,7 @@ ferro_properties! { impl TabViewItem {
     );
 } }
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for TabViewItem {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
@@ -234,14 +235,17 @@ impl FerroObjectImpl for TabViewItem {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl ControlImpl for TabViewItem {
     fn on_create_automation_peer(this: &Self) -> Ref<AutomationPeer> {
         TabViewItemAutomationPeer::new(this).upcast()
     }
 }
 
+#[ferroui_base::ferro_override]
 impl LayoutableImpl for TabViewItem {}
 
+#[ferroui_base::ferro_override]
 impl TemplatedControlImpl for TabViewItem {
     fn on_apply_template(this: &Self, e: &TemplateAppliedEventArgs) {
         Self::parent_on_apply_template(this, e);
@@ -275,6 +279,7 @@ impl TemplatedControlImpl for TabViewItem {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl InputElementImpl for TabViewItem {
     fn on_pointer_pressed(this: &Self, e: &PointerPressedEventArgs) {
         Self::parent_on_pointer_pressed(this, e);

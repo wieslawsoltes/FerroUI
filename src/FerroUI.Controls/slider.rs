@@ -94,6 +94,7 @@ ferroui_base::ferro_class_info!(Slider { new: Slider::new });
 
 ferro_impl_classes!(Slider: StyledElementImpl, VisualImpl, LayoutableImpl, InteractiveImpl);
 
+#[ferroui_base::ferro_override]
 impl ControlImpl for Slider {
     fn on_create_automation_peer(this: &Self) -> Ref<crate::automation::peers::AutomationPeer> {
         crate::automation::peers::SliderAutomationPeer::new(this).upcast()
@@ -119,6 +120,7 @@ ferroui_base::ferro_overrides! { impl FerroObjectImpl for Slider {
     }
 } }
 
+#[ferroui_base::ferro_override]
 impl TemplatedControlImpl for Slider {
     fn on_apply_template(this: &Self, e: &TemplateAppliedEventArgs) {
         Self::parent_on_apply_template(this, e);
@@ -196,6 +198,7 @@ impl TemplatedControlImpl for Slider {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl InputElementImpl for Slider {
     fn on_key_down(this: &Self, e: &KeyEventArgs) {
         Self::parent_on_key_down(this, e);
@@ -258,6 +261,7 @@ impl InputElementImpl for Slider {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl SliderImpl for Slider {
     fn on_thumb_drag_delta(_this: &Self, _e: &VectorEventArgs) {}
 

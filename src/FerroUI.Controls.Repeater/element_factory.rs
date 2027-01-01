@@ -203,7 +203,9 @@ ferro_class_info!(ElementFactory {
         ],
     },
 });
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for ElementFactory {}
+#[ferroui_base::ferro_override]
 impl ElementFactoryImpl for ElementFactory {
     fn get_element_core(
         _this: &Self,

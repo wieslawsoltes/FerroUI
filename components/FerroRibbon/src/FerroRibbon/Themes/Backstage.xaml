@@ -11,10 +11,10 @@
         <ControlTemplate>
           <Grid Background="{TemplateBinding Background}">
             <Grid.ColumnDefinitions>
-              <ColumnDefinition Width="{Binding NavigationPaneWidth, RelativeSource={RelativeSource TemplatedParent}}" />
+              <ColumnDefinition Width="Auto" />
               <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
-            <Grid Background="{DynamicResource RibbonBackstagePaneBackgroundBrush}">
+            <Grid Width="{TemplateBinding NavigationPaneWidth}" Background="{DynamicResource RibbonBackstagePaneBackgroundBrush}">
               <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="Auto" />

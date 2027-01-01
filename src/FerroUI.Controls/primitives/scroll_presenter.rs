@@ -255,6 +255,7 @@ ferroui_base::ferro_class_info!(ScrollPresenter {
 });
 ferro_impl_classes!(ScrollPresenter: StyledElementImpl, VisualImpl, InteractiveImpl, ControlImpl);
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for ScrollPresenter {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
@@ -325,8 +326,10 @@ impl FerroObjectImpl for ScrollPresenter {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl InputElementImpl for ScrollPresenter {}
 
+#[ferroui_base::ferro_override]
 impl LayoutableImpl for ScrollPresenter {
     fn measure_override(this: &Self, available_size: Size) -> Size {
         let engine = this.engine();

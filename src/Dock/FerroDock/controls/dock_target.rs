@@ -26,6 +26,7 @@ ferro_class_info!(DockTarget {
     new: DockTarget::new
 });
 ferro_impl_classes!(DockTarget:FerroObjectImpl,StyledElementImpl,VisualImpl,LayoutableImpl,InteractiveImpl,InputElementImpl,ControlImpl,TemplatedControlImpl);
+#[ferroui_base::ferro_override]
 impl DockTargetBaseImpl for DockTarget {
     fn default_dock_operation(_this: &Self) -> DockOperation {
         DockOperation::Window

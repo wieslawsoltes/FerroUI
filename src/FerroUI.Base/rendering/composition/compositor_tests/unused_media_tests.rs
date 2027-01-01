@@ -49,6 +49,7 @@ struct Painted {
 ferro_class!(Painted: Visual);
 ferro_impl_classes!(Painted: FerroObjectImpl, StyledElementImpl);
 
+#[crate::ferro_override]
 impl VisualImpl for Painted {
     fn render(this: &Self, context: &mut DrawingContext) {
         let paint = this.get_value(Painted::paint_property());

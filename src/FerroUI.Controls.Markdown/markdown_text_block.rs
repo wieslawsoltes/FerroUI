@@ -63,6 +63,7 @@ ferroui_base::ferro_class_info!(MarkdownTextBlock {
 });
 ferro_impl_classes!(MarkdownTextBlock: InteractiveImpl, VisualImpl, StyledElementImpl);
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for MarkdownTextBlock {
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         Self::parent_on_property_changed(this, change);
@@ -83,14 +84,18 @@ impl FerroObjectImpl for MarkdownTextBlock {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl ControlImpl for MarkdownTextBlock {
     fn on_create_automation_peer(this: &Self) -> Ref<AutomationPeer> {
         MarkdownTextBlockAutomationPeer::new(this).upcast()
     }
 }
+#[ferroui_base::ferro_override]
 impl RichTextBlockImpl for MarkdownTextBlock {}
+#[ferroui_base::ferro_override]
 impl ferroui_base::input::InputElementImpl for MarkdownTextBlock {}
 
+#[ferroui_base::ferro_override]
 impl LayoutableImpl for MarkdownTextBlock {
     fn measure_override(this: &Self, available_size: Size) -> Size {
         let width = available_size.width;

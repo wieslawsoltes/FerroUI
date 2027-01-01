@@ -25,6 +25,7 @@ ferro_class_info!(TabViewAutomationPeer {
     interfaces: [Rc<dyn ISelectionProvider> => ProviderAdapter::as_selection_provider],
 });
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for TabViewAutomationPeer {}
 ferroui_base::ferro_impl_classes!(TabViewAutomationPeer: ControlAutomationPeerImpl);
 
@@ -85,6 +86,7 @@ pub struct TabViewItemAutomationPeer {
 ferro_class!(TabViewItemAutomationPeer: ListViewItemAutomationPeer);
 ferro_class_info!(TabViewItemAutomationPeer { markup: { namespace: "FerroUI.Automation.Peers" } });
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for TabViewItemAutomationPeer {}
 ferroui_base::ferro_impl_classes!(TabViewItemAutomationPeer: ControlAutomationPeerImpl);
 

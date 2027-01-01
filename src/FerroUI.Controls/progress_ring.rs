@@ -121,6 +121,7 @@ ferro_class_info!(ProgressRing {
 });
 ferro_impl_classes!(ProgressRing: StyledElementImpl, LayoutableImpl, InteractiveImpl, InputElementImpl);
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for ProgressRing {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
@@ -175,6 +176,7 @@ impl FerroObjectImpl for ProgressRing {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl VisualImpl for ProgressRing {
     fn on_attached_to_visual_tree(this: &Self, args: &VisualTreeAttachmentEventArgs) {
         Self::parent_on_attached_to_visual_tree(this, args);
@@ -194,12 +196,14 @@ impl VisualImpl for ProgressRing {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl ControlImpl for ProgressRing {
     fn on_create_automation_peer(this: &Self) -> Ref<AutomationPeer> {
         ProgressRingAutomationPeer::new(this).upcast()
     }
 }
 
+#[ferroui_base::ferro_override]
 impl TemplatedControlImpl for ProgressRing {
     fn on_apply_template(this: &Self, args: &TemplateAppliedEventArgs) {
         this.stop_animation();

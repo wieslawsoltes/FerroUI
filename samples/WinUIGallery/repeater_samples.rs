@@ -414,6 +414,7 @@ impl ActivityFeedLayout {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl VirtualizingLayoutImpl for ActivityFeedLayout {
     fn initialize_for_context_core(_this: &Self, context: &Ref<VirtualizingLayoutContext>) {
         if Self::state(context).is_none() {
@@ -571,6 +572,7 @@ fn lowest_column(offsets: &[f64]) -> (usize, f64) {
     lowest
 }
 
+#[ferroui_base::ferro_override]
 impl VirtualizingLayoutImpl for VariedImageSizeLayout {
     fn on_items_changed_core(
         this: &Self,
@@ -687,6 +689,7 @@ impl FeaturedTileLayout {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl NonVirtualizingLayoutImpl for FeaturedTileLayout {
     fn measure_override(this: &Self, context: &Ref<NonVirtualizingLayoutContext>, available_size: Size) -> Size {
         let spacing = this.spacing.get();

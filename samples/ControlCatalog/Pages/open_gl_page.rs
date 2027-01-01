@@ -125,6 +125,7 @@ ferro_impl_classes!(
 );
 ferro_class_info!(OpenGlPageControl { new: OpenGlPageControl::new });
 
+#[ferroui_base::ferro_override]
 impl OpenGlControlBaseImpl for OpenGlPageControl {
     fn on_open_gl_init(this: &Self, gl: &GlInterface) {
         // A control without a context has the default value of the version in the original.

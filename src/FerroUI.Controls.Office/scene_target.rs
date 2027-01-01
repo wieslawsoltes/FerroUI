@@ -39,6 +39,10 @@ impl DrawTarget for SceneTarget<'_, '_> {
         self.context.draw_glyph_run(Some(brush), &GlyphRun::from_platform_impl(Arc::clone(run)));
     }
 
+    fn draw_glyph_run(&mut self, brush: &Rc<dyn IBrush>, _run: &Arc<dyn IGlyphRunImpl>, source: &Rc<GlyphRun>) {
+        self.context.draw_glyph_run(Some(brush), source);
+    }
+
     fn push_transform(&mut self, transform: Matrix) {
         self.pushed.push(self.context.push_transform(transform));
     }

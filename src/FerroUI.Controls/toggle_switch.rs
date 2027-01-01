@@ -63,6 +63,7 @@ ferro_impl_classes!(
     ButtonImpl
 );
 
+#[ferroui_base::ferro_override]
 impl ToggleButtonImpl for ToggleSwitch {
     fn toggle(this: &Self) {
         let was_checked = this.is_checked();
@@ -71,6 +72,7 @@ impl ToggleButtonImpl for ToggleSwitch {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl ControlImpl for ToggleSwitch {
     fn on_loaded(this: &Self, e: &RoutedEventArgs) {
         Self::parent_on_loaded(this, e);
@@ -78,6 +80,7 @@ impl ControlImpl for ToggleSwitch {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl TemplatedControlImpl for ToggleSwitch {
     fn on_apply_template(this: &Self, e: &TemplateAppliedEventArgs) {
         Self::parent_on_apply_template(this, e);
@@ -117,6 +120,7 @@ impl TemplatedControlImpl for ToggleSwitch {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl ContentControlImpl for ToggleSwitch {
     fn register_content_presenter(this: &Self, presenter: &ContentPresenter) -> bool {
         let mut result = Self::parent_register_content_presenter(this, presenter);

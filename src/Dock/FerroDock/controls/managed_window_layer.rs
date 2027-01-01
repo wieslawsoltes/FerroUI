@@ -62,6 +62,7 @@ pub struct ManagedWindowLayer {
 ferro_class!(ManagedWindowLayer:TemplatedControl);
 ferro_class_info!(ManagedWindowLayer{new:ManagedWindowLayer::new,markup:{attributes:[TemplatePart("PART_OverlayCanvas",type(Ref<Canvas>))]}});
 ferro_impl_classes!(ManagedWindowLayer:StyledElementImpl,LayoutableImpl,InteractiveImpl,InputElementImpl,ControlImpl);
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for ManagedWindowLayer {
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs) {
         Self::parent_on_property_changed(this, change);
@@ -70,6 +71,7 @@ impl FerroObjectImpl for ManagedWindowLayer {
         }
     }
 }
+#[ferroui_base::ferro_override]
 impl TemplatedControlImpl for ManagedWindowLayer {
     fn on_apply_template(this: &Self, e: &TemplateAppliedEventArgs) {
         Self::parent_on_apply_template(this, e);
@@ -79,6 +81,7 @@ impl TemplatedControlImpl for ManagedWindowLayer {
         this.attach_dock(this.dock());
     }
 }
+#[ferroui_base::ferro_override]
 impl VisualImpl for ManagedWindowLayer {
     fn on_detached_from_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
         Self::parent_on_detached_from_visual_tree(this, e);

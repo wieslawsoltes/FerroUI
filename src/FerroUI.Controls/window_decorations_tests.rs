@@ -37,6 +37,7 @@ ferro_impl_classes!(
     ControlImpl
 );
 
+#[ferroui_base::ferro_override]
 impl LayoutableImpl for ChildControl {
     fn measure_override(this: &Self, available_size: Size) -> Size {
         this.measure_sizes.borrow_mut().push(available_size);

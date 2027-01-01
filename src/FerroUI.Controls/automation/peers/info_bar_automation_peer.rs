@@ -27,6 +27,7 @@ pub struct InfoBarAutomationPeer {
 ferro_class!(InfoBarAutomationPeer: ControlAutomationPeer);
 ferro_class_info!(InfoBarAutomationPeer { markup: { namespace: "FerroUI.Automation.Peers" } });
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for InfoBarAutomationPeer {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);

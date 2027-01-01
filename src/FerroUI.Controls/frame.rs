@@ -132,6 +132,7 @@ ferro_class_info!(Frame {
 });
 ferro_impl_classes!(Frame: StyledElementImpl, InteractiveImpl, InputElementImpl, ControlImpl, TemplatedControlImpl, ContentControlImpl);
 
+#[ferroui_base::ferro_override]
 impl VisualImpl for Frame {
     fn on_attached_to_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
         Self::parent_on_attached_to_visual_tree(this, e);
@@ -144,6 +145,7 @@ impl VisualImpl for Frame {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl LayoutableImpl for Frame {
     fn measure_override(this: &Self, available_size: Size) -> Size {
         let size = Self::parent_measure_override(this, available_size);
@@ -174,6 +176,7 @@ impl LayoutableImpl for Frame {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for Frame {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);

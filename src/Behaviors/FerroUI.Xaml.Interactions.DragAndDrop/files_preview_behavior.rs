@@ -38,6 +38,7 @@ ferro_properties! {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl DragAndDropEventsBehaviorImpl for FilesPreviewBehavior {
     fn on_drag_enter(this: &Self, _sender: Option<&BoxedValue>, e: &DragEventArgs) {
         this.update_preview(e);

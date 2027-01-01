@@ -41,6 +41,7 @@ ferro_impl_classes!(
     PanelImpl
 );
 
+#[ferroui_base::ferro_override]
 impl LayoutableImpl for TestPanel {
     fn measure_override(this: &Self, _available_size: Size) -> Size {
         this.measure_override_calls.set(this.measure_override_calls.get() + 1);
@@ -85,6 +86,7 @@ ferro_impl_classes!(
     ControlImpl
 );
 
+#[ferroui_base::ferro_override]
 impl LayoutableImpl for TestContent {
     fn measure_override(this: &Self, _available_size: Size) -> Size {
         this.measure_size.get()

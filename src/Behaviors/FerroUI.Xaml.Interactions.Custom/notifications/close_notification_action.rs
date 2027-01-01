@@ -38,6 +38,7 @@ ferro_properties! {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl StyledElementActionImpl for CloseNotificationAction {
     /// Executes the action: `sender` is the associated object, `parameter` an optional parameter.
     ///

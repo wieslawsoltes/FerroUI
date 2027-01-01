@@ -27,6 +27,7 @@ ferro_class! {
 
 ferroui_base::ferro_impl_classes!(PointerReleasedEventBehavior: FerroObjectImpl, StyledElementImpl);
 
+#[ferroui_base::ferro_override]
 impl PointerReleasedEventBehaviorImpl for PointerReleasedEventBehavior {
     fn on_pointer_released(_this: &Self, _sender: &Interactive, _e: &PointerReleasedEventArgs) {}
 }

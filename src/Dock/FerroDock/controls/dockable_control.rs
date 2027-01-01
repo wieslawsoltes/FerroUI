@@ -42,6 +42,7 @@ ferro_properties! {impl DockableControl {
         FerroProperty::register::<Self,TrackingMode>("TrackingMode",TrackingMode::Visible)
     }
 }}
+#[ferroui_base::ferro_override]
 impl VisualImpl for DockableControl {
     fn on_attached_to_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
         Self::parent_on_attached_to_visual_tree(this, e);

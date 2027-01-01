@@ -53,6 +53,7 @@ impl NewApplication for BrowserApp {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl ApplicationImpl for BrowserApp {
     fn initialize(this: &Self) {
         Self::parent_initialize(this);

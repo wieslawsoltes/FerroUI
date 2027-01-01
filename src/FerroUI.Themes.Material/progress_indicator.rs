@@ -56,6 +56,7 @@ ferro_class_info!(MaterialProgressIndicator {
 });
 ferro_impl_classes!(MaterialProgressIndicator: StyledElementImpl, InteractiveImpl, InputElementImpl, ControlImpl);
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for MaterialProgressIndicator {
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         Self::parent_on_property_changed(this, change);
@@ -81,6 +82,7 @@ impl FerroObjectImpl for MaterialProgressIndicator {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl LayoutableImpl for MaterialProgressIndicator {
     fn measure_override(this: &Self, available: Size) -> Size {
         let thickness = finite_nonnegative(this.stroke_thickness(), 4.0);
@@ -106,6 +108,7 @@ impl LayoutableImpl for MaterialProgressIndicator {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl VisualImpl for MaterialProgressIndicator {
     fn bypass_flow_direction_policies(this: &Self) -> bool {
         this.is_circular()

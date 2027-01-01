@@ -124,8 +124,10 @@ ferroui_base::ferro_class_info!(ScrollView {
 });
 ferro_impl_classes!(ScrollView: StyledElementImpl, VisualImpl, LayoutableImpl, InteractiveImpl, InputElementImpl);
 
+#[ferroui_base::ferro_override]
 impl ControlImpl for ScrollView {}
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for ScrollView {
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         Self::parent_on_property_changed(this, change);
@@ -141,6 +143,7 @@ impl FerroObjectImpl for ScrollView {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl TemplatedControlImpl for ScrollView {
     fn on_apply_template(this: &Self, args: &TemplateAppliedEventArgs) {
         Self::parent_on_apply_template(this, args);

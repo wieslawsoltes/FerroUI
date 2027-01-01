@@ -31,6 +31,7 @@ ferro_class! {
 
 ferroui_base::ferro_impl_classes!(ActualThemeVariantChangedBehavior: FerroObjectImpl, StyledElementImpl);
 
+#[ferroui_base::ferro_override]
 impl ActualThemeVariantChangedBehaviorImpl for ActualThemeVariantChangedBehavior {
     fn on_actual_theme_variant_changed_event_override(_this: &Self) -> Rc<dyn IDisposable> {
         panic!("ActualThemeVariantChangedBehavior is abstract: 'on_actual_theme_variant_changed_event_override' must be implemented by the deriving class")

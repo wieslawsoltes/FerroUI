@@ -35,6 +35,7 @@ ferroui_base::ferro_overrides! { impl FerroObjectImpl for Polyline {
     }
 } }
 
+#[ferroui_base::ferro_override]
 impl ShapeImpl for Polyline {
     fn create_defining_geometry(this: &Self) -> Option<Ref<Geometry>> {
         let is_filled = this.fill().is_some();

@@ -332,6 +332,7 @@ impl GraphMapperControl {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl InputElementImpl for GraphMapperControl {
     fn on_pointer_pressed(this: &Self, e: &PointerPressedEventArgs) {
         if e.handled()
@@ -430,6 +431,7 @@ impl InputElementImpl for GraphMapperControl {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl VisualImpl for GraphMapperControl {
     fn render(this: &Self, dc: &mut DrawingContext) {
         let b = this.bounds();
@@ -638,6 +640,7 @@ impl MdSliderControl {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl InputElementImpl for MdSliderControl {
     fn on_pointer_pressed(this: &Self, e: &PointerPressedEventArgs) {
         if e.handled()
@@ -709,6 +712,7 @@ impl InputElementImpl for MdSliderControl {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl VisualImpl for MdSliderControl {
     fn render(this: &Self, dc: &mut DrawingContext) {
         let b = this.bounds();

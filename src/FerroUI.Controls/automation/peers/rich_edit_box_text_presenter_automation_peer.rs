@@ -14,6 +14,7 @@ pub struct RichEditBoxTextPresenterAutomationPeer {
 ferro_class!(RichEditBoxTextPresenterAutomationPeer: NoneAutomationPeer);
 ferroui_base::ferro_class_info!(RichEditBoxTextPresenterAutomationPeer {});
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for RichEditBoxTextPresenterAutomationPeer {}
 ferroui_base::ferro_impl_classes!(RichEditBoxTextPresenterAutomationPeer: AutomationPeerImpl);
 ferroui_base::ferro_overrides! { impl ControlAutomationPeerImpl for RichEditBoxTextPresenterAutomationPeer {

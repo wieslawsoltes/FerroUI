@@ -256,6 +256,7 @@ impl GraphResultPlot {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl VisualImpl for GraphResultPlot {
     fn render(this: &Self, dc: &mut DrawingContext) {
         let bounds = this.bounds();

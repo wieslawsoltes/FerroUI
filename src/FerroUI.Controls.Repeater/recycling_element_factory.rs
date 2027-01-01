@@ -85,6 +85,7 @@ ferro_class_info!(RecyclingElementFactory {
         ],
     },
 });
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for RecyclingElementFactory {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
@@ -139,6 +140,7 @@ impl RecyclingElementFactory {
         })
     }
 }
+#[ferroui_base::ferro_override]
 impl RecyclingElementFactoryImpl for RecyclingElementFactory {
     fn on_select_template_key_core(
         this: &Self,
@@ -159,6 +161,7 @@ impl RecyclingElementFactoryImpl for RecyclingElementFactory {
         }
     }
 }
+#[ferroui_base::ferro_override]
 impl ElementFactoryImpl for RecyclingElementFactory {
     fn get_element_core(
         this: &Self,

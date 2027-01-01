@@ -56,7 +56,7 @@ pub struct Matrix3D {
 }
 
 // SAFETY: a value is numbers alone, which are copied and compared as such.
-ferroui_base::styled_value!(unsafe stated_with_comparison Matrix3D);
+ferroui_base::styled_value!(unsafe shared_stated_with_comparison Matrix3D);
 
 impl Matrix3D {
     /// The identity transformation (WPF's `Matrix3D.Identity`).

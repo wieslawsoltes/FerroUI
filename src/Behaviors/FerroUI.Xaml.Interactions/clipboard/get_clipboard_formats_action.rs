@@ -45,6 +45,7 @@ ferroui_base::ferro_overrides! {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl StyledElementActionImpl for GetClipboardFormatsAction {
     /// Executes the action: reads the formats of the clipboard in a job of the dispatcher and
     /// executes the command with them.

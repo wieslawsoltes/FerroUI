@@ -801,6 +801,7 @@ impl MetadataEntries {
 }
 
 #[cold]
+#[optimize(size)]
 #[inline(never)]
 fn metadata_already_set(property_name: &str, type_: &'static TypeInfo) {
     crate::refuse!(State, (), "Metadata is already set for {property_name} on {type_}.");

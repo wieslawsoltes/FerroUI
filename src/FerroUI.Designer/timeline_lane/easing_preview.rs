@@ -205,6 +205,7 @@ impl EasingPreview {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl InputElementImpl for EasingPreview {
     fn on_pointer_pressed(this: &Self, event: &PointerPressedEventArgs) {
         if !event.properties().is_left_button_pressed || this.drag.borrow().is_some() {

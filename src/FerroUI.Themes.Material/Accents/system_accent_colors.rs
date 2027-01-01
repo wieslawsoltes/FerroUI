@@ -45,6 +45,7 @@ ferro_class!(SystemAccentColors: ResourceProvider);
 ferro_impl_classes!(SystemAccentColors: FerroObjectImpl);
 ferro_class_info!(SystemAccentColors { new: SystemAccentColors::new });
 
+#[ferroui_base::ferro_override]
 impl ResourceProviderImpl for SystemAccentColors {
     fn has_resources(_this: &Self) -> bool {
         true

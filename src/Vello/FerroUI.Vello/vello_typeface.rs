@@ -627,7 +627,8 @@ impl IPlatformTypeface for VelloTypeface {
                 Some((tag, variation.value as f32))
             })
             .collect();
-        values.sort_by(|a, b| a.0.cmp(&b.0));
+        use ferroui_system::collections::SharedSort;
+        values.sort_shared_by(|a, b| a.0.cmp(&b.0));
         let values: Vec<(&str, f32)> = values.iter().map(|(tag, value)| (tag.as_str(), *value)).collect();
         let data = &self.face.data;
         let typeface: Rc<dyn IPlatformTypeface> =

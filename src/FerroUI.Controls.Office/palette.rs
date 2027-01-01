@@ -81,8 +81,8 @@ ferroui_base::ferro_class_info!(ColorPalette { new: ColorPalette::new, markup: {
 ferro_impl_classes!(ColorPalette: StyledElementImpl, InteractiveImpl, FerroObjectImpl, ControlImpl, VisualImpl);
 ferro_impl_classes!(ColorPalette: LayoutableImpl, InputElementImpl);
 
-/// A button that is as wide as the palette, with something in front of its text.
-fn row(text: &str, picture: Option<&Control>) -> Ref<Button> {
+/// A flat button that is as wide as the flyout it is in, with something in front of its text.
+pub fn flyout_row(text: &str, picture: Option<&Control>) -> Ref<Button> {
     let button = Button::new();
     let content = StackPanel::new();
     content.set_orientation(Orientation::Horizontal);
@@ -112,11 +112,11 @@ impl ColorPalette {
         swatch.set_height(TILE);
         Self {
             base: Decorator::construct(),
-            automatic: row("Automatic", Some(&swatch)),
+            automatic: flyout_row("Automatic", Some(&swatch)),
             automatic_swatch: swatch,
             gallery: TileGallery::new(),
-            none: row("None", None),
-            more: row("More Colors…", None),
+            none: flyout_row("None", None),
+            more: flyout_row("More Colors…", None),
             chooser: StackPanel::new(),
             view: RefCell::default(),
             scheme: RefCell::new((ColorScheme::default(), ColorMap::default())),

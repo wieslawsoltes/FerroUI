@@ -28,6 +28,7 @@ ferro_impl_classes!(
     ContentControlImpl
 );
 
+#[ferroui_base::ferro_override]
 impl InputElementImpl for FlyoutPresenter {
     fn on_key_down(this: &Self, e: &KeyEventArgs) {
         if e.key == Key::Escape {

@@ -42,6 +42,7 @@ ferroui_base::ferro_impl_classes!(
     DisposingTriggerImpl,
 );
 
+#[ferroui_base::ferro_override]
 impl RoutedEventTriggerBaseOfTImpl for RoutedEventTriggerBaseOfT {
     fn routed_event(_this: &Self) -> RoutedEvent {
         panic!("RoutedEventTriggerBaseOfT is abstract: 'routed_event' must be implemented by the deriving class")

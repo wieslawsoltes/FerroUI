@@ -119,6 +119,7 @@ crate::ferro_class_info!(AcrylicBrush {
 });
 ferro_impl_classes!(AcrylicBrush: BrushImpl);
 
+#[crate::ferro_override]
 impl FerroObjectImpl for AcrylicBrush {
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         Self::parent_on_property_changed(this, change);
@@ -138,6 +139,7 @@ impl FerroObjectImpl for AcrylicBrush {
     }
 }
 
+#[crate::ferro_override]
 impl XamlCompositionBrushBaseImpl for AcrylicBrush {
     fn on_connected(this: &Self) {
         let weak = this.to_ref().downgrade();

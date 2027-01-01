@@ -202,7 +202,7 @@ impl PresentationEditor {
             C::ExportPdf => self.export_pdf(),
             C::ExportPictures => self.export_pictures(),
             C::ExportSelection => self.export_selection(),
-            C::Print => false,
+            C::Print => self.print(None),
             // Steps and the clipboard
             C::Undo => edit(&|editor| editor.undo()),
             C::Redo => edit(&|editor| editor.redo()),

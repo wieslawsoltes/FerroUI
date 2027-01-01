@@ -27,6 +27,7 @@ ferro_class! {
 
 ferroui_base::ferro_impl_classes!(GotFocusEventBehavior: FerroObjectImpl, StyledElementImpl);
 
+#[ferroui_base::ferro_override]
 impl GotFocusEventBehaviorImpl for GotFocusEventBehavior {
     fn on_got_focus(_this: &Self, _sender: &Interactive, _e: &FocusChangedEventArgs) {}
 }

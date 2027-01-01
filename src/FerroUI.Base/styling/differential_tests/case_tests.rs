@@ -878,6 +878,7 @@ struct Moving {
 ferro_class!(Moving: StyledElement);
 ferro_impl_classes!(Moving: StyledElementImpl);
 
+#[crate::ferro_override]
 impl FerroObjectImpl for Moving {
     fn on_property_changed_core(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         if (0..4).any(|index| int_property(index).as_property().id() == change.property().id()) {

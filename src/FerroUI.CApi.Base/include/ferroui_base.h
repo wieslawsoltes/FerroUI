@@ -16809,6 +16809,10 @@ FerroStatus ferro_routed_event_handler_token_value_equals(FerroHandle this, Ferr
 // ferro_last_error(). Any thread.
 FerroStatus ferro_routed_event_handler_token_value_hash(FerroHandle this, int32_t* out);
 
+// Calls `ferroui_base::media::imaging::AsyncBitmapImage::value_equals`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_async_bitmap_image_value_equals(FerroHandle this, FerroHandle other, bool* out);
+
 // Calls `ferroui_base::media::imaging::ImageCacheKey::value_equals`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_image_cache_key_value_equals(FerroHandle this, FerroHandle other, bool* out);
@@ -37471,6 +37475,14 @@ FerroStatus ferro_base_note_application_drawing(void);
 // Calls `ferroui_base::rendering::composition::drawing::has_application_drawings`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_base_has_application_drawings(bool* out);
+
+// Calls `ferroui_base::rendering::composition::effects::try_push_custom_effect_graph`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_base_try_push_custom_effect_graph(FerroHandle canvas, FerroHandle effect, FerroBaseRect bounds, bool* out);
+
+// Calls `ferroui_base::rendering::composition::effects::try_pop_custom_effect_graph`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_base_try_pop_custom_effect_graph(FerroHandle canvas, FerroHandle effect, FerroBaseRect bounds, bool* out);
 
 // Calls `ferroui_base::rendering::composition::effects::push_custom_effect_graph`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.

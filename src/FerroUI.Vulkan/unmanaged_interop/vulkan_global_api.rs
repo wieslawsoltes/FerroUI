@@ -71,6 +71,30 @@ pub(crate) fn proc_loader<'a>(lookup: impl Fn(&str) -> isize + 'a) -> impl FnMut
     move |name| name.to_str().map_or(ptr::null(), |name| lookup(name) as *const c_void)
 }
 
+fn dyn_proc_loader(lookup: &dyn Fn(&str) -> isize) -> impl FnMut(&CStr) -> *const c_void + '_ {
+    move |name| name.to_str().map_or(ptr::null(), |name| lookup(name) as *const c_void)
+}
+
+/// Loads Vulkan 1.0 device entry points through one non-generic body so every call site in
+/// `ferroui-vulkan` shares a single `ash::DeviceFnV1_0::load` instantiation.
+#[inline(never)]
+#[optimize(size)]
+pub(crate) fn load_device_fn_v1_0(lookup: &dyn Fn(&str) -> isize) -> ash::DeviceFnV1_0 {
+    ash::DeviceFnV1_0::load(dyn_proc_loader(lookup))
+}
+
+/// Loads an [`ash::Device`] through one non-generic body so every call site in `ferroui-vulkan`
+/// shares a single `ash::Device::load_with` instantiation.
+///
+/// # Safety
+/// `device` must be a valid Vulkan device handle whose entry points `lookup` resolves.
+#[inline(never)]
+#[optimize(size)]
+pub(crate) unsafe fn load_device_with(lookup: &dyn Fn(&str) -> isize, device: vk::Device) -> ash::Device {
+    // SAFETY: caller guarantees `device` and `lookup` belong to the same live Vulkan device.
+    unsafe { ash::Device::load_with(dyn_proc_loader(lookup), device) }
+}
+
 /// The two calls of a Vulkan enumeration: the count, then the elements.
 ///
 /// The reference makes the two calls once; between them the count may grow,

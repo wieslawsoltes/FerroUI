@@ -35,7 +35,7 @@ pub(crate) fn advance_metadata_generation() {
     crate::language_binding::advance_hearing();
     // Never zero: the stamp of a copy that was never read is zero.
     let _ = METADATA_GENERATION
-        .fetch_update(Ordering::Relaxed, Ordering::Relaxed, |generation| Some(generation.wrapping_add(1).max(1)));
+        .try_update(Ordering::Relaxed, Ordering::Relaxed, |generation| Some(generation.wrapping_add(1).max(1)));
 }
 
 /// A kept copy of a property value: the value and the generations it was read at.
@@ -80,6 +80,7 @@ impl<T: Copy> HotValue<T> {
     // The miss, out of line: the read is the whole read of the store, which inlined into every
     // accessor made the accessors themselves too large to be inlined (the kept copy is a load).
     #[cold]
+    #[optimize(size)]
     #[inline(never)]
     fn read_and_keep(&self, stamp: u64, read: impl FnOnce() -> T) -> T {
         let value = read();
@@ -128,6 +129,7 @@ impl HotStamp {
 
     // The miss, out of line, as `HotValue::read_and_keep`.
     #[cold]
+    #[optimize(size)]
     #[inline(never)]
     fn read_and_keep<T: Copy>(&self, stamp: u64, bit: u16, value: &Cell<T>, read: impl FnOnce() -> T) -> T {
         if self.stamp.get() != stamp {

@@ -46,6 +46,7 @@ ferro_impl_classes!(
     ContentControlImpl
 );
 
+#[ferroui_base::ferro_override]
 impl ControlImpl for ToggleButton {
     fn on_create_automation_peer(this: &Self) -> Ref<crate::automation::peers::AutomationPeer> {
         crate::automation::peers::ToggleButtonAutomationPeer::new(this).upcast()
@@ -73,6 +74,7 @@ ferroui_base::ferro_overrides! { impl FerroObjectImpl for ToggleButton {
     }
 } }
 
+#[ferroui_base::ferro_override]
 impl ButtonImpl for ToggleButton {
     fn on_click(this: &Self) {
         if !this.is_effectively_enabled() {
@@ -84,6 +86,7 @@ impl ButtonImpl for ToggleButton {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl ToggleButtonImpl for ToggleButton {
     fn toggle(this: &Self) {
         let new_value = match this.is_checked() {

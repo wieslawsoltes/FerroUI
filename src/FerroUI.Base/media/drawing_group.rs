@@ -36,6 +36,7 @@ pub struct DrawingGroup {
 ferro_class!(DrawingGroup: Drawing);
 crate::ferro_class_info!(DrawingGroup { new: DrawingGroup::new });
 
+#[crate::ferro_override]
 impl FerroObjectImpl for DrawingGroup {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
@@ -44,6 +45,7 @@ impl FerroObjectImpl for DrawingGroup {
     }
 }
 
+#[crate::ferro_override]
 impl DrawingImpl for DrawingGroup {
     fn draw_core(this: &Self, context: &mut DrawingContext) {
         // Compute local bounds from children only when the effect bounds
@@ -98,7 +100,7 @@ impl DrawingImpl for DrawingGroup {
             None => PushedState::NONE,
         };
         let s_effect = match &effect {
-            Some(effect) => context.push_effect(effect, content_bounds),
+            Some(effect) => context.push_effect_internal(effect, content_bounds),
             None => PushedState::NONE,
         };
 
@@ -245,6 +247,9 @@ impl DrawingGroup {
     }
 
     pub fn set_effect(&self, value: Option<Rc<dyn IEffect>>) {
+        if value.is_some() {
+            ferroui_compositor::ensure_compositor_hooks();
+        }
         self.set_value(Self::effect_property(), value)
     }
 

@@ -14,6 +14,7 @@ ferro_class!(InvokeCommandAction: InvokeCommandActionBase);
 ferro_class_info!(InvokeCommandAction { new: InvokeCommandAction::new });
 ferroui_base::ferro_impl_classes!(InvokeCommandAction: FerroObjectImpl, StyledElementImpl);
 
+#[ferroui_base::ferro_override]
 impl StyledElementActionImpl for InvokeCommandAction {
     /// Executes the action.
     ///

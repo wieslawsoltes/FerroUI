@@ -4287,6 +4287,1603 @@
         "FerroLean.Src.FerroUIThemesSimple.RootFiles.compiled_xaml_buffer_capacity_and_subslice_safe"
       ],
       "reason": "#2619: regenerated compiled_xaml.rs via regenerate_compiled_xaml after updating DateTimePickerShared XAML (navigation button hover Foreground); zero handwritten Rust logic change."
+    },
+    {
+      "unit": "components/FerroRibbon/src/FerroRibbon",
+      "files": [
+        "components/FerroRibbon/src/FerroRibbon/Cargo.toml"
+      ],
+      "laws": [
+        "FerroLean.Components.FerroRibbon.FerroRibbon.Commands.ribbon_reentrancy_mutual_exclusion",
+        "FerroLean.Components.FerroRibbon.FerroRibbon.CommandsFiles.commands_culture_bridge_module_exports_contract",
+        "FerroLean.Components.FerroRibbon.FerroRibbon.CommandsFiles.commands_mod_module_exports_contract"
+      ],
+      "reason": "#2594/#2613: Cargo.toml feature/dependency hygiene for Rust 1.101 binary-size optimization (no behavioral or semantic change)."
+    },
+    {
+      "unit": "components/FerroRibbon/src/FerroRibbon.Core",
+      "files": [
+        "components/FerroRibbon/src/FerroRibbon.Core/Cargo.toml"
+      ],
+      "laws": [
+        "FerroLean.Components.FerroRibbon.FerroRibbonCore.Collections.observable_collection_grown_capacity_bounds_and_monotone",
+        "FerroLean.Components.FerroRibbon.FerroRibbonCore.Commands.ribbon_modifier_meta_as_control_idempotent_and_preserves",
+        "FerroLean.Components.FerroRibbon.FerroRibbonCore.CommandsFiles.commands_mod_module_exports_contract"
+      ],
+      "reason": "#2594/#2613: Cargo.toml feature/dependency hygiene for Rust 1.101 binary-size optimization (no behavioral or semantic change)."
+    },
+    {
+      "unit": "components/FerroRibbon/src/FerroRibbon.Platform",
+      "files": [
+        "components/FerroRibbon/src/FerroRibbon.Platform/Cargo.toml"
+      ],
+      "laws": [
+        "FerroLean.Components.FerroRibbon.FerroRibbonPlatform.Root.ribbon_collation_order_laws",
+        "FerroLean.Components.FerroRibbon.FerroRibbonPlatform.RootFiles.browser_icu_common_data_type_contract",
+        "FerroLean.Components.FerroRibbon.FerroRibbonPlatform.RootFiles.browser_parity_module_exports_contract"
+      ],
+      "reason": "#2594/#2613: Cargo.toml feature/dependency hygiene for Rust 1.101 binary-size optimization (no behavioral or semantic change)."
+    },
+    {
+      "unit": "src/Behaviors/FerroUI.Xaml.Interactions",
+      "files": [
+        "src/Behaviors/FerroUI.Xaml.Interactions/clipboard/clear_clipboard_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions/clipboard/get_clipboard_data_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions/clipboard/get_clipboard_formats_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions/clipboard/get_clipboard_text_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions/clipboard/set_clipboard_data_object_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions/clipboard/set_clipboard_text_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions/core/async_action_group.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions/core/call_method_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions/core/change_property_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions/core/debounce_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions/core/delay_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions/core/invoke_command_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions/core/throttle_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions/file_system/create_directory_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions/file_system/delete_directory_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions/file_system/delete_file_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions/file_system/write_text_to_file_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions/network/http_request_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions/storage_provider/open_file_picker_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions/storage_provider/open_file_picker_behavior_base.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions/storage_provider/open_folder_picker_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions/storage_provider/open_folder_picker_behavior_base.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions/storage_provider/save_file_picker_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions/storage_provider/save_file_picker_behavior_base.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions/tests/core/change_property_action_tests.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions/tests/core/data_trigger_behavior_tests.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions/tests/core/multi_data_trigger_behavior_tests.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions/tests/core/picker_action_base_tests.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.Behaviors.FerroUIXamlInteractions.Clipboard.clipboard_data_empty_format_rejected_and_app_shortcircuit",
+        "FerroLean.Src.Behaviors.FerroUIXamlInteractions.ClipboardFiles.clipboard_clear_clipboard_action_property_slot_precedence",
+        "FerroLean.Src.Behaviors.FerroUIXamlInteractions.ClipboardFiles.clipboard_get_clipboard_formats_action_property_slot_precedence"
+      ],
+      "reason": "#2594/#2613: semantics-preserving binary-size refactor (#[ferro_override] override metadata, #[optimize(size)] annotations, and Rust 1.101 warning/feature hygiene); runtime behavior unchanged."
+    },
+    {
+      "unit": "src/Behaviors/FerroUI.Xaml.Interactions.Custom",
+      "files": [
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/actions/add_class_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/actions/call_method_async_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/actions/change_ferro_property_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/actions/delayed_show_control_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/actions/focus_control_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/actions/focus_next_element_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/actions/hide_control_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/actions/hide_flyout_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/actions/hide_popup_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/actions/launch_uri_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/actions/popup_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/actions/remove_class_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/actions/remove_element_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/actions/screenshot_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/actions/scroll_to_control_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/actions/set_enabled_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/actions/set_theme_variant_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/actions/show_context_menu_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/actions/show_control_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/actions/show_flyout_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/actions/show_popup_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/actions/toggle_class_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/animations/begin_animation_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/auto_complete_box/clear_auto_complete_box_selection_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/automation/actions/screen_reader_announce_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/automation/actions/set_automation_id_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/button/invoke_button_click_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/carousel/carousel_next_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/carousel/carousel_previous_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/context_dialogs/hide_context_dialog_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/context_dialogs/show_context_dialog_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/core/actual_theme_variant_changed_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/core/attached_to_logical_tree_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/core/attached_to_logical_tree_trigger_base.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/core/attached_to_visual_tree_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/core/attached_to_visual_tree_trigger_base.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/core/data_context_changed_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/core/initialized_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/core/launch_uri_or_file_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/core/loaded_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/core/resources_changed_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/core/routed_event_trigger.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/core/routed_event_trigger_base_of_t.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/cursor/set_cursor_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/cursor/set_cursor_from_provider_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/debugging/break_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/debugging/log_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/debugging/visual_debug_adorner.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/dialog/show_dialog_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/execute_command/core/execute_command_behavior_base.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/file_upload/upload_file_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/focus/focus_behavior_base.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/icon/set_path_icon_data_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/input_element/actions/capture_pointer_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/input_element/actions/release_pointer_capture_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/items_control/add_item_to_items_control_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/items_control/clear_items_control_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/items_control/insert_item_to_items_control_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/items_control/items_control_container_events_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/items_control/move_item_in_items_control_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/items_control/remove_item_in_items_control_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/layout/move_element_to_panel_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/list_box/remove_item_in_list_box_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/logic/conditional_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/logic/switch_case_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/multimedia/console_beep_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/notifications/close_notification_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/notifications/show_app_notification_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/notifications/show_error_notification_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/notifications/show_information_notification_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/notifications/show_notification_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/notifications/show_success_notification_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/notifications/show_warning_notification_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/render_target/render_render_target_bitmap_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/screen/request_screen_details_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/scroll_viewer/scroll_to_offset_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/selecting_items_control/selecting_items_control_events_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/split_view/split_view_toggle_pane_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/tab_control/tab_control_next_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/tab_control/tab_control_previous_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/tests/part_a/routed_event_trigger_behavior_tests.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/tool_tips/hide_tool_tip_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/tool_tips/set_tool_tip_tip_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/tool_tips/show_tool_tip_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/transitions/add_transition_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/transitions/clear_transitions_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/transitions/remove_transition_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/tree_view/apply_tree_view_filter_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/view_model/increment_view_model_property_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/view_model/set_view_model_property_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/view_model/toggle_view_model_boolean_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/window/close_window_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/window/show_window_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/window/window_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/writeable_bitmap/writeable_bitmap_render_action.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.Behaviors.FerroUIXamlInteractionsCustom.Actions.toggle_class_action_gated_involution",
+        "FerroLean.Src.Behaviors.FerroUIXamlInteractionsCustom.ActionsFiles.actions_add_class_action_property_slot_precedence",
+        "FerroLean.Src.Behaviors.FerroUIXamlInteractionsCustom.ActionsFiles.actions_call_method_async_action_property_slot_precedence"
+      ],
+      "reason": "#2594/#2613: semantics-preserving binary-size refactor (#[ferro_override] override metadata, #[optimize(size)] annotations, and Rust 1.101 warning/feature hygiene); runtime behavior unchanged."
+    },
+    {
+      "unit": "src/Behaviors/FerroUI.Xaml.Interactions.DragAndDrop",
+      "files": [
+        "src/Behaviors/FerroUI.Xaml.Interactions.DragAndDrop/add_preview_files_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.DragAndDrop/context_drag_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.DragAndDrop/context_drag_behavior_base.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.DragAndDrop/context_drop_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.DragAndDrop/context_drop_behavior_base.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.DragAndDrop/drag_and_drop_events_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.DragAndDrop/drag_drop_commands_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.DragAndDrop/files_preview_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.DragAndDrop/panel_drag_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.DragAndDrop/tests/drag_and_drop/test_context_drag_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.DragAndDrop/typed_drag_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.DragAndDrop/typed_drag_behavior_base.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.Behaviors.FerroUIXamlInteractionsDragAndDrop.Behaviors.treeview_drop_handler_exactly_one_drag_class_active",
+        "FerroLean.Src.Behaviors.FerroUIXamlInteractionsDragAndDrop.BehaviorsFiles.behaviors_mod_module_exports_contract",
+        "FerroLean.Src.Behaviors.FerroUIXamlInteractionsDragAndDrop.Contract.drop_handler_addr_eq_equivalence_relation"
+      ],
+      "reason": "#2594/#2613: semantics-preserving binary-size refactor (#[ferro_override] override metadata, #[optimize(size)] annotations, and Rust 1.101 warning/feature hygiene); runtime behavior unchanged."
+    },
+    {
+      "unit": "src/Behaviors/FerroUI.Xaml.Interactions.Draggable",
+      "files": [
+        "src/Behaviors/FerroUI.Xaml.Interactions.Draggable/selection_adorner.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.Behaviors.FerroUIXamlInteractionsDraggable.Root.behaviors_draggable_shift_mutually_exclusive",
+        "FerroLean.Src.Behaviors.FerroUIXamlInteractionsDraggable.RootFiles.assets_module_exports_contract",
+        "FerroLean.Src.Behaviors.FerroUIXamlInteractionsDraggable.RootFiles.auto_scroll_during_drag_behavior_property_slot_precedence"
+      ],
+      "reason": "#2594/#2613: semantics-preserving binary-size refactor (#[ferro_override] override metadata, #[optimize(size)] annotations, and Rust 1.101 warning/feature hygiene); runtime behavior unchanged."
+    },
+    {
+      "unit": "src/Behaviors/FerroUI.Xaml.Interactions.Events",
+      "files": [
+        "src/Behaviors/FerroUI.Xaml.Interactions.Events/double_tapped_event_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Events/got_focus_event_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Events/key_down_event_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Events/key_up_event_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Events/lost_focus_event_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Events/pointer_capture_lost_event_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Events/pointer_entered_event_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Events/pointer_events_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Events/pointer_exited_event_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Events/pointer_moved_event_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Events/pointer_pressed_event_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Events/pointer_released_event_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Events/pointer_wheel_changed_event_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Events/right_tapped_event_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Events/scroll_gesture_ended_event_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Events/scroll_gesture_event_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Events/tapped_event_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Events/tests/event_behavior_tests.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Events/tests/support.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Events/text_input_event_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Events/text_input_method_client_requested_event_behavior.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.Behaviors.FerroUIXamlInteractionsEvents.Root.behaviors_events_detach_idempotent_and_clears",
+        "FerroLean.Src.Behaviors.FerroUIXamlInteractionsEvents.RootFilesPart01.build_module_exports_contract",
+        "FerroLean.Src.Behaviors.FerroUIXamlInteractionsEvents.RootFilesPart01.double_tapped_event_behavior_double_tapped_event_behavior_type_contract"
+      ],
+      "reason": "#2594/#2613: semantics-preserving binary-size refactor (#[ferro_override] override metadata, #[optimize(size)] annotations, and Rust 1.101 warning/feature hygiene); runtime behavior unchanged."
+    },
+    {
+      "unit": "src/Behaviors/FerroUI.Xaml.Interactions.ReactiveUI",
+      "files": [
+        "src/Behaviors/FerroUI.Xaml.Interactions.ReactiveUI/clear_navigation_stack_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.ReactiveUI/navigate_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.ReactiveUI/navigate_and_reset.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.ReactiveUI/navigate_back_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.ReactiveUI/navigate_to_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.ReactiveUI/navigate_to_and_reset_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.ReactiveUI/tests/navigate_to_action_tests.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.ReactiveUI/tests/support.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.Behaviors.FerroUIXamlInteractionsReactiveUI.MarkupTypes.reactive_ui_interaction_cast_commutes_with_some",
+        "FerroLean.Src.Behaviors.FerroUIXamlInteractionsReactiveUI.Root.behaviors_reactiveui_nav_back_prevents_underflow",
+        "FerroLean.Src.Behaviors.FerroUIXamlInteractionsReactiveUI.RootFiles.build_module_exports_contract"
+      ],
+      "reason": "#2594/#2613: semantics-preserving binary-size refactor (#[ferro_override] override metadata, #[optimize(size)] annotations, and Rust 1.101 warning/feature hygiene); runtime behavior unchanged."
+    },
+    {
+      "unit": "src/Behaviors/FerroUI.Xaml.Interactivity",
+      "files": [
+        "src/Behaviors/FerroUI.Xaml.Interactivity/behaviors/disposing_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactivity/ferro_object/action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactivity/ferro_object/behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactivity/styled_element/styled_element_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactivity/styled_element/styled_element_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactivity/tests/action_tests.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactivity/tests/interaction_test.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactivity/tests/invoke_command_action_base_tests.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactivity/tests/stub_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactivity/tests/styled_element_behavior_tests.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactivity/tests/test_behaviors.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactivity/triggers/disposing_trigger.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactivity/triggers/event_trigger_base.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.Behaviors.FerroUIXamlInteractivity.Actions.invoke_command_ancestor_search_distributes_and_prioritizes",
+        "FerroLean.Src.Behaviors.FerroUIXamlInteractivity.ActionsFiles.actions_mod_module_exports_contract",
+        "FerroLean.Src.Behaviors.FerroUIXamlInteractivity.Behaviors.invoke_command_known_parameter_independent_of_event"
+      ],
+      "reason": "#2594/#2613: semantics-preserving binary-size refactor (#[ferro_override] override metadata, #[optimize(size)] annotations, and Rust 1.101 warning/feature hygiene); runtime behavior unchanged."
+    },
+    {
+      "unit": "src/Dock/FerroDock",
+      "files": [
+        "src/Dock/FerroDock/automation/peers/dock_adorner_window_automation_peer.rs",
+        "src/Dock/FerroDock/automation/peers/dock_command_bar_host_automation_peer.rs",
+        "src/Dock/FerroDock/automation/peers/dock_control_automation_peer.rs",
+        "src/Dock/FerroDock/automation/peers/dock_selector_overlay_automation_peer.rs",
+        "src/Dock/FerroDock/automation/peers/dock_tab_strip_automation_peer.rs",
+        "src/Dock/FerroDock/automation/peers/dock_tab_strip_item_automation_peer.rs",
+        "src/Dock/FerroDock/automation/peers/dock_target_automation_peer.rs",
+        "src/Dock/FerroDock/automation/peers/document_control_automation_peer.rs",
+        "src/Dock/FerroDock/automation/peers/drag_preview_control_automation_peer.rs",
+        "src/Dock/FerroDock/automation/peers/drag_preview_window_automation_peer.rs",
+        "src/Dock/FerroDock/automation/peers/host_window_automation_peer.rs",
+        "src/Dock/FerroDock/automation/peers/host_window_title_bar_automation_peer.rs",
+        "src/Dock/FerroDock/automation/peers/mdi_document_control_automation_peer.rs",
+        "src/Dock/FerroDock/automation/peers/mdi_document_window_automation_peer.rs",
+        "src/Dock/FerroDock/automation/peers/pinned_dock_control_automation_peer.rs",
+        "src/Dock/FerroDock/automation/peers/pinned_dock_window_automation_peer.rs",
+        "src/Dock/FerroDock/automation/peers/root_dock_control_automation_peer.rs",
+        "src/Dock/FerroDock/automation/peers/tool_chrome_control_automation_peer.rs",
+        "src/Dock/FerroDock/automation/peers/tool_control_automation_peer.rs",
+        "src/Dock/FerroDock/automation/peers/tool_pin_item_control_automation_peer.rs",
+        "src/Dock/FerroDock/automation/peers/tool_pinned_control_automation_peer.rs",
+        "src/Dock/FerroDock/controls/deferred_content_control/deferred_content_control.rs",
+        "src/Dock/FerroDock/controls/deferred_content_control/deferred_content_presenter.rs",
+        "src/Dock/FerroDock/controls/delayed_uniform_tab_panel.rs",
+        "src/Dock/FerroDock/controls/delayed_uniform_tab_panel_tests.rs",
+        "src/Dock/FerroDock/controls/dock_adorner_window.rs",
+        "src/Dock/FerroDock/controls/dock_command_bar_host.rs",
+        "src/Dock/FerroDock/controls/dock_control.rs",
+        "src/Dock/FerroDock/controls/dock_selector_overlay.rs",
+        "src/Dock/FerroDock/controls/dock_target.rs",
+        "src/Dock/FerroDock/controls/dock_target_base.rs",
+        "src/Dock/FerroDock/controls/dockable_control.rs",
+        "src/Dock/FerroDock/controls/document_content_control.rs",
+        "src/Dock/FerroDock/controls/document_control.rs",
+        "src/Dock/FerroDock/controls/document_tab_strip.rs",
+        "src/Dock/FerroDock/controls/document_tab_strip_item.rs",
+        "src/Dock/FerroDock/controls/drag_preview_control.rs",
+        "src/Dock/FerroDock/controls/drag_preview_window.rs",
+        "src/Dock/FerroDock/controls/global_dock_target.rs",
+        "src/Dock/FerroDock/controls/grid_dock_control.rs",
+        "src/Dock/FerroDock/controls/host_window.rs",
+        "src/Dock/FerroDock/controls/host_window_title_bar.rs",
+        "src/Dock/FerroDock/controls/managed_window_layer.rs",
+        "src/Dock/FerroDock/controls/mdi_document_control.rs",
+        "src/Dock/FerroDock/controls/mdi_document_window.rs",
+        "src/Dock/FerroDock/controls/mdi_layout_panel.rs",
+        "src/Dock/FerroDock/controls/overlays/busy_overlay_control.rs",
+        "src/Dock/FerroDock/controls/overlays/confirmation_overlay_control.rs",
+        "src/Dock/FerroDock/controls/overlays/dialog_overlay_control.rs",
+        "src/Dock/FerroDock/controls/overlays/overlay_host.rs",
+        "src/Dock/FerroDock/controls/overlays/tests.rs",
+        "src/Dock/FerroDock/controls/pinned_dock_control.rs",
+        "src/Dock/FerroDock/controls/pinned_dock_host_panel.rs",
+        "src/Dock/FerroDock/controls/pinned_dock_host_panel_tests.rs",
+        "src/Dock/FerroDock/controls/pinned_dock_window.rs",
+        "src/Dock/FerroDock/controls/proportional_stack_panel/proportional_stack_panel.rs",
+        "src/Dock/FerroDock/controls/proportional_stack_panel/proportional_stack_panel_splitter.rs",
+        "src/Dock/FerroDock/controls/proportional_stack_panel/splitter_preview_adorner.rs",
+        "src/Dock/FerroDock/controls/proportional_stack_panel/tests.rs",
+        "src/Dock/FerroDock/controls/root_dock_control.rs",
+        "src/Dock/FerroDock/controls/split_view_dock_control.rs",
+        "src/Dock/FerroDock/controls/tool_chrome_control.rs",
+        "src/Dock/FerroDock/controls/tool_content_control.rs",
+        "src/Dock/FerroDock/controls/tool_control.rs",
+        "src/Dock/FerroDock/controls/tool_pin_item_control.rs",
+        "src/Dock/FerroDock/controls/tool_pinned_control.rs",
+        "src/Dock/FerroDock/controls/tool_tab_strip.rs",
+        "src/Dock/FerroDock/controls/tool_tab_strip_item.rs",
+        "src/Dock/FerroDock/diagnostics/controls/debug_overlay_adorner.rs",
+        "src/Dock/FerroDock/diagnostics/controls/dock_debug_view.rs",
+        "src/Dock/FerroDock/diagnostics/controls/dock_dock_debug_view.rs",
+        "src/Dock/FerroDock/diagnostics/controls/dock_window_debug_view.rs",
+        "src/Dock/FerroDock/diagnostics/controls/dockable_debug_view.rs",
+        "src/Dock/FerroDock/diagnostics/controls/document_content_debug_view.rs",
+        "src/Dock/FerroDock/diagnostics/controls/document_dock_content_debug_view.rs",
+        "src/Dock/FerroDock/diagnostics/controls/document_dock_debug_view.rs",
+        "src/Dock/FerroDock/diagnostics/controls/document_template_debug_view.rs",
+        "src/Dock/FerroDock/diagnostics/controls/grid_dock_debug_view.rs",
+        "src/Dock/FerroDock/diagnostics/controls/grid_dock_splitter_debug_view.rs",
+        "src/Dock/FerroDock/diagnostics/controls/proportional_dock_debug_view.rs",
+        "src/Dock/FerroDock/diagnostics/controls/proportional_dock_splitter_debug_view.rs",
+        "src/Dock/FerroDock/diagnostics/controls/root_dock_debug.rs",
+        "src/Dock/FerroDock/diagnostics/controls/root_dock_info_debug_view.rs",
+        "src/Dock/FerroDock/diagnostics/controls/selection_overlay_adorner.rs",
+        "src/Dock/FerroDock/diagnostics/controls/stack_dock_debug_view.rs",
+        "src/Dock/FerroDock/diagnostics/controls/tool_content_debug_view.rs",
+        "src/Dock/FerroDock/diagnostics/controls/tool_dock_debug_view.rs",
+        "src/Dock/FerroDock/diagnostics/controls/uniform_grid_dock_debug_view.rs",
+        "src/Dock/FerroDock/diagnostics/controls/wrap_dock_debug_view.rs",
+        "src/Dock/FerroDock/dock_target_tests.rs",
+        "src/Dock/FerroDock/mdi/mdi_tests.rs",
+        "src/Dock/FerroDock/reactiveui/services/controls/dock_reactive_user_control.rs",
+        "src/Dock/FerroDock/themes/browser/browser_tab_theme.rs",
+        "src/Dock/FerroDock/themes/fluent/dock_fluent_theme.rs",
+        "src/Dock/FerroDock/themes/simple/dock_simple_theme.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.Dock.FerroDock.Automation.dock_automation_peer_four_tier_fallback_priority",
+        "FerroLean.Src.Dock.FerroDock.AutomationFilesPart01.automation_mod_module_exports_contract",
+        "FerroLean.Src.Dock.FerroDock.AutomationFilesPart01.automation_peers_dock_adorner_window_automation_peer_type_contract"
+      ],
+      "reason": "#2594/#2613: semantics-preserving binary-size refactor (#[ferro_override] override metadata, #[optimize(size)] annotations, and Rust 1.101 warning/feature hygiene); runtime behavior unchanged."
+    },
+    {
+      "unit": "src/FerroUI.AnimatedVisuals",
+      "files": [
+        "src/FerroUI.AnimatedVisuals/animated_icon.rs",
+        "src/FerroUI.AnimatedVisuals/player.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIAnimatedVisuals.Root.anim_visuals_clock_bounded",
+        "FerroLean.Src.FerroUIAnimatedVisuals.Root.progress_ring_host_active_and_brush_alpha_sound",
+        "FerroLean.Src.FerroUIAnimatedVisuals.RootFiles.animated_icon_animated_icon_animation_queue_behavior_discriminants_valid"
+      ],
+      "reason": "#2594/#2613: semantics-preserving binary-size refactor (#[ferro_override] override metadata, #[optimize(size)] annotations, and Rust 1.101 warning/feature hygiene); runtime behavior unchanged."
+    },
+    {
+      "unit": "src/FerroUI.CApi",
+      "files": [
+        "src/FerroUI.CApi/automation.rs",
+        "src/FerroUI.CApi/foreign.rs"
+      ],
+      "laws": [
+        "FerroLean.Api.CApiFramesSignalsControls.capi_canonical_id_table_bijection",
+        "FerroLean.Api.CApiFramesSignalsControls.capi_foreign_control_callback_status_partition",
+        "FerroLean.Api.CApiFramesSignalsControls.capi_frame_wire_alignment_and_nesting"
+      ],
+      "reason": "#2594/#2613: update C ABI adapters for intrusive Ref<T> and cold VTable sub-tables; zero behavioral change."
+    },
+    {
+      "unit": "src/FerroUI.Controls.Charts",
+      "files": [
+        "src/FerroUI.Controls.Charts/chart.rs",
+        "src/FerroUI.Controls.Charts/chart_automation_peer.rs",
+        "src/FerroUI.Controls.Charts/samples.rs",
+        "src/FerroUI.Controls.Charts/xaml_charts_resources.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIControlsCharts.Root.controls_charts_axis_valid_implies_pos_span",
+        "FerroLean.Src.FerroUIControlsCharts.RootFiles.area_series_property_slot_precedence",
+        "FerroLean.Src.FerroUIControlsCharts.RootFiles.axis_property_slot_precedence"
+      ],
+      "reason": "#2594/#2613: semantics-preserving binary-size refactor (#[ferro_override] override metadata, #[optimize(size)] annotations, and Rust 1.101 warning/feature hygiene); runtime behavior unchanged."
+    },
+    {
+      "unit": "src/FerroUI.Controls.ColorPicker",
+      "files": [
+        "src/FerroUI.Controls.ColorPicker/automation/peers/color_spectrum_automation_peer.rs",
+        "src/FerroUI.Controls.ColorPicker/color_picker/color_picker.rs",
+        "src/FerroUI.Controls.ColorPicker/color_previewer/color_previewer.rs",
+        "src/FerroUI.Controls.ColorPicker/color_slider/color_slider.rs",
+        "src/FerroUI.Controls.ColorPicker/color_spectrum/color_spectrum.rs",
+        "src/FerroUI.Controls.ColorPicker/color_spectrum/spectrum_pixels.rs",
+        "src/FerroUI.Controls.ColorPicker/color_view/color_view.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIControlsColorPicker.Automation.color_spectrum_peer_set_value_atomic_on_parse_fail",
+        "FerroLean.Src.FerroUIControlsColorPicker.AutomationFiles.automation_mod_module_exports_contract",
+        "FerroLean.Src.FerroUIControlsColorPicker.AutomationFiles.automation_peers_mod_module_exports_contract"
+      ],
+      "reason": "#2594/#2613: semantics-preserving binary-size refactor (#[ferro_override] override metadata, #[optimize(size)] annotations, and Rust 1.101 warning/feature hygiene); runtime behavior unchanged."
+    },
+    {
+      "unit": "src/FerroUI.Controls.ContextHelp",
+      "files": [
+        "src/FerroUI.Controls.ContextHelp/help_card.rs",
+        "src/FerroUI.Controls.ContextHelp/help_overlay.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIControlsContextHelp.Root.controls_context_help_card_contained",
+        "FerroLean.Src.FerroUIControlsContextHelp.RootFiles.assets_module_exports_contract",
+        "FerroLean.Src.FerroUIControlsContextHelp.RootFiles.build_buffer_capacity_and_subslice_safe"
+      ],
+      "reason": "#2594/#2613: semantics-preserving binary-size refactor (#[ferro_override] override metadata, #[optimize(size)] annotations, and Rust 1.101 warning/feature hygiene); runtime behavior unchanged."
+    },
+    {
+      "unit": "src/FerroUI.Controls.FlipView",
+      "files": [
+        "src/FerroUI.Controls.FlipView/flip_view.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIControlsFlipView.Root.controls_flipview_edge_buttons_hidden_without_wrap",
+        "FerroLean.Src.FerroUIControlsFlipView.RootFiles.assets_module_exports_contract",
+        "FerroLean.Src.FerroUIControlsFlipView.RootFiles.build_buffer_capacity_and_subslice_safe"
+      ],
+      "reason": "#2594/#2613: semantics-preserving binary-size refactor (#[ferro_override] override metadata, #[optimize(size)] annotations, and Rust 1.101 warning/feature hygiene); runtime behavior unchanged."
+    },
+    {
+      "unit": "src/FerroUI.Controls.Icons",
+      "files": [
+        "src/FerroUI.Controls.Icons/bitmap_icon.rs",
+        "src/FerroUI.Controls.Icons/icon_sources.rs",
+        "src/FerroUI.Controls.Icons/image_icon.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIControlsIcons.Root.controls_icons_rejects_degenerate_dims",
+        "FerroLean.Src.FerroUIControlsIcons.RootFiles.bitmap_icon_property_slot_precedence",
+        "FerroLean.Src.FerroUIControlsIcons.RootFiles.build_module_exports_contract"
+      ],
+      "reason": "#2594/#2613: semantics-preserving binary-size refactor (#[ferro_override] override metadata, #[optimize(size)] annotations, and Rust 1.101 warning/feature hygiene); runtime behavior unchanged."
+    },
+    {
+      "unit": "src/FerroUI.Controls.Inking",
+      "files": [
+        "src/FerroUI.Controls.Inking/ink_canvas.rs",
+        "src/FerroUI.Controls.Inking/ink_canvas_automation_peer.rs",
+        "src/FerroUI.Controls.Inking/ink_toolbar.rs",
+        "src/FerroUI.Controls.Inking/ink_toolbar_automation_peer.rs",
+        "src/FerroUI.Controls.Inking/ink_toolbar_buttons.rs",
+        "src/FerroUI.Controls.Inking/ink_toolbar_configuration.rs",
+        "src/FerroUI.Controls.Inking/ink_toolbar_tests.rs",
+        "src/FerroUI.Controls.Inking/test_support.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIControlsInking.Root.controls_inking_shortest_twist_delta_bounded",
+        "FerroLean.Src.FerroUIControlsInking.RootFilesPart01.assets_module_exports_contract",
+        "FerroLean.Src.FerroUIControlsInking.RootFilesPart01.build_buffer_capacity_and_subslice_safe"
+      ],
+      "reason": "#2594/#2613: semantics-preserving binary-size refactor (#[ferro_override] override metadata, #[optimize(size)] annotations, and Rust 1.101 warning/feature hygiene); runtime behavior unchanged."
+    },
+    {
+      "unit": "src/FerroUI.Controls.ItemsView",
+      "files": [
+        "src/FerroUI.Controls.ItemsView/item_container.rs",
+        "src/FerroUI.Controls.ItemsView/items_view.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIControlsItemsView.Root.controls_itemsview_target_in_bounds_and_empty_safe",
+        "FerroLean.Src.FerroUIControlsItemsView.RootFiles.assets_module_exports_contract",
+        "FerroLean.Src.FerroUIControlsItemsView.RootFiles.build_buffer_capacity_and_subslice_safe"
+      ],
+      "reason": "#2594/#2613: semantics-preserving binary-size refactor (#[ferro_override] override metadata, #[optimize(size)] annotations, and Rust 1.101 warning/feature hygiene); runtime behavior unchanged."
+    },
+    {
+      "unit": "src/FerroUI.Controls.KeyTips",
+      "files": [
+        "src/FerroUI.Controls.KeyTips/key_tip_overlay.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIControlsKeyTips.Root.controls_keytips_limit_contained_and_idempotent",
+        "FerroLean.Src.FerroUIControlsKeyTips.RootFiles.access_key_manager_property_slot_precedence",
+        "FerroLean.Src.FerroUIControlsKeyTips.RootFiles.build_module_exports_contract"
+      ],
+      "reason": "#2594/#2613: semantics-preserving binary-size refactor (#[ferro_override] override metadata, #[optimize(size)] annotations, and Rust 1.101 warning/feature hygiene); runtime behavior unchanged."
+    },
+    {
+      "unit": "src/FerroUI.Controls.LiveCharts",
+      "files": [
+        "src/FerroUI.Controls.LiveCharts/axis.rs",
+        "src/FerroUI.Controls.LiveCharts/chart.rs",
+        "src/FerroUI.Controls.LiveCharts/chart_automation_peer.rs",
+        "src/FerroUI.Controls.LiveCharts/chart_classes.rs",
+        "src/FerroUI.Controls.LiveCharts/chart_point.rs",
+        "src/FerroUI.Controls.LiveCharts/chart_series.rs",
+        "src/FerroUI.Controls.LiveCharts/geo_models.rs",
+        "src/FerroUI.Controls.LiveCharts/legends.rs",
+        "src/FerroUI.Controls.LiveCharts/node_models.rs",
+        "src/FerroUI.Controls.LiveCharts/series_classes.rs",
+        "src/FerroUI.Controls.LiveCharts/visual_elements.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIControlsLiveCharts.Root.controls_livecharts_tooltip_progress_unit_and_zero_dur_safe",
+        "FerroLean.Src.FerroUIControlsLiveCharts.RootFiles.axis_property_slot_precedence",
+        "FerroLean.Src.FerroUIControlsLiveCharts.RootFiles.build_module_exports_contract"
+      ],
+      "reason": "#2594/#2613: semantics-preserving binary-size refactor (#[ferro_override] override metadata, #[optimize(size)] annotations, and Rust 1.101 warning/feature hygiene); runtime behavior unchanged."
+    },
+    {
+      "unit": "src/FerroUI.Controls.Map",
+      "files": [
+        "src/FerroUI.Controls.Map/automation.rs",
+        "src/FerroUI.Controls.Map/map_control.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIControlsMap.Root.controls_map_automation_scroll_and_osm_cache_policy",
+        "FerroLean.Src.FerroUIControlsMap.Root.controls_map_web_mercator_tile_bounds_and_zoom_clamped",
+        "FerroLean.Src.FerroUIControlsMap.RootFiles.automation_scroll_peer_type_contract"
+      ],
+      "reason": "#2594/#2613: semantics-preserving binary-size refactor (#[ferro_override] override metadata, #[optimize(size)] annotations, and Rust 1.101 warning/feature hygiene); runtime behavior unchanged."
+    },
+    {
+      "unit": "src/FerroUI.Controls.Markdown",
+      "files": [
+        "src/FerroUI.Controls.Markdown/automation.rs",
+        "src/FerroUI.Controls.Markdown/markdown_text_block.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIControlsMarkdown.Root.controls_markdown_blocks_unsafe_schemes",
+        "FerroLean.Src.FerroUIControlsMarkdown.RootFiles.assets_module_exports_contract",
+        "FerroLean.Src.FerroUIControlsMarkdown.RootFiles.autolink_autolink_type_contract"
+      ],
+      "reason": "#2594/#2613: semantics-preserving binary-size refactor (#[ferro_override] override metadata, #[optimize(size)] annotations, and Rust 1.101 warning/feature hygiene); runtime behavior unchanged."
+    },
+    {
+      "unit": "src/FerroUI.Controls.Motion",
+      "files": [
+        "src/FerroUI.Controls.Motion/implicit_transitions.rs",
+        "src/FerroUI.Controls.Motion/parallax_view.rs",
+        "src/FerroUI.Controls.Motion/theme_transitions.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIControlsMotion.Root.controls_motion_ticks_nonneg_and_monotone",
+        "FerroLean.Src.FerroUIControlsMotion.RootFiles.build_module_exports_contract",
+        "FerroLean.Src.FerroUIControlsMotion.RootFiles.lib_module_exports_contract"
+      ],
+      "reason": "#2594/#2613: semantics-preserving binary-size refactor (#[ferro_override] override metadata, #[optimize(size)] annotations, and Rust 1.101 warning/feature hygiene); runtime behavior unchanged."
+    },
+    {
+      "unit": "src/FerroUI.Controls.OpenGL",
+      "files": [
+        "src/FerroUI.Controls.OpenGL/controls/open_gl_control_base.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIControlsOpenGL.ModuleFiles.build_module_contract",
+        "FerroLean.Src.FerroUIControlsOpenGL.ModuleFiles.composition_composition_gl_context_module_contract",
+        "FerroLean.Src.FerroUIControlsOpenGL.ModuleFiles.composition_composition_gl_context_options_module_contract"
+      ],
+      "reason": "#2594/#2613: semantics-preserving binary-size refactor (#[ferro_override] override metadata, #[optimize(size)] annotations, and Rust 1.101 warning/feature hygiene); runtime behavior unchanged."
+    },
+    {
+      "unit": "src/FerroUI.Controls.PasswordBox",
+      "files": [
+        "src/FerroUI.Controls.PasswordBox/password_box.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIControlsPasswordBox.Root.controls_password_box_hidden_never_exposes",
+        "FerroLean.Src.FerroUIControlsPasswordBox.RootFiles.build_module_exports_contract",
+        "FerroLean.Src.FerroUIControlsPasswordBox.RootFiles.lib_module_exports_contract"
+      ],
+      "reason": "#2594/#2613: semantics-preserving binary-size refactor (#[ferro_override] override metadata, #[optimize(size)] annotations, and Rust 1.101 warning/feature hygiene); runtime behavior unchanged."
+    },
+    {
+      "unit": "src/FerroUI.Controls.Pdf",
+      "files": [
+        "src/FerroUI.Controls.Pdf/automation.rs",
+        "src/FerroUI.Controls.Pdf/pdf_view.rs",
+        "src/FerroUI.Controls.Pdf/presenter.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIControlsPdf.Root.controls_pdf_page_index_in_bounds",
+        "FerroLean.Src.FerroUIControlsPdf.RootFiles.assets_module_exports_contract",
+        "FerroLean.Src.FerroUIControlsPdf.RootFiles.automation_peer_page_number_one_based_in_bounds"
+      ],
+      "reason": "#2594/#2613: semantics-preserving binary-size refactor (#[ferro_override] override metadata, #[optimize(size)] annotations, and Rust 1.101 warning/feature hygiene); runtime behavior unchanged."
+    },
+    {
+      "unit": "src/FerroUI.Controls.Repeater",
+      "files": [
+        "src/FerroUI.Controls.Repeater/animation_manager.rs",
+        "src/FerroUI.Controls.Repeater/conformance_tests.rs",
+        "src/FerroUI.Controls.Repeater/element_factory.rs",
+        "src/FerroUI.Controls.Repeater/item_collection_transition_provider.rs",
+        "src/FerroUI.Controls.Repeater/items_repeater.rs",
+        "src/FerroUI.Controls.Repeater/items_repeater_scroll_host.rs",
+        "src/FerroUI.Controls.Repeater/items_repeater_tests.rs",
+        "src/FerroUI.Controls.Repeater/layout_contract_tests.rs",
+        "src/FerroUI.Controls.Repeater/layout_panel.rs",
+        "src/FerroUI.Controls.Repeater/layout_panel_tests.rs",
+        "src/FerroUI.Controls.Repeater/layouts/flow_layout.rs",
+        "src/FerroUI.Controls.Repeater/layouts/flow_layout_upstream_tests.rs",
+        "src/FerroUI.Controls.Repeater/layouts/layout.rs",
+        "src/FerroUI.Controls.Repeater/layouts/layout_context.rs",
+        "src/FerroUI.Controls.Repeater/layouts/layout_tests.rs",
+        "src/FerroUI.Controls.Repeater/layouts/lined_flow_layout.rs",
+        "src/FerroUI.Controls.Repeater/layouts/stack_layout.rs",
+        "src/FerroUI.Controls.Repeater/layouts/uniform_grid_layout.rs",
+        "src/FerroUI.Controls.Repeater/lined_flow_layout_item_collection_transition_provider.rs",
+        "src/FerroUI.Controls.Repeater/recycle_pool.rs",
+        "src/FerroUI.Controls.Repeater/recycling_element_factory.rs",
+        "src/FerroUI.Controls.Repeater/repeater_automation_peer.rs",
+        "src/FerroUI.Controls.Repeater/services_tests.rs",
+        "src/FerroUI.Controls.Repeater/source_view_tests.rs",
+        "src/FerroUI.Controls.Repeater/test_support.rs",
+        "src/FerroUI.Controls.Repeater/view_manager_acceptance_tests.rs",
+        "src/FerroUI.Controls.Repeater/viewport_tests.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIControlsRepeater.Layouts.orientation_rect_isomorphism_and_endpoints",
+        "FerroLean.Src.FerroUIControlsRepeater.Layouts.repeater_deferred_pool_trim_and_viewport_hysteresis_sound",
+        "FerroLean.Src.FerroUIControlsRepeater.LayoutsFiles.layouts_element_manager_stride_align_idempotent"
+      ],
+      "reason": "#2594/#2613: semantics-preserving binary-size refactor (#[ferro_override] override metadata, #[optimize(size)] annotations, and Rust 1.101 warning/feature hygiene); runtime behavior unchanged."
+    },
+    {
+      "unit": "src/FerroUI.Controls.SplitMenu",
+      "files": [
+        "src/FerroUI.Controls.SplitMenu/split_menu_flyout_item.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIControlsSplitMenu.Root.controls_splitmenu_narrow_never_hits_primary",
+        "FerroLean.Src.FerroUIControlsSplitMenu.RootFiles.build_module_exports_contract",
+        "FerroLean.Src.FerroUIControlsSplitMenu.RootFiles.lib_module_exports_contract"
+      ],
+      "reason": "#2594/#2613: semantics-preserving binary-size refactor (#[ferro_override] override metadata, #[optimize(size)] annotations, and Rust 1.101 warning/feature hygiene); runtime behavior unchanged."
+    },
+    {
+      "unit": "src/FerroUI.Controls.TeachingTip",
+      "files": [
+        "src/FerroUI.Controls.TeachingTip/teaching_tip.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIControlsTeachingTip.Root.controls_teaching_tip_tail_opposite_involution",
+        "FerroLean.Src.FerroUIControlsTeachingTip.RootFiles.assets_module_exports_contract",
+        "FerroLean.Src.FerroUIControlsTeachingTip.RootFiles.build_buffer_capacity_and_subslice_safe"
+      ],
+      "reason": "#2594/#2613: semantics-preserving binary-size refactor (#[ferro_override] override metadata, #[optimize(size)] annotations, and Rust 1.101 warning/feature hygiene); runtime behavior unchanged."
+    },
+    {
+      "unit": "src/FerroUI.Controls.VirtualImage",
+      "files": [
+        "src/FerroUI.Controls.VirtualImage/virtual_image.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIControlsVirtualImage.Controls.virtual_image_attached_loaders_release_idempotent",
+        "FerroLean.Src.FerroUIControlsVirtualImage.Controls.virtual_image_build_namespace_valid",
+        "FerroLean.Src.FerroUIControlsVirtualImage.Controls.virtual_image_control_viewport_gating_sound"
+      ],
+      "reason": "#2594/#2613: semantics-preserving binary-size refactor (#[ferro_override] override metadata, #[optimize(size)] annotations, and Rust 1.101 warning/feature hygiene); runtime behavior unchanged."
+    },
+    {
+      "unit": "src/FerroUI.Controls.WebView",
+      "files": [
+        "src/FerroUI.Controls.WebView/web_view2.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIControlsWebView.Engines.android_frames_shared_gl_context_and_poll_invariants",
+        "FerroLean.Src.FerroUIControlsWebView.Engines.android_input_frame_host_protocol_and_keycodes",
+        "FerroLean.Src.FerroUIControlsWebView.Engines.wasm32_browser_engine_target_selection"
+      ],
+      "reason": "#2594/#2613: semantics-preserving binary-size refactor (#[ferro_override] override metadata, #[optimize(size)] annotations, and Rust 1.101 warning/feature hygiene); runtime behavior unchanged."
+    },
+    {
+      "unit": "src/FerroUI.Controls.Wizard",
+      "files": [
+        "src/FerroUI.Controls.Wizard/wizard_parts.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIControlsWizard.Root.controls_wizard_backward_always_allowed",
+        "FerroLean.Src.FerroUIControlsWizard.RootFiles.assets_module_exports_contract",
+        "FerroLean.Src.FerroUIControlsWizard.RootFiles.build_buffer_capacity_and_subslice_safe"
+      ],
+      "reason": "#2594/#2613: semantics-preserving binary-size refactor (#[ferro_override] override metadata, #[optimize(size)] annotations, and Rust 1.101 warning/feature hygiene); runtime behavior unchanged."
+    },
+    {
+      "unit": "src/FerroUI.Designer",
+      "files": [
+        "src/FerroUI.Designer/canvas_guide_overlay.rs",
+        "src/FerroUI.Designer/preview_prototype_view.rs",
+        "src/FerroUI.Designer/preview_stage_export_tests.rs",
+        "src/FerroUI.Designer/preview_stage_layout.rs",
+        "src/FerroUI.Designer/property_controls.rs",
+        "src/FerroUI.Designer/surface.rs",
+        "src/FerroUI.Designer/timeline_lane.rs",
+        "src/FerroUI.Designer/timeline_lane/easing_preview.rs",
+        "src/FerroUI.Designer/timeline_lane/easing_preview/plot.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIDesigner.DesignHandoff.handoff_review_clears_colliding_copy_destinations",
+        "FerroLean.Src.FerroUIDesigner.DesignHandoffFiles.design_handoff_resolve_module_exports_contract",
+        "FerroLean.Src.FerroUIDesigner.InteractionSession.interaction_session_state_trigger_guard_and_noop"
+      ],
+      "reason": "#2594/#2613: semantics-preserving binary-size refactor (#[ferro_override] override metadata, #[optimize(size)] annotations, and Rust 1.101 warning/feature hygiene); runtime behavior unchanged."
+    },
+    {
+      "unit": "src/FerroUI.Desktop",
+      "files": [
+        "src/FerroUI.Desktop/Cargo.toml",
+        "src/FerroUI.Desktop/app_builder_desktop_extensions.rs",
+        "src/FerroUI.Desktop/examples/hello_window.rs",
+        "src/FerroUI.Desktop/examples/shadow_scene.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIDesktop.Root.desktop_macos_renderer_branches_mutually_exclusive",
+        "FerroLean.Src.FerroUIDesktop.Root.desktop_media3d_opt_in_propagates_to_enabled_backends",
+        "FerroLean.Src.FerroUIDesktop.RootFiles.lib_module_exports_contract"
+      ],
+      "reason": "#2594/#2613: semantics-preserving binary-size refactor (#[ferro_override] override metadata, #[optimize(size)] annotations, and Rust 1.101 warning/feature hygiene); runtime behavior unchanged."
+    },
+    {
+      "unit": "src/FerroUI.Diagnostics",
+      "files": [
+        "src/FerroUI.Diagnostics/diagnostics/controls/application.rs",
+        "src/FerroUI.Diagnostics/diagnostics/controls/brush_editor.rs",
+        "src/FerroUI.Diagnostics/diagnostics/controls/commit_text_box.rs",
+        "src/FerroUI.Diagnostics/diagnostics/controls/control_highlight_adorner.rs",
+        "src/FerroUI.Diagnostics/diagnostics/controls/filter_text_box.rs",
+        "src/FerroUI.Diagnostics/diagnostics/controls/thickness_editor.rs",
+        "src/FerroUI.Diagnostics/diagnostics/controls/top_level_group.rs",
+        "src/FerroUI.Diagnostics/diagnostics/converters/brush_selector_conveter.rs",
+        "src/FerroUI.Diagnostics/diagnostics/views/main_window.rs",
+        "src/FerroUI.Diagnostics/diagnostics/views/property_value_editor_view.rs",
+        "src/FerroUI.Diagnostics/diagnostics/views/tree_page_view.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIDiagnostics.FilesPart01.diagnostics_behaviors_column_definition_property_slot_precedence",
+        "FerroLean.Src.FerroUIDiagnostics.FilesPart01.diagnostics_behaviors_mod_module_exports_contract",
+        "FerroLean.Src.FerroUIDiagnostics.FilesPart01.diagnostics_controls_application_property_slot_precedence"
+      ],
+      "reason": "#2594/#2613: semantics-preserving binary-size refactor (#[ferro_override] override metadata, #[optimize(size)] annotations, and Rust 1.101 warning/feature hygiene); runtime behavior unchanged."
+    },
+    {
+      "unit": "src/FerroUI.Dialogs",
+      "files": [
+        "src/FerroUI.Dialogs/internal/child_fitter.rs",
+        "src/FerroUI.Dialogs/internal/resource_selector_converter.rs",
+        "src/FerroUI.Dialogs/managed_file_chooser.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIDialogs.InternalFiles.internal_bcl_mounted_volume_info_provider_lifecycle_close_fail_closed",
+        "FerroLean.Src.FerroUIDialogs.InternalFiles.internal_child_fitter_rect_extents_nonneg",
+        "FerroLean.Src.FerroUIDialogs.InternalFiles.internal_ferro_dialogs_internal_view_model_base_type_contract"
+      ],
+      "reason": "#2594/#2613: semantics-preserving binary-size refactor (#[ferro_override] override metadata, #[optimize(size)] annotations, and Rust 1.101 warning/feature hygiene); runtime behavior unchanged."
+    },
+    {
+      "unit": "src/FerroUI.Edit",
+      "files": [
+        "src/FerroUI.Edit/automation.rs",
+        "src/FerroUI.Edit/automation/text/links.rs",
+        "src/FerroUI.Edit/completion_list.rs",
+        "src/FerroUI.Edit/completion_list_box.rs",
+        "src/FerroUI.Edit/completion_tip_content_control.rs",
+        "src/FerroUI.Edit/completion_window.rs",
+        "src/FerroUI.Edit/completion_window_base.rs",
+        "src/FerroUI.Edit/dotted_line_margin.rs",
+        "src/FerroUI.Edit/folding_margin.rs",
+        "src/FerroUI.Edit/insight_window.rs",
+        "src/FerroUI.Edit/line_number_margin.rs",
+        "src/FerroUI.Edit/overload_insight_window.rs",
+        "src/FerroUI.Edit/overload_viewer.rs",
+        "src/FerroUI.Edit/search_panel.rs",
+        "src/FerroUI.Edit/text_area.rs",
+        "src/FerroUI.Edit/text_area_inline_controls.rs",
+        "src/FerroUI.Edit/text_area_layers.rs",
+        "src/FerroUI.Edit/text_editor.rs"
+      ],
+      "laws": [
+        "FerroLean.Interconnected.TextRopeShapingEditRendering.line_manager_selection_and_glyph_cluster_bounds",
+        "FerroLean.Interconnected.TextRopeShapingEditRendering.rope_edit_anchor_translation_bounds_and_monotone",
+        "FerroLean.Src.FerroUIEdit.Automation.editor_range_set_endpoint_preserves_ordered_span"
+      ],
+      "reason": "#2594/#2613: semantics-preserving binary-size refactor (#[ferro_override] override metadata, #[optimize(size)] annotations, and Rust 1.101 warning/feature hygiene); runtime behavior unchanged."
+    },
+    {
+      "unit": "src/FerroUI.Ident.Macros",
+      "files": [
+        "src/FerroUI.Ident.Macros/lib.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIIdentMacros.InPlace.in_place_it_is_the_same_object",
+        "FerroLean.Src.FerroUIIdentMacros.InPlace.nothing_beside_it_is_written",
+        "FerroLean.Src.FerroUIIdentMacros.Root.ident_macros_rejects_empty_and_leading_digit"
+      ],
+      "reason": "#2594/#2613: add #[ferro_override] proc-macro attribute with item-start-aware impl scanning and safe macro bail-out for VTable override metadata; zero semantic change to dispatched behavior."
+    },
+    {
+      "unit": "src/FerroUI.Media.Camera.Controls",
+      "files": [
+        "src/FerroUI.Media.Camera.Controls/automation.rs",
+        "src/FerroUI.Media.Camera.Controls/camera_capture_ui.rs",
+        "src/FerroUI.Media.Camera.Controls/lib.rs",
+        "src/FerroUI.Media.Camera.Controls/qr_preview.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIMediaCameraControls.Root.media_camera_controls_qr_corner_in_unit_square",
+        "FerroLean.Src.FerroUIMediaCameraControls.RootFiles.automation_camera_capture_uiautomation_peer_type_contract",
+        "FerroLean.Src.FerroUIMediaCameraControls.RootFiles.build_module_exports_contract"
+      ],
+      "reason": "#2594/#2613: semantics-preserving binary-size refactor (#[ferro_override] override metadata, #[optimize(size)] annotations, and Rust 1.101 warning/feature hygiene); runtime behavior unchanged."
+    },
+    {
+      "unit": "src/FerroUI.Media.Controls",
+      "files": [
+        "src/FerroUI.Media.Controls/renderer_host.rs",
+        "src/FerroUI.Media.Controls/texture_presenter.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIMediaControls.Root.media_controls_uniform_stretch_fits_bounds",
+        "FerroLean.Src.FerroUIMediaControls.RootFiles.build_module_exports_contract",
+        "FerroLean.Src.FerroUIMediaControls.RootFiles.lib_module_exports_contract"
+      ],
+      "reason": "#2594/#2613: semantics-preserving binary-size refactor (#[ferro_override] override metadata, #[optimize(size)] annotations, and Rust 1.101 warning/feature hygiene); runtime behavior unchanged."
+    },
+    {
+      "unit": "src/FerroUI.Media.Metal",
+      "files": [
+        "src/FerroUI.Media.Metal/lib.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIMediaMetal.Native.metal_iosurface_aligned_stride_and_alloc_bounds",
+        "FerroLean.Src.FerroUIMediaMetal.Root.media_metal_alloc_respects_budget_and_stride",
+        "FerroLean.Src.FerroUIMediaMetal.RootFiles.build_module_exports_contract"
+      ],
+      "reason": "#2594/#2613: semantics-preserving binary-size refactor (#[ferro_override] override metadata, #[optimize(size)] annotations, and Rust 1.101 warning/feature hygiene); runtime behavior unchanged."
+    },
+    {
+      "unit": "src/FerroUI.Media.OpenGL",
+      "files": [
+        "src/FerroUI.Media.OpenGL/renderer.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIMediaOpenGL.Root.media_opengl_submission_drop_never_frees_unscheduled_recording",
+        "FerroLean.Src.FerroUIMediaOpenGL.RootFiles.lib_lifecycle_close_fail_closed",
+        "FerroLean.Src.FerroUIMediaOpenGL.RootFiles.native_view_lifecycle_close_fail_closed"
+      ],
+      "reason": "#2594/#2613: semantics-preserving binary-size refactor (#[ferro_override] override metadata, #[optimize(size)] annotations, and Rust 1.101 warning/feature hygiene); runtime behavior unchanged."
+    },
+    {
+      "unit": "src/FerroUI.Media.Video.Controls",
+      "files": [
+        "src/FerroUI.Media.Video.Controls/automation.rs",
+        "src/FerroUI.Media.Video.Controls/media_player_element.rs",
+        "src/FerroUI.Media.Video.Controls/media_transport_controls.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIMediaVideoControls.Root.media_seek_skip_in_bounds",
+        "FerroLean.Src.FerroUIMediaVideoControls.RootFiles.automation_media_player_element_automation_peer_type_contract",
+        "FerroLean.Src.FerroUIMediaVideoControls.RootFiles.build_module_exports_contract"
+      ],
+      "reason": "#2594/#2613: semantics-preserving binary-size refactor (#[ferro_override] override metadata, #[optimize(size)] annotations, and Rust 1.101 warning/feature hygiene); runtime behavior unchanged."
+    },
+    {
+      "unit": "src/FerroUI.Motion.Editor",
+      "files": [
+        "src/FerroUI.Motion.Editor/src/ease_editor.rs",
+        "src/FerroUI.Motion.Editor/src/timeline_canvas.rs",
+        "src/FerroUI.Motion.Editor/src/visual_editors.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIMotionEditor.Root.motion_editor_clamp_playhead_bounded_and_idempotent",
+        "FerroLean.Src.FerroUIMotionEditor.Root.motion_editor_timeline_rows_disjoint_and_inverse",
+        "FerroLean.Src.FerroUIMotionEditor.RootFiles.src_ease_editor_clamp_bounds_and_mono"
+      ],
+      "reason": "#2594/#2613: semantics-preserving binary-size refactor (#[ferro_override] override metadata, #[optimize(size)] annotations, and Rust 1.101 warning/feature hygiene); runtime behavior unchanged."
+    },
+    {
+      "unit": "src/FerroUI.NodeGraph",
+      "files": [
+        "src/FerroUI.NodeGraph/src/canvas.rs",
+        "src/FerroUI.NodeGraph/src/widgets.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUINodeGraph.CoreModel.cluster_input_output_binding_indices_valid",
+        "FerroLean.Src.FerroUINodeGraph.CoreModel.data_path_append_shift_length_and_lacing_len",
+        "FerroLean.Src.FerroUINodeGraph.CoreModel.eval_context_output_slot_bounds_and_warning_monotone"
+      ],
+      "reason": "#2594/#2613: semantics-preserving binary-size refactor (#[ferro_override] override metadata, #[optimize(size)] annotations, and Rust 1.101 warning/feature hygiene); runtime behavior unchanged."
+    },
+    {
+      "unit": "src/FerroUI.OspreyNative",
+      "files": [
+        "src/FerroUI.OspreyNative/surface.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIOspreyNative.Root.osprey_placement_respects_zoom_cap",
+        "FerroLean.Src.FerroUIOspreyNative.RootFiles.boundary_buffer_capacity_and_subslice_safe",
+        "FerroLean.Src.FerroUIOspreyNative.RootFiles.build_module_exports_contract"
+      ],
+      "reason": "#2594/#2613: semantics-preserving binary-size refactor (#[ferro_override] override metadata, #[optimize(size)] annotations, and Rust 1.101 warning/feature hygiene); runtime behavior unchanged."
+    },
+    {
+      "unit": "src/FerroUI.Platform.Integration",
+      "files": [
+        "src/FerroUI.Platform.Integration/Cargo.toml",
+        "src/FerroUI.Platform.Integration/win32.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIPlatformIntegration.ModuleFiles.android_live_inspector_module_contract",
+        "FerroLean.Src.FerroUIPlatformIntegration.ModuleFiles.android_module_contract",
+        "FerroLean.Src.FerroUIPlatformIntegration.ModuleFiles.android_printing_module_contract"
+      ],
+      "reason": "#2594/#2613: semantics-preserving binary-size refactor (#[ferro_override] override metadata, #[optimize(size)] annotations, and Rust 1.101 warning/feature hygiene); runtime behavior unchanged."
+    },
+    {
+      "unit": "src/FerroUI.Printing",
+      "files": [
+        "src/FerroUI.Printing/managed_print_dialog.rs",
+        "src/FerroUI.Printing/page_root.rs",
+        "src/FerroUI.Printing/print_preview.rs",
+        "src/FerroUI.Printing/print_visual.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIPrinting.IppFiles.ipp_http_module_exports_contract",
+        "FerroLean.Src.FerroUIPrinting.IppFiles.ipp_mapping_module_exports_contract",
+        "FerroLean.Src.FerroUIPrinting.IppFiles.ipp_message_module_exports_contract"
+      ],
+      "reason": "#2594/#2613: semantics-preserving binary-size refactor (#[ferro_override] override metadata, #[optimize(size)] annotations, and Rust 1.101 warning/feature hygiene); runtime behavior unchanged."
+    },
+    {
+      "unit": "src/FerroUI.ReactiveUI.Controls",
+      "files": [
+        "src/FerroUI.ReactiveUI.Controls/reactive_user_control_base.rs",
+        "src/FerroUI.ReactiveUI.Controls/reactive_window_base.rs",
+        "src/FerroUI.ReactiveUI.Controls/routed_view_host.rs",
+        "src/FerroUI.ReactiveUI.Controls/view_model_view_host.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIReactiveUIControls.Root.reactiveui_controls_scheduler_single_in_flight_drain",
+        "FerroLean.Src.FerroUIReactiveUIControls.RootFilesPart01.app_builder_extensions_app_builder_extensions_type_contract",
+        "FerroLean.Src.FerroUIReactiveUIControls.RootFilesPart01.auto_data_template_binding_hook_auto_data_template_binding_hook_type_contract"
+      ],
+      "reason": "#2594/#2613: semantics-preserving binary-size refactor (#[ferro_override] override metadata, #[optimize(size)] annotations, and Rust 1.101 warning/feature hygiene); runtime behavior unchanged."
+    },
+    {
+      "unit": "src/FerroUI.Themes.Fluent",
+      "files": [
+        "src/FerroUI.Themes.Fluent/Accents/system_accent_colors.rs",
+        "src/FerroUI.Themes.Fluent/color_palette_resources.rs",
+        "src/FerroUI.Themes.Fluent/color_palette_resources_collection.rs",
+        "src/FerroUI.Themes.Fluent/compiled_xaml.rs",
+        "src/FerroUI.Themes.Fluent/fluent_theme.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIThemesFluent.AccentsFiles.accents_mod_module_exports_contract",
+        "FerroLean.Src.FerroUIThemesFluent.RootFiles.assets_excluded_document_type_contract",
+        "FerroLean.Src.FerroUIThemesFluent.RootFiles.build_module_exports_contract"
+      ],
+      "reason": "#2594/#2613: regenerate compiled_xaml.rs with Rust 1.101 XAML emitter and add #[ferro_override] on theme helper subclasses; zero semantic change."
+    },
+    {
+      "unit": "src/FerroUI.Themes.MacOS",
+      "files": [
+        "src/FerroUI.Themes.MacOS/Accents/system_accent_colors.rs",
+        "src/FerroUI.Themes.MacOS/Primitives/info_bar_panel.rs",
+        "src/FerroUI.Themes.MacOS/Primitives/tab_view_equal_width_panel.rs",
+        "src/FerroUI.Themes.MacOS/compiled_xaml.rs",
+        "src/FerroUI.Themes.MacOS/macos_theme.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIThemesMacOS.Accents.macos_system_accent_seven_shade_ladder_strict_order",
+        "FerroLean.Src.FerroUIThemesMacOS.AccentsFiles.accents_mod_module_exports_contract",
+        "FerroLean.Src.FerroUIThemesMacOS.Converters.macos_corner_radius_converter_sparsity_and_zero_mult"
+      ],
+      "reason": "#2594/#2613: regenerate compiled_xaml.rs with Rust 1.101 XAML emitter and add #[ferro_override] on theme helper subclasses; zero semantic change."
+    },
+    {
+      "unit": "src/FerroUI.Themes.Material",
+      "files": [
+        "src/FerroUI.Themes.Material/Accents/system_accent_colors.rs",
+        "src/FerroUI.Themes.Material/Primitives/info_bar_panel.rs",
+        "src/FerroUI.Themes.Material/Primitives/tab_view_equal_width_panel.rs",
+        "src/FerroUI.Themes.Material/app_bar.rs",
+        "src/FerroUI.Themes.Material/app_bar_layout.rs",
+        "src/FerroUI.Themes.Material/bottom_sheet.rs",
+        "src/FerroUI.Themes.Material/bottom_sheet_automation.rs",
+        "src/FerroUI.Themes.Material/chip.rs",
+        "src/FerroUI.Themes.Material/chip_layout.rs",
+        "src/FerroUI.Themes.Material/date_picker.rs",
+        "src/FerroUI.Themes.Material/date_picker_calendar.rs",
+        "src/FerroUI.Themes.Material/extended_fab.rs",
+        "src/FerroUI.Themes.Material/loading_indicator.rs",
+        "src/FerroUI.Themes.Material/material_theme.rs",
+        "src/FerroUI.Themes.Material/motion.rs",
+        "src/FerroUI.Themes.Material/progress_indicator.rs",
+        "src/FerroUI.Themes.Material/range_slider.rs",
+        "src/FerroUI.Themes.Material/ripple.rs",
+        "src/FerroUI.Themes.Material/search_view.rs",
+        "src/FerroUI.Themes.Material/segmented_content.rs",
+        "src/FerroUI.Themes.Material/segmented_group.rs",
+        "src/FerroUI.Themes.Material/selection_mark.rs",
+        "src/FerroUI.Themes.Material/snackbar.rs",
+        "src/FerroUI.Themes.Material/spring_transitions.rs",
+        "src/FerroUI.Themes.Material/text_field_border.rs",
+        "src/FerroUI.Themes.Material/text_field_layout.rs",
+        "src/FerroUI.Themes.Material/time_picker.rs",
+        "src/FerroUI.Themes.Material/time_picker_dial.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIThemesMaterial.Accents.material_accent_cache_ensure_idempotent_and_seven_keys",
+        "FerroLean.Src.FerroUIThemesMaterial.AccentsFiles.accents_mod_module_exports_contract",
+        "FerroLean.Src.FerroUIThemesMaterial.Converters.material_pair_filters_additive_sum_of_single_corners"
+      ],
+      "reason": "#2594/#2613: regenerate compiled_xaml.rs with Rust 1.101 XAML emitter and add #[ferro_override] on theme helper subclasses; zero semantic change."
+    },
+    {
+      "unit": "src/FerroUI.Themes.Simple",
+      "files": [
+        "src/FerroUI.Themes.Simple/compiled_xaml.rs",
+        "src/FerroUI.Themes.Simple/examples/themed_window.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIThemesSimple.Root.themes_simple_asset_partition_conserves_count",
+        "FerroLean.Src.FerroUIThemesSimple.RootFiles.assets_excluded_document_type_contract",
+        "FerroLean.Src.FerroUIThemesSimple.RootFiles.compiled_xaml_buffer_capacity_and_subslice_safe"
+      ],
+      "reason": "#2594/#2613: regenerate compiled_xaml.rs with Rust 1.101 XAML emitter and add #[ferro_override] on theme helper subclasses; zero semantic change."
+    },
+    {
+      "unit": "src/FerroUI.Themes.WinUI",
+      "files": [
+        "src/FerroUI.Themes.WinUI/Accents/system_accent_colors.rs",
+        "src/FerroUI.Themes.WinUI/Accents/system_colors.rs",
+        "src/FerroUI.Themes.WinUI/Primitives/info_bar_panel.rs",
+        "src/FerroUI.Themes.WinUI/Primitives/tab_view_equal_width_panel.rs",
+        "src/FerroUI.Themes.WinUI/compiled_xaml.rs",
+        "src/FerroUI.Themes.WinUI/winui_theme.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIThemesWinUI.Accents.winui_system_colors_variant_selection_and_eight_keys",
+        "FerroLean.Src.FerroUIThemesWinUI.AccentsFiles.accents_mod_module_exports_contract",
+        "FerroLean.Src.FerroUIThemesWinUI.AccentsFiles.accents_system_accent_colors_lifecycle_close_fail_closed"
+      ],
+      "reason": "#2594/#2613: regenerate compiled_xaml.rs with Rust 1.101 XAML emitter and add #[ferro_override] on theme helper subclasses; zero semantic change."
+    },
+    {
+      "unit": "src/FerroUI.View",
+      "files": [
+        "src/FerroUI.View/Cargo.toml",
+        "src/FerroUI.View/component_host.rs",
+        "src/FerroUI.View/mount.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIView.AsyncDataStaleImmunity.use_future_stale_completion_immune_and_empty_ready_distinct",
+        "FerroLean.Src.FerroUIView.Behavior.scope_target_name_priority_and_unique_fallback",
+        "FerroLean.Src.FerroUIView.BehaviorFiles.behavior_responsive_responsive_discriminants_valid"
+      ],
+      "reason": "#2594/#2613: semantics-preserving binary-size refactor (#[ferro_override] override metadata, #[optimize(size)] annotations, and Rust 1.101 warning/feature hygiene); runtime behavior unchanged."
+    },
+    {
+      "unit": "src/FerroUI.Vulkan",
+      "files": [
+        "src/FerroUI.Vulkan/android_hardware_buffer.rs",
+        "src/FerroUI.Vulkan/dma_buf.rs",
+        "src/FerroUI.Vulkan/scene3d.rs",
+        "src/FerroUI.Vulkan/unmanaged_interop/vulkan_device_api.rs",
+        "src/FerroUI.Vulkan/unmanaged_interop/vulkan_global_api.rs",
+        "src/FerroUI.Vulkan/unmanaged_interop/vulkan_instance_api.rs",
+        "src/FerroUI.Vulkan/vulkan_external_objects_feature.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIVulkan.InteropFiles.interop_mod_module_exports_contract",
+        "FerroLean.Src.FerroUIVulkan.InteropFiles.interop_vulkan_command_buffer_pool_vulkan_command_buffer_pool_type_contract",
+        "FerroLean.Src.FerroUIVulkan.InteropFiles.interop_vulkan_command_buffer_usize_const_bound"
+      ],
+      "reason": "#2594/#2613: de-monomorphize cold ash::tables::DeviceFnV1_0::load_erased helper and Rust 1.101 warning cleanup; zero semantic change to Vulkan device dispatch."
+    },
+    {
+      "unit": "src/FerroUI.X11",
+      "files": [
+        "src/FerroUI.X11/Cargo.toml",
+        "src/FerroUI.X11/lib.rs",
+        "src/FerroUI.X11/x11_at_spi_accessibility.rs",
+        "src/FerroUI.X11/x11_egl_helper.rs",
+        "src/FerroUI.X11/x11_platform.rs",
+        "src/FerroUI.X11/x11_window.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIX11.Dispatching.x11_event_dispatcher_cookie_raii_and_hook_gate",
+        "FerroLean.Src.FerroUIX11.DispatchingFiles.dispatching_g_lib_dispatcher_impl_glib_dispatcher_impl_type_contract",
+        "FerroLean.Src.FerroUIX11.DispatchingFiles.dispatching_i_x11_platform_dispatcher_ix11_platform_dispatcher_type_contract"
+      ],
+      "reason": "#2594/#2613: gate optional zbus D-Bus integration behind feature flag, mark cold X11 startup/AT-SPI helpers #[optimize(size)], and replace cold sort_by with equivalent two-pass/min_by; zero semantic change."
+    },
+    {
+      "unit": "src/Markup/FerroUI.Markup.Xaml",
+      "files": [
+        "src/Markup/FerroUI.Markup.Xaml/converters/type_converter.rs",
+        "src/Markup/FerroUI.Markup.Xaml/data/dynamic_resource_expression_tests.rs",
+        "src/Markup/FerroUI.Markup.Xaml/register_types.rs",
+        "src/Markup/FerroUI.Markup.Xaml/xaml_il/runtime/compiled.rs",
+        "src/Markup/FerroUI.Markup.Xaml/xaml_il/runtime/construction.rs",
+        "src/Markup/FerroUI.Markup.Xaml/xaml_il/runtime/theme_run_program.rs",
+        "src/Markup/FerroUI.Markup.Xaml/xaml_il/runtime/xaml_il_runtime_helpers.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.Markup.FerroUIMarkupXaml.Converters.points_list_parser_even_length_bijection",
+        "FerroLean.Src.Markup.FerroUIMarkupXaml.ConvertersFiles.converters_bitmap_type_converter_bitmap_type_converter_type_contract",
+        "FerroLean.Src.Markup.FerroUIMarkupXaml.ConvertersFiles.converters_color_to_brush_converter_color_premul8_bounds"
+      ],
+      "reason": "#2594/#2613: lazy TypeConverter registration via ValueTypeRegistration and Rust 1.101 XAML emitter size annotations; zero behavioral change."
+    },
+    {
+      "unit": "src/Markup/FerroUI.Markup.Xaml.Loader",
+      "files": [
+        "src/Markup/FerroUI.Markup.Xaml.Loader/rust_emitter/compiled.rs",
+        "src/Markup/FerroUI.Markup.Xaml.Loader/rust_emitter/emitter.rs",
+        "src/Markup/FerroUI.Markup.Xaml.Loader/rust_emitter/theme_styles.rs",
+        "src/Markup/FerroUI.Markup.Xaml.Loader/rust_emitter/theme_units.rs",
+        "src/Markup/FerroUI.Markup.Xaml.Loader/rust_emitter/theme_units_tests.rs"
+      ],
+      "laws": [
+        "FerroLean.Interconnected.MarkupLoaderHotReloadDesigner.hot_reload_2pc_atomic_commit_or_exact_rollback",
+        "FerroLean.Interconnected.MarkupLoaderHotReloadDesigner.reload_protocol_token_fencing_asymmetric",
+        "FerroLean.Interconnected.MarkupLoaderHotReloadDesigner.rsx_source_map_span_shift_preserves_order_and_length"
+      ],
+      "reason": "#2594/#2613: lazy TypeConverter registration via ValueTypeRegistration and Rust 1.101 XAML emitter size annotations; zero behavioral change."
+    },
+    {
+      "unit": "src/Skia/FerroUI.Skia.Core",
+      "files": [
+        "src/Skia/FerroUI.Skia.Core/gpu/i_skia_gr_context.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.Skia.FerroUISkiaCore.Emscripten.emscripten_longjmp_value_nonzero_and_idempotent",
+        "FerroLean.Src.Skia.FerroUISkiaCore.GlyphCaches.asked_glyph_is_the_rasterized_one",
+        "FerroLean.Src.Skia.FerroUISkiaCore.GlyphCaches.caches_of_threads_draw_as_the_shared_one"
+      ],
+      "reason": "#2594/#2613: semantics-preserving binary-size refactor (#[ferro_override] override metadata, #[optimize(size)] annotations, and Rust 1.101 warning/feature hygiene); runtime behavior unchanged."
+    },
+    {
+      "unit": "src/TreeDataGrid/FerroUI.Controls.TreeDataGrid",
+      "files": [
+        "src/TreeDataGrid/FerroUI.Controls.TreeDataGrid/automation/peers/tree_data_grid_automation_peer.rs",
+        "src/TreeDataGrid/FerroUI.Controls.TreeDataGrid/automation/peers/tree_data_grid_cell_automation_peer.rs",
+        "src/TreeDataGrid/FerroUI.Controls.TreeDataGrid/automation/peers/tree_data_grid_check_box_cell_automation_peer.rs",
+        "src/TreeDataGrid/FerroUI.Controls.TreeDataGrid/automation/peers/tree_data_grid_column_header_automation_peer.rs",
+        "src/TreeDataGrid/FerroUI.Controls.TreeDataGrid/automation/peers/tree_data_grid_column_headers_presenter_automation_peer.rs",
+        "src/TreeDataGrid/FerroUI.Controls.TreeDataGrid/automation/peers/tree_data_grid_row_automation_peer.rs",
+        "src/TreeDataGrid/FerroUI.Controls.TreeDataGrid/primitives/tests/cell_rebind_lifecycle_tests.rs",
+        "src/TreeDataGrid/FerroUI.Controls.TreeDataGrid/primitives/tests/support.rs",
+        "src/TreeDataGrid/FerroUI.Controls.TreeDataGrid/primitives/tests/tree_data_grid_cells_presenter_tests.rs",
+        "src/TreeDataGrid/FerroUI.Controls.TreeDataGrid/primitives/tests/tree_data_grid_first_layout_tests.rs",
+        "src/TreeDataGrid/FerroUI.Controls.TreeDataGrid/primitives/tests/tree_data_grid_row_lifecycle_tests.rs",
+        "src/TreeDataGrid/FerroUI.Controls.TreeDataGrid/primitives/tests/tree_data_grid_rows_presenter_tests.rs",
+        "src/TreeDataGrid/FerroUI.Controls.TreeDataGrid/primitives/tests/tree_data_grid_template_cell_tests.rs",
+        "src/TreeDataGrid/FerroUI.Controls.TreeDataGrid/primitives/tree_data_grid_cell.rs",
+        "src/TreeDataGrid/FerroUI.Controls.TreeDataGrid/primitives/tree_data_grid_cells_presenter.rs",
+        "src/TreeDataGrid/FerroUI.Controls.TreeDataGrid/primitives/tree_data_grid_check_box_cell.rs",
+        "src/TreeDataGrid/FerroUI.Controls.TreeDataGrid/primitives/tree_data_grid_column_header.rs",
+        "src/TreeDataGrid/FerroUI.Controls.TreeDataGrid/primitives/tree_data_grid_column_headers_presenter.rs",
+        "src/TreeDataGrid/FerroUI.Controls.TreeDataGrid/primitives/tree_data_grid_expander_cell.rs",
+        "src/TreeDataGrid/FerroUI.Controls.TreeDataGrid/primitives/tree_data_grid_row.rs",
+        "src/TreeDataGrid/FerroUI.Controls.TreeDataGrid/primitives/tree_data_grid_rows_presenter.rs",
+        "src/TreeDataGrid/FerroUI.Controls.TreeDataGrid/primitives/tree_data_grid_template_cell.rs",
+        "src/TreeDataGrid/FerroUI.Controls.TreeDataGrid/primitives/tree_data_grid_text_cell.rs",
+        "src/TreeDataGrid/FerroUI.Controls.TreeDataGrid/tree_data_grid.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.TreeDataGrid.FerroUIControlsTreeDataGrid.Automation.tdg_checkbox_next_value_period2_and_three_state_cycle",
+        "FerroLean.Src.TreeDataGrid.FerroUIControlsTreeDataGrid.AutomationFiles.automation_mod_module_exports_contract",
+        "FerroLean.Src.TreeDataGrid.FerroUIControlsTreeDataGrid.AutomationFiles.automation_peers_mod_module_exports_contract"
+      ],
+      "reason": "#2594/#2613: semantics-preserving binary-size refactor (#[ferro_override] override metadata, #[optimize(size)] annotations, and Rust 1.101 warning/feature hygiene); runtime behavior unchanged."
+    },
+    {
+      "unit": "src/FerroUI.CApi.Base",
+      "files": [
+        "src/FerroUI.CApi.Base/generated.rs",
+        "src/FerroUI.CApi.Base/generated_tests.rs",
+        "src/FerroUI.CApi.Base/include/ferroui_base.h"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUICApiBase.Root.capi_base_compat_shims_fail_closed",
+        "FerroLean.Src.FerroUICApiBase.Root.capi_base_framebuffer_buffer_null_and_handle_fail_closed",
+        "FerroLean.Src.FerroUICApiBase.Root.capi_base_generated_enum_roundtrip"
+      ],
+      "reason": "#2613: regenerate generated C ABI bindings after intrusive Ref<T> and cold VTable sub-table updates; coverage gate passes with 0 problems."
+    },
+    {
+      "unit": "src/FerroUI.CApi.Platform",
+      "files": [
+        "src/FerroUI.CApi.Platform/generated/freedesktop.rs",
+        "src/FerroUI.CApi.Platform/generated/freedesktop_tests.rs",
+        "src/FerroUI.CApi.Platform/include/ferroui_freedesktop.h"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUICApiPlatform.IncludePart01.capi_platform_header_android_contract",
+        "FerroLean.Src.FerroUICApiPlatform.IncludePart01.capi_platform_header_browser_contract",
+        "FerroLean.Src.FerroUICApiPlatform.IncludePart01.capi_platform_header_designer_animation_contract"
+      ],
+      "reason": "#2613: regenerate generated FreeDesktop C ABI bindings after marking internal dbus_wire pub(crate); coverage gate passes with 0 problems."
+    },
+    {
+      "unit": "src/FerroUI.Platform.Core",
+      "files": [
+        "src/FerroUI.Platform.Core/any_value.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIPlatformCore.AnimationMath.bounce_ease_exact_c0_continuity_and_endpoints",
+        "FerroLean.Src.FerroUIPlatformCore.AnimationMath.directed_progress_alternate_period2",
+        "FerroLean.Src.FerroUIPlatformCore.AnimationMath.directed_progress_bounded"
+      ],
+      "reason": "#2594/#2613: annotate AnyValue::any_value_eq, same_value, equals_of_one_type, and value_equals with #[optimize(speed)] so downstream opt-level=\"s\" crates keep fast boxed equality; zero semantic change."
+    },
+    {
+      "unit": "src/FerroUI.Base",
+      "files": [
+        "src/FerroUI.Base/animation/animation_instance.rs",
+        "src/FerroUI.Base/animation/animators/animator.rs",
+        "src/FerroUI.Base/animation/clock_rows.rs",
+        "src/FerroUI.Base/animation/tests/mod.rs",
+        "src/FerroUI.Base/animation/tests/transition_row_tests.rs",
+        "src/FerroUI.Base/animation/transition_base.rs",
+        "src/FerroUI.Base/animation/transition_row.rs",
+        "src/FerroUI.Base/build.rs",
+        "src/FerroUI.Base/combined_geometry.rs",
+        "src/FerroUI.Base/controls/resource_dictionary.rs",
+        "src/FerroUI.Base/controls/resource_provider.rs",
+        "src/FerroUI.Base/controls/resource_tests.rs",
+        "src/FerroUI.Base/data/core/element_property_binding_expression.rs",
+        "src/FerroUI.Base/data/core/plugins/markup_members_tests.rs",
+        "src/FerroUI.Base/data/core/typed_binding_expression.rs",
+        "src/FerroUI.Base/data/core/untyped_binding_expression_base.rs",
+        "src/FerroUI.Base/data/core/value_type.rs",
+        "src/FerroUI.Base/data/template_binding_expression.rs",
+        "src/FerroUI.Base/direct_property.rs",
+        "src/FerroUI.Base/ferro_object.rs",
+        "src/FerroUI.Base/ferro_object_tests.rs",
+        "src/FerroUI.Base/ferro_property.rs",
+        "src/FerroUI.Base/ferro_property_changed_event_args.rs",
+        "src/FerroUI.Base/ferro_property_metadata.rs",
+        "src/FerroUI.Base/ferro_property_registry.rs",
+        "src/FerroUI.Base/input/gesture_recognizers/gesture_recognizer.rs",
+        "src/FerroUI.Base/input/gesture_recognizers/pinch_gesture_recognizer.rs",
+        "src/FerroUI.Base/input/gesture_recognizers/pull_gesture_recognizer.rs",
+        "src/FerroUI.Base/input/gesture_recognizers/scroll_gesture_recognizer.rs",
+        "src/FerroUI.Base/input/gesture_recognizers/swipe_gesture_recognizer.rs",
+        "src/FerroUI.Base/input/input_element.rs",
+        "src/FerroUI.Base/input/input_scope.rs",
+        "src/FerroUI.Base/input/input_tests.rs",
+        "src/FerroUI.Base/interactivity/interactive.rs",
+        "src/FerroUI.Base/interactivity/routed_event.rs",
+        "src/FerroUI.Base/language_binding.rs",
+        "src/FerroUI.Base/layout/layout_helper.rs",
+        "src/FerroUI.Base/layout/layout_helper_tests.rs",
+        "src/FerroUI.Base/layout/layout_manager_bring_into_view_tests.rs",
+        "src/FerroUI.Base/layout/layout_ways_tests.rs",
+        "src/FerroUI.Base/layout/layoutable.rs",
+        "src/FerroUI.Base/lib.rs",
+        "src/FerroUI.Base/markup_types/values.rs",
+        "src/FerroUI.Base/markup_types/well_known.rs",
+        "src/FerroUI.Base/media/acrylic_brush.rs",
+        "src/FerroUI.Base/media/arc_segment.rs",
+        "src/FerroUI.Base/media/bezier_segment.rs",
+        "src/FerroUI.Base/media/bitmap_cache.rs",
+        "src/FerroUI.Base/media/brush.rs",
+        "src/FerroUI.Base/media/cache_mode.rs",
+        "src/FerroUI.Base/media/conic_gradient_brush.rs",
+        "src/FerroUI.Base/media/dash_style.rs",
+        "src/FerroUI.Base/media/drawing.rs",
+        "src/FerroUI.Base/media/drawing_brush.rs",
+        "src/FerroUI.Base/media/drawing_context.rs",
+        "src/FerroUI.Base/media/drawing_context_tests.rs",
+        "src/FerroUI.Base/media/drawing_group.rs",
+        "src/FerroUI.Base/media/drawing_image.rs",
+        "src/FerroUI.Base/media/effects/blur_effect.rs",
+        "src/FerroUI.Base/media/effects/drop_shadow_effect.rs",
+        "src/FerroUI.Base/media/effects/effect.rs",
+        "src/FerroUI.Base/media/effects/i_blur_effect.rs",
+        "src/FerroUI.Base/media/effects/i_drop_shadow_effect.rs",
+        "src/FerroUI.Base/media/effects/i_effect.rs",
+        "src/FerroUI.Base/media/ellipse_geometry.rs",
+        "src/FerroUI.Base/media/geometry.rs",
+        "src/FerroUI.Base/media/geometry_drawing.rs",
+        "src/FerroUI.Base/media/geometry_group.rs",
+        "src/FerroUI.Base/media/glyph_run_drawing.rs",
+        "src/FerroUI.Base/media/gradient_brush.rs",
+        "src/FerroUI.Base/media/i_brush.rs",
+        "src/FerroUI.Base/media/i_image_brush.rs",
+        "src/FerroUI.Base/media/i_scene_brush.rs",
+        "src/FerroUI.Base/media/i_tile_brush.rs",
+        "src/FerroUI.Base/media/image_brush.rs",
+        "src/FerroUI.Base/media/image_drawing.rs",
+        "src/FerroUI.Base/media/imaging/async_bitmap_image.rs",
+        "src/FerroUI.Base/media/imaging/bitmap_image.rs",
+        "src/FerroUI.Base/media/imaging/cropped_bitmap.rs",
+        "src/FerroUI.Base/media/immutable_geometry.rs",
+        "src/FerroUI.Base/media/line_geometry.rs",
+        "src/FerroUI.Base/media/line_segment.rs",
+        "src/FerroUI.Base/media/linear_gradient_brush.rs",
+        "src/FerroUI.Base/media/matrix_transform.rs",
+        "src/FerroUI.Base/media/path_figure.rs",
+        "src/FerroUI.Base/media/path_geometry.rs",
+        "src/FerroUI.Base/media/path_segment.rs",
+        "src/FerroUI.Base/media/pen.rs",
+        "src/FerroUI.Base/media/platform_drawing_context.rs",
+        "src/FerroUI.Base/media/platform_geometry.rs",
+        "src/FerroUI.Base/media/poly_bezier_segment.rs",
+        "src/FerroUI.Base/media/poly_line_segment.rs",
+        "src/FerroUI.Base/media/polyline_geometry.rs",
+        "src/FerroUI.Base/media/quadratic_bezier_segment.rs",
+        "src/FerroUI.Base/media/radial_gradient_brush.rs",
+        "src/FerroUI.Base/media/rectangle_geometry.rs",
+        "src/FerroUI.Base/media/ref_adapter.rs",
+        "src/FerroUI.Base/media/rotate_transform.rs",
+        "src/FerroUI.Base/media/scale_transform.rs",
+        "src/FerroUI.Base/media/skew_transform.rs",
+        "src/FerroUI.Base/media/solid_color_brush.rs",
+        "src/FerroUI.Base/media/stream_geometry.rs",
+        "src/FerroUI.Base/media/text_formatting/text_layout_cache.rs",
+        "src/FerroUI.Base/media/theme_shadow.rs",
+        "src/FerroUI.Base/media/tile_brush.rs",
+        "src/FerroUI.Base/media/transform.rs",
+        "src/FerroUI.Base/media/transform_group.rs",
+        "src/FerroUI.Base/media/translate_transform.rs",
+        "src/FerroUI.Base/media/visual_brush.rs",
+        "src/FerroUI.Base/media/xaml_composition_brush_base.rs",
+        "src/FerroUI.Base/media/xaml_light.rs",
+        "src/FerroUI.Base/metadata/accessor.rs",
+        "src/FerroUI.Base/metadata/markup_macros.rs",
+        "src/FerroUI.Base/metadata/markup_type.rs",
+        "src/FerroUI.Base/property_store/binding_entry.rs",
+        "src/FerroUI.Base/property_store/boxed_binding_entry.rs",
+        "src/FerroUI.Base/property_store/compact_store.rs",
+        "src/FerroUI.Base/property_store/effective_value.rs",
+        "src/FerroUI.Base/property_store/hot_value.rs",
+        "src/FerroUI.Base/property_store/inherited_record.rs",
+        "src/FerroUI.Base/property_store/placed.rs",
+        "src/FerroUI.Base/property_store/side_cell.rs",
+        "src/FerroUI.Base/property_store/style_part.rs",
+        "src/FerroUI.Base/property_store/template_part.rs",
+        "src/FerroUI.Base/property_store/value_store.rs",
+        "src/FerroUI.Base/register_types.rs",
+        "src/FerroUI.Base/rendering/composition/compositor_tests.rs",
+        "src/FerroUI.Base/rendering/composition/compositor_tests/moved_pixels_tests.rs",
+        "src/FerroUI.Base/rendering/composition/compositor_tests/painted_brushes_tests.rs",
+        "src/FerroUI.Base/rendering/composition/compositor_tests/unused_media_tests.rs",
+        "src/FerroUI.Base/rendering/composition/tree_history_tests.rs",
+        "src/FerroUI.Base/rendering/immediate_renderer.rs",
+        "src/FerroUI.Base/rotate_3d_transform.rs",
+        "src/FerroUI.Base/styled_element.rs",
+        "src/FerroUI.Base/styled_property.rs",
+        "src/FerroUI.Base/styled_value.rs",
+        "src/FerroUI.Base/styling/container_query.rs",
+        "src/FerroUI.Base/styling/control_theme.rs",
+        "src/FerroUI.Base/styling/differential_tests/case_tests.rs",
+        "src/FerroUI.Base/styling/engine/mod.rs",
+        "src/FerroUI.Base/styling/engine/names.rs",
+        "src/FerroUI.Base/styling/engine/set.rs",
+        "src/FerroUI.Base/styling/selector_candidate_tests.rs",
+        "src/FerroUI.Base/styling/setter.rs",
+        "src/FerroUI.Base/styling/style.rs",
+        "src/FerroUI.Base/styling/style_base.rs",
+        "src/FerroUI.Base/styling/style_tests.rs",
+        "src/FerroUI.Base/styling/styles.rs",
+        "src/FerroUI.Base/styling/surroundings.rs",
+        "src/FerroUI.Base/styling/test_support.rs",
+        "src/FerroUI.Base/styling/theme_candidate_tests.rs",
+        "src/FerroUI.Base/tests/binding_model_tests.rs",
+        "src/FerroUI.Base/tests/binding_null_conditional_tests.rs",
+        "src/FerroUI.Base/tests/binding_test_support.rs",
+        "src/FerroUI.Base/tests/class_registration_tests.rs",
+        "src/FerroUI.Base/tests/ferro_object_tests_coercion.rs",
+        "src/FerroUI.Base/tests/ferro_object_tests_data_validation.rs",
+        "src/FerroUI.Base/tests/ferro_object_tests_inherited_hearing.rs",
+        "src/FerroUI.Base/tests/ferro_object_tests_local_values.rs",
+        "src/FerroUI.Base/tests/ferro_object_tests_notification_order.rs",
+        "src/FerroUI.Base/tests/ferro_object_tests_on_property_changed.rs",
+        "src/FerroUI.Base/tests/ferro_object_tests_reentrancy.rs",
+        "src/FerroUI.Base/tests/property_store/value_in_place_tests.rs",
+        "src/FerroUI.Base/tree_tests.rs",
+        "src/FerroUI.Base/type_names.rs",
+        "src/FerroUI.Base/type_system.rs",
+        "src/FerroUI.Base/visual.rs",
+        "src/FerroUI.Base/visual/composition_facades.rs",
+        "src/FerroUI.Base/visual/theme_shadow.rs",
+        "src/FerroUI.Base/visual_render_tests.rs"
+      ],
+      "laws": [
+        "FerroLean.Interconnected.LayoutHitTestInputRouting.event_route_tunnel_bubble_symmetry_and_handled_sticky",
+        "FerroLean.Interconnected.LayoutHitTestInputRouting.hit_test_aabb_union_pruning_sound",
+        "FerroLean.Interconnected.LayoutHitTestInputRouting.layout_measure_to_arrange_bounds"
+      ],
+      "reason": "#2594/#2613/#2616: semantics-preserving binary-size refactor (cold VTable sub-tables, StoredSharedPure for cold StyledValues, scalar ValueTypes de-monomorphization with fast same-type path, lazy composition/backdrop hooks, MarkupType thunk dedup, Vello feature gating, and generated C ABI/composition sync); all framework and dotnet-native tests pass."
+    },
+    {
+      "unit": "src/FerroUI.Compositor",
+      "files": [
+        "src/FerroUI.Compositor/brushes/server_composition_effect_brush.rs",
+        "src/FerroUI.Compositor/brushes/server_composition_nine_grid_brush.rs",
+        "src/FerroUI.Compositor/brushes/server_composition_surface_brush.rs",
+        "src/FerroUI.Compositor/brushes/server_xaml_composition_brush.rs",
+        "src/FerroUI.Compositor/compositor.rs",
+        "src/FerroUI.Compositor/drawing/composition_painted_brush.rs",
+        "src/FerroUI.Compositor/drawing/mod.rs",
+        "src/FerroUI.Compositor/drawing/render_data_stream.rs",
+        "src/FerroUI.Compositor/drawing/render_data_stream_replay.rs",
+        "src/FerroUI.Compositor/effects/custom_effect_painting.rs",
+        "src/FerroUI.Compositor/effects/mod.rs",
+        "src/FerroUI.Compositor/expressions/built_in_expression_ffi.rs",
+        "src/FerroUI.Compositor/hit_testing/composition_hit_test_aabb_tree.rs",
+        "src/FerroUI.Compositor/i_composition_object_host.rs",
+        "src/FerroUI.Compositor/lib.rs",
+        "src/FerroUI.Compositor/opaque_owner.rs",
+        "src/FerroUI.Compositor/server/composition_property.rs",
+        "src/FerroUI.Compositor/server/dirty_rects/places.rs",
+        "src/FerroUI.Compositor/server/mod.rs",
+        "src/FerroUI.Compositor/server/server_composition_light.rs",
+        "src/FerroUI.Compositor/server/server_composition_target.rs",
+        "src/FerroUI.Compositor/server/server_composition_visual/render.rs",
+        "src/FerroUI.Compositor/server/server_compositor.rs",
+        "src/FerroUI.Compositor/server/server_object.rs",
+        "src/FerroUI.Compositor/simulation.rs"
+      ],
+      "laws": [
+        "FerroLean.Performance.RenderingDirtyRectsAndCullingPerf.children_table_chunk_indexing_sound_and_o_n_over_64",
+        "FerroLean.Performance.RenderingDirtyRectsAndCullingPerf.dirty_rect_union_overapproximates_both",
+        "FerroLean.Performance.RenderingDirtyRectsAndCullingPerf.dirty_region_count_bounded"
+      ],
+      "reason": "#2594/#2613/#2616: semantics-preserving binary-size refactor (cold VTable sub-tables, StoredSharedPure for cold StyledValues, scalar ValueTypes de-monomorphization with fast same-type path, lazy composition/backdrop hooks, MarkupType thunk dedup, Vello feature gating, and generated C ABI/composition sync); all framework and dotnet-native tests pass."
+    },
+    {
+      "unit": "src/FerroUI.Geometry",
+      "files": [
+        "src/FerroUI.Geometry/lib.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIGeometry.AabbAndPixelSnapping.ieee754_nan_counterexample_and_aabb_fallback",
+        "FerroLean.Src.FerroUIGeometry.AabbAndPixelSnapping.outward_pixel_snap_encloses_all_intervals",
+        "FerroLean.Src.FerroUIGeometry.GeometryFiles.corner_radius_rect_extents_nonneg"
+      ],
+      "reason": "#2594/#2613/#2616: semantics-preserving binary-size refactor (cold VTable sub-tables, StoredSharedPure for cold StyledValues, scalar ValueTypes de-monomorphization with fast same-type path, lazy composition/backdrop hooks, MarkupType thunk dedup, Vello feature gating, and generated C ABI/composition sync); all framework and dotnet-native tests pass."
+    },
+    {
+      "unit": "src/FerroUI.Graphics.Contracts",
+      "files": [
+        "src/FerroUI.Graphics.Contracts/frames/lifetime.rs",
+        "src/FerroUI.Graphics.Contracts/lib.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIGraphicsContracts.ExternalMemoryHandles.base_android_external_handle_types_distinct",
+        "FerroLean.Src.FerroUIGraphicsContracts.ModuleFiles.color_color_module_contract",
+        "FerroLean.Src.FerroUIGraphicsContracts.ModuleFiles.color_colors_module_contract"
+      ],
+      "reason": "#2594/#2613/#2616: semantics-preserving binary-size refactor (cold VTable sub-tables, StoredSharedPure for cold StyledValues, scalar ValueTypes de-monomorphization with fast same-type path, lazy composition/backdrop hooks, MarkupType thunk dedup, Vello feature gating, and generated C ABI/composition sync); all framework and dotnet-native tests pass."
+    },
+    {
+      "unit": "src/FerroUI.Media3D",
+      "files": [
+        "src/FerroUI.Media3D/camera.rs",
+        "src/FerroUI.Media3D/controls/viewport_3d.rs",
+        "src/FerroUI.Media3D/geometry_3d.rs",
+        "src/FerroUI.Media3D/light.rs",
+        "src/FerroUI.Media3D/material.rs",
+        "src/FerroUI.Media3D/matrix_3d.rs",
+        "src/FerroUI.Media3D/model_3d.rs",
+        "src/FerroUI.Media3D/point_3d.rs",
+        "src/FerroUI.Media3D/quaternion.rs",
+        "src/FerroUI.Media3D/rotation_3d.rs",
+        "src/FerroUI.Media3D/transform_3d.rs",
+        "src/FerroUI.Media3D/ui_element_3d.rs",
+        "src/FerroUI.Media3D/viewport_2d_visual_3d.rs",
+        "src/FerroUI.Media3D/viewport_3d_visual.rs",
+        "src/FerroUI.Media3D/visual_3d.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIMedia3D.Controls.viewport3d_pointer_over_diff_disjoint_and_noop",
+        "FerroLean.Src.FerroUIMedia3D.ControlsFiles.controls_mod_module_exports_contract",
+        "FerroLean.Src.FerroUIMedia3D.ControlsFiles.controls_viewport_3d_property_slot_precedence"
+      ],
+      "reason": "#2594/#2613/#2616: semantics-preserving binary-size refactor (cold VTable sub-tables, StoredSharedPure for cold StyledValues, scalar ValueTypes de-monomorphization with fast same-type path, lazy composition/backdrop hooks, MarkupType thunk dedup, Vello feature gating, and generated C ABI/composition sync); all framework and dotnet-native tests pass."
+    },
+    {
+      "unit": "src/FerroUI.Rendering.Contracts",
+      "files": [
+        "src/FerroUI.Rendering.Contracts/styled_value.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIRenderingContracts.BackdropEffectCache.backdrop_effect_cache_contract",
+        "FerroLean.Src.FerroUIRenderingContracts.BackspaceStart.a_flag_goes_as_one",
+        "FerroLean.Src.FerroUIRenderingContracts.BackspaceStart.something_goes"
+      ],
+      "reason": "#2594/#2613/#2616: semantics-preserving binary-size refactor (cold VTable sub-tables, StoredSharedPure for cold StyledValues, scalar ValueTypes de-monomorphization with fast same-type path, lazy composition/backdrop hooks, MarkupType thunk dedup, Vello feature gating, and generated C ABI/composition sync); all framework and dotnet-native tests pass."
+    },
+    {
+      "unit": "src/FerroUI.System",
+      "files": [
+        "src/FerroUI.System/lib.rs",
+        "src/FerroUI.System/styled_value.rs",
+        "src/FerroUI.System/task/executor.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUISystem.AsyncExecutor.executors_foreground_background_dispatch_safe",
+        "FerroLean.Src.FerroUISystem.AsyncExecutor.runnable_once_state_machine_never_double_polls",
+        "FerroLean.Src.FerroUISystem.BorrowCells.every_place_is_36_bytes_less"
+      ],
+      "reason": "#2594/#2613/#2616: semantics-preserving binary-size refactor (cold VTable sub-tables, StoredSharedPure for cold StyledValues, scalar ValueTypes de-monomorphization with fast same-type path, lazy composition/backdrop hooks, MarkupType thunk dedup, Vello feature gating, and generated C ABI/composition sync); all framework and dotnet-native tests pass."
+    },
+    {
+      "unit": "src/Vello/FerroUI.Vello",
+      "files": [
+        "src/Vello/FerroUI.Vello/Cargo.toml",
+        "src/Vello/FerroUI.Vello/active_tile_region.rs",
+        "src/Vello/FerroUI.Vello/drawing_context_impl.rs",
+        "src/Vello/FerroUI.Vello/drawing_context_impl/acrylic.rs",
+        "src/Vello/FerroUI.Vello/drawing_context_impl/box_shadows.rs",
+        "src/Vello/FerroUI.Vello/font_manager_impl.rs",
+        "src/Vello/FerroUI.Vello/helpers/flattened_cache.rs",
+        "src/Vello/FerroUI.Vello/helpers/image_decoding_helper.rs",
+        "src/Vello/FerroUI.Vello/helpers/image_saving_helper.rs",
+        "src/Vello/FerroUI.Vello/image_memory.rs",
+        "src/Vello/FerroUI.Vello/lib.rs",
+        "src/Vello/FerroUI.Vello/platform_render_interface.rs",
+        "src/Vello/FerroUI.Vello/vello_backend_context.rs",
+        "src/Vello/FerroUI.Vello/vello_typeface.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.Vello.FerroUIVello.ActiveTileRegion.vello_active_tile_mask_covers_every_dirty_pixel",
+        "FerroLean.Src.Vello.FerroUIVello.DrawingContextImpl.vello_box_shadow_closed_form_admissibility_bounds",
+        "FerroLean.Src.Vello.FerroUIVello.DrawingContextImpl.vello_box_shadow_offset_scales_in_local_space"
+      ],
+      "reason": "#2594/#2613/#2616: semantics-preserving binary-size refactor (cold VTable sub-tables, StoredSharedPure for cold StyledValues, scalar ValueTypes de-monomorphization with fast same-type path, lazy composition/backdrop hooks, MarkupType thunk dedup, Vello feature gating, and generated C ABI/composition sync); all framework and dotnet-native tests pass."
+    },
+    {
+      "unit": "src/Markup/FerroUI.Markup.Xaml.WinUI",
+      "files": [
+        "src/Markup/FerroUI.Markup.Xaml.WinUI/fixtures/winui_bindings.generated.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.Markup.FerroUIMarkupXamlWinUI.FerroUIMarkupXamlWinUIFixtures.winui_fixture_documents_5_pairwise_distinct"
+      ],
+      "reason": "#2594: regenerated compiled XAML binding fixture with #[optimize(size)] function attributes emitted by rust_emitter; zero semantic or dispatch-table change."
     }
   ]
 }

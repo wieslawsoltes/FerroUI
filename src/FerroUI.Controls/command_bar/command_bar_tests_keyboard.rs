@@ -133,6 +133,7 @@ ferro_impl_classes!(
     ButtonImpl
 );
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for VisibilityChangingCommandBarButton {
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         Self::parent_on_property_changed(this, change);

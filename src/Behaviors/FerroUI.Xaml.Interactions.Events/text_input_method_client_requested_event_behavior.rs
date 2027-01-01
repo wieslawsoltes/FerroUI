@@ -28,6 +28,7 @@ ferro_class! {
 
 ferroui_base::ferro_impl_classes!(TextInputMethodClientRequestedEventBehavior: FerroObjectImpl, StyledElementImpl);
 
+#[ferroui_base::ferro_override]
 impl TextInputMethodClientRequestedEventBehaviorImpl for TextInputMethodClientRequestedEventBehavior {
     fn on_text_input_method_client_requested(_this: &Self, _sender: &Interactive, _e: &TextInputMethodClientRequestedEventArgs) {}
 }

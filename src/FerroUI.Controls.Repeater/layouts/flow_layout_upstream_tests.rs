@@ -483,6 +483,7 @@ struct InspectingFlowLayout {
 }
 ferro_class!(InspectingFlowLayout: FlowLayout);
 ferro_impl_classes!(InspectingFlowLayout: FerroObjectImpl, LayoutImpl, VirtualizingLayoutImpl);
+#[ferroui_base::ferro_override]
 impl FlowLayoutImpl for InspectingFlowLayout {
     fn on_line_arranged(
         this: &Self,
@@ -930,6 +931,7 @@ impl AspectRatioRespectingControl {
         }
     }
 }
+#[ferroui_base::ferro_override]
 impl LayoutableImpl for AspectRatioRespectingControl {
     fn measure_override(_this: &Self, available: Size) -> Size {
         Self::two_by_one(available)

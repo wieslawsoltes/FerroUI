@@ -22,6 +22,7 @@ pub struct Class1 {
 
 ferro_class!(Class1: FerroObject);
 
+#[crate::ferro_override]
 impl FerroObjectImpl for Class1 {
     fn on_property_changed_core(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         this.core_changes.borrow_mut().push((

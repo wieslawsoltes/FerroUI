@@ -9,7 +9,7 @@ machines in section 8.4.1 there.
 
 | | macOS | Linux | Windows | WSL 2 |
 |---|---|---|---|---|
-| Rust (rustup) | stable, 1.99.1 | stable, 1.99.1 | stable MSVC, 1.99.1 | stable, 1.99.1 |
+| Rust (rustup) | stable, 1.101.0 | stable, 1.101.0 | stable MSVC, 1.101.0 | stable, 1.101.0 |
 | C/C++ toolchain | Xcode | `build-essential`, clang | Visual Studio Build Tools, LLVM | `build-essential`, clang |
 | GPU for the tests | Metal | Mesa or the vendor driver | Direct3D 12, Vulkan, OpenGL | Mesa d3d12 (OpenGL), Mesa Dozen (Vulkan) |
 | Lean 4 (elan) | `formal/lean-toolchain` | same | same | same |
@@ -20,9 +20,10 @@ machines in section 8.4.1 there.
 - **Git.** Clone the repository, then the submodule the Cargo workspace needs to resolve:
   `git submodule update --init third_party/ProGPU`. The other submodules are needed by the .NET
   bindings and the comparison benchmarks only (`git submodule update --init` takes all).
-- **Rust.** Install rustup and the stable toolchain. Several CI jobs pin `1.99.1`
-  (`.github/workflows/ci.yml`): install it too (`rustup toolchain install 1.99.1`) to reproduce
-  them. The workspace needs at least the `rust-version` of `Cargo.toml`.
+- **Rust.** Install rustup and the stable toolchain. Several CI jobs pin `1.101.0`
+  (`.github/workflows/build-performance.yml`, `pretext.yml`, `designer.yml`): install it too
+  (`rustup toolchain install 1.101.0`) to reproduce them. The workspace needs at least the
+  `rust-version` of `Cargo.toml` (`1.101`).
 - **Python 3.10 or later** for the scripts under `scripts/` and `formal/tools/`.
 - **Lean 4.** Install elan; the toolchain of `formal/lean-toolchain` is installed by elan the first
   time `lake` runs in `formal/`. The project has no packages of others: `cd formal && lake build`

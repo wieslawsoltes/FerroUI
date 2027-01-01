@@ -369,6 +369,7 @@ impl DelayedUniformTabPanel {
         self.set_transitions(Some(Transitions::from_items([transition.into()])));
     }
 }
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for DelayedUniformTabPanel {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
@@ -398,6 +399,7 @@ impl FerroObjectImpl for DelayedUniformTabPanel {
         }
     }
 }
+#[ferroui_base::ferro_override]
 impl VisualImpl for DelayedUniformTabPanel {
     fn on_attached_to_visual_tree(this: &Self, event: &VisualTreeAttachmentEventArgs) {
         Self::parent_on_attached_to_visual_tree(this, event);
@@ -410,6 +412,7 @@ impl VisualImpl for DelayedUniformTabPanel {
         this.clear_layout_observers();
     }
 }
+#[ferroui_base::ferro_override]
 impl LayoutableImpl for DelayedUniformTabPanel {
     fn measure_override(this: &Self, available: Size) -> Size {
         let count = source_children(this.children())

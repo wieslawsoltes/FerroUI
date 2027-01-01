@@ -78,6 +78,7 @@ ferro_properties! { impl CompletionList {
     pub fn empty_template_property() -> StyledProperty<Option<Rc<dyn IControlTemplate>>> { FerroProperty::register::<CompletionList, _>("EmptyTemplate", None) }
     pub fn item_template_property() -> StyledProperty<Option<Rc<dyn IDataTemplate>>> { FerroProperty::register::<CompletionList, _>("ItemTemplate", None) }
 } }
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for CompletionList {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);

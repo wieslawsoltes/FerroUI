@@ -399,6 +399,7 @@ ferro_impl_classes!(
     CanvasImpl
 );
 
+#[ferroui_base::ferro_override]
 impl LayoutableImpl for TestCanvas {
     fn measure_override(this: &Self, available_size: Size) -> Size {
         this.measure_count.set(this.measure_count.get() + 1);

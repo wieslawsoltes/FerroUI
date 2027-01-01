@@ -20,6 +20,7 @@ ferro_class!(BreakAction: StyledElementAction);
 ferro_class_info!(BreakAction { new: BreakAction::new });
 ferroui_base::ferro_impl_classes!(BreakAction: FerroObjectImpl, StyledElementImpl);
 
+#[ferroui_base::ferro_override]
 impl StyledElementActionImpl for BreakAction {
     fn execute(this: &Self, _sender: Option<&BoxedValue>, _parameter: Option<&BoxedValue>) -> Option<BoxedValue> {
         if !this.is_enabled() {

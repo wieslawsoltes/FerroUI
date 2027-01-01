@@ -104,6 +104,7 @@ ferro_class_info!(TimePickerPresenter {
 
 ferro_impl_classes!(TimePickerPresenter: StyledElementImpl, VisualImpl, LayoutableImpl, InteractiveImpl, ControlImpl);
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for TimePickerPresenter {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
@@ -126,6 +127,7 @@ impl FerroObjectImpl for TimePickerPresenter {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl TemplatedControlImpl for TimePickerPresenter {
     fn on_apply_template(this: &Self, e: &TemplateAppliedEventArgs) {
         Self::parent_on_apply_template(this, e);
@@ -217,6 +219,7 @@ impl TemplatedControlImpl for TimePickerPresenter {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl InputElementImpl for TimePickerPresenter {
     fn on_key_down(this: &Self, e: &KeyEventArgs) {
         if !e.handled() {
@@ -260,6 +263,7 @@ impl InputElementImpl for TimePickerPresenter {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl PickerPresenterBaseImpl for TimePickerPresenter {
     fn on_confirmed(this: &Self) {
         if let Some(items) = this.items() {

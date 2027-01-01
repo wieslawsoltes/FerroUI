@@ -241,6 +241,7 @@ ferro_class!(TextArea: Control);
 ferroui_base::ferro_class_info!(TextArea { new: TextArea::new });
 ferro_impl_classes!(TextArea: StyledElementImpl, InteractiveImpl);
 
+#[ferroui_base::ferro_override]
 impl ControlImpl for TextArea {}
 
 /// The editor's resolver of automation targets
@@ -252,6 +253,7 @@ fn automation_target(control: &Ref<Control>) -> Option<Ref<Control>> {
     Some(area.editor().map_or_else(|| area.upcast(), Ref::upcast))
 }
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for TextArea {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
@@ -301,6 +303,7 @@ impl FerroObjectImpl for TextArea {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl LayoutableImpl for TextArea {
     fn measure_override(this: &Self, available: Size) -> Size {
         this.measure_margins(available);
@@ -330,12 +333,14 @@ impl LayoutableImpl for TextArea {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl VisualImpl for TextArea {
     fn render(this: &Self, context: &mut DrawingContext) {
         this.render_text_view(context);
     }
 }
 
+#[ferroui_base::ferro_override]
 impl InputElementImpl for TextArea {
     fn as_scrollable(this: &Self) -> Option<&dyn IScrollable> {
         Some(this)

@@ -21,6 +21,7 @@ ferro_class_info!(GlobalDockTarget {
     new: GlobalDockTarget::new
 });
 ferro_impl_classes!(GlobalDockTarget:FerroObjectImpl,StyledElementImpl,VisualImpl,LayoutableImpl,InteractiveImpl,InputElementImpl,ControlImpl,TemplatedControlImpl);
+#[ferroui_base::ferro_override]
 impl DockTargetBaseImpl for GlobalDockTarget {
     fn default_dock_operation(_this: &Self) -> DockOperation {
         DockOperation::None

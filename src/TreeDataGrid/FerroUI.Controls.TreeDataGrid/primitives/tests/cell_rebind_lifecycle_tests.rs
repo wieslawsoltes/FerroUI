@@ -138,6 +138,7 @@ ferroui_base::ferro_impl_classes!(
     TemplatedControlImpl
 );
 
+#[ferroui_base::ferro_override]
 impl TreeDataGridCellImpl for HookCell {
     fn begin_rebind(this: &Self) {
         this.recorder.record("begin");

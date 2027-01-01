@@ -19,6 +19,7 @@ ferro_class! {
 
 crate::ferro_impl_classes!(PathSegment: FerroObjectImpl);
 
+#[crate::ferro_override]
 impl PathSegmentImpl for PathSegment {
     fn apply_to(_this: &Self, _ctx: &mut dyn IGeometryContext) {
         crate::refuse!(NotSupported, return, "PathSegment is abstract: 'apply_to' must be implemented by the deriving class")

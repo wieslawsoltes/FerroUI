@@ -405,7 +405,10 @@ pub extern "C" fn ferro_dotnet_selection_do(object: FerroHandle, what: i32, firs
 pub(crate) unsafe fn patch(table: *mut u8, hooks: u32) {
     if hooks & HOOK_TREES == 0 {
         // SAFETY: the caller's; a table starts with that of its base.
-        unsafe { (*(table as *mut <StyledElement as ObjectType>::VTable)).on_initialized = initialized_slot };
+        let styled = unsafe { &mut *(table as *mut <StyledElement as ObjectType>::VTable) };
+        let mut cold = *styled.cold;
+        cold.on_initialized = initialized_slot;
+        styled.cold = Box::leak(Box::new(cold));
     }
     if hooks & HOOK_SELECTING != 0 {
         // SAFETY: the caller's.
@@ -426,7 +429,7 @@ pub(crate) unsafe fn patch_tree(table: *mut u8, hooks: u32) {
 
 /// What a control does that is initialized, where .NET does nothing itself then: a class that does has it done by `SELECTION_SELECT_MARKED`.
 fn initialized_slot(this: &StyledElement) {
-    (original_table(this).on_initialized)(this);
+    (original_table(this).cold.on_initialized)(this);
     if let Some(control) = control_of(this.upcast()) {
         binding::select_marked(control, &marked_items(control));
     }

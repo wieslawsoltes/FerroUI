@@ -67,6 +67,7 @@ ferro_class_info!(ColorPaletteResources {
     },
 });
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for ColorPaletteResources {
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         Self::parent_on_property_changed(this, change);
@@ -90,6 +91,7 @@ impl FerroObjectImpl for ColorPaletteResources {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl ResourceProviderImpl for ColorPaletteResources {
     fn has_resources(this: &Self) -> bool {
         this.has_accent_color.get() || !this.colors.borrow().is_empty()

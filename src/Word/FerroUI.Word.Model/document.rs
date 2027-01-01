@@ -215,4 +215,17 @@ impl Document {
         sections.push((blocks.len().saturating_sub(1), self.section.clone()));
         sections
     }
+
+    /// The properties of the section that a top-level block of the body is in.
+    pub fn section_at(&self, block: usize) -> Arc<SectionProps> {
+        self.body()
+            .blocks
+            .get(block..)
+            .and_then(|blocks| {
+                blocks
+                    .iter()
+                    .find_map(|block| block.paragraph()?.section.clone())
+            })
+            .unwrap_or_else(|| self.section.clone())
+    }
 }

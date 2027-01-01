@@ -36,12 +36,14 @@ pub struct PopupRoot {
 ferro_class!(PopupRoot: WindowBase);
 ferro_impl_classes!(PopupRoot: VisualImpl, TemplatedControlImpl, ContentControlImpl);
 
+#[ferroui_base::ferro_override]
 impl ControlImpl for PopupRoot {
     fn on_create_automation_peer(this: &Self) -> Ref<crate::automation::peers::AutomationPeer> {
         crate::automation::peers::PopupRootAutomationPeer::new(this).upcast()
     }
 }
 
+#[ferroui_base::ferro_override]
 impl TopLevelImpl for PopupRoot {
     /// The popups that are currently open directly inside the popup of
     /// this root, in the order they were opened.
@@ -52,6 +54,7 @@ impl TopLevelImpl for PopupRoot {
 
 impl IFocusScope for PopupRoot {}
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for PopupRoot {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
@@ -91,6 +94,7 @@ ferroui_base::ferro_overrides! { impl StyledElementImpl for PopupRoot {
     }
 } }
 
+#[ferroui_base::ferro_override]
 impl InteractiveImpl for PopupRoot {
     /// The parent control in the event route.
     ///
@@ -101,6 +105,7 @@ impl InteractiveImpl for PopupRoot {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl InputElementImpl for PopupRoot {
     fn is_focus_scope(_this: &Self) -> bool {
         true
@@ -129,6 +134,7 @@ impl IHostedVisualTreeRoot for PopupRoot {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl LayoutableImpl for PopupRoot {
     fn measure_override(this: &Self, available_size: Size) -> Size {
         let max_auto_size =
@@ -167,6 +173,7 @@ impl LayoutableImpl for PopupRoot {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl WindowBaseImpl for PopupRoot {
     fn arrange_set_bounds(this: &Self, size: Size) -> Size {
         let mut reposition = false;

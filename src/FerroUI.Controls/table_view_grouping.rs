@@ -254,6 +254,7 @@ impl TableViewGroupHeader {
     );
 }
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for TableViewGroupHeader {
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         Self::parent_on_property_changed(this, change);
@@ -267,6 +268,7 @@ impl FerroObjectImpl for TableViewGroupHeader {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl InputElementImpl for TableViewGroupHeader {
     fn on_pointer_pressed(this: &Self, e: &PointerPressedEventArgs) {
         Self::parent_on_pointer_pressed(this, e);

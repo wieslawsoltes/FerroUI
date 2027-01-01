@@ -141,6 +141,7 @@ impl InheritedRecord {
     }
 
     #[cold]
+    #[optimize(size)]
     #[inline(never)]
     fn find_asked(&self, object: &FerroObject, by: InheritedHearing) -> u64 {
         let properties = self.values.iter().enumerate().fold(0, |bits, (at, (property, _))| bits | u64::from(by.may_hear(object, property)) << at);

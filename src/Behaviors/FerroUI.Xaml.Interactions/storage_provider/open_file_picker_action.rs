@@ -60,6 +60,7 @@ ferroui_base::ferro_overrides! {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl StyledElementActionImpl for OpenFilePickerAction {
     /// Executes the action.
     ///
@@ -77,6 +78,7 @@ impl StyledElementActionImpl for OpenFilePickerAction {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl OpenFilePickerActionImpl for OpenFilePickerAction {
     fn on_pick(this: &Self, args: &FilePickerEventArgs) {
         for (_, handler) in this.pick.snapshot().iter() {

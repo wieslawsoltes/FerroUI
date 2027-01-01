@@ -16,6 +16,7 @@ struct FixedSizeControl {
 ferro_class!(FixedSizeControl:Control);
 ferro_class_info!(FixedSizeControl {});
 ferro_impl_classes!(FixedSizeControl:FerroObjectImpl,StyledElementImpl,VisualImpl,InteractiveImpl,InputElementImpl,ControlImpl);
+#[ferroui_base::ferro_override]
 impl LayoutableImpl for FixedSizeControl {
     fn measure_override(this: &Self, _: Size) -> Size {
         this.size
@@ -29,6 +30,7 @@ struct FixedSizePinnedDockControl {
 ferro_class!(FixedSizePinnedDockControl:PinnedDockControl);
 ferro_class_info!(FixedSizePinnedDockControl {});
 ferro_impl_classes!(FixedSizePinnedDockControl:FerroObjectImpl,StyledElementImpl,VisualImpl,InteractiveImpl,InputElementImpl,ControlImpl,TemplatedControlImpl);
+#[ferroui_base::ferro_override]
 impl LayoutableImpl for FixedSizePinnedDockControl {
     fn measure_override(this: &Self, _: Size) -> Size {
         this.size

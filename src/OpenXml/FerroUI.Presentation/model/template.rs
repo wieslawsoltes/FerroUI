@@ -11,7 +11,7 @@ use ferroui_drawingml::text::{
     RunContent, TextAlignment, TextAnchor, TextBody, TextFont, TextSpacing, VerticalText,
 };
 use ferroui_drawingml::theme::Theme;
-use ferroui_drawingml::transform::EmuRect;
+use ferroui_drawingml::transform::{EmuRect, Transform2D};
 use ferroui_openxml::properties::CoreProperties;
 use ferroui_openxml::{ct, rel, Element, Ns, Package, Relationships, SmallStr};
 use std::sync::Arc;
@@ -341,6 +341,25 @@ pub(super) fn notes_page(uri: &str) -> Sheet {
     sheet
 }
 
+/// Where a page of notes has the slide and the notes.
+pub(super) fn notes_place(kind: K, (width, height): (i64, i64), slide: (i64, i64)) -> Option<Transform2D> {
+    let bounds = match kind {
+        K::SlideImage => {
+            // The slide is as large as the room above the middle allows.
+            let room = (width * 4 / 5, height * 3 / 8);
+            let image = if slide.0 * room.1 > slide.1 * room.0 {
+                (room.0, room.0 * slide.1 / slide.0.max(1))
+            } else {
+                (room.1 * slide.0 / slide.1.max(1), room.1)
+            };
+            EmuRect::new((width - image.0) / 2, height / 8, image.0, image.1)
+        }
+        K::Body => EmuRect::new(width / 10, height * 21 / 40, width * 4 / 5, height * 3 / 8),
+        _ => return None,
+    };
+    Some(Transform2D::new(bounds))
+}
+
 /// The master of the notes: the slide at the top, and the text under it.
 pub(super) fn notes_master(uri: &str, (width, height): (i64, i64), slide: (i64, i64)) -> Sheet {
     let mut sheet = Sheet::new(SheetKind::NotesMaster, uri);
@@ -348,25 +367,16 @@ pub(super) fn notes_master(uri: &str, (width, height): (i64, i64), slide: (i64, 
     let mut styles = plain_styles(12.0, 457_200);
     styles.default = None;
     sheet.text_styles = Some(Arc::new(TextStyles { body: Arc::new(styles), ..TextStyles::default() }));
-    // The slide is as large as the room above the middle allows.
-    let room = (width * 4 / 5, height * 3 / 8);
-    let image = if slide.0 * room.1 > slide.1 * room.0 {
-        (room.0, room.0 * slide.1 / slide.0)
-    } else {
-        (room.1 * slide.0 / slide.1, room.1)
-    };
-    let bounds = EmuRect::new((width - image.0) / 2, height / 8, image.0, image.1);
     let mut shape = Shape::placeholder(Placeholder::new(K::SlideImage, 2), TextBody::new(""));
     shape.text = None;
+    shape.set_transform(notes_place(K::SlideImage, (width, height), slide));
     let properties = shape.properties_mut();
-    properties.transform = Some(ferroui_drawingml::transform::Transform2D::new(bounds));
     properties.geometry = Some(Geometry::rectangle());
     properties.fill = Some(Fill::None);
     properties.line = Some(Arc::new(ferroui_drawingml::line::Line::solid(DrawingColor::rgb(0), 12_700)));
     sheet.add_shape(shape, "Slide Image Placeholder");
-    let bounds = EmuRect::new(width / 10, height * 21 / 40, width * 4 / 5, height * 3 / 8);
     let mut shape = Shape::placeholder(Placeholder::new(K::Body, 3), levels());
-    shape.set_transform(Some(ferroui_drawingml::transform::Transform2D::new(bounds)));
+    shape.set_transform(notes_place(K::Body, (width, height), slide));
     shape.properties_mut().geometry = Some(Geometry::rectangle());
     sheet.add_shape(shape, "Notes Placeholder");
     sheet

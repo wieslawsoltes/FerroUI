@@ -1,4 +1,4 @@
-use super::vulkan_global_api::{proc_loader, read_into_vec};
+use super::vulkan_global_api::{load_device_fn_v1_0, proc_loader, read_into_vec};
 use crate::IVulkanDevice;
 use ash::vk;
 use std::ffi::c_void;
@@ -33,6 +33,7 @@ impl VulkanDeviceApi {
     /// has (the swap chain functions without `VK_KHR_swapchain`, for
     /// instance) is replaced by a function that stops the program when it
     /// is called.
+    #[optimize(size)]
     pub fn new(device: &dyn IVulkanDevice) -> Self {
         let instance = device.instance();
         let device_handle = device.handle();
@@ -45,7 +46,7 @@ impl VulkanDeviceApi {
             instance.get_instance_proc_address(instance_handle, name)
         };
         Self {
-            fp: ash::DeviceFnV1_0::load(proc_loader(lookup)),
+            fp: load_device_fn_v1_0(&lookup),
             swapchain: ash::khr::swapchain::DeviceFn::load(proc_loader(lookup)),
             external_semaphore_fd: ash::khr::external_semaphore_fd::DeviceFn::load(proc_loader(lookup)),
             external_semaphore_win32: ash::khr::external_semaphore_win32::DeviceFn::load(proc_loader(lookup)),

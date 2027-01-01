@@ -25,6 +25,7 @@ pub struct PathFigure {
 ferro_class!(PathFigure: FerroObject);
 crate::ferro_class_info!(PathFigure { new: PathFigure::new });
 
+#[crate::ferro_override]
 impl FerroObjectImpl for PathFigure {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);

@@ -32,6 +32,7 @@ const XML_NAMESPACES_1: rt::XmlNamespaceTable = &[
 static BUILD_X_BIND_ROOT_XAML_DOCUMENT: rt::DocumentInfo = rt::DocumentInfo { base_uri: ::core::option::Option::Some("ferres://FerroUI.XBind.Fixture/x_bind_root.xaml"), namespaces: XML_NAMESPACES_0 };
 
 /// Generated from `x_bind_root.xaml`.
+#[optimize(size)]
 pub fn build_x_bind_root_xaml(
     service_provider: ::core::option::Option<::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>>,
 ) -> ::core::result::Result<::ferroui_base::Ref<::ferroui_controls::StackPanel>, ::ferroui_markup_xaml::XamlLoadError> {
@@ -180,6 +181,7 @@ pub fn build_x_bind_root_xaml(
     ::core::result::Result::Ok(stack_panel_0)
 }
 
+#[optimize(size)]
 fn build_x_bind_root_xaml_untyped(
     service_provider: ::core::option::Option<::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>>,
 ) -> ::core::result::Result<::ferroui_base::BoxedValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -191,6 +193,7 @@ fn build_x_bind_root_xaml_untyped(
 static BUILD_X_BIND_TEMPLATE_XAML_DOCUMENT: rt::DocumentInfo = rt::DocumentInfo { base_uri: ::core::option::Option::Some("ferres://FerroUI.XBind.Fixture/x_bind_template.xaml"), namespaces: XML_NAMESPACES_0 };
 
 /// Generated from `x_bind_template.xaml`.
+#[optimize(size)]
 pub fn build_x_bind_template_xaml(
     service_provider: ::core::option::Option<::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>>,
 ) -> ::core::result::Result<::ferroui_base::Ref<::ferroui_controls::ContentControl>, ::ferroui_markup_xaml::XamlLoadError> {
@@ -216,6 +219,7 @@ pub fn build_x_bind_template_xaml(
 }
 
 /// Builds the deferred content at `x_bind_template.xaml(5,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_x_bind_template_xaml_deferred_0(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -317,6 +321,7 @@ fn build_x_bind_template_xaml_deferred_0(
     ::core::result::Result::Ok(rt::to_value(stack_panel_0.clone()))
 }
 
+#[optimize(size)]
 fn build_x_bind_template_xaml_untyped(
     service_provider: ::core::option::Option<::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>>,
 ) -> ::core::result::Result<::ferroui_base::BoxedValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -328,6 +333,7 @@ fn build_x_bind_template_xaml_untyped(
 static BUILD_X_BIND_FUNCTIONS_XAML_DOCUMENT: rt::DocumentInfo = rt::DocumentInfo { base_uri: ::core::option::Option::Some("ferres://FerroUI.XBind.Fixture/x_bind_functions.xaml"), namespaces: XML_NAMESPACES_1 };
 
 /// Generated from `x_bind_functions.xaml`.
+#[optimize(size)]
 pub fn build_x_bind_functions_xaml(
     service_provider: ::core::option::Option<::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>>,
 ) -> ::core::result::Result<::ferroui_base::Ref<::ferroui_markup_xaml_tests::support::x_bind::XBindPage>, ::ferroui_markup_xaml::XamlLoadError> {
@@ -739,6 +745,7 @@ pub fn build_x_bind_functions_xaml(
 }
 
 /// Builds the deferred content at `x_bind_functions.xaml(23,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_x_bind_functions_xaml_deferred_0(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -770,6 +777,7 @@ fn build_x_bind_functions_xaml_deferred_0(
     ::core::result::Result::Ok(rt::to_value(text_block_0.clone()))
 }
 
+#[optimize(size)]
 fn build_x_bind_functions_xaml_untyped(
     service_provider: ::core::option::Option<::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>>,
 ) -> ::core::result::Result<::ferroui_base::BoxedValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -781,6 +789,7 @@ fn build_x_bind_functions_xaml_untyped(
 static BUILD_X_BIND_CASTS_XAML_DOCUMENT: rt::DocumentInfo = rt::DocumentInfo { base_uri: ::core::option::Option::Some("ferres://FerroUI.XBind.Fixture/x_bind_casts.xaml"), namespaces: XML_NAMESPACES_1 };
 
 /// Generated from `x_bind_casts.xaml`.
+#[optimize(size)]
 pub fn build_x_bind_casts_xaml(
     service_provider: ::core::option::Option<::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>>,
 ) -> ::core::result::Result<::ferroui_base::Ref<::ferroui_controls::StackPanel>, ::ferroui_markup_xaml::XamlLoadError> {
@@ -978,6 +987,7 @@ pub fn build_x_bind_casts_xaml(
     ::core::result::Result::Ok(stack_panel_0)
 }
 
+#[optimize(size)]
 fn build_x_bind_casts_xaml_untyped(
     service_provider: ::core::option::Option<::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>>,
 ) -> ::core::result::Result<::ferroui_base::BoxedValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -989,6 +999,7 @@ fn build_x_bind_casts_xaml_untyped(
 static BUILD_X_BIND_CONVERTERS_XAML_DOCUMENT: rt::DocumentInfo = rt::DocumentInfo { base_uri: ::core::option::Option::Some("ferres://FerroUI.XBind.Fixture/x_bind_converters.xaml"), namespaces: XML_NAMESPACES_1 };
 
 /// Generated from `x_bind_converters.xaml`.
+#[optimize(size)]
 pub fn build_x_bind_converters_xaml(
     service_provider: ::core::option::Option<::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>>,
 ) -> ::core::result::Result<::ferroui_base::Ref<::ferroui_markup_xaml_tests::support::x_bind::XBindPage>, ::ferroui_markup_xaml::XamlLoadError> {
@@ -1246,6 +1257,7 @@ pub fn build_x_bind_converters_xaml(
 }
 
 /// Builds the deferred content at `x_bind_converters.xaml(6,6)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_x_bind_converters_xaml_deferred_0(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -1254,6 +1266,7 @@ fn build_x_bind_converters_xaml_deferred_0(
     ::core::result::Result::Ok(rt::to_value(x_bind_tag_converter_0))
 }
 
+#[optimize(size)]
 fn build_x_bind_converters_xaml_untyped(
     service_provider: ::core::option::Option<::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>>,
 ) -> ::core::result::Result<::ferroui_base::BoxedValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -1265,6 +1278,7 @@ fn build_x_bind_converters_xaml_untyped(
 static BUILD_X_BIND_EVENTS_XAML_DOCUMENT: rt::DocumentInfo = rt::DocumentInfo { base_uri: ::core::option::Option::Some("ferres://FerroUI.XBind.Fixture/x_bind_events.xaml"), namespaces: XML_NAMESPACES_1 };
 
 /// Generated from `x_bind_events.xaml`.
+#[optimize(size)]
 pub fn build_x_bind_events_xaml(
     service_provider: ::core::option::Option<::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>>,
 ) -> ::core::result::Result<::ferroui_base::Ref<::ferroui_markup_xaml_tests::support::x_bind::XBindPage>, ::ferroui_markup_xaml::XamlLoadError> {
@@ -1427,6 +1441,7 @@ pub fn build_x_bind_events_xaml(
 }
 
 /// Builds the deferred content at `x_bind_events.xaml(14,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_x_bind_events_xaml_deferred_0(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -1451,6 +1466,7 @@ fn build_x_bind_events_xaml_deferred_0(
     ::core::result::Result::Ok(rt::to_value(button_0.clone()))
 }
 
+#[optimize(size)]
 fn build_x_bind_events_xaml_untyped(
     service_provider: ::core::option::Option<::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>>,
 ) -> ::core::result::Result<::ferroui_base::BoxedValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -1462,6 +1478,7 @@ fn build_x_bind_events_xaml_untyped(
 static BUILD_X_BIND_DEFAULT_MODE_XAML_DOCUMENT: rt::DocumentInfo = rt::DocumentInfo { base_uri: ::core::option::Option::Some("ferres://FerroUI.XBind.Fixture/x_bind_default_mode.xaml"), namespaces: XML_NAMESPACES_1 };
 
 /// Generated from `x_bind_default_mode.xaml`.
+#[optimize(size)]
 pub fn build_x_bind_default_mode_xaml(
     service_provider: ::core::option::Option<::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>>,
 ) -> ::core::result::Result<::ferroui_base::Ref<::ferroui_controls::StackPanel>, ::ferroui_markup_xaml::XamlLoadError> {
@@ -1581,6 +1598,7 @@ pub fn build_x_bind_default_mode_xaml(
     ::core::result::Result::Ok(stack_panel_0)
 }
 
+#[optimize(size)]
 fn build_x_bind_default_mode_xaml_untyped(
     service_provider: ::core::option::Option<::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>>,
 ) -> ::core::result::Result<::ferroui_base::BoxedValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -1592,6 +1610,7 @@ fn build_x_bind_default_mode_xaml_untyped(
 static BUILD_X_BIND_PHASES_XAML_DOCUMENT: rt::DocumentInfo = rt::DocumentInfo { base_uri: ::core::option::Option::Some("ferres://FerroUI.XBind.Fixture/x_bind_phases.xaml"), namespaces: XML_NAMESPACES_0 };
 
 /// Generated from `x_bind_phases.xaml`.
+#[optimize(size)]
 pub fn build_x_bind_phases_xaml(
     service_provider: ::core::option::Option<::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>>,
 ) -> ::core::result::Result<::ferroui_base::Ref<::ferroui_controls::ContentControl>, ::ferroui_markup_xaml::XamlLoadError> {
@@ -1617,6 +1636,7 @@ pub fn build_x_bind_phases_xaml(
 }
 
 /// Builds the deferred content at `x_bind_phases.xaml(5,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_x_bind_phases_xaml_deferred_0(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -1714,6 +1734,7 @@ fn build_x_bind_phases_xaml_deferred_0(
     ::core::result::Result::Ok(rt::to_value(stack_panel_0.clone()))
 }
 
+#[optimize(size)]
 fn build_x_bind_phases_xaml_untyped(
     service_provider: ::core::option::Option<::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>>,
 ) -> ::core::result::Result<::ferroui_base::BoxedValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -1725,6 +1746,7 @@ fn build_x_bind_phases_xaml_untyped(
 static BUILD_X_BIND_LOAD_XAML_DOCUMENT: rt::DocumentInfo = rt::DocumentInfo { base_uri: ::core::option::Option::Some("ferres://FerroUI.XBind.Fixture/x_bind_load.xaml"), namespaces: XML_NAMESPACES_0 };
 
 /// Generated from `x_bind_load.xaml`.
+#[optimize(size)]
 pub fn build_x_bind_load_xaml(
     service_provider: ::core::option::Option<::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>>,
 ) -> ::core::result::Result<::ferroui_base::Ref<::ferroui_controls::StackPanel>, ::ferroui_markup_xaml::XamlLoadError> {
@@ -1826,6 +1848,7 @@ pub fn build_x_bind_load_xaml(
 }
 
 /// Builds the deferred content at `x_bind_load.xaml(5,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_x_bind_load_xaml_deferred_0(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -1863,6 +1886,7 @@ fn build_x_bind_load_xaml_deferred_0(
 }
 
 /// Builds the deferred content at `x_bind_load.xaml(8,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_x_bind_load_xaml_deferred_1(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -1898,6 +1922,7 @@ fn build_x_bind_load_xaml_deferred_1(
 }
 
 /// Builds the deferred content at `x_bind_load.xaml(11,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_x_bind_load_xaml_deferred_2(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -1923,6 +1948,7 @@ fn build_x_bind_load_xaml_deferred_2(
     ::core::result::Result::Ok(rt::to_value(text_block_0.clone()))
 }
 
+#[optimize(size)]
 fn build_x_bind_load_xaml_untyped(
     service_provider: ::core::option::Option<::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>>,
 ) -> ::core::result::Result<::ferroui_base::BoxedValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -1934,6 +1960,7 @@ fn build_x_bind_load_xaml_untyped(
 static BUILD_X_BIND_CONTROL_TEMPLATE_XAML_DOCUMENT: rt::DocumentInfo = rt::DocumentInfo { base_uri: ::core::option::Option::Some("ferres://FerroUI.XBind.Fixture/x_bind_control_template.xaml"), namespaces: XML_NAMESPACES_0 };
 
 /// Generated from `x_bind_control_template.xaml`.
+#[optimize(size)]
 pub fn build_x_bind_control_template_xaml(
     service_provider: ::core::option::Option<::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>>,
 ) -> ::core::result::Result<::ferroui_base::Ref<::ferroui_controls::ContentControl>, ::ferroui_markup_xaml::XamlLoadError> {
@@ -1963,6 +1990,7 @@ pub fn build_x_bind_control_template_xaml(
 }
 
 /// Builds the deferred content at `x_bind_control_template.xaml(7,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_x_bind_control_template_xaml_deferred_0(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -2045,6 +2073,7 @@ fn build_x_bind_control_template_xaml_deferred_0(
 }
 
 /// Builds the deferred content at `x_bind_control_template.xaml(10,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_x_bind_control_template_xaml_deferred_1(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -2081,6 +2110,7 @@ fn build_x_bind_control_template_xaml_deferred_1(
     ::core::result::Result::Ok(rt::to_value(border_0.clone()))
 }
 
+#[optimize(size)]
 fn build_x_bind_control_template_xaml_untyped(
     service_provider: ::core::option::Option<::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>>,
 ) -> ::core::result::Result<::ferroui_base::BoxedValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -2092,6 +2122,7 @@ fn build_x_bind_control_template_xaml_untyped(
 static BUILD_X_BIND_WINDOW_XAML_DOCUMENT: rt::DocumentInfo = rt::DocumentInfo { base_uri: ::core::option::Option::Some("ferres://FerroUI.XBind.Fixture/x_bind_window.xaml"), namespaces: XML_NAMESPACES_0 };
 
 /// Generated from `x_bind_window.xaml`.
+#[optimize(size)]
 pub fn build_x_bind_window_xaml(
     service_provider: ::core::option::Option<::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>>,
 ) -> ::core::result::Result<::ferroui_base::Ref<::ferroui_controls::Window>, ::ferroui_markup_xaml::XamlLoadError> {
@@ -2126,6 +2157,7 @@ pub fn build_x_bind_window_xaml(
     ::core::result::Result::Ok(window_0)
 }
 
+#[optimize(size)]
 fn build_x_bind_window_xaml_untyped(
     service_provider: ::core::option::Option<::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>>,
 ) -> ::core::result::Result<::ferroui_base::BoxedValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -2152,6 +2184,7 @@ pub const DOCUMENTS: &[(&str, BuildDocument)] = &[
 /// `uri` (compared as upstream's `OrdinalIgnoreCase`, `rt::uri_equals`); `Ok(None)` if this
 /// file has no such document,
 /// the load error of the build if it fails.
+#[optimize(size)]
 pub fn try_load(
     service_provider: ::core::option::Option<&::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>>,
     uri: &str,
@@ -2166,6 +2199,7 @@ pub fn try_load(
 }
 
 /// Registers the documents of this file as the compiled markup of the assembly.
+#[optimize(size)]
 pub fn register_compiled_xaml() {
     ::ferroui_markup_xaml::FerroXamlLoader::register_compiled_xaml(ASSEMBLY_NAME, try_load);
 }

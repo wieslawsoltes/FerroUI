@@ -16,7 +16,7 @@ use crate::effects::{
 };
 use crate::generated::{ServerCompositionBrushHooks, ServerCompositionBrushProps};
 use crate::server::{
-    impl_server_render_resource, IAnimatedServerObject, IServerObject, IServerRenderResource,
+    impl_server_render_resource, IAnimatedServerObject, IServerObject, IServerPaintedBrush, IServerRenderResource,
     IServerRenderResourceObserver, ServerCompositionPropertySet, ServerCompositor, ServerObjectId,
     ServerRenderResource,
 };
@@ -86,6 +86,7 @@ impl ServerCompositionEffectBrush {
     /// Creates the brush for the graph of its factory, active: the UI-thread
     /// brush activates its server object when it is created.
     pub(crate) fn new(compositor: &Rc<ServerCompositor>, graph: Arc<EffectGraph>) -> Rc<ServerCompositionEffectBrush> {
+        crate::drawing::install_painted_brush_hooks();
         let brush = Rc::new_cyclic(|this: &Weak<ServerCompositionEffectBrush>| ServerCompositionEffectBrush {
             this: this.clone(),
             base: ServerRenderResource::new(
@@ -1363,6 +1364,16 @@ impl_server_render_resource!(
 
 impl ServerCompositionBrushHooks for ServerCompositionEffectBrush {}
 
+impl IServerPaintedBrush for ServerCompositionEffectBrush {
+    fn paint_composition_brush(&self, canvas: &mut dyn IDrawingContextImpl, rect: Rect) {
+        self.paint(canvas, rect);
+    }
+
+    fn can_isolate_painted_brush(&self, _depth: usize) -> bool {
+        self.can_paint_in_isolation()
+    }
+}
+
 impl IServerObject for ServerCompositionEffectBrush {
     fn deserialize_changes_core(&self, reader: &mut BatchStreamReader<'_>, committed_at: Duration) {
         self.props.deserialize_changes_core(self, reader, committed_at);
@@ -1389,6 +1400,10 @@ impl IServerObject for ServerCompositionEffectBrush {
     }
 
     fn as_render_resource(self: Rc<Self>) -> Option<Rc<dyn IServerRenderResource>> {
+        Some(self)
+    }
+
+    fn as_painted_brush(&self) -> Option<&dyn IServerPaintedBrush> {
         Some(self)
     }
 
@@ -1422,6 +1437,7 @@ pub struct ServerCompositionBackdropBrush {
 impl ServerCompositionBackdropBrush {
     /// Creates the brush, active.
     pub fn new(compositor: &Rc<ServerCompositor>) -> Rc<ServerCompositionBackdropBrush> {
+        crate::drawing::install_painted_brush_hooks();
         let brush = Rc::new_cyclic(|this: &Weak<ServerCompositionBackdropBrush>| ServerCompositionBackdropBrush {
             base: ServerRenderResource::new(
                 compositor,
@@ -1464,6 +1480,12 @@ impl_server_render_resource!(
 
 impl ServerCompositionBrushHooks for ServerCompositionBackdropBrush {}
 
+impl IServerPaintedBrush for ServerCompositionBackdropBrush {
+    fn paint_composition_brush(&self, canvas: &mut dyn IDrawingContextImpl, rect: Rect) {
+        self.paint(canvas, rect);
+    }
+}
+
 impl IServerObject for ServerCompositionBackdropBrush {
     fn deserialize_changes_core(&self, reader: &mut BatchStreamReader<'_>, committed_at: Duration) {
         self.props.deserialize_changes_core(self, reader, committed_at);
@@ -1478,6 +1500,10 @@ impl IServerObject for ServerCompositionBackdropBrush {
     }
 
     fn as_render_resource(self: Rc<Self>) -> Option<Rc<dyn IServerRenderResource>> {
+        Some(self)
+    }
+
+    fn as_painted_brush(&self) -> Option<&dyn IServerPaintedBrush> {
         Some(self)
     }
 
@@ -1512,6 +1538,7 @@ pub struct ServerCompositionHostBackdropBrush {
 impl ServerCompositionHostBackdropBrush {
     /// Creates the brush, active.
     pub fn new(compositor: &Rc<ServerCompositor>) -> Rc<ServerCompositionHostBackdropBrush> {
+        crate::drawing::install_painted_brush_hooks();
         let brush = Rc::new_cyclic(|this: &Weak<ServerCompositionHostBackdropBrush>| ServerCompositionHostBackdropBrush {
             base: ServerRenderResource::new(
                 compositor,
@@ -1558,6 +1585,12 @@ impl_server_render_resource!(
 
 impl ServerCompositionBrushHooks for ServerCompositionHostBackdropBrush {}
 
+impl IServerPaintedBrush for ServerCompositionHostBackdropBrush {
+    fn paint_composition_brush(&self, canvas: &mut dyn IDrawingContextImpl, rect: Rect) {
+        self.paint(canvas, rect);
+    }
+}
+
 impl IServerObject for ServerCompositionHostBackdropBrush {
     fn deserialize_changes_core(&self, reader: &mut BatchStreamReader<'_>, committed_at: Duration) {
         self.props.deserialize_changes_core(self, reader, committed_at);
@@ -1572,6 +1605,10 @@ impl IServerObject for ServerCompositionHostBackdropBrush {
     }
 
     fn as_render_resource(self: Rc<Self>) -> Option<Rc<dyn IServerRenderResource>> {
+        Some(self)
+    }
+
+    fn as_painted_brush(&self) -> Option<&dyn IServerPaintedBrush> {
         Some(self)
     }
 

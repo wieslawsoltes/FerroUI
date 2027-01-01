@@ -194,6 +194,7 @@ impl ICustomDrawOperation for CustomDrawOp {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl VisualImpl for CustomSkiaPage {
     fn render(this: &Self, context: &mut DrawingContext) {
         let op: Arc<dyn ICustomDrawOperation> = Arc::new(CustomDrawOp::new(

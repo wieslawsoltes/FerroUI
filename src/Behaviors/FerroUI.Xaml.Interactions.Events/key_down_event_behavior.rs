@@ -27,6 +27,7 @@ ferro_class! {
 
 ferroui_base::ferro_impl_classes!(KeyDownEventBehavior: FerroObjectImpl, StyledElementImpl);
 
+#[ferroui_base::ferro_override]
 impl KeyDownEventBehaviorImpl for KeyDownEventBehavior {
     fn on_key_down(_this: &Self, _sender: &Interactive, _e: &KeyEventArgs) {}
 }

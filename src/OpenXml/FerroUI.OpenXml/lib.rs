@@ -20,6 +20,7 @@ mod error;
 pub mod flat;
 mod ns;
 mod package;
+pub mod password;
 pub mod properties;
 pub mod rel;
 #[cfg(feature = "schema")]

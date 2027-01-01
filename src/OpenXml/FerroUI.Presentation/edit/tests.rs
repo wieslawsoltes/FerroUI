@@ -1,5 +1,5 @@
 use super::*;
-use crate::model::{Connection, PasteLook, Shape, ShapeContent};
+use crate::model::{Connection, Design, PasteLook, Shape, ShapeContent};
 use ferroui_drawingml::properties::Geometry;
 use ferroui_drawingml::table::{BuiltInStyle, CellRange};
 use ferroui_drawingml::text::{Autofit, Bullet, TextBody, TextPosition, TextRange};
@@ -11,7 +11,7 @@ use ferroui_platform_core::FerroLocator;
 use ferroui_render::Renderer;
 use ferroui_rendering_contracts::platform::{IFontManagerImpl, IPlatformRenderInterface, ITextShaperImpl};
 
-fn editor() -> Editor {
+pub(super) fn editor() -> Editor {
     let backend = Renderer::new().unwrap();
     let locator = FerroLocator::current_mutable();
     locator.bind::<dyn IFontManagerImpl>().to_constant(backend.font_manager().clone());
@@ -53,7 +53,7 @@ fn text_of(editor: &Editor, id: u32) -> String {
 /// Checks that what was made can be saved, that every part is valid, and that nothing leads to a
 /// part that is not there.
 #[track_caller]
-fn check(editor: &Editor) -> Presentation {
+pub(super) fn check(editor: &Editor) -> Presentation {
     let bytes = editor.document().save().unwrap();
     let back = Presentation::open(bytes).unwrap();
     let package = back.package();
@@ -173,6 +173,14 @@ fn words_at_the_caret_are_formatted() {
     // The size that is stepped from is the inherited one.
     editor.step_size(true);
     assert_eq!(editor.text_format().characters.size, Some(2_000));
+    editor.set_font_size(10.5);
+    assert_eq!(editor.text_format().characters.size, Some(1_050));
+    let [heading, body] = editor.theme_fonts();
+    assert_eq!(editor.font().as_ref(), Some(&body));
+    editor.set_font("Georgia");
+    assert_eq!(editor.font().as_deref(), Some("Georgia"));
+    editor.set_font(&heading);
+    assert_eq!(editor.font(), Some(heading));
     editor.change_case(LetterCase::EachWord);
     assert_eq!(text_of(&editor, id), "One Two Three Four");
     editor.change_case(LetterCase::Sentence);
@@ -1027,6 +1035,21 @@ fn a_yellow_handle_follows_the_pointer() {
 }
 
 #[test]
+fn what_is_in_a_presentation_is_counted() {
+    let mut editor = editor();
+    let before = editor.document().statistics();
+    assert!(editor.new_slide(Some((0, 1))));
+    let slide = editor.slide().unwrap();
+    let texts = editor.outline(slide);
+    assert!(editor.set_outline_text(slide, texts[1].shape, "One two\n\nThree"));
+    assert!(editor.set_notes_text(slide, "Four five six"));
+    assert!(editor.toggle_slides_hidden());
+    let after = editor.document().statistics();
+    assert_eq!((after.slides, after.hidden_slides, after.notes), (before.slides + 1, 1, before.notes + 1));
+    assert_eq!((after.words, after.paragraphs), (before.words + 6, before.paragraphs + 3));
+}
+
+#[test]
 fn notes_and_the_outline_are_written_as_plain_text() {
     let mut editor = editor();
     assert!(editor.set_notes_text(0, "Say hello"));
@@ -1049,4 +1072,113 @@ fn notes_and_the_outline_are_written_as_plain_text() {
     assert!(editor.set_outline_text(slide, texts[1].shape, "First\nDetail\nSecond"));
     assert_eq!(editor.sheet().title().as_deref(), Some("Plan"));
     check(&editor);
+}
+
+#[test]
+fn every_design_can_be_applied_saved_and_read_again() {
+    let size = (12_192_000, 6_858_000);
+    for design in Design::all() {
+        let source = design.build_with_size(size);
+        assert!(source.layout_count(0) >= 11, "{}", design.name);
+        let mut editor = editor();
+        let id = add(&mut editor, place(100, 100, 200, 100));
+        assert!(editor.apply_design(&source, false), "{}", design.name);
+        assert_eq!(editor.document().master_count(), 1, "{}", design.name);
+        assert!(editor.sheet().shape(id).is_some());
+        let theme = editor.document().theme(0);
+        assert_eq!(theme.name(), design.name);
+        let again = check(&editor);
+        assert_eq!(again.theme(0).colors, theme.colors);
+        for layout in 0..again.layout_count(0) {
+            let sheet = again.layout(0, layout).unwrap();
+            for shape in &sheet.shapes {
+                assert!(shape.placeholder.is_some() || shape.transform().is_some(), "{}: {}", design.name, sheet.name);
+            }
+        }
+        assert!(editor.undo());
+        assert_ne!(editor.document().theme(0).name(), design.name);
+    }
+}
+
+#[test]
+fn effects_of_the_gallery_replace_and_add() {
+    use crate::timing::{EffectClass, EffectOption, Preset, Target, Trigger};
+    let preset = |class, name| Preset::all().iter().find(|it| it.class == class && it.name == name).unwrap();
+    let (fly, spin) = (preset(EffectClass::Entrance, "Fly In"), preset(EffectClass::Emphasis, "Spin"));
+    let mut editor = editor();
+    let one = add(&mut editor, place(100, 100, 200, 100));
+    let two = add(&mut editor, place(400, 100, 200, 100));
+    assert!(editor.animate(Some(fly), None, false));
+    editor.select(Selection::shapes(vec![one, two]));
+    assert!(editor.animate(Some(spin), None, true));
+    let targets: Vec<_> = editor.timing().effects.iter().map(|it| (it.target.shape().unwrap(), it.trigger)).collect();
+    assert_eq!(targets, [(two, Trigger::Click), (one, Trigger::Click), (two, Trigger::With)]);
+    // Another effect in the place of all of them.
+    assert!(editor.animate(Some(fly), Some(fly.options[1]), false));
+    let effects = editor.timing().effects;
+    assert_eq!(effects.iter().map(|it| it.subtype).collect::<Vec<_>>(), [fly.options[1].subtype(); 2]);
+    assert!(editor.change_effects_of_selected("Duration", |effect| effect.set_duration(1_250.0)));
+    assert!(editor.set_effect_option(fly.options[2]));
+    let effects = editor.selected_effects();
+    assert!(effects.iter().all(|it| it.subtype == fly.options[2].subtype() && it.duration() == 1_250.0));
+    assert!(!editor.set_effect_option(EffectOption::Spokes(3)), "an effect without this variant stays");
+    // The text comes in parts.
+    editor.select(Selection::shape(one));
+    let text = TextBody::new("One\nTwo\nThree");
+    editor.change_shapes("Text", |shape, _| shape.text = Some(Arc::new(text.clone())));
+    assert!(editor.set_text_build(TextBuild::Paragraphs));
+    let parts: Vec<_> = editor.selected_effects().into_iter().map(|it| (it.target, it.trigger)).collect();
+    let part = |index| Target::Paragraphs(one, index, index);
+    let expected = [
+        (Target::Body(one), Trigger::Click),
+        (part(0), Trigger::With),
+        (part(1), Trigger::Click),
+        (part(2), Trigger::Click),
+    ];
+    assert_eq!(parts, expected);
+    check(&editor);
+    assert!(editor.set_text_build(TextBuild::AsOne));
+    assert_eq!(editor.text_build(), Some(TextBuild::AsOne));
+    assert_eq!(editor.selected_effects().len(), 1);
+    // A click on the other shape starts it.
+    assert!(editor.set_effect_trigger(Some(two)));
+    assert_eq!((editor.effect_trigger(), editor.timing().effects.len()), (Some(two), 1));
+    let back = check(&editor);
+    assert_eq!(crate::timing::Timing::read(back.slide(0).timing.as_ref().unwrap()).interactions.len(), 1);
+    assert!(editor.set_effect_trigger(None));
+    assert_eq!((editor.effect_trigger(), editor.timing().effects.len()), (None, 2));
+    assert!(editor.animate(None, None, false));
+    assert_eq!(editor.timing().effects.len(), 1);
+}
+
+#[test]
+fn background_styles_change_the_color_of_the_text() {
+    let mut editor = editor();
+    let id = add(&mut editor, place(100, 100, 200, 100));
+    let text = TextBody::new("Text");
+    editor.change_shapes("Style", |shape, _| (shape.style, shape.text) = (None, Some(Arc::new(text.clone()))));
+    editor.edit_shape(TextPlace { shape: id, cell: None }, true);
+    let dark = editor.text_color();
+    assert!(editor.set_background_style(BackgroundTone::Dark, 0, false));
+    editor.edit_shape(TextPlace { shape: id, cell: None }, true);
+    let light = editor.text_color();
+    assert_ne!(dark, light);
+    assert!(editor.sheet().colors.is_some());
+    check(&editor);
+    assert!(editor.undo(), "it is one step");
+    assert!(editor.sheet().colors.is_none() && editor.sheet().background.is_none());
+    assert!(editor.set_background_style(BackgroundTone::Dark, 2, true));
+    assert!(editor.sheet().colors.is_none() && editor.sheet().background.is_none());
+    editor.edit_shape(TextPlace { shape: id, cell: None }, true);
+    assert_eq!(editor.text_color(), light);
+    check(&editor);
+}
+
+#[test]
+fn every_variant_of_a_transition_has_its_name() {
+    for variants in crate::transition::TransitionKind::all() {
+        let names: std::collections::HashSet<_> = variants.iter().map(|kind| kind.option_name()).collect();
+        assert_eq!(names.len(), variants.len(), "{}", variants[0].name());
+        assert!(variants.len() == 1 || !names.contains(""), "{}", variants[0].name());
+    }
 }

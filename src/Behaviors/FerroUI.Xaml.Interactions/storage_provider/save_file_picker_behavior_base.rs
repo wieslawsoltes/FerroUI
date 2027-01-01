@@ -64,6 +64,7 @@ ferroui_base::ferro_overrides! {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl SaveFilePickerBehaviorBaseImpl for SaveFilePickerBehaviorBase {
     fn on_pick(this: &Self, args: &SaveFilePickerEventArgs) {
         for (_, handler) in this.pick.snapshot().iter() {

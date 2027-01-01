@@ -40,6 +40,7 @@ ferroui_base::ferro_class_info!(TextHighlighter {
     },
 });
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for TextHighlighter {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);

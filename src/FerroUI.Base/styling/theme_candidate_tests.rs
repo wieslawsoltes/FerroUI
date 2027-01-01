@@ -381,6 +381,7 @@ struct Keyed {
 ferro_class!(Keyed: Class1);
 ferro_impl_classes!(Keyed: FerroObjectImpl, VisualImpl, LayoutableImpl);
 
+#[crate::ferro_override]
 impl StyledElementImpl for Keyed {
     fn style_key_override(_this: &Self) -> &'static TypeInfo {
         KEY.with(Cell::get).unwrap_or(TestPanel::TYPE)

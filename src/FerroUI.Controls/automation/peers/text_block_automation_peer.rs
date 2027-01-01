@@ -15,6 +15,7 @@ pub struct TextBlockAutomationPeer {
 ferro_class!(TextBlockAutomationPeer: ControlAutomationPeer);
 ferroui_base::ferro_class_info!(TextBlockAutomationPeer {});
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for TextBlockAutomationPeer {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);

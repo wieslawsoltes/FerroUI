@@ -31,6 +31,7 @@ impl NewApplication for App {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl ApplicationImpl for App {
     fn on_framework_initialization_completed(this: &Self) {
         let lifetime = this.application_lifetime();

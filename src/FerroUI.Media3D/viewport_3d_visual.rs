@@ -54,6 +54,7 @@ ferro_class_info!(Viewport3DVisual {
     },
 });
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for Viewport3DVisual {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);

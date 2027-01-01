@@ -15,6 +15,7 @@ ferro_class!(QuadraticBezierSegment: PathSegment);
 crate::ferro_class_info!(QuadraticBezierSegment { new: QuadraticBezierSegment::new });
 ferro_impl_classes!(QuadraticBezierSegment: FerroObjectImpl);
 
+#[crate::ferro_override]
 impl PathSegmentImpl for QuadraticBezierSegment {
     fn apply_to(this: &Self, ctx: &mut dyn IGeometryContext) {
         ctx.quadratic_bezier_to(this.point1(), this.point2(), this.is_stroked());

@@ -28,6 +28,7 @@ impl NewApplication for App {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl ApplicationImpl for App {
     /// `Initialize()`: the theme, then the document of the application.
     fn initialize(this: &Self) {

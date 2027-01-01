@@ -10,9 +10,11 @@ ferroui_base::ferro_rust_paths! {
         crate::ColorPalette,
         crate::FontBox,
         crate::FontSizeBox,
+        crate::OfficeIcon,
         crate::ShapeGallery,
         crate::TableSizePicker,
         crate::TileGallery,
+        crate::TileView,
     ],
     types: [
     ],

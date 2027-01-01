@@ -12,8 +12,11 @@ pub struct ChartAutomationPeer {
 }
 ferro_class!(ChartAutomationPeer:ControlAutomationPeer);
 ferro_class_info!(ChartAutomationPeer {});
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for ChartAutomationPeer {}
+#[ferroui_base::ferro_override]
 impl ControlAutomationPeerImpl for ChartAutomationPeer {}
+#[ferroui_base::ferro_override]
 impl AutomationPeerImpl for ChartAutomationPeer {
     fn get_class_name_core(_this: &Self) -> String {
         "LiveChart".to_owned()

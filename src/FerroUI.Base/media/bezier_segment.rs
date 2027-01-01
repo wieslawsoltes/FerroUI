@@ -15,6 +15,7 @@ ferro_class!(BezierSegment: PathSegment);
 crate::ferro_class_info!(BezierSegment { new: BezierSegment::new });
 ferro_impl_classes!(BezierSegment: FerroObjectImpl);
 
+#[crate::ferro_override]
 impl PathSegmentImpl for BezierSegment {
     fn apply_to(this: &Self, ctx: &mut dyn IGeometryContext) {
         ctx.cubic_bezier_to(this.point1(), this.point2(), this.point3(), this.is_stroked());

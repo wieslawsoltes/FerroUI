@@ -54,6 +54,7 @@ ferro_impl_classes!(
     ContentControlImpl
 );
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for NotificationCard {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);

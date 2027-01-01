@@ -18,6 +18,7 @@ pub struct WindowAutomationPeer {
 ferro_class!(WindowAutomationPeer: WindowBaseAutomationPeer);
 ferroui_base::ferro_class_info!(WindowAutomationPeer {});
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for WindowAutomationPeer {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);

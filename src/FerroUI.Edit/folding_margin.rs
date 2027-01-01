@@ -149,12 +149,14 @@ pub(crate) fn round_to_odd_pixel(value: f64, pixel: f64) -> f64 {
     ((value - pixel) / (2.0 * pixel)).round() * 2.0 * pixel + pixel
 }
 
+#[ferroui_base::ferro_override]
 impl LayoutableImpl for FoldingMargin {
     fn measure_override(this: &Self, _: Size) -> Size {
         Size::new(this.preferred_width(), 0.0)
     }
 }
 
+#[ferroui_base::ferro_override]
 impl VisualImpl for FoldingMargin {
     fn render(this: &Self, context: &mut DrawingContext) {
         if let Some(view) = this.text_view() {
@@ -163,6 +165,7 @@ impl VisualImpl for FoldingMargin {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl InputElementImpl for FoldingMargin {
     fn on_pointer_pressed(this: &Self, event: &PointerPressedEventArgs) {
         Self::parent_on_pointer_pressed(this, event);

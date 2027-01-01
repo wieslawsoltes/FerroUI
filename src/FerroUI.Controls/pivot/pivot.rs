@@ -301,6 +301,7 @@ ferroui_base::ferro_properties! { impl Pivot {
     );
 } }
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for Pivot {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
@@ -336,6 +337,7 @@ impl FerroObjectImpl for Pivot {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl VisualImpl for Pivot {
     fn on_attached_to_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
         Self::parent_on_attached_to_visual_tree(this, e);
@@ -352,6 +354,7 @@ impl VisualImpl for Pivot {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl LayoutableImpl for Pivot {
     fn measure_override(this: &Self, available_size: Size) -> Size {
         let mut available = available_size;
@@ -379,6 +382,7 @@ impl LayoutableImpl for Pivot {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl TemplatedControlImpl for Pivot {
     fn on_apply_template(this: &Self, e: &TemplateAppliedEventArgs) {
         for subscription in this.template_subscriptions.borrow_mut().drain(..) {
@@ -441,6 +445,7 @@ impl TemplatedControlImpl for Pivot {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl InputElementImpl for Pivot {
     /// WinUI's `OnKeyDown`: Ctrl+PageDown and Ctrl+Tab move to the next item, Ctrl+PageUp and
     /// Ctrl+Shift+Tab to the previous one, wrapping while the headers wrap.
@@ -483,12 +488,14 @@ impl InputElementImpl for Pivot {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl ControlImpl for Pivot {
     fn on_create_automation_peer(this: &Self) -> Ref<crate::automation::peers::AutomationPeer> {
         crate::automation::peers::PivotAutomationPeer::new(this).upcast()
     }
 }
 
+#[ferroui_base::ferro_override]
 impl ItemsControlImpl for Pivot {
     fn create_container_for_item_override(
         _this: &Self,
@@ -574,6 +581,7 @@ impl ItemsControlImpl for Pivot {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl SelectingItemsControlImpl for Pivot {
     /// The items select through the pivot only (taps on the headers, pans, the keyboard).
     fn update_selection_from_event(

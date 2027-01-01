@@ -10,6 +10,7 @@
 //!   and field marks are single characters ([`chars`]), so an offset in the text is a place for
 //!   the caret.
 //! - [`docx`] reads and writes the files. What the model does not know is kept and written back.
+//! - [`edit`] changes a document in steps that can be undone.
 //! - [`resolve`] computes the formatting that styles, lists and direct properties give together.
 //!
 //! The crate depends on [`ferroui_openxml`] only and runs without a user interface.
@@ -19,13 +20,18 @@
 #[macro_use]
 mod macros;
 
+mod builtin;
 pub mod chars;
 mod content;
+mod dates;
 mod document;
 pub mod docx;
+pub mod edit;
 pub mod fields;
+mod formula;
 mod numbering;
 pub mod numbers;
+mod pattern;
 mod position;
 pub mod props;
 pub mod resolve;
@@ -34,9 +40,13 @@ mod settings;
 mod styles;
 mod theme;
 
+pub use builtin::*;
 pub use content::*;
+pub use dates::*;
 pub use document::*;
+pub use fields::FieldCode;
 pub use numbering::*;
+pub use pattern::{escape_search, PatternError};
 pub use position::*;
 pub use props::*;
 pub use resources::*;

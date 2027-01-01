@@ -213,6 +213,7 @@ impl<'a> FerroPropertyChangedEventArgs<'a> {
 }
 
 #[cold]
+#[optimize(size)]
 #[inline(never)]
 fn not_of_type(property: &FerroProperty, asked: &str) -> ! {
     panic!("property '{}' is of type {}, not {asked}", property.name(), property.property_type_name())

@@ -57,6 +57,7 @@ ferro_class! {
 
 ferro_impl_classes!(Shape: StyledElementImpl, InteractiveImpl, InputElementImpl, ControlImpl);
 
+#[ferroui_base::ferro_override]
 impl ShapeImpl for Shape {
     fn create_defining_geometry(_this: &Self) -> Option<Ref<Geometry>> {
         ferroui_base::refuse!(NotSupported, return None, "Shape is abstract: 'create_defining_geometry' must be implemented by the deriving class")
@@ -140,7 +141,9 @@ ferroui_base::ferro_overrides! { impl FerroObjectImpl for Shape {
     }
 } }
 
+#[ferroui_base::ferro_override]
 impl VisualImpl for Shape {
+    #[optimize(speed)]
     fn render(this: &Self, context: &mut DrawingContext) {
         let geometry = this.rendered_geometry();
 
@@ -183,7 +186,9 @@ impl VisualImpl for Shape {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl LayoutableImpl for Shape {
+    #[optimize(speed)]
     fn measure_override(this: &Self, available_size: Size) -> Size {
         let Some(defining_geometry) = this.defining_geometry() else {
             return Size::default();
@@ -192,6 +197,7 @@ impl LayoutableImpl for Shape {
         Self::calculate_size_and_transform(available_size, defining_geometry.bounds(), this.stretch()).0
     }
 
+    #[optimize(speed)]
     fn arrange_override(this: &Self, final_size: Size) -> Size {
         if let Some(defining_geometry) = this.defining_geometry() {
             // This should probably use the render bounds for the stroke

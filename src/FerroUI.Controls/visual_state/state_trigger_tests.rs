@@ -209,6 +209,7 @@ struct ControlSizeTrigger {
 ferro_class!(ControlSizeTrigger: StateTriggerBase);
 ferro_class_info!(ControlSizeTrigger {});
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for ControlSizeTrigger {
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         Self::parent_on_property_changed(this, change);

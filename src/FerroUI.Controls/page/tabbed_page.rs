@@ -87,6 +87,7 @@ ferro_class_info!(TabbedPage {
 
 ferro_impl_classes!(TabbedPage: LayoutableImpl, InteractiveImpl);
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for TabbedPage {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
@@ -141,6 +142,7 @@ ferroui_base::ferro_overrides! { impl StyledElementImpl for TabbedPage {
     }
 } }
 
+#[ferroui_base::ferro_override]
 impl VisualImpl for TabbedPage {
     fn on_attached_to_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
         Self::parent_on_attached_to_visual_tree(this, e);
@@ -165,6 +167,7 @@ impl VisualImpl for TabbedPage {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl InputElementImpl for TabbedPage {
     fn on_key_down(this: &Self, e: &KeyEventArgs) {
         Self::parent_on_key_down(this, e);
@@ -235,6 +238,7 @@ impl InputElementImpl for TabbedPage {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl TemplatedControlImpl for TabbedPage {
     fn on_apply_template(this: &Self, e: &TemplateAppliedEventArgs) {
         Self::parent_on_apply_template(this, e);
@@ -319,6 +323,7 @@ impl TemplatedControlImpl for TabbedPage {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl PageImpl for TabbedPage {
     fn update_content_safe_area_padding(this: &Self) {
         Self::parent_update_content_safe_area_padding(this);
@@ -348,6 +353,7 @@ impl PageImpl for TabbedPage {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl MultiPageImpl for TabbedPage {
     fn update_active_page_with(this: &Self, navigation_type: NavigationType) {
         if let Some(tab_control) = this.tab_control() {
@@ -358,6 +364,7 @@ impl MultiPageImpl for TabbedPage {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl SelectingMultiPageImpl for TabbedPage {
     fn apply_selected_index(this: &Self, index: i32) {
         if let Some(tab_control) = this.tab_control() {
@@ -368,6 +375,7 @@ impl SelectingMultiPageImpl for TabbedPage {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl ControlImpl for TabbedPage {
     fn on_create_automation_peer(this: &Self) -> Ref<crate::automation::peers::AutomationPeer> {
         crate::automation::peers::TabbedPageAutomationPeer::new(this).upcast()

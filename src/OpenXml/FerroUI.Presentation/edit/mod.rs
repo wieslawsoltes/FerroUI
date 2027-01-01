@@ -4,7 +4,9 @@
 //! [`Selection`], and turns keys and the pointer into its commands. Every command is one step of the
 //! undo history; the changes of a [gesture](Editor::begin_gesture) are one step together.
 
+mod animate;
 mod arrange;
+mod chart;
 mod clipboard;
 mod connector;
 mod correct;
@@ -23,17 +25,19 @@ mod table;
 mod tests;
 mod text;
 
+pub use animate::TextBuild;
 pub use arrange::{Alignment, Order};
+pub use chart::{ChartTable, ChartWorkbook};
 pub use clipboard::{Clip, ClipKind, CopiedFormat};
 pub use connector::{ConnectorEnd, ConnectorKind};
 pub use correct::CorrectOptions;
-pub use find::FindOptions;
+pub use find::{FindOptions, Statistics};
 pub use insert::{image_type, MediaFile};
 pub use lists::ListKind;
 pub use outline::OutlineText;
 pub use selection::{Selection, TextPlace, TextSelection};
 pub use shapes::{ResizeHandle, ResizeOptions};
-pub use slides::{FooterDate, Footers};
+pub use slides::{BackgroundTone, FooterDate, Footers};
 pub use snap::{Snap, SnapLine, SnapOptions, Snapper};
 pub use text::{LetterCase, Motion, TextFormat, TextView};
 
@@ -72,6 +76,8 @@ enum Merge {
     /// Writing outside of the sheet: the notes of a slide, or a shape in the outline.
     Notes(usize),
     Outline(usize, u32),
+    /// Changing the cells of a chart.
+    ChartData(u32),
 }
 
 /// A sheet that was laid out, with the state it is from.

@@ -51,7 +51,8 @@ impl ListKind {
         }
     }
 
-    fn bullet(&self) -> Bullet {
+    /// The bullet as paragraphs have it.
+    pub fn bullet(&self) -> Bullet {
         match self {
             ListKind::Bullet(character, _) => Bullet::Character(character.to_string().as_str().into()),
             ListKind::Number(scheme, start) => Bullet::Auto { scheme: *scheme, start: *start },

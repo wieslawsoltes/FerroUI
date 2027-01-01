@@ -35,6 +35,7 @@ ferroui_base::ferro_class_info!(HyperlinkAutomationPeer {
     ]
 });
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for HyperlinkAutomationPeer {}
 
 ferroui_base::ferro_overrides! { impl AutomationPeerImpl for HyperlinkAutomationPeer {

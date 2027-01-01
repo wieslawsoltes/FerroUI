@@ -27,6 +27,7 @@ ferro_class! {
 
 ferroui_base::ferro_impl_classes!(TextInputEventBehavior: FerroObjectImpl, StyledElementImpl);
 
+#[ferroui_base::ferro_override]
 impl TextInputEventBehaviorImpl for TextInputEventBehavior {
     fn on_text_input(_this: &Self, _sender: &Interactive, _e: &TextInputEventArgs) {}
 }

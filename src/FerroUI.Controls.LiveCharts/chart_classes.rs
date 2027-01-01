@@ -18,6 +18,7 @@ ferro_class_info!(CartesianChart {
     new: CartesianChart::new
 });
 ferro_impl_classes!(CartesianChart:StyledElementImpl,VisualImpl,LayoutableImpl,InteractiveImpl,InputElementImpl,ControlImpl);
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for CartesianChart {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
@@ -43,6 +44,7 @@ pub struct PieChart {
 ferro_class!(PieChart:LiveChart);
 ferro_class_info!(PieChart { new: PieChart::new });
 ferro_impl_classes!(PieChart:StyledElementImpl,VisualImpl,LayoutableImpl,InteractiveImpl,InputElementImpl,ControlImpl);
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for PieChart {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
@@ -70,6 +72,7 @@ ferro_class_info!(PolarChart {
     new: PolarChart::new
 });
 ferro_impl_classes!(PolarChart:StyledElementImpl,VisualImpl,LayoutableImpl,InteractiveImpl,InputElementImpl,ControlImpl);
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for PolarChart {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
@@ -100,6 +103,7 @@ ferro_class_info!(SankeyChart {
     new: SankeyChart::new
 });
 ferro_impl_classes!(SankeyChart:StyledElementImpl,VisualImpl,LayoutableImpl,InteractiveImpl,InputElementImpl,ControlImpl);
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for SankeyChart {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
@@ -127,6 +131,7 @@ ferro_class_info!(TreemapChart {
     new: TreemapChart::new
 });
 ferro_impl_classes!(TreemapChart:StyledElementImpl,VisualImpl,LayoutableImpl,InteractiveImpl,InputElementImpl,ControlImpl);
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for TreemapChart {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
@@ -152,6 +157,7 @@ pub struct GeoMap {
 ferro_class!(GeoMap:LiveChart);
 ferro_class_info!(GeoMap { new: GeoMap::new });
 ferro_impl_classes!(GeoMap:StyledElementImpl,VisualImpl,LayoutableImpl,InteractiveImpl,InputElementImpl,ControlImpl);
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for GeoMap {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);

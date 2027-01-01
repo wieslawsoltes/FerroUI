@@ -33,12 +33,14 @@ ferro_impl_classes!(TopLevelHost: StyledElementImpl, InteractiveImpl);
 // The automation peer override lives in `top_level_host_peers.rs`.
 ferroui_base::ferro_impl_classes!(TopLevelHost: FerroObjectImpl);
 
+#[ferroui_base::ferro_override]
 impl VisualImpl for TopLevelHost {
     fn bypass_flow_direction_policies(_this: &Self) -> bool {
         true
     }
 }
 
+#[ferroui_base::ferro_override]
 impl LayoutableImpl for TopLevelHost {
     fn measure_override(this: &Self, available_size: Size) -> Size {
         let inset = this.decoration_inset.get();

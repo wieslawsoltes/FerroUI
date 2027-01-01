@@ -45,6 +45,7 @@ ferroui_base::ferro_overrides! { impl FerroObjectImpl for MenuFlyoutPresenter {
     }
 } }
 
+#[ferroui_base::ferro_override]
 impl VisualImpl for MenuFlyoutPresenter {
     fn on_attached_to_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
         Self::parent_on_attached_to_visual_tree(this, e);
@@ -73,6 +74,7 @@ ferroui_base::ferro_properties! { impl MenuFlyoutPresenter {
     );
 } }
 
+#[ferroui_base::ferro_override]
 impl MenuBaseImpl for MenuFlyoutPresenter {
     fn close(this: &Self) {
         // The default menu interaction handler calls this

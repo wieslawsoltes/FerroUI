@@ -121,6 +121,7 @@ ferroui_base::ferro_overrides! { impl StyledElementImpl for TreeDataGridTemplate
     }
 } }
 
+#[ferroui_base::ferro_override]
 impl VisualImpl for TreeDataGridTemplateCell {
     fn on_detached_from_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
         Self::parent_on_detached_from_visual_tree(this, e);
@@ -132,6 +133,7 @@ impl VisualImpl for TreeDataGridTemplateCell {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl InputElementImpl for TreeDataGridTemplateCell {
     fn on_lost_focus(this: &Self, e: &FocusChangedEventArgs) {
         if this.end_edit_if_focus_lost() {
@@ -140,6 +142,7 @@ impl InputElementImpl for TreeDataGridTemplateCell {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl TemplatedControlImpl for TreeDataGridTemplateCell {
     fn on_apply_template(this: &Self, e: &TemplateAppliedEventArgs) {
         Self::parent_on_apply_template(this, e);
@@ -172,6 +175,7 @@ impl TemplatedControlImpl for TreeDataGridTemplateCell {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl TreeDataGridCellImpl for TreeDataGridTemplateCell {
     fn realize(
         this: &Self,

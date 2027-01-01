@@ -63,6 +63,7 @@ impl SelectionIndicator {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl ShapeImpl for SelectionIndicator {
     fn create_defining_geometry(this: &Self) -> Option<Ref<Geometry>> {
         // Fit the base corners before compensating animation scale, so the cached
@@ -89,6 +90,7 @@ ferroui_base::ferro_overrides! { impl StyledElementImpl for SelectionIndicator {
     }
 } }
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for SelectionIndicator {
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         Self::parent_on_property_changed(this, change);
@@ -117,6 +119,7 @@ impl FerroObjectImpl for SelectionIndicator {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl VisualImpl for SelectionIndicator {
     // The indicator is drawn by the content of its composition visual
     // (docs/porting/desktop-performance.md, section 9.42).
