@@ -5812,6 +5812,16 @@
         "FerroLean.Src.FerroUIPlatformCore.AnimationMath.directed_progress_bounded"
       ],
       "reason": "#2594/#2613: annotate AnyValue::any_value_eq, same_value, equals_of_one_type, and value_equals with #[optimize(speed)] so downstream opt-level=\"s\" crates keep fast boxed equality; zero semantic change."
+    },
+    {
+      "unit": "src/Markup/FerroUI.Markup.Xaml.WinUI",
+      "files": [
+        "src/Markup/FerroUI.Markup.Xaml.WinUI/fixtures/winui_bindings.generated.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.Markup.FerroUIMarkupXamlWinUI.FerroUIMarkupXamlWinUIFixtures.winui_fixture_documents_5_pairwise_distinct"
+      ],
+      "reason": "#2594: regenerated compiled XAML binding fixture with #[optimize(size)] function attributes emitted by rust_emitter; zero semantic or dispatch-table change."
     }
   ]
 }
