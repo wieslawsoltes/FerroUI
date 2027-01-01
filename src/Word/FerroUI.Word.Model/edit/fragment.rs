@@ -665,7 +665,7 @@ impl Editor {
 }
 
 /// A place behind a range that is taken away, where it is then.
-fn shifted(position: &Position, gone: &TextRange, left: &Position) -> Position {
+pub(super) fn shifted(position: &Position, gone: &TextRange, left: &Position) -> Position {
     if *position <= gone.start {
         return position.clone();
     }

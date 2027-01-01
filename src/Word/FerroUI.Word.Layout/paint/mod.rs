@@ -91,6 +91,11 @@ impl PagePainter {
         &self.images
     }
 
+    /// What the pictures and the text of the pages are made with.
+    pub fn render_interface(&self) -> &Rc<dyn IPlatformRenderInterface> {
+        &self.ink.render
+    }
+
     fn theme(&self, context: &Context) -> Rc<(DrawingTheme, ColorMap)> {
         let theme = context.resolver.theme();
         let mut known = self.theme.borrow_mut();

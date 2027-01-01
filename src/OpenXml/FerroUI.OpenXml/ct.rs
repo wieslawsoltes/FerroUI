@@ -208,3 +208,25 @@ pub const WORKSHEET_SORT_MAP: &str = "application/vnd.ms-excel.wsSortMap+xml";
 pub const WORKSHEET_THREADED_COMMENTS: &str = "application/vnd.ms-excel.threadedcomments+xml";
 pub const XML_SIGNATURE: &str =
     "application/vnd.openxmlformats-package.digital-signature-xmlsignature+xml";
+
+/// The type and the usual extension of an image, from its first bytes.
+pub fn of_image(data: &[u8]) -> Option<(&'static str, &'static str)> {
+    let starts = |magic: &[u8]| data.starts_with(magic);
+    Some(match () {
+        _ if starts(b"\x89PNG\r\n\x1a\n") => (PNG, "png"),
+        _ if starts(b"\xFF\xD8\xFF") => (JPEG, "jpeg"),
+        _ if starts(b"GIF8") => (GIF, "gif"),
+        _ if starts(b"BM") => (BMP, "bmp"),
+        _ if starts(b"II*\0") || starts(b"MM\0*") => (TIFF, "tiff"),
+        _ if starts(b"RIFF") && data.get(8..12) == Some(b"WEBP") => ("image/webp", "webp"),
+        _ if starts(b"\x01\0\0\0") && data.get(40..44) == Some(b" EMF") => (EMF, "emf"),
+        _ if starts(b"\xD7\xCD\xC6\x9A") => (WMF, "wmf"),
+        _ => {
+            let head = String::from_utf8_lossy(&data[..data.len().min(1_024)]);
+            if !head.contains("<svg") {
+                return None;
+            }
+            (SVG, "svg")
+        }
+    })
+}

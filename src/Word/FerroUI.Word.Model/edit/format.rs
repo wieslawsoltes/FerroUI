@@ -571,6 +571,24 @@ impl Editor {
         })
     }
 
+    /// Gives the selected paragraphs these tab stops and no others. Those of a style that are not
+    /// among them are cleared.
+    pub fn set_tabs(&mut self, tabs: &[Tab]) -> bool {
+        self.change_paragraphs(Action::ParagraphFormat, &mut |props, base| {
+            let below = base.tabs.as_deref().unwrap_or_default();
+            let below = below.iter().filter(|tab| tab.kind != TabKind::Clear);
+            let is_new = |tab: &&Tab| !below.clone().any(|known| known == *tab);
+            let mut own: Vec<Tab> = tabs.iter().filter(is_new).copied().collect();
+            let is_gone = |tab: &&Tab| !tabs.iter().any(|new| new.position == tab.position);
+            own.extend(below.clone().filter(is_gone).map(|tab| Tab {
+                kind: TabKind::Clear,
+                ..*tab
+            }));
+            own.sort_by_key(|tab| tab.position);
+            props.tabs = (!own.is_empty()).then_some(own);
+        })
+    }
+
     // ----- Styles -----
 
     /// Gives the selection a style: paragraphs one for paragraphs, text one for characters. A

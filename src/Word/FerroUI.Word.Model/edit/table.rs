@@ -374,12 +374,16 @@ impl Editor {
                 (cells.rows.0, cells.rows.0)
             };
             editor.add_rows(cells.story, &cells.table, at, like, count);
+            let last = at + count - 1;
+            let end = editor
+                .table_at(cells)
+                .and_then(|table| table.rows.get(last)?.cells.len().checked_sub(1));
             let select = Selection::of_cells(
                 &editor.document,
                 cells.story,
                 &cells.table,
                 (at, 0),
-                (at + count - 1, usize::MAX),
+                (last, end.unwrap_or(0)),
             );
             match select {
                 Some(select) => editor.selection = select,

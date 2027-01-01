@@ -2782,6 +2782,25 @@ dependencies = [
 ]
 
 [[package]]
+name = "ferroui-controls-word"
+version = "0.7.0-preview.1"
+dependencies = [
+ "ferroui-base",
+ "ferroui-build",
+ "ferroui-controls",
+ "ferroui-document-text",
+ "ferroui-drawingml",
+ "ferroui-headless",
+ "ferroui-markup-xaml",
+ "ferroui-markup-xaml-loader",
+ "ferroui-openxml",
+ "ferroui-platform-integration",
+ "ferroui-themes-fluent",
+ "ferroui-word-layout",
+ "ferroui-word-model",
+]
+
+[[package]]
 name = "ferroui-dawn"
 version = "0.7.0-preview.1"
 dependencies = [

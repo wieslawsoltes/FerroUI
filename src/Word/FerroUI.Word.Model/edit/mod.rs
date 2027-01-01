@@ -8,6 +8,7 @@
 //! caret one line up, the number of a page in a table of contents) the caller passes what the
 //! layout found.
 
+mod arrange;
 mod case;
 mod comment;
 mod control;
@@ -16,6 +17,7 @@ mod fields;
 mod find;
 mod format;
 mod fragment;
+mod gesture;
 mod guard;
 mod history;
 mod import;
@@ -80,6 +82,7 @@ pub struct Editor {
     typing: Option<Arc<RunProps>>,
     resolver: Option<Resolver>,
     matches: Option<find::Matches>,
+    gesture: Option<gesture::Gesture>,
     version: u64,
     /// Above 0 while changes are made that are never tracked.
     untracked: u32,
@@ -107,6 +110,7 @@ impl Editor {
             typing: None,
             resolver: None,
             matches: None,
+            gesture: None,
             version: 0,
             untracked: 0,
             origin: NEXT.fetch_add(1, Ordering::Relaxed),

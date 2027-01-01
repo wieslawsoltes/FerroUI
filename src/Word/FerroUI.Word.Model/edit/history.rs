@@ -268,6 +268,15 @@ impl History {
         self.redo.pop()
     }
 
+    /// Takes what can be done again away, to keep it for later.
+    pub fn take_all_redo(&mut self) -> Vec<Record> {
+        std::mem::take(&mut self.redo)
+    }
+
+    pub fn put_all_redo(&mut self, records: Vec<Record>) {
+        self.redo = records;
+    }
+
     pub fn put_undo(&mut self, record: Record) {
         self.undo.push(record);
     }

@@ -1,0 +1,30 @@
+<!-- The control themes of the Word controls for an application with the Simple theme, whose
+     brushes they use for everything around the pages. The pages themselves are white in the light
+     and the dark variant, as paper is. An application that uses the controls includes this
+     document; one that does not links none of it. -->
+<Styles xmlns="https://github.com/ferroui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <Styles.Resources>
+    <ResourceDictionary>
+      <ControlTheme x:Key="{x:Type WordEditor}" TargetType="WordEditor">
+        <Setter Property="Background" Value="{DynamicResource ThemeControlLowBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource ThemeForegroundLowBrush}" />
+        <Setter Property="Template">
+          <ControlTemplate>
+            <Border Background="{TemplateBinding Background}" ClipToBounds="True">
+              <Grid RowDefinitions="Auto,*" ColumnDefinitions="Auto,*">
+                <WordRuler Name="PART_HorizontalRuler" Grid.Column="1" />
+                <WordRuler Name="PART_VerticalRuler" Grid.Row="1" />
+                <ScrollViewer Name="PART_ScrollViewer"
+                              Grid.Row="1"
+                              Grid.Column="1"
+                              HorizontalScrollBarVisibility="Auto"
+                              VerticalScrollBarVisibility="Auto" />
+              </Grid>
+            </Border>
+          </ControlTemplate>
+        </Setter>
+      </ControlTheme>
+    </ResourceDictionary>
+  </Styles.Resources>
+</Styles>

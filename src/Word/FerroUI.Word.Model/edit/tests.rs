@@ -1410,3 +1410,119 @@ fn a_large_first_letter_is_taken_out_and_put_back() {
     assert!(top(&editor, 0).props.frame.is_none());
     assert_eq!(top(&editor, 0).runs.len(), 1);
 }
+
+#[test]
+fn a_gesture_is_one_step_and_leaves_nothing_when_it_is_given_up() {
+    let mut editor = editor(&["one"]);
+    editor.set_caret(at(0, 3));
+    editor.insert_text(" two");
+    editor.undo();
+    editor.begin_gesture();
+    for typed in ["a", "ab", "abc"] {
+        editor.update_gesture(Action::Typing, |editor| editor.insert_text(typed));
+        assert_eq!(text(&editor), format!("one{typed}\n"));
+    }
+    assert!(editor.cancel_gesture());
+    assert_eq!(text(&editor), "one\n");
+    assert!(
+        editor.redo(),
+        "what was undone before can still be done again"
+    );
+    assert_eq!(text(&editor), "one two\n");
+
+    editor.begin_gesture();
+    editor.update_gesture(Action::Typing, |editor| editor.insert_text("x"));
+    editor.update_gesture(Action::Typing, |editor| editor.insert_text("xy"));
+    assert!(editor.end_gesture());
+    assert_eq!(text(&editor), "one twoxy\n");
+    editor.undo();
+    assert_eq!(text(&editor), "one two\n");
+}
+
+#[test]
+fn new_rows_are_selected_whole() {
+    let mut editor = with_table(2, 3);
+    editor.set_caret(Position::new(
+        StoryId::BODY,
+        Path::top(0).inside(1, 1, 0),
+        0,
+    ));
+    assert!(editor.insert_rows(true));
+    let selected = editor.selected_cells().unwrap();
+    assert_eq!((selected.rows, selected.columns), ((2, 2), (0, 3)));
+    assert!(editor.selection().cells);
+}
+
+#[test]
+fn paragraphs_and_rows_move_past_each_other() {
+    let mut editor = editor(&["one", "two", "three"]);
+    editor.select(range((0, 1), (1, 2)));
+    assert!(editor.move_paragraphs(true));
+    assert_eq!(text(&editor), "three\none\ntwo\n");
+    assert_eq!(*editor.selection(), range((1, 1), (2, 2)));
+    assert!(!editor.move_paragraphs(true));
+    assert!(editor.move_paragraphs(false));
+    assert_eq!(text(&editor), "one\ntwo\nthree\n");
+    assert!(!editor.move_paragraphs(false));
+
+    let mut editor = with_table(3, 2);
+    let before = cells(&editor, 0);
+    select_cells(&mut editor, (0, 0), (0, 1));
+    assert!(editor.move_paragraphs(true));
+    let after = cells(&editor, 0);
+    assert_eq!((&after[0], &after[1]), (&before[1], &before[0]));
+    assert_eq!(
+        editor.selected_cells().map(|cells| cells.rows),
+        Some((1, 1))
+    );
+}
+
+#[test]
+fn headings_change_their_level() {
+    let mut editor = editor(&["Title", "Text"]);
+    editor.select(Selection::at(at(0, 0)));
+    assert!(editor.change_outline(false));
+    let style = |editor: &mut Editor| {
+        let id = editor.format().paragraph_style;
+        let document = editor.document();
+        document
+            .styles
+            .get(&id.expect("a style"))
+            .map(|style| style.name.to_string())
+    };
+    assert_eq!(style(&mut editor).as_deref(), Some("heading 1"));
+    assert!(editor.change_outline(true));
+    assert!(editor.change_outline(true));
+    assert_eq!(style(&mut editor).as_deref(), Some("heading 3"));
+    assert_eq!(*editor.selection(), Selection::at(at(0, 0)));
+}
+
+#[test]
+fn fields_become_text_and_digits_become_letters() {
+    let mut editor = editor(&["page "]);
+    editor.select(Selection::at(at(0, 5)));
+    editor.insert_field("PAGE", "12");
+    assert!(editor.unlink_fields());
+    assert_eq!(text(&editor), "page 12\n");
+    assert!(editor.document().body().fields(StoryId::BODY).is_empty());
+    editor.insert_text(" 2014");
+    assert!(editor.toggle_code());
+    assert_eq!(text(&editor), "page 12 \u{2014}\n");
+    assert!(editor.toggle_code());
+    assert_eq!(text(&editor), "page 12 2014\n");
+}
+
+#[test]
+fn text_that_looks_the_same_is_selected_together() {
+    let mut editor = editor(&["bold text bold", "bold"]);
+    for (block, from, to) in [(0, 0, 4), (0, 10, 14), (1, 0, 4)] {
+        editor.select(range((block, from), (block, to)));
+        editor.toggle(Toggle::Bold);
+    }
+    editor.select(Selection::at(at(0, 12)));
+    assert!(editor.select_similar());
+    assert_eq!(editor.selection().ranges(editor.document()).len(), 3);
+    editor.toggle(Toggle::Bold);
+    assert!(editor.select_similar());
+    assert_eq!(editor.selection().ranges(editor.document()).len(), 2);
+}
