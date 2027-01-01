@@ -149,10 +149,12 @@ members = [
     "src/OpenXml/FerroUI.Metafile",
     "src/OpenXml/FerroUI.Presentation",
     "src/OpenXml/FerroUI.OpenXml.Charts",
+    "src/OpenXml/FerroUI.OpenXml.Math",
     "src/FerroUI.Pdfium.Sys",
     "src/FerroUI.Controls.Pdf",
     "src/FerroUI.Controls.Office",
     "src/FerroUI.Controls.Presentation",
+    "src/FerroUI.Controls.Word",
     "src/FerroUI.Controls.ContextHelp",
     "src/FerroUI.Controls.Wizard",
     "src/FerroUI.Printing",
@@ -162,6 +164,7 @@ members = [
     "src/TreeDataGrid/FerroUI.TreeDataGrid.Core",
     "src/TreeDataGrid/FerroUI.Controls.TreeDataGrid",
     "src/Spreadsheet/FerroUI.Spreadsheet.Core",
+    "src/Spreadsheet/FerroUI.Spreadsheet.Rendering",
     "src/Spreadsheet/FerroUI.Spreadsheet.Xlsx",
     "src/StaticViewLocator/FerroUI.StaticViewLocator",
     "src/StaticViewLocator/FerroUI.StaticViewLocator.Macros",
@@ -467,6 +470,7 @@ ferroui-word-model = { version = "=0.7.0-preview.1", path = "src/Word/FerroUI.Wo
 ferroui-presentation = { version = "=0.7.0-preview.1", path = "src/OpenXml/FerroUI.Presentation" }
 ferroui-openxml = { version = "=0.7.0-preview.1", path = "src/OpenXml/FerroUI.OpenXml" }
 ferroui-openxml-charts = { version = "=0.7.0-preview.1", path = "src/OpenXml/FerroUI.OpenXml.Charts" }
+ferroui-openxml-math = { version = "=0.7.0-preview.1", path = "src/OpenXml/FerroUI.OpenXml.Math" }
 ferroui-pretext-contracts = { version = "=0.7.0-preview.1", path = "src/Pretext/FerroUI.Pretext.Contracts" }
 ferroui-pretext = { version = "=0.7.0-preview.1", path = "src/Pretext/FerroUI.Pretext" }
 ferroui-pretext-layout = { version = "=0.7.0-preview.1", path = "src/Pretext/FerroUI.Pretext.Layout" }
@@ -539,10 +543,12 @@ ferroui-pdfium-sys = { version = "=0.7.0-preview.1", path = "src/FerroUI.Pdfium.
 ferroui-controls-pdf = { version = "=0.7.0-preview.1", path = "src/FerroUI.Controls.Pdf" }
 ferroui-controls-office = { version = "=0.7.0-preview.1", path = "src/FerroUI.Controls.Office" }
 ferroui-controls-presentation = { version = "=0.7.0-preview.1", path = "src/FerroUI.Controls.Presentation" }
+ferroui-controls-word = { version = "=0.7.0-preview.1", path = "src/FerroUI.Controls.Word" }
 ferroui-controls-icons = { version = "=0.7.0-preview.1", path = "src/FerroUI.Controls.Icons" }
 ferroui-controls-virtual-image = { version = "=0.7.0-preview.1", path = "src/FerroUI.Controls.VirtualImage" }
 ferroui-treedatagrid-core = { version = "=0.7.0-preview.1", path = "src/TreeDataGrid/FerroUI.TreeDataGrid.Core" }
 ferroui-spreadsheet-core = { version = "=0.7.0-preview.1", path = "src/Spreadsheet/FerroUI.Spreadsheet.Core", default-features = false }
+ferroui-spreadsheet-rendering = { version = "=0.7.0-preview.1", path = "src/Spreadsheet/FerroUI.Spreadsheet.Rendering" }
 ferroui-spreadsheet-xlsx = { version = "=0.7.0-preview.1", path = "src/Spreadsheet/FerroUI.Spreadsheet.Xlsx" }
 ferroui-controls-treedatagrid = { version = "=0.7.0-preview.1", path = "src/TreeDataGrid/FerroUI.Controls.TreeDataGrid" }
 ferroui-static-view-locator = { version = "=0.7.0-preview.1", path = "src/StaticViewLocator/FerroUI.StaticViewLocator" }
@@ -666,6 +672,8 @@ icu_datetime = { version = "2.4", default-features = false, features = ["compile
 indexmap = "2.14"
 # A fast hasher for maps keyed by identities and short keys (the TreeDataGrid's recycle pools).
 rustc-hash = "2.1"
+sha1 = "0.10"
+sha2 = "0.10"
 smallvec = "1.16"
 raw-window-handle = "0.6"
 # GUIDs and UUIDs, one type for the workspace (docs/idiomatic-rust.md, section 2.2): the identifiers

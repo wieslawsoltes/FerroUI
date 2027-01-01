@@ -10,7 +10,7 @@ use ferroui_openxml::{units, Element, Error, Ns, Result};
 use std::sync::Arc;
 
 /// The most points that are read of one range: a column of a worksheet.
-const MAXIMUM_POINTS: usize = 1 << 20;
+pub(crate) const MAXIMUM_POINTS: usize = 1 << 20;
 
 /// What a setting means that is not in the file. Office 2007 leaves out what is off; for later
 /// versions most of what is left out is on.

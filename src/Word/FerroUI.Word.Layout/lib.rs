@@ -8,6 +8,7 @@ mod exclusion;
 mod flow;
 mod lines;
 mod locate;
+mod math;
 mod node;
 mod objects;
 mod page;
@@ -21,6 +22,11 @@ mod vml;
 
 pub use context::{Markup, Options};
 pub use ferroui_drawingml::drawing::{DrawTarget, Scene};
-pub use locate::{Caret, CellPlace, Locator, ObjectPlace, Patch, Reach, TableEdge, TextHit};
-pub use page::Layout;
-pub use paint::{PagePainter, PaintOptions, Pale};
+pub use ferroui_openxml_math as equations;
+pub use locate::{
+    Caret, CellPlace, EquationHit, EquationPart, EquationPlace, Locator, ObjectPlace, Patch, Reach,
+    TableEdge, TextHit,
+};
+pub use page::{Layout, PageEdge};
+pub use paint::{document_colors, PagePainter, PaintOptions, Pale};
+pub use shape::author_color;

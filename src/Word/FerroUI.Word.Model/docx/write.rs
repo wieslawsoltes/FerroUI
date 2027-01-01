@@ -20,6 +20,8 @@ pub struct Names {
     pub headers: FxHashMap<StoryId, String>,
     /// The numbers of the notes.
     pub notes: FxHashMap<StoryId, i32>,
+    /// The identifiers of the last paragraphs of comments that have none of their own.
+    pub comments: FxHashMap<StoryId, u32>,
     /// The number of the last annotation.
     pub annotation: i64,
 }

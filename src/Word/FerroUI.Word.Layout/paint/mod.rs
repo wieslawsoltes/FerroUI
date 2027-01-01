@@ -14,6 +14,7 @@ use crate::flow::{Content, FragmentKind};
 use crate::objects::{Area, FloatBox, FloatContent};
 use crate::shape::Live;
 use crate::table::{Edge, TableBox};
+pub use drawing::document_colors;
 pub(crate) use drawing::BoxAt;
 use ferroui_drawingml::color::ColorMap;
 use ferroui_drawingml::drawing::{Image, ImageCache, ImageSource, Painter as ShapePainter, Scene};
@@ -78,9 +79,11 @@ pub struct PagePainter {
 
 impl PagePainter {
     pub fn new(render: Rc<dyn IPlatformRenderInterface>) -> Self {
+        let images = ImageCache::default();
+        images.add_vector_reader(ferroui_metafile::vector_reader());
         Self {
             ink: Ink::new(render),
-            images: ImageCache::default(),
+            images,
             theme: RefCell::default(),
             drawings: drawing::Drawings::default(),
         }
@@ -91,16 +94,18 @@ impl PagePainter {
         &self.images
     }
 
+    /// What the pictures and the text of the pages are made with.
+    pub fn render_interface(&self) -> &Rc<dyn IPlatformRenderInterface> {
+        &self.ink.render
+    }
+
     fn theme(&self, context: &Context) -> Rc<(DrawingTheme, ColorMap)> {
         let theme = context.resolver.theme();
         let mut known = self.theme.borrow_mut();
         match &*known {
             Some((source, made)) if Arc::ptr_eq(source, theme) => made.clone(),
             _ => {
-                let made = match &*theme.element.local {
-                    "" => DrawingTheme::office(),
-                    _ => DrawingTheme::read(theme.element.clone()),
-                };
+                let made = drawing::read_theme(theme);
                 let made = Rc::new((made, drawing::color_map(context.resolver.settings())));
                 *known = Some((theme.clone(), made.clone()));
                 made

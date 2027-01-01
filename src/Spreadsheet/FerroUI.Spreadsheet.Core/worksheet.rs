@@ -4,7 +4,7 @@ use crate::address::{CellRef, RangeRef, MAX_COLUMNS, MAX_ROWS};
 use crate::conditional::ConditionalFormat;
 use crate::drawing::{Drawing, Sparkline};
 use crate::filter::{AutoFilter, Table};
-use crate::formula::{Expression, StructureChange};
+use crate::formula::StructureChange;
 use crate::page::PageSetup;
 use crate::store::{CellStore, StyleId};
 use crate::style::{Color, Font};
@@ -492,6 +492,21 @@ impl Worksheet {
         self.tables.iter().find(|table| table.range.contains(cell))
     }
 
+    /// The filters of the worksheet and of its tables.
+    pub fn filters(&self) -> impl Iterator<Item = &AutoFilter> {
+        self.auto_filter.as_deref().into_iter().chain(self.tables.iter().filter_map(|table| table.filter.as_ref()))
+    }
+
+    /// Whether a filter hides a row, which commands on a range then leave alone.
+    pub fn is_filtered_out(&self, row: u32) -> bool {
+        self.rows.get(row).is_hidden
+            && self.filters().any(|filter| {
+                row > filter.range.start.row
+                    && row <= filter.range.end.row
+                    && filter.columns.iter().any(|column| column.criteria.is_some())
+            })
+    }
+
     /// The cell whose dynamic array fills `cell`, and the cells of the array.
     pub fn spill_at(&self, cell: CellRef) -> Option<(CellRef, RangeRef)> {
         self.spills.iter().find(|(_, range)| range.contains(cell)).map(|(&anchor, &range)| (anchor, range))
@@ -607,13 +622,6 @@ impl Worksheet {
         page.column_breaks.retain_mut(|at| {
             moved(RangeRef::columns(*at, *at)).map(|range| *at = range.start.column).is_some()
         });
-        let map = |expression: &Expression| expression.after_change(change, |reference| reference.sheet.is_none());
-        for item in Arc::make_mut(&mut self.validations) {
-            item.map_formulas(&map);
-        }
-        for item in Arc::make_mut(&mut self.conditional_formats) {
-            item.map_formulas(&map);
-        }
     }
 
     /// Gives inserted cells the formats of the row above or the column to the left.

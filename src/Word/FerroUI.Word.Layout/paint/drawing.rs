@@ -5,12 +5,13 @@ use super::Sheet;
 use crate::context::Rgb;
 use crate::flow::Content;
 use crate::units::emu;
-use ferroui_drawingml::color::{ColorMap, Rgba, SchemeSlot};
+use ferroui_drawingml::color::{ColorMap, ColorScheme, Rgba, SchemeSlot};
 use ferroui_drawingml::drawing::{Scene, ShapeInput};
 use ferroui_drawingml::fill::Fill;
 use ferroui_drawingml::picture::PictureFill;
 use ferroui_drawingml::properties::{Appearance, Geometry, ShapeProperties, ShapeStyle, Styled};
 use ferroui_drawingml::text::{Autofit, BodyProperties, TextAnchor, VerticalText};
+use ferroui_drawingml::theme::Theme as DrawingTheme;
 use ferroui_drawingml::transform::{EmuRect, Transform2D};
 use ferroui_geometry::{Matrix, Rect, Size};
 use ferroui_openxml::{Element, Ns};
@@ -48,6 +49,19 @@ pub(crate) struct BoxAt {
     pub area: Rect,
     /// From the corner of the shape to the corner of the drawing.
     pub shape: Matrix,
+}
+
+/// The colors of the theme of a document, and what its names stand for.
+pub fn document_colors(document: &Document) -> (ColorScheme, ColorMap) {
+    let theme = read_theme(&document.theme);
+    (theme.colors, color_map(&document.settings))
+}
+
+pub(crate) fn read_theme(theme: &Theme) -> DrawingTheme {
+    match &*theme.element.local {
+        "" => DrawingTheme::office(),
+        _ => DrawingTheme::read(theme.element.clone()),
+    }
 }
 
 /// The names of the scheme as the settings of a document map them.

@@ -696,15 +696,21 @@ impl<'a> Flow<'a> {
         exclusion: Option<Exclusion>,
         key: FloatKey,
         y: f64,
-    ) -> Result<(), Again> {
+    ) -> Result<(f64, f64), Again> {
         let known = self.exclusions.0.iter().position(|known| known.key == key);
         let Some(exclusion) = exclusion else {
-            return Ok(());
+            return Ok((0.0, 0.0));
         };
         match known {
             Some(known) => {
-                if !self.exclusions.0[known].is_near(&exclusion) && !self.settled {
-                    return Err(Again(exclusion));
+                let known = &self.exclusions.0[known];
+                if !known.is_near(&exclusion) {
+                    if !self.settled {
+                        return Err(Again(exclusion));
+                    }
+                    // The text around it would move the object for ever: it goes where the text
+                    // left room for it.
+                    return Ok((known.left - exclusion.left, known.top - exclusion.top));
                 }
             }
             None => {
@@ -728,7 +734,7 @@ impl<'a> Flow<'a> {
                 self.exclusions.0.push(exclusion);
             }
         }
-        Ok(())
+        Ok((0.0, 0.0))
     }
 
     /// Places a floating object of a paragraph.
@@ -795,12 +801,12 @@ impl<'a> Flow<'a> {
             x,
         );
         let exclusion = objects::exclusion(anchor, &place, key);
-        self.exclude(exclusion, key, text_top)?;
+        let moved = self.exclude(exclusion, key, text_top)?;
         self.content.floats.push(FloatBox {
             key,
             block,
-            left: place.left,
-            top: place.top,
+            left: place.left + moved.0,
+            top: place.top + moved.1,
             width: place.width,
             height: place.height,
             behind: anchor.behind_text,
@@ -846,12 +852,12 @@ impl<'a> Flow<'a> {
                 let (left, top, right, bottom) = table;
                 room.right <= left || room.left >= right || room.bottom <= top || room.top >= bottom
             });
-            self.exclude(exclusion, float.key, y)?;
+            let moved = self.exclude(exclusion, float.key, y)?;
             self.content.floats.push(FloatBox {
                 key: float.key,
                 block,
-                left: place.left,
-                top: place.top,
+                left: place.left + moved.0,
+                top: place.top + moved.1,
                 width: place.width,
                 height: place.height,
                 behind: anchor.behind_text,
