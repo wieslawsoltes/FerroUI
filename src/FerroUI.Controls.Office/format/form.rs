@@ -62,6 +62,8 @@ pub struct Number {
 impl Number {
     /// Inches, for EMU.
     pub const INCHES: Self = Self { minimum: -500.0, maximum: 500.0, step: 0.1, format: "0.##\"\\\"\"" };
+    /// Centimeters, for EMU.
+    pub const CENTIMETERS: Self = Self { minimum: -1_270.0, maximum: 1_270.0, step: 0.1, format: "0.##' cm'" };
     pub const POINTS: Self = Self { minimum: 0.0, maximum: 1_584.0, step: 1.0, format: "0.## pt" };
     pub const PERCENT: Self = Self { minimum: 0.0, maximum: 100.0, step: 5.0, format: "0'%'" };
     pub const DEGREES: Self = Self { minimum: -3_600.0, maximum: 3_600.0, step: 5.0, format: "0.#'°'" };

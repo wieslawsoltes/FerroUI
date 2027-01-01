@@ -17,6 +17,7 @@ pub use generated::*;
 #[cfg(any(test, feature = "document-assets"))]
 mod assets;
 mod border_box;
+mod chart_data;
 mod charts;
 mod colors;
 mod commands;
@@ -36,6 +37,7 @@ mod themes;
 mod util;
 
 pub use border_box::BorderBox;
+pub use chart_data::{ChartData, ChartDataOwner, ChartFiles};
 pub use colors::from_palette;
 pub use commands::EditorCommand;
 pub use editor::{
