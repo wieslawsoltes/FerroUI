@@ -75,6 +75,10 @@
       "reason": "Docking JSON layout serializer crate consolidated into the five-crate Dock workspace in #2024; tracked for its own pay-for-use C ABI area in a follow-up."
     },
     {
+      "crate": "ferroui_spelling",
+      "reason": "Opt-in spell checker for dictionaries in the Hunspell format, added after the initial C ABI coverage waves; tracked for its own pay-for-use C ABI area in a follow-up."
+    },
+    {
       "crate": "ferroui_controls_map",
       "reason": "Tile-based MapControl crate added in #556 (#1635/#1641) after the initial C ABI coverage waves; tracked for its own pay-for-use C ABI area in a follow-up."
     },
