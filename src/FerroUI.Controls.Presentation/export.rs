@@ -25,7 +25,12 @@ impl Default for ExportOptions {
 }
 
 /// Draws an area of a sheet into a PNG file. `draw` gets a target in the units of the sheet.
-fn png_of(area: Rect, scale: f64, back: Color, draw: impl FnOnce(&mut dyn DrawTarget)) -> std::io::Result<Vec<u8>> {
+pub(crate) fn png_of(
+    area: Rect,
+    scale: f64,
+    back: Color,
+    draw: impl FnOnce(&mut dyn DrawTarget),
+) -> std::io::Result<Vec<u8>> {
     let pixels = |length: f64| (length * scale).round().clamp(1.0, 16_384.0) as i32;
     let bitmap = RenderTargetBitmap::new(PixelSize::new(pixels(area.width), pixels(area.height)));
     {

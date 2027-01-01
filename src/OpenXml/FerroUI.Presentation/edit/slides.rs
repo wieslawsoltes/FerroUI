@@ -6,8 +6,9 @@ use crate::model::{
 };
 use crate::timing::Timing;
 use crate::transition::Transition;
-use ferroui_drawingml::color::ColorScheme;
+use ferroui_drawingml::color::{ColorMap, ColorScheme, DrawingColor, SchemeColor};
 use ferroui_drawingml::fill::Fill;
+use ferroui_drawingml::properties::StyleReference;
 use ferroui_drawingml::text::{CharacterProperties, ParagraphProperties, TextBody};
 use ferroui_drawingml::theme::FontScheme;
 use std::sync::Arc;
@@ -45,6 +46,46 @@ fn moved_background(background: &Background, from: &Sheet, sheet: &mut Sheet) ->
         picture.blip.embed = Some(id);
     }
     background
+}
+
+/// Which colors of the theme are behind the text, and which are in front.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum BackgroundTone {
+    /// Dark text on the first light color.
+    Light,
+    /// Dark text on the second light color.
+    SecondLight,
+    /// Light text on the second dark color.
+    SecondDark,
+    /// Light text on the first dark color.
+    Dark,
+}
+
+impl BackgroundTone {
+    pub const ALL: [Self; 4] = [Self::Light, Self::SecondLight, Self::SecondDark, Self::Dark];
+
+    fn colors(self) -> ColorMap {
+        let light = ColorMap::default();
+        match self {
+            BackgroundTone::Light | BackgroundTone::SecondLight => light,
+            BackgroundTone::SecondDark | BackgroundTone::Dark => ColorMap {
+                background1: light.text1,
+                text1: light.background1,
+                background2: light.text2,
+                text2: light.background2,
+                others: light.others,
+            },
+        }
+    }
+
+    /// One of the three backgrounds of the theme, from 0 on.
+    pub fn background(self, style: u32) -> Background {
+        let color = match self {
+            BackgroundTone::Light | BackgroundTone::Dark => SchemeColor::Background1,
+            BackgroundTone::SecondLight | BackgroundTone::SecondDark => SchemeColor::Background2,
+        };
+        Background::Theme(StyleReference::new(1_001 + style.min(2), DrawingColor::scheme(color)))
+    }
 }
 
 impl Editor {
@@ -248,6 +289,47 @@ impl Editor {
         })
     }
 
+    /// Gives the selected slides, or all of them, one of the twelve backgrounds of the theme: three
+    /// styles in four tones. The text gets the color that is readable on it.
+    pub fn set_background_style(&mut self, tone: BackgroundTone, style: u32, to_all: bool) -> bool {
+        let (background, colors) = (tone.background(style), tone.colors());
+        let view = self.view();
+        self.run("Background Styles", None, |editor| {
+            if !editor.set_background(Some(&background), to_all) {
+                return false;
+            }
+            let slides = editor.chosen_slides();
+            editor.run_slides("Background Styles", |_, document| {
+                let own = |document: &Presentation, slide: usize| {
+                    let sheet = document.slide(slide);
+                    let master = document.layout_of(&sheet).map_or(0, |(master, _)| master);
+                    let same = document
+                        .master(master)
+                        .is_some_and(|master| master.colors.clone().unwrap_or_default() == colors);
+                    (!same).then(|| colors.clone())
+                };
+                match view {
+                    _ if to_all => {
+                        for master in 0..document.master_count() {
+                            document.change_master(master, |sheet| sheet.colors = Some(colors.clone()));
+                        }
+                        document.change_all(false, |sheet| sheet.colors.take().is_some());
+                    }
+                    SheetRef::Slide(_) => {
+                        for index in &slides {
+                            let own = own(document, *index);
+                            document.change_slide(*index, |sheet| sheet.colors = own);
+                        }
+                    }
+                    _ => {
+                        document.change_sheet(view, |sheet| sheet.colors = Some(colors.clone()))?;
+                    }
+                }
+                Some(slides)
+            })
+        })
+    }
+
     /// Leaves the shapes of the master off the selected slides, or brings them back.
     pub fn set_shows_master_shapes(&mut self, shows: bool) -> bool {
         let (slides, view) = (self.chosen_slides(), self.view());
@@ -297,9 +379,11 @@ impl Editor {
     /// Changes the animations of the slide that is edited.
     pub fn change_timing(&mut self, name: &'static str, change: impl FnOnce(&mut Timing)) -> bool {
         self.run(name, None, |editor| {
-            let mut timing = editor.timing();
+            let before = editor.timing();
+            let mut timing = before.clone();
             change(&mut timing);
-            editor.change_sheet(|sheet| sheet.timing = timing.write(&*sheet).map(Arc::new)).is_some()
+            timing != before
+                && editor.change_sheet(|sheet| sheet.timing = timing.write(&*sheet).map(Arc::new)).is_some()
         })
     }
 
