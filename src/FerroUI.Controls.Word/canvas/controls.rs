@@ -204,11 +204,15 @@ impl WordCanvas {
     /// Asks the application for the dialog or the pane that a command needs.
     pub(crate) fn request(&self, command: WordCommand) -> bool {
         let handler = self.request_handler.borrow().clone();
-        handler.is_some_and(|handler| handler(command))
+        if handler.is_some_and(|handler| handler(command)) {
+            return true;
+        }
+        let editor = self.find_ancestor_of_type::<crate::WordEditor>(false);
+        editor.is_some_and(|editor| editor.ask_for(command))
     }
 
-    /// Opens the dialogs and the panes for the commands that need one. The handler returns
-    /// whether it has something for the command.
+    /// Opens the panes and the dialogs for the commands that need one. The handler returns
+    /// whether it has something for the command; otherwise the editor opens its own dialog.
     pub fn set_request_handler(&self, handler: Option<Rc<dyn Fn(WordCommand) -> bool>>) {
         *self.request_handler.borrow_mut() = handler;
     }

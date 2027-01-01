@@ -4,8 +4,9 @@
 //!
 //! Every line of the script is a step: `click X Y [COUNT]`, `menu X Y`, `drag X Y X Y`, `move X Y`,
 //! `keys Ctrl+B`, `type TEXT`, `run COMMAND` (by the name of the command), `zoom FACTOR`,
-//! `table ROWS COLUMNS`, `image FILE`, `tool NAME`, `page NUMBER`, `text`, `marks`, `rulers`, `dark`, `picture NAME` and `save NAME`. `Ctrl+`, `Shift+` and
-//! `Alt+` can stand in front of `click` and `drag`.
+//! `table ROWS COLUMNS`, `image FILE`, `tool NAME`, `page NUMBER`, `wait MILLISECONDS`, `text`,
+//! `marks`, `rulers`, `dark`, `picture NAME` and `save NAME`. `Ctrl+`, `Shift+` and `Alt+` can
+//! stand in front of `click` and `drag`.
 
 use ferroui_base::input::{
     Key, KeyGesture, KeyModifiers, MouseButton, PhysicalKey, RawInputModifiers,
@@ -145,6 +146,18 @@ fn step(line: &str, window: &Ref<Window>, editor: &Ref<WordEditor>, folder: &Pat
             "painter" => WordTool::FormatPainter { keeps: false },
             shape => WordTool::Shape(shape.to_owned()),
         }),
+        "wait" => {
+            // Animations take the time of the clock.
+            let end = std::time::Instant::now()
+                + std::time::Duration::from_millis(
+                    numbers.first().map_or(400, |time| *time as u64),
+                );
+            while std::time::Instant::now() < end {
+                std::thread::sleep(std::time::Duration::from_millis(20));
+                settle();
+                let _ = window.capture_rendered_frame();
+            }
+        }
         "zoom" => editor.set_zoom_factor(numbers[0]),
         "page" => editor.canvas().show_page(numbers[0] as usize - 1),
         "marks" => {

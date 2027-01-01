@@ -12,6 +12,7 @@ use ferroui_drawingml::properties::{Geometry, ShapeProperties};
 use ferroui_drawingml::text::{Autofit, BodyProperties, VerticalText};
 use ferroui_geometry::{Rect, Size};
 use ferroui_openxml::Ns;
+use ferroui_word_model::edit::lies_across;
 use ferroui_word_model::resolve::ParagraphFormat;
 use ferroui_word_model::*;
 use std::rc::Rc;
@@ -52,11 +53,11 @@ impl Inline {
             Object::Drawing(drawing) => {
                 let [left, top, right, bottom] = drawing.effects.map(emu);
                 let width = emu(drawing.width);
+                let own = (width, context.drawing_height(drawing, width));
+                let (width, height) = placed_size(context, drawing, own);
                 let size = InlineObject {
                     width: width + left + right,
-                    ascent: context.drawing_height(drawing, width)
-                        + top
-                        + f64::from(look.style.style().rise),
+                    ascent: height + top + f64::from(look.style.style().rise),
                     descent: bottom,
                 };
                 (Self::Drawing, size)
@@ -278,12 +279,26 @@ pub(crate) fn inline_rect(
         return None;
     };
     let [left, top, ..] = drawing.effects.map(emu);
+    let width = emu(drawing.width);
+    let (width, height) = (width, context.drawing_height(drawing, width));
+    let placed = placed_size(context, drawing, (width, height));
     Some(Rect::new(
-        corner.0 + x + left,
-        corner.1 - size.ascent + top,
-        emu(drawing.width),
-        context.drawing_height(drawing, emu(drawing.width)),
+        corner.0 + x + left + (placed.0 - width) / 2.0,
+        corner.1 - size.ascent + top + (placed.1 - height) / 2.0,
+        width,
+        height,
     ))
+}
+
+/// The size of the box that a drawing is placed by.
+fn placed_size(context: &Context, drawing: &Drawing, (width, height): (f64, f64)) -> (f64, f64) {
+    let rotation = (rotation(drawing) * 60_000.0) as i32;
+    let is_old = matches!(&*drawing.element.local, "pict" | "object");
+    if !is_old && lies_across(rotation) && context.compatibility_mode() >= 14 {
+        (height, width)
+    } else {
+        (width, height)
+    }
 }
 
 /// How far a drawing is turned, in degrees.
@@ -408,6 +423,8 @@ pub(crate) struct Placed {
     pub top: f64,
     pub width: f64,
     pub height: f64,
+    /// Degrees.
+    turned: f64,
 }
 
 /// Places a floating drawing whose paragraph is in `column`, with the top of the paragraph and of
@@ -458,6 +475,8 @@ pub(crate) fn place(
         (margins.top, margins.bottom),
         context.drawing_height(drawing, width),
     );
+    let own = (width, height);
+    let (width, height) = placed_size(context, drawing, own);
     let (from, to) = match anchor.horizontal.0 {
         HorizontalBase::Page => (page.left, page.right),
         HorizontalBase::Margin => (margins.left, margins.right),
@@ -511,10 +530,23 @@ pub(crate) fn place(
         top
     };
     Placed {
-        left,
-        top,
-        width,
-        height,
+        left: left + (width - own.0) / 2.0,
+        top: top + (height - own.1) / 2.0,
+        width: own.0,
+        height: own.1,
+        turned: rotation(drawing),
+    }
+}
+
+impl Placed {
+    /// The corner and the size of the box around the drawing as it is turned.
+    fn around(&self) -> (f64, f64, f64, f64) {
+        let (sin, cos) = self.turned.to_radians().sin_cos();
+        let (sin, cos) = (sin.abs(), cos.abs());
+        let width = self.width * cos + self.height * sin;
+        let height = self.height * cos + self.width * sin;
+        let left = self.left + (self.width - width) / 2.0;
+        (left, self.top + (self.height - height) / 2.0, width, height)
     }
 }
 
@@ -523,16 +555,17 @@ use ferroui_word_model::Place as Place_;
 /// The room a floating drawing takes from the text.
 pub(crate) fn exclusion(anchor: &Anchor, place: &Placed, key: FloatKey) -> Option<Exclusion> {
     let [left, top, right, bottom] = anchor.distance.map(emu);
+    let (around_left, around_top, width, height) = place.around();
     let (side, contour) = match &anchor.wrap {
         TextWrap::None => return None,
         TextWrap::Square(side) => (Some(*side), None),
         TextWrap::TopBottom => (None, None),
         TextWrap::Tight { side, contour, .. } => {
             let corner = |&(x, y): &(i32, i32)| {
-                let x = place.left + place.width * f64::from(x) / 21_600.0;
-                let y = place.top + place.height * f64::from(y) / 21_600.0;
+                let x = around_left + width * f64::from(x) / 21_600.0;
+                let y = around_top + height * f64::from(y) / 21_600.0;
                 // The distance goes to both sides of the contour.
-                let middle = place.left + place.width / 2.0;
+                let middle = around_left + width / 2.0;
                 (if x < middle { x - left } else { x + right }, y)
             };
             let corners: Vec<(f64, f64)> = contour.iter().map(corner).collect();
@@ -541,10 +574,10 @@ pub(crate) fn exclusion(anchor: &Anchor, place: &Placed, key: FloatKey) -> Optio
     };
     let mut exclusion = Exclusion {
         key,
-        left: place.left - left,
-        top: place.top - top,
-        right: place.left + place.width + right,
-        bottom: place.top + place.height + bottom,
+        left: around_left - left,
+        top: around_top - top,
+        right: around_left + width + right,
+        bottom: around_top + height + bottom,
         side,
         contour,
     };

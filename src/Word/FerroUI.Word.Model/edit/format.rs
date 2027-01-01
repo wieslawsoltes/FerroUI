@@ -770,6 +770,25 @@ struct FormatReader<'r> {
     paragraphs: rustc_hash::FxHashSet<usize>,
 }
 
+impl Format {
+    /// The formatting that text has with the properties of a paragraph and of a run, such as the
+    /// ones that only name a style.
+    pub fn of(resolver: &Resolver, paragraph: &Arc<ParagraphProps>, run: &Arc<RunProps>) -> Self {
+        let format = resolver.paragraph(paragraph, None);
+        let mut reader = FormatReader::new(resolver);
+        let mut props = ParagraphProps::usual();
+        props.apply(&format.props);
+        reader.format = Some(Self {
+            paragraph: props,
+            paragraph_style: paragraph.style.clone(),
+            list: Some(format.list),
+            ..Self::default()
+        });
+        reader.add_run(run, &format);
+        reader.finish()
+    }
+}
+
 impl<'r> FormatReader<'r> {
     fn new(resolver: &'r Resolver) -> Self {
         Self {

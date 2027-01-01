@@ -36,9 +36,10 @@ use ferroui_controls::{ControlImpl, Panel, PanelImpl, TopLevel};
 use ferroui_word_layout::{PaintOptions, Pale};
 use ferroui_word_model::edit::{Editor, PlacedControl};
 use ferroui_word_model::{StoryKind, TextRange};
+pub(crate) use keyboard::platform_keys;
 pub use motion::Motion;
 pub use overlay::WordOverlay;
-pub(crate) use overlay::{brush, pen};
+pub(crate) use overlay::{brush, draw_symbol, pen};
 pub use page::PageView;
 use pointer::Drag;
 use std::cell::{Cell, RefCell};
@@ -533,11 +534,6 @@ impl WordCanvas {
         if !is_same || self.places.borrow().is_empty() {
             self.invalidate_measure();
         }
-    }
-
-    /// Lays the pages out again, as another arrangement of them needs it.
-    pub(crate) fn rearrange(&self) {
-        self.invalidate_measure();
     }
 
     // ----- Zoom -----

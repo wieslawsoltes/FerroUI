@@ -14,6 +14,7 @@ use crate::flow::{Content, FragmentKind};
 use crate::objects::{Area, FloatBox, FloatContent};
 use crate::shape::Live;
 use crate::table::{Edge, TableBox};
+pub use drawing::document_colors;
 pub(crate) use drawing::BoxAt;
 use ferroui_drawingml::color::ColorMap;
 use ferroui_drawingml::drawing::{Image, ImageCache, ImageSource, Painter as ShapePainter, Scene};
@@ -104,10 +105,7 @@ impl PagePainter {
         match &*known {
             Some((source, made)) if Arc::ptr_eq(source, theme) => made.clone(),
             _ => {
-                let made = match &*theme.element.local {
-                    "" => DrawingTheme::office(),
-                    _ => DrawingTheme::read(theme.element.clone()),
-                };
+                let made = drawing::read_theme(theme);
                 let made = Rc::new((made, drawing::color_map(context.resolver.settings())));
                 *known = Some((theme.clone(), made.clone()));
                 made

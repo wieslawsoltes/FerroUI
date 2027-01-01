@@ -25,6 +25,112 @@
           </ControlTemplate>
         </Setter>
       </ControlTheme>
+      <!-- The Fluent theme has no dialogs. The names of the parts and of the states are those of
+           ContentDialog. -->
+      <ControlTheme x:Key="{x:Type WordDialog}" TargetType="WordDialog">
+        <Setter Property="Foreground" Value="{DynamicResource SystemControlForegroundBaseHighBrush}" />
+        <Setter Property="Background" Value="{DynamicResource SystemControlBackgroundAltHighBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource SystemControlForegroundBaseLowBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="8" />
+        <Setter Property="IsTabStop" Value="False" />
+        <Setter Property="Template">
+          <ControlTemplate>
+            <Grid x:Name="LayoutRoot" IsVisible="False">
+              <Rectangle x:Name="SmokeLayerBackground" Fill="#4D000000" />
+              <Border x:Name="BackgroundElement"
+                      Background="{TemplateBinding Background}"
+                      BorderThickness="{TemplateBinding BorderThickness}"
+                      BorderBrush="{TemplateBinding BorderBrush}"
+                      CornerRadius="{TemplateBinding CornerRadius}"
+                      BoxShadow="0 8 24 0 #40000000"
+                      MinWidth="320"
+                      MaxWidth="760"
+                      Margin="12"
+                      HorizontalAlignment="Center"
+                      VerticalAlignment="Center"
+                      RenderTransformOrigin="50%,50%"
+                      KeyboardNavigation.TabNavigation="Cycle">
+                <Grid x:Name="DialogSpace" RowDefinitions="*,Auto">
+                  <ScrollViewer x:Name="ContentScrollViewer"
+                                HorizontalScrollBarVisibility="Disabled"
+                                VerticalScrollBarVisibility="Auto"
+                                IsTabStop="False">
+                    <Grid RowDefinitions="Auto,*" Margin="24,20,24,16">
+                      <ContentPresenter x:Name="Title"
+                                        Margin="0,0,0,12"
+                                        Content="{TemplateBinding Title}"
+                                        FontSize="18"
+                                        FontWeight="SemiBold"
+                                        TextWrapping="Wrap" />
+                      <ContentPresenter x:Name="Content"
+                                        Grid.Row="1"
+                                        Content="{TemplateBinding Content}"
+                                        ContentTemplate="{TemplateBinding ContentTemplate}"
+                                        TextWrapping="Wrap" />
+                    </Grid>
+                  </ScrollViewer>
+                  <Border x:Name="CommandSpace" Grid.Row="1" Padding="24,0,24,20">
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+                      <Button x:Name="PrimaryButton"
+                              MinWidth="96"
+                              HorizontalContentAlignment="Center"
+                              Content="{TemplateBinding PrimaryButtonText}"
+                              IsEnabled="{TemplateBinding IsPrimaryButtonEnabled}" />
+                      <Button x:Name="SecondaryButton"
+                              MinWidth="96"
+                              HorizontalContentAlignment="Center"
+                              Content="{TemplateBinding SecondaryButtonText}"
+                              IsEnabled="{TemplateBinding IsSecondaryButtonEnabled}" />
+                      <Button x:Name="CloseButton"
+                              MinWidth="96"
+                              HorizontalContentAlignment="Center"
+                              Content="{TemplateBinding CloseButtonText}" />
+                    </StackPanel>
+                  </Border>
+                </Grid>
+              </Border>
+            </Grid>
+          </ControlTemplate>
+        </Setter>
+        <Style Selector="^:showing /template/ Grid#LayoutRoot">
+          <Setter Property="IsVisible" Value="True" />
+        </Style>
+        <Style Selector="^:none-visible /template/ Border#CommandSpace">
+          <Setter Property="IsVisible" Value="False" />
+        </Style>
+        <Style Selector="^:secondary-visible /template/ Button#PrimaryButton">
+          <Setter Property="IsVisible" Value="False" />
+        </Style>
+        <Style Selector="^:close-visible /template/ Button#PrimaryButton">
+          <Setter Property="IsVisible" Value="False" />
+        </Style>
+        <Style Selector="^:secondary-close-visible /template/ Button#PrimaryButton">
+          <Setter Property="IsVisible" Value="False" />
+        </Style>
+        <Style Selector="^:primary-visible /template/ Button#SecondaryButton">
+          <Setter Property="IsVisible" Value="False" />
+        </Style>
+        <Style Selector="^:close-visible /template/ Button#SecondaryButton">
+          <Setter Property="IsVisible" Value="False" />
+        </Style>
+        <Style Selector="^:primary-close-visible /template/ Button#SecondaryButton">
+          <Setter Property="IsVisible" Value="False" />
+        </Style>
+        <Style Selector="^:primary-visible /template/ Button#CloseButton">
+          <Setter Property="IsVisible" Value="False" />
+        </Style>
+        <Style Selector="^:secondary-visible /template/ Button#CloseButton">
+          <Setter Property="IsVisible" Value="False" />
+        </Style>
+        <Style Selector="^:primary-secondary-visible /template/ Button#CloseButton">
+          <Setter Property="IsVisible" Value="False" />
+        </Style>
+        <Style Selector="^:primary-default /template/ Button#PrimaryButton">
+          <Setter Property="Background" Value="{DynamicResource AccentButtonBackground}" />
+          <Setter Property="Foreground" Value="{DynamicResource AccentButtonForeground}" />
+        </Style>
+      </ControlTheme>
     </ResourceDictionary>
   </Styles.Resources>
 </Styles>

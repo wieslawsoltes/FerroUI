@@ -36,6 +36,17 @@ pub enum TargetKind {
     Caption,
 }
 
+impl TargetKind {
+    pub const ALL: [Self; 6] = [
+        Self::NumberedItem,
+        Self::Heading,
+        Self::Bookmark,
+        Self::Footnote,
+        Self::Endnote,
+        Self::Caption,
+    ];
+}
+
 /// Something a cross-reference can lead to.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Target {
@@ -430,6 +441,29 @@ impl Editor {
             editor.selection = Selection::at(range.end.clone());
         });
         true
+    }
+
+    /// Makes the selected text a link to a heading or another part of the document.
+    pub fn link_to(&mut self, target: &Target, tooltip: Option<&str>, text: Option<&str>) -> bool {
+        if !self.can_edit_selection() {
+            return false;
+        }
+        self.change(Action::Hyperlink, |editor| {
+            let name = match target.kind {
+                TargetKind::Bookmark => target.name.clone(),
+                TargetKind::Heading => editor.hidden_bookmark(&target.range, "_Heading"),
+                _ => editor.hidden_bookmark(&target.range, "_Ref"),
+            };
+            let link = Hyperlink {
+                anchor: Some(name),
+                tooltip: tooltip.map(Str::from),
+                history: Some(true),
+                ..Hyperlink::default()
+            };
+            let has_text = text.is_some() || !editor.selection.is_caret();
+            let shown = text.or((!has_text).then_some(&*target.text));
+            editor.set_link(&link, shown)
+        })
     }
 
     /// Makes links in the selection, or the one at the caret, plain text.

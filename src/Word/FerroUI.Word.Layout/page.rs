@@ -576,6 +576,28 @@ impl Layout {
         }
     }
 
+    /// The count of lines of the body on the pages that are made.
+    pub fn line_count(&self) -> usize {
+        fn count(fragments: &[Fragment]) -> usize {
+            let lines = |fragment: &Fragment| match &fragment.kind {
+                FragmentKind::Paragraph(paragraph) => {
+                    let lines = paragraph.boxes().iter();
+                    lines.filter(|line| !line.beside).count()
+                }
+                FragmentKind::Table(table) => {
+                    let cells = table.cells.iter();
+                    cells.map(|cell| count(&cell.content.blocks)).sum()
+                }
+            };
+            fragments.iter().map(lines).sum()
+        }
+        let parts = self.pages.iter().flat_map(|at| &at.page.parts);
+        parts
+            .filter(|part| part.kind == StoryKind::Body)
+            .map(|part| count(&part.content.blocks))
+            .sum()
+    }
+
     /// Makes pages until all are there or the time is over. Returns whether all are there.
     pub fn advance(&mut self, time: Duration) -> bool {
         let end = Instant::now() + time;

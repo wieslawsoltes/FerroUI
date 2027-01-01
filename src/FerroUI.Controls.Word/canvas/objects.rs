@@ -4,11 +4,14 @@ use super::pointer::Keys;
 use super::target::Handle;
 use super::WordCanvas;
 use crate::commands::WordCommand;
+use crate::dialogs::WrapStyle;
 use ferroui_base::{Matrix, Point, Rect};
 use ferroui_openxml::units::{emu_to_pixels, pixels_to_emu};
 use ferroui_word_layout::{ObjectPlace, Patch};
 use ferroui_word_model::edit::{Action, ObjectOrder};
-use ferroui_word_model::{Anchor, Drawing, HorizontalBase, Object, Place, Position, VerticalBase};
+use ferroui_word_model::{
+    Anchor, Drawing, HorizontalBase, Object, Place, Position, TextWrap, VerticalBase, WrapSide,
+};
 use std::sync::Arc;
 
 /// The smallest size an object is dragged to.
@@ -246,6 +249,56 @@ impl WordCanvas {
         .unwrap_or(false)
     }
 
+    /// How text goes around the selected object.
+    pub(crate) fn object_wrap(&self) -> Option<WrapStyle> {
+        self.read(|editor| {
+            let at = editor.selected_object()?;
+            let drawing = editor.document().drawing_at(&at)?;
+            Some(WrapStyle::of(drawing.anchor.as_deref()))
+        })
+        .flatten()
+    }
+
+    pub(crate) fn wrap_object(&self, command: WordCommand) -> bool {
+        let Some(style) = command.wrap() else {
+            return false;
+        };
+        self.edit(|editor| {
+            let Some(at) = editor.selected_object() else {
+                return false;
+            };
+            let old = editor
+                .document()
+                .drawing_at(&at)
+                .and_then(|drawing| drawing.anchor.clone());
+            let side = match old.as_deref().map(|anchor| &anchor.wrap) {
+                Some(TextWrap::Square(side) | TextWrap::Tight { side, .. }) => *side,
+                _ => WrapSide::Both,
+            };
+            editor.set_object_wrap(&at, style.to_model(side, old.as_deref()))
+        })
+        .unwrap_or(false)
+    }
+
+    /// Turns or mirrors the selected object.
+    pub(crate) fn turn_object(&self, command: WordCommand) -> bool {
+        const QUARTER: i32 = 90 * 60_000;
+        self.edit(|editor| {
+            let Some(at) = editor.selected_object() else {
+                return false;
+            };
+            editor.change_drawing(&at, |drawing| {
+                let now = drawing.rotation();
+                match command {
+                    WordCommand::RotateRight => drawing.set_rotation(now + QUARTER),
+                    WordCommand::RotateLeft => drawing.set_rotation(now - QUARTER),
+                    _ => drawing.flip(command == WordCommand::FlipHorizontal),
+                };
+            })
+        })
+        .unwrap_or(false)
+    }
+
     // ----- Cropping -----
 
     pub fn is_cropping(&self) -> bool {
@@ -271,6 +324,15 @@ impl WordCanvas {
         self.overlay.invalidate_visual();
         self.update_cursor();
         true
+    }
+
+    /// Sets the caret into the text of the selected shape, which has one from then on.
+    pub(crate) fn open_object_text(&self) -> bool {
+        let Some(object) = self.selected_object() else {
+            return false;
+        };
+        self.edit(|editor| editor.open_shape_text(&object.position))
+            .unwrap_or(false)
     }
 
     /// Opens what was clicked twice: the text of a shape, or what the application has for it.

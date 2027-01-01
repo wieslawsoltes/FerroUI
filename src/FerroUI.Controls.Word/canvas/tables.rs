@@ -191,6 +191,56 @@ impl WordCanvas {
         true
     }
 
+    /// Makes the selected rows, or all with only a caret, as high as they are on average.
+    pub(crate) fn distribute_rows(&self) -> bool {
+        let (Some(session), Some(cells)) =
+            (self.session(), self.read(Editor::selected_cells).flatten())
+        else {
+            return false;
+        };
+        let count = self.read(|editor| {
+            let table = editor.document().story(cells.story)?.table(&cells.table)?;
+            Some(table.rows.len())
+        });
+        let Some(count) = count.flatten() else {
+            return false;
+        };
+        let whole = cells.rows.0 == cells.rows.1;
+        let (first, last) = if whole { (0, count - 1) } else { cells.rows };
+        let mut heights = vec![0.0; last - first + 1];
+        for page in self.shown_pages() {
+            let rows = session.locate(|_, locator| locator.rows(page, cells.story, &cells.table));
+            for (row, place) in rows {
+                if let Some(height) = row.checked_sub(first).and_then(|row| heights.get_mut(row)) {
+                    *height += place.rect.height;
+                }
+            }
+        }
+        // Rows on pages that are not shown have a height nobody knows yet.
+        let known: Vec<f64> = heights.into_iter().filter(|height| *height > 0.0).collect();
+        if known.is_empty() {
+            return false;
+        }
+        let height = known.iter().sum::<f64>() / known.len() as f64;
+        let height = (height * TWIPS).round() as i32;
+        self.edit(|editor| {
+            editor.change(Action::Table, |editor| {
+                let selection = editor.selection().clone();
+                if whole {
+                    let all = Selection::of_table(editor.document(), cells.story, &cells.table);
+                    editor.select(all.unwrap_or_else(|| selection.clone()));
+                }
+                let is_done = editor.change_rows(|row| {
+                    row.height = Some(height);
+                    row.height_rule = Some(LineRule::AtLeast);
+                });
+                editor.select(selection);
+                is_done
+            })
+        })
+        .unwrap_or(false)
+    }
+
     // ----- Edges -----
 
     pub(super) fn start_edge(

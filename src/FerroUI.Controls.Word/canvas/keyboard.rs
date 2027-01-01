@@ -43,6 +43,16 @@ impl WordCanvas {
                 Key::Tab | Key::Left | Key::Right | Key::Up | Key::Down
             );
         }
+        let is_menu =
+            e.key == Key::Apps || e.key == Key::F10 && e.key_modifiers == KeyModifiers::SHIFT;
+        if is_menu {
+            return self.open_menu_at_caret();
+        }
+        let opens = e.key == Key::Down && e.key_modifiers == KeyModifiers::ALT;
+        if opens && self.control_button().is_some() {
+            self.open_control();
+            return true;
+        }
         let keys = platform_keys();
         let command = [
             (&keys.copy, WordCommand::Copy),

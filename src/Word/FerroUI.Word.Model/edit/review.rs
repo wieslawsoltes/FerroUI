@@ -604,6 +604,15 @@ impl Editor {
         true
     }
 
+    /// Whether there are changes in the selection or at the caret.
+    pub fn has_change_here(&self) -> bool {
+        let range = self.selection.range();
+        let changes = self.document.changes(range.start.story);
+        changes
+            .iter()
+            .any(|change| change.range.start <= range.end && range.start <= change.range.end)
+    }
+
     /// Accepts or rejects the changes that the selection touches, or the one at the caret.
     pub fn settle_selected(&mut self, accept: bool) -> bool {
         let mut range = self.selection.range();

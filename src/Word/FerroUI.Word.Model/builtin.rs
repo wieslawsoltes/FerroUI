@@ -1072,4 +1072,27 @@ impl Document {
             ..Self::default()
         }
     }
+
+    /// A new document with the styles, the lists and the theme of this one.
+    pub fn empty_like(&self) -> Self {
+        let mut settings = self.settings.clone();
+        if settings.track_revisions()
+            || settings
+                .element
+                .child(Ns::W, "documentProtection")
+                .is_some()
+        {
+            let settings = Arc::make_mut(&mut settings);
+            settings.set_flag("trackRevisions", false);
+            settings.set("documentProtection", None);
+        }
+        Self {
+            styles: self.styles.clone(),
+            numbering: self.numbering.clone(),
+            theme: self.theme.clone(),
+            resources: self.resources.clone(),
+            settings,
+            ..Self::default()
+        }
+    }
 }

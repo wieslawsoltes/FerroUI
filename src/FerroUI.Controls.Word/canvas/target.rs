@@ -38,11 +38,11 @@ pub(super) enum Target {
     Object(Box<ObjectPlace>),
     Text(usize, TextHit),
     /// In front of a line.
-    Margin(usize, TextHit),
+    Margin(TextHit),
     /// A header or a footer that is not edited now.
     Edge(usize, bool),
     /// The text, while a header is edited.
-    Body(usize),
+    Body,
     /// The button of a content control.
     Control,
     Nothing,
@@ -172,7 +172,7 @@ impl WordCanvas {
                     .all(|edge| !edge.area.contains(point))
             });
             if is_in_body {
-                return Target::Body(page);
+                return Target::Body;
             }
         }
         let reach = self.reach();
@@ -201,7 +201,7 @@ impl WordCanvas {
                 }
             }
             if is_in_margin(locator, page, point, &hit) {
-                return Target::Margin(page, hit);
+                return Target::Margin(hit);
             }
             Target::Text(page, hit)
         })
@@ -239,7 +239,7 @@ impl WordCanvas {
             Target::Object(_) | Target::Control => Is::Arrow,
             Target::Text(_, hit) if self.is_on_link(hit) => Is::Hand,
             Target::Text(..) => Is::Ibeam,
-            Target::Edge(..) | Target::Body(_) | Target::Nothing => Is::Arrow,
+            Target::Edge(..) | Target::Body | Target::Nothing => Is::Arrow,
         }
     }
 

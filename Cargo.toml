@@ -667,6 +667,8 @@ icu_datetime = { version = "2.4", default-features = false, features = ["compile
 indexmap = "2.14"
 # A fast hasher for maps keyed by identities and short keys (the TreeDataGrid's recycle pools).
 rustc-hash = "2.1"
+sha1 = "0.10"
+sha2 = "0.10"
 smallvec = "1.16"
 raw-window-handle = "0.6"
 # GUIDs and UUIDs, one type for the workspace (docs/idiomatic-rust.md, section 2.2): the identifiers

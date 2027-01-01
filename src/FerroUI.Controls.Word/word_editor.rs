@@ -199,6 +199,7 @@ impl WordEditor {
                 this.invalidate_rulers();
             }
         });
+        this.connect_menus();
         this
     }
 
@@ -224,6 +225,18 @@ impl WordEditor {
             }));
         }
         self.on_changed(SessionChange::ALL);
+    }
+
+    /// Opens what a command needs before it can do something.
+    pub(crate) fn ask_for(&self, command: WordCommand) -> bool {
+        match command {
+            WordCommand::New => self.new_document(),
+            WordCommand::Open => self.open_file(),
+            WordCommand::Save => self.save_file(false),
+            WordCommand::SaveAs => self.save_file(true),
+            WordCommand::InsertPicture | WordCommand::ChangePicture => self.choose_picture(command),
+            _ => self.open_dialog(command),
+        }
     }
 
     /// Runs a command, as its key does.

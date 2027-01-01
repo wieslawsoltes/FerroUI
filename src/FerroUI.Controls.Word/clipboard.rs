@@ -15,7 +15,7 @@ use ferroui_controls::TopLevel;
 use ferroui_drawingml::drawing::{Image, ImageContent};
 use ferroui_openxml::{ct, units::pixels_to_emu};
 use ferroui_word_model::docx;
-use ferroui_word_model::edit::{Fragment, PasteMode, Picture};
+use ferroui_word_model::edit::{Editor, Fragment, PasteMode, Picture};
 use std::path::Path;
 use std::rc::Rc;
 use std::sync::Arc;
@@ -73,46 +73,67 @@ fn clipboard_of(visual: &Visual) -> Option<Rc<dyn IClipboard>> {
 }
 
 impl WordSession {
-    /// Puts a picture from a file at the caret. Returns whether the data is a picture.
-    pub fn insert_picture(&self, data: Arc<[u8]>, name: &str) -> bool {
-        let Some((content_type, _)) = ct::of_image(&data) else {
-            return false;
-        };
+    /// The size of a picture in EMU; absent when the data is none.
+    pub(crate) fn picture_size(&self, data: &Arc<[u8]>) -> Option<(i64, i64)> {
+        let (content_type, _) = ct::of_image(data)?;
         let image = Image {
-            data: Arc::clone(&data),
+            data: Arc::clone(data),
             content_type: content_type.into(),
         };
         let painter = self.painter();
-        let Some(content) = painter
+        let content = painter
             .images()
-            .decode(&image, &**painter.render_interface())
-        else {
-            return false;
-        };
+            .decode(&image, &**painter.render_interface())?;
         let size = match &content {
             ImageContent::Bitmap(bitmap) => bitmap.size(),
             ImageContent::Vector(_, size) => *size,
         };
+        Some((
+            pixels_to_emu(size.width).max(1),
+            pixels_to_emu(size.height).max(1),
+        ))
+    }
+
+    /// Adds the data of a picture to the document, when it is one.
+    fn add_picture(&self, editor: &mut Editor, data: Arc<[u8]>, name: &str) -> Option<Picture> {
+        let (width, height) = self.picture_size(&data)?;
+        let (content_type, _) = ct::of_image(&data)?;
+        let own = editor.add_picture(content_type, data);
+        let is_vector = content_type == ct::SVG;
+        // Programs that do not know vector images see this one.
+        let resource = if is_vector {
+            editor.add_picture(ct::PNG, EMPTY_PNG)
+        } else {
+            own
+        };
+        Some(Picture {
+            resource,
+            svg: is_vector.then_some(own),
+            width,
+            height,
+            name: name.to_owned(),
+            description: String::new(),
+        })
+    }
+
+    /// Puts a picture from a file at the caret. Returns whether the data is a picture.
+    pub fn insert_picture(&self, data: Arc<[u8]>, name: &str) -> bool {
         self.edit(|editor| {
-            if !editor.can_edit_selection() {
+            editor.can_edit_selection()
+                && self
+                    .add_picture(editor, data, name)
+                    .is_some_and(|picture| editor.insert_picture(picture))
+        })
+    }
+
+    /// Shows another picture in the selected one. Returns whether the data is a picture.
+    pub fn replace_picture(&self, data: Arc<[u8]>) -> bool {
+        self.edit(|editor| {
+            let Some(at) = editor.selected_object() else {
                 return false;
-            }
-            let own = editor.add_picture(content_type, data);
-            let is_vector = content_type == ct::SVG;
-            // Programs that do not know vector images see this one.
-            let resource = if is_vector {
-                editor.add_picture(ct::PNG, EMPTY_PNG)
-            } else {
-                own
             };
-            editor.insert_picture(Picture {
-                resource,
-                svg: is_vector.then_some(own),
-                width: pixels_to_emu(size.width).max(1),
-                height: pixels_to_emu(size.height).max(1),
-                name: name.to_owned(),
-                description: String::new(),
-            })
+            let picture = self.add_picture(editor, data, "");
+            picture.is_some_and(|picture| editor.replace_picture(&at, &picture))
         })
     }
 

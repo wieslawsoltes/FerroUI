@@ -491,6 +491,17 @@ impl Editor {
     /// Marks the selected text, or the word at the caret, for the index. Without `entry` the
     /// text itself is the entry; a colon in it divides levels.
     pub fn mark_index_entry(&mut self, entry: Option<&str>, see: Option<&str>) -> bool {
+        self.mark_index_entry_as(entry, see, false, false)
+    }
+
+    /// The same with the page number in bold or italic.
+    pub fn mark_index_entry_as(
+        &mut self,
+        entry: Option<&str>,
+        see: Option<&str>,
+        bold: bool,
+        italic: bool,
+    ) -> bool {
         let range = self.selection.range();
         let word = self.word_at(&range.start);
         let text = match entry {
@@ -511,6 +522,11 @@ impl Editor {
         let mut code = format!(" XE \"{}\" ", quoted(&text));
         if let Some(see) = see {
             code.push_str(&format!("\\t \"{}\" ", quoted(see)));
+        }
+        for (on, switch) in [(bold, "\\b "), (italic, "\\i ")] {
+            if on {
+                code.push_str(switch);
+            }
         }
         let props = Arc::new(RunProps {
             vanish: Some(true),

@@ -2788,6 +2788,7 @@ dependencies = [
  "ferroui-base",
  "ferroui-build",
  "ferroui-controls",
+ "ferroui-controls-office",
  "ferroui-document-text",
  "ferroui-drawingml",
  "ferroui-headless",
@@ -4201,6 +4202,8 @@ dependencies = [
  "flate2",
  "memchr",
  "rustc-hash 2.1.3",
+ "sha1",
+ "sha2 0.10.9",
 ]
 
 [[package]]

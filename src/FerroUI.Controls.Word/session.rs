@@ -267,6 +267,20 @@ impl WordSession {
         &self.painter
     }
 
+    /// The height of the line of the caret, in points.
+    pub(crate) fn line_height(&self) -> Option<f64> {
+        self.locate(|editor, locator| {
+            let (start, _) = locator.line(&editor.selection().range().start, false)?;
+            let range = TextRange {
+                end: start.with_offset(start.offset as usize + 1),
+                start,
+            };
+            let page = locator.page_of(&range.start, 0)?;
+            let lines = locator.text_lines(page, &range);
+            lines.first().map(|(patch, _)| patch.rect.height * 0.75)
+        })
+    }
+
     /// The page of a position; pages up to it are made.
     pub fn page_of(&self, position: &Position, near: usize) -> Option<usize> {
         self.layout

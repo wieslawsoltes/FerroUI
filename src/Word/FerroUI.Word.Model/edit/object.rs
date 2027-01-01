@@ -277,6 +277,191 @@ impl Drawing {
             .next()
     }
 
+    /// A part of the shape or the picture: its properties (`spPr`), those of its text (`bodyPr`)
+    /// or its picture (`blipFill`).
+    pub fn part(&self, local: &str) -> Option<&Element> {
+        let content = self.graphic_content()?;
+        content.elements().find(|child| &*child.local == local)
+    }
+
+    /// Changes one of the parts that [`Drawing::part`] finds.
+    pub fn edit_part(&mut self, local: &str, change: impl FnOnce(&mut Element)) -> bool {
+        self.part(local).is_some()
+            && self.edit(|place| {
+                let content = place
+                    .child_mut(Ns::A, "graphic")
+                    .and_then(|graphic| graphic.child_mut(Ns::A, "graphicData"))
+                    .and_then(|data| data.elements_mut().next());
+                let part = content.and_then(|content| {
+                    content.elements_mut().find(|child| &*child.local == local)
+                });
+                if let Some(part) = part {
+                    change(part);
+                }
+            })
+    }
+
+    /// Replaces the fill, the outline or the effects of the shape. `names` are the elements
+    /// that go, of which `new` is one.
+    pub fn set_look(&mut self, names: &[&str], new: Option<Element>) -> bool {
+        const ORDER: [&str; 16] = [
+            "xfrm",
+            "custGeom",
+            "prstGeom",
+            "noFill",
+            "solidFill",
+            "gradFill",
+            "blipFill",
+            "pattFill",
+            "grpFill",
+            "ln",
+            "effectLst",
+            "effectDag",
+            "scene3d",
+            "sp3d",
+            "extLst",
+            "ext",
+        ];
+        self.edit_part("spPr", |props| {
+            use ferroui_openxml::xml::Node;
+            let is_one = |node: &Node| {
+                matches!(node, Node::Element(child) if names.contains(&&*child.local))
+            };
+            props.children.retain(|node| !is_one(node));
+            let Some(new) = new else { return };
+            let rank = |local: &str| ORDER.iter().position(|name| *name == local);
+            let own = rank(&new.local);
+            let behind = props.children.iter().position(
+                |node| matches!(node, Node::Element(child) if rank(&child.local) > own),
+            );
+            let at = behind.unwrap_or(props.children.len());
+            props.children.insert(at, Node::Element(new));
+        })
+    }
+
+    /// Whether the handles keep the height in proportion to the width.
+    pub fn keeps_ratio(&self) -> bool {
+        self.place().is_some_and(|place| {
+            ["graphicFrameLocks", "picLocks", "spLocks"]
+                .iter()
+                .filter_map(|locks| place.descendant(Ns::A, locks))
+                .any(|locks| locks.attr("noChangeAspect") == Some("1"))
+        })
+    }
+
+    pub fn set_keeps_ratio(&mut self, on: bool) -> bool {
+        self.edit(|place| {
+            for (holder, name) in [
+                ("cNvGraphicFramePr", "graphicFrameLocks"),
+                ("cNvPicPr", "picLocks"),
+                ("cNvSpPr", "spLocks"),
+            ] {
+                let Some(holder) = find_mut(place, &|element| &*element.local == holder) else {
+                    continue;
+                };
+                if holder.child(Ns::A, name).is_none() {
+                    holder
+                        .children
+                        .insert(0, ferroui_openxml::xml::Node::Element(a(name)));
+                }
+                if let Some(locks) = holder.child_mut(Ns::A, name) {
+                    if on {
+                        locks.set_attr(Ns::NONE, "noChangeAspect", "1");
+                    } else {
+                        locks.remove_attr(Ns::NONE, "noChangeAspect");
+                    }
+                }
+            }
+        })
+    }
+
+    /// Whether the drawing is a line, which has ends and no area.
+    pub fn is_line(&self) -> bool {
+        let content = self.graphic_content();
+        content.is_some_and(|content| {
+            content.child_local("cNvCnPr").is_some()
+                || self
+                    .part("spPr")
+                    .and_then(|props| props.child(Ns::A, "prstGeom"))
+                    .and_then(|geometry| geometry.attr("prst"))
+                    .is_some_and(|name| name == "line" || name.contains("Connector"))
+        })
+    }
+
+    /// The brightness and the contrast of a picture, in thousandths of a percent.
+    pub fn brightness(&self) -> (i32, i32) {
+        let blip = self
+            .place()
+            .and_then(|place| place.descendant(Ns::A, "blip"));
+        let level = blip.and_then(|blip| blip.child(Ns::A, "lum"));
+        let value = |name| {
+            level
+                .and_then(|level| level.attr(name)?.parse().ok())
+                .unwrap_or(0)
+        };
+        (value("bright"), value("contrast"))
+    }
+
+    pub fn set_brightness(&mut self, brightness: i32, contrast: i32) -> bool {
+        self.edit(|place| {
+            let Some(blip) = find_mut(place, &|element| element.is(Ns::A, "blip")) else {
+                return;
+            };
+            blip.children.retain(|node| {
+                !matches!(node, ferroui_openxml::xml::Node::Element(child)
+                    if child.is(Ns::A, "lum"))
+            });
+            if (brightness, contrast) != (0, 0) {
+                let level = a("lum")
+                    .with_attr("bright", brightness.to_string())
+                    .with_attr("contrast", contrast.to_string());
+                blip.children
+                    .insert(0, ferroui_openxml::xml::Node::Element(level));
+            }
+        })
+    }
+
+    /// Whether the drawing only decorates the page, so that there is nothing to say about it.
+    pub fn is_decorative(&self) -> bool {
+        let props = self.place().and_then(|place| place.child(Ns::WP, "docPr"));
+        let mut is_on = false;
+        if let Some(props) = props {
+            props.visit(&mut |element| {
+                is_on |= &*element.local == "decorative" && element.attr("val") == Some("1");
+            });
+        }
+        is_on
+    }
+
+    pub fn set_decorative(&mut self, on: bool) -> bool {
+        const URI: &str = "{C183D7F6-B498-43B3-948B-1728B52AA6E4}";
+        self.edit(|place| {
+            let Some(props) = place.child_mut(Ns::WP, "docPr") else {
+                return;
+            };
+            if props.child(Ns::A, "extLst").is_none() {
+                props.push(a("extLst"));
+            }
+            let Some(list) = props.child_mut(Ns::A, "extLst") else {
+                return;
+            };
+            list.children.retain(|node| {
+                !matches!(node, ferroui_openxml::xml::Node::Element(child)
+                    if child.attr("uri") == Some(URI))
+            });
+            if on {
+                let mark = Element::new(Ns::ADEC, "decorative").with_attr("val", "1");
+                list.push(a("ext").with_attr("uri", URI).with_child(mark));
+            }
+            if list.children.is_empty() {
+                props.children.retain(|node| {
+                    !matches!(node, ferroui_openxml::xml::Node::Element(child)
+                        if child.is(Ns::A, "extLst"))
+                });
+            }
+        })
+    }
+
     /// The index of the picture that is shown.
     pub fn picture_resource(&self) -> Option<u32> {
         let blip = self.place()?.descendant(Ns::A, "blip")?;
@@ -381,7 +566,22 @@ impl Drawing {
             let degrees = format!("{}", f64::from(rotation) / 60_000.0);
             return self.edit_vml(&[("rotation", (rotation != 0).then_some(degrees))]);
         }
+        // The box that is placed lies across when the drawing does; its middle stays where it is.
+        let (was, is) = (lies_across(self.rotation()), lies_across(rotation));
+        if let Some(anchor) = self.anchor.clone().filter(|_| was != is) {
+            let half = (self.width - self.height) / 2;
+            let half = if is { half } else { -half };
+            let moved = |place: Place, by: i64| match place {
+                Place::Offset(offset) => Place::Offset(offset + by),
+                kept => kept,
+            };
+            let mut anchor = (*anchor).clone();
+            anchor.horizontal.1 = moved(anchor.horizontal.1, half);
+            anchor.vertical.1 = moved(anchor.vertical.1, -half);
+            self.set_anchor(Some(&anchor));
+        }
         let (width, height) = (self.width as f64, self.height as f64);
+        let (base_width, base_height) = if is { (height, width) } else { (width, height) };
         self.edit(|place| {
             let Some(transform) = shape_transform(place) else {
                 return;
@@ -393,11 +593,10 @@ impl Drawing {
             }
             // The corners that stick out of the box of the drawing take room too.
             let (sin, cos) = (f64::from(rotation) / 60_000.0).to_radians().sin_cos();
-            let around = |one: f64, other: f64| {
-                let over = one * cos.abs() + other * sin.abs() - one;
-                (over / 2.0).max(0.0).round() as i64
-            };
-            let (x, y) = (around(width, height), around(height, width));
+            let (sin, cos) = (sin.abs(), cos.abs());
+            let around = |turned: f64, base: f64| ((turned - base) / 2.0).max(0.0).round() as i64;
+            let x = around(width * cos + height * sin, base_width);
+            let y = around(height * cos + width * sin, base_height);
             set_effect_extent(place, [x, y, x, y]);
         })
     }
@@ -734,6 +933,12 @@ fn shape_transform(place: &mut Element) -> Option<&mut Element> {
         .elements_mut()
         .find(|child| matches!(&*child.local, "spPr" | "grpSpPr"))?
         .child_mut(Ns::A, "xfrm")
+}
+
+/// Whether a drawing with a rotation, in 60,000ths of a degree, lies more across than upright.
+/// Word 2010 and later place such a drawing by a box with its width and height exchanged.
+pub fn lies_across(rotation: i32) -> bool {
+    (45 * 60_000..135 * 60_000).contains(&rotation.rem_euclid(180 * 60_000))
 }
 
 fn effect_extent(sides: [i64; 4]) -> Element {
