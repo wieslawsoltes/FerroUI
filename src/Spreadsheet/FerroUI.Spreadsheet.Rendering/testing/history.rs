@@ -1,0 +1,302 @@
+//! The scene after any history of edits and scrolls shows what a new one shows.
+
+use crate::testing::memory::MemoryWindow;
+use crate::{Cache, Colors, Overlay, SceneView, SheetScene};
+use ferroui_compositor::{CompositionTarget, Compositor};
+use ferroui_document_text::TextContext;
+use ferroui_geometry::Size;
+use ferroui_graphics_contracts::platform::surfaces::IPlatformRenderSurface;
+use ferroui_platform_core::threading::Dispatcher;
+use ferroui_platform_core::FerroLocator;
+use ferroui_render::Renderer;
+use ferroui_rendering_contracts::platform::{IFontManagerImpl, IPlatformRenderInterface, ITextShaperImpl};
+use ferroui_rendering_contracts::rendering::testing::ManualRenderLoop;
+use ferroui_spreadsheet_core::address::{CellRef, RangeRef};
+use ferroui_spreadsheet_core::conditional::{ConditionKind, ConditionalFormat};
+use ferroui_spreadsheet_core::edit::{Clear, Document, Entry, Merge, Shift};
+use ferroui_spreadsheet_core::style::{
+    Border, BorderStyle, Color, Fill, HorizontalAlignment, StyleChange, VerticalAlignment,
+};
+use ferroui_spreadsheet_core::worksheet::{Comment, SheetView};
+use ferroui_spreadsheet_core::{Environment, SheetId, Workbook};
+use std::rc::Rc;
+use std::sync::Arc;
+
+/// A window with a scene in it.
+struct Screen {
+    window: Arc<MemoryWindow>,
+    target: Rc<CompositionTarget>,
+    scene: SheetScene,
+}
+
+impl Screen {
+    fn close(self) {
+        self.target.set_root(None);
+        self.target.dispose();
+    }
+}
+
+struct Host {
+    compositor: Rc<Compositor>,
+    render_loop: Arc<ManualRenderLoop>,
+    renderer: Renderer,
+    cache: Rc<Cache>,
+}
+
+impl Host {
+    fn new() -> Self {
+        let renderer = Renderer::new().expect("a renderer without a window");
+        let locator = FerroLocator::current_mutable();
+        locator.bind::<dyn IFontManagerImpl>().to_constant(renderer.font_manager().clone());
+        locator.bind::<dyn ITextShaperImpl>().to_constant(renderer.text_shaper().expect("a shaper").clone());
+        locator.bind::<dyn IPlatformRenderInterface>().to_constant(renderer.render_interface().clone());
+        let render_loop = ManualRenderLoop::new();
+        let compositor = Compositor::standalone(render_loop.clone(), None, None);
+        let context = TextContext::new().into();
+        let cache = Rc::new(Cache::new(renderer.render_interface().clone(), context, Colors::default()));
+        Self { compositor, render_loop, renderer, cache }
+    }
+
+    fn screen(&self, view: SceneView) -> Screen {
+        let window = Arc::new(MemoryWindow::default());
+        window.watch(true);
+        let surface: Arc<dyn IPlatformRenderSurface> = window.clone();
+        let target = self.compositor.create_composition_target(Arc::new(move || vec![surface.clone()]));
+        target.set_scaling(view.density);
+        target.set_size(view.size);
+        target.set_is_enabled(true);
+        let mut scene = SheetScene::new(&self.compositor, self.cache.clone());
+        target.set_root(Some(scene.root()));
+        scene.set_view(view);
+        Screen { window, target, scene }
+    }
+
+    fn picture(&self, screen: &mut Screen) -> Vec<u8> {
+        screen.scene.update();
+        self.frame();
+        screen.window.picture().1
+    }
+
+    fn frame(&self) {
+        Dispatcher::ui_thread().run_jobs(None);
+        self.compositor.commit();
+        self.render_loop.tick();
+        Dispatcher::ui_thread().run_jobs(None);
+    }
+
+    fn save(&self, screen: &Screen, name: &str) {
+        let (size, pixels) = screen.window.picture();
+        let (width, height) = (size.width as u32, size.height as u32);
+        let Ok(bitmap) = self.renderer.create_bitmap_from_rgba(width, height, width as usize * 4, &pixels) else { return };
+        let options = ferroui_graphics_contracts::platform::imaging::PngBitmapEncoderOptions::DEFAULT.into();
+        if let Ok(mut file) = std::fs::File::create(std::env::temp_dir().join(name)) {
+            let _ = bitmap.save(&mut file, &options);
+        }
+    }
+}
+
+/// Numbers that are the same in every run.
+struct Random(u64);
+
+impl Random {
+    fn below(&mut self, end: u32) -> u32 {
+        self.0 ^= self.0 << 13;
+        self.0 ^= self.0 >> 7;
+        self.0 ^= self.0 << 17;
+        ((self.0 >> 24) % u64::from(end)) as u32
+    }
+
+    fn cell(&mut self) -> CellRef {
+        CellRef::new(self.below(50), self.below(16))
+    }
+
+    fn range(&mut self) -> RangeRef {
+        let start = self.cell();
+        RangeRef::new(start, CellRef::new(start.row + self.below(5), start.column + self.below(3)))
+    }
+}
+
+fn change(random: &mut Random) -> StyleChange {
+    let mut change = StyleChange::default();
+    match random.below(8) {
+        0 => change.bold = Some(true),
+        1 => change.fill = Some(Fill::solid(Color::rgb(0xFF_E699))),
+        2 => change.horizontal = Some(HorizontalAlignment::Right),
+        3 => change.wrap = Some(true),
+        4 => change.vertical = Some(VerticalAlignment::Center),
+        5 => change.rotation = Some(45),
+        6 => {
+            let border = Border { style: BorderStyle::Medium, color: Color::rgb(0xC0_0000) };
+            (change.left, change.right) = (Some(border), Some(border));
+            (change.top, change.bottom) = (Some(border), Some(border));
+        }
+        _ => change.fill = Some(Fill::default()),
+    }
+    change
+}
+
+/// One step of the history, and what it was.
+fn step(document: &mut Document, sheet: SheetId, random: &mut Random) -> String {
+    let (range, cell) = (random.range(), random.cell());
+    let what = random.below(18);
+    let texts = ["7", "-1234.5", "a text that is longer than its cell", "=A1*2", "word", "=SUM(A1:C9)", "TRUE", "one\ntwo"];
+    let text = texts[random.below(texts.len() as u32) as usize];
+    let count = random.below(4);
+    let style = change(random);
+    let result = match what {
+        0..=4 => document.edit("type", |book| book.enter(sheet, &[RangeRef::cell(cell)], cell, Entry { text, now: 45000.0 })),
+        5 => document.edit("clear", |book| book.clear(sheet, &[range], Clear { contents: true, formats: count > 1, ..Clear::default() })),
+        6..=8 => document.edit("format", |book| book.format(sheet, &[range], &style)),
+        9 => document.edit("merge", |book| book.merge(sheet, range, if count == 0 { Merge::None } else { Merge::Center })),
+        10 => document.edit("insert", |book| book.insert_cells(sheet, RangeRef::rows(cell.row, cell.row + count), Shift::Rows)),
+        11 => document.edit("delete", |book| book.delete_cells(sheet, RangeRef::columns(cell.column, cell.column), Shift::Columns)),
+        12 => document.edit("height", |book| {
+            book.change_rows(sheet, cell.row, cell.row + count, |row| {
+                (row.size, row.is_custom_size) = (Some(10.0 + f64::from(count) * 13.0), true);
+            })
+        }),
+        13 => document.edit("width", |book| {
+            book.change_columns(sheet, cell.column, cell.column, |column| column.size = Some(3.0 + f64::from(count) * 5.0))
+        }),
+        14 => document.edit("hide", |book| {
+            book.change_rows(sheet, cell.row, cell.row + count, |row| row.is_hidden = !row.is_hidden)
+        }),
+        15 => document.edit("table", |book| {
+            let range = RangeRef::new(cell, CellRef::new(cell.row + 5, cell.column + 2));
+            book.create_table(sheet, range, true, Some("TableStyleMedium2".into())).map(|_| ())
+        }),
+        16 => document.edit("rule", |book| {
+            let sheet = book.sheet_mut(sheet).expect("the worksheet is there");
+            let style = StyleChange { fill: Some(Fill::solid(Color::rgb(0xC6_EFCE))), ..StyleChange::default() };
+            let kind = ConditionKind::Top { rank: 2, is_percent: false, is_bottom: false };
+            let rule = ConditionalFormat { ranges: vec![range], kind, style, stop_if_true: false, is_pivot: false };
+            Arc::make_mut(&mut sheet.conditional_formats).push(rule);
+            Ok(())
+        }),
+        _ => document.edit("comment", |book| {
+            let sheet = book.sheet_mut(sheet).expect("the worksheet is there");
+            let comment = Comment {
+                author: "a".into(),
+                text: "b".into(),
+                is_visible: false,
+                bounds: None,
+                thread: Vec::new(),
+                is_resolved: false,
+            };
+            Arc::make_mut(&mut sheet.comments).insert(cell, comment);
+            Ok(())
+        }),
+    };
+    if random.below(6) == 0 {
+        document.undo();
+        return format!("{what} at {cell:?} {range:?} {result:?} and undo");
+    }
+    format!("{what} at {cell:?} {range:?} {text:?} {count} {style:?} {result:?}")
+}
+
+fn check_history(seed: u64, steps: usize, view: impl Fn(&mut SheetView), zoom: f64, density: f64) {
+    let _dispatcher = Dispatcher::unit_test_scope();
+    let host = Host::new();
+    let mut random = Random(seed);
+    let mut workbook = Workbook::default();
+    let sheet = workbook.active_sheet;
+    view(&mut workbook.sheet_mut(sheet).expect("a new workbook has a worksheet").view);
+    let environment = Environment::default();
+    let mut document = Document::new(workbook, environment.clone());
+    for _ in 0..40 {
+        step(&mut document, sheet, &mut random);
+    }
+    let size = Size::new(900.0 / density, 600.0 / density);
+    let mut settings = SceneView { size, density, zoom, scroll: (0, 0), second_scroll: (0, 0) };
+    let mut screen = host.screen(settings);
+    screen.scene.set_workbook(document.workbook(), sheet, &environment);
+    host.picture(&mut screen);
+    for index in 0..steps {
+        let what = if random.below(3) == 0 {
+            settings.scroll = (i64::from(random.below(400)), i64::from(random.below(700)));
+            screen.scene.set_view(settings);
+            format!("scroll to {:?}", settings.scroll)
+        } else {
+            let what = step(&mut document, sheet, &mut random);
+            screen.scene.set_workbook(document.workbook(), sheet, &environment);
+            what
+        };
+        let overlay = Overlay { selection: vec![random.range()], active: None, has_fill_handle: true, frames: Vec::new() };
+        screen.scene.set_overlay(overlay.clone());
+        if random.below(4) == 0 {
+            screen.scene.prefetch(3);
+        }
+        let mut fresh = host.screen(settings);
+        fresh.scene.set_workbook(document.workbook(), sheet, &environment);
+        fresh.scene.set_overlay(overlay);
+        let picture = host.picture(&mut screen);
+        if picture != host.picture(&mut fresh) {
+            host.save(&screen, "history-is.png");
+            host.save(&fresh, "history-should.png");
+            panic!("the pictures differ after step {index}: {what}; see history-is.png and history-should.png");
+        }
+        fresh.close();
+    }
+    screen.close();
+    host.frame();
+}
+
+/// The view for a seed, so that the seeds cover frozen panes, both directions and zoom.
+fn check_seed(seed: u64) {
+    let (zoom, density) = [(1.0, 1.0), (1.0, 1.0), (1.25, 1.0), (0.75, 2.0), (0.4, 1.0)][seed as usize % 5];
+    let view = |view: &mut SheetView| {
+        view.frozen = [(0, 0), (1, 1), (0, 0), (3, 0)][seed as usize % 4];
+        view.right_to_left = seed.is_multiple_of(7);
+    };
+    check_history(seed, 60, view, zoom, density);
+}
+
+#[test]
+fn edits_and_scrolls_leave_the_picture_of_a_new_scene() {
+    // Each of these found a mistake once.
+    for seed in [106, 116, 192, 212, 542, 632] {
+        check_seed(seed);
+    }
+}
+
+/// `SEED=1000 cargo test --release -p ferroui-spreadsheet-rendering many -- --ignored`
+#[test]
+#[ignore = "takes a minute; for changes of the painter or of what an edit draws again"]
+fn many_histories() {
+    let first = std::env::var("SEED").ok().and_then(|text| text.parse().ok()).unwrap_or(1000);
+    (first..first + 100).for_each(check_seed);
+}
+
+#[test]
+fn an_edit_draws_little_again() {
+    let _dispatcher = Dispatcher::unit_test_scope();
+    let host = Host::new();
+    let environment = Environment::default();
+    let mut document = Document::new(Workbook::default(), environment.clone());
+    let sheet = document.workbook().active_sheet;
+    let size = Size::new(1600.0, 1200.0);
+    let settings = SceneView { size, density: 1.0, zoom: 1.0, scroll: (0, 0), second_scroll: (0, 0) };
+    let mut screen = host.screen(settings);
+    screen.scene.set_workbook(document.workbook(), sheet, &environment);
+    let all = screen.scene.update().tiles;
+    assert!(all >= 6, "{all} tiles");
+    let mut enter = |cell: &str, text: &str| {
+        let cell: CellRef = cell.parse().expect("an address");
+        let entry = Entry { text, now: 45000.0 };
+        document.edit("type", |book| book.enter(sheet, &[RangeRef::cell(cell)], cell, entry)).expect("an edit");
+        screen.scene.set_workbook(document.workbook(), sheet, &environment);
+        screen.scene.update().tiles
+    };
+    assert_eq!(enter("B3", "1"), 1);
+    // A text can flow into the tile beside it.
+    assert_eq!(enter("D3", "word"), 1);
+    assert_eq!(enter("G3", "reaches the next tile"), 2);
+    // A number there stops it, and a formula changes with what it refers to.
+    assert_eq!(enter("J3", "5"), 1);
+    assert_eq!(enter("B40", "=B3+1"), 1);
+    assert_eq!(enter("B3", "2"), 2);
+    // The worksheet is the same.
+    screen.scene.set_workbook(document.workbook(), sheet, &environment);
+    assert_eq!(screen.scene.update(), crate::Work::default());
+    screen.close();
+}

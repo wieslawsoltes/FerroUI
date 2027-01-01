@@ -6,7 +6,7 @@ use crate::calc::table_area;
 use crate::filter::{AutoFilter, Table, TableColumn, TableStyle, TableStyleElement, TotalsFunction};
 use crate::formula::{Area, CellPart, Expression, Formula, FormulaKind, Reference, SheetPrefix, TableReference, TableRows};
 use crate::store::{Cell, StyleId};
-use crate::style::{Border, BorderStyle, CellStyle, Color, Exact, Fill, StyleChange};
+use crate::style::{Border, BorderStyle, Color, Exact, Fill, StyleChange};
 use crate::value::CellValue;
 use crate::workbook::{Workbook, WorkbookError};
 use crate::worksheet::{SheetId, Worksheet};
@@ -161,7 +161,7 @@ impl Workbook {
                 continue;
             }
             let old = self.style_id(id, cell);
-            let style = under(self.styles.get(old), &change);
+            let style = self.styles.get(old).over(&change);
             let new = Arc::make_mut(&mut self.styles).add(style);
             if let Some(sheet) = self.sheet_mut(id).filter(|_| new != old) {
                 sheet.cells.set_style(cell, new);
@@ -528,34 +528,6 @@ impl Workbook {
             None => StyleChange::default(),
         }
     }
-}
-
-/// A format with a change beneath it: what the format says itself stays.
-fn under(style: &CellStyle, change: &StyleChange) -> CellStyle {
-    let mut new = style.clone();
-    let default = CellStyle::default();
-    if style.fill.is_none() {
-        if let Some(fill) = &change.fill {
-            new.fill = fill.clone();
-        }
-    }
-    if style.font.color == default.font.color || style.font.color == Color::Automatic {
-        new.font.color = change.font_color.unwrap_or(style.font.color);
-    }
-    new.font.bold |= change.bold == Some(true);
-    new.font.italic |= change.italic == Some(true);
-    let borders = &mut new.borders;
-    for (own, other) in [
-        (&mut borders.left, change.left),
-        (&mut borders.right, change.right),
-        (&mut borders.top, change.top),
-        (&mut borders.bottom, change.bottom),
-    ] {
-        if own.is_none() {
-            *own = other.unwrap_or_default();
-        }
-    }
-    new
 }
 
 /// What a table style makes of a cell of a table.
