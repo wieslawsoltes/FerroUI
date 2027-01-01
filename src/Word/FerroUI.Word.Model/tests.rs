@@ -15,7 +15,7 @@ const HEAD: &str = concat!(
 );
 
 /// A file with a body and other parts of the main part: type, content type, name, content.
-fn file(body: &str, parts: &[(&str, &str, &str, &str)]) -> Vec<u8> {
+pub(crate) fn file(body: &str, parts: &[(&str, &str, &str, &str)]) -> Vec<u8> {
     let mut package = Package::new();
     let main = format!("<w:document {HEAD}><w:body>{body}</w:body></w:document>");
     package.add_related(
@@ -38,11 +38,11 @@ fn file(body: &str, parts: &[(&str, &str, &str, &str)]) -> Vec<u8> {
     package.save().unwrap()
 }
 
-fn document(body: &str) -> Document {
+pub(crate) fn document(body: &str) -> Document {
     read_bytes(file(body, &[])).unwrap()
 }
 
-fn styled(body: &str, styles: &str) -> Document {
+pub(crate) fn styled(body: &str, styles: &str) -> Document {
     let styles = format!("<w:styles>{styles}</w:styles>");
     read_bytes(file(
         body,
@@ -56,7 +56,7 @@ fn styled(body: &str, styles: &str) -> Document {
     .unwrap()
 }
 
-fn paragraphs(document: &Document) -> Vec<&Paragraph> {
+pub(crate) fn paragraphs(document: &Document) -> Vec<&Paragraph> {
     let mut all = Vec::new();
     document
         .body()

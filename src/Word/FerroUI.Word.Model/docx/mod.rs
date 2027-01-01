@@ -13,6 +13,8 @@ pub(crate) use drawing::DIAGRAM_DRAWING;
 pub use drawing::{drawing_content, VmlStyle};
 pub use package::{read, read_bytes, write, write_bytes, SaveOptions, Source};
 
+pub(crate) use read::Interner;
+
 use ferroui_openxml::Ns;
 
 pub(crate) const W: Ns = Ns::W;

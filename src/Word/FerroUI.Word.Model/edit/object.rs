@@ -202,7 +202,7 @@ impl Drawing {
     /// A shape in the line. One with a story is a text box; `line` shapes have no area.
     pub fn shape(geometry: &str, size: (i64, i64), name: &str, look: &ShapeLook) -> Self {
         let wps = |local: &str| Element::new(Ns::WPS, local);
-        let is_line = geometry == "line" || geometry.contains("Connector");
+        let is_line = crate::outline::is_line(geometry);
         let mut shape = wps("wsp");
         shape.push(match (is_line, look.story) {
             (true, _) => wps("cNvCnPr"),
@@ -405,7 +405,7 @@ impl Drawing {
                     .part("spPr")
                     .and_then(|props| props.child(Ns::A, "prstGeom"))
                     .and_then(|geometry| geometry.attr("prst"))
-                    .is_some_and(|name| name == "line" || name.contains("Connector"))
+                    .is_some_and(crate::outline::is_line)
         })
     }
 
@@ -1216,7 +1216,7 @@ impl Editor {
         }
         let in_box = self.story().kind == StoryKind::TextBox;
         self.change(Action::InsertShape, |editor| {
-            let is_line = geometry == "line" || geometry.contains("Connector");
+            let is_line = crate::outline::is_line(geometry);
             let (look, name) = if with_text {
                 let story = editor.document.add_story(Story::empty(StoryKind::TextBox));
                 (ShapeLook::text_box(story), "Text Box")
