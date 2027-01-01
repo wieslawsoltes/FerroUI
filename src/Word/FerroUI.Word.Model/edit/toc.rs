@@ -1,0 +1,686 @@
+//! Tables of contents, lists of figures, and the index.
+
+use super::fields::field_piece;
+use super::refs::heading_level;
+use super::update::{shown_text, FieldSource};
+use super::{Action, Editor, Field, Selection};
+use crate::content::*;
+use crate::props::*;
+use crate::resolve::ListCounters;
+use crate::{FieldCode, Path, Position, Str, TextRange};
+use rustc_hash::FxHashMap;
+use std::sync::Arc;
+
+/// How a new table of contents looks.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ContentsOptions {
+    /// The heading over it.
+    pub title: Option<String>,
+    /// How many levels of headings it has.
+    pub levels: u8,
+    /// It is for the captions of a label, not for headings.
+    pub caption: Option<String>,
+    pub page_numbers: bool,
+    pub links: bool,
+    /// What fills the room before the page numbers.
+    pub leader: TabLeader,
+}
+
+impl Default for ContentsOptions {
+    fn default() -> Self {
+        Self {
+            title: Some("Contents".into()),
+            levels: 3,
+            caption: None,
+            page_numbers: true,
+            links: true,
+            leader: TabLeader::Dot,
+        }
+    }
+}
+
+/// An entry of a table of contents.
+struct Entry {
+    level: u8,
+    number: String,
+    text: Paragraph,
+    range: TextRange,
+}
+
+/// A range of levels such as `1-3`.
+fn level_range(text: Option<&str>) -> (u8, u8) {
+    let Some(text) = text else { return (1, 9) };
+    let (first, last) = text.split_once('-').unwrap_or((text, text));
+    let number = |text: &str, usual| text.trim().parse().unwrap_or(usual);
+    (number(first, 1), number(last, 9))
+}
+
+/// An entry of an index while the pages for it are collected.
+#[derive(Default)]
+struct IndexEntry {
+    /// The page numbers as text, with whether each is bold or italic.
+    pages: Vec<(String, bool, bool)>,
+    /// A text in the place of page numbers.
+    text: Option<String>,
+}
+
+/// The text of an entry as it is listed: on one line, with the formatting that carries meaning.
+fn entry_text(paragraph: &Paragraph, from: usize, tabs: bool) -> Paragraph {
+    let shown = shown_text(&paragraph.slice(from..paragraph.len()));
+    let mut text = Paragraph::default();
+    for (start, run) in shown.spans() {
+        if run.content.object().is_some() {
+            continue;
+        }
+        let props = Arc::new(RunProps {
+            italic: run.props.italic,
+            vertical: run.props.vertical,
+            ..RunProps::default()
+        });
+        let units = &shown.text[start..start + run.length as usize];
+        let units: Vec<u16> = units
+            .iter()
+            .map(|unit| match unit {
+                0x09 if tabs => 0x09,
+                0x09..=0x0E => 0x20,
+                unit => *unit,
+            })
+            .filter(|unit| *unit != crate::chars::SOFT_HYPHEN)
+            .collect();
+        text.text.extend_from_slice(&units);
+        text.push_run(units.len(), &props, Content::Text, None);
+    }
+    let blank = |unit: &u16| *unit == 0x20 || *unit == 0xA0;
+    let end = text.text.iter().rposition(|unit| !blank(unit));
+    let end = end.map_or(0, |end| end + 1);
+    text.remove(end..text.len());
+    let start = text.text.iter().take_while(|unit| blank(unit)).count();
+    text.remove(0..start);
+    text
+}
+
+impl Editor {
+    /// The entries of a table of contents.
+    fn contents_entries(&mut self, field: &Field, code: &FieldCode) -> Vec<Entry> {
+        let document = self.document.clone();
+        let body = document.body();
+        let within = code.switch("b").and_then(|name| document.bookmark(name));
+        let (first, last) = level_range(code.switch("o"));
+        let by_heading = code.has("o");
+        let by_outline = code.has("u");
+        let caption = code.switch("c").or(code.switch("a")).map(str::to_owned);
+        let styles: Vec<(Str, u8)> = code
+            .switch("t")
+            .map(|text| {
+                let mut parts = text.split([',', ';']);
+                let mut styles = Vec::new();
+                while let (Some(name), Some(level)) = (parts.next(), parts.next()) {
+                    if let (Some(style), Ok(level)) =
+                        (document.styles.by_name(name.trim()), level.trim().parse())
+                    {
+                        styles.push((style.id.clone(), level));
+                    }
+                }
+                styles
+            })
+            .unwrap_or_default();
+        let marked = code.has("f");
+        let mark_name = code.switch("f").unwrap_or("C").to_owned();
+        let mark_levels = level_range(code.switch("l"));
+        let fields = if caption.is_some() || marked {
+            body.fields(StoryId::BODY)
+        } else {
+            Vec::new()
+        };
+        let inside = |path: &Path| {
+            field.begin.story == StoryId::BODY
+                && *path >= field.begin.path
+                && *path <= field.end.path
+        };
+        let resolver = self.resolver();
+        let mut counters = ListCounters::default();
+        let mut entries = Vec::new();
+        for (path, paragraph) in body.paragraphs(&body.first(), &body.last()) {
+            let format = resolver.paragraph_in(body, &path);
+            let number = format
+                .list
+                .and_then(|(list, level)| counters.label(resolver, list, level));
+            let place = |offset: usize| Position::new(StoryId::BODY, path.clone(), offset);
+            let outside = within.as_ref().is_some_and(|bookmark| {
+                place(paragraph.len()) < bookmark.range.start || place(0) > bookmark.range.end
+            });
+            if inside(&path) || outside || paragraph.is_empty() {
+                continue;
+            }
+            let here = fields.iter().filter(|field| field.begin.path == path);
+            if let Some(caption) = &caption {
+                let found = here
+                    .map(|field| (field, body.parsed_code(field)))
+                    .find(|(_, code)| {
+                        code.name == "SEQ"
+                            && code.argument(0).is_some_and(|name| {
+                                name.eq_ignore_ascii_case(caption)
+                                    || name.replace('_', " ").eq_ignore_ascii_case(caption)
+                            })
+                    });
+                if let Some((field, _)) = found {
+                    let from = if code.has("a") {
+                        let behind = field.end.offset as usize + 1;
+                        let skip = paragraph.text[behind..]
+                            .iter()
+                            .take_while(|unit| matches!(**unit, 0x20 | 0x2E | 0x3A | 0xA0))
+                            .count();
+                        behind + skip
+                    } else {
+                        0
+                    };
+                    entries.push(Entry {
+                        level: 0,
+                        number: String::new(),
+                        text: entry_text(paragraph, from, code.has("w")),
+                        range: TextRange {
+                            start: place(0),
+                            end: place(paragraph.len()),
+                        },
+                    });
+                }
+                continue;
+            }
+            if marked {
+                for field in here {
+                    let mark = body.parsed_code(field);
+                    let level: u8 = mark
+                        .switch("l")
+                        .and_then(|level| level.parse().ok())
+                        .unwrap_or(1);
+                    if mark.name == "TC"
+                        && mark
+                            .switch("f")
+                            .unwrap_or("C")
+                            .eq_ignore_ascii_case(&mark_name)
+                        && (mark_levels.0..=mark_levels.1).contains(&level)
+                    {
+                        entries.push(Entry {
+                            level,
+                            number: String::new(),
+                            text: Paragraph::new(mark.argument(0).unwrap_or_default()),
+                            range: field.range(),
+                        });
+                    }
+                }
+            }
+            let style = resolver.paragraph_style(&paragraph.props);
+            let level = styles
+                .iter()
+                .find(|(id, _)| id == style)
+                .map(|(_, level)| *level)
+                .or_else(|| {
+                    let level = by_heading
+                        .then(|| heading_level(resolver, paragraph))
+                        .flatten();
+                    let outline = by_outline
+                        .then_some(format.props.outline_level)
+                        .flatten()
+                        .filter(|level| *level < 9)
+                        .map(|level| level + 1);
+                    level
+                        .or(outline)
+                        .filter(|level| (first..=last).contains(level))
+                });
+            let Some(level) = level else { continue };
+            let text = entry_text(paragraph, 0, code.has("w"));
+            if !text.is_empty() {
+                entries.push(Entry {
+                    level,
+                    number: number.unwrap_or_default(),
+                    text,
+                    range: TextRange {
+                        start: place(0),
+                        end: place(paragraph.len()),
+                    },
+                });
+            }
+        }
+        entries
+    }
+
+    /// The names of the bookmarks around entries, which are made where there are none.
+    fn entry_bookmarks(&mut self, entries: &[Entry]) -> Vec<Str> {
+        let mut known: FxHashMap<Path, Str> = FxHashMap::default();
+        let mut number = 0_u64;
+        for bookmark in self.document.bookmarks_in(StoryId::BODY) {
+            if let Some(own) = bookmark.name.strip_prefix("_Toc") {
+                number = number.max(own.parse().unwrap_or(0));
+                known.insert(bookmark.range.start.path.clone(), bookmark.name);
+            }
+        }
+        if number == 0 {
+            number = 100_000_000 + self.version.wrapping_mul(7919) % 99_000_000;
+        }
+        let mut id = None;
+        entries
+            .iter()
+            .map(|entry| {
+                if let Some(name) = known.get(&entry.range.start.path) {
+                    return name.clone();
+                }
+                number += 1;
+                let name: Str = format!("_Toc{number}").into();
+                let own = match id {
+                    Some(id) => id,
+                    None => self.free_mark(),
+                };
+                id = Some(own + 1);
+                self.mark_bookmark_as(&entry.range, &name, own);
+                known.insert(entry.range.start.path.clone(), name.clone());
+                name
+            })
+            .collect()
+    }
+
+    /// The paragraphs of a table of contents. The last one is empty and goes on with the end of
+    /// the field.
+    pub(super) fn contents(
+        &mut self,
+        field: &Field,
+        code: &FieldCode,
+        source: &dyn FieldSource,
+    ) -> Vec<Arc<Block>> {
+        let entries = self.contents_entries(field, code);
+        let figures = code.has("c") || code.has("a");
+        if entries.is_empty() {
+            let text = if figures {
+                "No table of figures entries found."
+            } else {
+                "No table of contents entries found."
+            };
+            let mut paragraph = Paragraph::default();
+            let props = RunProps {
+                bold: Some(true),
+                ..RunProps::default()
+            };
+            paragraph.push_text(text, &Arc::new(props));
+            return vec![Arc::new(Block::Paragraph(paragraph))];
+        }
+        let names = self.entry_bookmarks(&entries);
+        let links = code.has("h");
+        let without_pages = code.has("n").then(|| level_range(code.switch("n")));
+        let width = self.text_width(&field.begin);
+        // The leader of a list that is there stays.
+        let leader = self
+            .paragraph_at(&field.begin)
+            .and_then(|paragraph| {
+                let tabs = paragraph.props.tabs.as_ref()?;
+                Some(tabs.iter().find(|tab| tab.kind == TabKind::End)?.leader)
+            })
+            .unwrap_or(TabLeader::Dot);
+        let hidden = Arc::new(RunProps {
+            no_proof: Some(true),
+            web_hidden: Some(true),
+            ..RunProps::default()
+        });
+        let plain = Arc::new(RunProps {
+            no_proof: Some(true),
+            ..RunProps::default()
+        });
+        let mut props: FxHashMap<(u8, bool), Arc<ParagraphProps>> = FxHashMap::default();
+        let mut blocks = Vec::with_capacity(entries.len() + 1);
+        for (entry, name) in entries.iter().zip(names) {
+            let numbered = !entry.number.trim().is_empty();
+            let key = (entry.level, numbered);
+            let props = match props.get(&key) {
+                Some(props) => props.clone(),
+                None => {
+                    let style = if figures {
+                        self.need_style("table of figures")
+                    } else {
+                        self.level_style("toc", entry.level.clamp(1, 9))
+                    };
+                    let mut new = ParagraphProps {
+                        style,
+                        ..ParagraphProps::default()
+                    };
+                    let styled = self.resolver().paragraph(&Arc::new(new.clone()), None);
+                    let has_right = styled
+                        .props
+                        .tabs
+                        .as_ref()
+                        .is_some_and(|tabs| tabs.iter().any(|tab| tab.kind == TabKind::End));
+                    let mut tabs = Vec::new();
+                    if numbered {
+                        let indent = styled.props.indent_start.unwrap_or(0);
+                        let room = (440 * i32::from(entry.level.clamp(1, 4))).min(1320);
+                        tabs.push(Tab {
+                            position: indent + room.max(440) - indent.min(room - 440).max(0),
+                            kind: TabKind::Start,
+                            leader: TabLeader::None,
+                        });
+                    }
+                    if !has_right {
+                        tabs.push(Tab {
+                            position: width,
+                            kind: TabKind::End,
+                            leader,
+                        });
+                    }
+                    new.tabs = (!tabs.is_empty()).then_some(tabs);
+                    let new = Arc::new(new);
+                    props.insert(key, new.clone());
+                    new
+                }
+            };
+            let mut paragraph = Paragraph {
+                props,
+                ..Paragraph::default()
+            };
+            let wrap = links.then(|| {
+                let link = Hyperlink {
+                    anchor: Some(name.clone()),
+                    history: Some(true),
+                    ..Hyperlink::default()
+                };
+                Wrap::new(None, WrapKind::Hyperlink(link))
+            });
+            if numbered {
+                let number = format!("{}\t", entry.number.trim());
+                paragraph.push_units(&number, &plain, Content::Text, wrap.clone());
+            }
+            let mut text = entry.text.clone();
+            for run in &mut text.runs {
+                run.wrap.clone_from(&wrap);
+                Arc::make_mut(&mut run.props).no_proof = Some(true);
+            }
+            paragraph.append(text);
+            let shows_page = !without_pages
+                .is_some_and(|(first, last)| (first..=last).contains(&entry.level.max(1)));
+            if shows_page {
+                let separator = code.switch("p").unwrap_or("\t").to_owned();
+                paragraph.push_units(&separator, &hidden, Content::Text, wrap.clone());
+                let (number, format) = source
+                    .page(&entry.range.start)
+                    .unwrap_or((1, NumberFormat::Decimal));
+                let page = crate::numbers::format(number, format, None, None);
+                let code = format!(" PAGEREF {name} \\h ");
+                paragraph.append(field_piece(&code, &page, &hidden, wrap));
+            }
+            blocks.push(Arc::new(Block::Paragraph(paragraph)));
+        }
+        blocks.push(Arc::new(Block::Paragraph(Paragraph::default())));
+        blocks
+    }
+
+    /// Puts a table of contents, or a list of figures, before the paragraph with the caret.
+    pub fn insert_contents(&mut self, options: &ContentsOptions, source: &dyn FieldSource) -> bool {
+        let place = self.selection.range().start;
+        if !self.can_edit(&TextRange::at(place.clone())) {
+            return false;
+        }
+        let mut code = match &options.caption {
+            Some(caption) => format!(" TOC \\c \"{}\"", caption.replace(' ', "_")),
+            None => format!(" TOC \\o \"1-{}\"", options.levels.clamp(1, 9)),
+        };
+        if !options.page_numbers {
+            code.push_str(" \\n");
+        }
+        if options.links {
+            code.push_str(" \\h \\z");
+        }
+        if options.caption.is_none() {
+            code.push_str(" \\u");
+        }
+        code.push(' ');
+        self.change(Action::InsertField, |editor| {
+            let (story, path) = (place.story, place.path.clone());
+            let gallery = WrapKind::Control(Control {
+                kind: ControlKind::Gallery {
+                    list: false,
+                    gallery: Some("Table of Contents".into()),
+                    category: None,
+                    unique: true,
+                },
+                ..Control::default()
+            });
+            let wrap = options.caption.is_none().then(|| Wrap::new(None, gallery));
+            let mut blocks = Vec::new();
+            if let Some(title) = &options.title {
+                let mut heading = Paragraph {
+                    props: Arc::new(ParagraphProps {
+                        style: editor.need_style("TOC Heading"),
+                        ..ParagraphProps::default()
+                    }),
+                    wrap: wrap.clone(),
+                    ..Paragraph::default()
+                };
+                heading.push_text(title, &Arc::default());
+                blocks.push(Arc::new(Block::Paragraph(heading)));
+            }
+            let mut list = field_piece(&code, "", &Arc::default(), None);
+            list.wrap = wrap;
+            if options.leader != TabLeader::Dot {
+                let width = editor.text_width(&place);
+                Arc::make_mut(&mut list.props).tabs = Some(vec![Tab {
+                    position: width,
+                    kind: TabKind::End,
+                    leader: options.leader,
+                }]);
+            }
+            blocks.push(Arc::new(Block::Paragraph(list)));
+            let count = blocks.len();
+            editor.untracked += 1;
+            editor.replace_blocks(story, &path, 0, blocks);
+            let first = path.with_index(path.index() + count - 1);
+            let range = TextRange::at(Position::new(story, first, 0));
+            let from_end = |editor: &Self| {
+                let blocks = editor
+                    .document
+                    .story(story)
+                    .and_then(|content| content.blocks_beside(&path));
+                blocks.map_or(0, Vec::len)
+            };
+            let behind = from_end(editor) - (path.index() + count);
+            editor.refresh_fields(&range, source);
+            editor.untracked -= 1;
+            let next = path.with_index(from_end(editor) - behind);
+            editor.selection = Selection::at(Position::new(story, next, place.offset as usize));
+        });
+        true
+    }
+
+    // ----- Index -----
+
+    /// Marks the selected text, or the word at the caret, for the index. Without `entry` the
+    /// text itself is the entry; a colon in it divides levels.
+    pub fn mark_index_entry(&mut self, entry: Option<&str>, see: Option<&str>) -> bool {
+        let range = self.selection.range();
+        let word = self.word_at(&range.start);
+        let text = match entry {
+            Some(entry) => entry.to_owned(),
+            None => {
+                let range = if range.is_empty() {
+                    word.unwrap_or_else(|| range.clone())
+                } else {
+                    range.clone()
+                };
+                self.document.text_of(&range).trim().replace('\n', " ")
+            }
+        };
+        if text.is_empty() || !self.can_edit_selection() {
+            return false;
+        }
+        let quoted = |text: &str| text.replace('\\', "\\\\").replace('"', "\\\"");
+        let mut code = format!(" XE \"{}\" ", quoted(&text));
+        if let Some(see) = see {
+            code.push_str(&format!("\\t \"{}\" ", quoted(see)));
+        }
+        let props = Arc::new(RunProps {
+            vanish: Some(true),
+            ..(*self.props_at(&range.end)).clone()
+        });
+        self.change(Action::InsertField, |editor| {
+            let wrap = editor.wrap_at(&range.end);
+            let mut piece = Paragraph::default();
+            piece.push_object(
+                Object::FieldBegin(FieldMark::default()),
+                &props,
+                wrap.clone(),
+            );
+            piece.push_units(&code, &props, Content::Code, wrap.clone());
+            piece.push_object(Object::FieldEnd, &props, wrap);
+            let end = editor.put_piece(&range.end, &piece);
+            editor.selection = Selection::at(end);
+        });
+        true
+    }
+
+    /// The paragraphs of an index.
+    pub(super) fn index(
+        &mut self,
+        field: &Field,
+        code: &FieldCode,
+        source: &dyn FieldSource,
+    ) -> Vec<Arc<Block>> {
+        let document = self.document.clone();
+        let within = code.switch("b").and_then(|name| document.bookmark(name));
+        let kind = code.switch("f").unwrap_or("").to_owned();
+        let letters = code.switch("p").map(str::to_lowercase);
+        let page = |position: &Position| {
+            let (number, format) = source.page(position).unwrap_or((1, NumberFormat::Decimal));
+            crate::numbers::format(number, format, None, None)
+        };
+        let mut entries: std::collections::BTreeMap<Vec<(String, String)>, IndexEntry> =
+            std::collections::BTreeMap::new();
+        let body = document.body();
+        for mark in body.fields(StoryId::BODY) {
+            let own = body.parsed_code(&mark);
+            let fits = own.name == "XE"
+                && own.switch("f").unwrap_or("") == kind
+                && within.as_ref().is_none_or(|bookmark| {
+                    mark.begin >= bookmark.range.start && mark.begin <= bookmark.range.end
+                });
+            let (Some(text), true) = (own.argument(0), fits) else {
+                continue;
+            };
+            let first = text.chars().next().unwrap_or(' ').to_lowercase().next();
+            let in_part = letters.as_ref().is_none_or(|letters| {
+                let mut ends = letters.split('-').map(|part| part.chars().next());
+                let (from, to) = (ends.next().flatten(), ends.next().flatten());
+                first >= from && (to.is_none() || first <= to)
+            });
+            if !in_part {
+                continue;
+            }
+            let levels: Vec<(String, String)> = text
+                .split(':')
+                .map(|level| {
+                    let level = level.trim();
+                    (level.to_lowercase(), level.to_owned())
+                })
+                .collect();
+            for depth in 1..levels.len() {
+                entries.entry(levels[..depth].to_vec()).or_default();
+            }
+            let entry = entries.entry(levels).or_default();
+            if let Some(text) = own.switch("t") {
+                entry.text = Some(text.to_owned());
+                continue;
+            }
+            let number = match own.switch("r").and_then(|name| document.bookmark(name)) {
+                Some(bookmark) => {
+                    let (from, to) = (page(&bookmark.range.start), page(&bookmark.range.end));
+                    if from == to {
+                        from
+                    } else {
+                        format!("{from}{}{to}", code.switch("g").unwrap_or("\u{2013}"))
+                    }
+                }
+                None => page(&mark.begin),
+            };
+            if !entry.pages.iter().any(|(known, ..)| *known == number) {
+                entry.pages.push((number, own.has("b"), own.has("i")));
+            }
+        }
+        if entries.is_empty() {
+            let mut paragraph = Paragraph::default();
+            let props = RunProps {
+                bold: Some(true),
+                ..RunProps::default()
+            };
+            paragraph.push_text("No index entries found.", &Arc::new(props));
+            return vec![Arc::new(Block::Paragraph(paragraph))];
+        }
+        let behind_entry = code.switch("e").unwrap_or(", ").to_owned();
+        let between = code.switch("l").unwrap_or(", ").to_owned();
+        let heading = code
+            .has("h")
+            .then(|| code.switch("h").unwrap_or("A").to_owned());
+        let plain: Arc<RunProps> = Arc::default();
+        let width = self.text_width(&field.begin);
+        let mut blocks: Vec<Arc<Block>> = Vec::new();
+        let mut letter = None;
+        for (levels, entry) in &entries {
+            let depth = levels.len();
+            let (key, shown) = &levels[depth - 1];
+            let first = key.chars().next().map(|first| {
+                if first.is_alphabetic() {
+                    first.to_uppercase().collect::<String>()
+                } else {
+                    "#".into()
+                }
+            });
+            if depth == 1 && first != letter {
+                letter = first;
+                if let (Some(heading), Some(letter)) = (&heading, &letter) {
+                    let text = heading.replace(['A', 'a'], letter);
+                    let mut paragraph = Paragraph {
+                        props: Arc::new(ParagraphProps {
+                            style: self.need_style("index heading"),
+                            keep_next: Some(true),
+                            ..ParagraphProps::default()
+                        }),
+                        ..Paragraph::default()
+                    };
+                    paragraph.push_text(&text, &plain);
+                    blocks.push(Arc::new(Block::Paragraph(paragraph)));
+                }
+            }
+            let style = self.level_style("index", depth.min(9) as u8);
+            let tabs = (behind_entry == "\t").then(|| {
+                vec![Tab {
+                    position: width,
+                    kind: TabKind::End,
+                    leader: TabLeader::Dot,
+                }]
+            });
+            let mut paragraph = Paragraph {
+                props: Arc::new(ParagraphProps {
+                    style,
+                    tabs,
+                    ..ParagraphProps::default()
+                }),
+                ..Paragraph::default()
+            };
+            paragraph.push_text(shown, &plain);
+            if let Some(text) = &entry.text {
+                let props = RunProps {
+                    italic: Some(true),
+                    ..RunProps::default()
+                };
+                paragraph.push_text(". ", &plain);
+                paragraph.push_text(text, &Arc::new(props));
+            }
+            for (index, (number, bold, italic)) in entry.pages.iter().enumerate() {
+                let separator = if index == 0 { &behind_entry } else { &between };
+                paragraph.push_text(separator, &plain);
+                let props = RunProps {
+                    bold: bold.then_some(true),
+                    italic: italic.then_some(true),
+                    ..RunProps::default()
+                };
+                paragraph.push_text(number, &Arc::new(props));
+            }
+            blocks.push(Arc::new(Block::Paragraph(paragraph)));
+        }
+        blocks.push(Arc::new(Block::Paragraph(Paragraph::default())));
+        blocks
+    }
+}

@@ -66,6 +66,11 @@ impl Settings {
         self.element.child_val(W, local)
     }
 
+    /// A setting with everything in it.
+    pub fn element(&self, local: &str) -> Option<&Element> {
+        self.element.child(W, local)
+    }
+
     /// A setting that is on or off.
     pub fn flag(&self, local: &str) -> bool {
         self.element

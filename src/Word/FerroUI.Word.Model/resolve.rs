@@ -422,6 +422,40 @@ impl Resolver {
         format
     }
 
+    /// What the style of a table gives the cell of a row. `props` are the properties
+    /// [`table`](Self::table) returns.
+    pub fn cell_of(
+        &self,
+        table: &crate::Table,
+        props: &TableProps,
+        row: usize,
+        cell: usize,
+    ) -> Arc<CellFormat> {
+        let column = table.column_of(row, cell);
+        let span = table.rows[row].cells[cell].props.span();
+        let place = CellPlace {
+            row,
+            rows: table.rows.len(),
+            column,
+            last_column: column + span - 1,
+            columns: table.column_count(),
+        };
+        self.cell(props, place)
+    }
+
+    /// The effective properties of the paragraph at the end of a way through a story.
+    pub fn paragraph_in(&self, story: &crate::Story, path: &crate::Path) -> Arc<ParagraphFormat> {
+        let cell = path.table().and_then(|(table_path, row, cell)| {
+            let table = story.table(&table_path)?;
+            Some(self.cell_of(table, &self.table(&table.props), row, cell))
+        });
+        let empty = Arc::default();
+        let props = story
+            .paragraph(path)
+            .map_or(&empty, |paragraph| &paragraph.props);
+        self.paragraph(props, cell.as_ref())
+    }
+
     /// The red, green and blue of a colour; nothing for the automatic one.
     pub fn rgb(&self, color: &Color) -> Option<[u8; 3]> {
         match color {
