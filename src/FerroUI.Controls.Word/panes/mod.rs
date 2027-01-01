@@ -9,6 +9,8 @@ mod replace;
 mod rows;
 mod styles;
 
+pub(crate) use styles::shown_name;
+
 use crate::commands::WordCommand;
 use crate::dialogs::form::{boxed, later, Form, View};
 use crate::session::SessionChange;

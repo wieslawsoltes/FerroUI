@@ -2,6 +2,7 @@
 
 use crate::canvas::{WordCanvas, MARGIN};
 use crate::commands::WordCommand;
+use crate::flyouts::WordFlyout;
 use crate::panes::{Pane, WordPane};
 use crate::ruler::WordRuler;
 use crate::session::{SessionChange, WordSession};
@@ -18,6 +19,7 @@ use ferroui_controls::primitives::{
     TemplateAppliedEventArgs, TemplatedControl, TemplatedControlImpl, TemplatedControlImplExt,
 };
 use ferroui_controls::{Border, ControlImpl, ScrollViewer};
+use ferroui_controls_office::PaletteColor;
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
@@ -64,6 +66,8 @@ pub struct WordEditor {
     is_fitting: Cell<bool>,
     /// The zoom is changed by a gesture, so the pages are recorded again only after it.
     is_zooming: Cell<bool>,
+    /// The color that was chosen last in each palette.
+    last_colors: RefCell<Vec<(WordFlyout, PaletteColor)>>,
 }
 
 ferro_class!(WordEditor: TemplatedControl);
@@ -204,6 +208,7 @@ impl WordEditor {
             mode: Cell::default(),
             is_fitting: Cell::new(false),
             is_zooming: Cell::new(false),
+            last_colors: RefCell::default(),
         }
     }
 
@@ -217,6 +222,10 @@ impl WordEditor {
         });
         this.connect_menus();
         this
+    }
+
+    pub(crate) fn last_colors(&self) -> &RefCell<Vec<(WordFlyout, PaletteColor)>> {
+        &self.last_colors
     }
 
     /// The part that is edited, with its tools.

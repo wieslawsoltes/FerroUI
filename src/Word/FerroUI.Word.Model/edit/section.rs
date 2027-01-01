@@ -30,6 +30,14 @@ pub enum PageNumberPlace {
 
 const KINDS: [PageKind; 3] = [PageKind::Default, PageKind::First, PageKind::Even];
 
+/// Whether a block is one that [`Editor::insert_page_number`] made.
+fn is_page_number(block: &Arc<Block>) -> bool {
+    Wrap::control(block.wrap()).is_some_and(|(_, control)| {
+        matches!(&control.kind, ControlKind::Gallery { gallery: Some(name), .. }
+            if name.starts_with("Page Numbers"))
+    })
+}
+
 impl Document {
     /// The index of the section a top-level block of the body is in.
     pub fn section_index(&self, block: usize) -> usize {
@@ -327,6 +335,11 @@ impl Editor {
         })
     }
 
+    /// The style for the text of headers or footers.
+    pub fn header_style(&mut self, footer: bool) -> Option<crate::Str> {
+        self.need_style(if footer { "footer" } else { "header" })
+    }
+
     /// A header with the text of another one, or an empty one.
     fn new_header(&mut self, footer: bool, like: Option<StoryId>) -> StoryId {
         let kind = if footer {
@@ -334,7 +347,7 @@ impl Editor {
         } else {
             StoryKind::Header
         };
-        let style = self.need_style(if footer { "footer" } else { "header" });
+        let style = self.header_style(footer);
         let blocks = like
             .and_then(|like| self.document.story(like))
             .map(|story| story.blocks.clone());
@@ -526,19 +539,68 @@ impl Editor {
             return;
         };
         // A number that is there already is replaced, and an empty header is filled.
-        let is_number = |block: &Arc<Block>| {
-            Wrap::control(block.wrap()).is_some_and(|(_, control)| {
-                matches!(&control.kind, ControlKind::Gallery { gallery: Some(name), .. }
-                    if name.starts_with("Page Numbers"))
-            })
-        };
-        let known = content.blocks.iter().position(is_number);
+        let known = content.blocks.iter().position(is_page_number);
         let (at, count) = match known {
             Some(at) => (at, 1),
             None => (0, 0),
         };
         let path = crate::Path::top(at);
         self.replace_blocks(story, &path, count, vec![Arc::new(Block::Paragraph(line))]);
+    }
+
+    /// Takes the numbers of the pages out of the headers and footers of the selected sections.
+    pub fn remove_page_numbers(&mut self) -> bool {
+        if self.read_only {
+            return false;
+        }
+        let mut stories: Vec<StoryId> = Vec::new();
+        for section in self.selected_sections() {
+            for (footer, kind) in [false, true]
+                .into_iter()
+                .flat_map(|footer| KINDS.map(|kind| (footer, kind)))
+            {
+                let story = self.document.header_of(section, footer, kind);
+                stories.extend(story.filter(|story| !stories.contains(story)));
+            }
+        }
+        let numbers = |editor: &Self, story: StoryId| {
+            let content = editor.document.story(story)?;
+            let fields = content.fields(story);
+            fields
+                .into_iter()
+                .find(|field| content.parsed_code(field).name == "PAGE")
+        };
+        let has_one = stories.iter().any(|story| {
+            let blocks = self.document.story(*story).map(|content| &content.blocks);
+            let is_block = blocks.is_some_and(|blocks| blocks.iter().any(is_page_number));
+            is_block || numbers(self, *story).is_some()
+        });
+        if !has_one {
+            return false;
+        }
+        let before = self.selection.clone();
+        self.change(Action::Header, |editor| {
+            for story in stories {
+                while let Some(content) = editor.document.story(story) {
+                    let Some(at) = content.blocks.iter().position(is_page_number) else {
+                        break;
+                    };
+                    let with = if content.blocks.len() == 1 {
+                        vec![Arc::new(Block::Paragraph(Paragraph::default()))]
+                    } else {
+                        Vec::new()
+                    };
+                    editor.replace_blocks(story, &crate::Path::top(at), 1, with);
+                }
+                while let Some(field) = numbers(editor, story) {
+                    let range = field.range();
+                    editor.selection = Selection::new(range.start, range.end);
+                    editor.delete_selected();
+                }
+            }
+            editor.selection = before.valid(&editor.document);
+        });
+        true
     }
 
     // ----- Behind the text -----

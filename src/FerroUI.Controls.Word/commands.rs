@@ -39,6 +39,13 @@ macro_rules! commands {
                 }
             }
 
+            /// The identifier of the command, for the items of a ribbon.
+            pub fn id(self) -> &'static str {
+                match self {
+                    $(Self::$name => stringify!($name),)*
+                }
+            }
+
             fn keys(self) -> Option<(u8, Key)> {
                 match self {
                     $($(Self::$name => Some(($modifiers, Key::$key)),)?)*
@@ -138,6 +145,7 @@ commands! {
 
     NewComment = "New Comment", C | A, M;
     DeleteComment = "Delete Comment";
+    DeleteAllComments = "Delete All Comments in Document";
     NextComment = "Next Comment";
     PreviousComment = "Previous Comment";
     TrackChanges = "Track Changes", C | S, E;
@@ -176,6 +184,12 @@ commands! {
     SelectColumn = "Select Column";
     SelectTable = "Select Table";
     RepeatHeader = "Repeat Header Rows";
+    HeaderRow = "Header Row";
+    TotalRow = "Total Row";
+    BandedRows = "Banded Rows";
+    FirstColumn = "First Column";
+    LastColumn = "Last Column";
+    BandedColumns = "Banded Columns";
     TableToText = "Convert to Text";
 
     EditHeader = "Edit Header";
@@ -295,6 +309,108 @@ pub struct CommandState {
 }
 
 impl WordCommand {
+    /// The command with an identifier.
+    pub fn from_id(id: &str) -> Option<Self> {
+        Self::ALL.iter().copied().find(|command| command.id() == id)
+    }
+
+    /// The name in a menu, which says when a dialog follows.
+    pub fn menu_name(self) -> String {
+        if self.asks() {
+            format!("{}\u{2026}", self.name())
+        } else {
+            self.name().to_owned()
+        }
+    }
+
+    /// The icon of the command, for [`OfficeIcon`](ferroui_controls_office::OfficeIcon) and
+    /// [`icon_text`](ferroui_controls_office::icon_text). It is empty for commands that are best
+    /// read.
+    pub fn icon(self) -> &'static str {
+        use WordCommand as Is;
+        let name = match self {
+            Is::CopyFormat | Is::PasteFormat => "FormatPainter",
+            Is::AlignLeft => "AlignTextLeft",
+            Is::AlignCenter => "AlignTextCenter",
+            Is::AlignRight => "AlignTextRight",
+            Is::Justify => "JustifyText",
+            Is::Distribute => "DistributeText",
+            Is::Strike => "Strikethrough",
+            Is::GrowFontPoint => "GrowFont",
+            Is::ShrinkFontPoint => "ShrinkFont",
+            Is::ClearFormat | Is::ClearTextFormat => "ClearFormatting",
+            Is::Indent => "IncreaseIndent",
+            Is::Outdent => "DecreaseIndent",
+            Is::SingleSpacing | Is::OneAndHalfSpacing | Is::DoubleSpacing => "LineSpacing",
+            Is::MoveParagraphUp => "MoveUp",
+            Is::MoveParagraphDown => "MoveDown",
+            Is::SectionNextPage
+            | Is::SectionContinuous
+            | Is::SectionEvenPage
+            | Is::SectionOddPage => "SectionBreak",
+            Is::ColumnBreak => "TextColumns",
+            Is::NextFootnote | Is::PreviousFootnote | Is::NotesDialog => "Footnote",
+            Is::AcceptAllChanges => "AcceptChange",
+            Is::RejectAllChanges => "RejectChange",
+            Is::UpdateFields | Is::UpdateAllFields => "Update",
+            Is::ToggleFieldCodes | Is::UnlinkFields | Is::FieldDialog => "Field",
+            Is::FitContents | Is::FitWindow | Is::FixColumns => "FitTable",
+            Is::CellTop => "TextTop",
+            Is::CellMiddle => "TextMiddle",
+            Is::CellBottom => "TextBottom",
+            Is::SelectCell | Is::SelectRow | Is::SelectColumn => "SelectTable",
+            Is::EditHeader => "Header",
+            Is::EditFooter => "Footer",
+            Is::CloseHeader => "Close",
+            Is::ShowGridlines => "Gridlines",
+            Is::ShowRulers => "Rulers",
+            Is::ShowComments | Is::CommentsPane => "Comments",
+            Is::ObjectDialog => "ObjectPosition",
+            Is::FormatObjectDialog => "FormatPane",
+            Is::AltTextDialog => "Info",
+            Is::PictureControl => "InsertPicture",
+            Is::DateControl | Is::DateDialog => "InsertDate",
+            Is::RemoveControl => "Delete",
+            Is::ControlDialog | Is::OptionsDialog => "Settings",
+            Is::OpenLink | Is::LinkDialog => "InsertLink",
+            Is::FindNext | Is::FindPrevious => "Find",
+            Is::GoTo => "CrossReference",
+            Is::FontDialog => "Font",
+            Is::ParagraphDialog | Is::TabsDialog => "Paragraph",
+            Is::PageSetupDialog => "PageMargins",
+            Is::ColumnsDialog => "TextColumns",
+            Is::LineNumbersDialog => "LineNumbers",
+            Is::PageNumberDialog => "PageNumber",
+            Is::PageBordersDialog => "PageBorders",
+            Is::WatermarkDialog => "Watermark",
+            Is::BordersDialog => "Borders",
+            Is::InsertTableDialog => "Table",
+            Is::TableDialog => "TableProperties",
+            Is::SplitCellsDialog => "SplitCells",
+            Is::SortDialog => "Sort",
+            Is::TextToTableDialog => "TextToTable",
+            Is::BookmarkDialog => "Bookmark",
+            Is::CrossReferenceDialog => "CrossReference",
+            Is::CaptionDialog | Is::FiguresDialog => "Caption",
+            Is::SymbolDialog => "Symbol",
+            Is::DropCapDialog => "DropCap",
+            Is::ContentsDialog => "Contents",
+            Is::IndexDialog => "Index",
+            Is::IndexEntryDialog => "IndexEntry",
+            Is::BulletDialog => "Bullets",
+            Is::NumberDialog | Is::NumberValueDialog => "Numbering",
+            Is::MultilevelDialog => "MultilevelList",
+            Is::NewStyleDialog | Is::StylesPane => "Styles",
+            Is::PageColorDialog => "PageColor",
+            Is::PropertiesDialog => "Info",
+            Is::ProtectDialog => "LockShape",
+            Is::InsertEquation | Is::EquationPane => "Equation",
+            _ => self.id(),
+        };
+        let mut known = ferroui_controls_office::icon_names();
+        known.find(|icon| *icon == name).unwrap_or_default()
+    }
+
     /// The keys for the command, for the tips of buttons. `command` is the modifier that the
     /// platform has for commands.
     pub fn gesture(self, command: KeyModifiers) -> Option<KeyGesture> {
@@ -414,6 +530,12 @@ impl WordCommand {
                     | DifferentOddEven
                     | LinkToPrevious
                     | RepeatHeader
+                    | HeaderRow
+                    | TotalRow
+                    | BandedRows
+                    | FirstColumn
+                    | LastColumn
+                    | BandedColumns
                     | ToggleFieldCodes
                     | ShowMarks
                     | ShowGridlines
@@ -602,6 +724,23 @@ fn cell_props(editor: &Editor) -> Option<Arc<CellProps>> {
     Some(table.rows[row].cells[cell].props.clone())
 }
 
+/// The part of a table style that a command turns on or off. The last two are stored as what is
+/// left out.
+fn look_part(
+    look: &mut ferroui_word_model::TableLook,
+    command: WordCommand,
+) -> Option<(&mut bool, bool)> {
+    Some(match command {
+        WordCommand::HeaderRow => (&mut look.first_row, true),
+        WordCommand::TotalRow => (&mut look.last_row, true),
+        WordCommand::FirstColumn => (&mut look.first_column, true),
+        WordCommand::LastColumn => (&mut look.last_column, true),
+        WordCommand::BandedRows => (&mut look.no_row_bands, false),
+        WordCommand::BandedColumns => (&mut look.no_column_bands, false),
+        _ => return None,
+    })
+}
+
 /// Lets the columns of a table follow their text or the page, or stay as they are.
 fn fit_table(editor: &mut Editor, command: WordCommand) -> bool {
     let fixed = command == WordCommand::FixColumns;
@@ -780,6 +919,7 @@ impl WordCanvas {
                 Some(comment) => editor.delete_comment(comment),
                 None => false,
             }),
+            Is::DeleteAllComments => edit(&mut |editor| editor.delete_all_comments()),
             Is::FindNext | Is::FindPrevious => {
                 match self.session().and_then(|session| session.search()) {
                     Some(search) => edit(&mut |editor| {
@@ -847,6 +987,19 @@ impl WordCanvas {
             Is::RepeatHeader => edit(&mut |editor| {
                 let is_on = editor.repeats_header();
                 editor.change_rows(|row| row.header = Some(!is_on))
+            }),
+            Is::HeaderRow
+            | Is::TotalRow
+            | Is::BandedRows
+            | Is::FirstColumn
+            | Is::LastColumn
+            | Is::BandedColumns => edit(&mut |editor| {
+                editor.change_table(|table| {
+                    let look = table.look.get_or_insert_with(Default::default);
+                    if let Some((part, _)) = look_part(look, command) {
+                        *part = !*part;
+                    }
+                })
             }),
             Is::EditHeader => self.open_edge(self.current_page(), false),
             Is::EditFooter => self.open_edge(self.current_page(), true),
@@ -968,6 +1121,17 @@ impl WordCanvas {
             }
             Is::LinkToPrevious => self.is_edge_linked(),
             Is::RepeatHeader => session.read(Editor::repeats_header),
+            Is::HeaderRow
+            | Is::TotalRow
+            | Is::BandedRows
+            | Is::FirstColumn
+            | Is::LastColumn
+            | Is::BandedColumns => session.read(|editor| {
+                let look = editor.table_props().map(|props| props.look);
+                let mut look = look.map(Option::unwrap_or_default);
+                let part = look.as_mut().and_then(|look| look_part(look, command));
+                part.is_some_and(|(part, on)| *part == on)
+            }),
             Is::ToggleFieldCodes => view.layout.field_codes,
             Is::ShowMarks => view.shows_marks,
             Is::ShowGridlines => view.shows_gridlines,
@@ -1021,6 +1185,12 @@ impl WordCanvas {
             | Is::SelectColumn
             | Is::SelectTable
             | Is::RepeatHeader
+            | Is::HeaderRow
+            | Is::TotalRow
+            | Is::BandedRows
+            | Is::FirstColumn
+            | Is::LastColumn
+            | Is::BandedColumns
             | Is::TableDialog
             | Is::SplitCellsDialog
             | Is::InsertCellsDialog
@@ -1060,7 +1230,7 @@ impl WordCanvas {
                 matches!(format.list, Some(Some(_)))
             }
             Is::DeleteComment => session.read(|editor| editor.comment_here().is_some()),
-            Is::NextComment | Is::PreviousComment => {
+            Is::NextComment | Is::PreviousComment | Is::DeleteAllComments => {
                 session.read(|editor| !editor.document().comments.is_empty())
             }
             Is::AcceptChange | Is::RejectChange => {

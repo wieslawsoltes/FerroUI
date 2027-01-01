@@ -5,7 +5,7 @@
 //! Every line of the script is a step: `click X Y [COUNT]`, `menu X Y`, `drag X Y X Y`, `move X Y`,
 //! `keys Ctrl+B`, `type TEXT`, `run COMMAND` (by the name of the command), `zoom FACTOR`,
 //! `table ROWS COLUMNS`, `image FILE`, `tool NAME`, `page NUMBER`, `wait MILLISECONDS`, `text`,
-//! `marks`, `rulers`, `dark`, `picture NAME` and `save NAME`. `Ctrl+`, `Shift+` and `Alt+` can
+//! `marks`, `rulers`, `dark`, `flyout NAME`, `choose NAME INDEX`, `picture NAME` and `save NAME`. `Ctrl+`, `Shift+` and `Alt+` can
 //! stand in front of `click` and `drag`.
 
 use ferroui_base::input::{
@@ -15,8 +15,10 @@ use ferroui_base::media::imaging::{BitmapEncoderOptions, PngBitmapEncoderOptions
 use ferroui_base::styling::ThemeVariant;
 use ferroui_base::threading::{CancellationToken, Dispatcher};
 use ferroui_base::{Point, Ref};
-use ferroui_controls::{AppBuilder, Application, Window};
-use ferroui_controls_word::{WordCommand, WordEditor, WordFluentTheme, WordSession, WordTool};
+use ferroui_controls::{AppBuilder, Application, Border, Control, Dock, DockPanel, Window};
+use ferroui_controls_word::{
+    WordCommand, WordEditor, WordFluentTheme, WordFlyout, WordSession, WordTool,
+};
 use ferroui_platform_integration::headless::{
     FerroHeadlessPlatformExtensions, FerroHeadlessPlatformOptions, HeadlessUnitTestSession,
     HeadlessWindowExtensions,
@@ -170,6 +172,27 @@ fn step(line: &str, window: &Ref<Window>, editor: &Ref<WordEditor>, folder: &Pat
             let application = Application::current().expect("an application");
             application.set_requested_theme_variant(Some(ThemeVariant::dark()));
         }
+        "flyout" => {
+            let kind = WordFlyout::from_name(rest).expect("a flyout of this name");
+            let content = window
+                .content()
+                .and_then(|content| Control::from_boxed(&content));
+            let panel = content.and_then(|content| content.downcast::<DockPanel>().ok());
+            let button = panel.expect("the panel of the window").children().get(0);
+            editor.flyout(kind).show_at(&button);
+            println!("{rest}: {}", editor.is_flyout_enabled(kind));
+        }
+        "choose" => {
+            let (name, index) = rest.split_once(' ').expect("a name and a number");
+            let kind = WordFlyout::from_name(name).expect("a flyout of this name");
+            let choices = editor.flyout_choices(kind).expect("a gallery");
+            let index = index.parse().expect("a number");
+            println!(
+                "{name} {index} of {}: {}",
+                choices.count(),
+                choices.pick(index)
+            );
+        }
         "picture" => save(window, &folder.join(format!("{rest}.png"))),
         "save" => {
             let data = docx::write_bytes(&session.document(), Default::default());
@@ -227,7 +250,13 @@ fn main() {
             let window = Window::new();
             window.set_width(1000.0);
             window.set_height(800.0);
-            window.set_content(Some(Rc::new(editor.clone())));
+            // Flyouts open at the strip above the editor, where a ribbon would be.
+            let (panel, strip) = (DockPanel::new(), Border::new());
+            strip.set_height(1.0);
+            DockPanel::set_dock(&strip, Dock::Top);
+            panel.children().add(strip);
+            panel.children().add(editor.clone());
+            window.set_content(Some(Rc::new(panel)));
             window.show();
             settle();
             editor.canvas().focus();

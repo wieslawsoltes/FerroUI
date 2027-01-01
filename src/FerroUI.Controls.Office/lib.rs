@@ -31,6 +31,7 @@ mod table_size;
 #[cfg(test)]
 mod tests;
 mod tiles;
+mod word_icons;
 
 pub use fonts::{FontBox, FontSizeBox, FONT_SIZES};
 pub use icons::{draw_icon, icon_names, icon_text, OfficeIcon};

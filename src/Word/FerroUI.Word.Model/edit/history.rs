@@ -27,6 +27,8 @@ pub enum Action {
     Format,
     ParagraphFormat,
     Style,
+    /// The theme and the looks of all styles.
+    Design,
     List,
     Indent,
     Correct,

@@ -1146,6 +1146,32 @@ impl Editor {
         })
     }
 
+    /// Takes the style, the borders and the colors of the table away.
+    pub fn clear_table_style(&mut self) -> bool {
+        self.change(Action::Table, |editor| {
+            let is_done = editor.set_table_style("");
+            editor.change_table(|props| (props.style, props.look) = (None, None)) && is_done
+        })
+    }
+
+    /// The properties of the table that the selection is in.
+    pub fn table_props(&self) -> Option<&TableProps> {
+        let cells = self.selected_cells()?;
+        self.table_at(&cells).map(|table| &*table.props)
+    }
+
+    /// Selects all cells of the table that the selection is in.
+    pub fn select_table(&mut self) -> bool {
+        let all = self
+            .selected_cells()
+            .and_then(|cells| Selection::of_table(&self.document, cells.story, &cells.table));
+        let is_table = all.is_some();
+        if let Some(all) = all {
+            self.select(all);
+        }
+        is_table
+    }
+
     fn change_cells_of_table(&mut self, mut change: impl FnMut(&mut CellProps)) -> bool {
         self.with_cells(Action::Table, |editor, cells| {
             editor.update_table(cells.story, &cells.table, |table| {

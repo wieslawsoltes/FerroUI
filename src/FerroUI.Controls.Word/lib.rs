@@ -24,6 +24,7 @@ mod describe;
 mod dialogs;
 mod equations;
 mod files;
+mod flyouts;
 mod menus;
 mod panes;
 mod register_types;
@@ -45,6 +46,7 @@ pub use equations::{
     equation_structures, equation_symbols, equation_tiles, known_equations, EquationContent,
     EquationGroup, EquationItem,
 };
+pub use flyouts::{FlyoutChoices, FlyoutRow, WordFlyout};
 pub use panes::WordPane;
 pub use register_types::{register_classes, register_types, ASSEMBLY};
 pub use ruler::WordRuler;

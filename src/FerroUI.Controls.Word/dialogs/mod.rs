@@ -5,18 +5,18 @@
 //! fields that were changed change the document, so text with several fonts keeps them when only
 //! its size is set.
 
-mod borders;
-mod contents;
+pub(crate) mod borders;
+pub(crate) mod contents;
 mod control;
 mod document;
 mod font;
 pub(crate) mod form;
 mod insert;
-mod list;
+pub(crate) mod list;
 pub(crate) mod measure;
 mod notes;
-mod object;
-mod page;
+pub(crate) mod object;
+pub(crate) mod page;
 mod paragraph;
 mod preview;
 pub(crate) mod search;
