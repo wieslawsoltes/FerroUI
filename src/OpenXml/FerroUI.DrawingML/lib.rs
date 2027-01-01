@@ -25,6 +25,7 @@ pub mod geometry;
 pub mod line;
 pub mod picture;
 pub mod properties;
+pub mod snap;
 pub mod table;
 pub mod text;
 pub mod theme;
