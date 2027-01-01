@@ -21,6 +21,7 @@ mod charts;
 mod colors;
 mod commands;
 mod editor;
+mod flyouts;
 mod forms;
 mod grid;
 mod register_types;
@@ -37,6 +38,7 @@ pub use border_box::BorderBox;
 pub use colors::from_palette;
 pub use commands::EditorCommand;
 pub use editor::{EditorChrome, EditorRequest, EditorStatus, SpreadsheetEditor};
+pub use flyouts::{EditorFlyout, FlyoutChoices, FlyoutRow};
 pub use grid::{
     CellEditMode, Extends, GridAnswer, GridMenu, GridOverlay, GridQuestion, GridRequest, SheetSurface, SpreadsheetGrid, MAX_ZOOM,
     MIN_ZOOM,

@@ -1,16 +1,17 @@
 //! The whole editor: the formula bar, the cells, the tabs of the worksheets and the status bar.
 
 mod bar;
-mod dialogs;
+pub(crate) mod dialogs;
 mod files;
 mod filter;
-mod menus;
-mod run;
+pub(crate) mod menus;
+pub(crate) mod run;
 mod status;
 #[cfg(test)]
 mod tests;
 
 use crate::commands::EditorCommand;
+use crate::flyouts::EditorFlyout;
 use crate::grid::{make_plain, GridRequest, SpreadsheetGrid};
 use crate::search::SearchBar;
 use crate::session::{SessionMessage, SpreadsheetSession};
@@ -29,7 +30,9 @@ use ferroui_controls::primitives::{
     ScrollBar, TemplateAppliedEventArgs, TemplatedControl, TemplatedControlImpl, TemplatedControlImplExt, ToggleButton,
 };
 use ferroui_controls::{Button, Control, ControlImpl, Decorator, RichEditBox, Slider, TextBlock, TextBox};
+use ferroui_controls_office::PaletteColor;
 use ferroui_spreadsheet_core::style::{Border, BorderStyle, Color};
+pub(crate) use run::Preview;
 pub use status::EditorStatus;
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
@@ -110,6 +113,10 @@ pub struct SpreadsheetEditor {
     /// The open questions; the last one is shown.
     dialogs: RefCell<Vec<dialogs::Dialog>>,
     next_dialog: Cell<u32>,
+    /// The colors that were chosen last in the palettes of the flyouts.
+    last_colors: RefCell<Vec<(EditorFlyout, PaletteColor)>>,
+    /// The functions that were inserted last, the last one first.
+    last_functions: RefCell<Vec<&'static str>>,
     filter: RefCell<Option<filter::FilterMenu>>,
     /// The line that the commands for borders draw.
     line: Cell<Border>,
@@ -270,6 +277,8 @@ impl SpreadsheetEditor {
             requests: Rc::new(HandlerList::new()),
             dialogs: RefCell::default(),
             next_dialog: Cell::default(),
+            last_colors: RefCell::default(),
+            last_functions: RefCell::default(),
             line: Cell::new(Border { style: BorderStyle::Thin, color: Color::Automatic }),
             filter: RefCell::default(),
             summaries: Cell::default(),
@@ -427,6 +436,22 @@ impl SpreadsheetEditor {
         self.grid.focus_cells();
     }
 
+    pub(crate) fn last_colors(&self) -> &RefCell<Vec<(EditorFlyout, PaletteColor)>> {
+        &self.last_colors
+    }
+
+    /// The functions that were inserted last.
+    pub(crate) fn last_functions(&self) -> Vec<&'static str> {
+        self.last_functions.borrow().clone()
+    }
+
+    fn remember_function(&self, name: &'static str) {
+        let mut last = self.last_functions.borrow_mut();
+        last.retain(|known| *known != name);
+        last.insert(0, name);
+        last.truncate(10);
+    }
+
     fn answer(&self, request: &GridRequest) {
         match request {
             GridRequest::Menu(menu, _) => self.show_grid_menu(*menu),
@@ -458,7 +483,7 @@ impl SpreadsheetEditor {
         crate::util::subscribe(&self.status_handlers, Rc::new(handler))
     }
 
-    fn post_status(&self) {
+    pub(crate) fn post_status(&self) {
         self.post(&self.is_status_posted, DispatcherPriority::INPUT, |this| {
             this.is_status_posted.set(false);
             for (_, handler) in this.status_handlers.snapshot().iter() {

@@ -167,6 +167,12 @@ impl SpreadsheetGrid {
         Some(Point::new(x * unit, band(&view.rows, place.y, rows) * unit))
     }
 
+    /// The size of a drawing in pixels at 100%.
+    pub(crate) fn size_of(&self, id: u32) -> Option<ferroui_base::Size> {
+        let (frame, zoom) = (self.frame_of(id)?, self.zoom());
+        Some(ferroui_base::Size::new(frame.width / zoom, frame.height / zoom))
+    }
+
     fn handle_at(&self, at: Point) -> Option<DrawingHandle> {
         if self.is_read_only.get() {
             return None;
@@ -261,6 +267,9 @@ impl SpreadsheetGrid {
     }
 
     pub(super) fn drawing_cursor(&self, at: Point) -> Option<StandardCursorType> {
+        if self.is_placing() {
+            return Some(StandardCursorType::Cross);
+        }
         if let Some(handle) = self.handle_at(at) {
             return Some(match handle {
                 DrawingHandle::Turn { .. } => StandardCursorType::Hand,
@@ -325,7 +334,7 @@ impl SpreadsheetGrid {
     }
 
     /// The anchor of a drawing that has a frame in the grid.
-    fn anchor_in(&self, layout: &SheetLayout, frame: &DrawingFrame, like: &Anchor) -> Option<Anchor> {
+    pub(super) fn anchor_in(&self, layout: &SheetLayout, frame: &DrawingFrame, like: &Anchor) -> Option<Anchor> {
         let (x, y) = {
             let scene = self.scene.borrow();
             let scene = scene.as_ref()?;

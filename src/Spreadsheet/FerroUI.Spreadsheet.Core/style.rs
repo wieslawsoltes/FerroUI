@@ -59,12 +59,11 @@ impl Color {
 
 /// The palette of Excel 2003, from index 8 on; 0 to 7 repeat its first eight colors.
 pub const INDEXED_COLORS: [u32; 56] = [
-    0x000000, 0xFFFFFF, 0xFF0000, 0x00FF00, 0x0000FF, 0xFFFF00, 0xFF00FF, 0x00FFFF, 0x800000, 0x008000, 0x000080,
-    0x808000, 0x800080, 0x008080, 0xC0C0C0, 0x808080, 0x9999FF, 0x993366, 0xFFFFCC, 0xCCFFFF, 0x660066, 0xFF8080,
-    0x0066CC, 0xCCCCFF, 0x000080, 0xFF00FF, 0xFFFF00, 0x00FFFF, 0x800080, 0x800000, 0x008080, 0x0000FF, 0x00CCFF,
-    0xCCFFFF, 0xCCFFCC, 0xFFFF99, 0x99CCFF, 0xFF99CC, 0xCC99FF, 0xFFCC99, 0x3366FF, 0x33CCCC, 0x99CC00, 0xFFCC00,
-    0xFF9900, 0xFF6600, 0x666699, 0x969696, 0x003366, 0x339966, 0x003300, 0x333300, 0x993300, 0x993366, 0x333399,
-    0x333333,
+    0x000000, 0xFFFFFF, 0xFF0000, 0x00FF00, 0x0000FF, 0xFFFF00, 0xFF00FF, 0x00FFFF, 0x800000, 0x008000, 0x000080, 0x808000,
+    0x800080, 0x008080, 0xC0C0C0, 0x808080, 0x9999FF, 0x993366, 0xFFFFCC, 0xCCFFFF, 0x660066, 0xFF8080, 0x0066CC, 0xCCCCFF,
+    0x000080, 0xFF00FF, 0xFFFF00, 0x00FFFF, 0x800080, 0x800000, 0x008080, 0x0000FF, 0x00CCFF, 0xCCFFFF, 0xCCFFCC, 0xFFFF99,
+    0x99CCFF, 0xFF99CC, 0xCC99FF, 0xFFCC99, 0x3366FF, 0x33CCCC, 0x99CC00, 0xFFCC00, 0xFF9900, 0xFF6600, 0x666699, 0x969696,
+    0x003366, 0x339966, 0x003300, 0x333300, 0x993300, 0x993366, 0x333399, 0x333333,
 ];
 
 /// The colors the theme and the palette of a workbook give to [`Color`].
@@ -82,8 +81,8 @@ impl Default for Palette {
     fn default() -> Self {
         Self {
             theme: [
-                0xFFFFFF, 0x000000, 0xE7E6E6, 0x44546A, 0x4472C4, 0xED7D31, 0xA5A5A5, 0xFFC000, 0x5B9BD5, 0x70AD47,
-                0x0563C1, 0x954F72,
+                0xFFFFFF, 0x000000, 0xE7E6E6, 0x44546A, 0x4472C4, 0xED7D31, 0xA5A5A5, 0xFFC000, 0x5B9BD5, 0x70AD47, 0x0563C1,
+                0x954F72,
             ],
             indexed: INDEXED_COLORS.to_vec(),
         }
@@ -241,7 +240,11 @@ pub struct GradientFill {
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub enum Fill {
     /// In a solid fill the foreground is the color of the cell.
-    Pattern { pattern: PatternType, foreground: Color, background: Color },
+    Pattern {
+        pattern: PatternType,
+        foreground: Color,
+        background: Color,
+    },
     Gradient(Arc<GradientFill>),
 }
 
@@ -553,9 +556,34 @@ impl StyleChange {
             ($($field:ident),*) => { $(if self.$field.is_none() { self.$field.clone_from(&other.$field); })* };
         }
         fill_in!(
-            font_name, font_size, font_color, font_scheme, bold, italic, strikethrough, underline, position, fill,
-            left, right, top, bottom, diagonal, inner_horizontal, inner_vertical, horizontal, vertical, wrap,
-            shrink_to_fit, indent, rotation, is_stacked, reading_order, number_format, locked, formula_hidden
+            font_name,
+            font_size,
+            font_color,
+            font_scheme,
+            bold,
+            italic,
+            strikethrough,
+            underline,
+            position,
+            fill,
+            left,
+            right,
+            top,
+            bottom,
+            diagonal,
+            inner_horizontal,
+            inner_vertical,
+            horizontal,
+            vertical,
+            wrap,
+            shrink_to_fit,
+            indent,
+            rotation,
+            is_stacked,
+            reading_order,
+            number_format,
+            locked,
+            formula_hidden
         );
         self
     }
@@ -678,8 +706,7 @@ impl StyleTable {
 
     /// Whether the other table, a later state of this one, has all its formats and maybe more.
     pub fn is_extended_by(&self, other: &Self) -> bool {
-        self.styles.len() <= other.styles.len()
-            && self.styles.iter().zip(&other.styles).all(|(a, b)| Arc::ptr_eq(a, b) || a == b)
+        self.styles.len() <= other.styles.len() && self.styles.iter().zip(&other.styles).all(|(a, b)| Arc::ptr_eq(a, b) || a == b)
     }
 
     pub fn len(&self) -> usize {
@@ -693,6 +720,15 @@ impl StyleTable {
 
     pub fn iter(&self) -> impl Iterator<Item = &Arc<CellStyle>> {
         self.styles.iter()
+    }
+
+    /// Changes the styles themselves. Each keeps its number, so the cells change with it.
+    pub(crate) fn change_all(&mut self, change: impl Fn(&mut CellStyle)) {
+        let styles: Vec<CellStyle> = self.styles.iter().map(|style| CellStyle::clone(style)).collect();
+        self.reset(styles.into_iter().map(|mut style| {
+            change(&mut style);
+            style
+        }));
     }
 
     /// Replaces all styles, as when a file is read.
@@ -745,7 +781,14 @@ mod tests {
         table.named.push(NamedStyle {
             name: "Percent".into(),
             style: CellStyle { number_format: "0%".into(), ..Default::default() },
-            parts: StyleParts { font: false, fill: false, borders: false, alignment: false, protection: false, ..Default::default() },
+            parts: StyleParts {
+                font: false,
+                fill: false,
+                borders: false,
+                alignment: false,
+                protection: false,
+                ..Default::default()
+            },
             built_in: Some(5),
             is_hidden: false,
         });

@@ -98,6 +98,13 @@ pub(super) enum Drag {
         start: Point,
         now: Point,
     },
+    /// A new shape, from one corner to the other.
+    Place {
+        start: Point,
+        now: Point,
+        /// Whether it is as wide as it is high.
+        is_even: bool,
+    },
     /// A finger went down; what it does is known when it goes up.
     Touch(Point),
 }
@@ -304,7 +311,7 @@ impl SpreadsheetGrid {
 
     fn press(&self, at: Point, clicks: i32, keys: Keys) {
         let Some(hit) = self.hit(at) else { return };
-        if self.press_drawing(at, clicks, keys) {
+        if self.press_new(at) || self.press_drawing(at, clicks, keys) {
             return;
         }
         if self.edit_mode().is_some() {
@@ -976,6 +983,10 @@ impl SpreadsheetGrid {
                 *now = at;
                 Then::Draw
             }
+            Drag::Place { now, is_even, .. } => {
+                (*now, *is_even) = (at, keys.shift);
+                Then::Draw
+            }
         };
         match then {
             Then::Nothing => {}
@@ -1100,6 +1111,7 @@ impl SpreadsheetGrid {
                 self.size_drawing(handle, start, now, keeps_shape, is_centered);
             }
             Drag::Marquee { start, now } => self.select_drawings_in(Rect::from_points(start, now)),
+            Drag::Place { start, .. } => self.place_new(start, at, keys),
             _ => {}
         }
         self.update_overlay();

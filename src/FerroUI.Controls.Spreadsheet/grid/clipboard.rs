@@ -287,23 +287,10 @@ impl SpreadsheetGrid {
         };
         // 96 pixels are an inch.
         let emu = |pixels: f64| (pixels * 9525.0).round() as i64;
-        let drawing = Drawing {
-            id: 0,
-            name: if name.is_empty() { "Picture".into() } else { name.into() },
-            description: "".into(),
-            anchor: Anchor::OneCell {
-                from: Marker { cell, column_offset: 0, row_offset: 0 },
-                width: emu(width),
-                height: emu(height),
-            },
-            rotation: 0,
-            flip_horizontal: false,
-            flip_vertical: false,
-            is_hidden: false,
-            is_locked: true,
-            is_printed: true,
-            content: DrawingContent::Picture(Picture { data: Arc::clone(data), content_type: kind.into(), crop: [0; 4] }),
-        };
+        let from = Marker { cell, column_offset: 0, row_offset: 0 };
+        let anchor = Anchor::OneCell { from, width: emu(width), height: emu(height) };
+        let picture = Picture { data: Arc::clone(data), content_type: kind.into(), crop: [0; 4] };
+        let drawing = Drawing::new(if name.is_empty() { "Picture" } else { name }, anchor, DrawingContent::Picture(picture));
         self.insert_drawing("Insert Picture", drawing).is_some()
     }
 

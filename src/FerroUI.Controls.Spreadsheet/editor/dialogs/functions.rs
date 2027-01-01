@@ -88,7 +88,7 @@ impl SpreadsheetEditor {
     }
 
     /// Asks for the arguments of a function, and writes it into the active cell.
-    fn show_arguments(&self, help: &'static FunctionHelp, typed: Option<&str>) -> bool {
+    pub(crate) fn show_arguments(&self, help: &'static FunctionHelp, typed: Option<&str>) -> bool {
         let Some(session) = self.session() else {
             return false;
         };
@@ -166,6 +166,7 @@ impl SpreadsheetEditor {
             }
             let text = before.as_ref().map_or_else(|| format!("={formula}"), |before| format!("{before}{formula}"));
             this.close_dialog();
+            this.remember_function(help.name);
             if this.grid().begin_edit(CellEditMode::Enter, Some(&text)) {
                 this.grid().finish_edit();
             }

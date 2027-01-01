@@ -4,7 +4,7 @@ use crate::cells::{CellContext, CellWriter};
 use crate::comments::{read_comments, read_people, write_comments, write_people, CommentSource, People};
 use crate::drawings::{free_uri, read_drawings, DrawingWriter};
 use crate::names::Named;
-use crate::sheet::{insert_cells, unselected, read_password, read_sheet, write_password, write_sheet, SheetParts, SheetSource};
+use crate::sheet::{insert_cells, read_password, read_sheet, unselected, write_password, write_sheet, SheetParts, SheetSource};
 use crate::strings::{write_strings, SharedStrings};
 use crate::styles::{read_styles, write_styles, Dxfs, StyleSource};
 use crate::tables::{read_table, write_table, TableSource};
@@ -19,7 +19,7 @@ use ferroui_spreadsheet_core::formula::{Area, Reference, SheetPrefix};
 use ferroui_spreadsheet_core::style::Palette;
 use ferroui_spreadsheet_core::workbook::{CalculationMode, CalculationSettings, ExternalWorkbook, WorkbookProtection};
 use ferroui_spreadsheet_core::{
-    CellRef, CellStore, CellValue, CellStyle, DateSystem, DefinedName, Expression, SheetId, SheetKind, StyleId, Visibility,
+    CellRef, CellStore, CellStyle, CellValue, DateSystem, DefinedName, Expression, SheetId, SheetKind, StyleId, Visibility,
     Workbook, Worksheet,
 };
 use rustc_hash::FxHashMap;
@@ -116,9 +116,8 @@ fn with_dynamic(metadata: Option<Element>) -> Element {
         root.declarations = vec![(SmallStr::EMPTY, Ns::X), ("xda".into(), Ns::of_prefix("xda").unwrap_or(Ns::NONE))];
         root
     });
-    const ORDER: [&str; 8] = [
-        "metadataTypes", "metadataStrings", "mdxMetadata", "futureMetadata", "cellMetadata", "valueMetadata", "extLst", "",
-    ];
+    const ORDER: [&str; 8] =
+        ["metadataTypes", "metadataStrings", "mdxMetadata", "futureMetadata", "cellMetadata", "valueMetadata", "extLst", ""];
     let place = |root: &Element, local: &str| {
         let rank = |name: &str| ORDER.iter().position(|known| *known == name).unwrap_or(ORDER.len());
         root.elements().take_while(|child| rank(&child.local) <= rank(local)).count()
@@ -140,8 +139,17 @@ fn with_dynamic(metadata: Option<Element>) -> Element {
         kind.set(name, value);
     }
     for name in [
-        "copy", "pasteAll", "pasteValues", "merge", "splitFirst", "rowColShift", "clearFormats", "clearComments", "assign",
-        "coerce", "cellMeta",
+        "copy",
+        "pasteAll",
+        "pasteValues",
+        "merge",
+        "splitFirst",
+        "rowColShift",
+        "clearFormats",
+        "clearComments",
+        "assign",
+        "coerce",
+        "cellMeta",
     ] {
         kind.set(name, "1");
     }
@@ -206,6 +214,14 @@ fn read_theme(theme: &Theme, palette: &mut Palette) -> (Arc<str>, Arc<str>) {
         .try_into()
         .unwrap_or(palette.theme);
     (theme.fonts.major.latin.as_str().into(), theme.fonts.minor.latin.as_str().into())
+}
+
+/// Gives a workbook the colors and the fonts of a theme.
+pub fn use_theme(workbook: &mut Workbook, theme: &Theme) {
+    let mut palette = Palette::clone(&workbook.palette);
+    let (heading, body) = read_theme(theme, &mut palette);
+    workbook.set_theme_colors(palette.theme);
+    workbook.set_theme_fonts(&heading, &body);
 }
 
 /// What the tab in the workbook part says of a worksheet.
@@ -359,7 +375,8 @@ pub(crate) fn read_package(package: Package) -> Result<(Workbook, Source)> {
     let is_array_name = |name: &str| array_names.contains(&*name.to_lowercase());
     // A cell with the default format in a row with another one needs a format of its own for it.
     let plain = StyleId(workbook.styles.len() as u32);
-    let context = CellContext { strings: &strings, dynamic: &dynamic, plain, is_array_name: &is_array_name, dates: workbook.dates };
+    let context =
+        CellContext { strings: &strings, dynamic: &dynamic, plain, is_array_name: &is_array_name, dates: workbook.dates };
     let shared = Shared { package: &reading, context, dxfs: &styles.dxfs, people: &people };
     let results = in_parallel(tabs.len(), |index| {
         let tab = &tabs[index];
@@ -492,8 +509,11 @@ pub(crate) fn write_package(workbook: &Workbook, source: &Source, format: FileFo
 
     // Parts that are written again go first, so that their names are free.
     let kept: HashSet<&str> = plans.iter().map(|plan| &*plan.uri).filter(|uri| !uri.is_empty()).collect();
-    let removed: Vec<String> = source.sheets.values().map(|entry| entry.uri.clone()).filter(|uri| !kept.contains(&**uri)).collect();
-    package.rels_mut(&uri).retain(|item| item.external || !removed.contains(&ferroui_openxml::resolve_target(&uri, &item.target)));
+    let removed: Vec<String> =
+        source.sheets.values().map(|entry| entry.uri.clone()).filter(|uri| !kept.contains(&**uri)).collect();
+    package
+        .rels_mut(&uri)
+        .retain(|item| item.external || !removed.contains(&ferroui_openxml::resolve_target(&uri, &item.target)));
     for plan in plans.iter().filter(|plan| !plan.is_unchanged && plan.entry.is_some()) {
         let drawing = plan.entry.and_then(|entry| entry.sheet.child("legacyDrawing")?.attr_ns(Ns::R, "id"));
         package.rels_mut(&plan.uri).retain(|item| match &*item.rel_type {
@@ -590,9 +610,8 @@ pub(crate) fn write_package(workbook: &Workbook, source: &Source, format: FileFo
         let styles = write_styles(workbook, &source.styles, &mut writer.dxfs).to_part();
         replace_part(&mut package, &uri, rel::WORKBOOK_STYLES, "/xl/styles.xml", ct::WORKBOOK_STYLES, styles);
     }
-    let same_theme = original.is_some_and(|original| {
-        original.palette.theme == workbook.palette.theme && original.theme_fonts == workbook.theme_fonts
-    });
+    let same_theme = original
+        .is_some_and(|original| original.palette.theme == workbook.palette.theme && original.theme_fonts == workbook.theme_fonts);
     if !same_theme {
         let theme = theme_of(&source.theme, workbook).element().to_part();
         replace_part(&mut package, &uri, rel::THEME, "/xl/theme/theme1.xml", ct::THEME, theme);
@@ -661,9 +680,8 @@ fn remove_titles(package: &mut Package) -> Result<()> {
     let Some(part) = uri.and_then(|uri| package.part_mut(&uri)) else { return Ok(()) };
     let mut root = part.element()?;
     let count = root.children.len();
-    root.children.retain(|child| {
-        !matches!(child, Node::Element(child) if matches!(&*child.local, "HeadingPairs" | "TitlesOfParts"))
-    });
+    root.children
+        .retain(|child| !matches!(child, Node::Element(child) if matches!(&*child.local, "HeadingPairs" | "TitlesOfParts")));
     if root.children.len() < count {
         part.set_data(root.to_part());
     }
@@ -696,7 +714,8 @@ fn rename_pivot_sources(package: &mut Package, workbook: &Workbook, original: Op
         .collect();
     for uri in caches {
         let Some(mut root) = package.part(&uri).map(|part| part.element()).transpose()? else { continue };
-        let Some(source) = root.child_mut(Ns::X, "cacheSource").and_then(|source| source.child_mut(Ns::X, "worksheetSource")) else {
+        let Some(source) = root.child_mut(Ns::X, "cacheSource").and_then(|source| source.child_mut(Ns::X, "worksheetSource"))
+        else {
             continue;
         };
         let Some((_, new)) = renamed.iter().find(|(old, _)| source.shared("sheet").as_ref() == Some(old)) else { continue };
@@ -807,9 +826,26 @@ impl WorkbookWriter<'_> {
 
 /// The children of the workbook part in the order a file has to have them in.
 const ORDER: [&str; 20] = [
-    "fileVersion", "fileSharing", "workbookPr", "AlternateContent", "revisionPtr", "workbookProtection", "bookViews",
-    "sheets", "functionGroups", "externalReferences", "definedNames", "calcPr", "oleSize", "customWorkbookViews",
-    "pivotCaches", "smartTagPr", "webPublishing", "fileRecoveryPr", "webPublishObjects", "extLst",
+    "fileVersion",
+    "fileSharing",
+    "workbookPr",
+    "AlternateContent",
+    "revisionPtr",
+    "workbookProtection",
+    "bookViews",
+    "sheets",
+    "functionGroups",
+    "externalReferences",
+    "definedNames",
+    "calcPr",
+    "oleSize",
+    "customWorkbookViews",
+    "pivotCaches",
+    "smartTagPr",
+    "webPublishing",
+    "fileRecoveryPr",
+    "webPublishObjects",
+    "extLst",
 ];
 
 fn write_workbook(workbook: &Workbook, source: &Source, plans: &[Plan], ids: &[SmallStr], is_changed: bool) -> Element {

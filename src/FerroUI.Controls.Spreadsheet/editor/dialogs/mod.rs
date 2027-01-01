@@ -4,13 +4,14 @@
 
 mod cells;
 mod charts;
-mod conditional;
+pub(crate) mod conditional;
 mod data;
 mod format;
 mod functions;
 mod insert;
 mod names;
-mod page;
+pub(crate) mod page;
+pub(crate) mod quick_rules;
 mod review;
 mod sheets;
 mod tables;

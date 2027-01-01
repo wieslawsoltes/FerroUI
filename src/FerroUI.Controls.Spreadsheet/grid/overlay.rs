@@ -4,13 +4,11 @@
 use super::drawings::{DrawingFrame, HANDLES};
 use super::pointer::Drag;
 use super::SpreadsheetGrid;
+use crate::util::dashed_pen;
 use ferroui_base::input::InputElementImpl;
 use ferroui_base::interactivity::InteractiveImpl;
 use ferroui_base::layout::LayoutableImpl;
-use ferroui_base::media::immutable::{ImmutableDashStyle, ImmutablePen, ImmutableSolidColorBrush};
-use ferroui_base::media::{
-    Color, DrawingContext, FlowDirection, FormattedText, IImmutableBrush, IPen, PenLineCap, PenLineJoin, Typeface,
-};
+use ferroui_base::media::{DrawingContext, FlowDirection, FormattedText, IPen, Typeface};
 use ferroui_base::utilities::current_locale;
 use ferroui_base::{
     ferro_class, ferro_impl_classes, instantiate, FerroObjectImpl, Point, Rect, Ref, StyledElementImpl, VisualImpl, WeakRef,
@@ -24,12 +22,6 @@ const OUTLINE: u32 = 0xFF7A_7A7A;
 const HANDLE: u32 = 0xFFFF_FFFF;
 /// The radius of a handle.
 const RADIUS: f64 = 4.5;
-
-fn make_pen(color: u32, thickness: f64, dashes: &[f64]) -> Rc<dyn IPen> {
-    let brush: Rc<dyn IImmutableBrush> = Rc::new(ImmutableSolidColorBrush::new(Color::from_uint32(color)));
-    let dashes = (!dashes.is_empty()).then(|| Rc::new(ImmutableDashStyle::new(Some(dashes), 0.0)));
-    Rc::new(ImmutablePen::new(Some(brush), thickness, dashes, PenLineCap::Flat, PenLineJoin::Miter, 10.0))
-}
 
 /// Draws the handles of a [`SpreadsheetGrid`].
 #[repr(C)]
@@ -92,7 +84,7 @@ impl SpreadsheetGrid {
             let Some(frame) = self.frame_of(id) else {
                 continue;
             };
-            let edge = make_pen(OUTLINE, 1.0, &[]);
+            let edge = dashed_pen(OUTLINE, 1.0, &[]);
             outline(context, &frame, &edge);
             if self.is_read_only() {
                 continue;
@@ -100,7 +92,7 @@ impl SpreadsheetGrid {
             if self.can_turn(id) {
                 let handle = frame.turn_handle();
                 context.draw_line(&edge, frame.at(0.0, -1.0), handle);
-                context.draw_ellipse_at(Some(&handles), Some(&make_pen(accent, 1.5, &[])), handle, RADIUS, RADIUS);
+                context.draw_ellipse_at(Some(&handles), Some(&dashed_pen(accent, 1.5, &[])), handle, RADIUS, RADIUS);
             }
             for (across, down) in HANDLES {
                 let at = frame.at(f64::from(across), f64::from(down));
@@ -108,13 +100,21 @@ impl SpreadsheetGrid {
             }
         }
         for frame in self.dragged_frames() {
-            outline(context, &frame, &make_pen(accent, 1.5, &[3.0, 2.0]));
+            outline(context, &frame, &dashed_pen(accent, 1.5, &[3.0, 2.0]));
+        }
+        if let Some((start, end, is_line)) = self.placed() {
+            let pen = dashed_pen(accent, 1.5, &[]);
+            if is_line {
+                context.draw_line(&pen, start, end);
+            } else {
+                context.draw_rectangle(None, Some(&pen), Rect::from_points(start, end), 0.0, 0.0, &Default::default());
+            }
         }
         if let Drag::Marquee { start, now } = &*self.drag.borrow() {
             let fill = crate::util::brush(accent & 0x00FF_FFFF | 0x2000_0000);
             context.draw_rectangle(
                 Some(&fill),
-                Some(&make_pen(accent, 1.0, &[])),
+                Some(&dashed_pen(accent, 1.0, &[])),
                 Rect::from_points(*start, *now),
                 0.0,
                 0.0,
@@ -131,11 +131,11 @@ impl SpreadsheetGrid {
 
     fn draw_list_button(&self, context: &mut DrawingContext, place: Rect) {
         let colors = self.colors.get();
-        let (back, line) = (crate::util::brush(colors.heading), make_pen(colors.heading_ink, 1.0, &[]));
+        let (back, line) = (crate::util::brush(colors.heading), dashed_pen(colors.heading_ink, 1.0, &[]));
         let inner = Rect::new(place.x + 0.5, place.y + 0.5, (place.width - 1.0).max(1.0), (place.height - 1.0).max(1.0));
         context.draw_rectangle(Some(&back), Some(&line), inner, 2.0, 2.0, &Default::default());
         let (center, reach) = (inner.center(), (inner.width * 0.2).max(2.0));
-        let pen = make_pen(colors.heading_ink, 1.5, &[]);
+        let pen = dashed_pen(colors.heading_ink, 1.5, &[]);
         context.draw_line(
             &pen,
             Point::new(center.x - reach, center.y - reach / 2.0),
@@ -155,7 +155,7 @@ impl SpreadsheetGrid {
         };
         let Some(view) = self.layout() else { return };
         let (unit, size) = (view.unit(), self.bounds().size());
-        let pen = make_pen(self.accent(), 1.0, &[2.0, 2.0]);
+        let pen = dashed_pen(self.accent(), 1.0, &[2.0, 2.0]);
         if *is_rows {
             let place = view.place(ferroui_spreadsheet_core::RangeRef::rows(*index, *index));
             let y = (place.y + f64::from(*now) * unit).round() - 0.5;
@@ -190,7 +190,7 @@ impl SpreadsheetGrid {
         let place = Rect::new(x.round() + 0.5, y.round() + 0.5, width.round(), height.round());
         context.draw_rectangle(
             Some(&crate::util::brush(0xFFFF_FFFF)),
-            Some(&make_pen(0xFFB0_B0B0, 1.0, &[])),
+            Some(&dashed_pen(0xFFB0_B0B0, 1.0, &[])),
             place,
             3.0,
             3.0,

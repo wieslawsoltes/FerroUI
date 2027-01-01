@@ -10,6 +10,7 @@ mod drawings;
 mod editing;
 mod keyboard;
 mod overlay;
+mod placing;
 mod pointer;
 mod selection;
 mod surface;
@@ -23,6 +24,7 @@ pub(crate) use editing::make_plain;
 pub use editing::{CellEditMode, GridAnswer, GridQuestion};
 pub(crate) use keyboard::{platform_keys, rows_of};
 pub use overlay::GridOverlay;
+pub(crate) use placing::NewDrawing;
 pub use surface::SheetSurface;
 #[cfg(test)]
 pub(crate) use typing::text_of;
@@ -150,6 +152,8 @@ pub struct SpreadsheetGrid {
     last_fill: Cell<Option<(SheetId, RangeRef, RangeRef)>>,
     /// Whether a press on the cells begins a rectangle that selects drawings.
     picks_drawings: Cell<bool>,
+    /// What the next press of the pointer begins to draw.
+    new_drawing: RefCell<Option<NewDrawing>>,
     /// The number of the last copy of cells, which is on the clipboard too.
     copied_number: Cell<u64>,
     /// Whether the last paste was a usual one.
@@ -327,6 +331,7 @@ impl SpreadsheetGrid {
             pinch_start: Cell::new(100.0),
             last_fill: Cell::new(None),
             picks_drawings: Cell::new(false),
+            new_drawing: RefCell::default(),
             copied_number: Cell::new(0),
             last_paste: Cell::new(false),
             requests: Rc::new(HandlerList::new()),
