@@ -4749,6 +4749,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "ferroui-spreadsheet-core"
+version = "0.7.0-preview.1"
+dependencies = [
+ "rustc-hash 2.1.3",
+]
+
+[[package]]
 name = "ferroui-static-view-locator"
 version = "0.7.0-preview.1"
 dependencies = [
