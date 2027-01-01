@@ -6,8 +6,11 @@
 mod cache;
 mod canvas;
 mod changes;
+mod drawings;
+mod fit;
 mod headings;
 mod layout;
+mod outline;
 mod overlay;
 mod paint;
 mod scene;
@@ -20,6 +23,8 @@ mod view;
 
 pub use cache::{Appearance, Cache, CellFont};
 pub use canvas::{Canvas, ImmediateCanvas, RecordingCanvas};
+pub use drawings::{anchor_after, anchor_area, anchor_at, cells_under, DrawingInput, DrawingLayer, DrawingPlace, Painted, PaintedChart};
+pub use fit::Fitter;
 pub use layout::{Scale, SheetLayout, Track, PIXELS_PER_POINT};
 pub use overlay::{fill_handle, Frame, Overlay, FILL_HANDLE};
 pub use paint::{filter_button, PaintOptions, SheetPainter};

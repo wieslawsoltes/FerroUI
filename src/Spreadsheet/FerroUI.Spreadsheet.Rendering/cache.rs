@@ -137,12 +137,14 @@ impl Cache {
             looks: FxHashMap::default(),
             changed: FxHashMap::default(),
         };
+        let images = ImageCache::default();
+        images.add_vector_reader(ferroui_metafile::vector_reader());
         Self {
             render,
             context,
             colors,
             theme: Theme::office(),
-            images: ImageCache::default(),
+            images,
             icons: RefCell::default(),
             outside: std::cell::OnceCell::new(),
             brushes: RefCell::default(),
