@@ -2356,6 +2356,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "ferroui-cli"
+version = "0.7.0-preview.1"
+dependencies = [
+ "ferroui-setup-core",
+ "getrandom 0.4.3",
+ "serde_json",
+]
+
+[[package]]
 name = "ferroui-compositor"
 version = "0.7.0-preview.1"
 dependencies = [
@@ -3708,6 +3717,7 @@ dependencies = [
  "ferroui-controls",
  "ferroui-inspect",
  "ferroui-reload-protocol",
+ "ferroui-setup-core",
  "filedescriptor",
  "getrandom 0.4.3",
  "serde_json",
@@ -4619,6 +4629,29 @@ version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-microcom",
  "windows-sys 0.61.2",
+]
+
+[[package]]
+name = "ferroui-setup-core"
+version = "0.7.0-preview.1"
+dependencies = [
+ "flate2",
+ "getrandom 0.4.3",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "ferroui-setup-ui"
+version = "0.7.0-preview.1"
+dependencies = [
+ "ferroui-base",
+ "ferroui-controls",
+ "ferroui-setup-core",
+ "ferroui-themes-fluent",
+ "ferroui-themes-macos",
+ "ferroui-themes-winui",
+ "ferroui-view",
 ]
 
 [[package]]
