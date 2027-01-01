@@ -456,6 +456,29 @@ impl TextBody {
         self.slice(range).iter().map(|paragraph| paragraph.text()).collect::<Vec<_>>().join("\n")
     }
 
+    /// Replaces the text by another one, as an edit in a plain text box: what both have in common
+    /// stays as it is, with its look. Says whether anything is different.
+    pub fn set_text(&mut self, text: &str) -> bool {
+        let old = self.text_in(self.all());
+        if old == text {
+            return false;
+        }
+        let common = |one: &mut dyn Iterator<Item = (char, char)>| -> usize {
+            one.take_while(|(old, new)| old == new).map(|(old, _)| old.len_utf8()).sum()
+        };
+        let start = common(&mut old.chars().zip(text.chars()));
+        let end = common(&mut old[start..].chars().rev().zip(text[start..].chars().rev()));
+        let place = |bytes: usize| {
+            let before = &old[..bytes];
+            let line = before.rfind('\n').map_or(0, |at| at + 1);
+            TextPosition::new(before.matches('\n').count(), before[line..].encode_utf16().count())
+        };
+        let (from, to) = (place(start), place(old.len() - end));
+        let at = self.delete(TextRange::new(from, to));
+        self.insert(at, &text[start..text.len() - end], None);
+        true
+    }
+
     /// Puts paragraphs at a place and gives the place behind them. The first one joins the text
     /// before it and the last one the text behind it.
     pub fn insert_paragraphs(&mut self, position: TextPosition, paragraphs: &[Arc<Paragraph>]) -> TextPosition {

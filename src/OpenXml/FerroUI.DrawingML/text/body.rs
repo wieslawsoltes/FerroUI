@@ -222,12 +222,19 @@ impl BodyProperties {
 }
 
 /// `p:txBody` and its like.
-#[derive(Clone, Debug, Default, PartialEq)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct TextBody {
     pub properties: Arc<BodyProperties>,
     pub list_style: Arc<ListStyle>,
     /// At least one.
     pub paragraphs: Vec<Arc<Paragraph>>,
+}
+
+impl Default for TextBody {
+    /// A text with one empty paragraph.
+    fn default() -> Self {
+        Self { properties: Arc::default(), list_style: Arc::default(), paragraphs: vec![Arc::default()] }
+    }
 }
 
 impl TextBody {

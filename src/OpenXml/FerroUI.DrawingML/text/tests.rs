@@ -337,3 +337,16 @@ fn every_warp_draws_the_text() {
         }
     });
 }
+
+#[test]
+fn a_new_text_keeps_what_it_has_in_common() {
+    let mut body = TextBody::default();
+    body.insert(TextPosition::default(), "one two\nthree", None);
+    let word = TextRange::new(TextPosition::new(0, 4), TextPosition::new(0, 7));
+    body.change_characters(word, |own| own.bold = Some(true));
+    assert!(body.set_text("one or two\nthree") && body.set_text("one or two\nfour\nthree"));
+    assert_eq!(body.text_in(body.all()), "one or two\nfour\nthree");
+    let bold = |at: usize| body.paragraphs[0].properties_at(at).bold == Some(true);
+    assert!(bold(10) && !bold(2));
+    assert!(!body.set_text("one or two\nfour\nthree"));
+}
