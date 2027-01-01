@@ -24,4 +24,4 @@ rustc-hash = { workspace = true }
 
 # The group of the crate in the table of the README (docs/release.md).
 [package.metadata.release]
-group = "controls"
+group = "documents"
