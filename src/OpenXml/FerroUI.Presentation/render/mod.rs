@@ -7,6 +7,7 @@
 //! change costs as much as the shapes it is about.
 
 mod animated;
+mod charts;
 mod fields;
 mod hit;
 mod lay_out;
@@ -16,6 +17,7 @@ mod paint;
 mod tests;
 
 pub use animated::States;
+pub use charts::SlideChart;
 pub use fields::{DateTime, FieldValues};
 pub use hit::{Hit, HitPart};
 pub use lay_out::{LaidShape, LaidSheet, LaidText};

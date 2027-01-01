@@ -14,7 +14,7 @@ mod tests;
 pub use animate::{Base, Change, Moment, Scheduled, ShapeTexts, State, Step, Timeline};
 pub(crate) use behavior::ease;
 pub use behavior::{Behavior, BehaviorKind, ColorTarget, KeyFrame, Value};
-pub use presets::{EffectOption, MediaCommand, Preset};
+pub use presets::{ChartBuild, EffectOption, MediaCommand, Preset};
 
 use ferroui_drawingml::named_enum;
 use ferroui_drawingml::xml::{set_child, ElementExt};
@@ -40,6 +40,68 @@ named_enum! {
     }
 }
 
+/// What of a chart comes at once when an animation builds it up.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum ChartStep {
+    /// The axes, the grid, the legend and the titles.
+    Background,
+    Series(u32),
+    Category(u32),
+    /// One point. `by_category` says whether all points of a category come before the next one.
+    Point {
+        series: u32,
+        category: u32,
+        by_category: bool,
+    },
+    /// All points of all series.
+    Points,
+}
+
+impl ChartStep {
+    fn read(element: &Element) -> Option<Self> {
+        let number = |name| element.attr(name).and_then(|text| text.trim().parse::<u32>().ok());
+        let (series, category) = (number("seriesIdx"), number("categoryIdx"));
+        Some(match element.attr("bldStep")? {
+            "gridLegend" => ChartStep::Background,
+            "series" => ChartStep::Series(series?),
+            "category" => ChartStep::Category(category?),
+            step @ ("ptInSeries" | "ptInCategory") => {
+                ChartStep::Point { series: series?, category: category?, by_category: step == "ptInCategory" }
+            }
+            "allPts" => ChartStep::Points,
+            _ => return None,
+        })
+    }
+
+    fn write(self) -> Element {
+        // What a step is not about has a number below zero.
+        let (series, category, step) = match self {
+            ChartStep::Background => (-3, -3, "gridLegend"),
+            ChartStep::Series(series) => (i64::from(series), -4, "series"),
+            ChartStep::Category(category) => (-4, i64::from(category), "category"),
+            ChartStep::Point { series, category, by_category } => {
+                (series.into(), category.into(), if by_category { "ptInCategory" } else { "ptInSeries" })
+            }
+            ChartStep::Points => (-4, -4, "allPts"),
+        };
+        Element::new(Ns::A, "chart")
+            .with_attr("seriesIdx", series.to_string())
+            .with_attr("categoryIdx", category.to_string())
+            .with_attr("bldStep", step)
+    }
+
+    /// The name of the way to build a chart that the step belongs to (`ST_AnimationChartBuildType`).
+    fn build(self) -> Option<&'static str> {
+        match self {
+            ChartStep::Series(_) => Some("series"),
+            ChartStep::Category(_) => Some("category"),
+            ChartStep::Point { by_category: false, .. } => Some("seriesEl"),
+            ChartStep::Point { by_category: true, .. } => Some("categoryEl"),
+            ChartStep::Background | ChartStep::Points => None,
+        }
+    }
+}
+
 /// What an effect or one of its parts is for.
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub enum Target {
@@ -50,7 +112,11 @@ pub enum Target {
     Paragraphs(u32, u32, u32),
     /// Characters of its text.
     Characters(u32, u32, u32),
-    /// A part of a chart or of SmartArt, as the file has it.
+    /// A part of a chart.
+    Chart(u32, ChartStep),
+    /// A shape of SmartArt, by the identifier of its point.
+    Diagram(u32, SmallStr),
+    /// A part that is not known here, as the file has it.
     Part(u32, SmallStr),
     Slide,
 }
@@ -62,6 +128,8 @@ impl Target {
             | Target::Body(id)
             | Target::Paragraphs(id, ..)
             | Target::Characters(id, ..)
+            | Target::Chart(id, _)
+            | Target::Diagram(id, _)
             | Target::Part(id, _) => Some(*id),
             Target::Slide => None,
         }
@@ -85,6 +153,18 @@ impl Target {
                 Some((false, (start, end))) => Target::Characters(id, start, end),
                 None => Target::Shape(id),
             },
+            "graphicEl" => {
+                let graphic = part.elements().next();
+                let chart = graphic.filter(|graphic| graphic.local == "chart").and_then(ChartStep::read);
+                let point = graphic
+                    .filter(|graphic| graphic.local == "dgm" && graphic.attr("bldStep") != Some("bg"))
+                    .and_then(|graphic| graphic.attr("id"));
+                match (chart, point) {
+                    (Some(step), _) => Target::Chart(id, step),
+                    (None, Some(point)) => Target::Diagram(id, point.into()),
+                    _ => Target::Part(id, part.to_xml().into()),
+                }
+            }
             _ => Target::Part(id, part.to_xml().into()),
         })
     }
@@ -99,6 +179,11 @@ impl Target {
             Target::Body(id) => shape(*id).with_child(p("bg")),
             Target::Paragraphs(id, start, end) => shape(*id).with_child(range("pRg", *start, *end)),
             Target::Characters(id, start, end) => shape(*id).with_child(range("charRg", *start, *end)),
+            Target::Chart(id, step) => shape(*id).with_child(p("graphicEl").with_child(step.write())),
+            Target::Diagram(id, point) => {
+                let part = Element::new(Ns::A, "dgm").with_attr("id", point.clone()).with_attr("bldStep", "sp");
+                shape(*id).with_child(p("graphicEl").with_child(part))
+            }
             Target::Part(id, part) => {
                 let mut element = shape(*id);
                 element.push_some(Element::parse(part).ok());
@@ -501,10 +586,35 @@ impl Timing {
             let is_by_paragraph = |effect: &Effect| matches!(effect.target, Target::Paragraphs(..));
             let of_group = |other: &&Effect| other.target.shape() == Some(shape) && other.group == effect.group;
             let by_paragraph = self.all().filter(of_group).any(is_by_paragraph);
-            let is_same =
-                |known: &Arc<Element>| known.local != "bldP" || (known.attr("build") == Some("p")) == by_paragraph;
+            let graphic = self.all().filter(of_group).find_map(|effect| match &effect.target {
+                Target::Chart(_, step) => Some(Element::new(Ns::A, "bldChart").with_attr("bld", step.build()?)),
+                Target::Diagram(..) => Some(Element::new(Ns::A, "bldDgm").with_attr("bld", "one")),
+                _ => None,
+            });
+            let is_same = |known: &Arc<Element>| match &*known.local {
+                "bldP" => (known.attr("build") == Some("p")) == by_paragraph,
+                "bldGraphic" => known.child_local("bldSub").is_some() == graphic.is_some(),
+                _ => true,
+            };
             match known.filter(|known| is_same(known)) {
                 Some(known) => builds.push(Element::clone(known)),
+                None if graphic.is_some() => {
+                    // The background of a chart comes by itself when a step of it is for that.
+                    let has_background = self
+                        .all()
+                        .filter(of_group)
+                        .any(|effect| matches!(effect.target, Target::Chart(_, ChartStep::Background)));
+                    let graphic = graphic.map(|mut graphic| {
+                        graphic.put("animBg", (graphic.local == "bldChart" && !has_background).then_some("0"));
+                        graphic
+                    });
+                    builds.push(
+                        p("bldGraphic")
+                            .with_attr("spid", shape.to_string())
+                            .with_attr("grpId", effect.group.to_string())
+                            .with_child(p("bldSub").with_children(graphic)),
+                    );
+                }
                 None if texts.has_text(shape) => {
                     let mut build =
                         p("bldP").with_attr("spid", shape.to_string()).with_attr("grpId", effect.group.to_string());
@@ -551,6 +661,8 @@ impl Timing {
             Target::Body(id) => Target::Body(map(*id)),
             Target::Paragraphs(id, start, end) => Target::Paragraphs(map(*id), *start, *end),
             Target::Characters(id, start, end) => Target::Characters(map(*id), *start, *end),
+            Target::Chart(id, step) => Target::Chart(map(*id), *step),
+            Target::Diagram(id, point) => Target::Diagram(map(*id), point.clone()),
             Target::Part(id, part) => Target::Part(map(*id), part.clone()),
             Target::Slide => Target::Slide,
         };
