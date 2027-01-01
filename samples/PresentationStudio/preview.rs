@@ -1,0 +1,97 @@
+//! Saves pictures of the window without a screen.
+//!
+//! `cargo run -p presentation-studio --no-default-features --features preview --bin presentation-studio-preview -- FOLDER [PRESENTATION]`
+
+use ferroui_base::media::imaging::{BitmapEncoderOptions, PngBitmapEncoderOptions};
+use ferroui_base::styling::ThemeVariant;
+use ferroui_base::threading::{CancellationToken, Dispatcher, DispatcherFrame, DispatcherPriority, DispatcherTimer};
+use ferroui_controls::{AppBuilder, Application, Window};
+use ferroui_platform_integration::headless::{
+    FerroHeadlessPlatform, FerroHeadlessPlatformExtensions, FerroHeadlessPlatformOptions, HeadlessUnitTestSession,
+    HeadlessWindowExtensions,
+};
+use ferroui_platform_integration::{HarfBuzzApplicationExtensions, VelloApplicationExtensions};
+use ferroui_presentation::edit::Selection;
+use presentation_studio::{theme, Studio};
+use std::path::{Path, PathBuf};
+use std::rc::Rc;
+use std::time::Duration;
+
+/// Lets the application run for a while.
+fn run(milliseconds: u64) {
+    FerroHeadlessPlatform::force_render_timer_tick(1);
+    let frame = DispatcherFrame::new();
+    let end = frame.clone();
+    let _timer = DispatcherTimer::run_once(
+        move || end.set_continue(false),
+        Duration::from_millis(milliseconds),
+        DispatcherPriority::NORMAL,
+    );
+    Dispatcher::ui_thread().push_frame(&frame);
+}
+
+fn save(window: &Window, path: &Path) {
+    run(120);
+    let picture = window.capture_rendered_frame().expect("a picture of the window");
+    let mut file = std::fs::File::create(path).expect("the picture can be created");
+    let options = BitmapEncoderOptions::Png(PngBitmapEncoderOptions::default());
+    picture.save(&mut file, &options).expect("the picture can be written");
+}
+
+fn main() {
+    let mut arguments = std::env::args_os().skip(1);
+    let folder = PathBuf::from(arguments.next().expect("a folder for the pictures"));
+    std::fs::create_dir_all(&folder).expect("the folder can be created");
+    let path = arguments.next().map(PathBuf::from);
+    let session = HeadlessUnitTestSession::start_new(|| {
+        AppBuilder::configure::<Application>()
+            .with(Rc::new(theme::font_options()))
+            .use_vello()
+            .use_harfbuzz()
+            .use_headless(FerroHeadlessPlatformOptions { use_headless_drawing: false, ..Default::default() })
+            .after_setup(|_| {
+                let application = Application::current().expect("an application");
+                application.set_requested_theme_variant(Some(ThemeVariant::light()));
+                theme::install(&application);
+            })
+    });
+    let done = session.dispatch(
+        move || {
+            let studio = Studio::new();
+            if let Some(path) = &path {
+                assert!(studio.editor().open_path(path), "the presentation can be read");
+            }
+            let window = studio.window().clone();
+            window.show();
+            run(400);
+            let ribbon = studio.ribbon().ribbon().clone();
+            for tab in ["home", "insert", "draw", "design", "transitions", "animations", "show", "review", "view"] {
+                ribbon.select_tab_id(tab);
+                save(&window, &folder.join(format!("{tab}.png")));
+            }
+            let first = studio.session().edit(|editor| {
+                let first = editor.sheet().shapes.iter().map(|shape| shape.id).next();
+                if let Some(first) = first {
+                    editor.select(Selection::shape(first));
+                }
+                first
+            });
+            if first.is_some() {
+                run(50);
+                ribbon.select_tab_id("shape");
+                save(&window, &folder.join("shape.png"));
+            }
+            ribbon.set_is_backstage_open(true);
+            run(200);
+            for page in ["New", "Open", "Info", "Print", "Export"] {
+                studio.backstage().select(page);
+                run(250);
+                save(&window, &folder.join(format!("file-{}.png", page.to_lowercase())));
+            }
+            ribbon.set_is_backstage_open(false);
+            window.close();
+        },
+        CancellationToken::none(),
+    );
+    done.wait().expect("the pictures are made");
+}
