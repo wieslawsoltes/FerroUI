@@ -6,6 +6,7 @@
 #if FRN_TEXT_EDITOR
 #include "FrnTextInputDispatch.h"
 #endif
+#include <vector>
 #include "FrnView.h"
 // The context menu of a text view: the `text-menu` feature of ferroui-native (FRN_TEXT_MENU).
 #if FRN_TEXT_MENU
@@ -41,6 +42,9 @@
     // frames on the main thread by then.
     bool _renderTargetSetInPaint;
     uint64_t _framesAtRenderTargetSet;
+    // The rectangles of `setNativeRegion`, and whether the pointer was last seen in them.
+    std::vector<NSRect> _nativeRegion;
+    bool _pointerOverNative;
 }
 
 @synthesize contentType = _contentType;
@@ -164,6 +168,55 @@
 - (BOOL)isOpaque
 {
     return YES;
+}
+
+-(void) setNativeRegion:(const FrnRect*)rects count:(int)count
+{
+    _nativeRegion.clear();
+    for(int i = 0; i < count; i++)
+        _nativeRegion.push_back(NSMakeRect(rects[i].X, rects[i].Y, rects[i].Width, rects[i].Height));
+}
+
+- (bool) isNativeAt:(NSPoint)point
+{
+    for(const NSRect& rect : _nativeRegion)
+    {
+        if(NSMouseInRect(point, rect, YES))
+            return true;
+    }
+    return false;
+}
+
+// The native views are siblings below this view: AppKit asks them when this one is not hit.
+- (NSView*)hitTest:(NSPoint)point
+{
+    if(!_nativeRegion.empty() && [self isNativeAt:[self convertPoint:point fromView:[self superview]]])
+        return nil;
+    return [super hitTest:point];
+}
+
+// The tracking area reports every move over the view, also where a native view below it has the
+// pointer. To this view the pointer has left there, and it gets its cursor back on the return.
+- (bool) pointerIsOverNative:(NSEvent*)event
+{
+    if(_nativeRegion.empty() && !_pointerOverNative)
+        return false;
+    bool over = [self isNativeAt:[self convertPoint:[event locationInWindow] fromView:nil]];
+    if(over != _pointerOverNative)
+    {
+        _pointerOverNative = over;
+        if(over)
+        {
+            [self mouseEvent:event withType:LeaveWindow];
+        }
+        else
+        {
+            auto parent = _parent.tryGet();
+            if(parent != nullptr)
+                parent->UpdateCursor();
+        }
+    }
+    return over;
 }
 
 - (BOOL)acceptsFirstResponder
@@ -582,6 +635,8 @@ static void ConvertTilt(NSPoint tilt, float* xTilt, float* yTilt)
 
 - (void)mouseMoved:(NSEvent *)event
 {
+    if([self pointerIsOverNative:event])
+        return;
     [self mouseEvent:event withType:Move];
 }
 
@@ -693,13 +748,14 @@ static void ConvertTilt(NSPoint tilt, float* xTilt, float* yTilt)
 {
     // If the pointer is not inside the view, the enter event is false. Ignore it.
     NSPoint location = [self convertPoint:[[self window] mouseLocationOutsideOfEventStream] fromView:nil];
-    if (NSPointInRect(location, self.bounds))
+    if (NSPointInRect(location, self.bounds) && ![self isNativeAt:location])
         [self mouseEvent:event withType:Move];
     [super mouseEntered:event];
 }
 
 - (void)mouseExited:(NSEvent *)event
 {
+    _pointerOverNative = false;
     [self mouseEvent:event withType:LeaveWindow];
     [super mouseExited:event];
 }

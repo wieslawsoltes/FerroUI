@@ -1,13 +1,16 @@
 //! macOS AppKit pooled `CAMetalLayer` / `CALayer` overlay surface provider
 //! above live `NativeControlHost` `NSView`s (#2501).
 //!
-//! Overlay slices are backed by pooled layer-hosting `NSView` slots
-//! (`wantsLayer = YES`, `CAMetalLayer`, `isOpaque = NO`) stacked above hosted
-//! child views within a synchronized `CATransaction` (`disableActions = YES`)
-//! to avoid resize jitter. Pointer hit-testing queries the tile's exact
-//! [`PixelRegion`] so clicks outside painted FerroUI widgets fall straight
-//! through `NSView::hitTest:` to the underlying native view.
+//! The view of a top-level draws over its native views, so none of these tiles is needed there
+//! (#2672): a native view is placed below the view of the top-level, whose layer has no background,
+//! and shows through the place its host clears in the scene. `NSView::hitTest:` of the top-level
+//! gives the pointer to it in the region [`set_native_regions`] is given. The tiles are bookkeeping
+//! for a top-level without a native host; nothing is drawn into them.
+//!
+//! [`set_native_regions`]: INativeOverlaySurfaceProvider::set_native_regions
 
+use crate::interop::{FrnRect, IFrnNativeControlHost};
+use ferroui_microcom::ComPtr;
 use ferroui_rendering_contracts::platform::IDrawingContextImpl;
 use ferroui_rendering_contracts::rendering::composition::{
     INativeOverlaySurface, INativeOverlaySurfaceProvider, OverlayTilePlan,
@@ -188,9 +191,27 @@ pub struct MacOverlaySurfaceProvider {
     active_count: Cell<usize>,
     catransaction_commits: Cell<u64>,
     render_scaling: Cell<f64>,
+    /// The native views of the top-level.
+    native_host: RefCell<Option<ComPtr<IFrnNativeControlHost>>>,
+}
+
+/// The rectangles of `region` in points of the view.
+fn point_rectangles(region: &PixelRegion, render_scaling: f64) -> Vec<FrnRect> {
+    let scale = if render_scaling.is_finite() && render_scaling > 0.0 { render_scaling } else { 1.0 };
+    let points = |pixels: i32| f64::from(pixels) / scale;
+    region
+        .rects()
+        .map(|rect| FrnRect { x: points(rect.x), y: points(rect.y), width: points(rect.width), height: points(rect.height) })
+        .collect()
 }
 
 impl MacOverlaySurfaceProvider {
+    /// Gives the provider the host of the native views of the top-level. They lie below its view
+    /// from then on.
+    pub(crate) fn set_native_host(&self, host: Option<ComPtr<IFrnNativeControlHost>>) {
+        *self.native_host.borrow_mut() = host;
+    }
+
     pub fn new(layer_kind: MacOverlayLayerKind) -> Rc<Self> {
         Rc::new(Self {
             layer_kind,
@@ -199,6 +220,7 @@ impl MacOverlaySurfaceProvider {
             active_count: Cell::new(0),
             catransaction_commits: Cell::new(0),
             render_scaling: Cell::new(1.0),
+            native_host: RefCell::new(None),
         })
     }
 
@@ -288,6 +310,19 @@ impl INativeOverlaySurfaceProvider for MacOverlaySurfaceProvider {
         }
         pool.clear();
         self.active_count.set(0);
+    }
+
+    fn draws_over_native_hosts(&self) -> bool {
+        self.native_host.borrow().is_some()
+    }
+
+    fn set_native_regions(&self, _shown: &PixelRegion, interactive: &PixelRegion, render_scaling: f64) {
+        let host = self.native_host.borrow().clone();
+        if let Some(host) = host {
+            let mut rects = point_rectangles(interactive, render_scaling);
+            // SAFETY: the native side copies `count` rectangles before it returns.
+            unsafe { host.set_input_region(rects.as_mut_ptr(), rects.len() as i32) };
+        }
     }
 }
 
