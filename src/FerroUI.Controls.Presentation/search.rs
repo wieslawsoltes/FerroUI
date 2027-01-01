@@ -19,7 +19,7 @@ use std::rc::Rc;
 
 /// Finds and replaces text in the slides of a session.
 #[repr(C)]
-pub struct SearchBar {
+pub struct PresentationSearchBar {
     base: Decorator,
     session: RefCell<Option<Rc<PresentationSession>>>,
     text: Ref<TextBox>,
@@ -32,12 +32,12 @@ pub struct SearchBar {
     closed: Rc<HandlerList<dyn Fn()>>,
 }
 
-ferro_class!(SearchBar: Decorator);
-ferroui_base::ferro_class_info!(SearchBar { new: SearchBar::new });
-ferro_impl_classes!(SearchBar: StyledElementImpl, InteractiveImpl, ControlImpl, LayoutableImpl, FerroObjectImpl);
-ferro_impl_classes!(SearchBar: VisualImpl);
+ferro_class!(PresentationSearchBar: Decorator);
+ferroui_base::ferro_class_info!(PresentationSearchBar { new: PresentationSearchBar::new });
+ferro_impl_classes!(PresentationSearchBar: StyledElementImpl, InteractiveImpl, ControlImpl, LayoutableImpl, FerroObjectImpl);
+ferro_impl_classes!(PresentationSearchBar: VisualImpl);
 
-impl InputElementImpl for SearchBar {
+impl InputElementImpl for PresentationSearchBar {
     fn on_key_down(this: &Self, e: &KeyEventArgs) {
         let has_shift = e.key_modifiers.contains(KeyModifiers::SHIFT);
         match e.key {
@@ -57,7 +57,7 @@ fn check(text: &str) -> Ref<CheckBox> {
     check
 }
 
-impl SearchBar {
+impl PresentationSearchBar {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
     #[ferroui_base::constructor]
     pub fn construct() -> Self {

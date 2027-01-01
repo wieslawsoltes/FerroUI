@@ -687,7 +687,7 @@ pub const TABS: &[Tab] = &[
                 &[Flyout(F::ChartElements, Large), Flyout(F::ChartLayouts, Large)],
             ),
             group("Chart Styles", "ChartStyles", 10, &[Flyout(F::ChartColors, Large), Gallery(F::ChartStyles)]),
-            group("Data", "ChartData", 60, &[Command(C::SwitchRowColumn, Large)]),
+            group("Data", "ChartData", 60, &[Command(C::SwitchRowColumn, Large), Command(C::EditChartData, Large)]),
             group("Type", "ChartType", 50, &[Flyout(F::ChartKinds, Large)]),
         ],
     ),

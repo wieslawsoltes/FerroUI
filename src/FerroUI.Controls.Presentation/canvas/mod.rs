@@ -4,6 +4,7 @@
 mod caret;
 mod chart;
 mod crop;
+mod dropper;
 mod keyboard;
 mod nodes;
 mod overlay;
@@ -12,6 +13,7 @@ mod target;
 mod text_client;
 mod tools;
 
+pub(crate) use dropper::TakeColor;
 pub(crate) use keyboard::platform_keys;
 pub use nodes::NodeCommand;
 pub use overlay::SlideOverlay;
@@ -66,6 +68,8 @@ pub struct SlideCanvas {
     points: RefCell<Vec<Point>>,
     /// Where the pointer is, on the sheet.
     pointer: Cell<Option<Point>>,
+    /// The slide that a color is taken from.
+    pixels: RefCell<Option<dropper::Pixels>>,
     /// The picture that is cropped.
     cropped: Cell<Option<u32>>,
     /// The shape whose points are edited.
@@ -186,6 +190,7 @@ impl SlideCanvas {
             drag: RefCell::new(Drag::None),
             points: RefCell::default(),
             pointer: Cell::new(None),
+            pixels: RefCell::default(),
             cropped: Cell::new(None),
             nodes: Default::default(),
             client: RefCell::default(),
@@ -233,6 +238,9 @@ impl SlideCanvas {
     }
 
     fn on_changed(&self, change: SessionChange) {
+        if change.document || change.view || !self.is_picking_color() {
+            self.forget_pixels();
+        }
         if change.view || change.reset {
             self.cropped.set(None);
             self.leave_points();

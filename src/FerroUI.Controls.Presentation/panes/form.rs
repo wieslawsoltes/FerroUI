@@ -385,6 +385,8 @@ fn connect_palette(
     state: &Rc<FormState>,
     set: &Rc<dyn Fn(&mut Editor, PaletteColor)>,
 ) {
+    let own = Rc::clone(state);
+    crate::flyouts::connect_eyedropper(palette, move || own.session.borrow().clone());
     let (own, change) = (Rc::clone(state), Rc::clone(set));
     palette.picked(move |color| Form::edit(&own, |editor| change(editor, color))).detach();
     let (own, change) = (Rc::clone(state), Rc::clone(set));

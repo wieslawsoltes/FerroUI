@@ -142,6 +142,14 @@ impl InputElementImpl for SlideCanvas {
         this.focus();
         let point = e.get_current_point(Some(this));
         let keys = Keys::of(e.key_modifiers());
+        if this.is_picking_color() {
+            match point.properties.is_left_button_pressed {
+                true => this.take_color(this.to_sheet(point.position)),
+                false => this.stop_picking_color(),
+            }
+            e.set_handled(true);
+            return;
+        }
         if point.properties.is_right_button_pressed {
             this.press_right(point.position);
             e.set_handled(true);
@@ -158,7 +166,7 @@ impl InputElementImpl for SlideCanvas {
         this.set_pointer(Some(this.to_sheet(at)));
         if matches!(&*this.drag.borrow(), Drag::None) {
             this.update_cursor_at(at);
-            if !this.points.borrow().is_empty() || this.shows_sites() {
+            if !this.points.borrow().is_empty() || this.shows_sites() || this.is_picking_color() {
                 this.overlay.invalidate_visual();
             }
             return;
@@ -805,6 +813,8 @@ impl SlideCanvas {
     fn update_cursor_at(&self, at: Point) {
         let cursor = if self.is_read_only.get() {
             StandardCursorType::Arrow
+        } else if self.is_picking_color() {
+            StandardCursorType::Cross
         } else {
             self.tool().cursor().unwrap_or_else(|| match self.target_at(at) {
                 Target::Shape(_) if self.is_on_chart_part(self.to_sheet(at)) => StandardCursorType::Arrow,

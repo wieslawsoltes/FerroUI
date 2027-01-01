@@ -4,7 +4,8 @@ use crate::session::PresentationSession;
 use crate::util::solid;
 use ferroui_base::media::imaging::{BitmapEncoderOptions, PngBitmapEncoderOptions, RenderTargetBitmap};
 use ferroui_base::media::Color;
-use ferroui_base::{Matrix, PixelSize, Rect, Size};
+use ferroui_base::platform::PixelFormats;
+use ferroui_base::{Matrix, PixelRect, PixelSize, Rect, Size};
 use ferroui_drawingml::drawing::{DrawTarget, ImmediateTarget};
 use ferroui_openxml::units::emu_to_pixels;
 use ferroui_presentation::model::SheetRef;
@@ -31,6 +32,13 @@ pub(crate) fn png_of(
     back: Color,
     draw: impl FnOnce(&mut dyn DrawTarget),
 ) -> std::io::Result<Vec<u8>> {
+    let mut data = Vec::new();
+    let options = BitmapEncoderOptions::Png(PngBitmapEncoderOptions::default());
+    bitmap_of(area, scale, back, draw).save(&mut data, &options)?;
+    Ok(data)
+}
+
+fn bitmap_of(area: Rect, scale: f64, back: Color, draw: impl FnOnce(&mut dyn DrawTarget)) -> RenderTargetBitmap {
     let pixels = |length: f64| (length * scale).round().clamp(1.0, 16_384.0) as i32;
     let bitmap = RenderTargetBitmap::new(PixelSize::new(pixels(area.width), pixels(area.height)));
     {
@@ -40,9 +48,27 @@ pub(crate) fn png_of(
         draw(&mut ImmediateTarget::new(&mut *context));
         context.dispose();
     }
-    let mut data = Vec::new();
-    bitmap.save(&mut data, &BitmapEncoderOptions::Png(PngBitmapEncoderOptions::default()))?;
-    Ok(data)
+    bitmap
+}
+
+/// The pixels of the sheet that is edited, without what is only for editing: how many there are in
+/// both directions, and the blue, green, red and alpha of each of them.
+pub(crate) fn pixels_of(session: &PresentationSession) -> Option<(usize, usize, Vec<u8>)> {
+    let (renderer, sheet) = (session.renderer(), session.read(|editor| editor.laid().clone()));
+    let white = Color::from_rgb(255, 255, 255);
+    let bitmap = bitmap_of(Rect::from_size(sheet.size), 1.0, white, |target| renderer.draw(&sheet, target));
+    let size = bitmap.pixel_size();
+    let (width, height) = (usize::try_from(size.width).ok()?, usize::try_from(size.height).ok()?);
+    let mut data = vec![0; width * height * 4];
+    let format = bitmap.format()?;
+    if format != PixelFormats::BGRA8888 && format != PixelFormats::RGBA8888 {
+        return None;
+    }
+    bitmap.copy_pixels(PixelRect::new(0, 0, size.width, size.height), &mut data, size.width * 4);
+    if format == PixelFormats::RGBA8888 {
+        data.as_chunks_mut::<4>().0.iter_mut().for_each(|pixel| pixel.swap(0, 2));
+    }
+    Some((width, height, data))
 }
 
 /// The slides that are exported, from 0.

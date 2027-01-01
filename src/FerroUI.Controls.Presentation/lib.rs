@@ -47,7 +47,7 @@ pub use panes::{GradientBar, StopChange};
 pub use print::{PresentationPrintOptions, PrintLayout};
 pub use register_types::{register_classes, register_types, ASSEMBLY};
 pub use ruler::SlideRuler;
-pub use search::SearchBar;
+pub use search::PresentationSearchBar;
 pub use session::{PresentationSession, SessionChange, ViewOptions};
 #[cfg(feature = "media")]
 pub use show::MediaElementPlayers;
