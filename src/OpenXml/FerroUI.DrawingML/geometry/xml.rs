@@ -112,28 +112,112 @@ impl GeometryDefinition {
     }
 }
 
-/// A custom geometry (`a:custGeom`) with the outlines `paths`, whose points are in a rectangle from
-/// 0, 0 to `width`, `height`. The coordinates are rounded to the unit, so EMU keep their shape.
-pub fn custom_geometry(paths: &[ShapePath], width: f64, height: f64) -> Element {
-    let number = |value: f64| (value.round() as i64).to_string();
-    let point =
-        |point: &ferroui_geometry::Point| a("pt").with_attr("x", number(point.x)).with_attr("y", number(point.y));
-    let paths = paths.iter().map(|path| {
-        let mut element = a("path").with_attr("w", number(width)).with_attr("h", number(height));
-        element.put_named("fill", (path.fill != PathFill::Normal).then_some(path.fill));
-        element.put_flag("stroke", (!path.is_stroked).then_some(false));
-        element.put_flag("extrusionOk", (!path.is_extrusion_allowed).then_some(false));
-        element.with_children(path.commands.iter().map(|command| match command {
-            PathCommand::MoveTo(to) => a("moveTo").with_child(point(to)),
-            PathCommand::LineTo(to) => a("lnTo").with_child(point(to)),
-            PathCommand::CubicTo(first, second, to) => {
-                a("cubicBezTo").with_child(point(first)).with_child(point(second)).with_child(point(to))
+impl GeometryDefinition {
+    /// A geometry with the outlines `paths`, whose points are in a rectangle from 0, 0 to `width`,
+    /// `height`. The coordinates are rounded to the unit, so EMU keep their shape.
+    pub fn of_paths(paths: &[ShapePath], width: f64, height: f64) -> Self {
+        let point = |point: &ferroui_geometry::Point| -> PointDefinition {
+            (Operand::Number(point.x.round()), Operand::Number(point.y.round()))
+        };
+        let paths = paths.iter().map(|path| PathDefinition {
+            fill: path.fill,
+            is_stroked: path.is_stroked,
+            is_extrusion_allowed: path.is_extrusion_allowed,
+            width: width.round(),
+            height: height.round(),
+            commands: path
+                .commands
+                .iter()
+                .map(|command| match command {
+                    PathCommand::MoveTo(to) => CommandDefinition::MoveTo(point(to)),
+                    PathCommand::LineTo(to) => CommandDefinition::LineTo(point(to)),
+                    PathCommand::CubicTo(first, second, to) => {
+                        CommandDefinition::CubicTo([point(first), point(second), point(to)])
+                    }
+                    PathCommand::Close => CommandDefinition::Close,
+                })
+                .collect(),
+        });
+        let text_rectangle = Some(["l", "t", "r", "b"].map(|side| Self::default().operand(side)));
+        Self { paths: paths.collect(), text_rectangle, ..Self::default() }
+    }
+
+    /// Writes `a:custGeom`.
+    pub fn write(&self) -> Element {
+        let name = |operand: &Operand| self.operand_name(*operand);
+        let guides = |guides: &[super::definition::Guide]| -> Vec<Element> {
+            let formula = |guide: &super::definition::Guide| {
+                let arguments = guide.arguments.iter().take(guide.op.argument_count());
+                arguments.fold(guide.op.name().to_owned(), |formula, argument| formula + " " + &name(argument))
+            };
+            let element = |guide| (guide, formula(guide));
+            guides
+                .iter()
+                .map(element)
+                .map(|(guide, formula)| a("gd").with_attr("name", &*guide.name).with_attr("fmla", formula))
+                .collect()
+        };
+        let (adjusts, others) = self.guides.split_at(self.adjust_count.min(self.guides.len()));
+        let point = |local: &str, (x, y): &PointDefinition| a(local).with_attr("x", name(x)).with_attr("y", name(y));
+        let handles = self.handles.iter().map(|handle| {
+            let names = match handle.is_polar {
+                true => [("gdRefR", "minR", "maxR"), ("gdRefAng", "minAng", "maxAng")],
+                false => [("gdRefX", "minX", "maxX"), ("gdRefY", "minY", "maxY")],
+            };
+            let mut element = a(if handle.is_polar { "ahPolar" } else { "ahXY" });
+            for (range, (reference, minimum, maximum)) in [&handle.first, &handle.second].into_iter().zip(names) {
+                if let Some(range) = range {
+                    element.put(reference, Some(name(&Operand::Guide(range.adjust))));
+                    element.put(minimum, Some(name(&range.minimum)));
+                    element.put(maximum, Some(name(&range.maximum)));
+                }
             }
-            PathCommand::Close => a("close"),
-        }))
-    });
-    a("custGeom")
-        .with_children(["avLst", "gdLst", "ahLst", "cxnLst"].map(a))
-        .with_child(["l", "t", "r", "b"].iter().fold(a("rect"), |rect, side| rect.with_attr(side, *side)))
-        .with_child(a("pathLst").with_children(paths))
+            element.with_child(point("pos", &handle.position))
+        });
+        let connections = self
+            .connections
+            .iter()
+            .map(|(angle, position)| a("cxn").with_attr("ang", name(angle)).with_child(point("pos", position)));
+        let paths = self.paths.iter().map(|path| {
+            let mut element = a("path");
+            element.put("w", (path.width != 0.0).then_some(path.width.round() as i64));
+            element.put("h", (path.height != 0.0).then_some(path.height.round() as i64));
+            element.put_named("fill", (path.fill != PathFill::Normal).then_some(path.fill));
+            element.put_flag("stroke", (!path.is_stroked).then_some(false));
+            element.put_flag("extrusionOk", (!path.is_extrusion_allowed).then_some(false));
+            element.with_children(path.commands.iter().map(|command| {
+                match command {
+                    CommandDefinition::MoveTo(to) => a("moveTo").with_child(point("pt", to)),
+                    CommandDefinition::LineTo(to) => a("lnTo").with_child(point("pt", to)),
+                    CommandDefinition::ArcTo { width_radius, height_radius, start, sweep } => a("arcTo")
+                        .with_attr("wR", name(width_radius))
+                        .with_attr("hR", name(height_radius))
+                        .with_attr("stAng", name(start))
+                        .with_attr("swAng", name(sweep)),
+                    CommandDefinition::QuadraticTo(points) => {
+                        a("quadBezTo").with_children(points.iter().map(|to| point("pt", to)))
+                    }
+                    CommandDefinition::CubicTo(points) => {
+                        a("cubicBezTo").with_children(points.iter().map(|to| point("pt", to)))
+                    }
+                    CommandDefinition::Close => a("close"),
+                }
+            }))
+        });
+        let mut element = a("custGeom")
+            .with_child(a("avLst").with_children(guides(adjusts)))
+            .with_child(a("gdLst").with_children(guides(others)))
+            .with_child(a("ahLst").with_children(handles))
+            .with_child(a("cxnLst").with_children(connections));
+        if let Some(sides) = &self.text_rectangle {
+            let sides = ["l", "t", "r", "b"].into_iter().zip(sides);
+            element.push(sides.fold(a("rect"), |rect, (side, operand)| rect.with_attr(side, name(operand))));
+        }
+        element.with_child(a("pathLst").with_children(paths))
+    }
+}
+
+/// A custom geometry (`a:custGeom`) with the outlines `paths`; see [`GeometryDefinition::of_paths`].
+pub fn custom_geometry(paths: &[ShapePath], width: f64, height: f64) -> Element {
+    GeometryDefinition::of_paths(paths, width, height).write()
 }

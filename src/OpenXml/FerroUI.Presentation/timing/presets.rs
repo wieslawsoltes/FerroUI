@@ -1,10 +1,10 @@
 //! The effects a user chooses from, and how each one is made.
 
 use super::behavior::{Behavior, Build};
-use super::{p, Effect, EffectClass, Iterate, Repeat, Target, Trigger};
+use super::{p, ChartStep, Effect, EffectClass, Iterate, Repeat, Target, Trigger};
 use crate::reveal::{Axis, Reveal, Side};
 use ferroui_drawingml::color::DrawingColor;
-use ferroui_openxml::{Element, Ns};
+use ferroui_openxml::{Element, Ns, SmallStr};
 use std::sync::Arc;
 
 /// A variant of an effect, such as the side it comes from.
@@ -846,6 +846,47 @@ impl Effect {
             effects.push(self.clone());
         }
         effects
+    }
+}
+
+/// The ways to bring a chart in.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum ChartBuild {
+    #[default]
+    AsOne,
+    BySeries,
+    ByCategory,
+    /// Each point, the ones of a series after each other.
+    ByPointInSeries,
+    /// Each point, the ones of a category after each other.
+    ByPointInCategory,
+}
+
+impl Effect {
+    /// Makes an effect of a chart one that brings its parts in one after the other. `has_background`
+    /// says whether the axes and the legend come with an effect of their own, before the others.
+    pub fn by_chart_part(&self, build: ChartBuild, series: u32, categories: u32, has_background: bool) -> Vec<Effect> {
+        let Some(shape) = self.target.shape() else { return vec![self.clone()] };
+        let point = |series, category, by_category| ChartStep::Point { series, category, by_category };
+        let steps: Vec<ChartStep> = match build {
+            ChartBuild::AsOne => return vec![self.with_target(Target::Shape(shape))],
+            ChartBuild::BySeries => (0..series).map(ChartStep::Series).collect(),
+            ChartBuild::ByCategory => (0..categories).map(ChartStep::Category).collect(),
+            ChartBuild::ByPointInSeries => {
+                (0..series).flat_map(|one| (0..categories).map(move |two| point(one, two, false))).collect()
+            }
+            ChartBuild::ByPointInCategory => {
+                (0..categories).flat_map(|two| (0..series).map(move |one| point(one, two, true))).collect()
+            }
+        };
+        let background = has_background.then_some(ChartStep::Background);
+        background.into_iter().chain(steps).map(|step| self.with_target(Target::Chart(shape, step))).collect()
+    }
+
+    /// Makes an effect of SmartArt one that brings its shapes in one after the other.
+    pub fn by_diagram_shape(&self, points: &[SmallStr]) -> Vec<Effect> {
+        let Some(shape) = self.target.shape().filter(|_| !points.is_empty()) else { return vec![self.clone()] };
+        points.iter().map(|point| self.with_target(Target::Diagram(shape, point.clone()))).collect()
     }
 }
 

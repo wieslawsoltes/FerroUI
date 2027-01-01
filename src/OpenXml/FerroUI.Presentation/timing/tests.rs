@@ -240,3 +240,25 @@ fn motion_paths_of_all_kinds() {
     close(path("nonsense"), (0.0, 0.0));
     close(path("M 0 0 L"), (0.0, 0.0));
 }
+
+#[test]
+fn charts_and_diagrams_come_part_by_part() {
+    let preset = Preset::all().iter().find(|preset| preset.class == EffectClass::Entrance).unwrap();
+    let whole = preset.build(&Target::Shape(4), None, Trigger::Click);
+    for (build, count) in [
+        (ChartBuild::AsOne, 1),
+        (ChartBuild::BySeries, 3),
+        (ChartBuild::ByCategory, 4),
+        (ChartBuild::ByPointInSeries, 7),
+        (ChartBuild::ByPointInCategory, 7),
+    ] {
+        let effects = whole.by_chart_part(build, 2, 3, true);
+        assert_eq!(effects.len(), count, "{build:?}");
+        let timing = Timing { effects, ..Timing::default() };
+        let targets = |timing: &Timing| timing.all().map(|effect| effect.target.clone()).collect::<Vec<_>>();
+        assert_eq!(targets(&round_trip(&timing)), targets(&timing));
+    }
+    let points = ["{1}".into(), "{2}".into()];
+    let timing = Timing { effects: whole.by_diagram_shape(&points), ..Timing::default() };
+    assert_eq!(round_trip(&timing).effects[1].target, Target::Diagram(4, "{2}".into()));
+}

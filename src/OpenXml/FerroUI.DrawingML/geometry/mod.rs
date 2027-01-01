@@ -1,6 +1,7 @@
 //! The outlines of shapes: the 187 preset shapes, the 40 text warps and custom geometry.
 
 mod definition;
+mod gallery;
 mod path;
 mod preset;
 mod preset_names;
@@ -12,6 +13,7 @@ pub use definition::{
     CommandDefinition, FormulaOp, GeometryDefinition, GeometryError, Guide, HandleDefinition, HandleRange, Operand,
     PathDefinition, PointDefinition,
 };
+pub use gallery::ShapeCategory;
 pub use path::{build_geometry, PathCommand, PathFill, ShapePath};
 pub use preset::{PresetShape, TextWarp};
 pub use xml::custom_geometry;

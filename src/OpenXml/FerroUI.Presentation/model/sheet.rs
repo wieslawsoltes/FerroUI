@@ -383,6 +383,15 @@ impl Sheet {
         self.root.flag("show") == Some(false)
     }
 
+    /// Whether the slide comes with a transition or has animations.
+    pub fn is_animated(&self) -> bool {
+        self.root.elements().any(|element| match &*element.local {
+            "transition" | "timing" => true,
+            "AlternateContent" => element.elements().any(|branch| branch.child_local("transition").is_some()),
+            _ => false,
+        })
+    }
+
     pub fn set_hidden(&mut self, is_hidden: bool) {
         self.set_attribute("show", is_hidden.then_some("0"));
     }

@@ -2590,6 +2590,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "ferroui-controls-office"
+version = "0.7.0-preview.1"
+dependencies = [
+ "ferroui-base",
+ "ferroui-build-scan",
+ "ferroui-controls",
+ "ferroui-controls-color-picker",
+ "ferroui-drawingml",
+ "ferroui-platform-integration",
+ "ferroui-themes-fluent",
+]
+
+[[package]]
 name = "ferroui-controls-opengl"
 version = "0.7.0-preview.1"
 dependencies = [
@@ -2642,6 +2655,24 @@ dependencies = [
  "ferroui-controls-pdf",
  "ferroui-markup-xaml",
  "ferroui-markup-xaml-loader",
+]
+
+[[package]]
+name = "ferroui-controls-presentation"
+version = "0.7.0-preview.1"
+dependencies = [
+ "ferroui-base",
+ "ferroui-build",
+ "ferroui-controls",
+ "ferroui-document-text",
+ "ferroui-drawingml",
+ "ferroui-headless",
+ "ferroui-markup-xaml",
+ "ferroui-markup-xaml-loader",
+ "ferroui-openxml",
+ "ferroui-platform-integration",
+ "ferroui-presentation",
+ "ferroui-themes-fluent",
 ]
 
 [[package]]
@@ -4140,6 +4171,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "ferroui-openxml-charts"
+version = "0.7.0-preview.1"
+dependencies = [
+ "ferroui-document-text",
+ "ferroui-drawingml",
+ "ferroui-geometry",
+ "ferroui-openxml",
+ "ferroui-platform-core",
+ "ferroui-render",
+ "ferroui-rendering-contracts",
+ "ferroui-spreadsheet-core",
+]
+
+[[package]]
 name = "ferroui-osprey-native"
 version = "0.7.0-preview.1"
 dependencies = [
@@ -4243,6 +4288,7 @@ dependencies = [
  "ferroui-drawingml",
  "ferroui-geometry",
  "ferroui-openxml",
+ "ferroui-openxml-charts",
  "ferroui-platform-core",
  "ferroui-render",
  "ferroui-rendering-contracts",
@@ -4796,6 +4842,25 @@ dependencies = [
  "ferroui-splat",
  "ferroui-system",
  "uuid",
+]
+
+[[package]]
+name = "ferroui-spreadsheet-core"
+version = "0.7.0-preview.1"
+dependencies = [
+ "fancy-regex",
+ "rustc-hash 2.1.3",
+]
+
+[[package]]
+name = "ferroui-spreadsheet-xlsx"
+version = "0.7.0-preview.1"
+dependencies = [
+ "ferroui-drawingml",
+ "ferroui-openxml",
+ "ferroui-spreadsheet-core",
+ "rustc-hash 2.1.3",
+ "ryu",
 ]
 
 [[package]]

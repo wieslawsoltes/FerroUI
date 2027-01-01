@@ -221,6 +221,12 @@ impl Editor {
         let options = RenderOptions { fields: FieldValues { number, now: self.now }, shows_prompts: true };
         let previous = place.map(|place| all.remove(place).sheet);
         let context = document.context(&sheet);
+        if let Some(same) = previous.as_ref().filter(|old| old.is_of(&context, document.sheet_size(view), options)) {
+            // The change was on another sheet.
+            let sheet = Rc::clone(same);
+            all.push(Laid { view, version, sheet: Rc::clone(&sheet) });
+            return Some(sheet);
+        }
         let mut laid = self.renderer.lay_out(context, document.sheet_size(view), options, previous.as_deref());
         if let SheetRef::Notes(index) = view {
             let slide = document.slide(index);

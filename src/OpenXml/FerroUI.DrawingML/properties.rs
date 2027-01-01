@@ -10,7 +10,7 @@ use crate::theme::Theme;
 use crate::three_d::{Scene3D, Shape3D};
 use crate::transform::Transform2D;
 use crate::xml::{a, named_enum, set_child, ElementExt, Named};
-use ferroui_geometry::{Matrix, Size};
+use ferroui_geometry::{Matrix, Point, Size};
 use ferroui_openxml::units::{pixels_to_emu, EMU_PER_PIXEL};
 use ferroui_openxml::{Element, Ns, SmallStr};
 use std::sync::Arc;
@@ -65,14 +65,61 @@ impl Geometry {
         }
     }
 
-    /// The preset as `a:prstGeom`. A custom geometry has no form of its own here: its element is
-    /// kept by the shape, and a new one comes from [`custom_geometry`](crate::geometry::custom_geometry).
+    /// Writes `a:prstGeom` or `a:custGeom`.
+    pub fn write(&self) -> Element {
+        match self {
+            Geometry::Preset(preset) => Self::write_preset(preset),
+            Geometry::Custom(definition) => definition.write(),
+        }
+    }
+
+    /// The preset as `a:prstGeom`.
     pub fn write_preset(preset: &PresetGeometry) -> Element {
         a("prstGeom").with_attr("prst", preset.shape.name()).with_child(a("avLst").with_children(
             preset.adjusts.iter().map(|(name, value)| {
                 a("gd").with_attr("name", name.clone()).with_attr("fmla", format!("val {}", value.round() as i64))
             }),
         ))
+    }
+
+    /// The adjust values that bring a handle of the shape as near to a point as it can go. The point
+    /// is in the coordinates of the shape at the size, in pixels.
+    ///
+    /// The handles are defined the other way around, by formulas that give their place for a
+    /// value, so the value is searched for.
+    pub fn drag_handle(&self, size: Size, handle: usize, to: Point) -> Vec<(String, f64)> {
+        let Geometry::Preset(preset) = self else { return Vec::new() };
+        let (width, height) = (pixels_to_emu(size.width) as f64, pixels_to_emu(size.height) as f64);
+        let (x, y) = (pixels_to_emu(to.x) as f64, pixels_to_emu(to.y) as f64);
+        let definition = preset.shape.definition();
+        let mut adjusts: Vec<(String, f64)> =
+            preset.adjusts.iter().map(|(name, value)| (name.to_string(), *value)).collect();
+        let evaluate = |adjusts: &[(String, f64)]| {
+            let adjusts: Vec<(&str, f64)> = adjusts.iter().map(|(name, value)| (name.as_str(), *value)).collect();
+            definition.evaluate(width, height, &adjusts).handles.into_iter().nth(handle)
+        };
+        let mut names: Vec<String> = Vec::new();
+        for _ in 0..2 {
+            for is_first in [true, false] {
+                let Some(found) = evaluate(&adjusts) else { return Vec::new() };
+                let Some(axis) = (if is_first { found.first } else { found.second }) else { continue };
+                let mut distance = |value: f64| {
+                    match adjusts.iter_mut().find(|(name, _)| *name == axis.adjust) {
+                        Some((_, known)) => *known = value,
+                        None => adjusts.push((axis.adjust.clone(), value)),
+                    }
+                    evaluate(&adjusts)
+                        .map_or(f64::MAX, |found| (found.position.x - x).powi(2) + (found.position.y - y).powi(2))
+                };
+                let value = nearest(axis.minimum.min(axis.maximum), axis.minimum.max(axis.maximum), &mut distance);
+                distance(value);
+                if !names.contains(&axis.adjust) {
+                    names.push(axis.adjust);
+                }
+            }
+        }
+        adjusts.retain(|(name, _)| names.contains(name));
+        adjusts
     }
 
     /// The outlines at a size in device-independent pixels.
@@ -152,14 +199,11 @@ impl ShapeProperties {
         properties
     }
 
-    /// Writes the properties as an element of a name, such as `p:spPr`. A custom geometry is not
-    /// written here; see [`Geometry::write_preset`].
+    /// Writes the properties as an element of a name, such as `p:spPr`.
     pub fn write(&self, ns: Ns, local: &str) -> Element {
         let mut element = Element::new(ns, local);
         element.push_some(self.transform.map(|transform| transform.write(Ns::A)));
-        if let Some(Geometry::Preset(preset)) = &self.geometry {
-            element.push(Geometry::write_preset(preset));
-        }
+        element.push_some(self.geometry.as_ref().map(Geometry::write));
         element.push_some(self.fill.as_ref().map(Fill::write));
         element.push_some(self.line.as_ref().map(|line| line.write("ln")));
         element.push_some(self.effects.as_ref().map(|effects| effects.write()));
@@ -498,4 +542,27 @@ mod tests {
         assert_eq!(appearance.fill.unwrap().value, Fill::Solid(scheme(Accent2)));
         assert_eq!(appearance.effects, None, "an empty list removes the effects of the style");
     }
+}
+
+/// The value between two others for which a function is smallest. It may have more than one low place
+/// when the values go around a circle, so the best of some samples is where the search begins.
+fn nearest(minimum: f64, maximum: f64, distance: &mut dyn FnMut(f64) -> f64) -> f64 {
+    const SAMPLES: i32 = 24;
+    let step = (maximum - minimum) / f64::from(SAMPLES);
+    if step <= 0.0 || !step.is_finite() {
+        return minimum;
+    }
+    let samples = (0..=SAMPLES).map(|index| minimum + step * f64::from(index));
+    let best = samples.map(|value| (value, distance(value))).min_by(|one, two| one.1.total_cmp(&two.1));
+    let best = best.map_or(minimum, |(value, _)| value);
+    let (mut low, mut high) = ((best - step).max(minimum), (best + step).min(maximum));
+    while high - low > 0.5 {
+        let third = (high - low) / 3.0;
+        if distance(low + third) <= distance(high - third) {
+            high -= third;
+        } else {
+            low += third;
+        }
+    }
+    ((low + high) / 2.0).round()
 }

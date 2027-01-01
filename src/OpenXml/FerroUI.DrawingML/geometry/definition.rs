@@ -320,6 +320,17 @@ impl GeometryDefinition {
         Operand::Number(token.parse().ok().filter(|number: &f64| number.is_finite()).unwrap_or(0.0))
     }
 
+    /// How an operand is written in a formula or a path.
+    pub(super) fn operand_name(&self, operand: Operand) -> String {
+        match operand {
+            Operand::Number(number) => (number.round() as i64).to_string(),
+            Operand::Builtin(index) => BUILTINS[usize::from(index)].to_owned(),
+            Operand::Guide(index) => {
+                self.guides.get(usize::from(index)).map_or("0".into(), |guide| guide.name.to_string())
+            }
+        }
+    }
+
     /// The index of the adjust value `name`, for the range of a handle.
     pub fn adjust_index(&self, name: &str) -> Option<u16> {
         self.adjusts().position(|guide| &*guide.name == name).map(|index| index as u16)

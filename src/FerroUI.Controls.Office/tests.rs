@@ -1,0 +1,190 @@
+//! Tests of the controls in a window that draws into memory.
+
+use crate::{
+    recent_colors, ColorButton, ColorPalette, FontBox, FontSizeBox, PaletteColor, ShapeGallery, TableSizePicker,
+    THEME_COLORS,
+};
+use ferroui_base::input::{Key, MouseButton, PhysicalKey, RawInputModifiers};
+use ferroui_base::media::Color;
+use ferroui_base::threading::{CancellationToken, Dispatcher};
+use ferroui_base::{IntoRef, Point, Ref};
+use ferroui_controls::{AppBuilder, Application, Control, StackPanel, Window};
+use ferroui_drawingml::color::{ColorContext, ColorMap, ColorScheme, DrawingColor, TransformKind};
+use ferroui_platform_integration::headless::{
+    FerroHeadlessPlatformExtensions, FerroHeadlessPlatformOptions, HeadlessUnitTestSession, HeadlessWindowExtensions,
+};
+use ferroui_platform_integration::{HarfBuzzApplicationExtensions, VelloApplicationExtensions};
+use ferroui_themes_fluent::FluentTheme;
+use std::cell::RefCell;
+use std::rc::Rc;
+use std::sync::{Arc, OnceLock};
+
+const NONE: RawInputModifiers = RawInputModifiers::NONE;
+
+/// Runs a test in the one application of the tests, one after the other.
+#[track_caller]
+fn run(test: impl FnOnce() + Send + 'static) {
+    static SESSION: OnceLock<Arc<HeadlessUnitTestSession>> = OnceLock::new();
+    let session = SESSION.get_or_init(|| {
+        HeadlessUnitTestSession::start_new(|| {
+            AppBuilder::configure::<Application>()
+                .use_vello()
+                .use_harfbuzz()
+                .use_headless(FerroHeadlessPlatformOptions { use_headless_drawing: false, ..Default::default() })
+                .after_setup(|_| Application::current().unwrap().styles().add(FluentTheme::new().as_style()))
+        })
+    });
+    session.dispatch(test, CancellationToken::none()).wait().expect("the test runs to its end");
+}
+
+fn window_with(control: impl IntoRef<Control>) -> Ref<Window> {
+    let window = Window::new();
+    window.set_width(600.0);
+    window.set_height(700.0);
+    let panel = StackPanel::new();
+    panel.children().add(control.into_ref());
+    window.set_content(Some(Rc::new(panel)));
+    window.show();
+    Dispatcher::ui_thread().run_jobs(None);
+    window
+}
+
+fn click(window: &Window, at: Point) {
+    window.mouse_move(at, NONE);
+    window.mouse_down(at, MouseButton::Left, NONE);
+    window.mouse_up(at, MouseButton::Left, NONE);
+    Dispatcher::ui_thread().run_jobs(None);
+}
+
+/// What handlers were called with.
+fn log<T: 'static>() -> (Rc<RefCell<Vec<T>>>, impl Fn(T)) {
+    let list = Rc::new(RefCell::new(Vec::new()));
+    let own = Rc::clone(&list);
+    (list, move |value| own.borrow_mut().push(value))
+}
+
+#[test]
+fn colors_of_the_palette_are_found_again_in_a_document() {
+    let (scheme, map) = (ColorScheme::default(), ColorMap::default());
+    let context = ColorContext { scheme: &scheme, map: &map, placeholder: None };
+    for color in THEME_COLORS {
+        let base = PaletteColor::Theme(color, 0);
+        for change in PaletteColor::changes(base.resolve(&context).unwrap()).into_iter().chain([0]) {
+            let color = PaletteColor::Theme(color, change);
+            assert_eq!(PaletteColor::from_drawing(&color.to_drawing().unwrap()), Some(color));
+        }
+    }
+    let green = DrawingColor::rgb(0x00_B050).with(TransformKind::Alpha, 50_000);
+    assert_eq!(PaletteColor::from_drawing(&green).unwrap().name(), "Green");
+    assert_eq!(PaletteColor::from_drawing(&DrawingColor::rgb(0xFF).with(TransformKind::Tint, 50_000)), None);
+    assert_eq!(PaletteColor::Theme(THEME_COLORS[4], 60).name(), "Accent 1, Lighter 60%");
+    assert_eq!(PaletteColor::Theme(THEME_COLORS[0], -15).name(), "Background 1, Darker 15%");
+    // The numbers of Office for the blue of its theme, 60 % lighter.
+    let blue = PaletteColor::Theme(THEME_COLORS[4], 60).resolve(&ColorContext {
+        scheme: &{
+            let mut scheme = ColorScheme::default();
+            let slot = ferroui_drawingml::color::SchemeSlot::Accent1;
+            scheme.set_color(slot, ferroui_drawingml::color::Rgba::from_rgb(0x44_72C4));
+            scheme
+        },
+        map: &map,
+        placeholder: None,
+    });
+    assert_eq!(blue, Some(Color::from_rgb(0xB4, 0xC7, 0xE7)));
+}
+
+#[test]
+fn a_color_is_chosen_with_the_pointer_and_with_keys() {
+    run(|| {
+        let palette = ColorPalette::new();
+        palette.set_none(Some("No Fill"));
+        palette.set_automatic(Some(Color::from_rgb(0, 0, 0)));
+        let (picked, pick) = log();
+        palette.picked(pick).detach();
+        let window = window_with(palette.clone());
+        let gallery = palette.gallery_for_tests();
+        let origin = gallery.translate_point(Point::new(0.0, 0.0), &window).unwrap();
+        let center = gallery.place_of(4).unwrap().center();
+        click(&window, Point::new(origin.x + center.x, origin.y + center.y));
+        assert_eq!(*picked.borrow(), [PaletteColor::Theme(THEME_COLORS[4], 0)]);
+        gallery.focus();
+        for key in [Key::Right, Key::Down, Key::Enter] {
+            window.key_press(key, NONE, PhysicalKey::None, None);
+        }
+        let Some(PaletteColor::Theme(color, change)) = picked.borrow().last().copied() else { panic!() };
+        assert!(color == THEME_COLORS[5] && change != 0);
+        // A color that is not in the palette is one of the last ones from now on.
+        let count = gallery.count();
+        palette.pick(PaletteColor::Rgb(0x12_3456));
+        assert_eq!(recent_colors(), [0x12_3456]);
+        assert_eq!(gallery.count(), count + 1);
+        window.close();
+    });
+}
+
+#[test]
+fn a_color_button_shows_what_was_chosen() {
+    run(|| {
+        let button = ColorButton::new();
+        let window = window_with(button.clone());
+        let (picked, pick) = log();
+        button.palette().picked(pick).detach();
+        let middle = Point::new(button.bounds().width / 2.0, button.bounds().height / 2.0);
+        click(&window, middle);
+        assert!(button.flyout().unwrap().is_open());
+        button.palette().pick(PaletteColor::Rgb(0xFF_0000));
+        assert!(!button.flyout().unwrap().is_open());
+        assert_eq!(*picked.borrow(), [PaletteColor::Rgb(0xFF_0000)]);
+        window.close();
+    });
+}
+
+#[test]
+fn fonts_and_sizes_are_written_and_shown() {
+    run(|| {
+        let (font, size) = (FontBox::new(), FontSizeBox::new());
+        let panel = StackPanel::new();
+        panel.children().add(font.clone());
+        panel.children().add(size.clone());
+        let window = window_with(panel);
+        let (fonts, pick) = log();
+        font.picked(move |name| pick(name.to_owned())).detach();
+        let (sizes, pick) = log();
+        size.picked(pick).detach();
+        font.set_font(Some("Carlito"));
+        size.set_size(Some(18.0), true);
+        assert_eq!((font.text().as_deref(), size.text().as_deref()), (Some("Carlito"), Some("18+")));
+        assert!(fonts.borrow().is_empty() && sizes.borrow().is_empty(), "what is shown was not chosen");
+        size.set_is_drop_down_open(true);
+        size.set_selected_index(3);
+        assert_eq!(*sizes.borrow(), [10.5]);
+        font.set_is_drop_down_open(true);
+        assert!(font.item_count() > 0);
+        font.set_selected_index(0);
+        assert_eq!(fonts.borrow().len(), 1);
+        window.close();
+    });
+}
+
+#[test]
+fn shapes_and_tables_are_chosen() {
+    run(|| {
+        let shapes = ShapeGallery::new();
+        let (picked, pick) = log();
+        shapes.picked(pick).detach();
+        let window = window_with(shapes.clone());
+        assert!(shapes.gallery().count() > 150);
+        shapes.gallery().pick(0);
+        assert_eq!(picked.borrow()[0].name(), "rect");
+        window.close();
+
+        let table = TableSizePicker::new();
+        let (picked, pick) = log();
+        table.picked(move |columns, rows| pick((columns, rows))).detach();
+        let window = window_with(table.clone());
+        let origin = table.translate_point(Point::new(0.0, 0.0), &window).unwrap();
+        click(&window, Point::new(origin.x + 70.0, origin.y + 26.0 + 30.0));
+        assert_eq!(*picked.borrow(), [(4, 2)]);
+        window.close();
+    });
+}
