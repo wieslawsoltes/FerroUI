@@ -10,6 +10,7 @@
 
 mod arrange;
 mod case;
+mod chart;
 mod comment;
 mod control;
 mod convert;
