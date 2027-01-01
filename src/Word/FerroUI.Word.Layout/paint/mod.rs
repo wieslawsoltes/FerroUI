@@ -78,9 +78,11 @@ pub struct PagePainter {
 
 impl PagePainter {
     pub fn new(render: Rc<dyn IPlatformRenderInterface>) -> Self {
+        let images = ImageCache::default();
+        images.add_vector_reader(ferroui_metafile::vector_reader());
         Self {
             ink: Ink::new(render),
-            images: ImageCache::default(),
+            images,
             theme: RefCell::default(),
             drawings: drawing::Drawings::default(),
         }
