@@ -34,10 +34,12 @@ mod tests;
 mod themes;
 mod util;
 
-pub use canvas::{EditorTool, SlideCanvas, SlideOverlay};
+pub use canvas::{EditorTool, NodeCommand, SlideCanvas, SlideOverlay};
 pub use clipboard::PasteOption;
 pub use commands::EditorCommand;
-pub use editor::{EditorPane, EditorRequest, EditorStatus, EditorView, EquationStatus, PresentationEditor};
+pub use editor::{
+    ChartStatus, EditorPane, EditorRequest, EditorStatus, EditorView, EquationStatus, PresentationEditor,
+};
 pub use export::ExportOptions;
 pub use flyouts::{slide_tile, EditorFlyout, FlyoutChoices, FlyoutRow};
 pub use outline::OutlineView;
@@ -45,7 +47,7 @@ pub use panes::{GradientBar, StopChange};
 pub use print::{PresentationPrintOptions, PrintLayout};
 pub use register_types::{register_classes, register_types, ASSEMBLY};
 pub use ruler::SlideRuler;
-pub use search::SearchBar;
+pub use search::PresentationSearchBar;
 pub use session::{PresentationSession, SessionChange, ViewOptions};
 #[cfg(feature = "media")]
 pub use show::MediaElementPlayers;

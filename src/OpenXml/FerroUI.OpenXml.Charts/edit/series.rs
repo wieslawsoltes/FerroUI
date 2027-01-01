@@ -62,7 +62,11 @@ fn put_data(series: &mut Element, kind: ChartKind, data: &SeriesData, dates: Dat
         Element::new(Ns::C, name).with_child(data::reference(&reference.formula, &reference.cells, purpose))
     };
     let name = data.name.as_ref().map(|name| {
-        Element::new(Ns::C, "tx").with_child(text_reference(&name.formula, &name.cells, dates))
+        let text = || name.cells.cells.first().and_then(|cell| cell.text(dates)).unwrap_or_default();
+        Element::new(Ns::C, "tx").with_child(match name.formula.is_empty() {
+            true => Element::new(Ns::C, "v").with_text(&*text()),
+            false => text_reference(&name.formula, &name.cells, dates),
+        })
     });
     put_or_remove(series, "tx", name);
     let (categories, values) = if kind.has_x_values() { ("xVal", "yVal") } else { ("cat", "val") };
@@ -104,8 +108,21 @@ fn fitted(old: Option<Element>, new: Element, is_vertical: bool) -> Element {
     if is_other {
         // What only the other type of axis has goes, and what the new one needs comes.
         const OWN: [&str; 15] = [
-            "auto", "lblAlgn", "lblOffset", "tickLblSkip", "tickMarkSkip", "noMultiLvlLbl", "baseTimeUnit", "majorUnit",
-            "majorTimeUnit", "minorUnit", "minorTimeUnit", "crossBetween", "dispUnits", "numFmt", "extLst",
+            "auto",
+            "lblAlgn",
+            "lblOffset",
+            "tickLblSkip",
+            "tickMarkSkip",
+            "noMultiLvlLbl",
+            "baseTimeUnit",
+            "majorUnit",
+            "majorTimeUnit",
+            "minorUnit",
+            "minorTimeUnit",
+            "crossBetween",
+            "dispUnits",
+            "numFmt",
+            "extLst",
         ];
         axis.children.retain(|node| !matches!(node, Node::Element(child) if OWN.contains(&&*child.local)));
         if let Some(scaling) = axis.child_mut(Ns::C, "scaling") {
@@ -210,8 +227,7 @@ impl ChartEditor<'_> {
 
     pub(super) fn new_series(&self, kind: ChartKind, index: usize, count: usize, data: &SeriesData) -> Element {
         let number = index.to_string();
-        let mut series =
-            Element::new(Ns::C, "ser").with_child(val("idx", &*number)).with_child(val("order", &*number));
+        let mut series = Element::new(Ns::C, "ser").with_child(val("idx", &*number)).with_child(val("order", &*number));
         for part in looks::series_format(kind, &self.color(index, count)) {
             series.push(part);
         }
@@ -248,9 +264,7 @@ impl ChartEditor<'_> {
             (true, false) => ("l", "b"),
             (true, true) => ("l", "t"),
         };
-        let mut take = |fits: &dyn Fn(&Element) -> bool| {
-            old.iter().position(fits).map(|index| old.remove(index))
-        };
+        let mut take = |fits: &dyn Fn(&Element) -> bool| old.iter().position(fits).map(|index| old.remove(index));
         let is_horizontal = |axis: &Element| matches!(child_value(axis, "axPos"), Some("b" | "t"));
         let has_x_values = kind.has_x_values();
         // The axis with the values goes up in every kind but bars.
@@ -327,7 +341,10 @@ impl ChartEditor<'_> {
     /// that fit stay.
     pub(super) fn build(&mut self, kind: ChartKind, series: Vec<Element>) {
         let has_dates = series.first().is_some_and(has_date_categories)
-            && matches!(kind.family(), ChartFamily::Column | ChartFamily::Line | ChartFamily::Area | ChartFamily::Stock | ChartFamily::Bar);
+            && matches!(
+                kind.family(),
+                ChartFamily::Column | ChartFamily::Line | ChartFamily::Area | ChartFamily::Stock | ChartFamily::Bar
+            );
         let plot = self.plot();
         let mut old: Vec<Element> = Vec::new();
         plot.children.retain(|node| match node {
@@ -420,8 +437,7 @@ impl ChartEditor<'_> {
         if kind.series_count().is_some_and(|count| count != self.all_series().count()) {
             return false;
         }
-        let mut series: Vec<(ChartKind, Element)> =
-            self.all_series().map(|(kind, series)| (kind, series.clone())).collect();
+        let mut series: Vec<(ChartKind, Element)> = self.all_series().map(|(kind, series)| (kind, series.clone())).collect();
         series.sort_by_key(|(_, series)| index_of(series, "order"));
         let count = series.len();
         let series: Vec<Element> = series
@@ -444,9 +460,10 @@ impl ChartEditor<'_> {
     /// Makes a series one of another kind.
     fn convert(&self, series: &mut Element, old: ChartKind, kind: ChartKind, count: usize) {
         let index = index_of(series, "idx").unwrap_or(0) as usize;
-        let own_color = series.child(Ns::C, "spPr").and_then(looks::color_in).or_else(|| {
-            series.child(Ns::C, "marker")?.child(Ns::C, "spPr").and_then(looks::color_in)
-        });
+        let own_color = series
+            .child(Ns::C, "spPr")
+            .and_then(looks::color_in)
+            .or_else(|| series.child(Ns::C, "marker")?.child(Ns::C, "spPr").and_then(looks::color_in));
         // A series without a format has the one of the style of the chart; it stays so.
         let has_format = series.child(Ns::C, "spPr").is_some()
             || series.elements().any(|child| child.local == "dPt" && child.child(Ns::C, "spPr").is_some());
@@ -523,7 +540,9 @@ impl ChartEditor<'_> {
             return;
         }
         let count = self.all_series().count();
-        let Some((old, series)) = self.series_mut(index) else { return };
+        let Some((old, series)) = self.series_mut(index) else {
+            return;
+        };
         let mut series = series.clone();
         let mut at = index;
         for group in self.groups_mut() {
@@ -548,9 +567,10 @@ impl ChartEditor<'_> {
         let plain = |kind: ChartKind| match kind {
             ChartKind::Line { stacking, .. } => ChartKind::Line { stacking, has_markers: true },
             ChartKind::Radar { .. } => ChartKind::Radar { has_markers: true },
-            ChartKind::Scatter { lines, .. } => {
-                ChartKind::Scatter { lines: if lines == ScatterLines::Smooth { lines } else { ScatterLines::None }, has_markers: true }
-            }
+            ChartKind::Scatter { lines, .. } => ChartKind::Scatter {
+                lines: if lines == ScatterLines::Smooth { lines } else { ScatterLines::None },
+                has_markers: true,
+            },
             kind => kind,
         };
         let is_there = |group: &Element| {
@@ -573,7 +593,8 @@ impl ChartEditor<'_> {
                     && (axes != first) == is_secondary
                     && own.is_some_and(|own| own.axes() == kind.axes() && (own.family() == ChartFamily::Bar) == is_bar)
             };
-            let ids = if kind.axes() == Axes::None { Some(Vec::new()) } else { self.groups().find(|other| suits(other)).map(&axes_of) };
+            let ids =
+                if kind.axes() == Axes::None { Some(Vec::new()) } else { self.groups().find(|other| suits(other)).map(axes_of) };
             let ids = ids.unwrap_or_else(|| {
                 let axes = self.axes(kind, &mut Vec::new(), is_secondary || !first.is_empty(), false);
                 let ids = axes.iter().filter_map(|axis| index_of(axis, "axId")).collect();
@@ -607,9 +628,8 @@ impl ChartEditor<'_> {
     /// Takes away groups without series and axes without a group.
     fn remove_unused(&mut self) {
         let plot = self.plot();
-        plot.children.retain(|node| {
-            !matches!(node, Node::Element(child) if is_group(child) && child.child(Ns::C, "ser").is_none())
-        });
+        plot.children
+            .retain(|node| !matches!(node, Node::Element(child) if is_group(child) && child.child(Ns::C, "ser").is_none()));
         let used: Vec<String> = plot
             .elements()
             .filter(|child| is_group(child))
@@ -635,7 +655,9 @@ impl ChartEditor<'_> {
         let (dates, colors) = (dates_of(self.space), self.colors);
         let mut surplus = Vec::new();
         for (place, (_, index)) in order.iter().enumerate() {
-            let Some((kind, series)) = self.series_mut(*index) else { continue };
+            let Some((kind, series)) = self.series_mut(*index) else {
+                continue;
+            };
             match data.get(place) {
                 Some(data) => {
                     put_data(series, kind, data, dates);
@@ -701,11 +723,17 @@ impl ChartEditor<'_> {
 
     /// Takes a series out of its group, which stays also without series.
     fn take_series(&mut self, index: usize) -> bool {
-        let Some(group) = self.group_of(index) else { return false };
+        let Some(group) = self.group_of(index) else {
+            return false;
+        };
         let within = index - self.series_number(group, 0);
-        let Some(group) = self.groups_mut().nth(group) else { return false };
+        let Some(group) = self.groups_mut().nth(group) else {
+            return false;
+        };
         let at = group.children.iter().enumerate().filter(|(_, node)| is_named(node, "ser")).nth(within);
-        let Some(at) = at.map(|(at, _)| at) else { return false };
+        let Some(at) = at.map(|(at, _)| at) else {
+            return false;
+        };
         group.children.remove(at);
         true
     }
@@ -721,13 +749,12 @@ impl ChartEditor<'_> {
 
     /// Changes the place of a series with the one before or after it.
     pub fn move_series(&mut self, index: usize, is_later: bool) -> bool {
-        let mut order: Vec<(u32, usize)> = self
-            .all_series()
-            .enumerate()
-            .map(|(at, (_, series))| (index_of(series, "order").unwrap_or(at as u32), at))
-            .collect();
+        let mut order: Vec<(u32, usize)> =
+            self.all_series().enumerate().map(|(at, (_, series))| (index_of(series, "order").unwrap_or(at as u32), at)).collect();
         order.sort_unstable();
-        let Some(at) = order.iter().position(|(_, series)| *series == index) else { return false };
+        let Some(at) = order.iter().position(|(_, series)| *series == index) else {
+            return false;
+        };
         let other = if is_later { at + 1 } else { at.wrapping_sub(1) };
         if other >= order.len() {
             return false;
@@ -757,12 +784,16 @@ impl ChartEditor<'_> {
         self.colors = colors;
         let count = self.all_series().count();
         for index in 0..count {
-            let Some((kind, series)) = self.series_mut(index) else { continue };
+            let Some((kind, series)) = self.series_mut(index) else {
+                continue;
+            };
             if kind.varies_colors() {
                 let points = point_count(series);
                 let mut known = Vec::new();
                 for point in series.elements_mut().filter(|child| child.local == "dPt") {
-                    let Some(number) = index_of(point, "idx") else { continue };
+                    let Some(number) = index_of(point, "idx") else {
+                        continue;
+                    };
                     known.push(number);
                     looks::recolor(child_or_new(point, "spPr"), kind, &colors.color(number as usize, points));
                 }

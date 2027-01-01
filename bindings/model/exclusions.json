@@ -27,6 +27,18 @@
       "reason": "Compile-time MicroCOM interface IDL code generator; not a runtime UI API."
     },
     {
+      "crate": "ferroui_setup_core",
+      "reason": "Developer CLI onboarding, environment probe, scaffolding, workspace-sync, and self-updater core library (#2657); not a foreign-language UI runtime API."
+    },
+    {
+      "crate": "ferroui_cli",
+      "reason": "Developer CLI binary crate (`ferroui`) for doctor, guided setup wizard, scaffolding, updates, and stdio MCP (#2657); not a foreign-language UI runtime API."
+    },
+    {
+      "crate": "ferroui_setup_ui",
+      "reason": "Standalone FerroUI desktop companion binary (`ferroui-setup-ui`) dogfooding ferroui-view for guided developer onboarding (#2657); not a foreign-language UI runtime API."
+    },
+    {
       "crate": "xamlx",
       "reason": "Compile-time XAML parser, transformer, and IR compiler used by build scripts and tools rather than runtime foreign-language hosts."
     },

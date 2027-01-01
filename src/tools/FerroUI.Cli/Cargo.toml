@@ -1,0 +1,38 @@
+[package]
+name = "ferroui-cli"
+description = "Unified FerroUI developer CLI: environment doctor, guided setup wizard, project scaffolding, workspace sync, secure self-updater, and MCP server"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme = "README.md"
+keywords = ["ferroui", "cli", "doctor", "setup", "gui"]
+categories = ["command-line-utilities", "development-tools"]
+
+[package.metadata.release]
+group = "tools"
+
+[package.metadata.binstall]
+pkg-url = "{ repo }/releases/download/v{ version }/ferroui-{ target }{ archive-suffix }"
+bin-dir = "ferroui{ binary-ext }"
+pkg-fmt = "tgz"
+
+[package.metadata.binstall.overrides.x86_64-pc-windows-msvc]
+pkg-fmt = "zip"
+
+[package.metadata.binstall.overrides.aarch64-pc-windows-msvc]
+pkg-fmt = "zip"
+
+[[bin]]
+name = "ferroui"
+path = "src/main.rs"
+
+[lib]
+path = "src/lib.rs"
+
+[dependencies]
+ferroui-setup-core.workspace = true
+getrandom.workspace = true
+serde_json.workspace = true

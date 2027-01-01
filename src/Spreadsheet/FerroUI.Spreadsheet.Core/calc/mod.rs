@@ -8,12 +8,15 @@ mod graph;
 mod value;
 
 pub use calculator::{Calculator, Recalculation};
-pub(crate) use evaluate::table_area;
-pub(crate) use evaluate::evaluate_area;
-pub use evaluate::{areas_of, evaluate, Environment, Evaluator, Lambda};
 pub(crate) use criteria::{Criteria, Pattern};
+pub(crate) use evaluate::evaluate_area;
+pub(crate) use evaluate::table_area;
+pub use evaluate::{areas_of, evaluate, Environment, Evaluator, Lambda};
 pub(crate) use functions::file_prefix;
 pub(crate) use functions::with_intersections;
-pub use functions::{can_be_array, can_be_array_with, function_names, is_known_function, legacy_form};
-pub(crate) use value::{compare_texts, number_text, round_to_15_digits, Key, Sum};
+pub use functions::{
+    can_be_array, can_be_array_with, function_categories, function_help, function_names, help_of, is_known_function, legacy_form,
+    FunctionHelp,
+};
 pub use value::{compare, AreaRef, Array, Value};
+pub(crate) use value::{compare_texts, number_text, round_to_15_digits, Key, Sum};

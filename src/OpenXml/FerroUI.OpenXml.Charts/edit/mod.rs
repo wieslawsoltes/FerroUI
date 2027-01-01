@@ -18,7 +18,7 @@ use ferroui_openxml::xml::{Element, Node};
 use ferroui_openxml::{schema, Error, Ns, Result};
 use ferroui_spreadsheet_core::{CellRef, DateSystem, NumberFormat, RangeRef};
 
-/// A formula with the cells it refers to.
+/// A formula with the cells it refers to. A text without one has no formula.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct DataReference {
     pub formula: String,
@@ -31,6 +31,12 @@ impl DataReference {
         let formula = formula.into();
         let cells = source.range(&formula, false).unwrap_or_default();
         Self { formula, cells }
+    }
+
+    /// A name that is typed in and not taken from a cell.
+    pub fn of_text(text: &str) -> Self {
+        let cell = DataCell { value: DataValue::Text(text.into()), format: None };
+        Self { formula: String::new(), cells: DataRange { columns: 1, cells: vec![cell] } }
     }
 }
 
@@ -66,8 +72,12 @@ impl SeriesIn {
 /// The series of a table of cells. Its first row and column are names and categories where they
 /// have texts or dates, or where their common corner is empty.
 pub fn series_of_table(data: WorkbookData<'_>, range: RangeRef, kind: ChartKind, series_in: SeriesIn) -> Vec<SeriesData> {
-    let Some(sheet) = data.workbook.sheet(data.sheet) else { return Vec::new() };
-    let Some(mut table) = data.cells(data.sheet, range, false) else { return Vec::new() };
+    let Some(sheet) = data.workbook.sheet(data.sheet) else {
+        return Vec::new();
+    };
+    let Some(mut table) = data.cells(data.sheet, range, false) else {
+        return Vec::new();
+    };
     let in_rows = series_in == SeriesIn::Rows;
     if in_rows {
         let (rows, columns) = (table.rows(), table.columns);
@@ -93,7 +103,10 @@ pub fn series_of_table(data: WorkbookData<'_>, range: RangeRef, kind: ChartKind,
     let cell = |row: usize, column: usize| &table.cells[row * columns + column];
     let is_label = |cell: &DataCell| matches!(cell.value, DataValue::Text(_)) || is_date(cell);
     let has_corner = rows > 1 && columns > 1 && cell(0, 0).value == DataValue::Empty;
-    let has_names = rows > 1 && (has_corner || (columns.min(1)..columns).any(|column| is_label(cell(0, column))) || (columns == 1 && is_label(cell(0, 0))));
+    let has_names = rows > 1
+        && (has_corner
+            || (columns.min(1)..columns).any(|column| is_label(cell(0, column)))
+            || (columns == 1 && is_label(cell(0, 0))));
     let first_row = usize::from(has_names);
     // How many columns have categories: texts on several levels.
     let mut labels = 0;

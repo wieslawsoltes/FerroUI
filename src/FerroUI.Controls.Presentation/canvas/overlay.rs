@@ -21,8 +21,8 @@ use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 /// The colors of the handles, which are the same over every slide.
-const OUTLINE: u32 = 0xFF7A_7A7A;
-const HANDLE: u32 = 0xFFFF_FFFF;
+pub(super) const OUTLINE: u32 = 0xFF7A_7A7A;
+pub(super) const HANDLE: u32 = 0xFFFF_FFFF;
 const ADJUST: u32 = 0xFFFF_C83D;
 const CONNECTED: u32 = 0xFF3D_A35D;
 const SNAP: u32 = 0xFFE2_5822;
@@ -32,9 +32,9 @@ const SELECTED_TEXT: u32 = 0x5A2B_7CD3;
 /// Behind an equation with the caret.
 const EQUATION: u32 = 0x1E2B_7CD3;
 const SELECTED_CELLS: u32 = 0x3A2B_7CD3;
-const ACCENT: u32 = 0xFF2B_7CD3;
+pub(super) const ACCENT: u32 = 0xFF2B_7CD3;
 /// The radius of a handle.
-const RADIUS: f64 = 5.0;
+pub(super) const RADIUS: f64 = 5.0;
 
 pub(crate) fn brush(argb: u32) -> Rc<dyn IBrush> {
     Rc::new(ImmutableSolidColorBrush::new(Color::from_uint32(argb)))
@@ -96,7 +96,7 @@ impl SlideOverlay {
     }
 }
 
-fn polygon(context: &mut DrawingContext, pen: &Rc<dyn IPen>, points: &[Point], is_closed: bool) {
+pub(super) fn polygon(context: &mut DrawingContext, pen: &Rc<dyn IPen>, points: &[Point], is_closed: bool) {
     for pair in points.windows(2) {
         context.draw_line(pen, pair[0], pair[1]);
     }
@@ -109,7 +109,7 @@ fn fill(context: &mut DrawingContext, color: u32, rect: Rect) {
     context.draw_rectangle(Some(&brush(color)), None, rect, 0.0, 0.0, &Default::default());
 }
 
-fn circle(context: &mut DrawingContext, color: u32, edge: u32, center: Point, radius: f64) {
+pub(super) fn circle(context: &mut DrawingContext, color: u32, edge: u32, center: Point, radius: f64) {
     context.draw_ellipse_at(Some(&brush(color)), Some(&pen(edge, 1.0)), center, radius, radius);
 }
 
@@ -138,14 +138,20 @@ impl SlideCanvas {
                 self.draw_crop(context, shape);
                 continue;
             }
+            if self.edited_points() == Some(*id) {
+                self.draw_nodes(context);
+                continue;
+            }
             self.draw_outline(context, shape, selection.text.is_some());
         }
-        if !is_gesture && self.cropped.get().is_none() {
+        self.draw_chart_part(context);
+        if !is_gesture && self.cropped.get().is_none() && self.edited_points().is_none() {
             for handle in self.handles() {
                 self.draw_handle(context, &handle);
             }
         }
         self.draw_drag(context);
+        self.draw_dropper(context);
     }
 
     fn draw_outline(&self, context: &mut DrawingContext, laid: &Rc<LaidShape>, is_edited: bool) {
@@ -162,6 +168,7 @@ impl SlideCanvas {
         let at = handle.at;
         match handle.kind {
             HandleKind::Resize(_) => circle(context, HANDLE, OUTLINE, at, RADIUS),
+            HandleKind::ChartPart(_) => circle(context, HANDLE, ACCENT, at, RADIUS - 1.0),
             HandleKind::Adjust(_) => circle(context, ADJUST, OUTLINE, at, RADIUS),
             HandleKind::ConnectorEnd { is_connected, .. } => {
                 circle(context, if is_connected { CONNECTED } else { HANDLE }, OUTLINE, at, RADIUS)

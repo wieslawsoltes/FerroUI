@@ -14,6 +14,7 @@ use ferroui_drawingml::transform::EmuRect;
 use ferroui_geometry::{Point, Size};
 use ferroui_openxml::units::pixels_to_emu;
 use ferroui_openxml::{ct, rel, resolve_target};
+use ferroui_rendering_contracts::media::imaging::{BitmapEncoderOptions, PngBitmapEncoderOptions};
 use std::sync::Arc;
 
 /// The type and the usual extension of an image, from its first bytes.
@@ -75,6 +76,21 @@ impl Editor {
         self.image_size(&self.document().package().part(&uri)?.data().ok()?)
     }
 
+    /// A vector image as a PNG file.
+    fn pixels_of(&self, data: &Arc<[u8]>) -> Option<Arc<[u8]>> {
+        let (content_type, _) = image_type(data)?;
+        let image = Image { data: Arc::clone(data), content_type: content_type.into() };
+        let renderer = self.renderer();
+        let content = renderer.images().decode(&image, &**renderer.render_interface())?;
+        let ImageContent::Vector(scene, size) = content else { return None };
+        // Sharp on a slide of its size, without files that are larger than all others.
+        let scale = (1_600.0 / size.width.max(size.height).max(1.0)).clamp(0.25, 4.0);
+        let mut png = Vec::new();
+        let options = BitmapEncoderOptions::Png(PngBitmapEncoderOptions::default());
+        renderer.bitmap_of(&scene, size, scale).save(&mut png, &options).ok()?;
+        Some(png.into())
+    }
+
     /// A fill with a picture for the sheet that is edited.
     fn picture_blip(&mut self, data: &Arc<[u8]>) -> Option<Blip> {
         let (content_type, extension) = image_type(data)?;
@@ -83,9 +99,10 @@ impl Editor {
         if content_type != ct::SVG {
             return Some(Blip::embedded(id));
         }
-        // Readers without vector images see this one.
-        let empty = self.state.document.add_media(EMPTY_PNG, "png", ct::PNG);
-        let fallback = self.change_sheet(|sheet| sheet.relate(rel::IMAGE, &empty))?;
+        // Readers without this kind of vector image see its pixels.
+        let pixels = self.pixels_of(data).unwrap_or_else(|| EMPTY_PNG.into());
+        let pixels = self.state.document.add_media(pixels, "png", ct::PNG);
+        let fallback = self.change_sheet(|sheet| sheet.relate(rel::IMAGE, &pixels))?;
         let mut blip = Blip::embedded(fallback);
         blip.set_svg(Some(&id));
         Some(blip)

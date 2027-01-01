@@ -5,7 +5,7 @@ use super::statistics::numbers;
 use super::{finite, scalar, values, Evaluator, Function, Outcome, Scalar};
 use crate::calc::value::{number_text, text, Sum, Value};
 use crate::value::{CellValue, ErrorKind};
-use std::f64::consts::{FRAC_PI_4, LN_10, LN_2, PI};
+use std::f64::consts::{EULER_GAMMA, FRAC_PI_4, LN_10, LN_2, PI};
 
 /// A function from one number system to another: digits of the source, its bits, and the target.
 macro_rules! convert_digits {
@@ -620,8 +620,7 @@ fn bessel_y(x: f64, n: u32) -> f64 {
     if x > 30.0 {
         return upwards(bessel_far(x, 0).1, bessel_far(x, 1).1, x, n);
     }
-    const EULER: f64 = 0.577_215_664_901_532_9;
-    let log = (x / 2.0).ln() + EULER;
+    let log = (x / 2.0).ln() + EULER_GAMMA;
     let (mut zero, mut one) = (Sum::default(), Sum::default());
     zero.add(2.0 / PI * log * bessel_j(x, 0));
     one.add(-2.0 / (PI * x) * bessel_j(x, 0));

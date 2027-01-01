@@ -10,6 +10,7 @@ use ferroui_drawingml::table::TableProperties;
 use ferroui_drawingml::text::{
     Autofit, Bullet, StrikeKind, TextAlignment, TextAnchor, TextSpacing, TextWrap, UnderlineKind, VerticalText,
 };
+use ferroui_openxml_charts::Part;
 use ferroui_presentation::edit::{Editor, SnapOptions, TextFormat};
 use ferroui_presentation::model::{Shape, ShapeContent, ShapeLock, SheetRef};
 use ferroui_presentation::transition::{Transition, TransitionKind};
@@ -28,6 +29,15 @@ pub struct EquationStatus {
     pub is_empty: bool,
 }
 
+/// The state of the selected chart.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct ChartStatus {
+    /// The part of it that is selected.
+    pub part: Option<Part>,
+    /// That is a title, whose text can be changed.
+    pub has_title_text: bool,
+}
+
 /// The state of an editor for its commands.
 #[derive(Clone, Debug)]
 pub struct EditorStatus {
@@ -43,6 +53,8 @@ pub struct EditorStatus {
     pub is_in_text: bool,
     /// The equation with the caret.
     pub equation: Option<EquationStatus>,
+    /// The selected chart, when it can be changed.
+    pub chart: Option<ChartStatus>,
     /// The selected shapes.
     pub shapes: Vec<Arc<Shape>>,
     /// The properties of the selected table, and whether some of its cells are selected.
@@ -71,6 +83,12 @@ pub struct EditorStatus {
     pub snap: SnapOptions,
     pub tool: EditorTool,
     pub is_cropping: bool,
+    /// Whether the points of a shape are shown and edited.
+    pub is_editing_points: bool,
+    /// Whether the cells of a chart are open.
+    pub is_editing_chart_data: bool,
+    pub can_edit_points: bool,
+    pub can_merge_shapes: bool,
     pub aligns_to_slide: bool,
     pub shows_notes: bool,
     pub pane: Option<EditorPane>,
@@ -83,6 +101,8 @@ impl EditorStatus {
         let session = owner.session()?;
         let canvas = owner.slide_editor().canvas();
         let (tool, is_cropping) = (canvas.tool(), canvas.cropped().is_some());
+        let is_editing_points = canvas.edited_points().is_some();
+        let is_editing_chart_data = owner.chart_data_editor().is_some();
         let has_format = session.copied_format().is_some();
         let (options, snap) = (session.view_options(), session.snap_options());
         Some(session.read(|editor: &Editor| {
@@ -107,6 +127,10 @@ impl EditorStatus {
                     is_text: editor.is_equation_text(),
                     is_in_grid: editor.is_in_equation_grid(),
                 }),
+                chart: editor.selected_chart().map(|_| ChartStatus {
+                    part: editor.chart_part(),
+                    has_title_text: editor.chart_title_text().is_some(),
+                }),
                 table: editor.selected_table().map(|(_, table, cells)| (table.properties.clone(), cells.is_some())),
                 can_group: editor.can_group(),
                 view: owner.view(),
@@ -128,6 +152,10 @@ impl EditorStatus {
                 snap,
                 tool,
                 is_cropping,
+                is_editing_points,
+                is_editing_chart_data,
+                can_edit_points: editor.shape_for_points().is_some(),
+                can_merge_shapes: editor.can_merge_shapes(),
                 aligns_to_slide: owner.aligns_to_slide(),
                 shows_notes: owner.shows_notes(),
                 pane: owner.pane(),
@@ -180,6 +208,7 @@ impl EditorStatus {
             C::PreviousComment | C::NextComment => return self.comments > 0 || slides > 1,
             C::NormalView | C::OutlineView | C::SorterView | C::NotesPageView => return slides > 0,
             C::MasterView | C::NotesMasterView | C::ShowComments | C::CommentsPane | C::SelectionPane => return true,
+            C::ReuseSlides => return !self.is_master(),
             C::ShowRulers | C::ShowGridlines | C::ShowGuides | C::SnapToGrid | C::SmartGuides => {
                 return self.is_sheet_shown()
             }
@@ -233,6 +262,8 @@ impl EditorStatus {
             C::EquationProfessional | C::EquationLinear | C::EquationLatex | C::EquationText | C::EquationDisplay => {
                 self.equation.is_some()
             }
+            C::SwitchRowColumn | C::EditChartData => self.chart.is_some(),
+            C::EditChartTitle => self.chart.is_some_and(|chart| chart.has_title_text),
             C::EquationRowAbove
             | C::EquationRowBelow
             | C::EquationColumnLeft
@@ -241,6 +272,10 @@ impl EditorStatus {
             | C::DeleteEquationColumn => self.equation.is_some_and(|equation| equation.is_in_grid),
             C::BringToFront | C::SendToBack | C::BringForward | C::SendBackward => has_shapes,
             C::Group => self.can_group,
+            C::EditPoints => self.is_editing_points || self.can_edit_points,
+            C::MergeUnion | C::MergeCombine | C::MergeFragment | C::MergeIntersect | C::MergeSubtract => {
+                self.can_merge_shapes
+            }
             C::Ungroup => self.shapes.iter().any(|shape| shape.is_group()),
             C::AlignLeft | C::AlignCenter | C::AlignRight | C::AlignTop | C::AlignMiddle | C::AlignBottom => has_shapes,
             C::DistributeHorizontally | C::DistributeVertically => {
@@ -330,6 +365,7 @@ impl EditorStatus {
             C::LockShape => all(|shape| shape.is_locked(ShapeLock::Move)),
             C::LockAspectRatio => all(|shape| shape.is_locked(ShapeLock::ChangeAspect)),
             C::Crop => self.is_cropping,
+            C::EditPoints => self.is_editing_points,
             C::HeaderRow => table(|table| table.first_row),
             C::TotalRow => table(|table| table.last_row),
             C::BandedRows => table(|table| table.banded_rows),
@@ -354,6 +390,8 @@ impl EditorStatus {
             C::AnimationPane => self.pane == Some(EditorPane::Animation),
             C::CommentsPane => self.pane == Some(EditorPane::Comments),
             C::SelectionPane => self.pane == Some(EditorPane::Selection),
+            C::ReuseSlides => self.pane == Some(EditorPane::Reuse),
+            C::EditChartData => self.is_editing_chart_data,
             C::HideBackgroundGraphics => !self.shows_master_shapes,
             _ => false,
         }
@@ -407,6 +445,7 @@ impl EditorStatus {
                 | C::LockShape
                 | C::LockAspectRatio
                 | C::Crop
+                | C::EditPoints
                 | C::HeaderRow
                 | C::TotalRow
                 | C::BandedRows
@@ -431,6 +470,8 @@ impl EditorStatus {
                 | C::AnimationPane
                 | C::CommentsPane
                 | C::SelectionPane
+                | C::ReuseSlides
+                | C::EditChartData
                 | C::HideBackgroundGraphics
         )
     }

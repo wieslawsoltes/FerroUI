@@ -68,6 +68,14 @@ pub struct CellRef {
 }
 
 impl CellRef {
+    /// The cell of a range that is nearest to this one.
+    pub fn clamped_to(self, range: RangeRef) -> Self {
+        Self {
+            row: self.row.clamp(range.start.row, range.end.row),
+            column: self.column.clamp(range.start.column, range.end.column),
+        }
+    }
+
     pub const fn new(row: u32, column: u32) -> Self {
         Self { row, column }
     }
@@ -95,10 +103,7 @@ impl FromStr for CellRef {
         let letters = text.bytes().take_while(u8::is_ascii_alphabetic).count();
         let (column, row) = text.split_at(letters);
         let row = row.strip_prefix('$').unwrap_or(row);
-        Ok(Self {
-            row: parse_row(row).ok_or(AddressError)?,
-            column: parse_column_name(column).ok_or(AddressError)?,
-        })
+        Ok(Self { row: parse_row(row).ok_or(AddressError)?, column: parse_column_name(column).ok_or(AddressError)? })
     }
 }
 
@@ -111,8 +116,7 @@ pub struct RangeRef {
 
 impl RangeRef {
     /// Every cell of a worksheet.
-    pub const ALL: Self =
-        Self { start: CellRef::new(0, 0), end: CellRef::new(MAX_ROWS - 1, MAX_COLUMNS - 1) };
+    pub const ALL: Self = Self { start: CellRef::new(0, 0), end: CellRef::new(MAX_ROWS - 1, MAX_COLUMNS - 1) };
 
     /// The rectangle between two opposite corners, in any order.
     pub fn new(a: CellRef, b: CellRef) -> Self {

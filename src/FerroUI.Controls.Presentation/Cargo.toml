@@ -35,6 +35,8 @@ ferroui-base = { workspace = true, features = ["markup-functions"] }
 ferroui-controls.workspace = true
 # The palette of colors, the font boxes and the galleries that it shares with the other editors.
 ferroui-controls-office.workspace = true
+# The grid with the data of a chart.
+ferroui-controls-spreadsheet.workspace = true
 # The text of the slides is laid out with it.
 ferroui-document-text.workspace = true
 ferroui-drawingml.workspace = true
@@ -46,7 +48,9 @@ ferroui-media-video-controls = { workspace = true, optional = true }
 ferroui-openxml.workspace = true
 # What an equation can be built of.
 ferroui-openxml-math.workspace = true
+ferroui-openxml-charts.workspace = true
 ferroui-presentation.workspace = true
+ferroui-spreadsheet-core.workspace = true
 # Pages for a printer, and PDF documents.
 ferroui-printing.workspace = true
 rustc-hash.workspace = true

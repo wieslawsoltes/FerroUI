@@ -6,9 +6,10 @@ use crate::commands::EditorCommand as C;
 use crate::slide_list::ListTarget;
 use crate::tests::{run, session, settle, window_with, Stage, CONTROL, NONE, PICTURE, SHIFT};
 use ferroui_base::input::{Key, RawInputModifiers};
+use ferroui_base::interactivity::RoutedEventArgs;
 use ferroui_base::{ObjectType, Point, Ref, Visual};
-use ferroui_controls::{Button, CheckBox, ComboBox, Expander, ListBox, NumericUpDown};
-use ferroui_controls_office::{ColorButton, PaletteColor};
+use ferroui_controls::{Button, CheckBox, ComboBox, Expander, ListBox, NumericUpDown, TextBox};
+use ferroui_controls_office::{ColorButton, PaletteColor, TileView};
 use ferroui_drawingml::fill::Fill;
 use ferroui_drawingml::geometry::PresetShape;
 use ferroui_drawingml::properties::Geometry;
@@ -16,11 +17,14 @@ use ferroui_drawingml::table::BuiltInStyle;
 use ferroui_drawingml::text::TextBody;
 use ferroui_drawingml::transform::EmuRect;
 use ferroui_openxml::units::{pixels_to_emu, EMU_PER_INCH};
+use ferroui_openxml_charts::model::AxisKind;
+use ferroui_openxml_charts::{ChartKind, ChartSpace, Defaults, Part, Stacking};
 use ferroui_platform_integration::headless::HeadlessWindowExtensions;
 use ferroui_presentation::edit::{FooterDate, Selection, TextPlace};
 use ferroui_presentation::model::{Presentation, Shape, SheetRef};
 use ferroui_presentation::show::{LinkAction, ShowKind, ShowSettings};
 use ferroui_presentation::timing::{Preset, Target, Trigger};
+use ferroui_spreadsheet_core::{CellRef, CellValue, RangeRef};
 use std::cell::Cell;
 use std::rc::Rc;
 use std::sync::Arc;
@@ -231,6 +235,7 @@ fn views_show_their_parts() {
             (C::FormatPane, EditorPane::Format),
             (C::AnimationPane, EditorPane::Animation),
             (C::SelectionPane, EditorPane::Selection),
+            (C::ReuseSlides, EditorPane::Reuse),
             (C::CommentsPane, EditorPane::Comments),
         ] {
             stage.execute(command);
@@ -239,6 +244,102 @@ fn views_show_their_parts() {
         }
         stage.execute(C::CommentsPane);
         assert_eq!(control.pane(), None);
+        stage.close();
+    });
+}
+
+#[test]
+fn slides_of_another_presentation_are_taken() {
+    run(|| {
+        let stage = stage();
+        stage.execute(C::ReuseSlides);
+        let button = |name: &str| {
+            let is_it = |button: &Ref<Button>| {
+                button.content().is_some_and(|text| text.as_any().downcast_ref::<String>().is_some_and(|it| it == name))
+            };
+            stage.all::<Button>().into_iter().find(is_it).filter(|button| button.is_effectively_visible())
+        };
+        assert!(button("Browse…").is_some() && button("Insert").is_none());
+        let mut other = Presentation::new();
+        for _ in 0..30 {
+            other.insert_slide(1, 0, 1);
+        }
+        let count = other.slide_count();
+        stage.control.reuse_slides("Other.pptx", other);
+        settle();
+        let insert = button("Insert").unwrap();
+        assert!(!insert.is_enabled());
+        let list = stage.all::<ListBox>().into_iter().find(|list| list.item_count() == count as i32);
+        let list = list.expect("the list of the slides");
+        // Only the slides that are seen have a picture.
+        let rows = stage.all::<TileView>().len();
+        assert!(rows > 2 && rows < count, "{rows}");
+        list.selection().select(1);
+        list.selection().select(3);
+        assert!(insert.is_enabled());
+        let before = stage.session.read(|editor| editor.document().slide_count());
+        let press = |button: &Ref<Button>| {
+            button.raise_event(&RoutedEventArgs::with_event(Button::click_event()));
+        };
+        press(&insert);
+        assert_eq!(stage.session.read(|editor| editor.document().slide_count()), before + 2);
+        press(&button("Insert All").unwrap());
+        assert_eq!(stage.session.read(|editor| editor.document().slide_count()), before + 2 + count);
+        press(&button("Use Design").unwrap());
+        stage.close();
+    });
+}
+
+#[test]
+fn the_data_of_a_chart_are_edited_under_the_slide() {
+    run(|| {
+        let stage = stage();
+        let chart = stage.session.edit(|editor| editor.insert_chart(ChartKind::Column(Stacking::None))).unwrap();
+        settle();
+        let values = || {
+            stage.session.read(|editor| {
+                let space = ChartSpace::read(&editor.chart_markup(chart).unwrap(), Defaults::Later).unwrap();
+                space.series().map(|(_, series)| series.values.values.clone()).collect::<Vec<_>>()
+            })
+        };
+        let before = values();
+        stage.execute(C::EditChartData);
+        assert!(stage.control.status().unwrap().is_checked(C::EditChartData));
+        assert!(!stage.control.notes_box().is_effectively_visible());
+        let cells = stage.control.chart_data_editor().unwrap();
+        assert!(cells.is_attached_to_visual_tree() && cells.bounds().height > 100.0);
+        assert!(cells.is_keyboard_focus_within());
+        let data = cells.session().unwrap();
+        // A value that is typed is seen in the chart.
+        let at = CellRef::new(1, 1);
+        let put = |row: u32, column: u32, text: &str| {
+            let at = CellRef::new(row, column);
+            data.select(&[RangeRef::new(at, at)], at);
+            settle();
+            stage.window.key_text_input(text);
+            stage.key(Key::Enter, NONE);
+        };
+        put(1, 1, "12");
+        assert_eq!(values()[0][0], Some(12.0));
+        // A row below the others becomes a category, and a column beside them a series.
+        let (rows, columns) = (before[0].len() as u32, before.len() as u32);
+        put(rows + 1, 1, "7");
+        assert_eq!((values()[0].len(), values()[0].last()), (before[0].len() + 1, Some(&Some(7.0))));
+        put(1, columns + 1, "3");
+        assert_eq!(values().len(), before.len() + 1);
+        // Undo takes back all that was typed, and the cells follow it.
+        stage.execute(C::Undo);
+        assert_eq!(values(), before);
+        assert!(stage.control.chart_data_editor().is_some());
+        let value = data.read_workbook(|workbook| workbook.sheet_at(0).unwrap().cells.value(at));
+        assert_eq!(value, CellValue::Number(before[0][0].unwrap()));
+        stage.execute(C::SwitchRowColumn);
+        assert_eq!(values().len(), before[0].len());
+        // The cells go with the chart.
+        stage.session.edit(|editor| editor.new_slide(None));
+        settle();
+        assert!(stage.control.chart_data_editor().is_none());
+        assert!(stage.control.notes_box().is_effectively_visible());
         stage.close();
     });
 }
@@ -502,6 +603,117 @@ fn questions_do_what_they_ask_for() {
     });
 }
 
+#[test]
+fn charts_are_changed_in_the_pane_and_the_menu() {
+    run(|| {
+        let stage = stage();
+        stage.session.edit(|editor| editor.insert_chart(ChartKind::Column(Stacking::None)));
+        stage.execute(C::FormatPane);
+        let sections = || -> Vec<String> {
+            let shown = stage.all::<Expander>().into_iter().filter(|section| section.is_visible());
+            shown.filter_map(|section| section.header()?.downcast_ref::<String>().cloned()).collect()
+        };
+        let select = |part: Part| {
+            stage.session.edit(|editor| editor.select_chart_part(Some(part)));
+            settle();
+        };
+        let has = |name: &str| sections().iter().any(|section| section == name);
+        assert!(has("Chart Options") && has("Size & Position") && !has("Axis Options"));
+        let space = || stage.session.read(|editor| editor.laid_chart().unwrap().space.clone());
+        let values = space().chart.plot.axes.iter().find(|axis| axis.kind == AxisKind::Value).unwrap().id;
+        select(Part::Axis(values));
+        assert!(has("Axis Options") && !has("Chart Options") && !has("Size & Position"));
+        let row = |name: &str| {
+            let labels = stage.all::<ferroui_controls::TextBlock>();
+            let is_it = |label: &&Ref<ferroui_controls::TextBlock>| {
+                label.text().as_deref() == Some(name) && label.is_effectively_visible()
+            };
+            labels.iter().find(is_it).unwrap_or_else(|| panic!("no {name}")).visual_parent().unwrap()
+        };
+        let input = |name: &str| {
+            let mut found = Vec::new();
+            all::<TextBox>(&row(name), &mut found);
+            found.remove(0)
+        };
+        let write = |name: &str, text: &str| {
+            let input = input(name);
+            input.focus();
+            settle();
+            input.set_text(Some(text));
+            stage.key(Key::Enter, NONE);
+        };
+        write("Maximum", "12");
+        write("Format code", "0.0");
+        let axis = || space().axis(values).cloned().unwrap();
+        assert_eq!((axis().maximum, axis().minimum), (Some(12.0), None));
+        assert_eq!(axis().number_format.as_deref(), Some("0.0"));
+        write("Maximum", "");
+        assert_eq!(axis().maximum, None);
+
+        select(Part::Series { group: 0, series: 1 });
+        assert!(has("Series Options") && has("Fill") && !has("Label Options"));
+        let mut found = Vec::new();
+        all::<NumericUpDown>(&row("Gap width"), &mut found);
+        found[0].set_numeric_value(Some(ferroui_base::utilities::Decimal::from_f64(40.0)));
+        assert_eq!(space().chart.plot.groups[0].gap_width, 40.0);
+        stage.session.edit(|editor| editor.set_chart_series_kind(1, ChartKind::ALL[0], true));
+        settle();
+        assert_eq!(space().chart.plot.groups.len(), 2);
+        assert_eq!(
+            stage.session.read(|editor| editor.chart_series_kind()).map(|(index, _, other)| (index, other)),
+            Some((2, true))
+        );
+
+        // The data has as many categories as it had series before.
+        let size = || space().series().map(|(_, series)| series.values.values.len()).collect::<Vec<_>>();
+        stage.execute(C::Undo);
+        assert_eq!(size(), [4; 3]);
+        stage.execute(C::SwitchRowColumn);
+        assert_eq!(size(), [3; 4]);
+
+        // A title is asked for, or written in the pane.
+        select(Part::Title);
+        stage.execute(C::EditChartTitle);
+        assert!(stage.control.has_dialog());
+        stage.window.key_press(Key::A, RawInputModifiers::CONTROL, ferroui_base::input::PhysicalKey::None, None);
+        stage.window.key_text_input("Sales");
+        stage.key(Key::Enter, NONE);
+        assert_eq!(stage.session.read(|editor| editor.chart_title_text()).as_deref(), Some("Sales"));
+        write("Text", "Costs");
+        assert_eq!(stage.session.read(|editor| editor.chart_title_text()).as_deref(), Some("Costs"));
+
+        // Every choice of the menus can be taken.
+        let run = |name: &str, part: Part, wanted: &str| {
+            select(part);
+            type Run = Rc<dyn Fn(&PresentationEditor)>;
+            fn find(entries: Vec<Entry>, wanted: &str) -> Option<Run> {
+                entries.into_iter().find_map(|entry| match entry {
+                    Entry::Other(name, _, run) if name == wanted => Some(run),
+                    Entry::Menu(_, entries) => find(entries, wanted),
+                    _ => None,
+                })
+            }
+            let menu = stage.control.canvas_menu();
+            let inner = menu.into_iter().find_map(|entry| match entry {
+                Entry::Menu(own, entries) if own == name => Some(entries),
+                _ => None,
+            });
+            find(inner.unwrap_or_else(|| panic!("no {name}")), wanted).unwrap_or_else(|| panic!("no {wanted}"))(
+                &stage.control,
+            );
+            settle();
+        };
+        run("Chart Elements", Part::Series { group: 0, series: 0 }, "Outside End");
+        assert!(has("Label Options"));
+        run("Series Chart Type", Part::Series { group: 0, series: 0 }, "Line");
+        assert_eq!(space().chart.plot.groups.len(), 2);
+        run("Select", Part::PlotArea, "Legend");
+        assert_eq!(stage.session.read(|editor| editor.chart_part()), Some(Part::Legend));
+        assert!(has("Legend Options"));
+        stage.close();
+    });
+}
+
 /// The labels of a menu, with those of the menus in it.
 fn labels(entries: &[Entry], found: &mut Vec<String>) {
     for entry in entries {
@@ -532,6 +744,7 @@ fn menus_are_about_what_is_selected() {
         let id = stage.add("Text");
         stage.select(&[id]);
         let shape = menu(stage.control.canvas_menu());
+        assert!(has(&shape, "Edit Points") && !has(&shape, "Merge Shapes"));
         assert!(has(&shape, "Group") && !has(&shape, "Crop") && !has(&shape, "Merge Cells"));
         stage.session.edit(|editor| editor.edit_shape(TextPlace { shape: id, cell: None }, true));
         assert!(has(&menu(stage.control.canvas_menu()), "Bullets"));

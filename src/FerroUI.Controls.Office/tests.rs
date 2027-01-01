@@ -64,6 +64,61 @@ fn log<T: 'static>() -> (Rc<RefCell<Vec<T>>>, impl Fn(T)) {
     (list, move |value| own.borrow_mut().push(value))
 }
 
+/// The colors of an SVG image that is drawn at its size, at some points.
+fn svg_pixels<const N: usize>(source: &str, points: [(i32, i32); N]) -> [u32; N] {
+    use ferroui_base::media::imaging::RenderTargetBitmap;
+    let image =
+        ferroui_drawingml::drawing::Image { data: source.as_bytes().into(), content_type: "image/svg+xml".into() };
+    let render = ferroui_base::platform::render_interface();
+    let (scene, size) = crate::svg_reader()(&image, &*render).expect("the image is read");
+    let pixels = ferroui_base::PixelSize::new(size.width as i32, size.height as i32);
+    let bitmap = RenderTargetBitmap::new(pixels);
+    {
+        let mut context = bitmap.create_platform_drawing_context(true);
+        context.clear(Color::from_argb(0, 0, 0, 0));
+        scene.draw_to(&mut *context);
+        context.dispose();
+    }
+    let stride = pixels.width * 4;
+    let mut data = vec![0_u8; (stride * pixels.height) as usize];
+    bitmap.copy_pixels(ferroui_base::PixelRect::new(0, 0, pixels.width, pixels.height), &mut data, stride);
+    let is_rgba = bitmap.format() == Some(ferroui_base::platform::PixelFormat::RGBA8888);
+    points.map(|(x, y)| {
+        let at = (y * stride + x * 4) as usize;
+        let (red, blue) = if is_rgba { (at, at + 2) } else { (at + 2, at) };
+        u32::from_be_bytes([data[at + 3], data[red], data[at + 1], data[blue]])
+    })
+}
+
+#[test]
+fn svg_images_are_scenes() {
+    run(|| {
+        let source = r##"<svg xmlns="http://www.w3.org/2000/svg" width="100" height="50" viewBox="0 0 200 100">
+            <defs>
+                <clipPath id="c"><rect x="0" y="0" width="50" height="50"/></clipPath>
+                <linearGradient id="g"><stop offset="0" stop-color="red"/><stop offset="1" stop-color="blue"/></linearGradient>
+                <pattern id="p" width="10" height="10" patternUnits="userSpaceOnUse"><rect width="10" height="10" fill="lime"/></pattern>
+                <mask id="m"><rect x="150" y="50" width="25" height="50" fill="white"/></mask>
+            </defs>
+            <rect width="100" height="100" fill="#00ff00" clip-path="url(#c)"/>
+            <rect x="100" width="100" height="40" fill="url(#g)"/>
+            <rect x="60" y="50" width="40" height="50" fill="url(#p)"/>
+            <rect x="150" y="50" width="50" height="50" fill="black" mask="url(#m)"/>
+            <g opacity="0.5" transform="translate(100 50)"><rect width="40" height="40" fill="#0000ff"/></g>
+        </svg>"##;
+        let points = [(10, 10), (10, 40), (52, 10), (97, 10), (40, 40), (80, 40), (95, 40), (60, 35)];
+        let [clipped, outside, left, right, pattern, masked, hidden, half] = svg_pixels(source, points);
+        assert_eq!((clipped, outside), (0xFF00_FF00, 0), "{clipped:08x} {outside:08x}");
+        assert!(left >> 16 & 0xFF > 0xE0 && right & 0xFF > 0xE0, "{left:08x} {right:08x}");
+        assert_eq!(pattern, 0xFF00_FF00, "{pattern:08x}");
+        assert_eq!((masked, hidden), (0xFF00_0000, 0), "{masked:08x} {hidden:08x}");
+        assert!((0x7E..=0x81).contains(&(half >> 24)), "{half:08x}");
+        let picture =
+            ferroui_drawingml::drawing::Image { data: b"no".as_slice().into(), content_type: "image/png".into() };
+        assert!(crate::svg_reader()(&picture, &*ferroui_base::platform::render_interface()).is_none());
+    });
+}
+
 #[test]
 fn colors_of_the_palette_are_found_again_in_a_document() {
     let (scheme, map) = (ColorScheme::default(), ColorMap::default());

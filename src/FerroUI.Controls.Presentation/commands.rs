@@ -78,6 +78,7 @@ commands! {
     DeleteSlide, "Delete Slide", "";
     HideSlide, "Hide Slide", "";
     ResetSlide, "Reset Slide", "";
+    ReuseSlides, "Reuse Slides", "";
     CopySlide, "Copy Slide", "";
     CutSlide, "Cut Slide", "";
     MoveSlideUp, "Move Slide Up", "";
@@ -185,6 +186,12 @@ commands! {
     DeleteEquationRow, "Delete Row", "";
     DeleteEquationColumn, "Delete Column", "";
 
+    // Charts
+    /// Makes series of the rows of the data, or of its columns again.
+    SwitchRowColumn, "Switch Row/Column", "";
+    EditChartData, "Edit Data", "";
+    EditChartTitle, "Edit Text…", "";
+
     // Arrange
     BringToFront, "Bring to Front", "";
     SendToBack, "Send to Back", "";
@@ -192,6 +199,13 @@ commands! {
     SendBackward, "Send Backward", "Ctrl+Shift+OemOpenBrackets";
     Group, "Group", "Ctrl+G";
     Ungroup, "Ungroup", "Ctrl+Shift+G";
+    /// Shows the points of the outline of a shape, to move them.
+    EditPoints, "Edit Points", "";
+    MergeUnion, "Union", "";
+    MergeCombine, "Combine", "";
+    MergeFragment, "Fragment", "";
+    MergeIntersect, "Intersect", "";
+    MergeSubtract, "Subtract", "";
     AlignLeft, "Align Left", "";
     AlignCenter, "Align Center", "";
     AlignRight, "Align Right", "";
@@ -346,6 +360,8 @@ impl EditorCommand {
             C::EquationColumnRight => "InsertColumnRight",
             C::DeleteEquationRow => "DeleteRows",
             C::DeleteEquationColumn => "DeleteColumns",
+            C::SwitchRowColumn => "ChartSwitch",
+            C::EditChartData => "ChartData",
             _ => self.name(),
         };
         ferroui_controls_office::icon_names().find(|icon| *icon == name)

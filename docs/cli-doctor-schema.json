@@ -1,0 +1,125 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ferroui.com/schemas/cli-doctor-v1.json",
+  "title": "FerroUI Doctor Report",
+  "description": "Machine-readable environment diagnostic report emitted by `ferroui doctor --json` and the `ferroui_doctor` MCP tool.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "cli_version",
+    "host_os",
+    "host_arch",
+    "pins",
+    "workspace",
+    "probes",
+    "summary"
+  ],
+  "properties": {
+    "schema_version": { "type": "integer", "const": 1 },
+    "cli_version": { "type": "string" },
+    "host_os": { "type": "string" },
+    "host_arch": { "type": "string" },
+    "pins": {
+      "type": "object",
+      "required": [
+        "rust_msrv",
+        "browser_rust",
+        "browser_nightly",
+        "emsdk",
+        "wasm_bindgen",
+        "android_ndk",
+        "android_build_tools",
+        "android_platform",
+        "android_api_level",
+        "ferroui_version"
+      ],
+      "properties": {
+        "rust_msrv": { "type": "string" },
+        "browser_rust": { "type": "string" },
+        "browser_nightly": { "type": "string" },
+        "emsdk": { "type": "string" },
+        "wasm_bindgen": { "type": "string" },
+        "android_ndk": { "type": "string" },
+        "android_build_tools": { "type": "string" },
+        "android_platform": { "type": "string" },
+        "android_api_level": { "type": "integer", "minimum": 21 },
+        "ferroui_version": { "type": "string" },
+        "source_repo": { "type": ["string", "null"] }
+      }
+    },
+    "workspace": {
+      "type": "object",
+      "required": [
+        "is_ferroui_repo",
+        "detected_features",
+        "inferred_targets",
+        "inferred_renderers"
+      ],
+      "properties": {
+        "manifest_path": { "type": ["string", "null"] },
+        "project_manifest": { "type": ["string", "null"] },
+        "is_ferroui_repo": { "type": "boolean" },
+        "detected_features": { "type": "array", "items": { "type": "string" } },
+        "inferred_targets": { "type": "array", "items": { "type": "string" } },
+        "inferred_renderers": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "probes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "category", "status", "details", "duration_ms"],
+        "properties": {
+          "id": { "type": "string" },
+          "category": {
+            "type": "string",
+            "enum": [
+              "system",
+              "rust_toolchain",
+              "native_build_tools",
+              "desktop_platform",
+              "gpu_and_windowing",
+              "optional_accelerators",
+              "mobile_ios",
+              "mobile_android",
+              "browser_wasm",
+              "renderer",
+              "interop",
+              "cross_compilation",
+              "code_signing"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": ["pass", "warn", "fail", "skip"]
+          },
+          "detected_version": { "type": ["string", "null"] },
+          "expected_requirement": { "type": ["string", "null"] },
+          "details": { "type": "string" },
+          "remediation": {
+            "type": ["object", "null"],
+            "properties": {
+              "probe_id": { "type": "string" },
+              "summary": { "type": "string" },
+              "actions": { "type": "array", "items": { "type": "object" } }
+            }
+          },
+          "duration_ms": { "type": "integer", "minimum": 0 }
+        }
+      }
+    },
+    "summary": {
+      "type": "object",
+      "required": ["pass", "warn", "fail", "skip", "total_duration_ms", "ok"],
+      "properties": {
+        "pass": { "type": "integer", "minimum": 0 },
+        "warn": { "type": "integer", "minimum": 0 },
+        "fail": { "type": "integer", "minimum": 0 },
+        "skip": { "type": "integer", "minimum": 0 },
+        "total_duration_ms": { "type": "integer", "minimum": 0 },
+        "ok": { "type": "boolean" }
+      }
+    }
+  }
+}

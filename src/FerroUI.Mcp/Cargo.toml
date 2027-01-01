@@ -14,11 +14,16 @@ categories.workspace = true
 [lib]
 path = "lib.rs"
 
+[features]
+default = []
+setup-tools = ["dep:ferroui-setup-core"]
+
 [dependencies]
 serde_json = "1"
 ferroui-base.workspace = true
 ferroui-inspect.workspace = true
 ferroui-reload-protocol = { workspace = true, features = ["editor-events"] }
+ferroui-setup-core = { workspace = true, optional = true }
 filedescriptor = "0.8"
 getrandom.workspace = true
 

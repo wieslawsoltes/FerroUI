@@ -1,6 +1,7 @@
 //! What the buttons of a ribbon or a tool bar open: galleries that show on the slide what a choice
 //! would do, palettes and menus.
 
+mod charts;
 mod equations;
 mod gallery;
 mod menus;
@@ -12,6 +13,8 @@ mod slides;
 mod tests;
 mod text;
 
+pub(crate) use charts::chart_menu;
+pub(crate) use gallery::connect_eyedropper;
 pub use gallery::{FlyoutChoices, FlyoutRow};
 pub use slides::slide_tile;
 
@@ -21,7 +24,7 @@ use crate::editor::PresentationEditor;
 use ferroui_base::media::Color;
 use ferroui_base::Ref;
 use ferroui_controls::primitives::FlyoutBase;
-use ferroui_controls::{Control, Flyout, MenuFlyout};
+use ferroui_controls::{Control, Flyout, FlyoutPresenter, MenuFlyout};
 use ferroui_controls_office::PaletteColor;
 use ferroui_drawingml::color::{SchemeColor, SchemeSlot};
 use std::rc::Rc;
@@ -94,6 +97,15 @@ flyouts! {
     Shapes, "Shapes", "Shapes";
     WordArt, "WordArt", "WordArt";
     Symbols, "Symbol", "Symbol";
+    // Charts
+    InsertChart, "Chart", "Chart";
+    ChartKinds, "Change Chart Type", "ChartType";
+    ChartElements, "Add Chart Element", "ChartElements";
+    ChartLayouts, "Quick Layout", "ChartLayout";
+    ChartColors, "Change Colors", "ChartColors";
+    ChartStyles, "Chart Styles", "ChartStyles";
+    /// The parts of the chart, to select one of them.
+    ChartParts, "Current Selection", "SelectObjects";
     // Equations
     Equations, "Equation", "Equation";
     EquationSymbols, "Symbols", "Symbol";
@@ -118,6 +130,7 @@ flyouts! {
     Arrange, "Arrange", "Arrange";
     AlignShapes, "Align", "AlignLeft";
     GroupShapes, "Group", "Group";
+    MergeShapes, "Merge Shapes", "MergeShapes";
     RotateShapes, "Rotate", "RotateRight";
     BringForward, "Bring Forward", "BringForward";
     SendBackward, "Send Backward", "SendBackward";
@@ -202,6 +215,11 @@ impl PresentationEditor {
             F::Animations => motion::effect_gallery(this, false),
             F::AddAnimation => motion::effect_gallery(this, true),
             F::AnimationOptions => motion::effect_options(this),
+            F::InsertChart => charts::insert_gallery(this),
+            F::ChartKinds => charts::kind_gallery(this),
+            F::ChartLayouts => charts::layout_gallery(this),
+            F::ChartColors => charts::color_gallery(this),
+            F::ChartStyles => charts::style_gallery(this),
             _ => equations::gallery(this, flyout),
         }
     }
@@ -276,6 +294,20 @@ impl PresentationEditor {
                     }
                 });
                 let content = this.flyout_content(kind, done);
+                if let Some(content) = &content {
+                    let weak = content.downgrade();
+                    content
+                        .attached_to_visual_tree(move |_| {
+                            // Themes have flyouts for text in mind. A gallery is as wide as it is made.
+                            let content = weak.upgrade();
+                            let presenter =
+                                content.and_then(|content| content.find_ancestor_of_type::<FlyoutPresenter>(false));
+                            if let Some(presenter) = presenter {
+                                presenter.set_max_width(f64::INFINITY);
+                            }
+                        })
+                        .detach();
+                }
                 flyout.set_content(content.map(|content| Rc::new(content) as _));
             })
             .detach();

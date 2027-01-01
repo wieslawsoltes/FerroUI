@@ -1,5 +1,6 @@
 //! The functions of formulas.
 
+mod catalog;
 mod database;
 mod dates;
 mod engineering;
@@ -14,6 +15,8 @@ mod special;
 mod statistics;
 mod text;
 mod text_patterns;
+
+pub use catalog::{function_categories, function_help, help_of, FunctionHelp};
 
 use super::criteria::Criteria;
 use super::evaluate::{Evaluator, LookupIndex};
@@ -65,7 +68,11 @@ impl Function {
             return kind;
         }
         let repeated = repeated.as_bytes();
-        if repeated.is_empty() { b'a' } else { repeated[(index - fixed.len()) % repeated.len()] }
+        if repeated.is_empty() {
+            b'a'
+        } else {
+            repeated[(index - fixed.len()) % repeated.len()]
+        }
     }
 
     /// Whether a formula of an older version uses the one cell in line with it of a range in this
@@ -93,15 +100,30 @@ impl Function {
     }
 }
 
-const fn scalar(name: &'static str, parameters: &'static str, minimum: u8, body: fn(&mut Evaluator, &[CellValue]) -> Scalar) -> Function {
+const fn scalar(
+    name: &'static str,
+    parameters: &'static str,
+    minimum: u8,
+    body: fn(&mut Evaluator, &[CellValue]) -> Scalar,
+) -> Function {
     Function { name, parameters, minimum, body: Body::Scalar(body) }
 }
 
-const fn values(name: &'static str, parameters: &'static str, minimum: u8, body: fn(&mut Evaluator, &[Value]) -> Outcome) -> Function {
+const fn values(
+    name: &'static str,
+    parameters: &'static str,
+    minimum: u8,
+    body: fn(&mut Evaluator, &[Value]) -> Outcome,
+) -> Function {
     Function { name, parameters, minimum, body: Body::Values(body) }
 }
 
-const fn lazy(name: &'static str, parameters: &'static str, minimum: u8, body: fn(&mut Evaluator, &[Expression]) -> Outcome) -> Function {
+const fn lazy(
+    name: &'static str,
+    parameters: &'static str,
+    minimum: u8,
+    body: fn(&mut Evaluator, &[Expression]) -> Outcome,
+) -> Function {
     Function { name, parameters, minimum, body: Body::Lazy(body) }
 }
 
@@ -123,9 +145,7 @@ const LIBRARY: [&[Function]; 12] = [
 /// The function with a name in upper case.
 pub(super) fn find(name: &str) -> Option<&'static Function> {
     static LIST: OnceLock<FxHashMap<&'static str, &'static Function>> = OnceLock::new();
-    LIST.get_or_init(|| LIBRARY.iter().copied().flatten().map(|function| (function.name, function)).collect())
-        .get(name)
-        .copied()
+    LIST.get_or_init(|| LIBRARY.iter().copied().flatten().map(|function| (function.name, function)).collect()).get(name).copied()
 }
 
 pub fn is_known_function(name: &str) -> bool {
@@ -184,18 +204,63 @@ pub(crate) fn file_prefix(name: &str) -> &'static str {
     if matches!(name, "FILTER" | "SORT") {
         return "_xlfn._xlws.";
     }
-    if LIST.get_or_init(|| NEW.split_whitespace().collect()).contains(name) { "_xlfn." } else { "" }
+    if LIST.get_or_init(|| NEW.split_whitespace().collect()).contains(name) {
+        "_xlfn."
+    } else {
+        ""
+    }
 }
 
 /// Functions whose result can have several values although no single value is given more than one.
 fn returns_array(name: &str) -> bool {
     matches!(
         name,
-        "ANCHORARRAY" | "BYCOL" | "BYROW" | "CELL" | "CHOOSECOLS" | "CHOOSEROWS" | "DROP" | "EXPAND" | "FILTER" | "FREQUENCY"
-            | "GROUPBY" | "GROWTH" | "HSTACK" | "INDEX" | "INDIRECT" | "LAMBDA" | "LET" | "LINEST" | "LOGEST" | "MAKEARRAY"
-            | "MAP" | "MINVERSE" | "MMULT" | "MODE.MULT" | "MUNIT" | "OFFSET" | "PIVOTBY" | "RANDARRAY" | "REDUCE"
-            | "REGEXEXTRACT" | "SCAN" | "SEQUENCE" | "SORT" | "SORTBY" | "TAKE" | "TEXTSPLIT" | "TOCOL" | "TOROW" | "TRANSPOSE"
-            | "TREND" | "TRIMRANGE" | "UNIQUE" | "VSTACK" | "WRAPCOLS" | "WRAPROWS" | "XLOOKUP"
+        "ANCHORARRAY"
+            | "BYCOL"
+            | "BYROW"
+            | "CELL"
+            | "CHOOSECOLS"
+            | "CHOOSEROWS"
+            | "DROP"
+            | "EXPAND"
+            | "FILTER"
+            | "FREQUENCY"
+            | "GROUPBY"
+            | "GROWTH"
+            | "HSTACK"
+            | "INDEX"
+            | "INDIRECT"
+            | "LAMBDA"
+            | "LET"
+            | "LINEST"
+            | "LOGEST"
+            | "MAKEARRAY"
+            | "MAP"
+            | "MINVERSE"
+            | "MMULT"
+            | "MODE.MULT"
+            | "MUNIT"
+            | "OFFSET"
+            | "PIVOTBY"
+            | "RANDARRAY"
+            | "REDUCE"
+            | "REGEXEXTRACT"
+            | "SCAN"
+            | "SEQUENCE"
+            | "SORT"
+            | "SORTBY"
+            | "TAKE"
+            | "TEXTSPLIT"
+            | "TOCOL"
+            | "TOROW"
+            | "TRANSPOSE"
+            | "TREND"
+            | "TRIMRANGE"
+            | "UNIQUE"
+            | "VSTACK"
+            | "WRAPCOLS"
+            | "WRAPROWS"
+            | "XLOOKUP"
     )
 }
 
@@ -221,8 +286,12 @@ pub fn can_be_array_with(expression: &Expression, is_array_name: &dyn Fn(&str) -
     let can_be_array = |expression: &Expression| can_be_array_with(expression, is_array_name);
     match expression {
         Expression::Name { sheet: None, name } => is_array_name(name),
-        Expression::Reference(reference) => !reference.area.range().is_single_cell() || reference.sheet.as_ref().is_some_and(|sheet| sheet.last.is_some()),
-        Expression::Table(table) => table.rows != crate::formula::TableRows::ThisRow || table.columns.as_ref().is_none_or(|(_, last)| last.is_some()),
+        Expression::Reference(reference) => {
+            !reference.area.range().is_single_cell() || reference.sheet.as_ref().is_some_and(|sheet| sheet.last.is_some())
+        }
+        Expression::Table(table) => {
+            table.rows != crate::formula::TableRows::ThisRow || table.columns.as_ref().is_none_or(|(_, last)| last.is_some())
+        }
         Expression::Spill(_) | Expression::Name { .. } | Expression::Invoke { .. } | Expression::Unknown(_) => true,
         Expression::Unary(crate::formula::UnaryOperator::Intersect, _) => false,
         Expression::Unary(_, inner) | Expression::Percent(inner) | Expression::Parentheses(inner) => can_be_array(inner),
@@ -263,10 +332,18 @@ pub(crate) fn with_intersections(expression: &Expression) -> Expression {
         Expression::Call { name, arguments } if find(name).is_some() => {
             let arguments = arguments.iter().enumerate().map(|(index, argument)| {
                 let is_one = find(name).is_some_and(|function| function.is_one_value(index));
-                if is_one || passed_on(name, index) { with_intersections(argument) } else { argument.clone() }
+                if is_one || passed_on(name, index) {
+                    with_intersections(argument)
+                } else {
+                    argument.clone()
+                }
             });
             let call = Expression::Call { name: name.clone(), arguments: arguments.collect() };
-            if matches!(&**name, "INDEX" | "OFFSET" | "INDIRECT") { one(&call) } else { call }
+            if matches!(&**name, "INDEX" | "OFFSET" | "INDIRECT") {
+                one(&call)
+            } else {
+                call
+            }
         }
         other => other.clone(),
     }
@@ -277,11 +354,13 @@ pub(crate) fn with_intersections(expression: &Expression) -> Expression {
 pub fn legacy_form(expression: &Expression) -> Option<Expression> {
     fn without_intersections(expression: &Expression) -> Expression {
         expression.map(&mut |part| match part {
-            Expression::Unary(crate::formula::UnaryOperator::Intersect, inner) => Some(without_intersections(match &**inner {
-                // The parentheses that an operator between references got with its `@`.
-                Expression::Parentheses(inner) if matches!(**inner, Expression::Binary(..)) => inner,
-                inner => inner,
-            })),
+            Expression::Unary(crate::formula::UnaryOperator::Intersect, inner) => {
+                Some(without_intersections(match &**inner {
+                    // The parentheses that an operator between references got with its `@`.
+                    Expression::Parentheses(inner) if matches!(**inner, Expression::Binary(..)) => inner,
+                    inner => inner,
+                }))
+            }
             _ => None,
         })
     }
@@ -312,7 +391,11 @@ pub(super) fn power(base: f64, exponent: f64) -> Result<f64, ErrorKind> {
 
 /// The result of a calculation, or `#NUM!` where there is none.
 fn finite(number: f64) -> Result<f64, ErrorKind> {
-    if number.is_finite() { Ok(number) } else { Err(ErrorKind::Number) }
+    if number.is_finite() {
+        Ok(number)
+    } else {
+        Err(ErrorKind::Number)
+    }
 }
 
 /// A column or a row of values that a function searches.
@@ -335,7 +418,11 @@ impl Line<'_> {
     fn used_len(&self) -> u32 {
         match self {
             Self::Cells { cells, area, is_column } => cells.used_range_in(area.range).map_or(0, |used| {
-                if *is_column { used.end.row - area.range.start.row + 1 } else { used.end.column - area.range.start.column + 1 }
+                if *is_column {
+                    used.end.row - area.range.start.row + 1
+                } else {
+                    used.end.column - area.range.start.column + 1
+                }
             }),
             Self::Array { .. } => self.len(),
         }
@@ -492,7 +579,9 @@ impl<'a> Evaluator<'a> {
 
     /// The first places of the values of a searched line, once it is worth to have them.
     fn lookup_index(&mut self, line: &Line) -> Option<Arc<LookupIndex>> {
-        let Line::Cells { cells, area, is_column } = line else { return None };
+        let Line::Cells { cells, area, is_column } = line else {
+            return None;
+        };
         let (searches, index) = self.shared.indexes.entry(*area).or_default();
         *searches += 1;
         if *searches < 2 || line.used_len() < 32 {
@@ -503,7 +592,8 @@ impl<'a> Evaluator<'a> {
                 .get_or_insert_with(|| {
                     let mut index = LookupIndex::default();
                     cells.for_each(area.range, |cell, value| {
-                        let place = if *is_column { cell.row - area.range.start.row } else { cell.column - area.range.start.column };
+                        let place =
+                            if *is_column { cell.row - area.range.start.row } else { cell.column - area.range.start.column };
                         index.entry(Key::from(&value)).or_insert(place);
                     });
                     Arc::new(index)
@@ -681,9 +771,12 @@ mod tests {
         };
         (0..formulas.len())
             .map(|index| {
-                let Some(range) = sheet.spills.get(&place(index)) else { return shown(sheet.cells.value(place(index))) };
+                let Some(range) = sheet.spills.get(&place(index)) else {
+                    return shown(sheet.cells.value(place(index)));
+                };
                 let row = |row: u32| {
-                    let values = (range.start.column..=range.end.column).map(|column| shown(sheet.cells.value(CellRef::new(row, column))));
+                    let values =
+                        (range.start.column..=range.end.column).map(|column| shown(sheet.cells.value(CellRef::new(row, column))));
                     values.collect::<Vec<_>>().join(",")
                 };
                 (range.start.row..=range.end.row).map(row).collect::<Vec<_>>().join(";")
@@ -695,7 +788,9 @@ mod tests {
         if result == expected {
             return true;
         }
-        let (Ok(result), Ok(expected)) = (result.parse::<f64>(), expected.parse::<f64>()) else { return false };
+        let (Ok(result), Ok(expected)) = (result.parse::<f64>(), expected.parse::<f64>()) else {
+            return false;
+        };
         (result - expected).abs() <= expected.abs() * 1e-9 + 1e-12
     }
 
@@ -728,8 +823,14 @@ mod tests {
         check(&[
             ("DURATION(DATE(2018,7,1),DATE(2048,1,1),0.08,0.09,2,1)", "10.9191452815919"),
             ("MDURATION(DATE(2008,1,1),DATE(2016,1,1),0.08,0.09,2,1)", "5.73566981391884"),
-            ("ROUND(ODDFPRICE(DATE(2008,11,11),DATE(2021,3,1),DATE(2008,10,15),DATE(2009,3,1),0.0785,0.0625,100,2,1),6)", "113.597717"),
-            ("ROUND(ODDFYIELD(DATE(2008,11,11),DATE(2021,3,1),DATE(2008,10,15),DATE(2009,3,1),0.0575,84.5,100,2,0),6)", "0.077246"),
+            (
+                "ROUND(ODDFPRICE(DATE(2008,11,11),DATE(2021,3,1),DATE(2008,10,15),DATE(2009,3,1),0.0785,0.0625,100,2,1),6)",
+                "113.597717",
+            ),
+            (
+                "ROUND(ODDFYIELD(DATE(2008,11,11),DATE(2021,3,1),DATE(2008,10,15),DATE(2009,3,1),0.0575,84.5,100,2,0),6)",
+                "0.077246",
+            ),
             ("DOLLAR(-1234.567,-2)", "\"($1,200)\""),
             ("ROUND(BINOM.DIST.RANGE(60,0.75,45,50),3)", "0.524"),
             ("IMSEC(\"4+3i\")", "\"-0.065294027857947-0.0752249603027732i\""),
@@ -864,8 +965,27 @@ mod tests {
     #[test]
     fn functions_survive_any_arguments() {
         let arguments = [
-            "", "0", "-1", "1E+308", "-1E-300", "1E+10", "\"\"", "\"x\"", "TRUE", "#N/A", "A1", "A1:B3", "E1:E10", "C:C", "{1,2;3,4}",
-            "{\"a\",TRUE}", "ZZ9", "LAMBDA(x,x)", "0.5", "3", "(A1,B2)",
+            "",
+            "0",
+            "-1",
+            "1E+308",
+            "-1E-300",
+            "1E+10",
+            "\"\"",
+            "\"x\"",
+            "TRUE",
+            "#N/A",
+            "A1",
+            "A1:B3",
+            "E1:E10",
+            "C:C",
+            "{1,2;3,4}",
+            "{\"a\",TRUE}",
+            "ZZ9",
+            "LAMBDA(x,x)",
+            "0.5",
+            "3",
+            "(A1,B2)",
         ];
         let mut formulas = Vec::new();
         for name in function_names() {
@@ -875,7 +995,9 @@ mod tests {
                 for (index, first) in arguments.iter().enumerate() {
                     // Every argument is the same one, and then a different one each.
                     for step in [0, 5] {
-                        let list: Vec<&str> = (0..count).map(|at| if at == 0 { *first } else { arguments[(index + at * step) % arguments.len()] }).collect();
+                        let list: Vec<&str> = (0..count)
+                            .map(|at| if at == 0 { *first } else { arguments[(index + at * step) % arguments.len()] })
+                            .collect();
                         formulas.push(format!("{name}({})", list.join(",")));
                         if count < 2 {
                             break;

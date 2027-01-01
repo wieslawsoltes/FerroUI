@@ -31,6 +31,8 @@ pub mod csv;
 mod drawings;
 mod filters;
 mod names;
+mod objects;
+mod passwords;
 mod sheet;
 mod sparklines;
 mod strings;
@@ -43,6 +45,8 @@ mod workbook;
 
 pub use drawings::{DrawingObject, EmbeddedPart, PartContent, RelatedPart, RelatedTarget};
 pub use ferroui_openxml::Error;
+pub use passwords::{is_password, password_hash};
+pub use workbook::theme_of;
 
 use comments::People;
 use ferroui_drawingml::theme::Theme;
@@ -139,7 +143,8 @@ impl Source {
         &mut self.package
     }
 
-    /// The theme, for the drawings.
+    /// The theme of the file, for the drawings. [`theme_of`] gives it the colors and the fonts that
+    /// an edited workbook has.
     pub const fn theme(&self) -> &Arc<Theme> {
         &self.theme
     }

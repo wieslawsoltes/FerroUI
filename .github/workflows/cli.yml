@@ -1,0 +1,178 @@
+name: FerroUI CLI
+
+on:
+  workflow_call:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths:
+      - "src/tools/FerroUI.Setup.Core/**"
+      - "src/tools/FerroUI.Cli/**"
+      - "src/tools/FerroUI.Setup.Ui/**"
+      - "src/FerroUI.Mcp/**"
+      - "scripts/cli/**"
+      - "docs/cli-doctor-schema.json"
+      - ".github/workflows/cli.yml"
+  push:
+    branches: [main]
+    paths:
+      - "src/tools/FerroUI.Setup.Core/**"
+      - "src/tools/FerroUI.Cli/**"
+      - "src/tools/FerroUI.Setup.Ui/**"
+      - "src/FerroUI.Mcp/**"
+      - "scripts/cli/**"
+      - "docs/cli-doctor-schema.json"
+      - ".github/workflows/cli.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ferroui-cli-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  gate:
+    name: Pull request gate
+    if: ${{ !github.event.pull_request.draft }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      run: ${{ github.event_name != 'pull_request' || steps.gate.outputs.run == 'true' }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        if: github.event_name == 'pull_request'
+        with:
+          sparse-checkout: .github/actions
+      - id: gate
+        if: github.event_name == 'pull_request'
+        uses: ./.github/actions/pr-gate
+
+  cli-matrix:
+    needs: gate
+    if: needs.gate.outputs.run == 'true'
+    name: CLI (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            bin: ferroui
+            target_flag: linux
+          - os: macos-latest
+            bin: ferroui
+            target_flag: macos
+          - os: windows-latest
+            bin: ferroui.exe
+            target_flag: windows
+    runs-on: ${{ matrix.os }}
+    steps:
+      - name: Checkout FerroUI
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          submodules: true
+
+      - name: Install pinned Rust 1.101.0
+        uses: dtolnay/rust-toolchain@89b12181fb390509a0842a86cc55eeb8eb928c1d # stable
+        with:
+          toolchain: "1.101.0"
+
+      - name: Install Linux font headers (Ubuntu runner)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y pkg-config libfontconfig1-dev libfreetype6-dev
+
+      - name: Run ferroui-setup-core, ferroui-cli, and ferroui-mcp tests
+        run: |
+          cargo test -p ferroui-setup-core -p ferroui-cli
+          cargo test -p ferroui-mcp --features setup-tools --lib setup_tools
+
+      - name: Build ferroui-setup-ui headless unit tests (Vello, zero Skia)
+        run: cargo test -p ferroui-setup-ui --lib
+
+      - name: Build stripped dist binary and check < 5 MB size gate
+        shell: bash
+        run: |
+          cargo build --profile dist -p ferroui-cli
+          BIN="target/dist/${{ matrix.bin }}"
+          SIZE=$(python3 -c "import os; print(os.path.getsize('$BIN'))")
+          echo "ferroui stripped dist size: ${SIZE} bytes"
+          if [ "$SIZE" -ge 5242880 ]; then
+            echo "ERROR: ferroui binary size (${SIZE} B) exceeded 5 MiB gate (5242880 B)" >&2
+            exit 1
+          fi
+
+      - name: Smoke test doctor, setup dry-run, init, add, config, completions, and mcp
+        shell: bash
+        run: |
+          BIN="$(pwd)/target/dist/${{ matrix.bin }}"
+          rm -rf target/cli-smoke-tmp
+          mkdir -p target/cli-smoke-tmp
+          TMP_CFG="$(cd target/cli-smoke-tmp && pwd -W 2>/dev/null || pwd)"
+          export FERROUI_CONFIG_DIR="$TMP_CFG"
+          "$BIN" --version
+          "$BIN" doctor --target "${{ matrix.target_flag }}" --json > "$TMP_CFG/doctor.json"
+          python3 -c "import json, sys; d=json.load(sys.stdin); assert d['schema_version']==1 and len(d['probes'])>0" < "$TMP_CFG/doctor.json"
+          "$BIN" doctor --target "${{ matrix.target_flag }}" --markdown | grep -q "<details>"
+          "$BIN" setup --cli --non-interactive --dry-run --target "${{ matrix.target_flag }}"
+          "$BIN" config set defaults.theme winui3
+          test "$("$BIN" config get defaults.theme)" = "winui3"
+          "$BIN" completions bash | grep -q "_ferroui_completions"
+          "$BIN" init smoke-app --dir "$TMP_CFG/smoke-app" --template rsx --theme fluent --no-git --yes --json
+          test -f "$TMP_CFG/smoke-app/Cargo.toml"
+          test -f "$TMP_CFG/smoke-app/ferroui.toml"
+          (cd "$TMP_CFG/smoke-app" && "$BIN" add view Dashboard)
+          test -f "$TMP_CFG/smoke-app/src/views/dashboard.rs"
+          printf '{"jsonrpc":"2.0","id":1,"method":"tools/list","params":{}}\n' | "$BIN" mcp | grep -q "ferroui_doctor"
+          rm -rf target/cli-smoke-tmp
+
+      - name: Upload Linux ferroui binary for bare-container test
+        if: matrix.os == 'ubuntu-latest'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: ferroui-linux-bin
+          path: target/dist/ferroui
+
+  bare-linux-remediation:
+    name: Bare Ubuntu Container Remediation Gate
+    needs: cli-matrix
+    runs-on: ubuntu-latest
+    container:
+      image: ubuntu:24.04
+    steps:
+      - name: Download built ferroui Linux binary
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: ferroui-linux-bin
+          path: /tmp/ferroui-bin
+
+      - name: Prove doctor fails before remediation, setup fixes headers, and doctor passes after
+        run: |
+          chmod +x /tmp/ferroui-bin/ferroui
+          export FERROUI_CONFIG_DIR=/tmp/ferroui-cfg
+
+          echo "=== Step 1: doctor on bare Ubuntu 24.04 must fail font_headers ==="
+          set +e
+          /tmp/ferroui-bin/ferroui doctor --target linux --json > /tmp/before.json
+          RC=$?
+          set -e
+          test "$RC" -ne 0
+          grep -q '"desktop.linux.font_headers"' /tmp/before.json
+          grep -q '"fail"' /tmp/before.json
+
+          echo "=== Step 2: run non-interactive setup remediation ==="
+          /tmp/ferroui-bin/ferroui setup --cli --non-interactive --target linux
+
+          echo "=== Step 3: verify font_headers and pkg_config now pass ==="
+          /tmp/ferroui-bin/ferroui doctor --target linux --json > /tmp/after.json || true
+          cat /tmp/after.json
+          # Confirm pkg-config, fontconfig/freetype2 headers, and C++ compiler all pass after setup.
+          grep -A4 '"desktop.linux.pkg_config"' /tmp/after.json | grep -q '"pass"'
+          grep -A4 '"desktop.linux.font_headers"' /tmp/after.json | grep -q '"pass"'
+          grep -A4 '"native.cpp_compiler"' /tmp/after.json | grep -q '"pass"'

@@ -72,18 +72,20 @@ pub enum Context {
     Shape,
     Picture,
     Table,
+    Chart,
     Equation,
     Master,
 }
 
 impl Context {
-    pub const ALL: [Self; 5] = [Self::Master, Self::Shape, Self::Picture, Self::Table, Self::Equation];
+    pub const ALL: [Self; 6] = [Self::Master, Self::Shape, Self::Picture, Self::Table, Self::Chart, Self::Equation];
 
     pub fn id(self) -> &'static str {
         match self {
             Self::Shape => "shape",
             Self::Picture => "picture",
             Self::Table => "table",
+            Self::Chart => "chart",
             Self::Equation => "equation",
             Self::Master => "master",
         }
@@ -94,6 +96,7 @@ impl Context {
             Self::Shape => "Drawing Tools",
             Self::Picture => "Picture Tools",
             Self::Table => "Table Tools",
+            Self::Chart => "Chart Tools",
             Self::Equation => "Equation Tools",
             Self::Master => "Slide Master",
         }
@@ -240,10 +243,10 @@ pub const TABS: &[Tab] = &[
         "Insert",
         "N",
         &[
-            group("Slides", "NewSlide", 30, &[Split(C::NewSlide, F::NewSlide, Large)]),
+            group("Slides", "NewSlide", 30, &[Split(C::NewSlide, F::NewSlide, Large), Command(C::ReuseSlides, Large)]),
             group("Tables", "Table", 90, &[Flyout(F::Table, Large)]),
             group("Images", "InsertPicture", 90, &[Command(C::InsertPicture, Large)]),
-            group("Illustrations", "Shapes", 90, &[Flyout(F::Shapes, Large)]),
+            group("Illustrations", "Shapes", 90, &[Flyout(F::Shapes, Large), Flyout(F::InsertChart, Large)]),
             group("Links", "InsertLink", 50, &[Command(C::InsertLink, Large)]),
             group("Comments", "NewComment", 40, &[Command(C::NewComment, Large)]),
             group(
@@ -503,7 +506,13 @@ pub const TABS: &[Tab] = &[
                 "Insert Shapes",
                 "Shapes",
                 20,
-                &[Flyout(F::Shapes, Large), Flyout(F::ChangeShape, Medium), Command(C::TextBox, Medium)],
+                &[
+                    Flyout(F::Shapes, Large),
+                    Flyout(F::ChangeShape, Medium),
+                    Command(C::EditPoints, Medium),
+                    Flyout(F::MergeShapes, Medium),
+                    Command(C::TextBox, Medium),
+                ],
             ),
             group(
                 "Shape Styles",
@@ -663,6 +672,57 @@ pub const TABS: &[Tab] = &[
             ),
             group("Arrange", "Arrange", 20, ARRANGE),
             group("Table Size", "SlideSize", 30, SIZE),
+        ],
+    ),
+    context(
+        Context::Chart,
+        "chartDesign",
+        "Chart Design",
+        "JC",
+        &[
+            group(
+                "Chart Layouts",
+                "ChartLayout",
+                70,
+                &[Flyout(F::ChartElements, Large), Flyout(F::ChartLayouts, Large)],
+            ),
+            group("Chart Styles", "ChartStyles", 10, &[Flyout(F::ChartColors, Large), Gallery(F::ChartStyles)]),
+            group("Data", "ChartData", 60, &[Command(C::SwitchRowColumn, Large), Command(C::EditChartData, Large)]),
+            group("Type", "ChartType", 50, &[Flyout(F::ChartKinds, Large)]),
+        ],
+    ),
+    context(
+        Context::Chart,
+        "chartFormat",
+        "Format",
+        "JA",
+        &[
+            group(
+                "Current Selection",
+                "SelectObjects",
+                60,
+                &[Flyout(F::ChartParts, Large), Command(C::EditChartTitle, Medium), Command(C::FormatPane, Medium)],
+            ),
+            group(
+                "Shape Styles",
+                "ShapeFill",
+                70,
+                &[Color(F::ShapeFill, Medium), Color(F::ShapeOutline, Medium), Flyout(F::ShapeEffects, Medium)],
+            )
+            .more(C::FormatPane),
+            group(
+                "WordArt Styles",
+                "WordArt",
+                40,
+                &[
+                    Flyout(F::TextStyles, Large),
+                    Color(F::FontColor, Medium),
+                    Color(F::TextOutline, Medium),
+                    Flyout(F::TextEffects, Medium),
+                ],
+            ),
+            group("Arrange", "Arrange", 50, ARRANGE),
+            group("Size", "SlideSize", 80, SIZE),
         ],
     ),
     context(

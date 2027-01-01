@@ -5,14 +5,21 @@
 use ferroui_base::media::imaging::{BitmapEncoderOptions, PngBitmapEncoderOptions};
 use ferroui_base::styling::ThemeVariant;
 use ferroui_base::threading::{CancellationToken, Dispatcher, DispatcherFrame, DispatcherPriority, DispatcherTimer};
-use ferroui_controls::{AppBuilder, Application, Window};
+use ferroui_base::Point;
+use ferroui_controls::{AppBuilder, Application, SizeToContent, Window};
 use ferroui_controls_office::known_equations;
+use ferroui_controls_presentation::{EditorCommand, EditorFlyout};
+use ferroui_drawingml::geometry::{Merge, PresetShape};
+use ferroui_drawingml::properties::Geometry;
+use ferroui_drawingml::transform::EmuRect;
+use ferroui_openxml_charts::{ChartKind, Part, Stacking};
 use ferroui_platform_integration::headless::{
     FerroHeadlessPlatform, FerroHeadlessPlatformExtensions, FerroHeadlessPlatformOptions, HeadlessUnitTestSession,
     HeadlessWindowExtensions,
 };
 use ferroui_platform_integration::{HarfBuzzApplicationExtensions, VelloApplicationExtensions};
 use ferroui_presentation::edit::Selection;
+use ferroui_presentation::model::{Presentation, Shape};
 use presentation_studio::{theme, Studio};
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
@@ -89,6 +96,64 @@ fn main() {
             run(200);
             assert!(ribbon.select_tab_id("equation"), "the equation has a tab");
             save(&window, &folder.join("equation.png"));
+            studio.session().edit(|editor| {
+                editor.new_slide(None);
+                editor.insert_chart(ChartKind::Column(Stacking::None));
+            });
+            run(600);
+            for tab in ["chartDesign", "chartFormat"] {
+                assert!(ribbon.select_tab_id(tab), "the chart has tabs");
+                save(&window, &folder.join(format!("{tab}.png")));
+            }
+            studio.editor().execute(EditorCommand::EditChartData);
+            ribbon.select_tab_id("chartDesign");
+            save(&window, &folder.join("chart-data.png"));
+            studio.editor().execute(EditorCommand::EditChartData);
+            studio.session().edit(|editor| editor.select_chart_part(Some(Part::Legend)));
+            studio.editor().execute(EditorCommand::FormatPane);
+            save(&window, &folder.join("chart-part.png"));
+            use EditorFlyout as F;
+            for flyout in [F::InsertChart, F::ChartKinds, F::ChartLayouts, F::ChartColors, F::ChartStyles] {
+                let content = studio.editor().flyout_content(flyout, Rc::new(|| {})).expect("the chart has choices");
+                let menu = Window::new();
+                menu.set_size_to_content(SizeToContent::WIDTH_AND_HEIGHT);
+                menu.set_content(Some(Rc::new(content)));
+                menu.show();
+                run(200);
+                save(&menu, &folder.join(format!("flyout-{}.png", flyout.name())));
+                menu.close();
+            }
+            if let Some(path) = &path {
+                let source = std::fs::read(path).ok().and_then(|data| Presentation::open(data).ok());
+                studio.editor().reuse_slides("Other.pptx", source.expect("the presentation that is open"));
+                save(&window, &folder.join("reuse.png"));
+            }
+            studio.session().edit(|editor| {
+                editor.new_slide(None);
+                let (arrow, heart) = (PresetShape::from_name("rightArrow"), PresetShape::from_name("heart"));
+                for (index, shape) in arrow.into_iter().chain(heart).enumerate() {
+                    let at = EmuRect::new(1_500_000 + index as i64 * 2_500_000, 2_000_000, 3_500_000, 2_500_000);
+                    editor.insert_shape("Insert Shape", Shape::drawn(Geometry::preset(shape), at), "Shape");
+                }
+            });
+            studio.editor().show_pane(None);
+            run(600);
+            ribbon.select_tab_id("shape");
+            studio.editor().execute(EditorCommand::EditPoints);
+            save(&window, &folder.join("points.png"));
+            studio.editor().execute(EditorCommand::EditPoints);
+            studio.session().edit(|editor| {
+                let drawn = editor.sheet().shapes.iter().rev().take(2).map(|shape| shape.id).collect();
+                editor.select(Selection::shapes(drawn));
+                editor.merge_shapes(Merge::Combine);
+                let image: &[u8] = br##"<svg xmlns="http://www.w3.org/2000/svg" width="200" height="120"><defs>
+                    <linearGradient id="a"><stop offset="0" stop-color="#2b7cd3"/><stop offset="1" stop-color="#84db55"/>
+                    </linearGradient></defs><rect width="200" height="120" rx="24" fill="url(#a)"/>
+                    <g opacity="0.5"><circle cx="80" cy="60" r="40" fill="#fff"/><circle cx="120" cy="60" r="40"
+                    fill="#fff"/></g></svg>"##;
+                editor.insert_picture(&image.to_vec().into(), "Two circles", Some(Point::new(700.0, 420.0)));
+            });
+            save(&window, &folder.join("merged.png"));
             ribbon.set_is_backstage_open(true);
             run(200);
             for page in ["New", "Open", "Info", "Print", "Export"] {

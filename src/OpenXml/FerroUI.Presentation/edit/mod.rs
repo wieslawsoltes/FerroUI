@@ -7,6 +7,7 @@
 mod animate;
 mod arrange;
 mod chart;
+mod chart_part;
 mod clipboard;
 mod connector;
 mod correct;
@@ -17,7 +18,9 @@ mod find;
 mod fit;
 mod insert;
 mod lists;
+mod merge;
 mod outline;
+mod points;
 mod review;
 mod selection;
 mod shapes;

@@ -147,6 +147,12 @@ impl Presentation {
 
     pub fn from_package(package: Package) -> Result<Self> {
         let uri = package.main_document().ok_or_else(|| Error::MissingPart("ppt/presentation.xml".into()))?;
+        Self::from_part(package, &uri)
+    }
+
+    /// The presentation of a part that need not be the main one of its file.
+    pub(super) fn from_part(package: Package, uri: &str) -> Result<Self> {
+        let uri = uri.to_owned();
         let part = package.part(&uri).ok_or_else(|| Error::MissingPart(uri.clone()))?;
         let mut root = part.element()?;
         if root.local != "presentation" {
@@ -204,6 +210,11 @@ impl Presentation {
             is_root_changed: false,
             package: Arc::new(package),
         })
+    }
+
+    /// The part of the file that the presentation itself is in.
+    pub fn uri(&self) -> &str {
+        &self.uri
     }
 
     /// The file as it was opened, with the parts that were added since.

@@ -1,7 +1,9 @@
 //! The outlines of shapes: the 187 preset shapes, the 40 text warps and custom geometry.
 
+mod combine;
 mod definition;
 mod gallery;
+mod nodes;
 mod path;
 mod preset;
 mod preset_names;
@@ -9,11 +11,13 @@ mod preset_names;
 mod tests;
 mod xml;
 
+pub use combine::{merge, Merge};
 pub use definition::{
     CommandDefinition, FormulaOp, GeometryDefinition, GeometryError, Guide, HandleDefinition, HandleRange, Operand,
     PathDefinition, PointDefinition,
 };
 pub use gallery::ShapeCategory;
+pub use nodes::{Figure, NodeIndex, NodeKind, Outline, OutlinePath, PathNode};
 pub use path::{build_geometry, PathCommand, PathFill, ShapePath};
 pub use preset::{PresetShape, TextWarp};
 pub use xml::custom_geometry;

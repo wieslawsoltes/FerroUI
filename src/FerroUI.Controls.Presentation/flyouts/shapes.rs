@@ -173,7 +173,7 @@ pub(super) fn style_gallery(editor: &PresentationEditor) -> Option<Gallery> {
 /// Shapes with an effect of a group.
 fn effect_choices(editor: &Editor, group: EffectGroup, area: Size) -> (Vec<Choice>, Option<usize>) {
     let presets = EffectPreset::all(group);
-    let now = first_shape(editor).and_then(|laid| laid.appearance.effects.as_ref().map(|it| it.value.clone()));
+    let now = editor.look().and_then(|look| look.effects.as_ref().map(|effects| effects.value.clone()));
     let selected = presets.iter().position(|preset| preset.is_of(now.as_deref().unwrap_or(&Effects::default())));
     let seen = presets.clone();
     let samples = Samples::new(editor, area, move |_, _| {
@@ -291,10 +291,7 @@ fn to_format_pane(editor: &PresentationEditor) {
 }
 
 pub(super) fn fill_palette(editor: &PresentationEditor, done: &Rc<dyn Fn()>) -> Option<Ref<Control>> {
-    let selected = editor.session()?.read(|editor| {
-        let laid = first_shape(editor)?;
-        color_of(laid.appearance.fill.as_ref().map(|fill| &fill.value))
-    });
+    let selected = editor.session()?.read(|editor| color_of(editor.look()?.fill.as_ref().map(|fill| &fill.value)));
     let remember = |editor: &PresentationEditor, color| editor.remember_choice(EditorFlyout::ShapeFill, color);
     let palette = palette(editor, Some("No Fill"), selected, done, set_fill_color, remember);
     let stack = StackPanel::new();
@@ -332,11 +329,10 @@ const INK: u32 = 0xFF30_3030;
 
 pub(super) fn outline_flyout(editor: &PresentationEditor, done: &Rc<dyn Fn()>) -> Option<Ref<Control>> {
     let (line, has_ends) = editor.session()?.read(|editor| {
-        let laid = first_shape(editor);
-        let line = laid.as_ref().and_then(|laid| laid.appearance.line.as_ref().map(|line| Line::clone(&line.value)));
+        let line = editor.look().and_then(|look| look.line.as_ref().map(|line| Line::clone(&line.value)));
         let is_open =
             |laid: &Rc<ferroui_presentation::render::LaidShape>| laid.shape.content == ShapeContent::Connector;
-        (line.unwrap_or_default(), laid.is_some_and(|laid| is_open(&laid)))
+        (line.unwrap_or_default(), first_shape(editor).is_some_and(|laid| is_open(&laid)))
     });
     let remember = |editor: &PresentationEditor, color| editor.remember_choice(EditorFlyout::ShapeOutline, color);
     let palette = palette(editor, Some("No Outline"), color_of(line.fill.as_ref()), done, set_line_color, remember);

@@ -356,12 +356,12 @@ fn read_drawing(
     }
 }
 
-fn find_local<'a>(element: &'a Element, local: &str) -> Option<&'a Element> {
+pub(crate) fn find_local<'a>(element: &'a Element, local: &str) -> Option<&'a Element> {
     element.elements().find_map(|child| if child.local == local { Some(child) } else { find_local(child, local) })
 }
 
 /// The element with the rotation of a shape, a picture or a group.
-fn transform_of(element: &Element) -> Option<&Element> {
+pub(crate) fn transform_of(element: &Element) -> Option<&Element> {
     let properties = element.child_local("spPr").or_else(|| element.child_local("grpSpPr"));
     properties.and_then(|properties| properties.child_local("xfrm")).or_else(|| element.child_local("xfrm"))
 }
@@ -528,39 +528,19 @@ impl DrawingWriter {
         let uri = self.add_picture(package, &picture.data, &picture.content_type);
         let target = ferroui_openxml::relative_target(source, &uri);
         let id = package.rels_mut(source).get_or_add(rel::IMAGE, &target, false);
-        let xdr = |local: &str| Element::new(Ns::XDR, local);
-        let a = |local: &str| Element::new(Ns::A, local);
-        let mut fill = xdr("blipFill").with_child(a("blip").with_attr_ns(Ns::R, "embed", id));
-        if picture.crop != [0; 4] {
-            let mut crop = a("srcRect");
-            for (name, side) in ["l", "t", "r", "b"].into_iter().zip(picture.crop) {
-                if side != 0 {
-                    crop.set(name, side.to_string());
-                }
-            }
-            fill.push(crop);
-        }
-        fill.push(a("stretch").with_child(a("fillRect")));
-        let (width, height) = match drawing.anchor {
+        let size = match drawing.anchor {
             Anchor::OneCell { width, height, .. } | Anchor::Absolute { width, height, .. } => (width, height),
             // The cells say how large it is.
             Anchor::TwoCells { .. } => (0, 0),
         };
-        let extent = a("ext").with_attr("cx", width.to_string()).with_attr("cy", height.to_string());
-        let transform = a("xfrm").with_child(a("off").with_attr("x", "0").with_attr("y", "0")).with_child(extent);
-        let geometry = a("prstGeom").with_attr("prst", "rect").with_child(a("avLst"));
-        let locks = a("picLocks").with_attr("noChangeAspect", "1");
-        let mut element = xdr("pic")
-            .with_child(xdr("nvPicPr").with_child(xdr("cNvPr")).with_child(xdr("cNvPicPr").with_child(locks)))
-            .with_child(fill)
-            .with_child(xdr("spPr").with_child(transform).with_child(geometry));
+        let mut element = crate::objects::picture_element(id, picture.crop, size);
         update_properties(&mut element, drawing);
         element
     }
 }
 
 /// Puts what the model has of a drawing into its markup.
-fn update_properties(element: &mut Element, drawing: &Drawing) {
+pub(crate) fn update_properties(element: &mut Element, drawing: &Drawing) {
     // The contents of an `mc:AlternateContent` name the same drawing.
     if element.ns == Ns::MC {
         for child in element.elements_mut() {

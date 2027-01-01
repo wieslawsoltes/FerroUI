@@ -1,0 +1,920 @@
+//! The cells of a worksheet, with everything a pointer and a keyboard do to them.
+//!
+//! The cells are visuals of the compositor that [`SheetScene`] keeps: scrolling moves tiles that
+//! were recorded before, and an edit records the tiles with changed cells. Above them are the
+//! handles of drawings and the box that a cell is typed in.
+
+mod assist;
+mod clipboard;
+mod drawings;
+mod editing;
+mod keyboard;
+mod overlay;
+mod pointer;
+mod selection;
+mod surface;
+#[cfg(test)]
+mod tests;
+mod typing;
+
+pub(crate) use assist::{popup_with, presenter};
+pub(crate) use drawings::DrawingFrame;
+pub(crate) use editing::make_plain;
+pub use editing::{CellEditMode, GridAnswer, GridQuestion};
+pub(crate) use keyboard::{platform_keys, rows_of};
+pub use overlay::GridOverlay;
+pub use surface::SheetSurface;
+#[cfg(test)]
+pub(crate) use typing::text_of;
+
+use crate::session::{SessionChange, SpreadsheetSession};
+use crate::util::brush;
+use editing::Editing;
+use ferroui_base::input::gesture_recognizers::{GestureRecognizer, PinchGestureRecognizer, ScrollGestureRecognizer};
+use ferroui_base::input::{Cursor, InputElement, StandardCursorType};
+use ferroui_base::interactivity::InteractiveImpl;
+use ferroui_base::layout::LayoutableImpl;
+use ferroui_base::media::{DrawingContext, IBrush};
+use ferroui_base::reactive::Subscription;
+use ferroui_base::threading::{Dispatcher, DispatcherPriority};
+use ferroui_base::utilities::HandlerList;
+use ferroui_base::{
+    ferro_class, ferro_impl_classes, ferro_properties, instantiate, FerroObjectImpl, FerroObjectImplExt, FerroProperty,
+    FerroPropertyChangedEventArgs, Point, Rect, Ref, Size, StyledElementImpl, StyledProperty, Vector, Visual, VisualImpl,
+    VisualImplExt, VisualTreeAttachmentEventArgs,
+};
+use ferroui_controls::primitives::{RangeBase, ScrollBar, ScrollEventType};
+use ferroui_controls::{Border, ControlImpl, Panel, PanelImpl, RichEditBox, TopLevel};
+use ferroui_spreadsheet_core::address::{CellRef, RangeRef};
+use ferroui_spreadsheet_core::{SheetId, Workbook};
+use ferroui_spreadsheet_rendering::{Cache, Colors, DrawingLayer, Hit, Overlay, SceneView, SheetLayout, SheetScene, ViewLayout};
+use pointer::Drag;
+use rustc_hash::FxHashMap;
+use std::cell::{Cell, RefCell};
+use std::rc::Rc;
+
+/// The smallest and the largest zoom in percent, which are those of Excel.
+pub const MIN_ZOOM: u32 = 10;
+pub const MAX_ZOOM: u32 = 400;
+/// What one notch of the wheel with Control held adds to the zoom, in percent.
+const WHEEL_ZOOM_STEP: f64 = 10.0;
+/// How far one notch of the wheel scrolls: three rows.
+const WHEEL_STEP: f64 = 60.0;
+
+/// Which part of a worksheet the grid shows. It stays with its cell when sizes change.
+#[derive(Clone, Copy, Debug, Default)]
+struct Place {
+    /// In device pixels.
+    scroll: (i64, i64),
+    second: (i64, i64),
+    /// The cell at the corner, and how much of it is beyond the edge.
+    cell: (u32, u32),
+    part: (f64, f64),
+}
+
+/// A kind of thing that is asked for with the right button.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum GridMenu {
+    Cells,
+    Rows,
+    Columns,
+    /// Pictures, shapes and charts that are selected.
+    Drawings,
+}
+
+/// What the grid leaves to the control around it.
+#[derive(Clone, Debug, PartialEq)]
+pub enum GridRequest {
+    /// The context menu at a point of the grid.
+    Menu(GridMenu, Point),
+    /// The button of a filter: the cell of its column, and the button in the grid.
+    Filter(CellRef, Rect),
+    /// A double click on a drawing whose text is not edited with it.
+    OpenDrawing(u32),
+    /// A link to a place outside of the workbook.
+    OpenAddress(String),
+    /// The text that tells how to insert a function.
+    InsertFunction,
+}
+
+/// The cells of the worksheet that a session shows.
+#[repr(C)]
+pub struct SpreadsheetGrid {
+    base: Panel,
+    surface: Ref<SheetSurface>,
+    overlay: Ref<GridOverlay>,
+    cell_box: Ref<RichEditBox>,
+    /// The room around the text in the box, with the color of the cell.
+    cell_back: Ref<Border>,
+    /// The formula bar, which shows and changes the same text.
+    bar: RefCell<Option<Ref<RichEditBox>>>,
+    bar_changes: RefCell<Vec<Subscription>>,
+    session: RefCell<Option<Rc<SpreadsheetSession>>>,
+    changes: RefCell<Option<Subscription>>,
+    scaling: RefCell<Option<Subscription>>,
+    scene: RefCell<Option<SheetScene>>,
+    colors: Cell<Colors>,
+    places: RefCell<FxHashMap<SheetId, Place>>,
+    bars: RefCell<[Option<Ref<ScrollBar>>; 2]>,
+    bar_events: RefCell<Vec<Subscription>>,
+    is_fetching: Cell<bool>,
+    drag: RefCell<Drag>,
+    /// The timer that scrolls while something is dragged beyond the edge, and where the pointer is.
+    auto_scroll: RefCell<Option<Subscription>>,
+    pointer: Cell<Option<Point>>,
+    cursor: Cell<Option<StandardCursorType>>,
+    /// The cell where the other end of the last selected range is.
+    anchor: Cell<Option<CellRef>>,
+    /// Where Tab started, for the column that Enter goes back to.
+    tab_start: Cell<Option<u32>>,
+    /// Shift+F8 and F8: a click or an arrow adds a range, or changes the last one.
+    extends: Cell<Extends>,
+    /// Whether the End key was pressed, and the next arrow goes to the edge.
+    is_end_mode: Cell<bool>,
+    selected_drawings: RefCell<Vec<u32>>,
+    editing: RefCell<Option<Editing>>,
+    is_writing: Cell<bool>,
+    assist: RefCell<assist::Assist>,
+    is_read_only: Cell<bool>,
+    /// Whether an entry that the column has already is completed.
+    completes_entries: Cell<bool>,
+    /// How many formulas needed their own result when the user was told about it.
+    known_cycles: Cell<usize>,
+    /// The last press was of a finger: the keyboard on the screen stays closed.
+    is_touched: Cell<bool>,
+    marches: RefCell<Option<Subscription>>,
+    march: Cell<u32>,
+    pinch: Cell<f64>,
+    pinch_start: Cell<f64>,
+    /// What was filled last: the worksheet, what it was filled from, and all of it.
+    last_fill: Cell<Option<(SheetId, RangeRef, RangeRef)>>,
+    /// Whether a press on the cells begins a rectangle that selects drawings.
+    picks_drawings: Cell<bool>,
+    /// The number of the last copy of cells, which is on the clipboard too.
+    copied_number: Cell<u64>,
+    /// Whether the last paste was a usual one.
+    last_paste: Cell<bool>,
+    #[allow(clippy::type_complexity)]
+    requests: Rc<HandlerList<dyn Fn(&GridRequest)>>,
+    #[allow(clippy::type_complexity)]
+    questions: RefCell<Option<Rc<dyn Fn(GridQuestion)>>>,
+    /// The state of the grid is another one: the mode, the selected drawings or the zoom.
+    state_handlers: Rc<HandlerList<dyn Fn()>>,
+    /// What the last update of the scene recorded, for the tests.
+    work: Cell<ferroui_spreadsheet_rendering::Work>,
+}
+
+/// What an arrow or a click does to the selection without Shift and Control.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Extends {
+    /// Selects something else.
+    #[default]
+    No,
+    /// Moves the end of the last range.
+    Last,
+    /// Adds another range.
+    Another,
+}
+
+ferro_class!(SpreadsheetGrid: Panel);
+ferroui_base::ferro_class_info!(SpreadsheetGrid {
+    new: SpreadsheetGrid::new,
+    markup: { namespace: "FerroUI.Controls" },
+});
+ferro_impl_classes!(SpreadsheetGrid: StyledElementImpl, InteractiveImpl, PanelImpl, ControlImpl);
+
+ferro_properties! {
+    impl SpreadsheetGrid {
+        /// What is behind the headings of rows and columns.
+        pub fn heading_background_property() -> StyledProperty<Option<Rc<dyn IBrush>>> {
+            FerroProperty::register::<SpreadsheetGrid, _>("HeadingBackground", None)
+        }
+
+        /// The letters and numbers of the headings.
+        pub fn heading_foreground_property() -> StyledProperty<Option<Rc<dyn IBrush>>> {
+            FerroProperty::register::<SpreadsheetGrid, _>("HeadingForeground", None)
+        }
+
+        /// The lines between the headings.
+        pub fn heading_border_brush_property() -> StyledProperty<Option<Rc<dyn IBrush>>> {
+            FerroProperty::register::<SpreadsheetGrid, _>("HeadingBorderBrush", None)
+        }
+
+        /// The frame of the selection.
+        pub fn accent_brush_property() -> StyledProperty<Option<Rc<dyn IBrush>>> {
+            FerroProperty::register::<SpreadsheetGrid, _>("AccentBrush", None)
+        }
+    }
+}
+
+impl FerroObjectImpl for SpreadsheetGrid {
+    fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
+        Self::parent_on_property_changed(this, change);
+        let property = change.property();
+        let of_colors = [
+            Self::heading_background_property().as_property(),
+            Self::heading_foreground_property().as_property(),
+            Self::heading_border_brush_property().as_property(),
+            Self::accent_brush_property().as_property(),
+            Panel::background_property().as_property(),
+        ];
+        if of_colors.contains(&property) {
+            this.update_colors();
+        }
+    }
+}
+
+impl VisualImpl for SpreadsheetGrid {
+    fn render(this: &Self, context: &mut DrawingContext) {
+        // All of it can be clicked.
+        let bounds = Rect::from_size(this.bounds().size());
+        context.draw_rectangle(Some(&brush(0x00FF_FFFF)), None, bounds, 0.0, 0.0, &Default::default());
+    }
+
+    fn on_attached_to_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
+        Self::parent_on_attached_to_visual_tree(this, e);
+        let weak = this.to_ref().downgrade();
+        *this.scaling.borrow_mut() = TopLevel::get_top_level(Some(this)).map(|top_level| {
+            top_level.scaling_changed(move || {
+                if let Some(this) = weak.upgrade() {
+                    this.refresh();
+                }
+            })
+        });
+        this.invalidate_arrange();
+    }
+
+    fn on_detached_from_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
+        Self::parent_on_detached_from_visual_tree(this, e);
+        *this.scaling.borrow_mut() = None;
+        *this.marches.borrow_mut() = None;
+        *this.auto_scroll.borrow_mut() = None;
+        this.close_assist();
+        this.surface.host(None);
+        drop(this.scene.take());
+    }
+}
+
+impl LayoutableImpl for SpreadsheetGrid {
+    fn measure_override(this: &Self, available: Size) -> Size {
+        this.surface.measure(available);
+        this.overlay.measure(available);
+        this.measure_cell_box();
+        let usual = |length: f64, usual: f64| if length.is_finite() { length } else { usual };
+        Size::new(usual(available.width, 600.0), usual(available.height, 400.0))
+    }
+
+    fn arrange_override(this: &Self, final_size: Size) -> Size {
+        this.surface.arrange(Rect::from_size(final_size));
+        this.overlay.arrange(Rect::from_size(final_size));
+        let size = this.scene.borrow().as_ref().map(|scene| scene.settings().size);
+        if size != Some(final_size) {
+            this.refresh_sized(final_size);
+        }
+        this.arrange_cell_box(final_size);
+        final_size
+    }
+}
+
+impl SpreadsheetGrid {
+    fn static_constructor() {
+        InputElement::focusable_property().override_default_value::<SpreadsheetGrid>(true);
+        Visual::clip_to_bounds_property().override_default_value::<SpreadsheetGrid>(true);
+        pointer::register();
+        keyboard::register();
+        editing::register();
+    }
+
+    /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
+    pub fn construct() -> Self {
+        Self {
+            base: Panel::construct(),
+            surface: SheetSurface::new(),
+            overlay: GridOverlay::new(),
+            cell_box: RichEditBox::new(),
+            cell_back: Border::new(),
+            bar: RefCell::default(),
+            bar_changes: RefCell::default(),
+            session: RefCell::default(),
+            changes: RefCell::default(),
+            scaling: RefCell::default(),
+            scene: RefCell::default(),
+            colors: Cell::new(Colors::default()),
+            places: RefCell::default(),
+            bars: RefCell::default(),
+            bar_events: RefCell::default(),
+            is_fetching: Cell::new(false),
+            drag: RefCell::new(Drag::None),
+            auto_scroll: RefCell::default(),
+            pointer: Cell::new(None),
+            cursor: Cell::new(None),
+            anchor: Cell::new(None),
+            tab_start: Cell::new(None),
+            extends: Cell::default(),
+            is_end_mode: Cell::new(false),
+            selected_drawings: RefCell::default(),
+            editing: RefCell::default(),
+            is_writing: Cell::new(false),
+            assist: RefCell::default(),
+            is_read_only: Cell::new(false),
+            completes_entries: Cell::new(true),
+            known_cycles: Cell::new(0),
+            is_touched: Cell::new(false),
+            marches: RefCell::default(),
+            march: Cell::new(0),
+            pinch: Cell::new(1.0),
+            pinch_start: Cell::new(100.0),
+            last_fill: Cell::new(None),
+            picks_drawings: Cell::new(false),
+            copied_number: Cell::new(0),
+            last_paste: Cell::new(false),
+            requests: Rc::new(HandlerList::new()),
+            questions: RefCell::default(),
+            state_handlers: Rc::new(HandlerList::new()),
+            work: Cell::default(),
+        }
+    }
+
+    pub fn new() -> Ref<Self> {
+        let this = instantiate!(Self::construct());
+        this.overlay.set_grid(&this);
+        this.set_up_cell_box();
+        let children = this.children();
+        children.add(this.surface.clone());
+        children.add(this.overlay.clone());
+        children.add(this.cell_back.clone());
+        children.add(this.cell_box.clone());
+        let scroll = ScrollGestureRecognizer::new();
+        scroll.set_can_horizontally_scroll(true);
+        scroll.set_can_vertically_scroll(true);
+        scroll.set_is_scroll_inertia_enabled(true);
+        this.gesture_recognizers().add(scroll.upcast::<GestureRecognizer>());
+        this.gesture_recognizers().add(PinchGestureRecognizer::new().upcast::<GestureRecognizer>());
+        ferroui_base::input::DragDrop::set_allow_drop(&this, true);
+        this
+    }
+
+    pub fn session(&self) -> Option<Rc<SpreadsheetSession>> {
+        self.session.borrow().clone()
+    }
+
+    /// Shows the workbook of a session, or nothing.
+    pub fn set_session(&self, session: Option<&Rc<SpreadsheetSession>>) {
+        self.cancel_edit();
+        *self.changes.borrow_mut() = None;
+        *self.session.borrow_mut() = session.cloned();
+        self.places.borrow_mut().clear();
+        self.surface.host(None);
+        drop(self.scene.take());
+        if let Some(session) = session {
+            let weak = self.to_ref().downgrade();
+            *self.changes.borrow_mut() = Some(session.changed(move |change| {
+                if let Some(this) = weak.upgrade() {
+                    this.on_changed(change);
+                }
+            }));
+        }
+        self.on_changed(SessionChange { workbook: true, view: true, sheet: true, options: true, reset: true });
+    }
+
+    fn on_changed(&self, change: SessionChange) {
+        if change.reset {
+            self.cancel_edit();
+            self.places.borrow_mut().clear();
+            if let (Some(scene), Some(session)) = (self.scene.borrow_mut().as_mut(), self.session()) {
+                scene.set_drawings(DrawingLayer::new(&session.source()));
+            }
+        }
+        if change.reset || change.sheet {
+            self.cancel_drag();
+            self.anchor.set(None);
+            self.tab_start.set(None);
+            self.selected_drawings.borrow_mut().clear();
+            self.extends.set(Extends::No);
+        }
+        if change.options {
+            self.update_marches();
+        }
+        if change.workbook {
+            self.forget_lost_drawings();
+        }
+        self.refresh();
+        if change.view || change.sheet || change.workbook {
+            self.place_cell_box();
+            self.show_cell_in_bar();
+        }
+        if change.view && !change.workbook && self.edit_mode().is_none() {
+            self.close_assist();
+            self.show_prompt();
+        }
+    }
+
+    /// The box above the active cell that the keys and the input method type into.
+    pub fn cell_box(&self) -> &Ref<RichEditBox> {
+        &self.cell_box
+    }
+
+    pub fn overlay(&self) -> &Ref<GridOverlay> {
+        &self.overlay
+    }
+
+    /// Whether cells can be looked at and copied from, but not changed.
+    pub fn is_read_only(&self) -> bool {
+        self.is_read_only.get()
+    }
+
+    pub fn set_is_read_only(&self, value: bool) {
+        if self.is_read_only.replace(value) != value {
+            self.cancel_edit();
+            self.cell_box.set_is_read_only(value);
+            self.refresh();
+        }
+    }
+
+    /// Calls a handler for what the grid leaves to the control around it.
+    pub fn requested(&self, handler: impl Fn(&GridRequest) + 'static) -> Subscription {
+        crate::util::subscribe(&self.requests, Rc::new(handler))
+    }
+
+    fn request(&self, request: &GridRequest) {
+        for (_, handler) in self.requests.snapshot().iter() {
+            handler(request);
+        }
+    }
+
+    /// Calls a handler when the mode of editing or the selected drawings are others.
+    pub fn state_changed(&self, handler: impl Fn() + 'static) -> Subscription {
+        crate::util::subscribe(&self.state_handlers, Rc::new(handler))
+    }
+
+    fn raise_state(&self) {
+        for (_, handler) in self.state_handlers.snapshot().iter() {
+            handler();
+        }
+    }
+
+    // The scene
+
+    fn density(&self) -> f64 {
+        TopLevel::get_top_level(Some(self)).map_or(1.0, |top_level| top_level.render_scaling()).max(0.1)
+    }
+
+    fn zoom(&self) -> f64 {
+        self.session().and_then(|session| session.read_sheet(|_, sheet| f64::from(sheet.view.zoom) / 100.0)).unwrap_or(1.0)
+    }
+
+    fn cache(&self, session: &SpreadsheetSession) -> Rc<Cache> {
+        let render = ferroui_base::platform::render_interface();
+        Rc::new(Cache::new(render, Rc::clone(session.text_context()), self.colors.get()))
+    }
+
+    fn ensure_scene(&self, session: &SpreadsheetSession) -> bool {
+        if self.scene.borrow().is_some() {
+            return true;
+        }
+        let Some(compositor) = self.surface.compositor() else {
+            return false;
+        };
+        let mut scene = SheetScene::new(&compositor, self.cache(session));
+        scene.set_drawings(DrawingLayer::new(&session.source()));
+        self.surface.host(Some(scene.root()));
+        *self.scene.borrow_mut() = Some(scene);
+        true
+    }
+
+    fn refresh(&self) {
+        self.refresh_sized(self.bounds().size());
+    }
+
+    /// Shows the worksheet as it is now in a window of a size.
+    fn refresh_sized(&self, size: Size) {
+        let Some(session) = self.session() else {
+            return;
+        };
+        if size.width < 1.0 || size.height < 1.0 || !self.ensure_scene(&session) {
+            return;
+        }
+        let (workbook, environment) = (session.workbook(), session.environment());
+        let sheet = workbook.active_sheet;
+        let Some(worksheet) = workbook.sheet(sheet) else {
+            return;
+        };
+        let place = self.places.borrow().get(&sheet).copied();
+        let place = place.unwrap_or_else(|| {
+            let first = worksheet.view.top_left;
+            Place { cell: (first.column, first.row), ..Place::default() }
+        });
+        {
+            let mut scene = self.scene.borrow_mut();
+            let Some(scene) = scene.as_mut() else { return };
+            let settings = SceneView {
+                size,
+                density: self.density(),
+                zoom: f64::from(worksheet.view.zoom) / 100.0,
+                scroll: place.scroll,
+                second_scroll: place.second,
+            };
+            scene.set_workbook(&workbook, sheet, &environment);
+            scene.set_view(settings);
+            // The cell at the corner stays there when sizes change.
+            let scroll = scene.view().map(|view| {
+                let (columns, rows) = (&view.sheet.columns, &view.sheet.rows);
+                let along = |start: i64, size: i32, part: f64| start + (f64::from(size) * part).round() as i64;
+                (
+                    along(columns.start(place.cell.0), columns.size(place.cell.0), place.part.0),
+                    along(rows.start(place.cell.1), rows.size(place.cell.1), place.part.1),
+                )
+            });
+            if let Some(scroll) = scroll {
+                scene.set_view(SceneView { scroll, ..settings });
+                self.places.borrow_mut().insert(sheet, Place { scroll, ..place });
+            }
+        }
+        self.update_scene();
+        self.update_scroll_bars();
+        self.overlay.invalidate_visual();
+    }
+
+    /// Brings the visuals up to date, and records what is next to them when there is time.
+    fn update_scene(&self) {
+        let overlay = self.scene_overlay();
+        {
+            let mut scene = self.scene.borrow_mut();
+            let Some(scene) = scene.as_mut() else { return };
+            scene.set_overlay(overlay);
+            self.work.set(scene.update());
+        }
+        self.fetch_later();
+    }
+
+    /// Draws the selection and the frames again.
+    fn update_overlay(&self) {
+        self.update_scene();
+        self.overlay.invalidate_visual();
+    }
+
+    fn fetch_later(&self) {
+        if self.is_fetching.replace(true) {
+            return;
+        }
+        let weak = self.to_ref().downgrade();
+        Dispatcher::ui_thread().post_local(
+            move || {
+                let Some(this) = weak.upgrade() else { return };
+                this.is_fetching.set(false);
+                let has_more = this.scene.borrow_mut().as_mut().is_some_and(|scene| scene.prefetch(2));
+                if has_more {
+                    this.fetch_later();
+                } else {
+                    this.keep_place();
+                }
+            },
+            DispatcherPriority::BACKGROUND,
+        );
+    }
+
+    /// Notes the first cell for the file.
+    fn keep_place(&self) {
+        let Some(session) = self.session() else {
+            return;
+        };
+        let sheet = session.active_sheet();
+        let Some(place) = self.places.borrow().get(&sheet).copied() else {
+            return;
+        };
+        let cell = CellRef::new(place.cell.1, place.cell.0);
+        if session.read_sheet(|_, sheet| sheet.view.top_left) != Some(cell) {
+            session.keep_top_left(sheet, cell);
+        }
+    }
+
+    /// What the last update recorded, for measurements and tests.
+    pub fn last_work(&self) -> ferroui_spreadsheet_rendering::Work {
+        self.work.get()
+    }
+
+    fn update_colors(&self) {
+        let solid = |brush: Option<Rc<dyn IBrush>>, usual: u32| {
+            let color = brush.as_ref().and_then(|brush| brush.as_solid_color_brush()).map(|brush| brush.color().to_uint32());
+            color.unwrap_or(usual)
+        };
+        let usual = Colors::default();
+        let heading = solid(self.get_value(Self::heading_background_property()), usual.heading);
+        let accent = solid(self.get_value(Self::accent_brush_property()), usual.accent);
+        let heading_ink = solid(self.get_value(Self::heading_foreground_property()), usual.heading_ink);
+        let is_dark = luminance(heading) < 0.5;
+        let active = mix(heading, accent, if is_dark { 0.45 } else { 0.22 });
+        let colors = Colors {
+            outside: solid(self.background(), heading),
+            heading,
+            heading_ink,
+            heading_line: solid(self.get_value(Self::heading_border_brush_property()), usual.heading_line),
+            heading_active: active,
+            heading_active_ink: if is_dark { 0xFFFF_FFFF } else { mix(accent, 0xFF00_0000, 0.15) },
+            heading_selected: accent,
+            heading_selected_ink: if luminance(accent) < 0.6 { 0xFFFF_FFFF } else { 0xFF00_0000 },
+            accent,
+            ..usual
+        };
+        if self.colors.replace(colors) == colors {
+            return;
+        }
+        if let Some(session) = self.session().filter(|_| self.scene.borrow().is_some()) {
+            let cache = self.cache(&session);
+            if let Some(scene) = self.scene.borrow_mut().as_mut() {
+                scene.set_cache(cache);
+            }
+            self.refresh();
+        }
+    }
+
+    pub(crate) fn accent(&self) -> u32 {
+        self.colors.get().accent
+    }
+
+    /// Everything that lies over the cells now.
+    fn scene_overlay(&self) -> Overlay {
+        let Some(session) = self.session() else {
+            return Overlay::default();
+        };
+        let (selection, active) = (session.selection(), session.active_cell());
+        let has_drawings = !self.selected_drawings.borrow().is_empty();
+        if let Some(editing) = self.editing.borrow().as_ref() {
+            let is_here = editing.sheet == session.active_sheet();
+            let frames = self.edit_frames(editing, &session);
+            let selection = if is_here { vec![editing.range] } else { Vec::new() };
+            return Overlay { selection, active: is_here.then_some(editing.cell), has_fill_handle: false, frames };
+        }
+        let mut frames = self.copied_frames(&session);
+        frames.extend(self.drag_frames());
+        let has_fill_handle = selection.len() == 1 && !has_drawings && !self.is_read_only.get();
+        // With a drawing selected there is no cell that the keys are for.
+        let selection = if has_drawings { Vec::new() } else { selection };
+        Overlay { selection, active: (!has_drawings).then_some(active), has_fill_handle, frames }
+    }
+
+    /// The places of everything that is seen.
+    pub fn layout(&self) -> Option<ViewLayout> {
+        self.scene.borrow().as_ref()?.view().cloned()
+    }
+
+    fn sheet_layout(&self) -> Option<Rc<SheetLayout>> {
+        self.scene.borrow().as_ref()?.view().map(|view| Rc::clone(&view.sheet))
+    }
+
+    /// Where a range is in the grid, also when it is outside of what is seen.
+    pub fn place_of(&self, range: RangeRef) -> Option<Rect> {
+        self.scene.borrow().as_ref()?.view().map(|view| view.place(range))
+    }
+
+    /// What is at a point of the grid.
+    pub fn hit(&self, point: Point) -> Option<Hit> {
+        self.scene.borrow().as_ref()?.view().map(|view| view.hit(point))
+    }
+
+    fn read<T>(&self, read: impl FnOnce(&Workbook, &ferroui_spreadsheet_core::Worksheet) -> T) -> Option<T> {
+        self.session()?.read_sheet(read)
+    }
+
+    fn set_cursor_type(&self, cursor: StandardCursorType) {
+        if self.cursor.replace(Some(cursor)) != Some(cursor) {
+            self.set_cursor(Some(Cursor::new(cursor)));
+        }
+    }
+
+    // Scrolling
+
+    fn place(&self) -> Option<(SheetId, Place)> {
+        let sheet = self.session()?.active_sheet();
+        Some((sheet, self.places.borrow().get(&sheet).copied().unwrap_or_default()))
+    }
+
+    /// Scrolls to a position in device pixels.
+    fn scroll_to_pixels(&self, scroll: (i64, i64)) {
+        let Some((sheet, place)) = self.place() else {
+            return;
+        };
+        let Some(layout) = self.sheet_layout() else {
+            return;
+        };
+        let (columns, rows) = (&layout.columns, &layout.rows);
+        let scroll = (scroll.0.clamp(0, columns.end() - 1), scroll.1.clamp(0, rows.end() - 1));
+        let cell = (columns.at(scroll.0), rows.at(scroll.1));
+        let part = |start: i64, size: i32, at: i64| {
+            if size > 0 {
+                (at - start) as f64 / f64::from(size)
+            } else {
+                0.0
+            }
+        };
+        let part =
+            (part(columns.start(cell.0), columns.size(cell.0), scroll.0), part(rows.start(cell.1), rows.size(cell.1), scroll.1));
+        if place.scroll == scroll {
+            return;
+        }
+        self.places.borrow_mut().insert(sheet, Place { scroll, cell, part, ..place });
+        if let Some(scene) = self.scene.borrow_mut().as_mut() {
+            scene.set_view(SceneView { scroll, ..scene.settings() });
+        }
+        self.update_scene();
+        self.update_scroll_bars();
+        self.overlay.invalidate_visual();
+        self.place_cell_box();
+    }
+
+    /// Scrolls by a distance on the screen. Says whether there was something to scroll.
+    pub fn scroll_by(&self, delta: Vector) -> bool {
+        let Some((_, place)) = self.place() else {
+            return false;
+        };
+        let density = self.density();
+        let is_mirrored = self.read(|_, sheet| sheet.view.right_to_left) == Some(true);
+        let across = (delta.x * density).round() as i64 * if is_mirrored { -1 } else { 1 };
+        self.scroll_to_pixels((place.scroll.0 + across, place.scroll.1 + (delta.y * density).round() as i64));
+        self.place().is_some_and(|(_, now)| now.scroll != place.scroll)
+    }
+
+    /// Scrolls so that a range is seen.
+    pub fn show_range(&self, range: RangeRef) {
+        if self.scene.borrow().is_none() {
+            self.update_layout();
+        }
+        let scroll = self.scene.borrow().as_ref().and_then(|scene| scene.view().map(|view| view.scroll_to(range)));
+        if let Some(scroll) = scroll {
+            self.scroll_to_pixels(scroll);
+        }
+    }
+
+    /// Scrolls so that a cell is at the corner.
+    pub fn show_at_corner(&self, cell: CellRef) {
+        if let Some(layout) = self.sheet_layout() {
+            self.scroll_to_pixels((layout.columns.start(cell.column), layout.rows.start(cell.row)));
+        }
+    }
+
+    /// Takes the scroll bars that the control around the grid has for it.
+    pub fn set_scroll_bars(&self, horizontal: Option<&Ref<ScrollBar>>, vertical: Option<&Ref<ScrollBar>>) {
+        let mut events = Vec::new();
+        for (is_vertical, bar) in [(false, horizontal), (true, vertical)] {
+            let Some(bar) = bar else { continue };
+            let weak = self.to_ref().downgrade();
+            events.push(bar.scroll(move |e| {
+                if let Some(this) = weak.upgrade() {
+                    this.scroll_from_bar(is_vertical, e.scroll_event_type(), e.new_value());
+                }
+            }));
+        }
+        *self.bar_events.borrow_mut() = events;
+        *self.bars.borrow_mut() = [horizontal.cloned(), vertical.cloned()];
+        self.update_scroll_bars();
+    }
+
+    fn scroll_from_bar(&self, is_vertical: bool, kind: ScrollEventType, value: f64) {
+        let Some((_, place)) = self.place() else {
+            return;
+        };
+        let Some(layout) = self.sheet_layout() else {
+            return;
+        };
+        let (track, now) = if is_vertical { (&layout.rows, place.scroll.1) } else { (&layout.columns, place.scroll.0) };
+        // The arrows go on beyond the cells with content.
+        let to = match kind {
+            ScrollEventType::SmallIncrement => track.end_of(track.at(now)),
+            ScrollEventType::SmallDecrement if track.start(track.at(now)) < now => track.start(track.at(now)),
+            ScrollEventType::SmallDecrement => track.start(track.at((now - 1).max(0))),
+            ScrollEventType::LargeIncrement => now + self.page_length(is_vertical),
+            ScrollEventType::LargeDecrement => now - self.page_length(is_vertical),
+            _ => value.round() as i64,
+        };
+        self.scroll_to_pixels(if is_vertical { (place.scroll.0, to) } else { (to, place.scroll.1) });
+    }
+
+    fn page_length(&self, is_vertical: bool) -> i64 {
+        let scene = self.scene.borrow();
+        let Some(view) = scene.as_ref().and_then(SheetScene::view) else {
+            return 1;
+        };
+        let bands = if is_vertical { &view.rows } else { &view.columns };
+        bands.last().map_or(1, |band| band.length).max(1)
+    }
+
+    fn update_scroll_bars(&self) {
+        let bars = self.bars.borrow().clone();
+        if bars.iter().all(Option::is_none) {
+            return;
+        }
+        let Some((_, place)) = self.place() else {
+            return;
+        };
+        let Some(view) = self.layout() else { return };
+        let used = self.read(|_, sheet| sheet.cells.formatted_range()).flatten();
+        let used = used.map_or((0, 0), |used| (used.end.column, used.end.row));
+        for (bar, track, bands, used, now) in [
+            (&bars[0], &view.sheet.columns, &view.columns, used.0, place.scroll.0),
+            (&bars[1], &view.sheet.rows, &view.rows, used.1, place.scroll.1),
+        ] {
+            let (Some(bar), Some(band)) = (bar, bands.last()) else {
+                continue;
+            };
+            let first = if bands.len() > 1 { band.origin.min(bands[0].length) } else { 0 };
+            let length = band.length.max(1);
+            // Some room behind the content, and never less than what is seen now.
+            let most = (track.end_of(used) + length / 4 - length).max(now).clamp(first, track.end());
+            bar.set_minimum(first as f64);
+            bar.set_maximum(most as f64);
+            bar.set_viewport_size(length as f64);
+            bar.set_value(RangeBase::value_property(), now.max(first) as f64);
+        }
+    }
+
+    // Zooming
+
+    /// The zoom in percent.
+    pub fn zoom_percent(&self) -> u32 {
+        (self.zoom() * 100.0).round() as u32
+    }
+
+    pub fn set_zoom_percent(&self, percent: u32) {
+        let size = self.bounds().size();
+        self.zoom_at(f64::from(percent), Point::new(size.width / 2.0, size.height / 2.0));
+    }
+
+    /// Zooms so that the cell at a point stays there.
+    pub(crate) fn zoom_at(&self, percent: f64, point: Point) {
+        let Some(session) = self.session() else {
+            return;
+        };
+        let percent = (percent.round() as i64).clamp(i64::from(MIN_ZOOM), i64::from(MAX_ZOOM)) as u32;
+        if percent == self.zoom_percent() {
+            return;
+        }
+        let under = self.part_at(point);
+        session.change_view(|view| view.zoom = percent);
+        let (Some(((column, x), (row, y))), Some(view), Some((_, place))) = (under, self.layout(), self.place()) else {
+            return;
+        };
+        let along = |track: &ferroui_spreadsheet_rendering::Track, index: u32, part: f64| {
+            track.start(index) + (f64::from(track.size(index)) * part).round() as i64
+        };
+        let (left, top) = (along(&view.sheet.columns, column, x), along(&view.sheet.rows, row, y));
+        let pixels = view.to_pixels(point);
+        let in_band = |bands: &[ferroui_spreadsheet_rendering::Band], at: i64| {
+            bands.last().is_some_and(|band| at >= band.at).then(|| at - bands[bands.len() - 1].at)
+        };
+        let scroll = (
+            in_band(&view.columns, pixels.0).map_or(place.scroll.0, |at| left - at),
+            in_band(&view.rows, pixels.1).map_or(place.scroll.1, |at| top - at),
+        );
+        self.scroll_to_pixels(scroll);
+        self.raise_state();
+    }
+
+    /// The column and the row at a point, and where in them it is.
+    #[allow(clippy::type_complexity)]
+    fn part_at(&self, point: Point) -> Option<((u32, f64), (u32, f64))> {
+        let scene = self.scene.borrow();
+        let scene = scene.as_ref()?;
+        let layout = &scene.view()?.sheet;
+        let (x, y) = scene.to_sheet(point)?;
+        let along = |track: &ferroui_spreadsheet_rendering::Track, at: i64| {
+            let index = track.at(at.max(0));
+            (index, (at.max(0) - track.start(index)) as f64 / f64::from(track.size(index).max(1)))
+        };
+        Some((along(&layout.columns, x), along(&layout.rows, y)))
+    }
+
+    /// Zooms so that the selected cells fill the window.
+    pub fn zoom_to_selection(&self) {
+        let Some(session) = self.session() else {
+            return;
+        };
+        let (Some(layout), Some(view)) = (self.sheet_layout(), self.layout()) else {
+            return;
+        };
+        let Some(range) = session.selection().last().copied() else {
+            return;
+        };
+        let [left, top, right, bottom] = layout.pixels(range);
+        let room = ((view.size.0 - view.headings.0) as f64, (view.size.1 - view.headings.1) as f64);
+        let factor = (room.0 / (right - left).max(1) as f64).min(room.1 / (bottom - top).max(1) as f64);
+        let percent = (self.zoom() * 100.0 * factor).floor().clamp(f64::from(MIN_ZOOM), f64::from(MAX_ZOOM));
+        session.change_view(|view| view.zoom = percent as u32);
+        self.show_at_corner(range.start);
+        self.raise_state();
+    }
+}
+
+pub(crate) fn luminance(color: u32) -> f64 {
+    let part = |shift: u32| f64::from((color >> shift) & 0xFF) / 255.0;
+    0.299 * part(16) + 0.587 * part(8) + 0.114 * part(0)
+}
+
+/// A color with a part of another one.
+fn mix(color: u32, other: u32, part: f64) -> u32 {
+    let mixed = |shift: u32| {
+        let (one, two) = (f64::from((color >> shift) & 0xFF), f64::from((other >> shift) & 0xFF));
+        ((one + (two - one) * part).round() as u32) << shift
+    };
+    0xFF00_0000 | mixed(16) | mixed(8) | mixed(0)
+}

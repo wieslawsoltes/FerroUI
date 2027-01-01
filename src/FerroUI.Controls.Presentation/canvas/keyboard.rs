@@ -63,6 +63,7 @@ impl SlideCanvas {
         let word = e.key_modifiers.intersects(keys.whole_word_text_action_modifiers);
         match e.key {
             Key::Escape => self.escape(),
+            Key::Back | Key::Delete if self.delete_node() => true,
             Key::Back => self.edit(|editor| delete(editor, false, word)).unwrap_or(false),
             Key::Delete => self.edit(|editor| delete(editor, true, word)).unwrap_or(false),
             Key::Enter if !self.points.borrow().is_empty() => self.finish_path(false),
@@ -119,6 +120,10 @@ impl SlideCanvas {
         if self.cancel_drag() {
             return true;
         }
+        if self.is_picking_color() {
+            self.stop_picking_color();
+            return true;
+        }
         if !self.points.borrow().is_empty() {
             self.points.borrow_mut().clear();
             self.overlay.invalidate_visual();
@@ -129,12 +134,19 @@ impl SlideCanvas {
             return true;
         }
         if self.cropped.take().is_some() {
-            self.overlay.invalidate_visual();
+            self.notify_mode();
+            return true;
+        }
+        if self.leave_points() {
             return true;
         }
         self.edit(|editor| {
             if editor.selection().text.is_some() {
                 editor.leave_text();
+                return true;
+            }
+            if editor.chart_part().is_some() {
+                editor.select_chart_part(None);
                 return true;
             }
             // A shape in a group gives the selection back to the group.
@@ -156,6 +168,11 @@ impl SlideCanvas {
     /// Moves the selected shapes with the arrow keys: a step, or one pixel with Control. Without a
     /// selection the keys are for the list of slides or for scrolling.
     fn nudge(&self, key: Key, command: bool, shift: bool) -> bool {
+        if self.read(|editor| editor.chart_part().is_some()).unwrap_or(false) {
+            // Up and down go through the parts of a chart, left and right through the points of a series.
+            let (is_back, in_series) = (matches!(key, Key::Left | Key::Down), matches!(key, Key::Left | Key::Right));
+            return self.edit(|editor| editor.step_chart_part(is_back, in_series)).unwrap_or(false);
+        }
         if self.read(|editor| editor.selection().is_empty()).unwrap_or(true) {
             return false;
         }

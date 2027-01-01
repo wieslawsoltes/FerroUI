@@ -22,7 +22,7 @@ use ferroui_presentation::render::LaidShape;
 use std::rc::Rc;
 
 /// How far the pointer moves before a press becomes a drag.
-const DRAG_DISTANCE: f64 = 3.0;
+pub(super) const DRAG_DISTANCE: f64 = 3.0;
 
 /// By what a selection of text grows while it is dragged.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -110,6 +110,9 @@ pub(super) enum Drag {
         points: Vec<Point>,
     },
     Crop(super::crop::CropDrag),
+    Node(super::nodes::NodeDrag),
+    /// Moving a part of a chart, or one of its sides.
+    Chart(super::chart::ChartDrag),
 }
 
 /// What of the keyboard changes a drag.
@@ -139,6 +142,14 @@ impl InputElementImpl for SlideCanvas {
         this.focus();
         let point = e.get_current_point(Some(this));
         let keys = Keys::of(e.key_modifiers());
+        if this.is_picking_color() {
+            match point.properties.is_left_button_pressed {
+                true => this.take_color(this.to_sheet(point.position)),
+                false => this.stop_picking_color(),
+            }
+            e.set_handled(true);
+            return;
+        }
         if point.properties.is_right_button_pressed {
             this.press_right(point.position);
             e.set_handled(true);
@@ -155,7 +166,7 @@ impl InputElementImpl for SlideCanvas {
         this.set_pointer(Some(this.to_sheet(at)));
         if matches!(&*this.drag.borrow(), Drag::None) {
             this.update_cursor_at(at);
-            if !this.points.borrow().is_empty() || this.shows_sites() {
+            if !this.points.borrow().is_empty() || this.shows_sites() || this.is_picking_color() {
                 this.overlay.invalidate_visual();
             }
             return;
@@ -218,7 +229,7 @@ impl InputElementImpl for SlideCanvas {
 }
 
 impl SlideCanvas {
-    fn start_drag(&self, drag: Drag) {
+    pub(super) fn start_drag(&self, drag: Drag) {
         *self.drag.borrow_mut() = drag;
         self.overlay.invalidate_visual();
     }
@@ -247,6 +258,7 @@ impl SlideCanvas {
         match self.target_at(at) {
             Target::Handle(handle) => self.press_handle(handle, point),
             Target::Crop(side) => self.press_crop(side, point),
+            Target::Node(part) => self.press_node(part, point, keys),
             Target::ColumnLine(table, column) => {
                 let width = self.table_lengths(table, true).get(column).copied().unwrap_or(0);
                 self.edit(|editor| {
@@ -308,6 +320,9 @@ impl SlideCanvas {
     }
 
     fn press_handle(&self, handle: Handle, point: Point) {
+        if let HandleKind::ChartPart(side) = handle.kind {
+            return self.press_chart_handle(side, point);
+        }
         let Some(laid) = self.laid() else { return };
         let Some(shape) = laid.shape(handle.shape) else { return };
         let snap = self.snapper();
@@ -316,7 +331,7 @@ impl SlideCanvas {
             editor.begin_gesture();
         });
         let drag = match handle.kind {
-            HandleKind::Resize(side) => Drag::Resize {
+            HandleKind::Resize(side) | HandleKind::ChartPart(side) => Drag::Resize {
                 start: point,
                 shape: handle.shape,
                 handle: side,
@@ -362,6 +377,10 @@ impl SlideCanvas {
                 editor.select(Selection::shapes(shapes));
             });
             self.start_drag(Drag::Press { start: point, then: None });
+            return;
+        }
+        let is_chart = self.read(|editor| editor.selected_chart() == Some(id)).unwrap_or(false);
+        if is_chart && self.press_chart(point, clicks) {
             return;
         }
         if clicks == 2 {
@@ -488,6 +507,7 @@ impl SlideCanvas {
         self.set_tool(EditorTool::Select);
         let point = self.to_sheet(at);
         match self.target_at(at) {
+            _ if self.press_node_menu(at) => {}
             Target::Text(_, place) => {
                 let inside = self.read(|editor| {
                     if let Some(equation) = editor.selection().equation() {
@@ -710,6 +730,8 @@ impl SlideCanvas {
                 }
             }
             Drag::Crop(crop) => self.drag_crop(crop, point, keys),
+            Drag::Node(node) => self.drag_node(node, point, keys),
+            Drag::Chart(chart) => self.drag_chart(chart, point, keys),
         }
         *self.drag.borrow_mut() = drag;
         self.overlay.invalidate_visual();
@@ -771,12 +793,14 @@ impl SlideCanvas {
             }
             Drag::Stroke { points } => self.finish_stroke(&points),
             Drag::Crop(_) => self.end_gesture("Crop"),
+            Drag::Node(node) => self.release_node(&node),
+            Drag::Chart(chart) => self.release_chart(&chart),
         }
         self.refresh();
         self.update_cursor_at(at);
     }
 
-    fn end_gesture(&self, name: &'static str) {
+    pub(super) fn end_gesture(&self, name: &'static str) {
         self.edit(|editor| editor.end_gesture(name));
     }
 
@@ -789,8 +813,13 @@ impl SlideCanvas {
     fn update_cursor_at(&self, at: Point) {
         let cursor = if self.is_read_only.get() {
             StandardCursorType::Arrow
+        } else if self.is_picking_color() {
+            StandardCursorType::Cross
         } else {
-            self.tool().cursor().unwrap_or_else(|| self.cursor_of(&self.target_at(at)))
+            self.tool().cursor().unwrap_or_else(|| match self.target_at(at) {
+                Target::Shape(_) if self.is_on_chart_part(self.to_sheet(at)) => StandardCursorType::Arrow,
+                target => self.cursor_of(&target),
+            })
         };
         self.set_cursor_type(cursor);
     }
@@ -802,12 +831,15 @@ impl SlideCanvas {
                     let rotation = self.laid().and_then(|laid| Some(laid.shape(handle.shape)?.transform.rotation));
                     resize_cursor(side, f64::from(rotation.unwrap_or(0)) / 60_000.0)
                 }
+                HandleKind::ChartPart(side) => resize_cursor(side, 0.0),
                 HandleKind::Rotate => StandardCursorType::Hand,
                 HandleKind::Adjust(_) => StandardCursorType::Arrow,
                 HandleKind::ConnectorEnd { .. } => StandardCursorType::Cross,
             },
             Target::Crop(Some(side)) => resize_cursor(*side, 0.0),
             Target::Crop(None) | Target::Shape(_) => StandardCursorType::SizeAll,
+            Target::Node(super::nodes::NodePart::Segment(..)) => StandardCursorType::Cross,
+            Target::Node(_) => StandardCursorType::Hand,
             Target::ColumnLine(..) => StandardCursorType::SizeWestEast,
             Target::RowLine(..) => StandardCursorType::SizeNorthSouth,
             Target::Text(..) => StandardCursorType::Ibeam,
