@@ -544,8 +544,11 @@ impl Presentation {
             SheetKind::Notes | SheetKind::NotesMaster => (self.notes_master.as_ref(), None),
             SheetKind::HandoutMaster => (self.handout_master.as_ref(), None),
         };
-        let mut theme = master.map(|master| master.theme(&self.package)).unwrap_or_default();
-        let theme_uri = master.map(|master| Arc::clone(&master.theme_uri)).unwrap_or_default();
+        // A page of notes without a master looks as it does with the one that it gets.
+        let without = sheet.kind == SheetKind::Notes && master.is_none();
+        let of_theme = master.or_else(|| self.masters.first().filter(|_| without));
+        let mut theme = of_theme.map(|master| master.theme(&self.package)).unwrap_or_default();
+        let theme_uri = of_theme.map(|master| Arc::clone(&master.theme_uri)).unwrap_or_default();
         for sheet in [layout.as_ref(), Some(sheet)].into_iter().flatten() {
             let over = sheet.related(rel::THEME_OVERRIDE).and_then(|uri| self.package.part(&uri)?.element().ok());
             if let Some(over) = over {
@@ -554,7 +557,8 @@ impl Presentation {
         }
         let master = master
             .filter(|_| !matches!(sheet.kind, SheetKind::Master | SheetKind::NotesMaster | SheetKind::HandoutMaster));
-        let master = master.map(|master| master.entry.get(&self.package));
+        let usual = || Arc::new(super::template::notes_master("", self.notes_size(), self.slide_size()));
+        let master = master.map(|master| master.entry.get(&self.package)).or_else(|| without.then(usual));
         let colors = sheet
             .colors
             .clone()
@@ -571,6 +575,7 @@ impl Presentation {
             table_styles: Arc::clone(&self.table_styles),
             package: Arc::clone(&self.package),
             default_text: Arc::clone(&self.default_text),
+            sizes: [self.notes_size(), self.slide_size()],
         }
     }
 

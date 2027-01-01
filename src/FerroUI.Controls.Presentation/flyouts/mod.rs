@@ -12,7 +12,10 @@ mod tests;
 mod text;
 
 pub use gallery::{FlyoutChoices, FlyoutRow};
+pub use slides::slide_tile;
 
+use crate::commands::EditorCommand;
+use crate::editor::menus::Entry;
 use crate::editor::PresentationEditor;
 use ferroui_base::media::Color;
 use ferroui_base::Ref;
@@ -191,6 +194,22 @@ impl PresentationEditor {
     /// gallery, and when there is nothing to choose.
     pub fn flyout_choices(&self, flyout: EditorFlyout) -> Option<FlyoutChoices> {
         self.gallery(flyout).map(|gallery| FlyoutChoices::new(gallery, self))
+    }
+
+    /// The commands that a flyout offers beside its choices.
+    pub fn flyout_commands(&self, flyout: EditorFlyout) -> Vec<EditorCommand> {
+        fn collect(entries: &[Entry], found: &mut Vec<EditorCommand>) {
+            for entry in entries {
+                match entry {
+                    Entry::Command(command) => found.push(*command),
+                    Entry::Menu(_, entries) => collect(entries, found),
+                    Entry::Other(..) | Entry::Line => {}
+                }
+            }
+        }
+        let mut found = self.gallery(flyout).map(|gallery| gallery.commands()).unwrap_or_default();
+        collect(&self.flyout_menu(flyout).unwrap_or_default(), &mut found);
+        found
     }
 
     /// What a flyout has in it, made for what is selected now; `None` for a menu, and when there is
