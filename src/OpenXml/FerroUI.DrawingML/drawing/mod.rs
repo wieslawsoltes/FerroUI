@@ -1,0 +1,24 @@
+//! Drawing: what a shape becomes, as a [`Scene`] of commands over the rendering contracts.
+//!
+//! A scene holds geometries, brushes, bitmaps and glyph runs of a render backend, so it is made
+//! once and drawn many times: into a drawing context of any backend ([`ImmediateTarget`]), or into
+//! whatever implements [`DrawTarget`], such as the recorder of the compositor.
+
+mod effects;
+mod images;
+mod paint;
+mod scene;
+mod shape;
+mod stroke;
+#[cfg(test)]
+mod tests;
+
+pub use images::{Image, ImageCache, ImageContent, ImageSource, NoImages};
+pub use paint::{fill_brush, solid_brush, PaintArea};
+pub use scene::{DrawCommand, DrawTarget, Group, ImmediateTarget, Layer, Scene};
+pub use shape::{Painter, ShapeInput};
+pub use stroke::{line_pen, stroke_path};
+
+pub(crate) use effects::EffectInput;
+pub(crate) use scene::rectangle_path;
+pub(crate) use shape::place;
