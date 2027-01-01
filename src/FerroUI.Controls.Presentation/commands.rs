@@ -189,6 +189,7 @@ commands! {
     // Charts
     /// Makes series of the rows of the data, or of its columns again.
     SwitchRowColumn, "Switch Row/Column", "";
+    EditChartData, "Edit Data", "";
     EditChartTitle, "Edit Text…", "";
 
     // Arrange
@@ -360,6 +361,7 @@ impl EditorCommand {
             C::DeleteEquationRow => "DeleteRows",
             C::DeleteEquationColumn => "DeleteColumns",
             C::SwitchRowColumn => "ChartSwitch",
+            C::EditChartData => "ChartData",
             _ => self.name(),
         };
         ferroui_controls_office::icon_names().find(|icon| *icon == name)

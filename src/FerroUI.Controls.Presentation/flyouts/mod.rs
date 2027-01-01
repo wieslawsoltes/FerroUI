@@ -14,6 +14,7 @@ mod tests;
 mod text;
 
 pub(crate) use charts::chart_menu;
+pub(crate) use gallery::connect_eyedropper;
 pub use gallery::{FlyoutChoices, FlyoutRow};
 pub use slides::slide_tile;
 

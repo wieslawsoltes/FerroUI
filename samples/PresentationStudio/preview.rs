@@ -105,6 +105,10 @@ fn main() {
                 assert!(ribbon.select_tab_id(tab), "the chart has tabs");
                 save(&window, &folder.join(format!("{tab}.png")));
             }
+            studio.editor().execute(EditorCommand::EditChartData);
+            ribbon.select_tab_id("chartDesign");
+            save(&window, &folder.join("chart-data.png"));
+            studio.editor().execute(EditorCommand::EditChartData);
             studio.session().edit(|editor| editor.select_chart_part(Some(Part::Legend)));
             studio.editor().execute(EditorCommand::FormatPane);
             save(&window, &folder.join("chart-part.png"));

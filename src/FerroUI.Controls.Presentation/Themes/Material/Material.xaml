@@ -75,4 +75,6 @@
       </ControlTheme>
     </ResourceDictionary>
   </Styles.Resources>
+  <!-- The cells with the data of a chart. -->
+  <StyleInclude Source="ferres://FerroUI.Controls.Spreadsheet/Themes/Material/Material.xaml" />
 </Styles>

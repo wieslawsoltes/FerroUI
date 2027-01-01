@@ -18,12 +18,13 @@ use ferroui_drawingml::text::TextBody;
 use ferroui_drawingml::transform::EmuRect;
 use ferroui_openxml::units::{pixels_to_emu, EMU_PER_INCH};
 use ferroui_openxml_charts::model::AxisKind;
-use ferroui_openxml_charts::{ChartKind, Part, Stacking};
+use ferroui_openxml_charts::{ChartKind, ChartSpace, Defaults, Part, Stacking};
 use ferroui_platform_integration::headless::HeadlessWindowExtensions;
 use ferroui_presentation::edit::{FooterDate, Selection, TextPlace};
 use ferroui_presentation::model::{Presentation, Shape, SheetRef};
 use ferroui_presentation::show::{LinkAction, ShowKind, ShowSettings};
 use ferroui_presentation::timing::{Preset, Target, Trigger};
+use ferroui_spreadsheet_core::{CellRef, CellValue, RangeRef};
 use std::cell::Cell;
 use std::rc::Rc;
 use std::sync::Arc;
@@ -285,6 +286,60 @@ fn slides_of_another_presentation_are_taken() {
         press(&button("Insert All").unwrap());
         assert_eq!(stage.session.read(|editor| editor.document().slide_count()), before + 2 + count);
         press(&button("Use Design").unwrap());
+        stage.close();
+    });
+}
+
+#[test]
+fn the_data_of_a_chart_are_edited_under_the_slide() {
+    run(|| {
+        let stage = stage();
+        let chart = stage.session.edit(|editor| editor.insert_chart(ChartKind::Column(Stacking::None))).unwrap();
+        settle();
+        let values = || {
+            stage.session.read(|editor| {
+                let space = ChartSpace::read(&editor.chart_markup(chart).unwrap(), Defaults::Later).unwrap();
+                space.series().map(|(_, series)| series.values.values.clone()).collect::<Vec<_>>()
+            })
+        };
+        let before = values();
+        stage.execute(C::EditChartData);
+        assert!(stage.control.status().unwrap().is_checked(C::EditChartData));
+        assert!(!stage.control.notes_box().is_effectively_visible());
+        let cells = stage.control.chart_data_editor().unwrap();
+        assert!(cells.is_attached_to_visual_tree() && cells.bounds().height > 100.0);
+        assert!(cells.is_keyboard_focus_within());
+        let data = cells.session().unwrap();
+        // A value that is typed is seen in the chart.
+        let at = CellRef::new(1, 1);
+        let put = |row: u32, column: u32, text: &str| {
+            let at = CellRef::new(row, column);
+            data.select(&[RangeRef::new(at, at)], at);
+            settle();
+            stage.window.key_text_input(text);
+            stage.key(Key::Enter, NONE);
+        };
+        put(1, 1, "12");
+        assert_eq!(values()[0][0], Some(12.0));
+        // A row below the others becomes a category, and a column beside them a series.
+        let (rows, columns) = (before[0].len() as u32, before.len() as u32);
+        put(rows + 1, 1, "7");
+        assert_eq!((values()[0].len(), values()[0].last()), (before[0].len() + 1, Some(&Some(7.0))));
+        put(1, columns + 1, "3");
+        assert_eq!(values().len(), before.len() + 1);
+        // Undo takes back all that was typed, and the cells follow it.
+        stage.execute(C::Undo);
+        assert_eq!(values(), before);
+        assert!(stage.control.chart_data_editor().is_some());
+        let value = data.read_workbook(|workbook| workbook.sheet_at(0).unwrap().cells.value(at));
+        assert_eq!(value, CellValue::Number(before[0][0].unwrap()));
+        stage.execute(C::SwitchRowColumn);
+        assert_eq!(values().len(), before[0].len());
+        // The cells go with the chart.
+        stage.session.edit(|editor| editor.new_slide(None));
+        settle();
+        assert!(stage.control.chart_data_editor().is_none());
+        assert!(stage.control.notes_box().is_effectively_visible());
         stage.close();
     });
 }

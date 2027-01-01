@@ -2681,6 +2681,7 @@ dependencies = [
  "ferroui-build",
  "ferroui-controls",
  "ferroui-controls-office",
+ "ferroui-controls-spreadsheet",
  "ferroui-document-text",
  "ferroui-drawingml",
  "ferroui-headless",
@@ -2695,6 +2696,7 @@ dependencies = [
  "ferroui-platform-integration",
  "ferroui-presentation",
  "ferroui-printing",
+ "ferroui-spreadsheet-core",
  "ferroui-themes-fluent",
  "rustc-hash 2.1.3",
 ]

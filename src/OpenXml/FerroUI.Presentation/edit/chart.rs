@@ -85,7 +85,11 @@ impl ChartTable {
 impl ChartWorkbook {
     /// The data that a new chart of a kind begins with.
     pub fn sample(kind: ChartKind) -> Self {
-        let (workbook, range) = sample_workbook(kind);
+        let (mut workbook, range) = sample_workbook(kind);
+        if let Some(sheet) = workbook.sheet_at(0).map(|sheet| sheet.id).and_then(|id| workbook.sheet_mut(id)) {
+            // The names of the categories have room.
+            Arc::make_mut(&mut sheet.columns).change(0, 0, |column| column.size = Some(12.0));
+        }
         let table =
             workbook.sheet_at(0).map(|sheet| ChartTable { sheet: sheet.id, range, series_in: SeriesIn::Columns });
         Self { workbook, source: Source::default(), table }
@@ -138,6 +142,44 @@ impl ChartWorkbook {
         Self { workbook, source: Source::default(), table }
     }
 
+    /// What the file of the workbook has beside the cells, for an editor that saves it again.
+    pub fn source(&self) -> &Source {
+        &self.source
+    }
+
+    /// The same file with other cells.
+    pub fn with(&self, workbook: Workbook, table: Option<ChartTable>) -> Self {
+        Self { workbook, source: self.source.clone(), table }
+    }
+
+    /// Makes an Excel table of the cells of the chart, which grows with what is typed next to it, or
+    /// finds the one that is there. Returns its number, or `None` for cells that cannot be one.
+    pub fn make_table(&mut self) -> Option<u32> {
+        let place = self.table?;
+        let sheet = self.workbook.sheet(place.sheet)?;
+        if let Some(known) = sheet.tables.iter().find(|table| table.range == place.range) {
+            return Some(known.id);
+        }
+        // The names of the columns would become texts.
+        let header = RangeRef::new(place.range.start, CellRef::new(place.range.start.row, place.range.end.column));
+        let is_name = |cell: CellRef| matches!(sheet.cells.value(cell), CellValue::Text(_) | CellValue::Empty);
+        let first = header.start;
+        if place.range.row_count() < 2 || !header.cells().all(|cell| cell == first || is_name(cell)) {
+            return None;
+        }
+        let mut workbook = self.workbook.clone();
+        if matches!(workbook.sheet(place.sheet)?.cells.value(first), CellValue::Empty) {
+            // As PowerPoint does it: a column has to have a name.
+            workbook.sheet_mut(place.sheet)?.cells.set_value(first, &CellValue::text(" "));
+        }
+        let number = workbook.create_table(place.sheet, place.range, true, None).ok()?;
+        let sheet = workbook.sheet_mut(place.sheet)?;
+        let table = Arc::make_mut(&mut sheet.tables).iter_mut().find(|table| table.id == number)?;
+        table.filter = None;
+        self.workbook = workbook;
+        Some(number)
+    }
+
     fn to_file(&self) -> Option<Vec<u8>> {
         ferroui_spreadsheet_xlsx::write(&self.workbook, &self.source).ok()
     }
@@ -157,6 +199,14 @@ impl Editor {
             ShapeContent::Chart { relationship, is_extended: false, .. } => sheet.resolve(relationship),
             _ => None,
         }
+    }
+
+    /// The chart and its workbook as they are in the file, to see whether they are others.
+    #[allow(clippy::type_complexity)]
+    pub fn chart_files(&self, id: u32) -> Option<(Arc<[u8]>, Option<Arc<[u8]>>)> {
+        let (package, uri) = (self.document().package(), self.chart_uri(id)?);
+        let data = |uri: &str| package.part(uri)?.data().ok();
+        Some((data(&uri)?, package.related(&uri, rel::EMBEDDED_PACKAGE).and_then(|uri| data(&uri))))
     }
 
     /// The markup of a chart, `c:chartSpace`.

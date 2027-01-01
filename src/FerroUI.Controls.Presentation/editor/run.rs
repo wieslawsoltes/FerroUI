@@ -374,6 +374,7 @@ impl PresentationEditor {
             C::DeleteEquationColumn => edit(&|editor| editor.delete_equation_cells(true)),
             // Charts
             C::SwitchRowColumn => edit(&|editor| editor.switch_chart_rows()),
+            C::EditChartData => self.toggle_chart_data(),
             C::EditChartTitle => self.ask_for_chart_title(),
             C::SlideSize => self.ask_for_slide_size(),
             C::ReplaceFonts => self.ask_for_fonts(),

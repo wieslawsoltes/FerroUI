@@ -85,6 +85,8 @@ pub struct EditorStatus {
     pub is_cropping: bool,
     /// Whether the points of a shape are shown and edited.
     pub is_editing_points: bool,
+    /// Whether the cells of a chart are open.
+    pub is_editing_chart_data: bool,
     pub can_edit_points: bool,
     pub can_merge_shapes: bool,
     pub aligns_to_slide: bool,
@@ -100,6 +102,7 @@ impl EditorStatus {
         let canvas = owner.slide_editor().canvas();
         let (tool, is_cropping) = (canvas.tool(), canvas.cropped().is_some());
         let is_editing_points = canvas.edited_points().is_some();
+        let is_editing_chart_data = owner.chart_data_editor().is_some();
         let has_format = session.copied_format().is_some();
         let (options, snap) = (session.view_options(), session.snap_options());
         Some(session.read(|editor: &Editor| {
@@ -150,6 +153,7 @@ impl EditorStatus {
                 tool,
                 is_cropping,
                 is_editing_points,
+                is_editing_chart_data,
                 can_edit_points: editor.shape_for_points().is_some(),
                 can_merge_shapes: editor.can_merge_shapes(),
                 aligns_to_slide: owner.aligns_to_slide(),
@@ -258,7 +262,7 @@ impl EditorStatus {
             C::EquationProfessional | C::EquationLinear | C::EquationLatex | C::EquationText | C::EquationDisplay => {
                 self.equation.is_some()
             }
-            C::SwitchRowColumn => self.chart.is_some(),
+            C::SwitchRowColumn | C::EditChartData => self.chart.is_some(),
             C::EditChartTitle => self.chart.is_some_and(|chart| chart.has_title_text),
             C::EquationRowAbove
             | C::EquationRowBelow
@@ -387,6 +391,7 @@ impl EditorStatus {
             C::CommentsPane => self.pane == Some(EditorPane::Comments),
             C::SelectionPane => self.pane == Some(EditorPane::Selection),
             C::ReuseSlides => self.pane == Some(EditorPane::Reuse),
+            C::EditChartData => self.is_editing_chart_data,
             C::HideBackgroundGraphics => !self.shows_master_shapes,
             _ => false,
         }
@@ -466,6 +471,7 @@ impl EditorStatus {
                 | C::CommentsPane
                 | C::SelectionPane
                 | C::ReuseSlides
+                | C::EditChartData
                 | C::HideBackgroundGraphics
         )
     }

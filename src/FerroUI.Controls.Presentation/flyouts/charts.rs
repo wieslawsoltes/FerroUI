@@ -45,7 +45,11 @@ pub(super) fn insert_gallery(editor: &PresentationEditor) -> Option<Gallery> {
     let insert = |editor: &mut Editor, kind: ChartKind| {
         editor.insert_chart(kind);
     };
-    Some(editor.session()?.read(|editor| kinds(editor, insert)).0.without_preview())
+    let gallery = editor.session()?.read(|editor| kinds(editor, insert)).0.without_preview();
+    // The chart has sample data, so the next step is to type one's own.
+    Some(gallery.after(|editor| {
+        editor.open_chart_data();
+    }))
 }
 
 pub(super) fn kind_gallery(editor: &PresentationEditor) -> Option<Gallery> {
@@ -223,6 +227,6 @@ pub(crate) fn chart_menu(editor: &PresentationEditor) -> Vec<Entry> {
     menu.push(Entry::Menu("Chart Elements", elements(editor)));
     menu.push(Entry::Menu("Select", parts(editor)));
     menu.push(Entry::Line);
-    menu.extend([C::SwitchRowColumn.into(), Entry::Line]);
+    menu.extend([C::EditChartData.into(), C::SwitchRowColumn.into(), Entry::Line]);
     menu
 }

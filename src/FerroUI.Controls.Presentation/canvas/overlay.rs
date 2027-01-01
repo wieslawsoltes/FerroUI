@@ -151,6 +151,7 @@ impl SlideCanvas {
             }
         }
         self.draw_drag(context);
+        self.draw_dropper(context);
     }
 
     fn draw_outline(&self, context: &mut DrawingContext, laid: &Rc<LaidShape>, is_edited: bool) {

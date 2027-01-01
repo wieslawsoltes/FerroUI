@@ -120,6 +120,10 @@ impl SlideCanvas {
         if self.cancel_drag() {
             return true;
         }
+        if self.is_picking_color() {
+            self.stop_picking_color();
+            return true;
+        }
         if !self.points.borrow().is_empty() {
             self.points.borrow_mut().clear();
             self.overlay.invalidate_visual();
