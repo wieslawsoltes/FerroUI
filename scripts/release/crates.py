@@ -61,6 +61,7 @@ SIZE_LIMIT = 10 * 1024 * 1024
 GROUPS = [
     ("core", "Core"),
     ("controls", "Controls and themes"),
+    ("documents", "Office documents"),
     ("markup", "Markup and build"),
     ("rendering", "Render backends and text"),
     ("platforms", "Platforms"),
