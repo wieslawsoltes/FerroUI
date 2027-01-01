@@ -321,6 +321,23 @@ fn what_is_between_two_moves_is_not_drawn_again() {
     }
 }
 
+/// A visual and its holder leave the tree together: the drawing is disposed and the list of the holder still has the item,
+/// whose bounds are asked for once more when another item of the list changed.
+#[test]
+fn the_bounds_of_a_list_with_a_disposed_drawing_are_known() {
+    let scene = Scene::new();
+    let mut tiles = wall();
+    tiles.truncate(2);
+    let (before, positions) = list(&tiles);
+    scene.send(&[], &before, &positions, 0, &[]);
+    let shown = scene.items.bounds();
+    scene.items.items().last().and_then(|item| item.data()).expect("a drawing").dispose();
+    tiles[0].at.1 += 1;
+    let (now, positions) = list(&tiles);
+    scene.apply(&before, &now, &positions, 0, &[]);
+    assert!(shown.is_some() && scene.items.bounds().is_some());
+}
+
 /// One that goes from the start of a list to its end, or back, is all that is drawn again, and one that leaves is as well.
 #[test]
 fn what_an_item_moves_past_is_not_drawn_again() {
