@@ -262,6 +262,11 @@ def laws : List LawEntry := [
   LawEntry.mk "FerroLean.Native.FerroUINative.OSXNativeViewsBelow.one_leave_for_each_stay" "platformOs" "native/FerroUI.Native/src/OSX/FrnView.mm" "L198-L220" "The top-level hears once for each stay over its native views that the pointer left.",
   LawEntry.mk "FerroLean.Native.FerroUINative.OSXNativeViewsBelow.the_holder_follows_its_word" "platformOs" "native/FerroUI.Native/src/OSX/controlhost.mm" "L61-L83" "The holder of a native view is beside the view of the top-level, below it, where it was told so and there is a view around both.",
   LawEntry.mk "FerroLean.Src.Browser.FerroUIBrowser.NativeControls.ts_drag_stays_in_the_view" "platformOs" "src/Browser/FerroUI.Browser/webapp/modules/ferroui/nativeControlHost.ts" "L140-L174" "A drag that began in the view stays there over native controls; then the last region counts.",
+  LawEntry.mk "FerroLean.Src.IOS.FerroUIIOS.NativeViewsBelow.a_touch_goes_to_one_of_them" "platformOs" "src/iOS/FerroUI.iOS/ferro_view.rs" "L395-L403" "A touch in the free part of a native view is for it, and every other one for the view or what is in it.",
+  LawEntry.mk "FerroLean.Src.IOS.FerroUIIOS.NativeViewsBelow.the_holder_is_where_the_view_is" "platformOs" "src/iOS/FerroUI.iOS/ferro_view.rs" "L686-L697" "The holder of the native views has the place, the turn and the opacity of the view after each change of them.",
+  LawEntry.mk "FerroLean.Src.IOS.FerroUIIOS.NativeViewsBelow.a_pixel_comes_back_from_its_point" "platformOs" "src/iOS/FerroUI.iOS/overlay_surface_provider.rs" "L198-L202" "The region of the native views goes to UIKit in points, by a scale above zero, and loses no pixel.",
+  LawEntry.mk "FerroLean.Src.IOS.FerroUIIOS.NativeViewsBelow.a_native_view_lies_on_one_side" "platformOs" "src/iOS/FerroUI.iOS/native_control_host_impl.rs" "L164-L171" "A native view is below the view of the top-level or in it, never both.",
+  LawEntry.mk "FerroLean.Src.IOS.FerroUIIOS.NativeViewsBelow.a_layer_over_native_views_is_not_opaque" "platformOs" "src/iOS/FerroUI.iOS/dawn.rs" "L455-L471" "The layer is not opaque while native views lie below it, whatever the surface asks for.",
 ]
 
 end FerroLean.Registry.PlatformOsPart05
