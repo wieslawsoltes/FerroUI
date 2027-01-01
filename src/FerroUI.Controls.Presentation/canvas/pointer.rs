@@ -857,8 +857,19 @@ fn select_table(editor: &mut Editor, table: u32) {
 }
 
 /// Which shape of a path a click is for, and the one that a click is for when this one is already
-/// selected: the outermost group first, and then what is in it.
+/// selected: the outermost group first, and then what is in it. A shape of a diagram is there
+/// without a click for the diagram, which is selected beside its shapes.
 fn level_in(path: &[Rc<LaidShape>], selected: &[u32]) -> (usize, Option<u32>) {
+    let (level, then) = group_level_in(path, selected);
+    let inner = |level: usize| path.get(level + 1).filter(|_| path[level].shape.diagram().is_some());
+    if inner(level).is_some() {
+        return (level + 1, None);
+    }
+    let then = then.map(|id| inner(level + 1).map_or(id, |laid| laid.shape.id));
+    (level, then)
+}
+
+fn group_level_in(path: &[Rc<LaidShape>], selected: &[u32]) -> (usize, Option<u32>) {
     let is_selected = |laid: &Rc<LaidShape>| selected.contains(&laid.shape.id);
     for level in (0..path.len()).rev() {
         if is_selected(&path[level]) {

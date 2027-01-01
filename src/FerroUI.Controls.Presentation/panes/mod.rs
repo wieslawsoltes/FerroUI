@@ -3,6 +3,7 @@
 mod animation;
 mod chart;
 mod comments;
+mod diagram;
 mod fill;
 pub(crate) mod form;
 mod format;
@@ -35,6 +36,7 @@ pub(crate) fn create(kind: EditorPane) -> Rc<dyn Pane> {
         EditorPane::Comments => comments::CommentsPane::create(),
         EditorPane::Selection => selection::SelectionPane::create(),
         EditorPane::Reuse => reuse::ReusePane::create(),
+        EditorPane::DiagramText => diagram::DiagramPane::create(),
     }
 }
 

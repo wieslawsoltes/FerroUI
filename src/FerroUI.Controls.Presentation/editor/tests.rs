@@ -9,6 +9,7 @@ use ferroui_base::input::{Key, RawInputModifiers};
 use ferroui_base::interactivity::RoutedEventArgs;
 use ferroui_base::{ObjectType, Point, Ref, Visual};
 use ferroui_controls::{Button, CheckBox, ComboBox, Expander, ListBox, NumericUpDown, TextBox};
+use ferroui_controls_office::DiagramOutline;
 use ferroui_controls_office::{ColorButton, PaletteColor, TileView};
 use ferroui_drawingml::fill::Fill;
 use ferroui_drawingml::geometry::PresetShape;
@@ -19,6 +20,7 @@ use ferroui_drawingml::transform::EmuRect;
 use ferroui_openxml::units::{pixels_to_emu, EMU_PER_INCH};
 use ferroui_openxml_charts::model::AxisKind;
 use ferroui_openxml_charts::{ChartKind, ChartSpace, Defaults, Part, Stacking};
+use ferroui_openxml_diagram::LayoutKind;
 use ferroui_platform_integration::headless::HeadlessWindowExtensions;
 use ferroui_presentation::edit::{FooterDate, Selection, TextPlace};
 use ferroui_presentation::model::{Presentation, Shape, SheetRef};
@@ -920,6 +922,78 @@ fn a_screen_reader_finds_and_changes_what_is_on_a_slide() {
         assert!(slides[1].get_name().starts_with("Slide 2"));
         slides[0].get_provider::<dyn ISelectionItemProvider>().unwrap().select().unwrap();
         assert_eq!(stage.session.read(|editor| editor.view()), SheetRef::Slide(0));
+        stage.close();
+    });
+}
+
+#[test]
+fn smart_art_is_edited_on_the_slide_and_in_its_pane() {
+    run(|| {
+        let stage = stage();
+        let frame = stage
+            .session
+            .edit(|editor| editor.insert_diagram(LayoutKind::BasicBlockList, &[(0, "One"), (0, "Two"), (0, "Three")]));
+        let frame = frame.unwrap();
+        settle();
+        let texts = || {
+            let outline = stage.session.read(|editor| editor.diagram_outline()).unwrap_or_default();
+            outline.into_iter().map(|entry| entry.text).collect::<Vec<_>>()
+        };
+        let selected = || stage.session.read(|editor| editor.selection().shapes.clone());
+        let canvas = stage.control.slide_editor().canvas();
+        let at = |x: f64, y: f64| {
+            let bounds = stage.session.read(|editor| editor.laid().shape(frame).unwrap().bounds());
+            let point = Point::new(bounds.x + bounds.width * x, bounds.y + bounds.height * y);
+            canvas.translate_point(canvas.to_canvas(point), &stage.window).unwrap()
+        };
+        // A click takes a shape of the graphic at once, and its empty ground the whole.
+        let node = stage.session.read(|editor| {
+            let laid = editor.laid();
+            let shapes = &laid.shape(frame).unwrap().children;
+            let first = shapes.iter().find(|laid| laid.shape.text.is_some()).unwrap();
+            (first.shape.id, first.bounds())
+        });
+        let edge = Point::new(node.1.x + 6.0, node.1.y + 6.0);
+        let edge = canvas.translate_point(canvas.to_canvas(edge), &stage.window).unwrap();
+        stage.click_window(at(0.01, 0.01), NONE);
+        assert_eq!(selected(), [frame]);
+        stage.click_window(edge, NONE);
+        assert_eq!(selected(), [node.0]);
+        let status = stage.control.status().unwrap();
+        assert!(status.diagram.unwrap().has_node && status.is_enabled(C::AddNodeBelow));
+        assert!(!status.is_enabled(C::DiagramPicture) && !status.is_enabled(C::AddAssistant));
+        stage.execute(C::MoveNodeDown);
+        assert_eq!(texts(), ["Two", "One", "Three"]);
+        stage.execute(C::AddNodeAfter);
+        assert_eq!(texts(), ["Two", "One", "", "Three"]);
+        // What is typed goes into the new shape, and is seen in the pane.
+        stage.execute(C::DiagramTextPane);
+        let outline = stage.all::<DiagramOutline>().pop().unwrap();
+        assert_eq!(outline.inputs().len(), 4);
+        canvas.focus();
+        stage.window.key_text_input("New");
+        settle();
+        assert_eq!(texts(), ["Two", "One", "New", "Three"]);
+        assert_eq!(outline.inputs()[2].text().as_deref(), Some("New"));
+        // What is typed in the pane is one step, and seen on the slide.
+        outline.go_to(0, 3);
+        settle();
+        for letter in ["x", "y"] {
+            stage.window.key_text_input(letter);
+            settle();
+        }
+        assert_eq!(texts(), ["Twoxy", "One", "New", "Three"]);
+        stage.key(Key::Tab, NONE);
+        assert_eq!(texts().len(), 4);
+        stage.execute(C::Undo);
+        assert_eq!(outline.inputs()[0].text().as_deref(), Some("Two"));
+        assert!(stage.control.status().unwrap().is_checked(C::DiagramTextPane));
+        // Without a graphic the pane has no lines.
+        stage.session.edit(|editor| editor.select(Selection::shape(frame)));
+        stage.execute(C::ReverseDiagram);
+        assert!(stage.control.status().unwrap().is_checked(C::ReverseDiagram));
+        stage.execute(C::DiagramToShapes);
+        assert!(stage.control.status().unwrap().diagram.is_none() && outline.inputs().is_empty());
         stage.close();
     });
 }

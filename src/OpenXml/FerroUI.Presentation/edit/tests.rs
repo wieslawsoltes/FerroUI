@@ -1154,7 +1154,7 @@ fn effects_of_the_gallery_replace_and_add() {
     editor.select(Selection::shape(one));
     let text = TextBody::new("One\nTwo\nThree");
     editor.change_shapes("Text", |shape, _| shape.text = Some(Arc::new(text.clone())));
-    assert!(editor.set_text_build(TextBuild::Paragraphs));
+    assert!(editor.set_effect_build(EffectBuild::Paragraphs));
     let parts: Vec<_> = editor.selected_effects().into_iter().map(|it| (it.target, it.trigger)).collect();
     let part = |index| Target::Paragraphs(one, index, index);
     let expected = [
@@ -1165,8 +1165,8 @@ fn effects_of_the_gallery_replace_and_add() {
     ];
     assert_eq!(parts, expected);
     check(&editor);
-    assert!(editor.set_text_build(TextBuild::AsOne));
-    assert_eq!(editor.text_build(), Some(TextBuild::AsOne));
+    assert!(editor.set_effect_build(EffectBuild::AsOne));
+    assert_eq!(editor.effect_build(), Some(EffectBuild::AsOne));
     assert_eq!(editor.selected_effects().len(), 1);
     // A click on the other shape starts it.
     assert!(editor.set_effect_trigger(Some(two)));

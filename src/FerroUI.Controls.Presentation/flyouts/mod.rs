@@ -2,6 +2,7 @@
 //! would do, palettes and menus.
 
 mod charts;
+mod diagrams;
 mod equations;
 mod gallery;
 mod menus;
@@ -14,6 +15,7 @@ mod tests;
 mod text;
 
 pub(crate) use charts::chart_menu;
+pub(crate) use diagrams::diagram_menu;
 pub(crate) use gallery::connect_eyedropper;
 pub use gallery::{FlyoutChoices, FlyoutRow};
 pub use slides::slide_tile;
@@ -106,6 +108,16 @@ flyouts! {
     ChartStyles, "Chart Styles", "ChartStyles";
     /// The parts of the chart, to select one of them.
     ChartParts, "Current Selection", "SelectObjects";
+    // SmartArt
+    InsertDiagram, "SmartArt", "SmartArt";
+    DiagramLayouts, "Change Layout", "Layout";
+    DiagramStyles, "SmartArt Styles", "QuickStyles";
+    DiagramColors, "Change Colors", "ChartColors";
+    AddNode, "Add Shape", "Shapes";
+    /// How the nodes under one of an organization chart are placed.
+    DiagramBranch, "Organization Chart Layout", "Arrange";
+    ConvertDiagram, "Convert", "Ungroup";
+    TextToDiagram, "Convert to SmartArt", "SmartArt";
     // Equations
     Equations, "Equation", "Equation";
     EquationSymbols, "Symbols", "Symbol";
@@ -220,6 +232,11 @@ impl PresentationEditor {
             F::ChartLayouts => charts::layout_gallery(this),
             F::ChartColors => charts::color_gallery(this),
             F::ChartStyles => charts::style_gallery(this),
+            F::InsertDiagram => diagrams::insert_gallery(this),
+            F::DiagramLayouts => diagrams::layout_gallery(this),
+            F::DiagramStyles => diagrams::style_gallery(this),
+            F::DiagramColors => diagrams::color_gallery(this),
+            F::TextToDiagram => diagrams::text_gallery(this),
             _ => equations::gallery(this, flyout),
         }
     }

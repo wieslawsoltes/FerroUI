@@ -41,7 +41,7 @@ use ferroui_controls::{Control, ControlImpl, Decorator, Grid, GridLength, GridUn
 use ferroui_controls_office::PaletteColor;
 use ferroui_presentation::model::SheetRef;
 pub(crate) use reuse::SlideSource;
-pub use status::{ChartStatus, EditorStatus, EquationStatus};
+pub use status::{ChartStatus, DiagramStatus, EditorStatus, EquationStatus};
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
@@ -66,6 +66,8 @@ pub enum EditorPane {
     Selection,
     /// The slides of another presentation.
     Reuse,
+    /// The text of the selected SmartArt graphic.
+    DiagramText,
 }
 
 /// A command that the editor leaves to the application, such as one for a slide show.
@@ -308,6 +310,9 @@ impl PresentationEditor {
         let weak = this.downgrade();
         this.editor.canvas().set_open_handler(Some(Rc::new(move |_| {
             if let Some(this) = weak.upgrade() {
+                if this.ask_for_diagram_picture() {
+                    return;
+                }
                 if !this.ask_for_chart_title() {
                     this.show_pane(Some(EditorPane::Format));
                 }

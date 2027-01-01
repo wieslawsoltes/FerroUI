@@ -227,6 +227,9 @@ impl PresentationEditor {
             F::EquationAlphabets => alphabets(self),
             F::ChartElements => super::charts::elements(self),
             F::ChartParts => super::charts::parts(self),
+            F::AddNode => super::diagrams::nodes(),
+            F::DiagramBranch => super::diagrams::branches(self),
+            F::ConvertDiagram => commands(&[C::DiagramToText, C::DiagramToShapes]),
             _ => return None,
         })
     }
@@ -258,6 +261,14 @@ impl EditorStatus {
             F::ChartKinds | F::ChartElements | F::ChartLayouts | F::ChartColors | F::ChartStyles | F::ChartParts => {
                 is_open && status.chart.is_some()
             }
+            F::InsertDiagram => is_open,
+            F::DiagramLayouts | F::DiagramStyles | F::DiagramColors => is_open && status.diagram.is_some(),
+            F::AddNode => has(&[C::AddNodeAfter]),
+            F::DiagramBranch => {
+                is_open && status.diagram.is_some_and(|diagram| diagram.format.branch.is_some() && diagram.has_node)
+            }
+            F::ConvertDiagram => has(&[C::DiagramToShapes]),
+            F::TextToDiagram => is_open && status.can_become_diagram,
             F::EquationAlphabets => is_open && status.equation.is_some(),
             F::Equations
             | F::EquationSymbols

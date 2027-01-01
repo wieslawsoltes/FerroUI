@@ -16,6 +16,7 @@ use ferroui_drawingml::properties::Geometry;
 use ferroui_drawingml::text::{Bullet, TextBody};
 use ferroui_drawingml::transform::EmuRect;
 use ferroui_openxml::units::pixels_to_emu;
+use ferroui_openxml_diagram::LayoutKind;
 use ferroui_presentation::edit::{Selection, TextPlace};
 use ferroui_presentation::model::{Shape, SheetRef};
 use ferroui_presentation::transition::TransitionKind;
@@ -75,6 +76,8 @@ struct Editors {
     picture: u32,
     table: u32,
     chart: u32,
+    /// A shape of an organization chart.
+    diagram: u32,
 }
 
 fn editors() -> Editors {
@@ -82,7 +85,7 @@ fn editors() -> Editors {
     control.set_session(Some(&session));
     let window = window_with(control.clone(), 1200.0, 800.0);
     let emu = pixels_to_emu;
-    let (shape, picture, table, chart) = session.edit(|editor| {
+    let (shape, picture, table, chart, diagram) = session.edit(|editor| {
         let place = EmuRect::new(emu(60.0), emu(60.0), emu(300.0), emu(200.0));
         let mut shape = Shape::drawn(Geometry::preset(PresetShape::from_name("rect").unwrap()), place);
         *shape.text_mut() = TextBody::new("One\nTwo");
@@ -90,10 +93,14 @@ fn editors() -> Editors {
         let picture = editor.insert_picture(&PICTURE.into(), "Picture", None).unwrap();
         editor.insert_table(3, 3, None, "{5C22544A-7EE6-4342-B048-85BDC9FD1C3A}");
         let table = editor.selection().single().unwrap();
-        (shape, picture, table, editor.insert_chart(ferroui_openxml_charts::ChartKind::ALL[0]).unwrap())
+        let chart = editor.insert_chart(ferroui_openxml_charts::ChartKind::ALL[0]).unwrap();
+        editor.insert_diagram(LayoutKind::OrganizationChart, &[(0, "One"), (1, "Two"), (1, "Three")]);
+        let node = editor.diagram_outline().unwrap()[0].id.clone();
+        assert!(editor.select_diagram_node(&node));
+        (shape, picture, table, chart, editor.selection().single().unwrap())
     });
     settle();
-    Editors { stage: Stage { window, control, session }, shape, picture, table, chart }
+    Editors { stage: Stage { window, control, session }, shape, picture, table, chart, diagram }
 }
 
 impl Editors {
@@ -148,6 +155,8 @@ fn every_flyout_has_something_for_its_selection() {
             let shape = match flyout {
                 F::PictureStyles | F::PictureCorrections | F::PictureColor | F::PictureTransparency => editors.picture,
                 F::ResetPicture => editors.picture,
+                F::DiagramLayouts | F::DiagramStyles | F::DiagramColors | F::AddNode => editors.diagram,
+                F::DiagramBranch | F::ConvertDiagram => editors.diagram,
                 F::ChartKinds | F::ChartElements | F::ChartLayouts => editors.chart,
                 F::ChartColors | F::ChartStyles | F::ChartParts => editors.chart,
                 F::TableStyles | F::CellShading | F::Borders | F::SelectCells | F::DeleteCells => editors.table,
@@ -388,6 +397,36 @@ fn flyouts_are_filled_when_they_open() {
         let scroller = content.find_ancestor_of_type::<ferroui_controls::ScrollViewer>(false).unwrap();
         assert!(scroller.extent().width <= scroller.viewport().width + 0.5, "{:?}", scroller.extent());
         flyout.hide();
+        editors.close();
+    });
+}
+
+#[test]
+fn smart_art_is_chosen_from_galleries() {
+    run(|| {
+        let editors = editors();
+        let (control, session) = (&editors.stage.control, &editors.stage.session);
+        let format = || session.read(|editor| editor.diagram_format()).unwrap();
+        editors.select(editors.diagram);
+        // The tiles show the colors and the styles of the graphic itself, and the slide follows them.
+        for (flyout, name) in [(F::DiagramColors, "SmartArt Colors"), (F::DiagramStyles, "SmartArt Style")] {
+            let before = format();
+            editors.pick(flyout, 4);
+            assert_ne!(format(), before);
+            assert_eq!(editors.undo_name().as_deref(), Some(name));
+        }
+        editors.pick(F::DiagramLayouts, 0);
+        assert_eq!(format().layout, Some(ferroui_controls_office::diagram_layouts()[0].1[0]));
+        assert!(!control.is_flyout_enabled(F::DiagramBranch));
+        // The paragraphs of a shape become the nodes of a graphic.
+        editors.select(editors.shape);
+        assert!(control.is_flyout_enabled(F::TextToDiagram) && !control.is_flyout_enabled(F::DiagramColors));
+        editors.pick(F::TextToDiagram, 0);
+        let texts = session.read(|editor| editor.diagram_outline()).unwrap();
+        assert_eq!(texts.iter().map(|entry| entry.text.as_str()).collect::<Vec<_>>(), ["One", "Two"]);
+        // A new graphic opens the pane for its text.
+        editors.pick(F::InsertDiagram, 3);
+        assert_eq!(control.pane(), Some(crate::editor::EditorPane::DiagramText));
         editors.close();
     });
 }

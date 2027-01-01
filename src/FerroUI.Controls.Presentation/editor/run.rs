@@ -11,6 +11,7 @@ use ferroui_drawingml::table::{CellRange, TableProperties};
 use ferroui_drawingml::text::{
     Autofit, ParagraphProperties, TextAlignment, TextAnchor, TextSpacing, TextWrap, VerticalText,
 };
+use ferroui_openxml_diagram::NodePlace;
 use ferroui_presentation::edit::{
     Alignment, ConnectorKind, Editor, EquationForm, LetterCase, Order, Selection, SnapOptions,
 };
@@ -376,6 +377,27 @@ impl PresentationEditor {
             C::SwitchRowColumn => edit(&|editor| editor.switch_chart_rows()),
             C::EditChartData => self.toggle_chart_data(),
             C::EditChartTitle => self.ask_for_chart_title(),
+            // SmartArt
+            C::AddNodeAfter => edit(&|editor| editor.add_diagram_node(NodePlace::After)),
+            C::AddNodeBefore => edit(&|editor| editor.add_diagram_node(NodePlace::Before)),
+            C::AddNodeAbove => edit(&|editor| editor.add_diagram_node(NodePlace::Above)),
+            C::AddNodeBelow => edit(&|editor| editor.add_diagram_node(NodePlace::Below)),
+            C::AddAssistant => edit(&|editor| editor.add_diagram_node(NodePlace::Assistant)),
+            C::PromoteNode => edit(&|editor| editor.promote_diagram_node()),
+            C::DemoteNode => edit(&|editor| editor.demote_diagram_node()),
+            C::MoveNodeUp => edit(&|editor| editor.move_diagram_node(false)),
+            C::MoveNodeDown => edit(&|editor| editor.move_diagram_node(true)),
+            C::ReverseDiagram => edit(&|editor| {
+                editor.change_diagram("Right to Left", |diagram| {
+                    let is_reversed = diagram.is_reversed();
+                    diagram.set_reversed(!is_reversed)
+                })
+            }),
+            C::ResetDiagram => edit(&|editor| editor.reset_diagram()),
+            C::DiagramToText => edit(&|editor| editor.diagram_to_text()),
+            C::DiagramToShapes => edit(&|editor| editor.diagram_to_shapes()),
+            C::DiagramTextPane => self.toggle_pane(EditorPane::DiagramText),
+            C::DiagramPicture => self.ask_for_diagram_picture(),
             C::SlideSize => self.ask_for_slide_size(),
             C::ReplaceFonts => self.ask_for_fonts(),
             C::Freeform => self.take_tool(EditorTool::Freeform),

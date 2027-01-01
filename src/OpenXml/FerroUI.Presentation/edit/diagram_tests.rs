@@ -12,7 +12,7 @@ use ferroui_openxml_diagram::{ColorsKind, LayoutKind, NodePlace, StyleKind};
 /// A slide with a diagram of some texts, which is selected.
 fn with(kind: LayoutKind, texts: &[(usize, &str)]) -> (Editor, u32) {
     let mut editor = editor();
-    let id = editor.insert_diagram_of(kind, texts).unwrap();
+    let id = editor.insert_diagram(kind, texts).unwrap();
     (editor, id)
 }
 
@@ -49,7 +49,7 @@ fn lines(texts: &[(usize, &str)]) -> Vec<(usize, String)> {
 fn every_layout_is_inserted_and_saved() {
     for &kind in LayoutKind::ALL {
         let mut editor = editor();
-        let id = editor.insert_diagram(kind).unwrap();
+        let id = editor.insert_diagram(kind, &[(0, ""), (1, ""), (0, ""), (0, "")]).unwrap();
         let sheet = editor.sheet();
         let parts = sheet.shape(id).unwrap().parts();
         assert!(!parts.is_empty(), "{kind:?}");
@@ -176,7 +176,7 @@ fn shapes_get_looks_and_pictures() {
 #[test]
 fn a_node_shows_a_picture() {
     let mut editor = editor();
-    let id = editor.insert_diagram_of(LayoutKind::PictureCaptionList, &[(0, "One"), (0, "Two")]).unwrap();
+    let id = editor.insert_diagram(LayoutKind::PictureCaptionList, &[(0, "One"), (0, "Two")]).unwrap();
     let shape = editor.part_of(id, "Two");
     editor.select(Selection::shape(shape));
     assert!(editor.can_have_diagram_picture() && editor.set_diagram_picture(&picture()));
@@ -351,6 +351,57 @@ fn shapes_without_a_saved_drawing_are_laid_out() {
     assert!(!again.is_modified());
     assert_eq!(again.sheet().shape(id).unwrap().parts().len(), editor.sheet().shape(id).unwrap().parts().len());
     assert_eq!(again.laid().shape(id).unwrap().children.len(), again.sheet().shape(id).unwrap().parts().len());
+}
+
+#[test]
+fn the_shapes_come_one_by_one() {
+    use crate::edit::EffectBuild;
+    use crate::timing::{EffectClass, Preset, Target, Trigger};
+    let mut editor = editor();
+    let texts = [(0, "One"), (1, "Two"), (2, "Three"), (1, "Four")];
+    let frame = editor.insert_diagram(LayoutKind::OrganizationChart, &texts).unwrap();
+    let node = editor.diagram_outline().unwrap()[1].id.clone();
+    // A shape of the diagram stands for all of it.
+    assert!(editor.select_diagram_node(&node));
+    let preset = Preset::all().iter().find(|preset| preset.class == EffectClass::Entrance).unwrap();
+    assert!(editor.animate(Some(preset), None, false));
+    assert_eq!(editor.effect_build(), Some(EffectBuild::AsOne));
+    assert_eq!(editor.effect_builds(), [EffectBuild::AsOne, EffectBuild::Nodes, EffectBuild::Levels]);
+    let clicks = |editor: &Editor| {
+        let effects = editor.selected_effects();
+        assert!(effects.iter().all(|effect| effect.target.shape() == Some(frame)));
+        (effects.len(), effects.iter().filter(|effect| effect.trigger == Trigger::Click).count())
+    };
+    assert_eq!(clicks(&editor), (1, 1));
+    // A line comes with the node that it goes to.
+    assert!(editor.set_effect_build(EffectBuild::Nodes));
+    assert_eq!((clicks(&editor), editor.effect_build()), ((7, 4), Some(EffectBuild::Nodes)));
+    let targets: Vec<_> = editor.selected_effects().into_iter().map(|effect| effect.target).collect();
+    assert!(targets.iter().all(|target| matches!(target, Target::Diagram(..))));
+    assert!(editor.set_effect_build(EffectBuild::Levels));
+    assert_eq!((clicks(&editor), editor.effect_build()), ((7, 3), Some(EffectBuild::Levels)));
+    // The file has them too.
+    let saved = Presentation::open(editor.document().save().unwrap()).unwrap();
+    let mut again = Editor::new(Rc::clone(editor.renderer()), saved);
+    again.select(Selection::shape(frame));
+    assert_eq!((clicks(&again), again.effect_build()), ((7, 3), Some(EffectBuild::Levels)));
+    assert!(editor.set_effect_build(EffectBuild::AsOne));
+    assert_eq!(clicks(&editor), (1, 1));
+}
+
+#[test]
+fn another_layout_keeps_the_node_selected() {
+    let mut editor = editor();
+    editor.insert_diagram(LayoutKind::BasicCycle, &[(0, "One"), (0, "Two"), (0, "Three")]).unwrap();
+    let node = editor.diagram_outline().unwrap()[2].id.clone();
+    assert!(editor.select_diagram_node(&node));
+    for kind in [LayoutKind::BasicBlockList, LayoutKind::BasicProcess, LayoutKind::OrganizationChart] {
+        assert!(editor.change_diagram("Layout", |diagram| {
+            diagram.set_layout(kind);
+            true
+        }));
+        assert_eq!(editor.diagram_node().as_ref(), Some(&node), "{kind:?}");
+    }
 }
 
 /// How long a letter takes in a large diagram. Run with `--ignored --nocapture`.

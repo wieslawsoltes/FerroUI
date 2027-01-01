@@ -192,6 +192,23 @@ commands! {
     EditChartData, "Edit Data", "";
     EditChartTitle, "Edit Text…", "";
 
+    // SmartArt
+    AddNodeAfter, "Add Shape After", "";
+    AddNodeBefore, "Add Shape Before", "";
+    AddNodeAbove, "Add Shape Above", "";
+    AddNodeBelow, "Add Shape Below", "";
+    AddAssistant, "Add Assistant", "";
+    PromoteNode, "Promote", "";
+    DemoteNode, "Demote", "";
+    MoveNodeUp, "Move Up", "";
+    MoveNodeDown, "Move Down", "";
+    ReverseDiagram, "Right to Left", "";
+    ResetDiagram, "Reset Graphic", "";
+    DiagramToText, "Convert to Text", "";
+    DiagramToShapes, "Convert to Shapes", "";
+    DiagramTextPane, "Text Pane", "";
+    DiagramPicture, "Picture…", "";
+
     // Arrange
     BringToFront, "Bring to Front", "";
     SendToBack, "Send to Back", "";
@@ -362,6 +379,17 @@ impl EditorCommand {
             C::DeleteEquationColumn => "DeleteColumns",
             C::SwitchRowColumn => "ChartSwitch",
             C::EditChartData => "ChartData",
+            C::AddNodeAfter | C::AddNodeBefore | C::AddNodeAbove | C::AddNodeBelow | C::AddAssistant => "Shapes",
+            C::PromoteNode => "DecreaseIndent",
+            C::DemoteNode => "IncreaseIndent",
+            C::MoveNodeUp => "MoveUp",
+            C::MoveNodeDown => "MoveDown",
+            C::ReverseDiagram => "RightToLeft",
+            C::ResetDiagram => "ResetSlide",
+            C::DiagramToText => "TextBox",
+            C::DiagramToShapes => "Shapes",
+            C::DiagramTextPane => "OutlineView",
+            C::DiagramPicture => "InsertPicture",
             _ => self.name(),
         };
         ferroui_controls_office::icon_names().find(|icon| *icon == name)

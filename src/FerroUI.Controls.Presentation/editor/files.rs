@@ -372,6 +372,13 @@ impl PresentationEditor {
         })
     }
 
+    /// Asks for the picture of the selected node of a SmartArt graphic, when it has a place for one.
+    pub(super) fn ask_for_diagram_picture(&self) -> bool {
+        let session = self.session().filter(|_| !self.is_read_only());
+        session.is_some_and(|session| session.read(|editor| editor.can_have_diagram_picture()))
+            && self.with_pictures("Insert Picture", false, |editor, data, _| editor.set_diagram_picture(data))
+    }
+
     pub(super) fn change_picture_file(&self) -> bool {
         self.with_pictures("Change Picture", false, |editor, data, _| editor.replace_picture(data))
     }

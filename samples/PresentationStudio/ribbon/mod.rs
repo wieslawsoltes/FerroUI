@@ -279,6 +279,9 @@ impl Inner {
         } else if status.has_chart() && status.shapes.len() == 1 {
             contexts.push(Context::Chart);
         } else if !status.shapes.is_empty() {
+            if status.diagram.is_some() {
+                contexts.push(Context::Diagram);
+            }
             // A picture is a shape too, with a tab of its own.
             let are_pictures = status.has_pictures();
             contexts.push(if are_pictures { Context::Picture } else { Context::Shape });

@@ -11,6 +11,7 @@ use ferroui_controls_presentation::{EditorCommand, EditorFlyout, EditorView};
 use ferroui_drawingml::geometry::PresetShape;
 use ferroui_drawingml::table::BuiltInStyle;
 use ferroui_openxml_charts::ChartKind;
+use ferroui_openxml_diagram::LayoutKind;
 use ferroui_platform_integration::headless::{
     FerroHeadlessPlatformExtensions, FerroHeadlessPlatformOptions, HeadlessUnitTestSession, HeadlessWindowExtensions,
 };
@@ -151,6 +152,9 @@ fn what_is_selected_brings_its_tab() {
         stage.session().edit(|editor| editor.insert_chart(ChartKind::Pie));
         settle();
         assert!(has("chartDesign") && has("chartFormat") && !has("shape"));
+        stage.session().edit(|editor| editor.insert_diagram(LayoutKind::BasicProcess, &[(0, "One"), (0, "Two")]));
+        settle();
+        assert!(has("diagramDesign") && has("shape") && !has("chartDesign"));
         // What an equation is built of is at hand when one is begun.
         stage.editor().execute(EditorCommand::InsertEquation);
         settle();

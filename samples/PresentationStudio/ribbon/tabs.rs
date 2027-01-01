@@ -73,12 +73,14 @@ pub enum Context {
     Picture,
     Table,
     Chart,
+    Diagram,
     Equation,
     Master,
 }
 
 impl Context {
-    pub const ALL: [Self; 6] = [Self::Master, Self::Shape, Self::Picture, Self::Table, Self::Chart, Self::Equation];
+    pub const ALL: [Self; 7] =
+        [Self::Master, Self::Diagram, Self::Shape, Self::Picture, Self::Table, Self::Chart, Self::Equation];
 
     pub fn id(self) -> &'static str {
         match self {
@@ -86,6 +88,7 @@ impl Context {
             Self::Picture => "picture",
             Self::Table => "table",
             Self::Chart => "chart",
+            Self::Diagram => "diagram",
             Self::Equation => "equation",
             Self::Master => "master",
         }
@@ -97,6 +100,7 @@ impl Context {
             Self::Picture => "Picture Tools",
             Self::Table => "Table Tools",
             Self::Chart => "Chart Tools",
+            Self::Diagram => "SmartArt Tools",
             Self::Equation => "Equation Tools",
             Self::Master => "Slide Master",
         }
@@ -146,6 +150,7 @@ const PARAGRAPH_LINES: &[Item] = &[
         ]),
         Flyout(F::TextColumns, Small),
         Flyout(F::AlignText, Small),
+        Flyout(F::TextToDiagram, Small),
     ]),
 ];
 
@@ -246,7 +251,12 @@ pub const TABS: &[Tab] = &[
             group("Slides", "NewSlide", 30, &[Split(C::NewSlide, F::NewSlide, Large), Command(C::ReuseSlides, Large)]),
             group("Tables", "Table", 90, &[Flyout(F::Table, Large)]),
             group("Images", "InsertPicture", 90, &[Command(C::InsertPicture, Large)]),
-            group("Illustrations", "Shapes", 90, &[Flyout(F::Shapes, Large), Flyout(F::InsertChart, Large)]),
+            group(
+                "Illustrations",
+                "Shapes",
+                90,
+                &[Flyout(F::Shapes, Large), Flyout(F::InsertDiagram, Large), Flyout(F::InsertChart, Large)],
+            ),
             group("Links", "InsertLink", 50, &[Command(C::InsertLink, Large)]),
             group("Comments", "NewComment", 40, &[Command(C::NewComment, Large)]),
             group(
@@ -723,6 +733,33 @@ pub const TABS: &[Tab] = &[
             ),
             group("Arrange", "Arrange", 50, ARRANGE),
             group("Size", "SlideSize", 80, SIZE),
+        ],
+    ),
+    context(
+        Context::Diagram,
+        "diagramDesign",
+        "SmartArt Design",
+        "JS",
+        &[
+            group(
+                "Create Graphic",
+                "SmartArt",
+                80,
+                &[
+                    Split(C::AddNodeAfter, F::AddNode, Large),
+                    Command(C::DiagramTextPane, Large),
+                    Command(C::PromoteNode, Medium),
+                    Command(C::DemoteNode, Medium),
+                    Command(C::ReverseDiagram, Medium),
+                    Command(C::MoveNodeUp, Medium),
+                    Command(C::MoveNodeDown, Medium),
+                    Command(C::DiagramPicture, Medium),
+                    Flyout(F::DiagramBranch, Medium),
+                ],
+            ),
+            group("Layouts", "Layout", 20, &[Gallery(F::DiagramLayouts)]),
+            group("SmartArt Styles", "QuickStyles", 10, &[Flyout(F::DiagramColors, Large), Gallery(F::DiagramStyles)]),
+            group("Reset", "ResetSlide", 50, &[Command(C::ResetDiagram, Large), Flyout(F::ConvertDiagram, Large)]),
         ],
     ),
     context(

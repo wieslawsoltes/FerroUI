@@ -13,6 +13,7 @@ use ferroui_drawingml::geometry::{Merge, PresetShape};
 use ferroui_drawingml::properties::Geometry;
 use ferroui_drawingml::transform::EmuRect;
 use ferroui_openxml_charts::{ChartKind, Part, Stacking};
+use ferroui_openxml_diagram::LayoutKind;
 use ferroui_platform_integration::headless::{
     FerroHeadlessPlatform, FerroHeadlessPlatformExtensions, FerroHeadlessPlatformOptions, HeadlessUnitTestSession,
     HeadlessWindowExtensions,
@@ -123,6 +124,29 @@ fn main() {
                 save(&menu, &folder.join(format!("flyout-{}.png", flyout.name())));
                 menu.close();
             }
+            studio.editor().show_pane(None);
+            studio.session().edit(|editor| {
+                editor.new_slide(None);
+                let texts = [(0, "Chair"), (1, "Design"), (2, "Ada"), (2, "Ben"), (1, "Sales"), (2, "Cleo")];
+                editor.insert_diagram(LayoutKind::OrganizationChart, &texts);
+                let node = editor.diagram_outline().expect("the diagram is selected")[1].id.clone();
+                editor.select_diagram_node(&node);
+            });
+            studio.editor().execute(EditorCommand::DiagramTextPane);
+            run(1_500);
+            assert!(ribbon.select_tab_id("diagramDesign"), "the diagram has a tab");
+            save(&window, &folder.join("smartart.png"));
+            for flyout in [F::InsertDiagram, F::DiagramStyles, F::DiagramColors] {
+                let content = studio.editor().flyout_content(flyout, Rc::new(|| {})).expect("the diagram has choices");
+                let menu = Window::new();
+                menu.set_size_to_content(SizeToContent::WIDTH_AND_HEIGHT);
+                menu.set_content(Some(Rc::new(content)));
+                menu.show();
+                run(200);
+                save(&menu, &folder.join(format!("flyout-{}.png", flyout.name())));
+                menu.close();
+            }
+            studio.editor().show_pane(None);
             if let Some(path) = &path {
                 let source = std::fs::read(path).ok().and_then(|data| Presentation::open(data).ok());
                 studio.editor().reuse_slides("Other.pptx", source.expect("the presentation that is open"));

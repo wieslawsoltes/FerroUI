@@ -13,8 +13,9 @@ use ferroui_drawingml::text::{
 };
 use ferroui_drawingml::transform::{EmuRect, Transform2D};
 use ferroui_geometry::{Matrix, Point, Rect, Size};
-use ferroui_openxml::units::emu_to_pixels;
+use ferroui_openxml::units::{emu_to_pixels, pixels_to_emu};
 use ferroui_openxml::{resolve_target, Package, Relationships};
+use ferroui_openxml_diagram::Diagram;
 use std::cell::{Cell, OnceCell};
 use std::rc::Rc;
 use std::sync::Arc;
@@ -272,6 +273,29 @@ impl SlideRenderer {
         };
         let shapes = context.sheet.shapes.iter().map(|shape| frame.shape(shape, &around)).collect();
         LaidSheet { size: pixels, context, options, behind, shapes, background, slide_image: None }
+    }
+
+    /// Draws a diagram that is not on a sheet as the sheets with a context would show it. The size is
+    /// in pixels. Its nodes do not show what their empty texts are for.
+    pub fn draw_diagram_sample(&self, context: &SheetContext, diagram: &Diagram, size: Size) -> Scene {
+        let (width, height) = (pixels_to_emu(size.width), pixels_to_emu(size.height));
+        let layout = self.lay_out_diagram(diagram, width, height, context);
+        let shapes = shapes_of(layout.shapes, &diagram.data, &[]);
+        let context = Rc::new(context.clone());
+        let frame = Frame {
+            renderer: self,
+            images: Rc::new(PartImages::of_sheet(&context.package, &context.sheet)),
+            context,
+            options: RenderOptions::default(),
+            is_slide: false,
+            background: Rc::default(),
+        };
+        let mut scene = Scene::new();
+        let place = Transform2D::new(EmuRect::new(0, 0, width, height));
+        for laid in frame.children(&shapes, &place, Matrix::IDENTITY, None, &[]) {
+            scene.transformed(&self.scene(&laid), laid.to_sheet());
+        }
+        scene
     }
 
     /// Lays out a changed form of a shape at the same place, for a moment of an animation.

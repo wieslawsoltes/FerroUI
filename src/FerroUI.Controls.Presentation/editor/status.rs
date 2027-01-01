@@ -11,7 +11,7 @@ use ferroui_drawingml::text::{
     Autofit, Bullet, StrikeKind, TextAlignment, TextAnchor, TextSpacing, TextWrap, UnderlineKind, VerticalText,
 };
 use ferroui_openxml_charts::Part;
-use ferroui_presentation::edit::{Editor, SnapOptions, TextFormat};
+use ferroui_presentation::edit::{DiagramFormat, Editor, SnapOptions, TextFormat};
 use ferroui_presentation::model::{Shape, ShapeContent, ShapeLock, SheetRef};
 use ferroui_presentation::transition::{Transition, TransitionKind};
 use std::sync::Arc;
@@ -38,6 +38,16 @@ pub struct ChartStatus {
     pub has_title_text: bool,
 }
 
+/// The state of the selected SmartArt graphic.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct DiagramStatus {
+    pub format: DiagramFormat,
+    /// One of its nodes is selected, or has the caret.
+    pub has_node: bool,
+    /// That node has a place for a picture.
+    pub can_have_picture: bool,
+}
+
 /// The state of an editor for its commands.
 #[derive(Clone, Debug)]
 pub struct EditorStatus {
@@ -55,6 +65,10 @@ pub struct EditorStatus {
     pub equation: Option<EquationStatus>,
     /// The selected chart, when it can be changed.
     pub chart: Option<ChartStatus>,
+    /// The selected SmartArt graphic, when it can be changed, also when a shape in it is selected.
+    pub diagram: Option<DiagramStatus>,
+    /// Whether the text of the selected shape can become a SmartArt graphic.
+    pub can_become_diagram: bool,
     /// The selected shapes.
     pub shapes: Vec<Arc<Shape>>,
     /// The properties of the selected table, and whether some of its cells are selected.
@@ -96,6 +110,13 @@ pub struct EditorStatus {
     pub is_zoom_to_fit: bool,
 }
 
+/// Whether a shape has text of its own, whose paragraphs can be the nodes of a graphic.
+fn can_become_diagram(editor: &Editor, shape: &Shape) -> bool {
+    matches!(shape.content, ShapeContent::Shape)
+        && shape.text.as_ref().is_some_and(|text| !text.is_empty())
+        && editor.diagram_id().is_none()
+}
+
 impl EditorStatus {
     pub(super) fn new(owner: &PresentationEditor) -> Option<Self> {
         let session = owner.session()?;
@@ -127,6 +148,12 @@ impl EditorStatus {
                     is_text: editor.is_equation_text(),
                     is_in_grid: editor.is_in_equation_grid(),
                 }),
+                diagram: editor.diagram_format().map(|format| DiagramStatus {
+                    format,
+                    has_node: editor.diagram_node().is_some(),
+                    can_have_picture: editor.can_have_diagram_picture(),
+                }),
+                can_become_diagram: matches!(shapes[..], [ref shape] if can_become_diagram(editor, shape)),
                 chart: editor.selected_chart().map(|_| ChartStatus {
                     part: editor.chart_part(),
                     has_title_text: editor.chart_title_text().is_some(),
@@ -170,6 +197,10 @@ impl EditorStatus {
     pub fn has_pictures(&self) -> bool {
         let is_picture = |shape: &Arc<Shape>| shape.picture_fill().is_some();
         !self.shapes.is_empty() && self.shapes.iter().all(is_picture)
+    }
+
+    fn has_diagram_node(&self) -> bool {
+        self.diagram.is_some_and(|diagram| diagram.has_node)
     }
 
     /// Whether a chart is selected.
@@ -264,6 +295,13 @@ impl EditorStatus {
             }
             C::SwitchRowColumn | C::EditChartData => self.chart.is_some(),
             C::EditChartTitle => self.chart.is_some_and(|chart| chart.has_title_text),
+            C::AddNodeAfter | C::AddNodeBefore => self.diagram.is_some(),
+            C::AddNodeAbove | C::AddNodeBelow => self.has_diagram_node(),
+            C::AddAssistant => self.diagram.is_some_and(|diagram| diagram.format.is_organization_chart),
+            C::PromoteNode | C::DemoteNode | C::MoveNodeUp | C::MoveNodeDown => self.has_diagram_node(),
+            C::ReverseDiagram => self.diagram.is_some_and(|diagram| diagram.format.can_be_reversed),
+            C::ResetDiagram | C::DiagramToText | C::DiagramToShapes | C::DiagramTextPane => self.diagram.is_some(),
+            C::DiagramPicture => self.diagram.is_some_and(|diagram| diagram.can_have_picture),
             C::EquationRowAbove
             | C::EquationRowBelow
             | C::EquationColumnLeft
@@ -276,7 +314,7 @@ impl EditorStatus {
             C::MergeUnion | C::MergeCombine | C::MergeFragment | C::MergeIntersect | C::MergeSubtract => {
                 self.can_merge_shapes
             }
-            C::Ungroup => self.shapes.iter().any(|shape| shape.is_group()),
+            C::Ungroup => self.shapes.iter().any(|shape| shape.is_group() || shape.diagram().is_some()),
             C::AlignLeft | C::AlignCenter | C::AlignRight | C::AlignTop | C::AlignMiddle | C::AlignBottom => has_shapes,
             C::DistributeHorizontally | C::DistributeVertically => {
                 self.shapes.len() > 2 || (has_shapes && self.aligns_to_slide)
@@ -392,6 +430,8 @@ impl EditorStatus {
             C::SelectionPane => self.pane == Some(EditorPane::Selection),
             C::ReuseSlides => self.pane == Some(EditorPane::Reuse),
             C::EditChartData => self.is_editing_chart_data,
+            C::DiagramTextPane => self.pane == Some(EditorPane::DiagramText),
+            C::ReverseDiagram => self.diagram.is_some_and(|diagram| diagram.format.is_reversed),
             C::HideBackgroundGraphics => !self.shows_master_shapes,
             _ => false,
         }
@@ -472,6 +512,8 @@ impl EditorStatus {
                 | C::SelectionPane
                 | C::ReuseSlides
                 | C::EditChartData
+                | C::DiagramTextPane
+                | C::ReverseDiagram
                 | C::HideBackgroundGraphics
         )
     }

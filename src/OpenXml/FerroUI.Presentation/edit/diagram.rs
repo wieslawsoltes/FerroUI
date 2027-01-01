@@ -18,7 +18,7 @@ use ferroui_drawingml::text::{Bullet, Paragraph, ParagraphProperties, TextBody};
 use ferroui_drawingml::transform::{EmuRect, Transform2D};
 use ferroui_openxml::units::EMU_PER_INCH;
 use ferroui_openxml::{ct, rel, relative_target, resolve_target, Element, Ns, Package, Relationships, SmallStr};
-use ferroui_openxml_diagram::model::{HierarchyBranch, Point, PointKind};
+use ferroui_openxml_diagram::model::{ConnectionKind, HierarchyBranch, Point, PointKind};
 use ferroui_openxml_diagram::{
     drawing, ColorsKind, Diagram, DiagramLayout, LayoutKind, NodePlace, OutlineEntry, ShapeChange, StyleKind,
 };
@@ -438,6 +438,43 @@ impl Editor {
         Some((found.1, found.2))
     }
 
+    /// The shapes of a diagram in the order in which they come after each other: the point of each,
+    /// the level of its node, and whether it is the first one of that. What is between two nodes
+    /// belongs to the second one.
+    pub(super) fn diagram_steps(&self, sheet: &Sheet, shape: &Shape) -> Vec<(SmallStr, usize, bool)> {
+        let diagram = shape.diagram().and_then(|frame| frame.read(self.document().package(), sheet));
+        let Some(diagram) = diagram else { return Vec::new() };
+        let (nodes, shown) = (diagram.outline(), shown_points(&diagram.data));
+        let node = |id: &str| nodes.iter().position(|node| node.id == id);
+        let parents =
+            || diagram.data.connections.iter().filter(|connection| connection.kind == ConnectionKind::ParentOf);
+        let node_of = |point: &Point| {
+            let is_it = |id: &Option<SmallStr>| id.as_ref() == Some(&point.id);
+            let found = parents().find(|it| is_it(&it.parent_transition) || is_it(&it.sibling_transition))?;
+            if is_it(&found.parent_transition) {
+                return node(&found.destination);
+            }
+            let after = parents().filter(|it| it.source == found.source && it.source_order > found.source_order);
+            node(&after.min_by_key(|it| it.source_order).unwrap_or(found).destination)
+        };
+        let mut steps = Vec::new();
+        for part in shape.parts() {
+            let Some(id) = part.diagram_point() else { continue };
+            let point = shown.get(&**id).and_then(|all| all.first());
+            let place = point.and_then(|point| if point.is_node() { node(&point.id) } else { node_of(point) });
+            // What is around or behind all nodes comes with the first one.
+            let is_node = point.is_some_and(|point| point.is_node());
+            steps.push((place.unwrap_or(0), is_node, id.clone()));
+        }
+        steps.sort_by_key(|(place, is_node, _)| (*place, *is_node));
+        let mut before = None;
+        let step = |(place, _, id): (usize, bool, SmallStr)| {
+            let is_first = before.replace(place) != Some(place);
+            (id, nodes.get(place).map_or(0, |node| node.level), is_first)
+        };
+        steps.into_iter().map(step).collect()
+    }
+
     /// Selects the shape of a node of the selected diagram.
     pub fn select_diagram_node(&mut self, node: &str) -> bool {
         let shape = self.diagram_id().and_then(|frame| self.shape_of_node(frame, node));
@@ -475,43 +512,22 @@ impl Editor {
         if !change(&mut changed) {
             return false;
         }
-        self.run(name, merge, |editor| editor.put_diagram(id, changed))
-    }
-
-    /// Puts a diagram with empty nodes on the slide.
-    pub fn insert_diagram(&mut self, kind: LayoutKind) -> Option<u32> {
-        let count = match kind {
-            LayoutKind::OrganizationChart => {
-                return self.insert_diagram_of(kind, &[(0, ""), (1, ""), (1, ""), (1, "")])
+        let node = self.diagram_node();
+        self.run(name, merge, |editor| {
+            let is_done = editor.put_diagram(id, changed);
+            // Another layout has other shapes: the one with the same node takes the place of the
+            // selected one.
+            let sheet = editor.sheet();
+            if editor.selection().shapes.iter().any(|shape| sheet.shape(*shape).is_none()) {
+                let shape = node.and_then(|node| editor.shape_of_node(id, &node));
+                editor.state.selection = Selection::shape(shape.map_or(id, |(shape, _)| shape));
             }
-            LayoutKind::Hierarchy | LayoutKind::HorizontalHierarchy | LayoutKind::LabeledHierarchy => {
-                let nodes = [(0, ""), (1, ""), (2, ""), (2, ""), (1, ""), (2, "")];
-                return self.insert_diagram_of(kind, &nodes);
-            }
-            LayoutKind::HierarchyList => {
-                return self.insert_diagram_of(kind, &[(0, ""), (1, ""), (1, ""), (0, ""), (1, ""), (1, "")]);
-            }
-            LayoutKind::BasicMatrix | LayoutKind::GridMatrix => 4,
-            LayoutKind::TitledMatrix => {
-                return self.insert_diagram_of(kind, &[(0, ""), (1, ""), (1, ""), (1, ""), (1, "")]);
-            }
-            LayoutKind::BasicRadial | LayoutKind::DivergingRadial => {
-                return self.insert_diagram_of(kind, &[(0, ""), (1, ""), (1, ""), (1, ""), (1, "")]);
-            }
-            LayoutKind::BasicBlockList
-            | LayoutKind::BasicCycle
-            | LayoutKind::TextCycle
-            | LayoutKind::BlockCycle
-            | LayoutKind::NondirectionalCycle
-            | LayoutKind::BasicBendingProcess
-            | LayoutKind::RepeatingBendingProcess => 5,
-            _ => 3,
-        };
-        self.insert_diagram_of(kind, &vec![(0, ""); count])
+            is_done
+        })
     }
 
     /// Puts a diagram with some texts on the slide. Each has its level in the outline, from 0.
-    pub fn insert_diagram_of(&mut self, kind: LayoutKind, texts: &[(usize, &str)]) -> Option<u32> {
+    pub fn insert_diagram(&mut self, kind: LayoutKind, texts: &[(usize, &str)]) -> Option<u32> {
         let mut id = None;
         self.run("Insert SmartArt", None, |editor| {
             let place = editor.free_placeholder(&[PlaceholderKind::Object, PlaceholderKind::Diagram]);
@@ -1013,11 +1029,6 @@ impl Editor {
             }
         }
         self.state.view = view;
-    }
-
-    /// Whether the data of a diagram is there, so that it can be changed.
-    pub fn can_change_diagram(&self) -> bool {
-        self.diagram().is_some()
     }
 }
 

@@ -70,6 +70,7 @@ ferroui-media-controls = { workspace = true, optional = true }
 ferroui-media-video = { workspace = true, optional = true }
 ferroui-openxml.workspace = true
 ferroui-openxml-charts.workspace = true
+ferroui-openxml-diagram.workspace = true
 ferroui-presentation.workspace = true
 ferroui-printing.workspace = true
 ferroui-themes-winui.workspace = true

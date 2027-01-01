@@ -22,6 +22,8 @@ use std::rc::Rc;
 
 /// The colors of the handles, which are the same over every slide.
 pub(super) const OUTLINE: u32 = 0xFF7A_7A7A;
+/// The frame of a diagram while shapes of it are selected.
+const FRAME: u32 = 0xFFB0_B0B0;
 pub(super) const HANDLE: u32 = 0xFFFF_FFFF;
 const ADJUST: u32 = 0xFFFF_C83D;
 const CONNECTED: u32 = 0xFF3D_A35D;
@@ -132,6 +134,14 @@ impl SlideCanvas {
         self.draw_text_selection(context);
         let selection = session.read(|editor| editor.selection().clone());
         let is_gesture = session.read(|editor| editor.is_in_gesture()) && !self.composing.get();
+        // A diagram shows its frame while shapes of it are selected.
+        let frame = selection.shapes.first().and_then(|id| {
+            let path = laid.context.sheet.path(*id);
+            path.iter().rev().skip(1).find(|shape| shape.diagram().is_some()).map(|shape| shape.id)
+        });
+        if let Some(frame) = frame.and_then(|id| laid.shape(id)) {
+            polygon(context, &make_pen(FRAME, 1.0, &[]), &frame.corners().map(|corner| self.to_canvas(corner)), true);
+        }
         for id in &selection.shapes {
             let Some(shape) = laid.shape(*id) else { continue };
             if self.cropped.get() == Some(*id) {

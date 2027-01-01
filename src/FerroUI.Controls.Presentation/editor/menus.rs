@@ -155,6 +155,9 @@ impl PresentationEditor {
             menu.extend(commands(&[C::NewComment, C::FormatPane]));
             return menu;
         }
+        if status.diagram.is_some() {
+            menu.extend(crate::flyouts::diagram_menu(self));
+        }
         if status.is_in_text {
             let direction = commands(&[C::LeftToRight, C::RightToLeft]);
             menu.extend(commands(&[C::Bold, C::Italic, C::Underline]));

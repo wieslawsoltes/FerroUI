@@ -13,7 +13,7 @@ use ferroui_drawingml::drawing::{Group, Layer, Scene};
 use ferroui_drawingml::fill::Fill;
 use ferroui_drawingml::line::Line;
 use ferroui_drawingml::properties::Geometry;
-use ferroui_presentation::edit::{Editor, TextBuild};
+use ferroui_presentation::edit::{Editor, EffectBuild};
 use ferroui_presentation::model::Shape;
 use ferroui_presentation::timing::{EffectClass, EffectOption, Moment, Preset, Target, Timeline, Trigger};
 use std::rc::Rc;
@@ -126,24 +126,24 @@ pub(super) fn effect_options(editor: &PresentationEditor) -> Option<Gallery> {
             });
             gallery = gallery.part("Direction", choices.collect());
         }
-        let has_text = editor.selected().iter().any(|laid| {
-            laid.shape.text.as_ref().is_some_and(|text| text.paragraphs.iter().any(|paragraph| !paragraph.is_empty()))
-        });
-        if has_text {
-            let now = editor.text_build();
-            let builds = [("As One Object", TextBuild::AsOne), ("By Paragraph", TextBuild::Paragraphs)];
-            for (name, build) in builds {
-                let text = if now == Some(build) { format!("{name} ✓") } else { name.to_owned() };
-                let run = move |editor: &PresentationEditor| {
-                    if let Some(session) = editor.session() {
-                        session.edit(|editor| editor.set_text_build(build));
-                    }
-                    play(editor);
-                };
-                let icon = if build == TextBuild::AsOne { "TextBox" } else { "Bullets" };
-                gallery = gallery.row(&text, icon, true, run);
-            }
+        let (builds, now) = (editor.effect_builds(), editor.effect_build());
+        let has_builds = builds.len() > 1;
+        for build in builds.into_iter().filter(|_| has_builds) {
+            let text = if now == Some(build) { format!("{} ✓", build.name()) } else { build.name().to_owned() };
+            let run = move |editor: &PresentationEditor| {
+                if let Some(session) = editor.session() {
+                    session.edit(|editor| editor.set_effect_build(build));
+                }
+                play(editor);
+            };
+            let icon = match build {
+                EffectBuild::AsOne => "TextBox",
+                EffectBuild::Paragraphs => "Bullets",
+                EffectBuild::Chart(_) => "Chart",
+                EffectBuild::Nodes | EffectBuild::Levels => "SmartArt",
+            };
+            gallery = gallery.row(&text, icon, true, run);
         }
-        (has_options || has_text).then(|| gallery.selected(selected).after(play))
+        (has_options || has_builds).then(|| gallery.selected(selected).after(play))
     })
 }

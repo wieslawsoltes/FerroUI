@@ -34,7 +34,7 @@ mod table;
 mod tests;
 mod text;
 
-pub use animate::TextBuild;
+pub use animate::EffectBuild;
 pub use arrange::{Alignment, Order};
 pub use chart::{ChartTable, ChartWorkbook};
 pub use clipboard::{Clip, ClipKind, CopiedFormat};
