@@ -1,7 +1,7 @@
 //! Paragraphs, their runs and their properties, and the styles of the list levels.
 
 use super::bullet::{self, Bullet, BulletColor, BulletFont, BulletSize};
-use super::{inherit_fields, CharacterProperties};
+use super::{common_fields, inherit_fields, CharacterProperties};
 use crate::xml::{a, named_enum, ElementExt, Named};
 use ferroui_openxml::{Element, Ns, SmallStr};
 use std::sync::Arc;
@@ -173,6 +173,15 @@ impl ParagraphProperties {
             (own @ None, base) => own.clone_from(base),
             (Some(_), None) => {}
         }
+    }
+
+    /// Forgets what is not the same in `other`, for what several paragraphs have in common.
+    pub fn keep_common(&mut self, other: &Self) {
+        common_fields!(self, other;
+            level, margin_start, margin_end, indent, alignment, default_tab, right_to_left, east_asian_break,
+            latin_break, hanging_punctuation, font_alignment, line_spacing, space_before, space_after,
+            bullet_color, bullet_size, bullet_font, bullet, tabs, characters, extensions,
+        );
     }
 
     /// Takes over what `change` says and leaves the rest as it is.

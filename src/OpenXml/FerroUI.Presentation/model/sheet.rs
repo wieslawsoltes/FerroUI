@@ -166,7 +166,7 @@ impl PartialEq for Sheet {
 
 impl Sheet {
     /// A sheet without shapes.
-    pub(super) fn new(kind: SheetKind, uri: &str) -> Self {
+    pub(crate) fn new(kind: SheetKind, uri: &str) -> Self {
         let identity = Element::new(Ns::P, "nvGrpSpPr")
             .with_child(Element::new(Ns::P, "cNvPr").with_attr("id", "1").with_attr("name", ""))
             .with_child(Element::new(Ns::P, "cNvGrpSpPr"))
@@ -322,6 +322,11 @@ impl Sheet {
         root
     }
 
+    /// The sheet with another content: what [`write`](Self::write) gave, after it was changed.
+    pub(crate) fn with_element(&self, element: Element) -> Self {
+        Self::from_element(self.kind, &self.uri, element, Arc::clone(&self.relationships))
+    }
+
     /// Whether the sheet takes what it does not say from a layout or a master.
     fn is_based(&self) -> bool {
         matches!(self.kind, SheetKind::Slide | SheetKind::Layout | SheetKind::Notes)
@@ -365,6 +370,12 @@ impl Sheet {
 
     pub fn set_attribute(&mut self, name: &str, value: Option<&str>) {
         Arc::make_mut(&mut self.root).put(name, value);
+    }
+
+    /// The number that tells the slide from others, whatever happens to its identifier.
+    pub fn creation_id(&self) -> Option<u32> {
+        let common = self.root.child_local("cSld")?.child_local("extLst")?;
+        common.descendant(Ns::P14, "creationId")?.attr("val")?.trim().parse().ok()
     }
 
     /// Whether the slide is left out of the show.

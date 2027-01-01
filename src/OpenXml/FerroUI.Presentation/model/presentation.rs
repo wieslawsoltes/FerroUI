@@ -1,7 +1,7 @@
 //! The presentation as a whole: its slides and masters, and the package they are saved in.
 
 use super::sheet::{Sheet, SheetKind};
-use super::{CustomShow, Section, SheetContext};
+use super::{CustomShow, Guide, Section, SheetContext};
 use ferroui_drawingml::table::TableStyleList;
 use ferroui_drawingml::text::ListStyle;
 use ferroui_drawingml::theme::Theme;
@@ -33,7 +33,7 @@ impl SheetEntry {
         Arc::new(Self { id, uri, kind, sheet: OnceLock::from(sheet), is_changed: true })
     }
 
-    fn get(&self, package: &Package) -> Arc<Sheet> {
+    pub fn get(&self, package: &Package) -> Arc<Sheet> {
         let read = || {
             // A part that is missing or broken is an empty slide: the others are still there.
             let sheet = Sheet::read(package, &self.uri, self.kind);
@@ -54,7 +54,18 @@ pub(super) struct Master {
 }
 
 impl Master {
-    fn theme(&self, package: &Package) -> Arc<Theme> {
+    /// A master that is not in the package yet, with no layouts.
+    pub fn new(id: u32, sheet: Sheet, theme_uri: &str, theme: Arc<Theme>) -> Self {
+        Self {
+            entry: SheetEntry::changed(id, Arc::new(sheet)),
+            layouts: Vec::new(),
+            theme_uri: theme_uri.into(),
+            theme: OnceLock::from(theme),
+            is_theme_changed: false,
+        }
+    }
+
+    pub fn theme(&self, package: &Package) -> Arc<Theme> {
         let read = || {
             let theme = package.part(&self.theme_uri).and_then(|part| part.element().ok()).map(Theme::read);
             Arc::new(theme.unwrap_or_default())
@@ -63,23 +74,38 @@ impl Master {
     }
 }
 
+/// A sheet of a presentation by its place.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum SheetRef {
+    Slide(usize),
+    /// The page of notes of a slide.
+    Notes(usize),
+    Master(usize),
+    /// A layout by its master and its place in it.
+    Layout(usize, usize),
+    NotesMaster,
+    HandoutMaster,
+}
+
 /// A presentation.
 ///
 /// A clone shares everything with the original, so the states of an undo history cost next to
 /// nothing, and a clone can be saved or drawn on another thread.
 #[derive(Clone, Debug)]
 pub struct Presentation {
-    package: Arc<Package>,
-    uri: Arc<str>,
+    /// The same one for all states of a document.
+    pub(super) identity: Arc<()>,
+    pub(super) package: Arc<Package>,
+    pub(super) uri: Arc<str>,
     /// The root without the lists of slides and masters.
     root: Arc<Element>,
     is_root_changed: bool,
-    slides: Vec<Arc<SheetEntry>>,
-    masters: Vec<Arc<Master>>,
+    pub(super) slides: Vec<Arc<SheetEntry>>,
+    pub(super) masters: Vec<Arc<Master>>,
     notes_master: Option<Arc<Master>>,
     handout_master: Option<Arc<Master>>,
-    table_styles: Arc<TableStyleList>,
-    are_table_styles_changed: bool,
+    pub(super) table_styles: Arc<TableStyleList>,
+    pub(super) are_table_styles_changed: bool,
     default_text: Arc<ListStyle>,
     /// The properties of the document: the title, the author and so on.
     pub properties: Arc<CoreProperties>,
@@ -105,6 +131,7 @@ const ORDER: [&str; 15] = [
     "modifyVerifier",
     "extLst",
 ];
+const GUIDES: &str = "{EFAFB233-063F-42B5-8137-9DF3F51BA10A}";
 const SECTIONS: &str = "{521415D9-36F7-43E2-AB2F-B90AF26B5E84}";
 /// The lowest identifiers of slides, and of masters and layouts.
 const FIRST_SLIDE_ID: u32 = 256;
@@ -159,6 +186,7 @@ impl Presentation {
         let styles = package.related(&uri, rel::TABLE_STYLES).and_then(|uri| package.part(&uri)?.element().ok());
         let default_text = root.child_local("defaultTextStyle").map(ListStyle::read).unwrap_or_default();
         Ok(Self {
+            identity: Arc::default(),
             uri: uri.as_str().into(),
             slides,
             masters,
@@ -204,7 +232,7 @@ impl Presentation {
     }
 
     /// Sets the size of the slides. What is on them stays where it is; see
-    /// [`scale_slides`](Self::scale_slides).
+    /// [`resize_slides`](Self::resize_slides).
     pub fn set_slide_size(&mut self, width: i64, height: i64) {
         // The type is the one of a paper, which the new size is not.
         let size = Element::new(Ns::P, "sldSz").with_attr("cx", width.to_string()).with_attr("cy", height.to_string());
@@ -293,7 +321,7 @@ impl Presentation {
     }
 
     /// The name of a new part that no part and no sheet has.
-    fn free_uri(&self, kind: SheetKind) -> String {
+    pub(super) fn free_uri(&self, kind: SheetKind) -> String {
         let (stem, known) = (kind.stem(), self.entries().map(|entry| entry.uri.to_ascii_lowercase()));
         let known: FxHashSet<String> = known.collect();
         (1u32..)
@@ -303,7 +331,7 @@ impl Presentation {
     }
 
     /// All sheets that the document holds itself.
-    fn entries(&self) -> impl Iterator<Item = &Arc<SheetEntry>> {
+    pub(super) fn entries(&self) -> impl Iterator<Item = &Arc<SheetEntry>> {
         let masters = self.masters.iter().chain(&self.notes_master).chain(&self.handout_master);
         self.slides.iter().chain(masters.flat_map(|master| std::iter::once(&master.entry).chain(&master.layouts)))
     }
@@ -339,22 +367,7 @@ impl Presentation {
 
     /// Inserts a copy of a slide behind it, and returns its index.
     pub fn duplicate_slide(&mut self, index: usize) -> Option<usize> {
-        let mut sheet = Sheet::clone(&*self.slides.get(index)?.get(&self.package));
-        let uri = self.free_uri(SheetKind::Slide);
-        // The notes belong to one slide, and so do its comments.
-        let notes = self.notes(index);
-        Arc::make_mut(&mut sheet.relationships)
-            .retain(|relationship| !matches!(&*relationship.rel_type, rel::NOTES_SLIDE | rel::SLIDE_COMMENTS));
-        rebase(&mut sheet, &uri);
-        let section = self.section_of(index);
-        let id = self.insert_sheet(index + 1, sheet);
-        if let Some(section) = section {
-            self.put_in_section(id, section, self.slide_id(index));
-        }
-        if let Some(notes) = notes {
-            self.set_notes(index + 1, &notes);
-        }
-        Some(index + 1)
+        self.copy_of_slide(index)
     }
 
     /// Removes slides.
@@ -481,7 +494,7 @@ impl Presentation {
         true
     }
 
-    fn free_master_id(&self) -> u32 {
+    pub(super) fn free_master_id(&self) -> u32 {
         let masters = self.entries().filter(|entry| entry.id >= FIRST_MASTER_ID);
         masters.map(|entry| entry.id + 1).max().unwrap_or(FIRST_MASTER_ID)
     }
@@ -502,7 +515,7 @@ impl Presentation {
         self.change_slide(slide, |sheet| {
             Arc::make_mut(&mut sheet.relationships).retain(|relationship| &*relationship.rel_type != rel::SLIDE_LAYOUT);
             sheet.relate(rel::SLIDE_LAYOUT, &based_on.uri);
-            super::placeholder::change_layout(sheet, &based_on);
+            super::placeholder::change_layout(sheet, &based_on, true);
         });
     }
 
@@ -553,6 +566,50 @@ impl Presentation {
         }
     }
 
+    /// A sheet of the document. A slide without a page of notes gives an empty one.
+    pub fn sheet(&self, sheet: SheetRef) -> Option<Arc<Sheet>> {
+        match sheet {
+            SheetRef::Slide(index) => Some(self.slides.get(index)?.get(&self.package)),
+            SheetRef::Notes(index) => self.notes_sheet(index).or_else(|| {
+                let slide = self.slides.get(index)?.get(&self.package);
+                Some(Arc::new(self.new_notes(&slide)))
+            }),
+            SheetRef::Master(index) => self.master(index),
+            SheetRef::Layout(master, index) => self.layout(master, index),
+            SheetRef::NotesMaster => self.notes_master(),
+            SheetRef::HandoutMaster => self.handout_master.as_ref().map(|master| master.entry.get(&self.package)),
+        }
+    }
+
+    /// Changes a sheet of the document.
+    pub fn change_sheet<T>(&mut self, sheet: SheetRef, change: impl FnOnce(&mut Sheet) -> T) -> Option<T> {
+        let master = match sheet {
+            SheetRef::Slide(index) => return self.change_slide(index, change),
+            SheetRef::Notes(index) => return self.change_notes(index, change),
+            SheetRef::Layout(master, index) => {
+                let mut result = None;
+                self.change_layout(master, index, |sheet| result = Some(change(sheet)));
+                return result;
+            }
+            SheetRef::Master(index) => self.masters.get_mut(index),
+            SheetRef::NotesMaster => self.notes_master.as_mut(),
+            SheetRef::HandoutMaster => self.handout_master.as_mut(),
+        };
+        let entry = &mut Arc::make_mut(master?).entry;
+        let mut sheet = Sheet::clone(&entry.get(&self.package));
+        let result = change(&mut sheet);
+        *entry = SheetEntry::changed(entry.id, Arc::new(sheet));
+        Some(result)
+    }
+
+    /// The size of a sheet in EMU: pages of notes and handouts have another one than slides.
+    pub fn sheet_size(&self, sheet: SheetRef) -> (i64, i64) {
+        match sheet {
+            SheetRef::Notes(_) | SheetRef::NotesMaster | SheetRef::HandoutMaster => self.notes_size(),
+            _ => self.slide_size(),
+        }
+    }
+
     /// The page of notes of a slide.
     pub fn notes_sheet(&self, index: usize) -> Option<Arc<Sheet>> {
         let uri = self.slides.get(index)?.get(&self.package).related(rel::NOTES_SLIDE)?;
@@ -570,37 +627,50 @@ impl Presentation {
         Some(ferroui_drawingml::text::TextBody::clone(&body))
     }
 
-    /// Sets the notes of a slide, which gets a page for them when it has none.
-    pub fn set_notes(&mut self, index: usize, text: &ferroui_drawingml::text::TextBody) {
-        let Some(slide) = self.slides.get(index).map(|entry| entry.get(&self.package)) else { return };
+    fn new_notes(&self, slide: &Sheet) -> Sheet {
+        let mut sheet = super::template::notes_page(&self.free_uri(SheetKind::Notes));
+        sheet.relate(rel::SLIDE, &slide.uri);
+        if let Some(master) = &self.notes_master {
+            sheet.relate(rel::NOTES_MASTER, &master.entry.uri);
+        }
+        sheet
+    }
+
+    /// Changes the page of notes of a slide, which gets one when it has none.
+    fn change_notes<T>(&mut self, index: usize, change: impl FnOnce(&mut Sheet) -> T) -> Option<T> {
+        let slide = self.slides.get(index)?.get(&self.package);
         let mut sheet = match self.notes_sheet(index) {
             Some(sheet) => Sheet::clone(&sheet),
             None => {
                 self.ensure_notes_master();
-                let uri = self.free_uri(SheetKind::Notes);
-                let mut sheet = super::template::notes_page(&uri);
-                sheet.relate(rel::SLIDE, &slide.uri);
-                if let Some(master) = &self.notes_master {
-                    sheet.relate(rel::NOTES_MASTER, &master.entry.uri);
-                }
-                self.change_slide(index, |slide| slide.relate(rel::NOTES_SLIDE, &uri));
+                let sheet = self.new_notes(&slide);
+                self.change_slide(index, |slide| slide.relate(rel::NOTES_SLIDE, &sheet.uri));
                 sheet
             }
         };
-        let id = sheet.shapes.iter().find(|shape| is_notes_body(shape)).map(|shape| shape.id);
-        match id {
-            Some(id) => {
-                sheet.change_shape(id, |shape| shape.text = Some(Arc::new(text.clone())));
-            }
-            None => {
-                let place = super::Placeholder::new(super::PlaceholderKind::Body, 1);
-                sheet.add_shape(super::Shape::placeholder(place, text.clone()), "Notes Placeholder");
-            }
-        }
+        let result = change(&mut sheet);
         self.put_part(&sheet);
+        Some(result)
     }
 
-    fn ensure_notes_master(&mut self) {
+    /// Sets the notes of a slide, which gets a page for them when it has none.
+    pub fn set_notes(&mut self, index: usize, text: &ferroui_drawingml::text::TextBody) {
+        self.change_notes(index, |sheet| {
+            let id = sheet.shapes.iter().find(|shape| is_notes_body(shape)).map(|shape| shape.id);
+            match id {
+                Some(id) => {
+                    sheet.change_shape(id, |shape| shape.text = Some(Arc::new(text.clone())));
+                }
+                None => {
+                    let place = super::Placeholder::new(super::PlaceholderKind::Body, 1);
+                    sheet.add_shape(super::Shape::placeholder(place, text.clone()), "Notes Placeholder");
+                }
+            }
+        });
+    }
+
+    /// Adds a master for pages of notes when the document has none.
+    pub fn ensure_notes_master(&mut self) {
         if self.notes_master.is_some() {
             return;
         }
@@ -611,13 +681,7 @@ impl Presentation {
         Arc::make_mut(&mut self.package).add_part(&theme_uri, ct::THEME, data);
         let mut sheet = super::template::notes_master(&uri, self.notes_size(), self.slide_size());
         sheet.relate(rel::THEME, &theme_uri);
-        self.notes_master = Some(Arc::new(Master {
-            entry: SheetEntry::changed(0, Arc::new(sheet)),
-            layouts: Vec::new(),
-            theme_uri: theme_uri.into(),
-            theme: OnceLock::from(theme),
-            is_theme_changed: false,
-        }));
+        self.notes_master = Some(Arc::new(Master::new(0, sheet, &theme_uri, theme)));
     }
 
     /// Writes a sheet that the document does not hold, such as a page of notes, to the package.
@@ -666,18 +730,34 @@ impl Presentation {
     }
 
     pub fn set_sections(&mut self, sections: &[Section]) {
+        let list = Element::new(Ns::P14, "sectionLst").with_children(sections.iter().map(Section::write));
+        self.set_extension(SECTIONS, (!sections.is_empty()).then_some(list));
+    }
+
+    /// The guides of the slides.
+    pub fn guides(&self) -> Vec<Guide> {
+        let extensions = self.root.child_local("extLst");
+        let list = extensions.and_then(|extensions| ferroui_drawingml::xml::extension(extensions, GUIDES));
+        list.into_iter().flat_map(Element::elements).filter_map(Guide::read).collect()
+    }
+
+    pub fn set_guides(&mut self, guides: &[Guide]) {
+        let items = guides.iter().enumerate().map(|(index, guide)| guide.write(index + 1));
+        let list = Element::new(Ns::P15, "sldGuideLst").with_children(items);
+        self.set_extension(GUIDES, (!guides.is_empty()).then_some(list));
+    }
+
+    fn set_extension(&mut self, uri: &str, content: Option<Element>) {
         let root = self.root_mut();
         let mut extensions = root.child_local("extLst").cloned().unwrap_or_else(|| Element::new(Ns::P, "extLst"));
         extensions.children.retain(|node| {
-            !matches!(node, ferroui_openxml::xml::Node::Element(extension) if extension.attr("uri") == Some(SECTIONS))
+            !matches!(node, ferroui_openxml::xml::Node::Element(extension) if extension.attr("uri") == Some(uri))
         });
-        if !sections.is_empty() {
-            let list = Element::new(Ns::P14, "sectionLst").with_children(sections.iter().map(Section::write));
-            extensions.push(Element::new(Ns::P, "ext").with_attr("uri", SECTIONS).with_child(list));
+        if let Some(content) = content {
+            extensions.push(Element::new(Ns::P, "ext").with_attr("uri", uri).with_child(content));
         }
         let is_empty = extensions.elements().next().is_none();
-        let extensions = (!is_empty).then_some(extensions);
-        set_child(root, &ORDER, &["extLst"], extensions);
+        set_child(root, &ORDER, &["extLst"], (!is_empty).then_some(extensions));
     }
 
     /// The index of the section a slide is in.
@@ -687,7 +767,7 @@ impl Presentation {
     }
 
     /// Puts a slide into a section, behind another one of it or at its start.
-    fn put_in_section(&mut self, id: u32, section: usize, after: Option<u32>) {
+    pub(crate) fn put_in_section(&mut self, id: u32, section: usize, after: Option<u32>) {
         let mut sections = self.sections();
         sections.iter_mut().for_each(|section| section.slides.retain(|slide| *slide != id));
         let Some(section) = sections.get_mut(section) else { return };

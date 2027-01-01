@@ -536,6 +536,14 @@ impl Timing {
         self.media.retain(|media| keep(media.shape));
     }
 
+    /// Adds the animations of other shapes behind these.
+    pub fn append(&mut self, mut other: Self) {
+        self.effects.append(&mut other.effects);
+        self.interactions.append(&mut other.interactions);
+        self.media.append(&mut other.media);
+        self.builds.append(&mut other.builds);
+    }
+
     /// Gives everything to other shapes: for a slide whose shapes got new identifiers.
     pub fn map_shapes(&mut self, map: &dyn Fn(u32) -> u32) {
         let target = |target: &Target| match target {

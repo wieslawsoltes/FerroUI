@@ -126,6 +126,16 @@ impl LaidShape {
         self.transform.size()
     }
 
+    /// From the coordinates around the shape, those of its group, to those of the sheet.
+    pub fn around(&self) -> Matrix {
+        self.outer
+    }
+
+    /// What the sheet of the shape takes from others.
+    pub fn context(&self) -> &SheetContext {
+        &self.context
+    }
+
     /// From the coordinates of the shape to those of the sheet.
     pub fn to_sheet(&self) -> Matrix {
         self.matrix * self.outer
@@ -153,6 +163,8 @@ pub struct LaidSheet {
     pub behind: [Rc<[Rc<LaidShape>]>; 2],
     pub shapes: Vec<Rc<LaidShape>>,
     pub(super) background: Rc<Scene>,
+    /// The slide that a page of notes shows, and its size.
+    pub(super) slide_image: Option<(Rc<Scene>, Size)>,
 }
 
 impl LaidSheet {
@@ -232,7 +244,7 @@ impl SlideRenderer {
                 .map_or(&[][..], |previous| &previous.shapes),
         };
         let shapes = context.sheet.shapes.iter().map(|shape| frame.shape(shape, &around)).collect();
-        LaidSheet { size: pixels, context, options, behind, shapes, background }
+        LaidSheet { size: pixels, context, options, behind, shapes, background, slide_image: None }
     }
 
     /// Lays out a changed form of a shape at the same place, for a moment of an animation.

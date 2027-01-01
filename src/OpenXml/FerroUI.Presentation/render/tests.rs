@@ -248,3 +248,41 @@ fn a_caret_is_where_the_text_is() {
     // A tenth of an inch for the margin.
     assert!((top.x - 105.6).abs() < 0.5 && top.y > 96.0);
 }
+
+#[test]
+fn a_page_of_notes_shows_its_slide() {
+    let (backend, renderer) = renderer();
+    let mut shape = Shape::new(Geometry::rectangle(), tenths(0, 0, 100, 50));
+    shape.properties_mut().fill = Some(Fill::Solid(ferroui_drawingml::color::DrawingColor::rgb(0xFF_0000)));
+    let mut presentation = with_shapes(vec![shape]);
+    presentation.ensure_notes_master();
+    let view = crate::model::SheetRef::Notes(0);
+    let page = presentation.sheet(view).unwrap();
+    let size = presentation.sheet_size(view);
+    let page = renderer.lay_out(presentation.context(&page), size, RenderOptions::default(), None);
+    let slide = lay_out(&renderer, &presentation, RenderOptions::default(), None);
+    let page = renderer.with_slide_image(page, &slide);
+    let place = page.shapes.iter().find(|laid| {
+        laid.shape.placeholder.as_ref().is_some_and(|place| place.kind == crate::model::PlaceholderKind::SlideImage)
+    });
+    let bounds = place.unwrap().bounds();
+    let target = backend.create_offscreen(page.size.width as u32, page.size.height as u32);
+    target.draw(|canvas| {
+        canvas.clear(Color::from_rgb(0xFF, 0xFF, 0xFF));
+        renderer.draw_to(&page, canvas.raw_context());
+    });
+    let pixels = target.read_pixels();
+    let at =
+        |x: f64, y: f64| pixels.rgba_pixel((bounds.x + bounds.width * x) as u32, (bounds.y + bounds.height * y) as u32);
+    assert_eq!(at(0.25, 0.25), Some([255, 0, 0, 255]));
+    assert_eq!(at(0.5, 0.95), Some([255, 255, 255, 255]));
+}
+
+#[test]
+fn a_missing_picture_is_seen_to_be_missing() {
+    let (_, renderer) = renderer();
+    let blip = ferroui_drawingml::picture::Blip::embedded("rId99");
+    let presentation = with_shapes(vec![Shape::picture(blip, tenths(10, 10, 20, 20))]);
+    let sheet = lay_out(&renderer, &presentation, RenderOptions::default(), None);
+    assert!(!renderer.scene(&sheet.shapes[0]).is_empty());
+}

@@ -610,7 +610,7 @@ impl TextLayout {
             lines,
             transform: Matrix::IDENTITY,
             room,
-            size: Size::new(0.0, lowest),
+            size: Size::new(width, lowest),
             vertical,
             step,
             warp: properties.warp.clone().filter(|_| !is_turned && !is_stacked),
@@ -756,6 +756,26 @@ impl TextLayout {
             _ => inset(properties.left, BodyProperties::INSETS.0) + inset(properties.right, BodyProperties::INSETS.0),
         };
         self.size.height + insets
+    }
+
+    /// Whether the lines of the text run from top to bottom or from bottom to top.
+    pub fn is_turned(&self) -> bool {
+        use VerticalText as V;
+        !matches!(self.vertical, V::Horizontal | V::Stacked | V::StackedRightToLeft)
+    }
+
+    /// The size a shape needs for its text, with the margins: as wide as the longest line when the
+    /// text does not wrap, and else as wide as the room was.
+    pub fn needed_size(&self, properties: &BodyProperties) -> Size {
+        let inset = |value: Option<i64>, default| emu_to_pixels(value.unwrap_or(default));
+        let across =
+            inset(properties.left, BodyProperties::INSETS.0) + inset(properties.right, BodyProperties::INSETS.0);
+        let along =
+            inset(properties.top, BodyProperties::INSETS.1) + inset(properties.bottom, BodyProperties::INSETS.1);
+        match self.is_turned() {
+            true => Size::new(self.size.height + across, self.size.width + along),
+            false => Size::new(self.size.width + across, self.size.height + along),
+        }
     }
 
     /// The line a place is on. At the end of a line that wraps, `trailing` is that line and not the

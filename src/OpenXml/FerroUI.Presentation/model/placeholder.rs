@@ -126,8 +126,9 @@ impl Placeholder {
     }
 }
 
-/// Brings the placeholders of a slide in line with another layout.
-pub(super) fn change_layout(sheet: &mut super::Sheet, layout: &super::Sheet) {
+/// Brings the placeholders of a slide in line with another layout. The slide gets the ones it lacks
+/// with `adds`.
+pub(super) fn change_layout(sheet: &mut super::Sheet, layout: &super::Sheet, adds: bool) {
     let places: Vec<&Placeholder> = layout.shapes.iter().filter_map(|shape| shape.placeholder.as_ref()).collect();
     let mut is_taken = vec![false; places.len()];
     let mut moves: Vec<(u32, Option<usize>)> = Vec::new();
@@ -166,7 +167,7 @@ pub(super) fn change_layout(sheet: &mut super::Sheet, layout: &super::Sheet) {
         });
     }
     for (index, place) in places.iter().enumerate() {
-        if is_taken[index] || place.kind.is_footer() {
+        if is_taken[index] || place.kind.is_footer() || !adds {
             continue;
         }
         let place = Placeholder { has_custom_prompt: false, ..Placeholder::clone(place) };

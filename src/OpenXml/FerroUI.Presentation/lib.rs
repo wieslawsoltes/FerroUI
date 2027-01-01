@@ -10,6 +10,7 @@
 
 #![forbid(unsafe_code)]
 
+pub mod edit;
 pub mod model;
 pub mod render;
 pub mod reveal;
