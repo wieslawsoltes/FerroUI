@@ -134,6 +134,22 @@ pub fn evaluate(
     evaluator.one(value)
 }
 
+/// The cells a formula refers to, or else the values it results in.
+pub(crate) fn evaluate_area(
+    workbook: &Workbook,
+    environment: &Environment,
+    expression: &Expression,
+    sheet: SheetId,
+    cell: CellRef,
+) -> Result<AreaRef, Vec<CellValue>> {
+    let mut shared = Shared::new(environment.seed);
+    let mut evaluator = Evaluator::new(workbook, environment, &mut shared, &Complete, sheet, cell, cell);
+    match evaluator.evaluate(expression) {
+        Value::Area(area) => Ok(area),
+        value => Err(evaluator.array(&value).map(|array| array.iter().take(32_768).cloned().collect()).unwrap_or_default()),
+    }
+}
+
 fn place_part(part: CellPart, offset: i64, limit: u32) -> u32 {
     if part.is_absolute || offset == 0 {
         part.index
@@ -176,7 +192,7 @@ pub(super) fn sheets_of(workbook: &Workbook, prefix: &SheetPrefix) -> Vec<SheetI
 }
 
 /// The cells of a table that a reference means for a formula in `cell`.
-pub(super) fn table_area(
+pub(crate) fn table_area(
     workbook: &Workbook,
     reference: &TableReference,
     sheet: SheetId,
