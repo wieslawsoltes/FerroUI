@@ -4,6 +4,7 @@
 //!
 //! - [`color`], [`fill`], [`line`], [`effect`], [`picture`] and [`three_d`]: how a shape is
 //!   painted; [`geometry`]: its outline; [`transform`]: where it is.
+//! - [`diagram`]: the shapes of SmartArt.
 //! - [`table`]: tables, their styles, their layout and their changes.
 //! - [`text`]: the text in shapes, its inheritance, its layout and its changes.
 //! - [`theme`]: the colors, fonts and styles of a document, and [`properties`]: what a shape says
@@ -16,6 +17,7 @@
 #![forbid(unsafe_code)]
 
 pub mod color;
+pub mod diagram;
 pub mod drawing;
 pub mod effect;
 pub mod fill;
@@ -23,6 +25,7 @@ pub mod geometry;
 pub mod line;
 pub mod picture;
 pub mod properties;
+pub mod snap;
 pub mod table;
 pub mod text;
 pub mod theme;

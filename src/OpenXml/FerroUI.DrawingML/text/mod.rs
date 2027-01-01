@@ -36,3 +36,13 @@ macro_rules! inherit_fields {
     };
 }
 use inherit_fields;
+
+/// Keeps of the fields of a struct those that are the same in another one.
+macro_rules! common_fields {
+    ($own:expr, $other:expr; $($field:ident),+ $(,)?) => {
+        $(if $own.$field != $other.$field {
+            $own.$field = None;
+        })+
+    };
+}
+use common_fields;

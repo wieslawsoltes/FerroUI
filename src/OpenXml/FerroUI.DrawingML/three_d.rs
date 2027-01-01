@@ -106,6 +106,11 @@ impl Scene3D {
         a("scene3d").with_child(camera).with_child(light).with_children(self.others.iter().cloned())
     }
 
+    /// The rotation that is seen: the one of the camera, or the one of its preset.
+    pub fn seen_rotation(&self) -> Rotation3D {
+        self.view().0
+    }
+
     /// The rotation and the angle of view in degrees: those of the camera, or those of its preset.
     fn view(&self) -> (Rotation3D, f64) {
         let (latitude, longitude, revolution, field_of_view) = match &*self.camera {

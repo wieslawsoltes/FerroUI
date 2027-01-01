@@ -142,11 +142,14 @@ members = [
     "src/FerroUI.AnimatedVisuals",
     "src/FerroUI.Controls.PasswordBox",
     "src/FerroUI.Controls.TeachingTip",
-    # Office documents (#2625): the shared DrawingML (#2627).
+    # Office documents (#2625): the shared DrawingML (#2627), presentations (#2632).
     "src/OpenXml/FerroUI.DrawingML",
+    "src/OpenXml/FerroUI.Presentation",
     "src/OpenXml/FerroUI.OpenXml.Charts",
     "src/FerroUI.Pdfium.Sys",
     "src/FerroUI.Controls.Pdf",
+    "src/FerroUI.Controls.Office",
+    "src/FerroUI.Controls.Presentation",
     "src/FerroUI.Controls.ContextHelp",
     "src/FerroUI.Controls.Wizard",
     "src/FerroUI.Printing",
@@ -455,6 +458,7 @@ serde_json = { version = "1.0", features = ["raw_value"] }
 
 ferroui-drawingml = { version = "=0.7.0-preview.1", path = "src/OpenXml/FerroUI.DrawingML" }
 ferroui-document-text = { version = "=0.7.0-preview.1", path = "src/Documents/FerroUI.Documents.Text" }
+ferroui-presentation = { version = "=0.7.0-preview.1", path = "src/OpenXml/FerroUI.Presentation" }
 ferroui-openxml = { version = "=0.7.0-preview.1", path = "src/OpenXml/FerroUI.OpenXml" }
 ferroui-openxml-charts = { version = "=0.7.0-preview.1", path = "src/OpenXml/FerroUI.OpenXml.Charts" }
 ferroui-pretext-contracts = { version = "=0.7.0-preview.1", path = "src/Pretext/FerroUI.Pretext.Contracts" }
@@ -527,6 +531,8 @@ ferroui-printing = { version = "=0.7.0-preview.1", path = "src/FerroUI.Printing"
 ferroui-controls-flip-view = { version = "=0.7.0-preview.1", path = "src/FerroUI.Controls.FlipView" }
 ferroui-pdfium-sys = { version = "=0.7.0-preview.1", path = "src/FerroUI.Pdfium.Sys" }
 ferroui-controls-pdf = { version = "=0.7.0-preview.1", path = "src/FerroUI.Controls.Pdf" }
+ferroui-controls-office = { version = "=0.7.0-preview.1", path = "src/FerroUI.Controls.Office" }
+ferroui-controls-presentation = { version = "=0.7.0-preview.1", path = "src/FerroUI.Controls.Presentation" }
 ferroui-controls-icons = { version = "=0.7.0-preview.1", path = "src/FerroUI.Controls.Icons" }
 ferroui-controls-virtual-image = { version = "=0.7.0-preview.1", path = "src/FerroUI.Controls.VirtualImage" }
 ferroui-treedatagrid-core = { version = "=0.7.0-preview.1", path = "src/TreeDataGrid/FerroUI.TreeDataGrid.Core" }

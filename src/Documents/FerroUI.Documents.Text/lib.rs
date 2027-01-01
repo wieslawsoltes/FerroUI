@@ -16,6 +16,7 @@
 //! with an object.
 
 mod break_line;
+mod correct;
 mod fonts;
 mod shape;
 mod style;
@@ -25,6 +26,7 @@ mod view;
 pub use break_line::{
     Alignment, Hyphenator, Line, LineEnd, LineOptions, PlacedTab, TabAlign, TabStop,
 };
+pub use correct::{correct, curved_quote, CorrectOptions, Correction};
 pub use fonts::{Face, TextContext};
 pub use shape::{
     BreakKind, InlineObject, Item, ItemKind, Kinsoku, ParagraphSource, Run, RunContent,

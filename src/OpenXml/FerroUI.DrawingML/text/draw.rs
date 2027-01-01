@@ -351,6 +351,11 @@ pub(crate) fn place_image(scene: &mut Scene, painter: &Painter<'_>, content: &Im
 impl Painter<'_> {
     /// Draws a text that was laid out. `turn` is how far its shape is turned, in radians.
     pub fn text(&self, layout: &TextLayout, turn: f64) -> Scene {
+        self.text_part(layout, turn, 0..layout.paragraphs.len())
+    }
+
+    /// Draws some of the paragraphs of a text where they are in all of it.
+    pub fn text_part(&self, layout: &TextLayout, turn: f64, paragraphs: std::ops::Range<usize>) -> Scene {
         let bounds = layout
             .transform
             .try_invert()
@@ -365,7 +370,8 @@ impl Painter<'_> {
         let mut scene = Scene::new();
         // Text with the same effects has them together: letters do not shade each other.
         let mut parts: Vec<(Arc<Effects>, Scene)> = Vec::new();
-        for (index, line) in layout.lines.iter().enumerate() {
+        let lines = layout.lines.iter().enumerate();
+        for (index, line) in lines.filter(|(_, line)| paragraphs.contains(&line.paragraph)) {
             if line.is_first {
                 text.bullet(&mut scene, line);
             }
