@@ -736,11 +736,11 @@ fn kill_child_tree(child: &mut Child) {
 }
 
 fn remove_dir_with_retries(dir: &PathBuf) {
-    for attempt in 0..25 {
+    for attempt in 0..50 {
         match std::fs::remove_dir_all(dir) {
             Ok(()) => return,
             Err(e) if e.kind() == io::ErrorKind::NotFound => return,
-            Err(_) if attempt < 24 => thread::sleep(Duration::from_millis(50)),
+            Err(_) if attempt < 49 => thread::sleep(Duration::from_millis(100)),
             Err(_) => return,
         }
     }
@@ -935,11 +935,21 @@ impl CdpBridgeServer {
                 &format!("--window-size={init_w},{init_h}"),
                 "--no-first-run",
                 "--no-default-browser-check",
+                "--disable-background-networking",
                 "--disable-background-timer-throttling",
                 "--disable-renderer-backgrounding",
                 "--disable-backgrounding-occluded-windows",
+                "--disable-breakpad",
+                "--disable-crash-reporter",
+                "--disable-component-update",
+                "--disable-default-apps",
                 "--disable-extensions",
                 "--disable-gpu",
+                "--disable-gpu-shader-disk-cache",
+                "--disable-sync",
+                "--metrics-recording-only",
+                "--no-pings",
+                "--disk-cache-size=1",
                 "about:blank",
             ])
             .stdin(Stdio::null())
