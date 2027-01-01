@@ -1,8 +1,9 @@
 //! The tree of a formula, and its text.
 
+use super::table::TableReference;
 use crate::address::{column_name, CellRef, RangeRef, MAX_COLUMNS, MAX_ROWS};
 use crate::value::ErrorKind;
-use std::fmt;
+use std::fmt::{self, Display as _};
 use std::sync::Arc;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -94,6 +95,21 @@ pub enum Area {
 }
 
 impl Area {
+    /// The area of a range with a `$` before each part.
+    pub fn absolute(range: RangeRef) -> Self {
+        let part = |index| CellPart { index, is_absolute: true };
+        let (start, end) = (range.start, range.end);
+        if range.is_whole_columns() {
+            Self::Columns(part(start.column), part(end.column))
+        } else if range.is_whole_rows() {
+            Self::Rows(part(start.row), part(end.row))
+        } else if range.is_single_cell() {
+            Self::Cell { row: part(start.row), column: part(start.column) }
+        } else {
+            Self::Range { first: (part(start.row), part(start.column)), last: (part(end.row), part(end.column)) }
+        }
+    }
+
     pub fn range(&self) -> RangeRef {
         match *self {
             Self::Cell { row, column } => RangeRef::cell(CellRef::new(row.index, column.index)),
@@ -134,8 +150,7 @@ pub enum Expression {
     Missing,
     Reference(Reference),
     Name { sheet: Option<SheetPrefix>, name: Arc<str> },
-    /// A reference to a part of a table; `specifier` is the text inside of the outer brackets.
-    Table { table: Option<Arc<str>>, specifier: Arc<str> },
+    Table(TableReference),
     /// `A1#`: the cells the formula of a cell fills.
     Spill(Box<Expression>),
     Unary(UnaryOperator, Box<Expression>),
@@ -153,41 +168,83 @@ pub enum Expression {
 impl Expression {
     /// Calls `visit` for every reference in the formula.
     pub fn for_each_reference(&self, visit: &mut impl FnMut(&Reference)) {
+        self.visit(&mut |expression| {
+            if let Self::Reference(reference) = expression {
+                visit(reference);
+            }
+        });
+    }
+
+    /// Calls `visit` for every worksheet that a reference or a name states.
+    pub fn for_each_sheet(&self, visit: &mut impl FnMut(&SheetPrefix)) {
+        self.visit(&mut |expression| {
+            if let Self::Reference(Reference { sheet: Some(sheet), .. }) | Self::Name { sheet: Some(sheet), .. } = expression {
+                visit(sheet);
+            }
+        });
+    }
+
+    /// Calls `visit` for the formula and each of its parts.
+    pub fn visit(&self, visit: &mut impl FnMut(&Self)) {
+        visit(self);
         match self {
-            Self::Reference(reference) => visit(reference),
-            Self::Spill(inner) | Self::Unary(_, inner) | Self::Percent(inner) | Self::Parentheses(inner) => {
-                inner.for_each_reference(visit);
-            }
+            Self::Spill(inner) | Self::Unary(_, inner) | Self::Percent(inner) | Self::Parentheses(inner) => inner.visit(visit),
             Self::Binary(_, left, right) => {
-                left.for_each_reference(visit);
-                right.for_each_reference(visit);
+                left.visit(visit);
+                right.visit(visit);
             }
-            Self::Call { arguments, .. } => arguments.iter().for_each(|argument| argument.for_each_reference(visit)),
+            Self::Call { arguments, .. } => arguments.iter().for_each(|argument| argument.visit(visit)),
             Self::Invoke { function, arguments } => {
-                function.for_each_reference(visit);
-                arguments.iter().for_each(|argument| argument.for_each_reference(visit));
+                function.visit(visit);
+                arguments.iter().for_each(|argument| argument.visit(visit));
             }
-            Self::Array(rows) => rows.iter().flatten().for_each(|item| item.for_each_reference(visit)),
+            Self::Array(rows) => rows.iter().flatten().for_each(|item| item.visit(visit)),
             _ => {}
         }
     }
 
+    /// The formula with the worksheets it states replaced; where `map` has none, the reference
+    /// becomes `#REF!`.
+    pub fn map_sheets(&self, map: &mut impl FnMut(&SheetPrefix) -> Option<SheetPrefix>) -> Self {
+        self.map(&mut |expression| {
+            let sheet = match expression {
+                Self::Reference(Reference { sheet, .. }) | Self::Name { sheet, .. } => sheet.as_ref()?,
+                _ => return None,
+            };
+            let Some(sheet) = map(sheet) else { return Some(Self::Error(ErrorKind::Reference)) };
+            Some(match expression {
+                Self::Name { name, .. } => Self::Name { sheet: Some(sheet), name: name.clone() },
+                Self::Reference(reference) => Self::Reference(Reference { sheet: Some(sheet), area: reference.area }),
+                other => other.clone(),
+            })
+        })
+    }
+
     /// The formula with each of its references replaced.
-    pub(super) fn map_references(&self, map: &mut impl FnMut(&Reference) -> Expression) -> Expression {
-        let list = |items: &[Expression], map: &mut _| items.iter().map(|item| item.map_references(map)).collect();
+    pub(super) fn map_references(&self, map: &mut impl FnMut(&Reference) -> Self) -> Self {
+        self.map(&mut |expression| if let Self::Reference(reference) = expression { Some(map(reference)) } else { None })
+    }
+
+    /// The formula with the parts replaced for which `map` has another.
+    pub fn map(&self, map: &mut impl FnMut(&Self) -> Option<Self>) -> Self {
+        if let Some(new) = map(self) {
+            return new;
+        }
+        fn list<F: FnMut(&Expression) -> Option<Expression>>(items: &[Expression], map: &mut F) -> Vec<Expression> {
+            items.iter().map(|item| item.map(map)).collect()
+        }
         match self {
-            Self::Reference(reference) => map(reference),
-            Self::Spill(inner) => Self::Spill(Box::new(inner.map_references(map))),
-            Self::Unary(operator, inner) => Self::Unary(*operator, Box::new(inner.map_references(map))),
-            Self::Percent(inner) => Self::Percent(Box::new(inner.map_references(map))),
-            Self::Parentheses(inner) => Self::Parentheses(Box::new(inner.map_references(map))),
+            Self::Spill(inner) => Self::Spill(Box::new(inner.map(map))),
+            Self::Unary(operator, inner) => Self::Unary(*operator, Box::new(inner.map(map))),
+            Self::Percent(inner) => Self::Percent(Box::new(inner.map(map))),
+            Self::Parentheses(inner) => Self::Parentheses(Box::new(inner.map(map))),
             Self::Binary(operator, left, right) => {
-                let left = Box::new(left.map_references(map));
-                Self::Binary(*operator, left, Box::new(right.map_references(map)))
+                let left = Box::new(left.map(map));
+                Self::Binary(*operator, left, Box::new(right.map(map)))
             }
             Self::Call { name, arguments } => Self::Call { name: name.clone(), arguments: list(arguments, map) },
             Self::Invoke { function, arguments } => {
-                let function = Box::new(function.map_references(map));
+                let function = Box::new(function.map(map));
                 Self::Invoke { function, arguments: list(arguments, map) }
             }
             Self::Array(rows) => Self::Array(rows.iter().map(|row| list(row, map)).collect()),
@@ -285,91 +342,158 @@ impl fmt::Display for Reference {
     }
 }
 
-fn write_list(f: &mut fmt::Formatter<'_>, items: &[Expression]) -> fmt::Result {
-    for (index, item) in items.iter().enumerate() {
-        if index > 0 {
-            f.write_str(",")?;
-        }
-        // A union among arguments needs its parentheses, or it would be two arguments.
-        write_operand(f, item, matches!(item, Expression::Binary(BinaryOperator::Union, ..)))?;
-    }
-    Ok(())
+/// Writes a formula: as the formula bar shows it, or as a file has it. A file marks the functions
+/// that Excel 2007 did not have, and the parameters of `LET` and `LAMBDA`.
+struct Writer<'a, 'b> {
+    f: &'a mut fmt::Formatter<'b>,
+    is_file: bool,
+    parameters: Vec<Arc<str>>,
 }
 
-fn write_operand(f: &mut fmt::Formatter<'_>, operand: &Expression, parentheses: bool) -> fmt::Result {
-    if parentheses {
-        write!(f, "({operand})")
-    } else {
-        write!(f, "{operand}")
+impl Writer<'_, '_> {
+    fn list(&mut self, items: &[Expression]) -> fmt::Result {
+        for (index, item) in items.iter().enumerate() {
+            if index > 0 {
+                self.f.write_str(",")?;
+            }
+            // A union among arguments needs its parentheses, or it would be two arguments.
+            self.operand(item, matches!(item, Expression::Binary(BinaryOperator::Union, ..)))?;
+        }
+        Ok(())
+    }
+
+    fn operand(&mut self, operand: &Expression, parentheses: bool) -> fmt::Result {
+        if !parentheses {
+            return self.expression(operand);
+        }
+        self.f.write_str("(")?;
+        self.expression(operand)?;
+        self.f.write_str(")")
+    }
+
+    /// `name(argument)` where a file has a function for an operator.
+    fn function(&mut self, name: &str, argument: &Expression) -> fmt::Result {
+        write!(self.f, "{name}(")?;
+        self.expression(argument)?;
+        self.f.write_str(")")
+    }
+
+    fn number(&mut self, number: f64) -> fmt::Result {
+        // Every digit of the number, unless that is longer than its short form.
+        let exact = number.to_string();
+        if exact.len() <= 21 {
+            return self.f.write_str(&exact);
+        }
+        let scientific = format!("{number:E}");
+        self.f.write_str(&if number.abs() >= 1.0 { scientific.replace('E', "E+") } else { scientific })
+    }
+
+    fn expression(&mut self, expression: &Expression) -> fmt::Result {
+        match expression {
+            Expression::Number(number) => self.number(*number),
+            Expression::Text(text) => write!(self.f, "\"{}\"", text.replace('"', "\"\"")),
+            Expression::Boolean(value) => self.f.write_str(if *value { "TRUE" } else { "FALSE" }),
+            Expression::Error(error) => error.fmt(self.f),
+            Expression::Missing => Ok(()),
+            Expression::Reference(reference) => reference.fmt(self.f),
+            Expression::Name { sheet, name } => {
+                if let Some(sheet) = sheet {
+                    sheet.fmt(self.f)?;
+                } else if self.is_file && self.parameters.iter().any(|known| known.eq_ignore_ascii_case(name)) {
+                    self.f.write_str("_xlpm.")?;
+                }
+                self.f.write_str(name)
+            }
+            Expression::Table(reference) => reference.write(self.f, self.is_file),
+            Expression::Spill(inner) if self.is_file => self.function("_xlfn.ANCHORARRAY", inner),
+            Expression::Spill(inner) => {
+                self.expression(inner)?;
+                self.f.write_str("#")
+            }
+            Expression::Unary(UnaryOperator::Intersect, inner) if self.is_file => self.function("_xlfn.SINGLE", inner),
+            Expression::Unary(operator, inner) => {
+                self.f.write_str(match operator {
+                    UnaryOperator::Plus => "+",
+                    UnaryOperator::Minus => "-",
+                    UnaryOperator::Intersect => "@",
+                })?;
+                self.operand(inner, inner.precedence() < SIGN_PRECEDENCE)
+            }
+            Expression::Percent(inner) => {
+                self.operand(inner, inner.precedence() < PERCENT_PRECEDENCE)?;
+                self.f.write_str("%")
+            }
+            Expression::Binary(operator, left, right) => {
+                // Every operator groups from the left.
+                let own = operator.precedence();
+                self.operand(left, left.precedence() < own)?;
+                self.f.write_str(operator.text())?;
+                self.operand(right, right.precedence() <= own)
+            }
+            Expression::Parentheses(inner) => self.operand(inner, true),
+            Expression::Call { name, arguments } => {
+                let known = self.parameters.len();
+                if self.is_file {
+                    self.f.write_str(crate::calc::file_prefix(name))?;
+                    let names = match &**name {
+                        "LET" => arguments.as_chunks::<2>().0.iter().map(|[name, _]| name).collect(),
+                        "LAMBDA" => arguments.split_last().map_or_else(Vec::new, |(_, names)| names.iter().collect()),
+                        _ => Vec::new(),
+                    };
+                    self.parameters.extend(names.into_iter().filter_map(Expression::as_plain_name).cloned());
+                }
+                write!(self.f, "{name}(")?;
+                self.list(arguments)?;
+                self.parameters.truncate(known);
+                self.f.write_str(")")
+            }
+            Expression::Invoke { function, arguments } => {
+                self.expression(function)?;
+                self.f.write_str("(")?;
+                self.list(arguments)?;
+                self.f.write_str(")")
+            }
+            Expression::Array(rows) => {
+                self.f.write_str("{")?;
+                for (index, row) in rows.iter().enumerate() {
+                    if index > 0 {
+                        self.f.write_str(";")?;
+                    }
+                    self.list(row)?;
+                }
+                self.f.write_str("}")
+            }
+        }
     }
 }
 
 impl fmt::Display for Expression {
     /// The text of the formula without its `=`, as Excel shows it in the formula bar.
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        Writer { f, is_file: false, parameters: Vec::new() }.expression(self)
+    }
+}
+
+/// Displays a formula as a file has it.
+struct FileText<'a>(&'a Expression);
+
+impl fmt::Display for FileText<'_> {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        Writer { f, is_file: true, parameters: Vec::new() }.expression(self.0)
+    }
+}
+
+impl Expression {
+    /// The text of the formula in a file.
+    pub fn to_file_text(&self) -> String {
+        FileText(self).to_string()
+    }
+
+    /// The name, where the expression is one without a worksheet.
+    pub(crate) const fn as_plain_name(&self) -> Option<&Arc<str>> {
         match self {
-            Self::Number(number) => {
-                // Every digit of the number, unless that is longer than its short form.
-                let exact = number.to_string();
-                if exact.len() <= 21 {
-                    return f.write_str(&exact);
-                }
-                let scientific = format!("{number:E}");
-                f.write_str(&if number.abs() >= 1.0 { scientific.replace('E', "E+") } else { scientific })
-            }
-            Self::Text(text) => write!(f, "\"{}\"", text.replace('"', "\"\"")),
-            Self::Boolean(value) => f.write_str(if *value { "TRUE" } else { "FALSE" }),
-            Self::Error(error) => error.fmt(f),
-            Self::Missing => Ok(()),
-            Self::Reference(reference) => reference.fmt(f),
-            Self::Name { sheet, name } => {
-                if let Some(sheet) = sheet {
-                    sheet.fmt(f)?;
-                }
-                f.write_str(name)
-            }
-            Self::Table { table, specifier } => write!(f, "{}[{specifier}]", table.as_deref().unwrap_or_default()),
-            Self::Spill(inner) => write!(f, "{inner}#"),
-            Self::Unary(operator, inner) => {
-                f.write_str(match operator {
-                    UnaryOperator::Plus => "+",
-                    UnaryOperator::Minus => "-",
-                    UnaryOperator::Intersect => "@",
-                })?;
-                write_operand(f, inner, inner.precedence() < SIGN_PRECEDENCE)
-            }
-            Self::Percent(inner) => {
-                write_operand(f, inner, inner.precedence() < PERCENT_PRECEDENCE)?;
-                f.write_str("%")
-            }
-            Self::Binary(operator, left, right) => {
-                // Every operator groups from the left.
-                let own = operator.precedence();
-                write_operand(f, left, left.precedence() < own)?;
-                f.write_str(operator.text())?;
-                write_operand(f, right, right.precedence() <= own)
-            }
-            Self::Parentheses(inner) => write!(f, "({inner})"),
-            Self::Call { name, arguments } => {
-                write!(f, "{name}(")?;
-                write_list(f, arguments)?;
-                f.write_str(")")
-            }
-            Self::Invoke { function, arguments } => {
-                write!(f, "{function}(")?;
-                write_list(f, arguments)?;
-                f.write_str(")")
-            }
-            Self::Array(rows) => {
-                f.write_str("{")?;
-                for (index, row) in rows.iter().enumerate() {
-                    if index > 0 {
-                        f.write_str(";")?;
-                    }
-                    write_list(f, row)?;
-                }
-                f.write_str("}")
-            }
+            Self::Name { sheet: None, name } => Some(name),
+            _ => None,
         }
     }
 }

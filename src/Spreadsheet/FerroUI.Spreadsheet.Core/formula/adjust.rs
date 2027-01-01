@@ -2,7 +2,7 @@
 //! are inserted or deleted.
 
 use super::expression::{Area, CellPart, Expression, Reference, LIMITS};
-use crate::address::{MAX_COLUMNS, MAX_ROWS};
+use crate::address::{CellRef, RangeRef, MAX_COLUMNS, MAX_ROWS};
 use crate::value::ErrorKind;
 
 /// Rows or columns that are inserted or deleted.
@@ -56,6 +56,24 @@ fn change_parts(a: CellPart, b: CellPart, change: impl FnOnce(u32, u32) -> Optio
 }
 
 impl StructureChange {
+    /// Where a range is after the change; `None` where all of it was deleted or pushed out.
+    pub fn apply_to_range(self, range: RangeRef) -> Option<RangeRef> {
+        let (mut rows, mut columns) = ((range.start.row, range.end.row), (range.start.column, range.end.column));
+        match self {
+            Self::InsertRows { at, count } => rows = after_insert(rows.0, rows.1, at, count, MAX_ROWS)?,
+            Self::DeleteRows { at, count } => rows = after_delete(rows.0, rows.1, at, count, MAX_ROWS)?,
+            Self::InsertColumns { at, count } => columns = after_insert(columns.0, columns.1, at, count, MAX_COLUMNS)?,
+            Self::DeleteColumns { at, count } => columns = after_delete(columns.0, columns.1, at, count, MAX_COLUMNS)?,
+        }
+        Some(RangeRef::new(CellRef::new(rows.0, columns.0), CellRef::new(rows.1, columns.1)))
+    }
+
+    /// Changes ranges; `false` where none is left.
+    pub(crate) fn apply_to_ranges(self, ranges: &mut Vec<RangeRef>) -> bool {
+        ranges.retain_mut(|range| self.apply_to_range(*range).map(|moved| *range = moved).is_some());
+        !ranges.is_empty()
+    }
+
     /// The rows after the change, and the columns.
     fn apply(self, area: Area) -> Option<Area> {
         let rows = |a, b| match self {

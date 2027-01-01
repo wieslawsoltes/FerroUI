@@ -5,14 +5,29 @@
 //! their own on top of it.
 
 pub mod address;
+pub mod calc;
+pub mod conditional;
 pub mod date;
+pub mod drawing;
+pub mod filter;
 pub mod formula;
+pub mod input;
 pub mod number_format;
+pub mod page;
 pub mod store;
+pub mod style;
+pub mod validation;
 pub mod value;
+pub mod workbook;
+pub mod worksheet;
 
 pub use address::{column_name, parse_column_name, AddressError, CellRef, RangeRef, MAX_COLUMNS, MAX_ROWS};
+pub use calc::{Calculator, Environment};
 pub use date::{Date, DateSystem};
+pub use formula::{parse_formula, Expression, Formula, FormulaError, FormulaKind, StructureChange};
 pub use number_format::{built_in_format, FormatColor, FormattedText, NumberFormat};
-pub use store::{CellStore, FormulaId, StyleId};
+pub use store::{Cell, CellStore, StyleId};
+pub use style::{CellStyle, Color, Palette, StyleChange, StyleTable};
 pub use value::{CellValue, ErrorKind};
+pub use workbook::{DefinedName, Workbook, WorkbookError};
+pub use worksheet::{SheetId, TextRun, Visibility, Worksheet};

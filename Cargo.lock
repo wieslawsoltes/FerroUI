@@ -4772,6 +4772,7 @@ dependencies = [
 name = "ferroui-spreadsheet-core"
 version = "0.7.0-preview.1"
 dependencies = [
+ "fancy-regex",
  "rustc-hash 2.1.3",
 ]
 
