@@ -133,6 +133,9 @@ fn main() -> ExitCode {
             "--headless" => {
                 headless = true;
             }
+            "--shutdown-on-stdin-eof" => {
+                shutdown_on_stdin_eof = true;
+            }
             "--browser-site" => match next_flag_value(&args, &mut i, "--browser-site") {
                 Ok(v) => browser_site = Some(PathBuf::from(v)),
                 Err(code) => return code,
@@ -431,7 +434,7 @@ fn run_serve(args: &[String]) -> ExitCode {
         server.bidi_ws_url()
     );
     eprintln!("Press Ctrl+C to stop.");
-    wait_for_shutdown_signal();
+    wait_for_shutdown_signal(shutdown_on_stdin_eof);
     server.stop();
     drop(server);
     ExitCode::SUCCESS
@@ -459,8 +462,8 @@ extern "system" {
     ) -> i32;
 }
 
-fn wait_for_shutdown_signal() {
-    SHUTDOWN_REQUESTED.store(false, std::sync::atomic::Ordering::Relaxed);
+fn wait_for_shutdown_signal(shutdown_on_stdin_eof: bool) {
+    SHUTDOWN_REQUESTED.store(false, std::sync::atomic::Ordering::Release);
     #[cfg(unix)]
     unsafe {
         libc::signal(
@@ -476,7 +479,25 @@ fn wait_for_shutdown_signal() {
     unsafe {
         SetConsoleCtrlHandler(Some(handle_console_ctrl), 1);
     }
-    while !SHUTDOWN_REQUESTED.load(std::sync::atomic::Ordering::Relaxed) {
+    if shutdown_on_stdin_eof {
+        let _ = thread::Builder::new()
+            .name("FerroUI Stdin EOF Watch".to_owned())
+            .spawn(|| {
+                use std::io::Read as _;
+                let mut stdin = std::io::stdin().lock();
+                let mut buf = [0u8; 64];
+                loop {
+                    match stdin.read(&mut buf) {
+                        Ok(0) | Err(_) => {
+                            SHUTDOWN_REQUESTED.store(true, std::sync::atomic::Ordering::Release);
+                            break;
+                        }
+                        Ok(_) => {}
+                    }
+                }
+            });
+    }
+    while !SHUTDOWN_REQUESTED.load(std::sync::atomic::Ordering::Acquire) {
         thread::sleep(Duration::from_millis(50));
     }
 }
@@ -489,6 +510,7 @@ fn run_bridge(args: &[String]) -> ExitCode {
     let mut launch_exe: Option<PathBuf> = None;
     let mut launch_args: Vec<String> = Vec::new();
     let mut headless = false;
+    let mut shutdown_on_stdin_eof = false;
     let mut chrome_path: Option<PathBuf> = None;
     let mut sync_ms: Option<u64> = None;
     let mut i = 0;

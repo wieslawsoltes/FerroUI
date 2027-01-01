@@ -736,11 +736,11 @@ fn kill_child_tree(child: &mut Child) {
 }
 
 fn remove_dir_with_retries(dir: &PathBuf) {
-    for attempt in 0..8 {
+    for attempt in 0..25 {
         match std::fs::remove_dir_all(dir) {
             Ok(()) => return,
             Err(e) if e.kind() == io::ErrorKind::NotFound => return,
-            Err(_) if attempt < 7 => thread::sleep(Duration::from_millis(40)),
+            Err(_) if attempt < 24 => thread::sleep(Duration::from_millis(50)),
             Err(_) => return,
         }
     }
@@ -1180,6 +1180,12 @@ impl Drop for CdpBridgeServer {
         }
         if let Some(mut app) = self.app_child.take() {
             kill_child_tree(&mut app);
+        }
+        // On Windows, close the Job Object before removing user_data_dir so Chromium helper
+        // processes (GPU/renderer/crashpad) are terminated and release file locks first.
+        #[cfg(windows)]
+        {
+            let _ = self._child_job.take();
         }
         if let Some(dir) = self.user_data_dir.take() {
             remove_dir_with_retries(&dir);
