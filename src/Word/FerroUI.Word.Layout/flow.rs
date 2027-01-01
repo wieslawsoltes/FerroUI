@@ -791,7 +791,7 @@ impl<'a> Flow<'a> {
             });
             return Ok(());
         }
-        let place = objects::place(
+        let (place, exclusion) = objects::settle(
             self.context,
             drawing,
             anchor,
@@ -799,8 +799,8 @@ impl<'a> Flow<'a> {
             column,
             (top, line_top),
             x,
+            key,
         );
-        let exclusion = objects::exclusion(anchor, &place, key);
         let moved = self.exclude(exclusion, key, text_top)?;
         self.content.floats.push(FloatBox {
             key,
@@ -811,6 +811,7 @@ impl<'a> Flow<'a> {
             height: place.height,
             behind: anchor.behind_text,
             order: anchor.order,
+            turn: self.place.turn,
             content: FloatContent::Drawing(float.object.clone()),
         });
         Ok(())
@@ -839,7 +840,7 @@ impl<'a> Flow<'a> {
             let Some(anchor) = drawing.anchor.as_deref() else {
                 continue;
             };
-            let place = objects::place(
+            let (place, exclusion) = objects::settle(
                 self.context,
                 drawing,
                 anchor,
@@ -847,8 +848,9 @@ impl<'a> Flow<'a> {
                 float.column,
                 float.tops,
                 float.x,
+                float.key,
             );
-            let exclusion = objects::exclusion(anchor, &place, float.key).filter(|room| {
+            let exclusion = exclusion.filter(|room| {
                 let (left, top, right, bottom) = table;
                 room.right <= left || room.left >= right || room.bottom <= top || room.top >= bottom
             });
@@ -862,6 +864,7 @@ impl<'a> Flow<'a> {
                 height: place.height,
                 behind: anchor.behind_text,
                 order: anchor.order,
+                turn: self.place.turn,
                 content: FloatContent::Drawing(float.object.clone()),
             });
         }
@@ -1066,6 +1069,7 @@ impl<'a> Flow<'a> {
             height: rect.3,
             behind: false,
             order: 0,
+            turn: None,
             content: FloatContent::Blocks(Rc::new(content)),
         });
     }

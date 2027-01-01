@@ -1,15 +1,16 @@
 //! Tests of the editor with the pointer and the keys of a window that draws into memory.
 
-use crate::{
-    equation_structures, equation_symbols, known_equations, WordCommand, WordEditor,
-    WordFluentTheme, WordPane, WordSession,
-};
+use crate::{NextMisspelling, WordCommand, WordEditor, WordFluentTheme, WordPane, WordSession};
 use ferroui_base::input::{
     Key, KeyGesture, KeyModifiers, MouseButton, PhysicalKey, RawInputModifiers,
+};
+use ferroui_base::platform::{
+    register_spell_checker, ISpellChecker, SpellCheckCompletion, SpellingError,
 };
 use ferroui_base::threading::{CancellationToken, Dispatcher};
 use ferroui_base::{Point, Ref};
 use ferroui_controls::{AppBuilder, Application, Window};
+use ferroui_controls_office::{equation_structures, equation_symbols, known_equations};
 use ferroui_platform_integration::headless::{
     FerroHeadlessPlatformExtensions, FerroHeadlessPlatformOptions, HeadlessUnitTestSession,
     HeadlessWindowExtensions,
@@ -18,6 +19,7 @@ use ferroui_platform_integration::{HarfBuzzApplicationExtensions, VelloApplicati
 use ferroui_themes_fluent::FluentTheme;
 use ferroui_word_layout::equations::Math;
 use ferroui_word_model::{docx, Document, Object, Path, Position, StoryId};
+use std::cell::RefCell;
 use std::rc::Rc;
 use std::sync::{Arc, OnceLock};
 
@@ -38,6 +40,7 @@ fn run(test: impl FnOnce() + Send + 'static) {
                     let application = Application::current().unwrap();
                     application.styles().add(FluentTheme::new().as_style());
                     application.styles().add(WordFluentTheme::new().as_style());
+                    register_spell_checker(Rc::new(Words::default()));
                 })
         })
     });
@@ -45,6 +48,39 @@ fn run(test: impl FnOnce() + Send + 'static) {
         .dispatch(test, CancellationToken::none())
         .wait()
         .expect("the test runs to its end");
+}
+
+/// A checker to which every word with a `q` is wrong.
+#[derive(Default)]
+struct Words {
+    right: RefCell<Vec<String>>,
+}
+
+impl ISpellChecker for Words {
+    fn check_spelling(&self, text: Rc<[u16]>, _: Option<&str>, done: SpellCheckCompletion) {
+        let mut errors = Vec::new();
+        let mut start = 0;
+        for word in text.split(|unit| *unit == 0x20 || *unit == 0x2E) {
+            let known = String::from_utf16_lossy(word);
+            if known.contains('q') && !self.right.borrow().contains(&known) {
+                errors.push(SpellingError::new(start, word.len()));
+            }
+            start += word.len() + 1;
+        }
+        done(errors);
+    }
+
+    fn suggestions(&self, word: &str, _: Option<&str>) -> Vec<String> {
+        vec![word.replace('q', "k")]
+    }
+
+    fn ignore_word(&self, word: &str) {
+        self.right.borrow_mut().push(word.to_owned());
+    }
+
+    fn add_to_dictionary(&self, word: &str) {
+        self.ignore_word(word);
+    }
 }
 
 fn settle() {
@@ -372,5 +408,102 @@ fn equations_are_kept_in_files() {
         let document = docx::read_bytes(data.expect("a file")).expect("a document");
         let before = stage.equations();
         assert_eq!(stage_with(document).equations(), before);
+    });
+}
+
+impl Stage {
+    /// The words that are marked as wrong on the first page.
+    fn wrong_words(&self) -> Vec<String> {
+        let mut words = Vec::new();
+        self.session.read(|editor| {
+            let blocks = self.session.layout(|layout, _| layout.page_blocks(0));
+            let body = StoryId::BODY;
+            self.session
+                .visit_mistakes(editor, body, blocks, &mut |range| {
+                    words.push(editor.document().text_of(&range));
+                });
+        });
+        words
+    }
+}
+
+#[test]
+fn wrong_words_are_marked_when_they_are_written() {
+    run(|| {
+        let stage = stage();
+        stage.write("A liqe and a hiq");
+        // The last word can go on.
+        assert_eq!(stage.wrong_words(), ["liqe"]);
+        stage.write(" ");
+        assert_eq!(stage.wrong_words(), ["liqe", "hiq"]);
+        let start = stage
+            .session
+            .read(|editor| editor.document().start_of(StoryId::BODY));
+        let found = stage.session.misspelling_at(&start.with_offset(4)).unwrap();
+        assert_eq!(found.word, "liqe");
+        assert_eq!(stage.session.suggestions(&found), ["like"]);
+        stage.session.correct(&found, Some("like"));
+        settle();
+        assert_eq!(stage.text(0), "A like and a hiq ");
+        assert_eq!(stage.wrong_words(), ["hiq"]);
+        stage.keys("Ctrl+Z");
+        assert_eq!(stage.wrong_words(), ["liqe", "hiq"]);
+    });
+}
+
+#[test]
+fn the_search_for_wrong_words_goes_around() {
+    run(|| {
+        let stage = stage();
+        stage.write("One wuq. Two two zuq.");
+        let start = stage
+            .session
+            .read(|editor| editor.document().start_of(StoryId::BODY));
+        let next = |from: usize| match stage.session.next_misspelling(&start.with_offset(from)) {
+            NextMisspelling::Found(found) => Some(found),
+            _ => None,
+        };
+        assert_eq!(next(0).unwrap().word, "wuq");
+        let again = next(8).unwrap();
+        assert!(again.is_repeated);
+        assert_eq!(again.word, "two");
+        assert_eq!(next(20).unwrap().word, "wuq");
+        stage.session.correct(&again, None);
+        settle();
+        assert_eq!(stage.text(0), "One wuq. Two zuq.");
+        stage.session.ignore_word("wuq");
+        settle();
+        assert_eq!(stage.wrong_words(), ["zuq"]);
+        let last = next(0).unwrap();
+        stage.session.ignore_once(&last);
+        settle();
+        assert_eq!(next(0), None);
+        assert_eq!(stage.wrong_words(), [""; 0]);
+        stage.keys("Ctrl+Z");
+        assert_eq!(stage.wrong_words(), ["zuq"]);
+    });
+}
+
+#[test]
+fn the_spelling_pane_goes_through_the_document() {
+    run(|| {
+        let stage = stage();
+        stage.write("A baq thing, and baq again.");
+        stage.keys("Ctrl+Home");
+        stage.keys("F7");
+        let selected = || {
+            stage.session.read(|editor| {
+                let range = editor.selection().range();
+                (range.start.offset, editor.document().text_of(&range))
+            })
+        };
+        assert_eq!(selected(), (2, "baq".to_owned()));
+        // Enter on a suggestion takes it.
+        stage.keys("Enter");
+        assert_eq!(stage.text(0), "A bak thing, and baq again.");
+        assert_eq!(selected(), (17, "baq".to_owned()));
+        stage.keys("Enter");
+        assert_eq!(stage.text(0), "A bak thing, and bak again.");
+        stage.run(WordCommand::Spelling);
     });
 }

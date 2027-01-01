@@ -200,7 +200,11 @@ impl<H: Host> Builder<'_, H> {
         describe!(button, self.next_id(), what, *about, size);
         button.set_flyout(Some(self.host.flyout(flyout)));
         button.set_is_checkable(about.is_toggle);
-        self.add(what, about.is_toggle, button.upcast())
+        let control = self.add(what, about.is_toggle, button.upcast());
+        if let (What::Command(_), Some(entry)) = (what, self.entries.last_mut()) {
+            entry.beside = Some(flyout);
+        }
+        control
     }
 
     fn command(&mut self, command: H::Command, size: Size) -> Ref<Control> {
@@ -230,6 +234,7 @@ impl<H: Host> Builder<'_, H> {
             is_toggle,
             toggle: control.cast::<ToggleButton>(),
             split: control.cast::<RibbonSplitButton>(),
+            beside: None,
             control: control.clone(),
             tip: RefCell::default(),
         });

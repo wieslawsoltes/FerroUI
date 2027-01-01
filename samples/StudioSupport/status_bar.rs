@@ -13,6 +13,9 @@ use ferroui_controls_office::icon_text;
 use std::cell::Cell;
 use std::rc::Rc;
 
+/// What a text says for the state of an editor.
+type Say<H> = fn(&H, &<H as Host>::Status) -> String;
+
 /// A text of the bar. It is a button for one with a command.
 pub struct StatusText<H: Host> {
     /// What it says, or nothing.
@@ -23,7 +26,7 @@ pub struct StatusText<H: Host> {
 struct Inner<H: Host> {
     host: Rc<H>,
     bar: Ref<RibbonStatusBar>,
-    texts: Vec<(fn(&H, &H::Status) -> String, Shown)>,
+    texts: Vec<(Say<H>, Shown)>,
     buttons: Vec<(H::Command, Ref<Control>)>,
     zoom: Ref<RibbonZoomControl>,
     is_waiting: Cell<bool>,

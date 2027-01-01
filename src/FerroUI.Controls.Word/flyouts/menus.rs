@@ -1,14 +1,14 @@
 //! The menus of a ribbon: commands that belong together, and choices that are best read.
 
 use super::WordFlyout as F;
-use crate::commands::WordCommand as C;
+use crate::commands::{cell_props, WordCommand as C};
 use crate::menus::{commands, Entry};
 use crate::session::{PageFlow, ViewOptions, WordSession};
 use crate::word_editor::{WordEditor, ZoomMode};
 use ferroui_word_model::edit::{Case, DropCapLook, Editor, PageNumberPlace, SectionScope, Side};
 use ferroui_word_model::{
     Anchor, AnchorAlign, Border, Color, DropCap, HorizontalBase, Justification, LineNumberRestart,
-    LineNumbers, LineRule, PageSize, ParagraphProps, Place, VerticalBase,
+    LineNumbers, LineRule, PageSize, ParagraphProps, Place, TextDirection, VerticalBase,
 };
 use std::rc::Rc;
 
@@ -361,6 +361,41 @@ fn hyphenation(session: &WordSession) -> Vec<Entry> {
     groups([kinds.map(entry).into(), vec![C::OptionalHyphen.into()]])
 }
 
+/// The direction of the text on the pages, or in the selected cells.
+fn text_directions(session: &WordSession) -> Vec<Entry> {
+    let (in_table, now) = session.read(|editor| match cell_props(editor) {
+        Some(cell) => (true, cell.text_direction),
+        None => (false, editor.section_format().text_direction),
+    });
+    let entry = |(name, direction): (&str, Option<TextDirection>)| {
+        let is_on = now.filter(|now| now.turns() != 0) == direction;
+        edit(name, is_on, move |editor| {
+            if in_table {
+                let direction = Some(direction.unwrap_or(TextDirection::LrTb));
+                editor.change_cells(|cell| cell.text_direction = direction);
+            } else {
+                editor.change_page(SectionScope::Selected, &mut |section| {
+                    section.text_direction = direction;
+                });
+            }
+        })
+    };
+    let upright = if in_table {
+        TextDirection::TbRlV
+    } else {
+        TextDirection::TbRl
+    };
+    let mut kinds = vec![("Horizontal", None), ("Vertical", Some(upright))];
+    if in_table {
+        kinds.push(("Rotate All Text 90\u{b0}", Some(TextDirection::TbRl)));
+    }
+    kinds.push(("Rotate All Text 270\u{b0}", Some(TextDirection::BtLr)));
+    groups([
+        kinds.into_iter().map(entry).collect(),
+        vec![C::PageSetupDialog.into()],
+    ])
+}
+
 fn notes() -> Vec<Entry> {
     let go = |(name, endnote, forward): (&str, bool, bool)| {
         edit(name, false, move |editor| {
@@ -523,6 +558,7 @@ impl F {
                 | F::Breaks
                 | F::LineNumbers
                 | F::Hyphenation
+                | F::TextDirection
                 | F::Notes
                 | F::WrapText
                 | F::BringForward
@@ -585,6 +621,7 @@ impl WordEditor {
             ]),
             F::LineNumbers => line_numbers(&session),
             F::Hyphenation => hyphenation(&session),
+            F::TextDirection => text_directions(&session),
             F::Notes => notes(),
             F::WrapText => groups([
                 commands(&[

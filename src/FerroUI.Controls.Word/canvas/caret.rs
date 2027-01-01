@@ -121,6 +121,10 @@ impl WordCanvas {
             Some((_, part)) => part.is_empty(),
             None => self.read(|editor| editor.selection().is_caret()) == Some(true),
         };
+        if shows && self.page_rect(self.focus_page.get()).is_none() {
+            // The page is new, and has no place in the scrolled area yet.
+            self.update_layout();
+        }
         let is_seen = self.is_focused() && !self.is_read_only.get() && is_caret;
         let line = self.caret_line();
         let scale = self.render_scale();

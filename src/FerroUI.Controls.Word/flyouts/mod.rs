@@ -105,6 +105,7 @@ flyouts! {
     Breaks, "Breaks", "PageBreak";
     LineNumbers, "Line Numbers", "LineNumbers";
     Hyphenation, "Hyphenation", "Hyphenation";
+    TextDirection, "Text Direction", "TextDirection";
     // References
     Contents, "Table of Contents", "Contents";
     Notes, "Next Footnote", "Footnote";

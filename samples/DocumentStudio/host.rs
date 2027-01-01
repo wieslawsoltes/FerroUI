@@ -7,8 +7,8 @@ use ferroui_controls::primitives::FlyoutBase;
 use ferroui_controls::Control;
 use ferroui_controls_office::TileGroup;
 use ferroui_controls_word::{
-    FlyoutChoices, Markup, WordCommand, WordContext, WordEditor, WordFlyout, WordNumber,
-    WordSession, MAX_ZOOM_FACTOR, MIN_ZOOM_FACTOR,
+    language_name, FlyoutChoices, Markup, WordCommand, WordContext, WordEditor, WordFlyout,
+    WordNumber, WordSession, MAX_ZOOM_FACTOR, MIN_ZOOM_FACTOR,
 };
 use ferroui_openxml::properties::CoreProperties;
 use ferroui_word_model::edit::{Action, Counter, Format, Statistics};
@@ -93,33 +93,7 @@ impl Word {
     /// The language of the selected text, by its name.
     pub fn language(&self, format: &Format) -> String {
         let language = format.run.language.as_deref().unwrap_or("en-US");
-        match language.split('-').next().unwrap_or_default() {
-            "en" if language.ends_with("GB") => "English (United Kingdom)",
-            "en" => "English",
-            "de" => "German",
-            "fr" => "French",
-            "es" => "Spanish",
-            "it" => "Italian",
-            "pl" => "Polish",
-            "pt" => "Portuguese",
-            "nl" => "Dutch",
-            "sv" => "Swedish",
-            "da" => "Danish",
-            "nb" | "no" => "Norwegian",
-            "fi" => "Finnish",
-            "cs" => "Czech",
-            "ru" => "Russian",
-            "uk" => "Ukrainian",
-            "ja" => "Japanese",
-            "zh" => "Chinese",
-            "ko" => "Korean",
-            "ar" => "Arabic",
-            "he" => "Hebrew",
-            "tr" => "Turkish",
-            "el" => "Greek",
-            _ => return language.to_owned(),
-        }
-        .to_owned()
+        language_name(language).to_owned()
     }
 }
 

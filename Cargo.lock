@@ -1165,6 +1165,7 @@ dependencies = [
 name = "document-studio"
 version = "0.7.0-preview.1"
 dependencies = [
+ "ferroribbon",
  "ferroui-base",
  "ferroui-controls",
  "ferroui-controls-office",
@@ -2825,6 +2826,7 @@ dependencies = [
  "ferroui-themes-fluent",
  "ferroui-word-layout",
  "ferroui-word-model",
+ "rustc-hash 2.1.3",
 ]
 
 [[package]]

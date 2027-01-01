@@ -41,6 +41,7 @@ ferroui-openxml.workspace = true
 ferroui-printing.workspace = true
 ferroui-word-layout.workspace = true
 ferroui-word-model.workspace = true
+rustc-hash.workspace = true
 
 [build-dependencies]
 ferroui-build.workspace = true

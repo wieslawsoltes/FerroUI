@@ -59,6 +59,8 @@ struct Entry<H: Host> {
     is_toggle: bool,
     toggle: Option<Ref<ToggleButton>>,
     split: Option<Ref<RibbonSplitButton>>,
+    /// What opens beside the button of a command.
+    beside: Option<H::Flyout>,
     /// The longer name that the tip has now.
     tip: RefCell<Option<String>>,
 }
@@ -168,10 +170,11 @@ impl<H: Host> StudioRibbon<H> {
 
     /// The flyouts that a button or a gallery opens.
     pub fn flyouts(&self) -> impl Iterator<Item = H::Flyout> + '_ {
-        self.0.entries.iter().filter_map(|entry| match entry.what {
+        let buttons = self.0.entries.iter().filter_map(|entry| match entry.what {
             What::Flyout(flyout) | What::Color(flyout) => Some(flyout),
-            _ => None,
-        })
+            _ => entry.beside,
+        });
+        buttons.chain(self.0.galleries.iter().map(|gallery| gallery.flyout))
     }
 
     /// The control of a command on its tab.
@@ -187,7 +190,9 @@ impl<H: Host> StudioRibbon<H> {
         let mut entries = self.0.entries.iter();
         entries
             .find(|entry| {
-                matches!(entry.what, What::Flyout(known) | What::Color(known) if known == flyout)
+                let is_own =
+                    matches!(entry.what, What::Flyout(known) | What::Color(known) if known == flyout);
+                is_own || entry.beside == Some(flyout)
             })
             .map(|entry| entry.control.clone())
     }

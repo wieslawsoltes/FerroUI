@@ -56,7 +56,7 @@ impl GalleryForm {
 
 /// A gallery of the editor in a group of the ribbon.
 pub(super) struct RibbonTiles<H: Host> {
-    flyout: H::Flyout,
+    pub flyout: H::Flyout,
     form: GalleryForm,
     host: Rc<H>,
     tab: WeakRef<RibbonTab>,

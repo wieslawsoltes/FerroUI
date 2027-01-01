@@ -7,6 +7,7 @@ mod equation;
 mod navigation;
 mod replace;
 mod rows;
+mod spelling;
 mod styles;
 
 pub(crate) use styles::shown_name;
@@ -24,7 +25,7 @@ use ferroui_base::threading::{DispatcherPriority, DispatcherTimer};
 use ferroui_base::{Ref, Thickness};
 use ferroui_controls::automation::AutomationProperties;
 use ferroui_controls::primitives::Thumb;
-use ferroui_controls::{Button, Dock, DockPanel, TextBlock, ToolTip};
+use ferroui_controls::{Button, Dock, DockPanel, ListBox, TextBlock, ToolTip};
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use std::time::Duration;
@@ -44,6 +45,8 @@ pub enum WordPane {
     Changes,
     /// What equations are built of.
     Equation,
+    /// The wrong words, one after the other.
+    Spelling,
 }
 
 impl WordPane {
@@ -61,6 +64,7 @@ impl WordPane {
             Self::Comments => "Comments",
             Self::Changes => "Revisions",
             Self::Equation => "Equation",
+            Self::Spelling => "Spelling",
         }
     }
 
@@ -72,6 +76,7 @@ impl WordPane {
             WordCommand::CommentsPane => Self::Comments,
             WordCommand::ReviewPane => Self::Changes,
             WordCommand::EquationPane => Self::Equation,
+            WordCommand::Spelling => Self::Spelling,
             _ => return None,
         })
     }
@@ -130,6 +135,7 @@ impl Pane {
             WordPane::Comments => comments::fill(&this),
             WordPane::Changes => changes::fill(&this),
             WordPane::Equation => equation::fill(&this),
+            WordPane::Spelling => spelling::fill(&this),
         }
         let weak = Rc::downgrade(&this);
         *this.changed.borrow_mut() = Some(session.changed(move |change| {
@@ -221,8 +227,11 @@ impl Pane {
     /// Moves the focus into the pane when it has been arranged.
     pub fn focus(&self) {
         if let Some(view) = self.focus.borrow().clone() {
-            later(move || {
-                view.focus();
+            later(move || match view.cast::<ListBox>() {
+                Some(list) => rows::focus_row(&list),
+                None => {
+                    view.focus();
+                }
             });
         }
     }
