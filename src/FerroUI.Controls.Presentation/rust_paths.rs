@@ -6,6 +6,10 @@
 
 ferroui_base::ferro_rust_paths! {
     classes: [
+        crate::GradientBar,
+        crate::OutlineView,
+        crate::PresentationEditor,
+        crate::SearchBar,
         crate::SlideCanvas,
         crate::SlideEditor,
         crate::SlideList,
