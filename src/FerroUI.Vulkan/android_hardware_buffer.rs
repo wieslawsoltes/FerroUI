@@ -238,8 +238,7 @@ pub fn context_ahb_capabilities(context: &dyn IVulkanPlatformGraphicsContext) ->
 #[cfg(target_os = "android")]
 pub mod android_live {
     use super::*;
-    use std::ffi::{c_void, CStr};
-    use std::ptr;
+    use std::ffi::c_void;
 
     /// Imported Vulkan `VkImage` + `VkDeviceMemory` backed by an Android `AHardwareBuffer`.
     pub struct ImportedAndroidHardwareBuffer {
@@ -406,7 +405,7 @@ pub mod android_live {
 mod android_importer {
     use crate::IVulkanPlatformGraphicsContext;
     use ash::vk::{self, Handle};
-    use std::ffi::{c_void, CStr};
+    use std::ffi::c_void;
     use std::sync::atomic::{AtomicBool, Ordering};
     use std::sync::{Arc, Mutex};
 
