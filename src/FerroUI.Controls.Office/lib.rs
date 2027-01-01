@@ -11,6 +11,8 @@
 //! - [`ShapeGallery`]: the preset shapes.
 //! - [`TableSizePicker`]: the rows and columns of a new table.
 //! - [`TileView`]: one such picture by itself, for the galleries of a ribbon.
+//! - [`equation_structures`], [`equation_symbols`] and [`known_equations`]: what the galleries for
+//!   equations offer.
 //! - [`OfficeIcon`]: the icons of commands. A ribbon takes them as text from [`icon_text`].
 //! - [`SceneTarget`]: what draws a scene of DrawingML into a control.
 //!
@@ -19,6 +21,7 @@
 
 extern crate self as ferroui_controls_office;
 
+mod equations;
 mod fonts;
 mod icons;
 mod palette;
@@ -32,6 +35,9 @@ mod table_size;
 mod tests;
 mod tiles;
 
+pub use equations::{
+    equation_structures, equation_symbols, known_equations, EquationContent, EquationGroup, EquationItem,
+};
 pub use fonts::{FontBox, FontSizeBox, FONT_SIZES};
 pub use icons::{draw_icon, icon_names, icon_text, OfficeIcon};
 pub use palette::{flyout_row, recent_colors, remember_color, ColorButton, ColorPalette};
