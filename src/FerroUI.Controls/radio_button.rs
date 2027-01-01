@@ -33,6 +33,7 @@ ferro_impl_classes!(
     ButtonImpl
 );
 
+#[ferroui_base::ferro_override]
 impl InputElementImpl for RadioButton {
     fn on_pointer_pressed(this: &Self, e: &PointerPressedEventArgs) {
         let was_checked = this.is_checked();
@@ -47,6 +48,7 @@ impl InputElementImpl for RadioButton {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl ControlImpl for RadioButton {
     fn on_create_automation_peer(this: &Self) -> Ref<crate::automation::peers::AutomationPeer> {
         crate::automation::peers::RadioButtonAutomationPeer::new(this).upcast()
@@ -70,6 +72,7 @@ ferroui_base::ferro_overrides! { impl FerroObjectImpl for RadioButton {
     }
 } }
 
+#[ferroui_base::ferro_override]
 impl VisualImpl for RadioButton {
     fn on_attached_to_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
         let group_manager = this.group_manager.borrow().clone();
@@ -90,6 +93,7 @@ impl VisualImpl for RadioButton {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl ToggleButtonImpl for RadioButton {
     fn toggle(this: &Self) {
         if !this.is_checked().unwrap_or_default() {

@@ -10,6 +10,7 @@ pub struct NativeMenuItemSeparator {
 ferro_class!(NativeMenuItemSeparator: NativeMenuItem);
 ferro_class_info!(NativeMenuItemSeparator { new: NativeMenuItemSeparator::new });
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for NativeMenuItemSeparator {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);

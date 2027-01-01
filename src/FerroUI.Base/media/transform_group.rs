@@ -40,6 +40,7 @@ pub struct TransformGroup {
 ferro_class!(TransformGroup: Transform);
 crate::ferro_class_info!(TransformGroup { new: TransformGroup::new });
 
+#[crate::ferro_override]
 impl FerroObjectImpl for TransformGroup {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
@@ -102,6 +103,7 @@ impl FerroObjectImpl for TransformGroup {
     }
 }
 
+#[crate::ferro_override]
 impl TransformImpl for TransformGroup {
     fn value(this: &Self) -> Matrix {
         if let Some(matrix) = this.last_matrix.get() {

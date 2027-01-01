@@ -368,6 +368,7 @@ pub struct TargetClass {
 ferro_class!(TargetClass: InputElement);
 ferro_impl_classes!(TargetClass: StyledElementImpl, VisualImpl, LayoutableImpl, InteractiveImpl, InputElementImpl);
 
+#[crate::ferro_override]
 impl FerroObjectImpl for TargetClass {
     fn update_data_validation(
         this: &Self,
@@ -1080,12 +1081,14 @@ pub struct RootControl {
 ferro_class!(RootControl: InputElement);
 ferro_impl_classes!(RootControl: FerroObjectImpl, VisualImpl, LayoutableImpl, InteractiveImpl);
 
+#[crate::ferro_override]
 impl StyledElementImpl for RootControl {
     fn is_logical_root(_this: &Self) -> bool {
         true
     }
 }
 
+#[crate::ferro_override]
 impl InputElementImpl for RootControl {
     fn is_focus_scope(_this: &Self) -> bool {
         true

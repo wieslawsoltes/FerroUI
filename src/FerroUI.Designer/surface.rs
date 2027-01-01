@@ -628,6 +628,7 @@ impl Default for DesignSurface {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl InputElementImpl for DesignSurface {
     fn on_pointer_pressed(this: &Self, event: &PointerPressedEventArgs) {
         this.track_cursor(event.get_position(Some(this)));
@@ -968,6 +969,7 @@ impl InputElementImpl for DesignSurface {
         Self::parent_on_key_down(this, event);
     }
 }
+#[ferroui_base::ferro_override]
 impl VisualImpl for DesignSurface {
     fn render(this: &Self, context: &mut DrawingContext) {
         if this.interactive.get() {

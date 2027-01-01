@@ -30,6 +30,7 @@ pub(crate) struct ResizeGripLayer {
 ferro_class!(ResizeGripLayer: Control);
 ferro_impl_classes!(ResizeGripLayer: StyledElementImpl, VisualImpl, InteractiveImpl, InputElementImpl, ControlImpl);
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for ResizeGripLayer {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
@@ -47,6 +48,7 @@ impl FerroObjectImpl for ResizeGripLayer {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl LayoutableImpl for ResizeGripLayer {
     fn arrange_override(this: &Self, final_size: Size) -> Size {
         let gt = this.grip_thickness.get();

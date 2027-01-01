@@ -27,6 +27,7 @@ ferro_class!(SankeyNode: FerroObject);
 ferro_class_info!(SankeyNode {
     new: SankeyNode::new
 });
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for SankeyNode {}
 impl SankeyNode {
     pub fn construct() -> Self {
@@ -89,6 +90,7 @@ ferro_class!(SankeyLink: FerroObject);
 ferro_class_info!(SankeyLink {
     new: SankeyLink::new
 });
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for SankeyLink {}
 impl SankeyLink {
     pub fn construct() -> Self {
@@ -174,6 +176,7 @@ pub struct TreemapNode {
 }
 ferro_class!(TreemapNode: FerroObject);
 ferro_class_info!(TreemapNode { new: TreemapNode::new, markup: { content: Children } });
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for TreemapNode {}
 impl TreemapNode {
     pub fn construct() -> Self {

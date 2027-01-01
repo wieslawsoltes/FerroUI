@@ -28,6 +28,7 @@ pub struct ListViewBaseAutomationPeer {
 ferro_class!(ListViewBaseAutomationPeer: SelectingItemsControlAutomationPeer);
 ferroui_base::ferro_class_info!(ListViewBaseAutomationPeer {});
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for ListViewBaseAutomationPeer {}
 ferroui_base::ferro_impl_classes!(ListViewBaseAutomationPeer: ControlAutomationPeerImpl);
 ferroui_base::ferro_impl_classes!(ListViewBaseAutomationPeer: ItemsControlAutomationPeerImpl);
@@ -59,6 +60,7 @@ pub struct ListViewAutomationPeer {
 ferro_class!(ListViewAutomationPeer: ListViewBaseAutomationPeer);
 ferroui_base::ferro_class_info!(ListViewAutomationPeer {});
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for ListViewAutomationPeer {}
 ferroui_base::ferro_impl_classes!(ListViewAutomationPeer: ControlAutomationPeerImpl);
 ferroui_base::ferro_impl_classes!(ListViewAutomationPeer: ItemsControlAutomationPeerImpl);
@@ -93,6 +95,7 @@ ferroui_base::ferro_class_info!(ListViewBaseItemAutomationPeer {
     interfaces: [Rc<dyn IInvokeProvider> => ProviderAdapter::as_invoke_provider]
 });
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for ListViewBaseItemAutomationPeer {}
 ferroui_base::ferro_impl_classes!(ListViewBaseItemAutomationPeer: ControlAutomationPeerImpl);
 ferroui_base::ferro_impl_classes!(ListViewBaseItemAutomationPeer: AutomationPeerImpl);
@@ -151,6 +154,7 @@ pub struct ListViewItemAutomationPeer {
 ferro_class!(ListViewItemAutomationPeer: ListViewBaseItemAutomationPeer);
 ferroui_base::ferro_class_info!(ListViewItemAutomationPeer {});
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for ListViewItemAutomationPeer {}
 ferroui_base::ferro_impl_classes!(ListViewItemAutomationPeer: ControlAutomationPeerImpl);
 
@@ -181,6 +185,7 @@ pub struct GridViewAutomationPeer {
 ferro_class!(GridViewAutomationPeer: ListViewBaseAutomationPeer);
 ferroui_base::ferro_class_info!(GridViewAutomationPeer {});
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for GridViewAutomationPeer {}
 ferroui_base::ferro_impl_classes!(GridViewAutomationPeer: ControlAutomationPeerImpl);
 ferroui_base::ferro_impl_classes!(GridViewAutomationPeer: ItemsControlAutomationPeerImpl);
@@ -213,6 +218,7 @@ pub struct GridViewItemAutomationPeer {
 ferro_class!(GridViewItemAutomationPeer: ListViewBaseItemAutomationPeer);
 ferroui_base::ferro_class_info!(GridViewItemAutomationPeer {});
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for GridViewItemAutomationPeer {}
 ferroui_base::ferro_impl_classes!(GridViewItemAutomationPeer: ControlAutomationPeerImpl);
 

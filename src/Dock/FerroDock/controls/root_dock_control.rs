@@ -25,11 +25,13 @@ pub struct RootDockControl {
 ferro_class!(RootDockControl:TemplatedControl);
 ferro_class_info!(RootDockControl {new:RootDockControl::new,markup:{attributes:[TemplatePart("PART_MainContent",type(Ref<ContentControl>))]}});
 ferro_impl_classes!(RootDockControl:FerroObjectImpl,StyledElementImpl,LayoutableImpl,InteractiveImpl,InputElementImpl);
+#[ferroui_base::ferro_override]
 impl ControlImpl for RootDockControl {
     fn on_create_automation_peer(this: &Self) -> Ref<AutomationPeer> {
         RootDockControlAutomationPeer::new(this).upcast()
     }
 }
+#[ferroui_base::ferro_override]
 impl TemplatedControlImpl for RootDockControl {
     fn on_apply_template(this: &Self, e: &TemplateAppliedEventArgs) {
         Self::parent_on_apply_template(this, e);
@@ -57,6 +59,7 @@ impl TemplatedControlImpl for RootDockControl {
         }
     }
 }
+#[ferroui_base::ferro_override]
 impl VisualImpl for RootDockControl {
     fn on_detached_from_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
         Self::parent_on_detached_from_visual_tree(this, e);

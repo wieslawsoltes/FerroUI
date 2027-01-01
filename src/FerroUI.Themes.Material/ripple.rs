@@ -132,6 +132,7 @@ ferroui_base::ferro_overrides! { impl FerroObjectImpl for MaterialRipple {
     }
 } }
 
+#[ferroui_base::ferro_override]
 impl VisualImpl for MaterialRipple {
     fn render(this: &Self, context: &mut DrawingContext) {
         let Some(fill) = this.fill() else { return };

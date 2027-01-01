@@ -10,8 +10,8 @@ use crate::generated::{
     ServerCompositionMaskBrushProps, ServerCompositionNineGridBrushHooks, ServerCompositionNineGridBrushProps,
 };
 use crate::server::{
-    impl_server_render_resource, IAnimatedServerObject, IServerObject, IServerRenderResource, ServerCompositor,
-    ServerRenderResource,
+    impl_server_render_resource, IAnimatedServerObject, IServerObject, IServerPaintedBrush, IServerRenderResource,
+    ServerCompositor, ServerRenderResource,
 };
 use crate::transport::BatchStreamReader;
 use crate::{Rect, RoundedRect};
@@ -81,6 +81,7 @@ impl ServerCompositionNineGridBrush {
     /// Creates the brush, active: the UI-thread brush activates its server
     /// object when it is created.
     pub fn new(compositor: &Rc<ServerCompositor>) -> Rc<ServerCompositionNineGridBrush> {
+        crate::drawing::install_painted_brush_hooks();
         let brush = Rc::new_cyclic(|this: &Weak<ServerCompositionNineGridBrush>| ServerCompositionNineGridBrush {
             base: ServerRenderResource::new(
                 compositor,
@@ -213,6 +214,12 @@ impl ServerCompositionBrushHooks for ServerCompositionNineGridBrush {}
 
 impl ServerCompositionNineGridBrushHooks for ServerCompositionNineGridBrush {}
 
+impl IServerPaintedBrush for ServerCompositionNineGridBrush {
+    fn paint_composition_brush(&self, canvas: &mut dyn IDrawingContextImpl, rect: Rect) {
+        self.paint(canvas, rect);
+    }
+}
+
 impl IServerObject for ServerCompositionNineGridBrush {
     fn deserialize_changes_core(&self, reader: &mut BatchStreamReader<'_>, committed_at: Duration) {
         self.props.deserialize_changes_core(self, reader, committed_at);
@@ -227,6 +234,10 @@ impl IServerObject for ServerCompositionNineGridBrush {
     }
 
     fn as_render_resource(self: Rc<Self>) -> Option<Rc<dyn IServerRenderResource>> {
+        Some(self)
+    }
+
+    fn as_painted_brush(&self) -> Option<&dyn IServerPaintedBrush> {
         Some(self)
     }
 
@@ -262,6 +273,7 @@ impl ServerCompositionMaskBrush {
     /// Creates the brush, active: the UI-thread brush activates its server
     /// object when it is created.
     pub fn new(compositor: &Rc<ServerCompositor>) -> Rc<ServerCompositionMaskBrush> {
+        crate::drawing::install_painted_brush_hooks();
         let brush = Rc::new_cyclic(|this: &Weak<ServerCompositionMaskBrush>| ServerCompositionMaskBrush {
             base: ServerRenderResource::new(
                 compositor,
@@ -342,6 +354,12 @@ impl ServerCompositionBrushHooks for ServerCompositionMaskBrush {}
 
 impl ServerCompositionMaskBrushHooks for ServerCompositionMaskBrush {}
 
+impl IServerPaintedBrush for ServerCompositionMaskBrush {
+    fn paint_composition_brush(&self, canvas: &mut dyn IDrawingContextImpl, rect: Rect) {
+        self.paint(canvas, rect);
+    }
+}
+
 impl IServerObject for ServerCompositionMaskBrush {
     fn deserialize_changes_core(&self, reader: &mut BatchStreamReader<'_>, committed_at: Duration) {
         self.props.deserialize_changes_core(self, reader, committed_at);
@@ -356,6 +374,10 @@ impl IServerObject for ServerCompositionMaskBrush {
     }
 
     fn as_render_resource(self: Rc<Self>) -> Option<Rc<dyn IServerRenderResource>> {
+        Some(self)
+    }
+
+    fn as_painted_brush(&self) -> Option<&dyn IServerPaintedBrush> {
         Some(self)
     }
 

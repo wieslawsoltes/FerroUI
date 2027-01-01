@@ -222,6 +222,7 @@ macro_rules! program_classes {
             ferro_class!(Reacting: $base);
             ferro_impl_classes!(Reacting: $($layer),+);
 
+            #[ferroui_base::ferro_override]
             impl FerroObjectImpl for Reacting {
                 fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
                     Self::parent_on_property_changed(this, change);

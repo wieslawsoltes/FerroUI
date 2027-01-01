@@ -58,6 +58,8 @@ impl X11AtSpiAccessibility {
         }
     }
 
+    #[inline(never)]
+    #[optimize(size)]
     async fn initialize_async(self: &Rc<Self>) {
         Self::wait_for_ui_thread_settle_async().await;
 
@@ -83,6 +85,8 @@ impl X11AtSpiAccessibility {
         }
     }
 
+    #[inline(never)]
+    #[optimize(size)]
     async fn wait_for_ui_thread_settle_async() {
         // Wait until UI work is drained to context-idle so AT-SPI handlers
         // are responsive when clients start querying immediately after embed.
@@ -102,6 +106,8 @@ impl X11AtSpiAccessibility {
         timer.dispose();
     }
 
+    #[inline(never)]
+    #[optimize(size)]
     fn on_accessibility_enabled_changed(self: &Rc<Self>, enabled: bool) {
         let this = self.clone();
         drop(Dispatcher::ui_thread().spawn_local_with_priority(
@@ -118,6 +124,8 @@ impl X11AtSpiAccessibility {
         ));
     }
 
+    #[inline(never)]
+    #[optimize(size)]
     async fn try_start_server_async(&self) -> bool {
         if self.server.borrow().is_some() {
             return true;
@@ -155,10 +163,14 @@ impl X11AtSpiAccessibility {
         window.existing_accessibility_root_node()
     }
 
+    #[inline(never)]
+    #[optimize(size)]
     async fn enable_accessibility_async(&self) {
         self.try_start_server_async().await;
     }
 
+    #[inline(never)]
+    #[optimize(size)]
     fn disable_accessibility(&self) {
         if let Some(server) = self.server.borrow_mut().take() {
             server.dispose();

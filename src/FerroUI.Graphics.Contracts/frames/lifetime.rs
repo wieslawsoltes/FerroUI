@@ -278,7 +278,7 @@ impl GpuCompletion {
             let budget = &frame.0.budget().0;
             budget
                 .gpu_reads
-                .fetch_update(Ordering::AcqRel, Ordering::Acquire, |reads| {
+                .try_update(Ordering::AcqRel, Ordering::Acquire, |reads| {
                     (reads < budget.limits.gpu_reads).then(|| reads + 1)
                 })
                 .map_err(|_| FrameError::BudgetExceeded)?;
@@ -497,7 +497,7 @@ impl FrameMailbox {
     }
     fn invalidate_publications(&self) {
         self.publication_epoch
-            .fetch_update(Ordering::AcqRel, Ordering::Acquire, |value| {
+            .try_update(Ordering::AcqRel, Ordering::Acquire, |value| {
                 value.checked_add(1)
             })
             .expect("publication identity exhausted");

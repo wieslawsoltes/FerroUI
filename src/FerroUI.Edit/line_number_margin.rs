@@ -153,6 +153,7 @@ impl LineNumberMargin {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for LineNumberMargin {
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         Self::parent_on_property_changed(this, change);
@@ -171,6 +172,7 @@ impl FerroObjectImpl for LineNumberMargin {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl LayoutableImpl for LineNumberMargin {
     fn measure_override(this: &Self, _: Size) -> Size {
         let width = this.width_for_view();
@@ -179,6 +181,7 @@ impl LayoutableImpl for LineNumberMargin {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl VisualImpl for LineNumberMargin {
     fn render(this: &Self, context: &mut DrawingContext) {
         Self::parent_render(this, context);
@@ -188,6 +191,7 @@ impl VisualImpl for LineNumberMargin {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl InputElementImpl for LineNumberMargin {
     fn on_pointer_pressed(this: &Self, event: &PointerPressedEventArgs) {
         Self::parent_on_pointer_pressed(this, event);

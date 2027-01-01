@@ -27,6 +27,7 @@ ferro_class! {
 
 ferroui_base::ferro_impl_classes!(PointerMovedEventBehavior: FerroObjectImpl, StyledElementImpl);
 
+#[ferroui_base::ferro_override]
 impl PointerMovedEventBehaviorImpl for PointerMovedEventBehavior {
     fn on_pointer_moved(_this: &Self, _sender: &Interactive, _e: &PointerEventArgs) {}
 }

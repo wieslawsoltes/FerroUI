@@ -11,8 +11,11 @@ pub struct InkCanvasAutomationPeer {
 }
 ferro_class!(InkCanvasAutomationPeer: ControlAutomationPeer);
 ferroui_base::ferro_class_info!(InkCanvasAutomationPeer {});
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for InkCanvasAutomationPeer {}
+#[ferroui_base::ferro_override]
 impl ControlAutomationPeerImpl for InkCanvasAutomationPeer {}
+#[ferroui_base::ferro_override]
 impl AutomationPeerImpl for InkCanvasAutomationPeer {
     fn get_class_name_core(_this: &Self) -> String {
         "InkCanvas".into()

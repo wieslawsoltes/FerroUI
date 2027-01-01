@@ -22,6 +22,7 @@ crate::ferro_class_info!(PolylineGeometry { new: PolylineGeometry::new });
 
 crate::ferro_impl_classes!(PolylineGeometry: FerroObjectImpl);
 
+#[crate::ferro_override]
 impl GeometryImpl for PolylineGeometry {
     fn clone_geometry(this: &Self) -> Ref<Geometry> {
         let result = PolylineGeometry::with_points_and_fill_rule(this.points().iter(), this.is_filled(), this.fill_rule());

@@ -147,8 +147,10 @@ ferroui_base::ferro_class_info!(AnnotatedScrollBar {
 });
 ferro_impl_classes!(AnnotatedScrollBar: StyledElementImpl, VisualImpl, LayoutableImpl, InteractiveImpl, InputElementImpl);
 
+#[ferroui_base::ferro_override]
 impl ControlImpl for AnnotatedScrollBar {}
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for AnnotatedScrollBar {
     /// `OnPropertyChanged` and `OnIsEnabledChanged`.
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
@@ -173,6 +175,7 @@ impl FerroObjectImpl for AnnotatedScrollBar {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl TemplatedControlImpl for AnnotatedScrollBar {
     /// `OnApplyTemplate`, `SetUpInteractionElements` and `HookInputEvents`.
     fn on_apply_template(this: &Self, args: &TemplateAppliedEventArgs) {

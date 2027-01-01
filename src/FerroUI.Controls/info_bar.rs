@@ -240,6 +240,7 @@ ferro_impl_classes!(
     ContentControlImpl
 );
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for InfoBar {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
@@ -285,12 +286,14 @@ impl FerroObjectImpl for InfoBar {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl ControlImpl for InfoBar {
     fn on_create_automation_peer(this: &Self) -> Ref<AutomationPeer> {
         InfoBarAutomationPeer::new(this).upcast()
     }
 }
 
+#[ferroui_base::ferro_override]
 impl TemplatedControlImpl for InfoBar {
     fn on_apply_template(this: &Self, args: &TemplateAppliedEventArgs) {
         this.detach_close_button();

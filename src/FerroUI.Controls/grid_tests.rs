@@ -23,6 +23,7 @@ struct TestControl {
 ferro_class!(TestControl: Control);
 ferro_impl_classes!(TestControl: FerroObjectImpl, StyledElementImpl, VisualImpl, InteractiveImpl, InputElementImpl, ControlImpl);
 
+#[ferroui_base::ferro_override]
 impl LayoutableImpl for TestControl {
     fn measure_override(this: &Self, _available_size: Size) -> Size {
         this.measure_size.get()
@@ -49,6 +50,7 @@ struct HoldingControl {
 ferro_class!(HoldingControl: Control);
 ferro_impl_classes!(HoldingControl: FerroObjectImpl, StyledElementImpl, VisualImpl, InteractiveImpl, InputElementImpl, ControlImpl);
 
+#[ferroui_base::ferro_override]
 impl LayoutableImpl for HoldingControl {
     fn measure_override(this: &Self, _available_size: Size) -> Size {
         this.measures.set(this.measures.get() + 1);
@@ -89,6 +91,7 @@ ferro_impl_classes!(
     PanelImpl
 );
 
+#[ferroui_base::ferro_override]
 impl LayoutableImpl for TestStackPanel {
     fn measure_override(this: &Self, available_size: Size) -> Size {
         let horizontal = this.orientation.get() == Orientation::Horizontal;

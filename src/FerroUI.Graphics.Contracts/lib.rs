@@ -57,5 +57,6 @@ mod styled_value_impls {
     use crate::color::{Color, HslColor, HsvColor};
 
     // SAFETY: a clone copies plain numbers and two are compared by their numbers.
-    ferroui_system::styled_value!(unsafe stated_with_comparison Color, HslColor, HsvColor);
+    ferroui_system::styled_value!(unsafe stated_with_comparison Color);
+    ferroui_system::styled_value!(unsafe shared_stated_with_comparison HslColor, HsvColor);
 }

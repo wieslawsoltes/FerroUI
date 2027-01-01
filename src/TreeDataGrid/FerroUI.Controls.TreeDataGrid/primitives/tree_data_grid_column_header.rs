@@ -90,6 +90,7 @@ ferroui_base::ferro_properties! { impl TreeDataGridColumnHeader {
     );
 } }
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for TreeDataGridColumnHeader {
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         if change.property() == Self::can_user_resize_property().as_property() {
@@ -139,6 +140,7 @@ impl FerroObjectImpl for TreeDataGridColumnHeader {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl LayoutableImpl for TreeDataGridColumnHeader {
     fn measure_override(this: &Self, available_size: Size) -> Size {
         let result = Self::parent_measure_override(this, available_size);
@@ -154,12 +156,14 @@ impl LayoutableImpl for TreeDataGridColumnHeader {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl ControlImpl for TreeDataGridColumnHeader {
     fn on_create_automation_peer(this: &Self) -> Ref<AutomationPeer> {
         crate::automation::peers::TreeDataGridColumnHeaderAutomationPeer::new(this).upcast()
     }
 }
 
+#[ferroui_base::ferro_override]
 impl TemplatedControlImpl for TreeDataGridColumnHeader {
     fn on_apply_template(this: &Self, e: &TemplateAppliedEventArgs) {
         Self::parent_on_apply_template(this, e);

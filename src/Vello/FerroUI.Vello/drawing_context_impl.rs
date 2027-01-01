@@ -878,7 +878,8 @@ impl DrawingContextImpl {
 
         // Vello requires ascending offsets. Preserve the authored order of
         // equal offsets, which determines the colors on either side of a hard stop.
-        stops.sort_by(|left, right| left.0.total_cmp(&right.0));
+        use ferroui_system::collections::SharedSort;
+        stops.sort_shared_by(|left, right| left.0.total_cmp(&right.0));
 
         // Skia interpolates the colors of the stops before it
         // premultiplies them.

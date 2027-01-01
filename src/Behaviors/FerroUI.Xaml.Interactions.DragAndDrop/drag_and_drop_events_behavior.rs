@@ -47,6 +47,7 @@ ferro_class_info!(DragAndDropEventsBehavior {
 
 ferroui_base::ferro_impl_classes!(DragAndDropEventsBehavior: StyledElementImpl);
 
+#[ferroui_base::ferro_override]
 impl DragAndDropEventsBehaviorImpl for DragAndDropEventsBehavior {
     fn on_drag_enter(_this: &Self, _sender: Option<&BoxedValue>, _e: &DragEventArgs) {}
 

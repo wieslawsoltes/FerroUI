@@ -154,6 +154,7 @@ ferroui_base::ferro_class_info!(ItemsControl { new: ItemsControl::new });
 
 ferro_impl_classes!(ItemsControl: VisualImpl, LayoutableImpl, InteractiveImpl);
 
+#[ferroui_base::ferro_override]
 impl ControlImpl for ItemsControl {
     fn on_create_automation_peer(this: &Self) -> Ref<crate::automation::peers::AutomationPeer> {
         crate::automation::peers::ItemsControlAutomationPeer::new(this).upcast()
@@ -223,6 +224,7 @@ ferroui_base::ferro_overrides! { impl StyledElementImpl for ItemsControl {
     }
 } }
 
+#[ferroui_base::ferro_override]
 impl InputElementImpl for ItemsControl {
     fn on_got_focus(this: &Self, e: &FocusChangedEventArgs) {
         Self::parent_on_got_focus(this, e);
@@ -293,6 +295,7 @@ impl InputElementImpl for ItemsControl {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl TemplatedControlImpl for ItemsControl {
     fn on_apply_template(this: &Self, e: &TemplateAppliedEventArgs) {
         Self::parent_on_apply_template(this, e);
@@ -300,6 +303,7 @@ impl TemplatedControlImpl for ItemsControl {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl ItemsControlImpl for ItemsControl {
     fn create_container_for_item_override(
         _this: &Self,

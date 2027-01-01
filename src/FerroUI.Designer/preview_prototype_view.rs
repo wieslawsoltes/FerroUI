@@ -774,6 +774,7 @@ impl PrototypeConnectors {
         this
     }
 }
+#[ferroui_base::ferro_override]
 impl VisualImpl for PrototypeConnectors {
     fn render(this: &Self, context: &mut DrawingContext) {
         for (route, overlay) in &this.routes {

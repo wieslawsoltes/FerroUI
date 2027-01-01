@@ -160,6 +160,7 @@ ferro_impl_classes!(
 );
 ferro_class_info!(GlyphRunControl { new: GlyphRunControl::new });
 
+#[ferroui_base::ferro_override]
 impl VisualImpl for GlyphRunControl {
     fn on_attached_to_visual_tree(this: &Self, _e: &VisualTreeAttachmentEventArgs) {
         let timer = DispatcherTimer::new();
@@ -259,6 +260,7 @@ ferro_impl_classes!(
 );
 ferro_class_info!(GlyphRunGeometryControl { new: GlyphRunGeometryControl::new });
 
+#[ferroui_base::ferro_override]
 impl VisualImpl for GlyphRunGeometryControl {
     fn on_attached_to_visual_tree(this: &Self, _e: &VisualTreeAttachmentEventArgs) {
         let timer = DispatcherTimer::new();

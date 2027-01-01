@@ -101,8 +101,9 @@ pub fn get_visual_info_of_display(x11: X11EglTarget, display: &EglDisplay) -> Op
 /// depth 32 first, each group in the order it came in (a stable sort, as
 /// `OrderByDescending` of the reference).
 pub(crate) fn probe_order(depths: &[i32]) -> Vec<usize> {
-    let mut order: Vec<usize> = (0..depths.len()).collect();
-    order.sort_by_key(|index| depths[*index] != 32);
+    let mut order = Vec::with_capacity(depths.len());
+    order.extend(depths.iter().enumerate().filter_map(|(index, &depth)| (depth == 32).then_some(index)));
+    order.extend(depths.iter().enumerate().filter_map(|(index, &depth)| (depth != 32).then_some(index)));
     order
 }
 

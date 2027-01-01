@@ -83,6 +83,7 @@ pub struct MdiDocumentWindow {
 ferro_class!(MdiDocumentWindow:TemplatedControl);
 ferro_class_info!(MdiDocumentWindow {new:MdiDocumentWindow::new,markup:{attributes:[PseudoClasses(":active",":maximized",":minimized")]}});
 ferro_impl_classes!(MdiDocumentWindow:StyledElementImpl,LayoutableImpl,InteractiveImpl,InputElementImpl);
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for MdiDocumentWindow {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
@@ -102,11 +103,13 @@ impl FerroObjectImpl for MdiDocumentWindow {
         }
     }
 }
+#[ferroui_base::ferro_override]
 impl ControlImpl for MdiDocumentWindow {
     fn on_create_automation_peer(this: &Self) -> Ref<AutomationPeer> {
         MdiDocumentWindowAutomationPeer::new(this).upcast()
     }
 }
+#[ferroui_base::ferro_override]
 impl VisualImpl for MdiDocumentWindow {
     fn on_attached_to_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
         Self::parent_on_attached_to_visual_tree(this, e);
@@ -160,6 +163,7 @@ impl VisualImpl for MdiDocumentWindow {
         }
     }
 }
+#[ferroui_base::ferro_override]
 impl TemplatedControlImpl for MdiDocumentWindow {
     fn on_apply_template(this: &Self, e: &TemplateAppliedEventArgs) {
         Self::parent_on_apply_template(this, e);

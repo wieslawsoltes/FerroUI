@@ -93,6 +93,7 @@ ferro_class!(LinedFlowLayout: VirtualizingLayout);
 ferro_class_info!(LinedFlowLayout {
     new: LinedFlowLayout::new
 });
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for LinedFlowLayout {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
@@ -106,6 +107,7 @@ impl FerroObjectImpl for LinedFlowLayout {
         }
     }
 }
+#[ferroui_base::ferro_override]
 impl LayoutImpl for LinedFlowLayout {
     fn create_default_item_transition_provider(
         _this: &Self,
@@ -1622,6 +1624,7 @@ impl LinedFlowLayout {
         }
     }
 }
+#[ferroui_base::ferro_override]
 impl VirtualizingLayoutImpl for LinedFlowLayout {
     fn initialize_for_context_core(this: &Self, context: &Ref<VirtualizingLayoutContext>) {
         if let Err(error) = this.try_initialize_for_context(context) {

@@ -12,6 +12,7 @@ ferro_class!(GlyphRunDrawing: Drawing);
 crate::ferro_class_info!(GlyphRunDrawing { new: GlyphRunDrawing::new });
 ferro_impl_classes!(GlyphRunDrawing: FerroObjectImpl);
 
+#[crate::ferro_override]
 impl DrawingImpl for GlyphRunDrawing {
     fn draw_core(this: &Self, context: &mut DrawingContext) {
         let Some(glyph_run) = this.glyph_run() else {

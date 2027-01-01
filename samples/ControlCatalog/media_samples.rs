@@ -838,6 +838,7 @@ struct MediaSamplePage {
 ferro_class!(MediaSamplePage:ContentPage);
 ferro_class_info!(MediaSamplePage {});
 ferro_impl_classes!(MediaSamplePage:FerroObjectImpl,StyledElementImpl,LayoutableImpl,InteractiveImpl,InputElementImpl,ControlImpl,TemplatedControlImpl,PageImpl);
+#[ferroui_base::ferro_override]
 impl VisualImpl for MediaSamplePage {
     fn on_attached_to_visual_tree(this: &Self, args: &VisualTreeAttachmentEventArgs) {
         Self::parent_on_attached_to_visual_tree(this, args);

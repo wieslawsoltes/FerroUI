@@ -71,6 +71,7 @@ pub struct ThemeTransition {
 ferro_class!(ThemeTransition: FerroObject);
 ferro_class_info!(ThemeTransition { markup: { namespace: "FerroUI.Controls" } });
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for ThemeTransition {}
 
 impl ThemeTransition {
@@ -125,6 +126,7 @@ ferro_properties! {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for EntranceThemeTransition {
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         Self::parent_on_property_changed(this, change);
@@ -192,6 +194,7 @@ ferro_properties! {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for RepositionThemeTransition {
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         Self::parent_on_property_changed(this, change);
@@ -243,6 +246,7 @@ ferro_properties! {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for ContentThemeTransition {
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         Self::parent_on_property_changed(this, change);
@@ -292,6 +296,7 @@ pub struct AddDeleteThemeTransition {
 ferro_class!(AddDeleteThemeTransition: ThemeTransition);
 ferro_class_info!(AddDeleteThemeTransition { new: AddDeleteThemeTransition::new, markup: { namespace: "FerroUI.Controls" } });
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for AddDeleteThemeTransition {}
 
 impl AddDeleteThemeTransition {
@@ -329,6 +334,7 @@ ferro_properties! {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for PopupThemeTransition {
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         Self::parent_on_property_changed(this, change);

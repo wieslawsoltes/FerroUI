@@ -102,6 +102,7 @@ ferro_class!(ColorSpectrum: TemplatedControl);
 ferro_impl_classes!(ColorSpectrum: StyledElementImpl, LayoutableImpl, InteractiveImpl);
 ferroui_base::ferro_class_info!(ColorSpectrum { new: ColorSpectrum::new });
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for ColorSpectrum {
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         if change.property() == Self::color_property().as_property() {
@@ -213,6 +214,7 @@ impl FerroObjectImpl for ColorSpectrum {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl VisualImpl for ColorSpectrum {
     fn on_attached_to_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
         Self::parent_on_attached_to_visual_tree(this, e);
@@ -237,12 +239,14 @@ impl VisualImpl for ColorSpectrum {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl ControlImpl for ColorSpectrum {
     fn on_create_automation_peer(this: &Self) -> Ref<AutomationPeer> {
         ColorSpectrumAutomationPeer::new(this).upcast()
     }
 }
 
+#[ferroui_base::ferro_override]
 impl TemplatedControlImpl for ColorSpectrum {
     fn on_apply_template(this: &Self, e: &TemplateAppliedEventArgs) {
         Self::parent_on_apply_template(this, e);
@@ -356,6 +360,7 @@ impl TemplatedControlImpl for ColorSpectrum {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl InputElementImpl for ColorSpectrum {
     fn on_key_down(this: &Self, e: &KeyEventArgs) {
         let key = e.key;

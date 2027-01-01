@@ -64,6 +64,7 @@ impl Drop for VirtualImage {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for VirtualImage {
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         Self::parent_on_property_changed(this, change);
@@ -119,6 +120,7 @@ ferroui_base::ferro_overrides! { impl StyledElementImpl for VirtualImage {
     }
 } }
 
+#[ferroui_base::ferro_override]
 impl VisualImpl for VirtualImage {
     fn on_attached_to_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
         Self::parent_on_attached_to_visual_tree(this, e);
@@ -185,6 +187,7 @@ impl VisualImpl for VirtualImage {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl LayoutableImpl for VirtualImage {
     fn measure_override(this: &Self, available_size: Size) -> Size {
         if let Some(display) = this.display_image() {

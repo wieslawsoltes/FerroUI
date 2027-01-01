@@ -35,6 +35,7 @@ ferroui_base::ferro_overrides! {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl ContextDragBehaviorBaseImpl for TestContextDragBehavior {
     fn on_before_drag_drop(this: &Self, _sender: Option<&BoxedValue>, _e: &PointerEventArgs, _context: Option<&BoxedValue>) {
         this.before_called.set(true);

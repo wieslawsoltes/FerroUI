@@ -205,6 +205,7 @@ struct ClientPlane {
 ferro_class!(ClientPlane: Control);
 ferro_impl_classes!(ClientPlane: ControlImpl, LayoutableImpl, InteractiveImpl, StyledElementImpl);
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for ClientPlane {
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         Self::parent_on_property_changed(this, change);
@@ -214,6 +215,7 @@ impl FerroObjectImpl for ClientPlane {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl VisualImpl for ClientPlane {
     fn on_attached_to_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
         Self::parent_on_attached_to_visual_tree(this, e);
@@ -424,6 +426,7 @@ fn button(kind: PointerUpdateKind) -> Option<(u8, u32)> {
     })
 }
 
+#[ferroui_base::ferro_override]
 impl InputElementImpl for ClientPlane {
     fn on_pointer_moved(this: &Self, e: &PointerEventArgs) {
         this.motion(e.get_position(Some(this)));

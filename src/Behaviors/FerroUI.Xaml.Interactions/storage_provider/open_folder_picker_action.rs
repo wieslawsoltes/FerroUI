@@ -54,6 +54,7 @@ ferroui_base::ferro_overrides! {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl StyledElementActionImpl for OpenFolderPickerAction {
     /// Executes the action.
     ///
@@ -71,6 +72,7 @@ impl StyledElementActionImpl for OpenFolderPickerAction {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl OpenFolderPickerActionImpl for OpenFolderPickerAction {
     fn on_pick(this: &Self, args: &FolderPickerEventArgs) {
         for (_, handler) in this.pick.snapshot().iter() {

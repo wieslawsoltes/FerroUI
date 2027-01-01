@@ -64,6 +64,7 @@ ferro_class_info!(ContextFlyoutPage {
 });
 xaml_class!(ContextFlyoutPage, "/Pages/ContextFlyoutPage.xaml");
 
+#[ferroui_base::ferro_override]
 impl StyledElementImpl for ContextFlyoutPage {
     fn on_data_context_changed(this: &Self) {
         // Taken out first: the view of a model is set without a borrow of the field held.

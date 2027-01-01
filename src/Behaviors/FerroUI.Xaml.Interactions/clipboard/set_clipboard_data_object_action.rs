@@ -34,6 +34,7 @@ ferro_properties! {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl StyledElementActionImpl for SetClipboardDataObjectAction {
     /// Executes the action: places the data transfer on the clipboard in a job of the dispatcher.
     ///

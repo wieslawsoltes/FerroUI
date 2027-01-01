@@ -18,6 +18,7 @@ ferro_class_info!(ProportionalDockDebugView {
     new: ProportionalDockDebugView::new
 });
 ferro_impl_classes!(ProportionalDockDebugView:StyledElementImpl,VisualImpl,LayoutableImpl,InteractiveImpl,InputElementImpl,ControlImpl,TemplatedControlImpl,ContentControlImpl);
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for ProportionalDockDebugView {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);

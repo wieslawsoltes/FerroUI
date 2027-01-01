@@ -73,6 +73,7 @@ ferro_impl_classes!(RadioButtons:
     SelectingItemsControlImpl, HeaderedSelectingItemsControlImpl
 );
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for RadioButtons {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
@@ -114,12 +115,14 @@ impl FerroObjectImpl for RadioButtons {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl ControlImpl for RadioButtons {
     fn on_create_automation_peer(this: &Self) -> Ref<AutomationPeer> {
         RadioButtonsAutomationPeer::new(this).upcast()
     }
 }
 
+#[ferroui_base::ferro_override]
 impl InputElementImpl for RadioButtons {
     fn on_got_focus(this: &Self, args: &FocusChangedEventArgs) {
         Self::parent_on_got_focus(this, args);
@@ -139,6 +142,7 @@ impl InputElementImpl for RadioButtons {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl ItemsControlImpl for RadioButtons {
     fn create_container_for_item_override(
         _this: &Self,

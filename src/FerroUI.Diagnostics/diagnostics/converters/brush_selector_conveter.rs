@@ -27,6 +27,7 @@ ferro_class_info!(BrushSelectorConveter {
     interfaces: [Rc<dyn IValueConverter> => BrushSelectorConveter::as_value_converter],
 });
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for BrushSelectorConveter {}
 
 ferro_properties! {

@@ -25,6 +25,7 @@ ferro_class!(HeatLand: FerroObject);
 ferro_class_info!(HeatLand {
     new: HeatLand::new
 });
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for HeatLand {}
 impl HeatLand {
     pub fn construct() -> Self {
@@ -87,6 +88,7 @@ ferro_class!(GeoMarker: FerroObject);
 ferro_class_info!(GeoMarker {
     new: GeoMarker::new
 });
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for GeoMarker {}
 impl GeoMarker {
     pub fn construct() -> Self {

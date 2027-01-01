@@ -16,6 +16,7 @@ pub struct TitleBarAutomationPeer {
 ferro_class!(TitleBarAutomationPeer: ControlAutomationPeer);
 ferro_class_info!(TitleBarAutomationPeer { markup: { namespace: "FerroUI.Automation.Peers" } });
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for TitleBarAutomationPeer {}
 
 ferroui_base::ferro_impl_classes!(TitleBarAutomationPeer: ControlAutomationPeerImpl);

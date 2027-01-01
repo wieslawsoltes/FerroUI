@@ -66,6 +66,7 @@ ferro_impl_classes!(
     HeaderedItemsControlImpl
 );
 
+#[ferroui_base::ferro_override]
 impl ControlImpl for TreeViewItem {
     fn on_create_automation_peer(this: &Self) -> Ref<crate::automation::peers::AutomationPeer> {
         crate::automation::peers::TreeViewItemAutomationPeer::new(this).upcast()
@@ -108,6 +109,7 @@ ferroui_base::ferro_overrides! { impl StyledElementImpl for TreeViewItem {
     }
 } }
 
+#[ferroui_base::ferro_override]
 impl InputElementImpl for TreeViewItem {
     fn on_key_down(this: &Self, e: &KeyEventArgs) {
         if !e.handled() {
@@ -171,6 +173,7 @@ impl InputElementImpl for TreeViewItem {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl TemplatedControlImpl for TreeViewItem {
     fn on_apply_template(this: &Self, e: &TemplateAppliedEventArgs) {
         let previous = this.header_presenter.take();
@@ -200,6 +203,7 @@ impl TemplatedControlImpl for TreeViewItem {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl ItemsControlImpl for TreeViewItem {
     fn create_container_for_item_override(
         this: &Self,
@@ -255,6 +259,7 @@ impl ItemsControlImpl for TreeViewItem {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl TreeViewItemImpl for TreeViewItem {
     fn on_request_bring_into_view(this: &Self, e: &RequestBringIntoViewEventArgs) {
         let this_visual: Ref<ferroui_base::Visual> = this.to_ref().upcast();

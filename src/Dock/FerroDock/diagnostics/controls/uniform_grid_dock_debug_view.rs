@@ -18,6 +18,7 @@ ferro_class_info!(UniformGridDockDebugView {
     new: UniformGridDockDebugView::new
 });
 ferro_impl_classes!(UniformGridDockDebugView:StyledElementImpl,VisualImpl,LayoutableImpl,InteractiveImpl,InputElementImpl,ControlImpl,TemplatedControlImpl,ContentControlImpl);
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for UniformGridDockDebugView {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);

@@ -406,7 +406,7 @@ members = [
 [workspace.package]
 version = "0.7.0-preview.1"
 edition = "2021"
-rust-version = "1.89"
+rust-version = "1.101"
 license = "MIT"
 repository = "https://github.com/wieslawsoltes/FerroUI"
 homepage = "https://ferroui.com"
@@ -690,9 +690,10 @@ libc = "0.2"
 # time (nothing is linked), `debug` prints the structures and results.
 ash = { version = "=0.38.0", default-features = false, features = ["loaded", "debug", "std"] }
 # D-Bus for the FreeDesktop services (docs/porting/x11-platform.md, section 3): pure Rust, its own
-# runtime (`zruntime`, the default features) with a helper thread between calls of `block_on`, no
-# Tokio. `futures-util` for the streams of signals and for waiting on one of two futures.
-zbus = { version = "=6.5.0" }
+# runtime (`zruntime`) with a helper thread between calls of `block_on`, no Tokio. Default
+# features are disabled to omit `tracing` (no FerroUI crate subscribes to tracing spans).
+# `futures-util` for the streams of signals and for waiting on one of two futures.
+zbus = { version = "=6.5.0", default-features = false, features = ["default-rt", "proxy", "service", "object-manager"] }
 futures-util = { version = "0.3", default-features = false, features = ["std"] }
 # The asynchronous commands of Ribbon (`ferroribbon-core`) and their tests.
 futures-channel = "0.3.34"
@@ -799,9 +800,14 @@ getrandom = { version = "0.4" }
 # thin LTO over the default sixteen code generation units, which generates code on all cores.
 # It aborts on panic, as `dist` does (#567, docs/binary-size.md, section 4.7): no framework path
 # relies on catching a panic, and unwinding tables and landing pads are a fifth of an executable.
+# Trim absolute workspace, Cargo registry, and build-directory paths from compiled objects
+# (Rust 1.101, RFC 3127; docs/binary-size.md, section 4.45): shortens embedded panic/location
+# strings in `.rodata`, removes host-path leaks, and keeps compiler diagnostics un-remapped.
+# Inherited by `dist`, `dist-pgo`, `browser`, and the `-unwind` variants.
 [profile.release]
 lto = "thin"
 panic = "abort"
+trim-paths = "object"
 
 # Do not let rustc strip ferroui-capi's cdylib with rust-objcopy after the link (#2258):
 # LLVM objcopy rewrites Mach-O LINKEDIT without the 8-byte alignment padding before the
@@ -860,6 +866,11 @@ debug = "line-tables-only"
 # scripts and procedural macros, which always unwind.
 [profile.dist]
 inherits = "release"
+# Default shipped desktop crates to size-balanced optimisation (`opt-level = "s"`) while keeping
+# genuinely hot engine/rendering/text/SIMD/markup-startup crates explicitly pinned to `opt-level = 3`
+# below and hot `FerroUI.Controls` per-frame layout/render loops annotated with `#[optimize(speed)]`
+# (docs/binary-size.md, section 4.46). Cold theme/dialog/D-Bus/auxiliary crates stay at `opt-level = "z"`.
+opt-level = "s"
 lto = "fat"
 codegen-units = 1
 strip = "symbols"
@@ -870,6 +881,220 @@ panic = "abort"
 [profile.dist-unwind]
 inherits = "dist"
 panic = "unwind"
+
+# Hot desktop framework core (object model, property store, styling, layout, geometry, media/text,
+# controls, reactive observables, compositor scene graph, task executor, and platform/rendering
+# contracts): runs on every frame, style pass, and layout walk (`ferroui-frame-benchmarks`,
+# `ferroui-style-benchmarks`, `ferroui-benchmarks`, `ferroui-treedatagrid-benchmarks`). Cold
+# constructors and setup paths inside `ferroui-controls` still carry function-level `#[optimize(size)]`.
+[profile.dist.package.ferroui-base]
+opt-level = 3
+
+[profile.dist.package.ferroui-controls]
+opt-level = 3
+
+[profile.dist.package.ferroui-media]
+opt-level = 3
+
+[profile.dist.package.ferroui-compositor]
+opt-level = 3
+
+[profile.dist.package.ferroui-system]
+opt-level = 3
+
+[profile.dist.package.ferroui-geometry]
+opt-level = 3
+
+[profile.dist.package.ferroui-platform-core]
+opt-level = 3
+
+[profile.dist.package.ferroui-graphics-contracts]
+opt-level = 3
+
+[profile.dist.package.ferroui-rendering-contracts]
+opt-level = 3
+
+[profile.dist.package.ferroui-windowing-contracts]
+opt-level = 3
+
+[profile.dist.package.hashbrown]
+opt-level = 3
+
+[profile.dist.package.smallvec]
+opt-level = 3
+
+[profile.dist.package.rustc-hash]
+opt-level = 3
+
+[profile.dist.package.unicode-bidi]
+opt-level = 3
+
+# Hot rendering, text shaping, vector/SIMD rasterization, GPU driver, platform presentation, and
+# simulation inner loops: per-pixel, per-glyph, per-path, and per-frame scene submission work across
+# Skia, Vello, ProGPU, Quartz, Direct2D, Metal, Vulkan, OpenGL, HarfBuzz, Pretext, and Physics.
+[profile.dist.package.skia-safe]
+opt-level = 3
+
+[profile.dist.package.skia-bindings]
+opt-level = 3
+
+[profile.dist.package.ferroui-skia]
+opt-level = 3
+
+[profile.dist.package.ferroui-skia-core]
+opt-level = 3
+
+[profile.dist.package.ferroui-skia-ganesh]
+opt-level = 3
+
+[profile.dist.package.ferroui-skia-graphite]
+opt-level = 3
+
+[profile.dist.package.ferroui-skia-dawn]
+opt-level = 3
+
+[profile.dist.package.ferroui-harfbuzz]
+opt-level = 3
+
+[profile.dist.package.harfbuzz-sys]
+opt-level = 3
+
+[profile.dist.package.ferroui-vello]
+opt-level = 3
+
+[profile.dist.package.vello_cpu]
+opt-level = 3
+
+[profile.dist.package.vello_common]
+opt-level = 3
+
+[profile.dist.package.vello_gpu]
+opt-level = 3
+
+[profile.dist.package.vello]
+opt-level = 3
+
+[profile.dist.package.glifo]
+opt-level = 3
+
+[profile.dist.package.kurbo]
+opt-level = 3
+
+[profile.dist.package.fearless_simd]
+opt-level = 3
+
+[profile.dist.package.skrifa]
+opt-level = 3
+
+[profile.dist.package.read-fonts]
+opt-level = 3
+
+[profile.dist.package.ferroui-progpu]
+opt-level = 3
+
+[profile.dist.package.progpu-native-sys]
+opt-level = 3
+
+[profile.dist.package.ferroui-progpu-rust]
+opt-level = 3
+
+[profile.dist.package.ferroui-quartz]
+opt-level = 3
+
+[profile.dist.package.ferroui-direct2d]
+opt-level = 3
+
+[profile.dist.package.ferroui-metal]
+opt-level = 3
+
+[profile.dist.package.ferroui-vulkan]
+opt-level = 3
+
+[profile.dist.package.ferroui-opengl]
+opt-level = 3
+
+[profile.dist.package.ferroui-native]
+opt-level = 3
+
+[profile.dist.package.ferroui-win32]
+opt-level = 3
+
+[profile.dist.package.ferroui-x11]
+opt-level = 3
+
+[profile.dist.package.ferroui-wayland]
+opt-level = 3
+
+[profile.dist.package.objc2]
+opt-level = 3
+
+[profile.dist.package.objc2-foundation]
+opt-level = 3
+
+[profile.dist.package.objc2-core-foundation]
+opt-level = 3
+
+[profile.dist.package.objc2-metal]
+opt-level = 3
+
+[profile.dist.package.objc2-quartz-core]
+opt-level = 3
+
+[profile.dist.package.objc2-core-graphics]
+opt-level = 3
+
+[profile.dist.package.objc2-core-text]
+opt-level = 3
+
+[profile.dist.package.ferroui-pretext-layout]
+opt-level = 3
+
+[profile.dist.package.ferroui-physics]
+opt-level = 3
+
+# Hot data-grid / text-editor engines and compiled/runtime XAML startup helpers (matching
+# `[profile.browser]` so startup and runtime XAML parsing do not slow down; cold reflective
+# metadata invokers and compiled XAML builders carry function-level `#[optimize(size)]`).
+[profile.dist.package.ferroui-treedatagrid-core]
+opt-level = 3
+
+[profile.dist.package.ferroui-controls-treedatagrid]
+opt-level = 3
+
+[profile.dist.package.ferroui-view]
+opt-level = 3
+
+[profile.dist.package.ferroui-edit-core]
+opt-level = 3
+
+[profile.dist.package.ferroui-markup-xaml]
+opt-level = 3
+
+[profile.dist.package.ferroui-markup]
+opt-level = 3
+
+[profile.dist.package.ferroui-markup-xaml-loader]
+opt-level = 3
+
+[profile.dist.package.xamlx]
+opt-level = 3
+
+[profile.dist.package.roxmltree]
+opt-level = 3
+
+# Benchmark harnesses (not shipped in application binaries; keep at opt-level = 3 so
+# per-frame scene builders and microbenchmark loops match release/main codegen).
+[profile.dist.package.ferroui-frame-benchmarks]
+opt-level = 3
+
+[profile.dist.package.ferroui-benchmarks]
+opt-level = 3
+
+[profile.dist.package.ferroui-treedatagrid-benchmarks]
+opt-level = 3
+
+[profile.dist.package.ferroui-style-benchmarks]
+opt-level = 3
 
 # Compiled theme markup runs once, when a theme is constructed, and is a large share of an
 # executable: the theme crates are optimised for size in the shipped build (#581). Their start-up
@@ -912,6 +1137,81 @@ opt-level = "z"
 [profile.dist.package.ferroui-diagnostics]
 opt-level = "z"
 
+# Cold Linux D-Bus portals/AT-SPI/IME, one-time dynamic library / Vulkan function-table loaders
+# (`x11-dl`, `ash`), mounted-disk enumeration (`sysinfo` for `ManagedFileChooser`), and Wayland
+# protocol/cursor wrappers run on startup or user/system events, never on the per-frame render loop.
+[profile.dist.package.zbus]
+opt-level = "z"
+
+[profile.dist.package.zbus_utils]
+opt-level = "z"
+
+[profile.dist.package.zruntime]
+opt-level = "z"
+
+[profile.dist.package.ferroui-freedesktop]
+opt-level = "z"
+
+[profile.dist.package.x11-dl]
+opt-level = "z"
+
+[profile.dist.package.sysinfo]
+opt-level = "z"
+
+[profile.dist.package.wayland-cursor]
+opt-level = "z"
+
+[profile.dist.package.wayland-protocols]
+opt-level = "z"
+
+[profile.dist.package.wayland-protocols-wlr]
+opt-level = "z"
+
+[profile.dist.package.wayland-protocols-misc]
+opt-level = "z"
+
+# Cold on-demand auxiliary UI and subsystem crates (wizards, keytips, context help, printing,
+# webview/PDF/markdown/inking/map shells, on-screen virtual keyboard, Linux framebuffer setup)
+# run on demand rather than on the frame hot path of ordinary applications.
+[profile.dist.package.ferroui-controls-context-help]
+opt-level = "z"
+
+[profile.dist.package.ferroui-controls-wizard]
+opt-level = "z"
+
+[profile.dist.package.ferroui-controls-keytips]
+opt-level = "z"
+
+[profile.dist.package.ferroui-printing]
+opt-level = "z"
+
+[profile.dist.package.ferroui-controls-webview]
+opt-level = "z"
+
+[profile.dist.package.ferroui-controls-pdf]
+opt-level = "z"
+
+[profile.dist.package.ferroui-controls-markdown]
+opt-level = "z"
+
+[profile.dist.package.ferroui-controls-inking]
+opt-level = "z"
+
+[profile.dist.package.ferroui-controls-map]
+opt-level = "z"
+
+[profile.dist.package.ferroboard-core]
+opt-level = "z"
+
+[profile.dist.package.ferroboard-core-ferro]
+opt-level = "z"
+
+[profile.dist.package.ferroboard-controls]
+opt-level = "z"
+
+[profile.dist.package.ferroui-linuxframebuffer]
+opt-level = "z"
+
 # Hand cdylib stripping to the linker instead of post-link rust-objcopy (#2258).
 [profile.dist.package.ferroui-capi]
 strip = "none"
@@ -920,15 +1220,222 @@ strip = "none"
 strip = "none"
 
 # Hybrid thin-LTO + LLVM IRPGO release profile (#2235, docs/binary-size.md, section 4.37):
-# inherits `release` (opt-level = 3, panic = "abort"), uses parallel thin LTO (`codegen-units = 16`)
-# for 3x-8x faster builds than `dist` fat LTO, strips symbols, and keeps cold theme/dialog/tooling
-# crates at `opt-level = "z"`. Drive Stage 1 / Stage 3 with `scripts/perf/pgo_build.py --profile dist-pgo`.
+# defaults to `opt-level = "s"` with hot core/rendering/text/SIMD/markup-startup crates pinned
+# to `opt-level = 3`, parallel thin LTO (`codegen-units = 16`) for 3x-8x faster builds than
+# `dist` fat LTO, stripped symbols, and cold theme/dialog/tooling crates at `opt-level = "z"`.
+# Drive Stage 1 / Stage 3 with `scripts/perf/pgo_build.py --profile dist-pgo`.
 [profile.dist-pgo]
 inherits = "release"
+opt-level = "s"
 lto = "thin"
 codegen-units = 16
 strip = "symbols"
 panic = "abort"
+
+# Hot desktop framework core, rendering, text, SIMD, and XAML startup crates pinned to
+# `opt-level = 3` under LLVM IRPGO, matching `dist`.
+[profile.dist-pgo.package.ferroui-base]
+opt-level = 3
+
+[profile.dist-pgo.package.ferroui-controls]
+opt-level = 3
+
+[profile.dist-pgo.package.ferroui-media]
+opt-level = 3
+
+[profile.dist-pgo.package.ferroui-compositor]
+opt-level = 3
+
+[profile.dist-pgo.package.ferroui-system]
+opt-level = 3
+
+[profile.dist-pgo.package.ferroui-geometry]
+opt-level = 3
+
+[profile.dist-pgo.package.ferroui-platform-core]
+opt-level = 3
+
+[profile.dist-pgo.package.ferroui-graphics-contracts]
+opt-level = 3
+
+[profile.dist-pgo.package.ferroui-rendering-contracts]
+opt-level = 3
+
+[profile.dist-pgo.package.ferroui-windowing-contracts]
+opt-level = 3
+
+[profile.dist-pgo.package.hashbrown]
+opt-level = 3
+
+[profile.dist-pgo.package.smallvec]
+opt-level = 3
+
+[profile.dist-pgo.package.rustc-hash]
+opt-level = 3
+
+[profile.dist-pgo.package.unicode-bidi]
+opt-level = 3
+
+[profile.dist-pgo.package.skia-safe]
+opt-level = 3
+
+[profile.dist-pgo.package.skia-bindings]
+opt-level = 3
+
+[profile.dist-pgo.package.ferroui-skia]
+opt-level = 3
+
+[profile.dist-pgo.package.ferroui-skia-core]
+opt-level = 3
+
+[profile.dist-pgo.package.ferroui-skia-ganesh]
+opt-level = 3
+
+[profile.dist-pgo.package.ferroui-skia-graphite]
+opt-level = 3
+
+[profile.dist-pgo.package.ferroui-skia-dawn]
+opt-level = 3
+
+[profile.dist-pgo.package.ferroui-harfbuzz]
+opt-level = 3
+
+[profile.dist-pgo.package.harfbuzz-sys]
+opt-level = 3
+
+[profile.dist-pgo.package.ferroui-vello]
+opt-level = 3
+
+[profile.dist-pgo.package.vello_cpu]
+opt-level = 3
+
+[profile.dist-pgo.package.vello_common]
+opt-level = 3
+
+[profile.dist-pgo.package.vello_gpu]
+opt-level = 3
+
+[profile.dist-pgo.package.vello]
+opt-level = 3
+
+[profile.dist-pgo.package.glifo]
+opt-level = 3
+
+[profile.dist-pgo.package.kurbo]
+opt-level = 3
+
+[profile.dist-pgo.package.fearless_simd]
+opt-level = 3
+
+[profile.dist-pgo.package.skrifa]
+opt-level = 3
+
+[profile.dist-pgo.package.read-fonts]
+opt-level = 3
+
+[profile.dist-pgo.package.ferroui-progpu]
+opt-level = 3
+
+[profile.dist-pgo.package.progpu-native-sys]
+opt-level = 3
+
+[profile.dist-pgo.package.ferroui-progpu-rust]
+opt-level = 3
+
+[profile.dist-pgo.package.ferroui-quartz]
+opt-level = 3
+
+[profile.dist-pgo.package.ferroui-direct2d]
+opt-level = 3
+
+[profile.dist-pgo.package.ferroui-metal]
+opt-level = 3
+
+[profile.dist-pgo.package.ferroui-vulkan]
+opt-level = 3
+
+[profile.dist-pgo.package.ferroui-opengl]
+opt-level = 3
+
+[profile.dist-pgo.package.ferroui-native]
+opt-level = 3
+
+[profile.dist-pgo.package.ferroui-win32]
+opt-level = 3
+
+[profile.dist-pgo.package.ferroui-x11]
+opt-level = 3
+
+[profile.dist-pgo.package.ferroui-wayland]
+opt-level = 3
+
+[profile.dist-pgo.package.objc2]
+opt-level = 3
+
+[profile.dist-pgo.package.objc2-foundation]
+opt-level = 3
+
+[profile.dist-pgo.package.objc2-core-foundation]
+opt-level = 3
+
+[profile.dist-pgo.package.objc2-metal]
+opt-level = 3
+
+[profile.dist-pgo.package.objc2-quartz-core]
+opt-level = 3
+
+[profile.dist-pgo.package.objc2-core-graphics]
+opt-level = 3
+
+[profile.dist-pgo.package.objc2-core-text]
+opt-level = 3
+
+[profile.dist-pgo.package.ferroui-pretext-layout]
+opt-level = 3
+
+[profile.dist-pgo.package.ferroui-physics]
+opt-level = 3
+
+[profile.dist-pgo.package.ferroui-treedatagrid-core]
+opt-level = 3
+
+[profile.dist-pgo.package.ferroui-controls-treedatagrid]
+opt-level = 3
+
+[profile.dist-pgo.package.ferroui-view]
+opt-level = 3
+
+[profile.dist-pgo.package.ferroui-edit-core]
+opt-level = 3
+
+[profile.dist-pgo.package.ferroui-markup-xaml]
+opt-level = 3
+
+[profile.dist-pgo.package.ferroui-markup]
+opt-level = 3
+
+[profile.dist-pgo.package.ferroui-markup-xaml-loader]
+opt-level = 3
+
+[profile.dist-pgo.package.xamlx]
+opt-level = 3
+
+[profile.dist-pgo.package.roxmltree]
+opt-level = 3
+
+# Benchmark harnesses (not shipped in application binaries; keep at opt-level = 3 so
+# per-frame scene builders and microbenchmark loops match release/main codegen).
+[profile.dist-pgo.package.ferroui-frame-benchmarks]
+opt-level = 3
+
+[profile.dist-pgo.package.ferroui-benchmarks]
+opt-level = 3
+
+[profile.dist-pgo.package.ferroui-treedatagrid-benchmarks]
+opt-level = 3
+
+[profile.dist-pgo.package.ferroui-style-benchmarks]
+opt-level = 3
 
 # Compiled theme markup runs once at startup: keep theme crates optimised for size in `dist-pgo`
 # while hot layout/text/rendering crates stay at opt-level = 3 under LLVM IRPGO (#2235).
@@ -967,6 +1474,77 @@ opt-level = "z"
 opt-level = "z"
 
 [profile.dist-pgo.package.ferroui-diagnostics]
+opt-level = "z"
+
+# Cold Linux D-Bus/portal/dynamic-loader and Wayland protocol crates, matching `dist`.
+[profile.dist-pgo.package.zbus]
+opt-level = "z"
+
+[profile.dist-pgo.package.zbus_utils]
+opt-level = "z"
+
+[profile.dist-pgo.package.zruntime]
+opt-level = "z"
+
+[profile.dist-pgo.package.ferroui-freedesktop]
+opt-level = "z"
+
+[profile.dist-pgo.package.x11-dl]
+opt-level = "z"
+
+[profile.dist-pgo.package.sysinfo]
+opt-level = "z"
+
+[profile.dist-pgo.package.wayland-cursor]
+opt-level = "z"
+
+[profile.dist-pgo.package.wayland-protocols]
+opt-level = "z"
+
+[profile.dist-pgo.package.wayland-protocols-wlr]
+opt-level = "z"
+
+[profile.dist-pgo.package.wayland-protocols-misc]
+opt-level = "z"
+
+# Cold on-demand auxiliary UI and subsystem crates, matching `dist`.
+[profile.dist-pgo.package.ferroui-controls-context-help]
+opt-level = "z"
+
+[profile.dist-pgo.package.ferroui-controls-wizard]
+opt-level = "z"
+
+[profile.dist-pgo.package.ferroui-controls-keytips]
+opt-level = "z"
+
+[profile.dist-pgo.package.ferroui-printing]
+opt-level = "z"
+
+[profile.dist-pgo.package.ferroui-controls-webview]
+opt-level = "z"
+
+[profile.dist-pgo.package.ferroui-controls-pdf]
+opt-level = "z"
+
+[profile.dist-pgo.package.ferroui-controls-markdown]
+opt-level = "z"
+
+[profile.dist-pgo.package.ferroui-controls-inking]
+opt-level = "z"
+
+[profile.dist-pgo.package.ferroui-controls-map]
+opt-level = "z"
+
+[profile.dist-pgo.package.ferroboard-core]
+opt-level = "z"
+
+[profile.dist-pgo.package.ferroboard-core-ferro]
+opt-level = "z"
+
+[profile.dist-pgo.package.ferroboard-controls]
+opt-level = "z"
+
+[profile.dist-pgo.package.ferroui-linuxframebuffer]
 opt-level = "z"
 
 # Hand cdylib stripping to the linker instead of post-link rust-objcopy (#2258).

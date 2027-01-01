@@ -125,6 +125,7 @@ ferro_class_info!(NumericUpDown {
 
 ferro_impl_classes!(NumericUpDown: StyledElementImpl, VisualImpl, LayoutableImpl, InteractiveImpl);
 
+#[ferroui_base::ferro_override]
 impl ControlImpl for NumericUpDown {
     fn on_create_automation_peer(this: &Self) -> Ref<crate::automation::peers::AutomationPeer> {
         crate::automation::peers::NumericUpDownAutomationPeer::new(this).upcast()
@@ -148,6 +149,7 @@ ferroui_base::ferro_overrides! { impl FerroObjectImpl for NumericUpDown {
     }
 } }
 
+#[ferroui_base::ferro_override]
 impl InputElementImpl for NumericUpDown {
     fn on_got_focus(this: &Self, e: &FocusChangedEventArgs) {
         Self::parent_on_got_focus(this, e);
@@ -178,6 +180,7 @@ impl InputElementImpl for NumericUpDown {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl TemplatedControlImpl for NumericUpDown {
     fn on_apply_template(this: &Self, e: &TemplateAppliedEventArgs) {
         if let Some((text_box, token)) = this.text_box.take() {
@@ -230,6 +233,7 @@ impl TemplatedControlImpl for NumericUpDown {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl NumericUpDownImpl for NumericUpDown {
     fn on_number_format_changed(
         this: &Self,

@@ -82,6 +82,7 @@ ferro_class_info!(NavigationPagePerformancePage {
 });
 xaml_class!(NavigationPagePerformancePage, "/Pages/NavigationPage/NavigationPagePerformancePage.xaml");
 
+#[ferroui_base::ferro_override]
 impl ControlImpl for NavigationPagePerformancePage {
     fn on_unloaded(this: &Self, e: &RoutedEventArgs) {
         Self::parent_on_unloaded(this, e);

@@ -58,6 +58,7 @@ ferro_class_info!(TableViewColumn {
 });
 ferro_impl_classes!(TableViewColumn: StyledElementImpl);
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for TableViewColumn {
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         Self::parent_on_property_changed(this, change);

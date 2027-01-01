@@ -38,6 +38,7 @@ ferro_impl_classes!(
     PanelImpl
 );
 
+#[ferroui_base::ferro_override]
 impl LayoutableImpl for TableViewCellsPresenter {
     fn measure_override(this: &Self, available_size: Size) -> Size {
         let Some(columns) = this.row().and_then(|row| row.columns()) else { return Size::default() };

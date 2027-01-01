@@ -190,6 +190,7 @@ impl ProportionalStackPanelSplitter {
         );
     }
 }
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for ProportionalStackPanelSplitter {
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         Self::parent_on_property_changed(this, change);
@@ -214,6 +215,7 @@ impl FerroObjectImpl for ProportionalStackPanelSplitter {
         }
     }
 }
+#[ferroui_base::ferro_override]
 impl InputElementImpl for ProportionalStackPanelSplitter {
     fn on_pointer_pressed(this: &Self, e: &PointerPressedEventArgs) {
         Self::parent_on_pointer_pressed(this, e);
@@ -327,6 +329,7 @@ impl InputElementImpl for ProportionalStackPanelSplitter {
         this.update_preview_pseudo_class();
     }
 }
+#[ferroui_base::ferro_override]
 impl LayoutableImpl for ProportionalStackPanelSplitter {
     fn measure_override(this: &Self, _available: Size) -> Size {
         match this.get_panel() {
@@ -341,6 +344,7 @@ impl LayoutableImpl for ProportionalStackPanelSplitter {
         }
     }
 }
+#[ferroui_base::ferro_override]
 impl VisualImpl for ProportionalStackPanelSplitter {
     fn on_attached_to_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
         Self::parent_on_attached_to_visual_tree(this, e);

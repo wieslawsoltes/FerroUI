@@ -1,4 +1,4 @@
-use super::vulkan_global_api::{proc_loader, read_into_vec};
+use super::vulkan_global_api::{load_device_fn_v1_0, proc_loader, read_into_vec};
 use crate::IVulkanInstance;
 use ash::vk;
 use std::ffi::CStr;
@@ -27,12 +27,13 @@ impl VulkanInstanceApi {
     /// Resolves the entry points of `instance`. One the instance does not
     /// have (the surface functions without `VK_KHR_surface`, for instance)
     /// is replaced by a function that stops the program when it is called.
+    #[optimize(size)]
     pub fn new(instance: Arc<dyn IVulkanInstance>) -> Self {
         let handle = instance.handle();
         let lookup = |name: &str| instance.get_instance_proc_address(handle, name);
         let fp = ash::InstanceFnV1_0::load(proc_loader(lookup));
         let fp_1_1 = ash::InstanceFnV1_1::load(proc_loader(lookup));
-        let device_fp = ash::DeviceFnV1_0::load(proc_loader(lookup));
+        let device_fp = load_device_fn_v1_0(&lookup);
         let surface = ash::khr::surface::InstanceFn::load(proc_loader(lookup));
         let debug_utils = ash::ext::debug_utils::InstanceFn::load(proc_loader(lookup));
         Self { instance, fp, fp_1_1, device_fp, surface, debug_utils }

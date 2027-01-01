@@ -53,6 +53,7 @@ impl<T: PropertyValue> DirectPropertyBase<T> {
     // These fields depend on the value type and owner identity, but not the
     // owner's Rust type. Keep their construction shared across owner types.
     #[cold]
+    #[optimize(size)]
     #[inline(never)]
     fn new(
         name: &str,
@@ -71,6 +72,7 @@ impl<T: PropertyValue> DirectPropertyBase<T> {
     }
 
     #[cold]
+    #[optimize(size)]
     #[inline(never)]
     fn for_added_owner(
         source: &Self,
@@ -401,6 +403,7 @@ fn may_write(property: &FerroProperty, o: &FerroObject) -> bool {
 }
 
 #[cold]
+#[optimize(size)]
 #[inline(never)]
 fn not_an_owner(property: &FerroProperty, o: &FerroObject) {
     crate::refuse!(
@@ -414,6 +417,7 @@ fn not_an_owner(property: &FerroProperty, o: &FerroObject) {
 }
 
 #[cold]
+#[optimize(size)]
 #[inline(never)]
 pub(crate) fn read_only(property: &FerroProperty) {
     crate::refuse!(Argument, (), "The property {} is readonly.", property.name())

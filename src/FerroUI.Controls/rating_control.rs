@@ -125,6 +125,7 @@ fn coerce_rating(value: f64) -> f64 {
     NO_VALUE_SET_SENTINEL
 }
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for RatingControl {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
@@ -176,12 +177,14 @@ impl FerroObjectImpl for RatingControl {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl ControlImpl for RatingControl {
     fn on_create_automation_peer(this: &Self) -> Ref<AutomationPeer> {
         RatingControlAutomationPeer::new(this).upcast()
     }
 }
 
+#[ferroui_base::ferro_override]
 impl TemplatedControlImpl for RatingControl {
     fn on_apply_template(this: &Self, args: &TemplateAppliedEventArgs) {
         this.cancel_pointer();
@@ -215,6 +218,7 @@ impl TemplatedControlImpl for RatingControl {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl InputElementImpl for RatingControl {
     fn on_key_down(this: &Self, args: &KeyEventArgs) {
         Self::parent_on_key_down(this, args);

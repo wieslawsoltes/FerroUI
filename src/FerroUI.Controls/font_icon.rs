@@ -44,6 +44,7 @@ ferroui_base::ferro_class_info!(FontIcon {
 });
 ferro_impl_classes!(FontIcon: StyledElementImpl, LayoutableImpl, InteractiveImpl, InputElementImpl, ControlImpl);
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for FontIcon {
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         Self::parent_on_property_changed(this, change);
@@ -64,6 +65,7 @@ impl FerroObjectImpl for FontIcon {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl VisualImpl for FontIcon {
     // WinUI's icons draw their glyph as it is in a right-to-left flow; a font icon mirrors it only
     // with MirroredWhenRightToLeft (CFontIcon::ApplyScaleTransformForFlowDirection).
@@ -72,6 +74,7 @@ impl VisualImpl for FontIcon {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl TemplatedControlImpl for FontIcon {
     fn on_apply_template(this: &Self, args: &TemplateAppliedEventArgs) {
         Self::parent_on_apply_template(this, args);

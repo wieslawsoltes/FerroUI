@@ -57,8 +57,49 @@ pub struct TopLevelBackdropTarget {
     blur_requested: Cell<bool>,
 }
 
+struct SystemBackdropHooks {
+    connect_top_level: fn(&TopLevel),
+    disconnect_top_level: fn(&TopLevel),
+    top_level_host_brush: fn(&TopLevelBackdropTarget) -> Rc<dyn IBrush>,
+    connect_element: fn(&ElementSystemBackdrop, &crate::Control, Option<Ref<SystemBackdrop>>),
+    disconnect_element: fn(&ElementSystemBackdrop),
+}
+
+static SYSTEM_BACKDROP_HOOKS: std::sync::OnceLock<SystemBackdropHooks> = std::sync::OnceLock::new();
+
+#[inline]
+pub(crate) fn install_system_backdrop_hooks() {
+    let _ = SYSTEM_BACKDROP_HOOKS.set(SystemBackdropHooks {
+        connect_top_level: TopLevel::connect_system_backdrop_installed,
+        disconnect_top_level: TopLevel::disconnect_system_backdrop_installed,
+        top_level_host_brush: TopLevelBackdropTarget::host_brush,
+        connect_element: ElementSystemBackdrop::connect_installed,
+        disconnect_element: ElementSystemBackdrop::disconnect_installed,
+    });
+}
+
+#[inline]
+pub(crate) fn try_connect_top_level_backdrop(top_level: &TopLevel) {
+    if let Some(hooks) = SYSTEM_BACKDROP_HOOKS.get() {
+        (hooks.connect_top_level)(top_level);
+    }
+}
+
+#[inline]
+pub(crate) fn try_disconnect_top_level_backdrop(top_level: &TopLevel) {
+    if let Some(hooks) = SYSTEM_BACKDROP_HOOKS.get() {
+        (hooks.disconnect_top_level)(top_level);
+    }
+}
+
+#[inline]
+pub(crate) fn try_top_level_host_brush(target: &TopLevelBackdropTarget) -> Option<Rc<dyn IBrush>> {
+    SYSTEM_BACKDROP_HOOKS.get().map(|hooks| (hooks.top_level_host_brush)(target))
+}
+
 impl TopLevelBackdropTarget {
     pub(crate) fn new(top_level: &TopLevel) -> Rc<TopLevelBackdropTarget> {
+        install_system_backdrop_hooks();
         Rc::new(TopLevelBackdropTarget {
             top_level: top_level.to_ref().downgrade(),
             brush: RefCell::new(None),
@@ -156,6 +197,7 @@ pub struct ElementBackdropTarget {
 
 impl ElementBackdropTarget {
     pub(crate) fn new(element: &crate::Control) -> Rc<ElementBackdropTarget> {
+        install_system_backdrop_hooks();
         Rc::new(ElementBackdropTarget {
             element: element.to_ref().downgrade(),
             brush: RefCell::new(None),
@@ -247,7 +289,13 @@ impl ElementSystemBackdrop {
     /// Connects `backdrop` to `element` (after disconnecting the backdrop
     /// it was connected to).
     pub(crate) fn connect(&self, element: &crate::Control, backdrop: Option<Ref<SystemBackdrop>>) {
-        self.disconnect();
+        if let Some(hooks) = SYSTEM_BACKDROP_HOOKS.get() {
+            (hooks.connect_element)(self, element, backdrop);
+        }
+    }
+
+    fn connect_installed(&self, element: &crate::Control, backdrop: Option<Ref<SystemBackdrop>>) {
+        self.disconnect_installed();
         let Some(backdrop) = backdrop else { return };
         let target = self.target.borrow_mut().get_or_insert_with(|| ElementBackdropTarget::new(element)).clone();
         if connect_element_backdrop(element, &backdrop, &target) {
@@ -257,6 +305,12 @@ impl ElementSystemBackdrop {
 
     /// Disconnects the backdrop the element is connected to.
     pub(crate) fn disconnect(&self) {
+        if let Some(hooks) = SYSTEM_BACKDROP_HOOKS.get() {
+            (hooks.disconnect_element)(self);
+        }
+    }
+
+    fn disconnect_installed(&self) {
         let backdrop = self.connected.borrow_mut().take();
         let target = self.target.borrow().clone();
         if let (Some(backdrop), Some(target)) = (backdrop, target) {
@@ -339,6 +393,7 @@ fn theme_of(top_level: &TopLevel) -> SystemBackdropTheme {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl SystemBackdropImpl for SystemBackdrop {
     fn on_target_connected(this: &Self, connected_target: &Rc<dyn ICompositionSupportsSystemBackdrop>, xaml_root: &TopLevel) {
         if this.configurations.borrow().iter().any(|entry| same_target(&entry.target, connected_target)) {
@@ -418,6 +473,7 @@ impl SystemBackdropImpl for SystemBackdrop {
 
 impl SystemBackdrop {
     pub fn construct() -> Self {
+        install_system_backdrop_hooks();
         Self { base: FerroObject::construct(), configurations: RefCell::new(Vec::new()) }
     }
 
@@ -469,6 +525,7 @@ ferroui_base::ferro_class_info!(MicaBackdrop {
     },
 });
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for MicaBackdrop {
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         Self::parent_on_property_changed(this, change);
@@ -482,6 +539,7 @@ impl FerroObjectImpl for MicaBackdrop {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl SystemBackdropImpl for MicaBackdrop {
     fn on_target_connected(this: &Self, connected_target: &Rc<dyn ICompositionSupportsSystemBackdrop>, xaml_root: &TopLevel) {
         Self::parent_on_target_connected(this, connected_target, xaml_root);
@@ -561,6 +619,7 @@ ferroui_base::ferro_class_info!(DesktopAcrylicBackdrop {
 });
 ferro_impl_classes!(DesktopAcrylicBackdrop: FerroObjectImpl);
 
+#[ferroui_base::ferro_override]
 impl SystemBackdropImpl for DesktopAcrylicBackdrop {
     fn on_target_connected(this: &Self, connected_target: &Rc<dyn ICompositionSupportsSystemBackdrop>, xaml_root: &TopLevel) {
         Self::parent_on_target_connected(this, connected_target, xaml_root);

@@ -31,6 +31,7 @@ ferro_class! {
 
 ferroui_base::ferro_impl_classes!(ResourcesChangedBehavior: FerroObjectImpl, StyledElementImpl);
 
+#[ferroui_base::ferro_override]
 impl ResourcesChangedBehaviorImpl for ResourcesChangedBehavior {
     fn on_resources_changed_event_override(_this: &Self) -> Rc<dyn IDisposable> {
         panic!("ResourcesChangedBehavior is abstract: 'on_resources_changed_event_override' must be implemented by the deriving class")

@@ -293,6 +293,7 @@ mod tests {
         assert!(mounted_volumes(&[], &parse_mounts(MOUNTS), &[]).is_empty());
     }
 
+    #[cfg(feature = "zbus")]
     #[test]
     fn a_listener_fills_its_list_and_empties_it_when_disposed() {
         let _scope = crate::test_support::scope();

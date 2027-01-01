@@ -113,6 +113,7 @@ impl NewApplication for App {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl ApplicationImpl for App {
     fn initialize(this: &Self) {
         this.styles().add(this.theme_styles_container.clone());

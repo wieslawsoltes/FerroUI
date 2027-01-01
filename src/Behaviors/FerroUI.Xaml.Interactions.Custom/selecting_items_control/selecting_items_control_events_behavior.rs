@@ -33,6 +33,7 @@ ferroui_base::ferro_impl_classes!(
     StyledElementBehaviorImpl,
 );
 
+#[ferroui_base::ferro_override]
 impl SelectingItemsControlEventsBehaviorImpl for SelectingItemsControlEventsBehavior {
     fn on_selection_changed(_this: &Self, _sender: &Interactive, _e: &SelectionChangedEventArgs) {}
 }

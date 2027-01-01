@@ -27,6 +27,7 @@ ferro_class! {
 
 ferroui_base::ferro_impl_classes!(ScrollGestureEndedEventBehavior: FerroObjectImpl, StyledElementImpl);
 
+#[ferroui_base::ferro_override]
 impl ScrollGestureEndedEventBehaviorImpl for ScrollGestureEndedEventBehavior {
     fn on_scroll_gesture_ended(_this: &Self, _sender: &Interactive, _e: &ScrollGestureEndedEventArgs) {}
 }

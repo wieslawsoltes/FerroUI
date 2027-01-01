@@ -32,6 +32,7 @@ ferroui_base::ferro_class_info!(ComboBoxAutomationPeer {
     ]
 });
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for ComboBoxAutomationPeer {}
 ferroui_base::ferro_impl_classes!(ComboBoxAutomationPeer: ControlAutomationPeerImpl);
 ferroui_base::ferro_impl_classes!(ComboBoxAutomationPeer: ItemsControlAutomationPeerImpl);
@@ -231,6 +232,7 @@ pub(crate) struct UnrealizedSelectionPeer {
 ferro_class!(UnrealizedSelectionPeer: UnrealizedElementAutomationPeer);
 ferroui_base::ferro_class_info!(UnrealizedSelectionPeer {});
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for UnrealizedSelectionPeer {}
 
 ferroui_base::ferro_overrides! { impl AutomationPeerImpl for UnrealizedSelectionPeer {

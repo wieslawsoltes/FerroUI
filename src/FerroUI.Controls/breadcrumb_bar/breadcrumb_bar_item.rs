@@ -117,6 +117,7 @@ ferro_impl_classes!(
     ContentControlImpl
 );
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for BreadcrumbBarItem {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
@@ -156,12 +157,14 @@ impl FerroObjectImpl for BreadcrumbBarItem {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl ControlImpl for BreadcrumbBarItem {
     fn on_create_automation_peer(this: &Self) -> Ref<AutomationPeer> {
         BreadcrumbBarItemAutomationPeer::new(this).upcast()
     }
 }
 
+#[ferroui_base::ferro_override]
 impl TemplatedControlImpl for BreadcrumbBarItem {
     fn on_apply_template(this: &Self, args: &TemplateAppliedEventArgs) {
         Self::parent_on_apply_template(this, args);
@@ -203,6 +206,7 @@ impl TemplatedControlImpl for BreadcrumbBarItem {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl InputElementImpl for BreadcrumbBarItem {
     fn on_pointer_entered(this: &Self, e: &PointerEventArgs) {
         Self::parent_on_pointer_entered(this, e);

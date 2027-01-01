@@ -898,6 +898,7 @@ struct Gone {
 
 /// Lets go of what is made of a list, `list`, and of the list with the number `number`, 0 for none. Whether it could be looked for.
 #[cold]
+#[optimize(size)]
 fn touched(number: u32, list: u32) -> bool {
     let _ = COUNTS.try_with(|counts| {
         counts.changes.set(counts.changes.get().wrapping_add(1));
@@ -1029,7 +1030,7 @@ impl Engine {
             match &mut self.of_list(list).linked {
                 Few::List(sets) if !sets.is_empty() => push_alive(sets, set, |sets| {
                     sets.retain(|set| set.strong_count() > 0);
-                    sets.sort_unstable_by_key(Weak::as_ptr);
+                    sets.sort_shared_by_key(Weak::as_ptr);
                     sets.dedup_by(|a, b| a.ptr_eq(b));
                 }),
                 // The list of one panel links a set or two.

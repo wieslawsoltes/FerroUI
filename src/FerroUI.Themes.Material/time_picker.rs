@@ -111,11 +111,13 @@ ferro_class_info!(MaterialTimePicker {
     new: MaterialTimePicker::new
 });
 ferro_impl_classes!(MaterialTimePicker: StyledElementImpl, InteractiveImpl, InputElementImpl, LayoutableImpl);
+#[ferroui_base::ferro_override]
 impl ControlImpl for MaterialTimePicker {
     fn on_create_automation_peer(this: &Self) -> Ref<AutomationPeer> {
         MaterialTimePickerAutomationPeer::new(this).upcast()
     }
 }
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for MaterialTimePicker {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
@@ -164,6 +166,7 @@ impl FerroObjectImpl for MaterialTimePicker {
         }
     }
 }
+#[ferroui_base::ferro_override]
 impl VisualImpl for MaterialTimePicker {
     fn on_attached_to_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
         Self::parent_on_attached_to_visual_tree(this, e);
@@ -177,6 +180,7 @@ impl VisualImpl for MaterialTimePicker {
         Self::parent_on_detached_from_visual_tree(this, e);
     }
 }
+#[ferroui_base::ferro_override]
 impl TemplatedControlImpl for MaterialTimePicker {
     fn on_apply_template(this: &Self, e: &TemplateAppliedEventArgs) {
         this.release_parts();
@@ -796,6 +800,7 @@ ferro_class_info!(MaterialTimePickerField {
     new: MaterialTimePickerField::new
 });
 ferro_impl_classes!(MaterialTimePickerField: StyledElementImpl, VisualImpl, LayoutableImpl, InteractiveImpl, ControlImpl, TemplatedControlImpl);
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for MaterialTimePickerField {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
@@ -854,6 +859,7 @@ impl FerroObjectImpl for MaterialTimePickerField {
         }
     }
 }
+#[ferroui_base::ferro_override]
 impl TextBoxImpl for MaterialTimePickerField {
     fn coerce_text(this: &Self, text: Option<String>) -> Option<String> {
         if let Some(owner) = this.owner() {
@@ -872,6 +878,7 @@ impl TextBoxImpl for MaterialTimePickerField {
         Self::parent_coerce_text(this, text)
     }
 }
+#[ferroui_base::ferro_override]
 impl InputElementImpl for MaterialTimePickerField {
     fn on_got_focus(this: &Self, e: &FocusChangedEventArgs) {
         Self::parent_on_got_focus(this, e);
@@ -963,6 +970,7 @@ ferro_class_info!(MaterialTimePickerLayout {
     new: MaterialTimePickerLayout::new
 });
 ferro_impl_classes!(MaterialTimePickerLayout: FerroObjectImpl, StyledElementImpl, InputElementImpl, InteractiveImpl, ControlImpl, PanelImpl);
+#[ferroui_base::ferro_override]
 impl VisualImpl for MaterialTimePickerLayout {
     fn bypass_flow_direction_policies(_: &Self) -> bool {
         true
@@ -990,6 +998,7 @@ impl MaterialTimePickerLayout {
         self.owner.borrow().as_ref().and_then(WeakRef::upgrade)
     }
 }
+#[ferroui_base::ferro_override]
 impl LayoutableImpl for MaterialTimePickerLayout {
     fn measure_override(this: &Self, available: Size) -> Size {
         let Some(owner) = this.owner() else {
@@ -1168,6 +1177,7 @@ pub struct MaterialTimePickerAutomationPeer {
 ferro_class!(MaterialTimePickerAutomationPeer: ControlAutomationPeer);
 ferro_class_info!(MaterialTimePickerAutomationPeer { interfaces: [Rc<dyn IValueProvider> => MaterialTimePickerAutomationPeer::provider] });
 ferro_impl_classes!(MaterialTimePickerAutomationPeer: FerroObjectImpl, ControlAutomationPeerImpl);
+#[ferroui_base::ferro_override]
 impl AutomationPeerImpl for MaterialTimePickerAutomationPeer {
     fn get_class_name_core(_: &Self) -> String {
         "MaterialTimePicker".into()

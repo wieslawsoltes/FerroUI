@@ -31,6 +31,7 @@ ferro_class_info!(FlowLayout {
     new: FlowLayout::new
 });
 ferro_impl_classes!(FlowLayout: LayoutImpl);
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for FlowLayout {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
@@ -136,6 +137,7 @@ impl FlowLayout {
         )
     }
 }
+#[ferroui_base::ferro_override]
 impl VirtualizingLayoutImpl for FlowLayout {
     fn initialize_for_context_core(_this: &Self, context: &Ref<VirtualizingLayoutContext>) {
         let state = Self::state(context).unwrap_or_else(|| {
@@ -196,6 +198,7 @@ impl VirtualizingLayoutImpl for FlowLayout {
         this.invalidate_measure();
     }
 }
+#[ferroui_base::ferro_override]
 impl FlowLayoutImpl for FlowLayout {
     fn get_measure_size(_this: &Self, _index: i32, available: Size) -> Size {
         available

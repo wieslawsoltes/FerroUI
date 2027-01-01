@@ -84,6 +84,7 @@ ferroui_base::ferro_overrides! { impl FerroObjectImpl for CalendarDayButton {
     }
 } }
 
+#[ferroui_base::ferro_override]
 impl InputElementImpl for CalendarDayButton {
     /// Provides class handling for the pointer pressed event that occurs
     /// when the left mouse button is pressed while the mouse pointer is
@@ -122,6 +123,7 @@ impl InputElementImpl for CalendarDayButton {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl TemplatedControlImpl for CalendarDayButton {
     /// Builds the visual tree for the [`CalendarDayButton`] when a new
     /// template is applied.
@@ -135,6 +137,7 @@ impl TemplatedControlImpl for CalendarDayButton {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl ControlImpl for CalendarDayButton {
     fn on_create_automation_peer(this: &Self) -> Ref<crate::automation::peers::AutomationPeer> {
         crate::automation::peers::CalendarDayButtonAutomationPeer::new(this).upcast()

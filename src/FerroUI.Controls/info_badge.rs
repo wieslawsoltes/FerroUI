@@ -56,6 +56,7 @@ ferro_class_info!(InfoBadge {
 });
 ferro_impl_classes!(InfoBadge: StyledElementImpl, VisualImpl, InteractiveImpl, InputElementImpl, ControlImpl);
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for InfoBadge {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
@@ -86,6 +87,7 @@ impl FerroObjectImpl for InfoBadge {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl LayoutableImpl for InfoBadge {
     /// InfoBadge::MeasureOverride: a badge narrower than it is high is as wide as it is high.
     fn measure_override(this: &Self, available_size: Size) -> Size {
@@ -98,6 +100,7 @@ impl LayoutableImpl for InfoBadge {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl TemplatedControlImpl for InfoBadge {
     fn on_apply_template(this: &Self, args: &TemplateAppliedEventArgs) {
         Self::parent_on_apply_template(this, args);

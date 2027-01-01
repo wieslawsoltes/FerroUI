@@ -34,6 +34,7 @@ ferroui_base::ferro_overrides! {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl ContextDragBehaviorBaseImpl for PanelDragBehavior {
     fn on_before_drag_drop(_this: &Self, _sender: Option<&BoxedValue>, _e: &PointerEventArgs, _context: Option<&BoxedValue>) {}
 

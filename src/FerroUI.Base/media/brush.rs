@@ -56,6 +56,9 @@ ferro_class! {
         /// Writes the state of the brush for its counterpart on a
         /// compositor.
         fn serialize_changes(this, c: &Compositor, writer: &mut BatchStreamWriter<'_>);
+
+        /// Adapts this brush instance to `Rc<dyn IBrush>` without pulling sibling brush classes.
+        fn to_brush_interface(this) -> Rc<dyn IBrush>;
     }
 }
 crate::ferro_class_info!(Brush { interfaces: [std::rc::Rc<dyn crate::media::IBrush>] });
@@ -81,9 +84,14 @@ crate::ferro_overrides! { impl FerroObjectImpl for Brush {
     }
 } }
 
+#[crate::ferro_override]
 impl BrushImpl for Brush {
     fn factory(_this: &Self) -> Option<ServerBrushFactory> {
         None
+    }
+
+    fn to_brush_interface(this: &Self) -> Rc<dyn IBrush> {
+        Rc::new(RefAdapter(this.to_ref()))
     }
 
     fn on_referenced_from_compositor(this: &Self, c: &Rc<Compositor>) {

@@ -156,6 +156,7 @@ impl TemplateBindingExpression {
     }
 
     #[cold]
+    #[optimize(size)]
     fn choose_way(&self) -> Way {
         // One of the bindings of a multi binding gives its value to no property, and nothing is kept for one that has not been given a property.
         let Some(target) = self.base.target_property().map(FerroProperty::property_type) else { return Way::Converted };

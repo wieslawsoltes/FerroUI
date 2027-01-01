@@ -49,6 +49,7 @@ ferro_impl_classes!(
     PanelImpl
 );
 
+#[ferroui_base::ferro_override]
 impl LayoutableImpl for BreadcrumbBarPanel {
     // "Measuring is performed in a single step, every element is measured, including the ellipsis
     // item, but the total amount of space needed is only composed of the non-ellipsis breadcrumbs"

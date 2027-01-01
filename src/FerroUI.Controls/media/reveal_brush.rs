@@ -222,6 +222,16 @@ fn factory(compositor: &Rc<Compositor>, is_border: bool, is_inverted: bool, has_
     factory
 }
 
+/// Calls `f` for every live `TopLevel` tracked by the Reveal subsystem.
+pub(super) fn for_each_top_level(mut f: impl FnMut(&TopLevel)) {
+    let live: Vec<Ref<TopLevel>> = TOP_LEVELS.with(|top_levels| {
+        top_levels.borrow().iter().filter_map(WeakRef::upgrade).collect()
+    });
+    for top_level in live {
+        f(&top_level);
+    }
+}
+
 /// Records a window, to which the Reveal lights are attached while Reveal
 /// brushes are connected (WinUI attaches them to the root of the window).
 pub(crate) fn on_top_level_created(top_level: &TopLevel) {
@@ -388,6 +398,7 @@ ferroui_base::ferro_class_info!(RevealBrush {
 });
 ferro_impl_classes!(RevealBrush: BrushImpl);
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for RevealBrush {
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         Self::parent_on_property_changed(this, change);
@@ -406,6 +417,7 @@ impl FerroObjectImpl for RevealBrush {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl XamlCompositionBrushBaseImpl for RevealBrush {
     fn on_connected(this: &Self) {
         on_reveal_brush_connected();

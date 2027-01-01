@@ -24,9 +24,23 @@ use crate::{Matrix, PixelRect, PixelSize, Size};
 use rustc_hash::FxHashMap;
 use std::any::{Any, TypeId};
 use std::cell::{Cell, Ref, RefCell};
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock};
 use std::rc::{Rc, Weak};
 use std::time::Duration;
+
+type EffectGraphPrewarmFn = fn(
+    &Rc<ServerCompositor>,
+    Arc<crate::effects::EffectGraph>,
+    Option<Arc<crate::platform::SharedBitmapImpl>>,
+    &mut dyn IDrawingContextImpl,
+    crate::Rect,
+);
+
+static EFFECT_GRAPH_PREWARM_HOOK: OnceLock<EffectGraphPrewarmFn> = OnceLock::new();
+
+pub(crate) fn install_effect_graph_prewarm_hook() {
+    let _ = EFFECT_GRAPH_PREWARM_HOOK.set(crate::brushes::paint_effect_graph_for_prewarm);
+}
 
 /// Returns the current platform surfaces of a composition target.
 ///
@@ -1169,14 +1183,16 @@ impl ServerCompositionTarget {
                 })
                 .clone();
             context.set_transform(Matrix::create_scale(scaling, scaling));
-            for graph in &graphs {
-                crate::brushes::paint_effect_graph_for_prewarm(
-                    compositor,
-                    graph.clone(),
-                    stand_in.clone(),
-                    context,
-                    area,
-                );
+            if let Some(paint_graph) = EFFECT_GRAPH_PREWARM_HOOK.get() {
+                for graph in &graphs {
+                    paint_graph(
+                        compositor,
+                        graph.clone(),
+                        stand_in.clone(),
+                        context,
+                        area,
+                    );
+                }
             }
             for effect in &effects {
                 crate::brushes::paint_custom_effect_for_prewarm(

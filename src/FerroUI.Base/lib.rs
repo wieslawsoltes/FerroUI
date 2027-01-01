@@ -118,6 +118,7 @@ pub fn ensure_platform_core_hooks() {
             source.downcast_ref::<FerroObject>().map(|object| object.get_type().name())
         });
         type_names::install_resolver();
+        #[cfg(any(test, feature = "testing", feature = "language-binding"))]
         ferroui_compositor::ensure_compositor_hooks();
         ferroui_compositor::register_opaque_owner_hooks(&rendering::composition::OPAQUE_OWNER_HOOKS);
         ferroui_compositor::register_mutable_resource_hooks(&media::MUTABLE_RESOURCE_HOOKS);
@@ -188,7 +189,7 @@ pub use ferroui_system::{styled_enum, styled_value};
 pub use ferroui_system::{__shared_storage, __styled_enum, __styled_enum_variant};
 pub use element_ref::ElementRef;
 pub use type_system::{
-    __change_handler_layer, __forwards_to_parent, __parent_vtable_part, __register_class, __vtable_prefix, cast_this, constructor, instantiate, instantiate_in, instantiate_with, parent_vtable, type_kinds, ClassDefaults, DefaultConstructible, IntoRef,
+    __change_handler_layer, __forwards_cold_group, __forwards_to_parent, __parent_vtable_part, __register_class, __vtable_prefix, cast_this, constructor, ferro_override, instantiate, instantiate_in, instantiate_with, parent_vtable, type_kinds, ClassDefaults, DefaultConstructible, IntoRef,
     ChangeHandlerLayer, InheritedReaction, InheritedReactions, Nullable, ObjectType, Ref, StaticType, Subclassable, TypeIdentity, TypeInfo, TypeNotFound,
     Upcast, WeakRef,
 };

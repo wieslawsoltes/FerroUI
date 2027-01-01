@@ -42,6 +42,7 @@ ferro_class! {
 ferroui_base::ferro_impl_classes!(Inline: StyledElementImpl);
 ferroui_base::ferro_impl_classes!(Inline: TextElementImpl);
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for Inline {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
@@ -65,6 +66,7 @@ impl FerroObjectImpl for Inline {
 }
 
 
+#[ferroui_base::ferro_override]
 impl InlineImpl for Inline {
     fn build_text_run(_this: &Self, _text_runs: &mut Vec<Rc<dyn TextRun>>) {
         ferroui_base::refuse!(NotSupported, return, "Inline is abstract.")

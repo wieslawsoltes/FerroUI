@@ -81,6 +81,7 @@ crate::ferro_class_info!(InputScope {
     },
 });
 
+#[crate::ferro_override]
 impl FerroObjectImpl for InputScope {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);

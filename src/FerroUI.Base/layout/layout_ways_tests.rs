@@ -24,6 +24,7 @@ struct Node {
 ferro_class!(Node: Layoutable);
 ferro_impl_classes!(Node: FerroObjectImpl, StyledElementImpl, VisualImpl);
 
+#[crate::ferro_override]
 impl LayoutableImpl for Node {
     fn measure_override(this: &Self, available_size: Size) -> Size {
         happens('m', this.number, available_size);

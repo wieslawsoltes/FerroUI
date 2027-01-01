@@ -412,6 +412,7 @@ pub(super) fn file_of(assembly_name: &str, root_uri: &str, compiled: Vec<Compile
                 source.push_str(function);
                 if document.public {
                     source.push('\n');
+                    source.push_str("#[optimize(size)]\n");
                     source.push_str(&format!("fn {}(\n", untyped_function_name(&document.function_name)));
                     source.push_str("    service_provider: ::core::option::Option<::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>>,\n");
                     source.push_str(") -> ::core::result::Result<::ferroui_base::BoxedValue, ::ferroui_markup_xaml::XamlLoadError> {\n");
@@ -442,6 +443,7 @@ pub(super) fn file_of(assembly_name: &str, root_uri: &str, compiled: Vec<Compile
     source.push_str("/// `uri` (compared as upstream's `OrdinalIgnoreCase`, `rt::uri_equals`); `Ok(None)` if this\n");
     source.push_str("/// file has no such document,\n");
     source.push_str("/// the load error of the build if it fails.\n");
+    source.push_str("#[optimize(size)]\n");
     source.push_str("pub fn try_load(\n");
     source.push_str("    service_provider: ::core::option::Option<&::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>>,\n");
     source.push_str("    uri: &str,\n");
@@ -464,6 +466,7 @@ pub(super) fn file_of(assembly_name: &str, root_uri: &str, compiled: Vec<Compile
     source.push_str("}\n");
     source.push('\n');
     source.push_str("/// Registers the documents of this file as the compiled markup of the assembly.\n");
+    source.push_str("#[optimize(size)]\n");
     source.push_str("pub fn register_compiled_xaml() {\n");
     source.push_str("    ::ferroui_markup_xaml::FerroXamlLoader::register_compiled_xaml(ASSEMBLY_NAME, try_load);\n");
     source.push_str("}\n");
@@ -1012,6 +1015,7 @@ pub fn generate_class_file_with_auxiliary(
             names[0]
         ));
         source.push_str("/// (`populate_with_parts` with the table of all units).\n");
+        source.push_str("#[optimize(size)]\n");
         source.push_str("pub fn populate(\n");
         source.push_str("    service_provider: ::core::option::Option<::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>>,\n");
         source.push_str(&format!("    root: &::ferroui_base::Ref<::{}>,\n", class_path.trim_start_matches("::")));
@@ -1026,6 +1030,7 @@ pub fn generate_class_file_with_auxiliary(
         source.push_str("/// theme, in canonical order (#568, step 3): the builds of its dictionaries apply those units\n");
         source.push_str("/// and leave the others out. With a root service provider over `service_provider`\n");
         source.push_str("/// (`XamlIlRuntimeHelpers.CreateRootServiceProviderV3`), as the run-time loader populates it.\n");
+        source.push_str("#[optimize(size)]\n");
         source.push_str("pub fn populate_with_parts(\n");
         source.push_str("    service_provider: ::core::option::Option<::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>>,\n");
         source.push_str(&format!("    root: &::ferroui_base::Ref<::{}>,\n", class_path.trim_start_matches("::")));
@@ -1039,6 +1044,7 @@ pub fn generate_class_file_with_auxiliary(
         ));
         source.push_str("/// over `service_provider` (`XamlIlRuntimeHelpers.CreateRootServiceProviderV3`), as the\n");
         source.push_str("/// run-time loader populates it.\n");
+        source.push_str("#[optimize(size)]\n");
         source.push_str("pub fn populate(\n");
         source.push_str("    service_provider: ::core::option::Option<::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>>,\n");
         source.push_str(&format!("    root: &::ferroui_base::Ref<::{}>,\n", class_path.trim_start_matches("::")));
@@ -1193,6 +1199,7 @@ fn loader_table(
     source.push_str("/// public document with the URI `uri` (compared as upstream's `OrdinalIgnoreCase`,\n");
     source.push_str("/// `rt::uri_equals`); `Ok(None)` if this file has no such document, the load error of the build\n");
     source.push_str("/// if it fails.\n");
+    source.push_str("#[optimize(size)]\n");
     source.push_str("pub fn try_load(\n");
     // A table whose only entry creates the class with its parameterless constructor does not
     // use the service provider.

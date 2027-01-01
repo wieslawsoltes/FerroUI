@@ -85,6 +85,7 @@ impl StaggerGraphControl {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl VisualImpl for StaggerGraphControl {
     fn render(this: &Self, context: &mut DrawingContext) {
         let b = Rect::from_size(this.bounds().size());
@@ -446,6 +447,7 @@ impl RandomGraphControl {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl VisualImpl for RandomGraphControl {
     fn render(this: &Self, context: &mut DrawingContext) {
         let b = Rect::from_size(this.bounds().size());
@@ -820,6 +822,7 @@ impl ScrollTriggerMapControl {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl InputElementImpl for ScrollTriggerMapControl {
     fn on_pointer_pressed(this: &Self, event: &PointerPressedEventArgs) {
         if !event.properties().is_left_button_pressed {
@@ -890,6 +893,7 @@ impl InputElementImpl for ScrollTriggerMapControl {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl VisualImpl for ScrollTriggerMapControl {
     fn render(this: &Self, context: &mut DrawingContext) {
         let b = Rect::from_size(this.bounds().size());
@@ -1285,6 +1289,7 @@ impl TransformGizmoOverlay {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl InputElementImpl for TransformGizmoOverlay {
     fn on_pointer_pressed(this: &Self, event: &PointerPressedEventArgs) {
         if !this.active.get() || !event.properties().is_left_button_pressed {
@@ -1425,6 +1430,7 @@ impl InputElementImpl for TransformGizmoOverlay {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl VisualImpl for TransformGizmoOverlay {
     fn render(this: &Self, context: &mut DrawingContext) {
         if !this.active.get() {

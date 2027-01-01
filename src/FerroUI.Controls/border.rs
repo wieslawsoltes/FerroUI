@@ -43,7 +43,9 @@ ferro_class!(Border: Decorator);
 ferroui_base::ferro_class_info!(Border { new: Border::new });
 ferro_impl_classes!(Border: StyledElementImpl, InteractiveImpl, InputElementImpl, ControlImpl);
 
+#[ferroui_base::ferro_override]
 impl VisualImpl for Border {
+    #[optimize(speed)]
     fn render(this: &Self, context: &mut DrawingContext) {
         this.border_render_helper.render(
             context,
@@ -89,6 +91,7 @@ ferroui_base::ferro_overrides! { impl FerroObjectImpl for Border {
     })
     .for_every_property();
 
+    #[optimize(speed)]
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         Self::parent_on_property_changed(this, change);
         match change.property().name() {
@@ -108,6 +111,7 @@ ferroui_base::ferro_overrides! { impl FerroObjectImpl for Border {
     }
 } }
 
+#[ferroui_base::ferro_override]
 impl LayoutableImpl for Border {
     fn measure_hold_override(this: &Self, _constraint: Size) -> Option<ferroui_base::layout::MeasureHold> {
         let child = this.child();
@@ -118,6 +122,7 @@ impl LayoutableImpl for Border {
         )
     }
 
+    #[optimize(speed)]
     fn measure_override(this: &Self, available_size: Size) -> Size {
         let child = this.child();
         LayoutHelper::measure_child_with_border(
@@ -128,6 +133,7 @@ impl LayoutableImpl for Border {
         )
     }
 
+    #[optimize(speed)]
     fn arrange_override(this: &Self, final_size: Size) -> Size {
         let child = this.child();
         LayoutHelper::arrange_child_with_border(
@@ -209,6 +215,7 @@ impl Border {
         kept: HotValue::default(),
     });
 
+    #[optimize(speed)]
     pub fn new() -> Ref<Self> {
         ferroui_base::instantiate!(Self::construct())
     }
@@ -221,6 +228,7 @@ impl Border {
     /// The values `kept_values` keeps, read from the value store. Not part of the readers: they
     /// are asked on every measure, arrange and new size, and find the kept values there.
     #[cold]
+    #[optimize(size)]
     #[inline(never)]
     fn read_kept_values(&self) -> KeptBorderValues {
         KeptBorderValues {

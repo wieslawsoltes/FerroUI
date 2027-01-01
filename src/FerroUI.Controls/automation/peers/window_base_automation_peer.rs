@@ -26,6 +26,7 @@ pub struct WindowBaseAutomationPeer {
 ferro_class!(WindowBaseAutomationPeer: ControlAutomationPeer);
 ferroui_base::ferro_class_info!(WindowBaseAutomationPeer { interfaces: [Rc<dyn IRootProvider> => ProviderAdapter::as_root_provider] });
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for WindowBaseAutomationPeer {}
 
 ferroui_base::ferro_overrides! { impl ControlAutomationPeerImpl for WindowBaseAutomationPeer {

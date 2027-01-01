@@ -144,6 +144,7 @@ crate::ferro_class_info!(BitmapImage {
     markup: { constructors: [(Uri) => BitmapImage::with_uri_source] },
 });
 
+#[crate::ferro_override]
 impl FerroObjectImpl for BitmapImage {
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         Self::parent_on_property_changed(this, change);

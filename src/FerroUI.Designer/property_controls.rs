@@ -209,6 +209,7 @@ impl PropertyNumberScrubber {
         }
     }
 }
+#[ferroui_base::ferro_override]
 impl InputElementImpl for PropertyNumberScrubber {
     fn on_pointer_pressed(this: &Self, event: &PointerPressedEventArgs) {
         if !event.properties().is_left_button_pressed {
@@ -295,6 +296,7 @@ impl InputElementImpl for PropertyNumberScrubber {
         event.set_handled(true);
     }
 }
+#[ferroui_base::ferro_override]
 impl VisualImpl for PropertyNumberScrubber {
     fn render(this: &Self, context: &mut DrawingContext) {
         let bounds = Rect::new(0.0, 0.0, this.bounds().width, this.bounds().height);

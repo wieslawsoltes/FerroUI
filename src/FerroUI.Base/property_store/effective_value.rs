@@ -218,6 +218,7 @@ impl EffectiveValueState {
     }
 
     #[cold]
+    #[optimize(size)]
     #[inline(never)]
     fn begin_explicit_coercion_reevaluation(&self, clear_local_value: bool, force_coerce: bool) {
         self.reuse_unmodified_coercion.set(!force_coerce);
@@ -245,6 +246,7 @@ impl EffectiveValueState {
 
     /// The end of a reevaluation of a property that opted out of coercion on reevaluation.
     #[cold]
+    #[optimize(size)]
     #[inline(never)]
     fn end_explicit_coercion_reevaluation(&self) {
         self.reuse_unmodified_coercion.set(false);
@@ -254,6 +256,7 @@ impl EffectiveValueState {
     /// Stores `entry` and says how its value is coerced, for a property that opted out of
     /// coercion on reevaluation: an unchanged winning entry reuses its coerced output.
     #[cold]
+    #[optimize(size)]
     #[inline(never)]
     fn update_explicit_coercion_entry(
         &self,
@@ -811,6 +814,7 @@ impl<T: Clone + 'static> EffectiveValue<T> {
     /// The uncoerced inputs become the default, which a coerced default is written from; the
     /// previous inputs, dropped by the caller after the write.
     #[cold]
+    #[optimize(size)]
     #[inline(never)]
     fn replace_inputs_with_default(&self) -> (T, T) {
         let uncommon = ferroui_system::expected!(self.uncommon.as_ref(), "a coerced write has the uncommon fields");
@@ -822,6 +826,7 @@ impl<T: Clone + 'static> EffectiveValue<T> {
     /// (`EntryCoercion`): the uncoerced base value after an animation, or the output that explicit
     /// coercion reuses or skips.
     #[cold]
+    #[optimize(size)]
     #[inline(never)]
     fn pending_input(&self, value: T, priority: BindingPriority, pending: EntryCoercion) -> (T, Option<T>) {
         if pending == EntryCoercion::RestoreBase {
@@ -838,6 +843,7 @@ impl<T: Clone + 'static> EffectiveValue<T> {
     /// Whether a local write requests another input than the local input (a watcher of
     /// suppressed local writes is told of it).
     #[cold]
+    #[optimize(size)]
     #[inline(never)]
     fn local_input_changed(&self, requested: &T) -> bool {
         if self.state.base_priority.get() != BindingPriority::LocalValue {
@@ -1375,6 +1381,7 @@ impl<T: StyledValue> EffectiveValue<T> {
     }
 
     #[cold]
+    #[optimize(size)]
     #[inline(never)]
     fn set_and_raise_animated(&self, owner: &FerroObject, value: T, priority: BindingPriority, sets_base: bool) {
         #[cfg(test)]

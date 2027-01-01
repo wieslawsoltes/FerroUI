@@ -227,6 +227,7 @@ ferroui_base::ferro_class_info!(PagerControl {
 });
 ferro_impl_classes!(PagerControl: StyledElementImpl, VisualImpl, LayoutableImpl, InteractiveImpl);
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for PagerControl {
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         Self::parent_on_property_changed(this, change);
@@ -281,12 +282,14 @@ impl FerroObjectImpl for PagerControl {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl ControlImpl for PagerControl {
     fn on_create_automation_peer(this: &Self) -> Ref<AutomationPeer> {
         PagerControlAutomationPeer::new(this).upcast()
     }
 }
 
+#[ferroui_base::ferro_override]
 impl TemplatedControlImpl for PagerControl {
     fn on_apply_template(this: &Self, args: &TemplateAppliedEventArgs) {
         Self::parent_on_apply_template(this, args);
@@ -404,6 +407,7 @@ impl TemplatedControlImpl for PagerControl {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl InputElementImpl for PagerControl {
     // OnRootGridKeyDown: the left and right keys move the focus in their direction, from the
     // element that has it inside the pager (the key down of the root grid of the template bubbles

@@ -32,6 +32,7 @@ ferro_class! {
 
 ferroui_base::ferro_impl_classes!(LoadedBehavior: FerroObjectImpl, StyledElementImpl);
 
+#[ferroui_base::ferro_override]
 impl LoadedBehaviorImpl for LoadedBehavior {
     fn on_loaded_override(_this: &Self) -> Rc<dyn IDisposable> {
         panic!("LoadedBehavior is abstract: 'on_loaded_override' must be implemented by the deriving class")

@@ -393,12 +393,14 @@ ferroui_base::ferro_overrides! { impl FerroObjectImpl for ListViewBase {
     }
 } }
 
+#[ferroui_base::ferro_override]
 impl ControlImpl for ListViewBase {
     fn on_create_automation_peer(this: &Self) -> Ref<crate::automation::peers::AutomationPeer> {
         crate::automation::peers::ListViewBaseAutomationPeer::new(this).upcast()
     }
 }
 
+#[ferroui_base::ferro_override]
 impl TemplatedControlImpl for ListViewBase {
     fn on_apply_template(this: &Self, e: &TemplateAppliedEventArgs) {
         Self::parent_on_apply_template(this, e);
@@ -406,6 +408,7 @@ impl TemplatedControlImpl for ListViewBase {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl InputElementImpl for ListViewBase {
     fn on_key_down(this: &Self, e: &KeyEventArgs) {
         // The arrow keys move the focus and, with Single and `SingleSelectionFollowsFocus`, the
@@ -426,6 +429,7 @@ impl InputElementImpl for ListViewBase {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl ItemsControlImpl for ListViewBase {
     fn create_container_for_item_override(
         this: &Self,
@@ -459,6 +463,7 @@ impl ItemsControlImpl for ListViewBase {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl SelectingItemsControlImpl for ListViewBase {
     /// WinUI's `OnItemPrimaryInteractionGesture` and `OnItemClick`: a tap or Enter raises
     /// `ItemClick` when enabled, then selects as the mode says.

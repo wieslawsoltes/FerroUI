@@ -74,6 +74,7 @@ ferro_class_info!(Viewport2DVisual3D {
     },
 });
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for Viewport2DVisual3D {
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         Self::parent_on_property_changed(this, change);

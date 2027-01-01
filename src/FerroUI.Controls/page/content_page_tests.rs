@@ -351,6 +351,7 @@ ferro_impl_classes!(
     TemplatedControlImpl
 );
 
+#[ferroui_base::ferro_override]
 impl PageImpl for BackButtonHandlingPage {
     fn on_system_back_button_pressed(_this: &Self) -> bool {
         true

@@ -131,6 +131,7 @@ pub struct Target {
 ferro_class!(Target: StyledElement);
 ferro_impl_classes!(Target: StyledElementImpl);
 
+#[crate::ferro_override]
 impl FerroObjectImpl for Target {
     fn update_data_validation(
         this: &Self,

@@ -187,12 +187,14 @@ impl TrayIconMenuFlyoutPresenter {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl StyledElementImpl for TrayIconMenuFlyoutPresenter {
     fn style_key_override(_this: &Self) -> &'static TypeInfo {
         <MenuFlyoutPresenter as StaticType>::TYPE
     }
 }
 
+#[ferroui_base::ferro_override]
 impl MenuBaseImpl for TrayIconMenuFlyoutPresenter {
     fn close(this: &Self) {
         let host = this.find_logical_ancestor_of_type::<TrayPopupRoot>(false);
@@ -203,6 +205,7 @@ impl MenuBaseImpl for TrayIconMenuFlyoutPresenter {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl ItemsControlImpl for TrayIconMenuFlyoutPresenter {
     fn create_container_for_item_override(
         this: &Self,
@@ -274,6 +277,7 @@ impl TrayPopupRoot {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl TopLevelImpl for TrayPopupRoot {
     fn on_closed(this: &Self) {
         Self::parent_on_closed(this);
@@ -284,6 +288,7 @@ impl TopLevelImpl for TrayPopupRoot {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl LayoutableImpl for TrayPopupRoot {
     fn arrange_core(this: &Self, final_rect: Rect) {
         Self::parent_arrange_core(this, final_rect);

@@ -22,6 +22,7 @@ pub struct DashStyle {
 ferro_class!(DashStyle: Animatable);
 crate::ferro_class_info!(DashStyle { new: DashStyle::new, interfaces: [std::rc::Rc<dyn crate::media::IDashStyle>] });
 
+#[crate::ferro_override]
 impl FerroObjectImpl for DashStyle {
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         Self::parent_on_property_changed(this, change);
