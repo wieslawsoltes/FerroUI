@@ -1,4 +1,4 @@
-import { ACTIVATED_MESSAGE, clickOf, launchAddress } from "./ferroui/notificationData";
+import { ACTIVATED_MESSAGE, clickOf, launchAddress, pageOf } from "./ferroui/notificationData";
 
 const WRITE = 0;
 const PULL = 0;
@@ -52,8 +52,10 @@ class MessagePortSource implements UnderlyingSource {
 
 // Not in the original (#1276, #1868): a click of a notification the page showed through this
 // worker (notifications.ts). A button with an invoke URI opens it. Any other click goes to an open
-// page of the application, focused, with the arguments of what was clicked; with no page open, one
-// is opened with the arguments in the fragment of its address.
+// page of the application, with the arguments of what was clicked; the page comes to the front
+// unless the button activates it in the background. With no page open, one is opened with the
+// arguments in the fragment of its address: the application runs in a page only. The origin may
+// have pages of other applications, which are left alone.
 self.addEventListener("notificationclick", (event: any) => {
     const click = clickOf(event.notification?.data, event.action);
     if (click === null) return;
@@ -64,14 +66,15 @@ self.addEventListener("notificationclick", (event: any) => {
             await clients.openWindow(click.uri);
             return;
         }
-        const windows = await clients.matchAll({ type: "window", includeUncontrolled: true });
-        const open = windows[0];
+        const scope = (self as any).registration.scope;
+        const controlled = await clients.matchAll({ type: "window" });
+        const open: any = pageOf(controlled, await clients.matchAll({ type: "window", includeUncontrolled: true }), scope);
         if (open) {
-            if (typeof open.focus === "function") await open.focus();
+            if (!click.background && typeof open.focus === "function") await open.focus();
             open.postMessage({ type: ACTIVATED_MESSAGE, argument: click.argument });
             return;
         }
-        await clients.openWindow(launchAddress((self as any).registration.scope, click.argument));
+        await clients.openWindow(launchAddress(scope, click.argument));
     })());
 });
 

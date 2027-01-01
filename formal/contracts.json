@@ -62702,9 +62702,21 @@
       "law": "FerroLean.Src.FerroUICApiBase.Root.capi_base_header_ferro_slice_abi_layout"
     },
     {
+      "id": "notifications.capi_base.activation_type_enum",
+      "file": "src/FerroUI.CApi.Base/generated.rs",
+      "pattern": "0 => Ok\\(::ferroui_base::platform::notifications::AppNotificationActivationType::Foreground\\),\\s*1 => Ok\\(::ferroui_base::platform::notifications::AppNotificationActivationType::Background\\),",
+      "law": "FerroLean.Src.FerroUICApiBase.Root.capi_base_generated_enum_roundtrip"
+    },
+    {
       "id": "notifications.capi_frameworks.show_app_notification_action",
       "file": "src/FerroUI.CApi.Frameworks/include/ferroui_xaml_interactions_custom.h",
       "pattern": "FerroStatus ferro_show_app_notification_action_new\\(FerroHandle\\* out\\);",
+      "law": "FerroLean.Src.FerroUICApiFrameworks.Include.capi_frameworks_header_dependency_injection_contract"
+    },
+    {
+      "id": "notifications.capi_frameworks.button_activation_type",
+      "file": "src/FerroUI.CApi.Frameworks/include/ferroui_xaml_interactions_custom.h",
+      "pattern": "FerroStatus ferro_app_notification_button_definition_set_activation_type\\(FerroHandle object, int32_t value\\);",
       "law": "FerroLean.Src.FerroUICApiFrameworks.Include.capi_frameworks_header_dependency_injection_contract"
     },
     {
@@ -62713,6 +62725,12 @@
       "pattern": "Self::Default => None,\\s*Self::Success => Some\\(\"Success\"\\),\\s*Self::Critical => Some\\(\"Critical\"\\),",
       "law": "FerroLean.Src.FerroUIWindowingContracts.ModuleFilesPart03.platform_notifications_app_notification_module_contract",
       "description": "The hint-buttonStyle of each style."
+    },
+    {
+      "id": "notifications.base.channel_importance",
+      "file": "src/FerroUI.Windowing.Contracts/platform/notifications/app_notification_channel.rs",
+      "pattern": "pub enum AppNotificationChannelImportance \\{\\s*Min,\\s*Low,\\s*#\\[default\\]\\s*Default,\\s*High,\\s*\\}",
+      "law": "FerroLean.Src.FerroUIWindowingContracts.AppNotifications.channel_importance_ordered"
     },
     {
       "id": "notifications.base.use_button_style",
@@ -62761,8 +62779,27 @@
     {
       "id": "notifications.base.launch_kept",
       "file": "src/FerroUI.Windowing.Contracts/platform/notifications/app_notification_manager.rs",
-      "pattern": "if let Some\\(args\\) = service\\.take_launch_activation\\(\\) \\{\\s*LAUNCH_ACTIVATION\\.with\\(\\|launch\\| launch\\.replace\\(Some\\(args\\.clone\\(\\)\\)\\)\\);",
+      "pattern": "if let Some\\(args\\) = service\\.take_launch_activation\\(\\) \\{\\s*let kept = AppNotificationActivatedEventArgs \\{ completion: Completion::default\\(\\), \\.\\.args\\.clone\\(\\) \\};\\s*LAUNCH_ACTIVATION\\.with\\(\\|launch\\| launch\\.replace\\(Some\\(kept\\)\\)\\);",
       "law": "FerroLean.Src.FerroUIWindowingContracts.ModuleFilesPart03.platform_notifications_app_notification_manager_module_contract"
+    },
+    {
+      "id": "notifications.base.completes_once",
+      "file": "src/FerroUI.Windowing.Contracts/platform/notifications/app_notification_manager.rs",
+      "pattern": "impl Drop for CompletionGuard \\{\\s*fn drop\\(\\&mut self\\) \\{\\s*if let Some\\(completed\\) = self\\.0\\.get_mut\\(\\)\\.unwrap_or_else\\(PoisonError::into_inner\\)\\.take\\(\\) \\{\\s*completed\\(\\);",
+      "law": "FerroLean.Src.FerroUIWindowingContracts.AppNotifications.activation_completes_once",
+      "description": "The platform is told once, when the last one that holds the activation lets go."
+    },
+    {
+      "id": "notifications.base.activation_type_markup",
+      "file": "src/FerroUI.Base/platform/notifications/mod.rs",
+      "pattern": "AppNotificationActivationType \\{ Foreground: 0, Background: 1 \\},",
+      "law": "FerroLean.Src.Behaviors.FerroUIXamlInteractionsCustom.AppNotificationAction.build_texts_and_buttons"
+    },
+    {
+      "id": "notifications.desktop.linux_badge",
+      "file": "src/FerroUI.Desktop/app_builder_desktop_extensions.rs",
+      "pattern": "\\#\\[cfg\\(all\\(target_os = \"linux\", feature = \"linux\\-dbus\"\\)\\)\\]\\s*fn register_badge_notifications\\(\\) \\{\\s*ferroui_freedesktop::DBusBadgeNotificationManager::register\\(\\);",
+      "law": "FerroLean.Src.FerroUIFreeDesktop.AppNotifications.launcher_badge_properties"
     },
     {
       "id": "notifications.custom.execute_disabled",
@@ -62797,6 +62834,12 @@
       "law": "FerroLean.Src.Behaviors.FerroUIXamlInteractionsCustom.AppNotificationAction.build_texts_and_buttons"
     },
     {
+      "id": "notifications.custom.button_activation_type",
+      "file": "src/Behaviors/FerroUI.Xaml.Interactions.Custom/notifications/show_app_notification_action.rs",
+      "pattern": "\\.set_button_style\\(self\\.button_style\\(\\)\\)\\s*\\.set_activation_type\\(self\\.activation_type\\(\\)\\)",
+      "law": "FerroLean.Src.Behaviors.FerroUIXamlInteractionsCustom.AppNotificationAction.build_texts_and_buttons"
+    },
+    {
       "id": "notifications.custom.markup_types",
       "file": "src/Behaviors/FerroUI.Xaml.Interactions.Custom/part_c.rs",
       "pattern": "<ferroui_base::platform::notifications::AppNotificationButtonStyle as MarkupTyped>::MARKUP,",
@@ -62813,6 +62856,38 @@
       "file": "src/Android/FerroUI.Android/platform/android_app_notification_manager.rs",
       "pattern": "pub\\(crate\\) const FLAG_HIGH: i32 = 1;\\s*pub\\(crate\\) const FLAG_SILENT: i32 = 2;\\s*pub\\(crate\\) const FLAG_SUPPRESS_DISPLAY: i32 = 4;\\s*pub\\(crate\\) const FLAG_SHOW_WHEN: i32 = 8;\\s*pub\\(crate\\) const FLAG_STAYS: i32 = 16;",
       "law": "FerroLean.Src.Android.FerroUIAndroid.AppNotifications.android_flags_and_category"
+    },
+    {
+      "id": "notifications.android.round_and_group_flags",
+      "file": "src/Android/FerroUI.Android/platform/android_app_notification_manager.rs",
+      "pattern": "pub\\(crate\\) const FLAG_ROUND_ICON: i32 = 32;\\s*pub\\(crate\\) const FLAG_GROUP_CONVERSATION: i32 = 64;",
+      "law": "FerroLean.Src.Android.FerroUIAndroid.AppNotifications.android_round_and_group_flags"
+    },
+    {
+      "id": "notifications.android.importance_of",
+      "file": "src/Android/FerroUI.Android/platform/android_app_notification_manager.rs",
+      "pattern": "AppNotificationChannelImportance::Min => 1,\\s*AppNotificationChannelImportance::Low => 2,\\s*AppNotificationChannelImportance::Default => 3,\\s*AppNotificationChannelImportance::High => 4,",
+      "law": "FerroLean.Src.FerroUIWindowingContracts.AppNotifications.channel_importance_ordered"
+    },
+    {
+      "id": "notifications.android.category_conversation",
+      "file": "src/Android/FerroUI.Android/platform/android_app_notification_manager.rs",
+      "pattern": "AppNotificationScenario::Default => conversation\\.is_some\\(\\)\\.then_some\\(\"msg\"\\),",
+      "law": "FerroLean.Src.Android.FerroUIAndroid.AppNotifications.android_flags_and_category"
+    },
+    {
+      "id": "notifications.android.summary_for_another",
+      "file": "src/Android/FerroUI.Android/java/org/ferroui/android/NotificationHelper.java",
+      "pattern": "others \\|= group\\.equals\\(shown\\.getNotification\\(\\)\\.getGroup\\(\\)\\) \\&\\& !isSummary\\(shown\\)\\s*\\&\\& \\(shown\\.getId\\(\\) != notifyId \\|\\| !systemTag\\.equals\\(shown\\.getTag\\(\\)\\)\\);",
+      "law": "FerroLean.Src.Android.FerroUIAndroid.AppNotifications.android_summary_follows_its_group",
+      "description": "A group has a summary once a second notification of it is shown."
+    },
+    {
+      "id": "notifications.android.summary_goes_last",
+      "file": "src/Android/FerroUI.Android/java/org/ferroui/android/NotificationHelper.java",
+      "pattern": "if \\(group != null \\&\\& !left\\.contains\\(group\\)\\) \\{\\s*manager\\.cancel\\(RECORD \\+ group, SUMMARY_ID\\);",
+      "law": "FerroLean.Src.Android.FerroUIAndroid.AppNotifications.android_summary_follows_its_group",
+      "description": "The summary goes with the last notification of its group."
     },
     {
       "id": "notifications.android.high",
@@ -62884,14 +62959,14 @@
     {
       "id": "notifications.browser.show_buttons",
       "file": "src/Browser/FerroUI.Browser/browser_app_notification_manager.rs",
-      "pattern": "\\[button\\.content\\.clone\\(\\), button\\.argument\\.clone\\(\\), text\\(&button\\.icon\\), text\\(&button\\.invoke_uri\\)\\]",
+      "pattern": "button\\.content\\.clone\\(\\),\\s*button\\.argument\\.clone\\(\\),\\s*text\\(\\&button\\.icon\\),\\s*text\\(\\&button\\.invoke_uri\\),\\s*if button\\.background \\{ \"1\" \\} else \\{ \"\" \\}\\.to_string\\(\\),",
       "law": "FerroLean.Src.Browser.FerroUIBrowser.AppNotifications.helper_show_buttons_roundtrip",
-      "description": "Four strings for each button."
+      "description": "Five strings for each button."
     },
     {
       "id": "notifications.browser.show_flags",
       "file": "src/Browser/FerroUI.Browser/browser_app_notification_manager.rs",
-      "pattern": "let flags = u32::from\\(notification\\.silent\\) \\| \\(u32::from\\(notification\\.require_interaction\\) << 1\\);",
+      "pattern": "let flags = u32::from\\(notification\\.silent\\)\\s*\\| \\(u32::from\\(notification\\.require_interaction\\) << 1\\)\\s*\\| \\(u32::from\\(notification\\.round_icon\\) << 2\\);",
       "law": "FerroLean.Src.Browser.FerroUIBrowser.AppNotifications.ts_show_flags_roundtrip"
     },
     {
@@ -62933,13 +63008,13 @@
     {
       "id": "notifications.browser.ts_loop",
       "file": "src/Browser/FerroUI.Browser/webapp/modules/ferroui/notifications.ts",
-      "pattern": "for \\(let index = 0; index \\+ 3 < buttons\\.length; index \\+= 4\\) \\{",
+      "pattern": "for \\(let index = 0; index \\+ 4 < buttons\\.length; index \\+= 5\\) \\{",
       "law": "FerroLean.Src.Browser.FerroUIBrowser.AppNotifications.helper_show_buttons_roundtrip"
     },
     {
       "id": "notifications.browser.ts_flags",
       "file": "src/Browser/FerroUI.Browser/webapp/modules/ferroui/notifications.ts",
-      "pattern": "silent: \\(flags & 1\\) !== 0,\\s*requireInteraction: \\(flags & 2\\) !== 0",
+      "pattern": "const silent = \\(flags & 1\\) !== 0;[\\s\\S]*?requireInteraction: \\(flags & 2\\) !== 0[\\s\\S]*?\\(flags & 4\\) !== 0;",
       "law": "FerroLean.Src.Browser.FerroUIBrowser.AppNotifications.ts_show_flags_roundtrip"
     },
     {
@@ -62990,6 +63065,13 @@
       "file": "src/Browser/FerroUI.Browser/webapp/modules/ferroui/notificationData.ts",
       "pattern": "Number\\.isInteger\\(index\\) && index >= 0 \\? buttons\\[index\\] : undefined;",
       "law": "FerroLean.Src.Browser.FerroUIBrowser.AppNotifications.ts_click_of"
+    },
+    {
+      "id": "notifications.browser.data_page_of",
+      "file": "src/Browser/FerroUI.Browser/webapp/modules/ferroui/notificationData.ts",
+      "pattern": "const pages = controlled\\.length > 0 \\? controlled : others\\.filter\\(page => page\\.url\\.startsWith\\(scope\\)\\);",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.AppNotifications.ts_page_of",
+      "description": "A click never goes to a page of another application of the origin."
     },
     {
       "id": "notifications.browser.sw_click",
@@ -63047,6 +63129,18 @@
       "law": "FerroLean.Src.FerroUIFreeDesktop.AppNotifications.one_reply_and_actions"
     },
     {
+      "id": "notifications.freedesktop.badge_count_visible",
+      "file": "src/FerroUI.FreeDesktop/dbus_badge_notification_manager.rs",
+      "pattern": "\\(\"count\\-visible\", Variant::Bool\\(self\\.count\\.is_some\\(\\)\\)\\),",
+      "law": "FerroLean.Src.FerroUIFreeDesktop.AppNotifications.launcher_badge_properties"
+    },
+    {
+      "id": "notifications.freedesktop.desktop_entry",
+      "file": "src/FerroUI.FreeDesktop/desktop_entry.rs",
+      "pattern": "self\\.flatpak_id\\s*\\.clone\\(\\)\\s*\\.or_else\\(\\|\\| self\\.launched_file\\.as_deref\\(\\)\\.and_then\\(entry_name\\)\\)\\s*\\.or_else\\(\\|\\| self\\.snap_file\\.as_deref\\(\\)\\.and_then\\(entry_name\\)\\)",
+      "law": "FerroLean.Src.FerroUIFreeDesktop.AppNotifications.desktop_entry_order"
+    },
+    {
       "id": "notifications.mac.level",
       "file": "src/FerroUI.Native/app_notification_manager.rs",
       "pattern": "if notification\\.suppress_display\\(\\) \\{\\s*Some\\(LEVEL_PASSIVE\\)\\s*\\} else if urgent \\|\\| notification\\.priority\\(\\) == AppNotificationPriority::High \\{\\s*Some\\(LEVEL_TIME_SENSITIVE\\)",
@@ -63082,6 +63176,18 @@
       "file": "src/FerroUI.Native/app_notification_manager.rs",
       "pattern": "1 => AppNotificationSetting::DisabledForApplication,\\s*2\\.\\.=4 => AppNotificationSetting::Enabled,\\s*_ => AppNotificationSetting::NotDetermined,",
       "law": "FerroLean.Src.FerroUINative.MacOsAppNotifications.mac_setting_and_removal"
+    },
+    {
+      "id": "notifications.mac.background_button",
+      "file": "src/FerroUI.Native/app_notification_manager.rs",
+      "pattern": "let background = button\\.activation_type\\(\\) == AppNotificationActivationType::Background\\s*\\&\\& button\\.invoke_uri\\(\\)\\.is_none_or\\(str::is_empty\\);\\s*let mut options = if background \\{ 0 \\} else \\{ ACTION_FOREGROUND \\};",
+      "law": "FerroLean.Src.FerroUINative.MacOsAppNotifications.mac_sender_and_background"
+    },
+    {
+      "id": "notifications.mac.conversation_sender",
+      "file": "src/FerroUI.Native/app_notification_conversation.rs",
+      "pattern": "conversation\\.messages\\(\\)\\.iter\\(\\)\\.rev\\(\\)\\.find_map\\(\\|message\\| Some\\(\\(message, message\\.sender\\(\\)\\?\\)\\)\\)\\?;",
+      "law": "FerroLean.Src.FerroUINative.MacOsAppNotifications.mac_sender_and_background"
     },
     {
       "id": "notifications.mac.matching",
@@ -63139,6 +63245,12 @@
       "law": "FerroLean.Src.Windows.FerroUIWin32.AppNotifications.win32_setting_tag_and_launch"
     },
     {
+      "id": "notifications.win32.overlay_text",
+      "file": "src/Windows/FerroUI.Win32/badge_notification_manager.rs",
+      "pattern": "if count > 99 \\{\\s*\"99\\+\"\\.to_string\\(\\)",
+      "law": "FerroLean.Src.Windows.FerroUIWin32.AppNotifications.win32_overlay_badge"
+    },
+    {
       "id": "notifications.win32.lib_tested",
       "file": "src/Windows/FerroUI.Win32/lib.rs",
       "pattern": "#\\[cfg_attr\\(not\\(windows\\), allow\\(dead_code\\)\\)\\]\\s*mod app_notification_manager;",
@@ -63173,6 +63285,18 @@
       "file": "src/iOS/FerroUI.iOS/app_notification_manager.rs",
       "pattern": "1 => AppNotificationSetting::DisabledForApplication,\\s*2\\.\\.=4 => AppNotificationSetting::Enabled,\\s*_ => AppNotificationSetting::NotDetermined,",
       "law": "FerroLean.Src.IOS.FerroUIIOS.AppNotifications.ios_level_and_setting"
+    },
+    {
+      "id": "notifications.ios.background_button",
+      "file": "src/iOS/FerroUI.iOS/app_notification_manager.rs",
+      "pattern": "let background = button\\.activation_type\\(\\) == AppNotificationActivationType::Background\\s*\\&\\& button\\.invoke_uri\\(\\)\\.is_none_or\\(str::is_empty\\);\\s*let mut options = if background \\{ 0 \\} else \\{ ACTION_FOREGROUND \\};",
+      "law": "FerroLean.Src.IOS.FerroUIIOS.AppNotifications.ios_sender_and_background"
+    },
+    {
+      "id": "notifications.ios.conversation_sender",
+      "file": "src/iOS/FerroUI.iOS/app_notification_conversation.rs",
+      "pattern": "conversation\\.messages\\(\\)\\.iter\\(\\)\\.rev\\(\\)\\.find_map\\(\\|message\\| Some\\(\\(message, message\\.sender\\(\\)\\?\\)\\)\\)\\?;",
+      "law": "FerroLean.Src.IOS.FerroUIIOS.AppNotifications.ios_sender_and_background"
     },
     {
       "id": "notifications.ios.level",

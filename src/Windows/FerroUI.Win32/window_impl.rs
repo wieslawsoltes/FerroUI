@@ -1508,7 +1508,7 @@ mod imp {
             send_message(hwnd, WindowsMessage::WM_SETICON, Icons::ICON_BIG as usize, self.load_icon(Icons::ICON_BIG, dpi));
 
             // This will prompt the taskbar to redraw the icon
-            crate::interop::task_bar_list::TaskBarList::set_overlay_icon(hwnd, 0, None);
+            crate::interop::task_bar_list::TaskBarList::restore_overlay_icon(hwnd);
         }
 
         /// The DPI of the window.
@@ -1675,6 +1675,8 @@ mod imp {
         }
 
         fn wnd_proc_message_handler(&self, hwnd: isize, msg: u32, w_param: usize, l_param: isize) -> isize {
+            crate::interop::task_bar_list::TaskBarList::on_message(hwnd, msg);
+
             let callback = self.wnd_proc_hook_callback.borrow().clone();
             if let Some(callback) = callback {
                 let mut handled = false;
@@ -2193,6 +2195,11 @@ mod imp {
             }
 
             INSTANCES.with(|instances| instances.borrow().iter().any(|window| window.hwnd.get() == hwnd))
+        }
+
+        /// The handles of the windows of this thread, for what is set on each of them.
+        pub(crate) fn window_handles() -> Vec<isize> {
+            INSTANCES.with(|instances| instances.borrow().iter().map(|window| window.hwnd.get()).filter(|hwnd| *hwnd != 0).collect())
         }
 
         fn update_properties(&self, change: impl FnOnce(&mut WindowProperties)) {

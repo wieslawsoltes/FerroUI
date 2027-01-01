@@ -314,6 +314,7 @@ mod rust_paths {
 const BASE_MARKUP_TYPES: &[&MarkupType] = &[
     <ferroui_base::platform::notifications::AppNotificationScenario as MarkupTyped>::MARKUP,
     <ferroui_base::platform::notifications::AppNotificationButtonStyle as MarkupTyped>::MARKUP,
+    <ferroui_base::platform::notifications::AppNotificationActivationType as MarkupTyped>::MARKUP,
 ];
 
 /// Registers the markup types of `ferroui-base` this crate registers ([`BASE_MARKUP_TYPES`]): part
@@ -353,6 +354,7 @@ fn register_value_types() {
     ValueTypes::register_nullable::<crate::AppNotificationButtonDefinitions>();
     ValueTypes::register_used::<ferroui_base::platform::notifications::AppNotificationScenario>();
     ValueTypes::register_used::<ferroui_base::platform::notifications::AppNotificationButtonStyle>();
+    ValueTypes::register_used::<ferroui_base::platform::notifications::AppNotificationActivationType>();
     // RenderTarget/
     ValueTypes::register_nullable::<Rc<dyn crate::IRenderTargetBitmapRenderHost>>();
     ValueTypes::register_nullable::<Rc<dyn crate::IRenderTargetBitmapRenderer>>();
