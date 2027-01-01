@@ -352,7 +352,7 @@ impl Painter<'_> {
 }
 
 /// Draws the part of an image that is left of a crop into a rectangle.
-fn place(
+pub(crate) fn place(
     scene: &mut Scene,
     render: &dyn IPlatformRenderInterface,
     content: &ImageContent,

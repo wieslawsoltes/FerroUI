@@ -22,7 +22,7 @@ pub struct FontCollection {
 }
 
 impl FontCollection {
-    fn read(element: &Element) -> Self {
+    pub(crate) fn read(element: &Element) -> Self {
         let typeface =
             |name| element.child_local(name).and_then(|font| font.attr("typeface")).unwrap_or_default().to_owned();
         Self {
@@ -37,7 +37,7 @@ impl FontCollection {
         }
     }
 
-    fn write(&self, local: &str) -> Element {
+    pub(crate) fn write(&self, local: &str) -> Element {
         let font = |name: &str, typeface: &str| a(name).with_attr("typeface", typeface);
         a(local)
             .with_child(font("latin", &self.latin))

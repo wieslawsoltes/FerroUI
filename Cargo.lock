@@ -3131,9 +3131,11 @@ dependencies = [
 name = "ferroui-drawingml"
 version = "0.7.0-preview.1"
 dependencies = [
+ "ferroui-document-text",
  "ferroui-geometry",
  "ferroui-graphics-contracts",
  "ferroui-openxml",
+ "ferroui-platform-core",
  "ferroui-render",
  "ferroui-rendering-contracts",
  "smallvec",

@@ -44,7 +44,7 @@ fn toward(distance: i64, direction: i32, turn: f64) -> Point {
 }
 
 /// What an effect needs to know about the shape.
-pub(super) struct EffectInput<'a> {
+pub(crate) struct EffectInput<'a> {
     /// The rectangle of the shape.
     pub bounds: Rect,
     /// The outline that is filled, for what is drawn only inside the shape.
@@ -56,7 +56,7 @@ pub(super) struct EffectInput<'a> {
 
 impl Painter<'_> {
     /// Draws a shape with its effects.
-    pub(super) fn apply_effects(&self, body: Scene, input: &EffectInput<'_>) -> Scene {
+    pub(crate) fn apply_effects(&self, body: Scene, input: &EffectInput<'_>) -> Scene {
         let effects = &*input.effects.value;
         let colors = self.context.colors(input.effects.placeholder);
         let resolve = |color: &DrawingColor| color.resolve(&colors);

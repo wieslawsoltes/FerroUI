@@ -17,4 +17,8 @@ pub use images::{Image, ImageCache, ImageContent, ImageSource, NoImages};
 pub use paint::{fill_brush, solid_brush, PaintArea};
 pub use scene::{DrawCommand, DrawTarget, Group, ImmediateTarget, Layer, Scene};
 pub use shape::{Painter, ShapeInput};
-pub use stroke::stroke_path;
+pub use stroke::{line_pen, stroke_path};
+
+pub(crate) use effects::EffectInput;
+pub(crate) use scene::rectangle_path;
+pub(crate) use shape::place;

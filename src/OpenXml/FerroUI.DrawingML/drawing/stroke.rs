@@ -45,6 +45,12 @@ fn pen(line: &Line, brush: &Rc<dyn IImmutableBrush>, width: f64) -> Rc<dyn IPen>
     Rc::new(ImmutablePen::new(Some(Rc::clone(brush)), width, dashes, cap, join, limit))
 }
 
+/// The pen of a line, for a geometry that is stroked as a whole. Arrowheads and compound lines need
+/// [`stroke_path`].
+pub fn line_pen(line: &Line, brush: &Rc<dyn IImmutableBrush>) -> Rc<dyn IPen> {
+    pen(line, brush, line_width(line))
+}
+
 /// Draws a line along an outline: its strokes, its dashes and its ends.
 pub fn stroke_path(
     scene: &mut Scene,
