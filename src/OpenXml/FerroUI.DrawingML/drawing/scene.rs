@@ -190,7 +190,8 @@ impl Scene {
                 DrawCommand::Image { bitmap, opacity, source, target: area } => {
                     target.draw_image(bitmap, *opacity, *source, *area);
                 }
-                DrawCommand::Glyphs { run, brush, .. } => target.draw_glyphs(brush, run),
+                DrawCommand::Glyphs { run, brush, source: Some(source) } => target.draw_glyph_run(brush, run, source),
+                DrawCommand::Glyphs { run, brush, source: None } => target.draw_glyphs(brush, run),
                 DrawCommand::Group(group) => group.draw(target),
             }
         }
@@ -265,6 +266,10 @@ pub trait DrawTarget {
     );
     fn draw_image(&mut self, bitmap: &Rc<Bitmap>, opacity: f64, source: Rect, target: Rect);
     fn draw_glyphs(&mut self, brush: &Rc<dyn IBrush>, run: &Arc<dyn IGlyphRunImpl>);
+    /// Draws letters together with what they were made from, for a target that keeps their text.
+    fn draw_glyph_run(&mut self, brush: &Rc<dyn IBrush>, run: &Arc<dyn IGlyphRunImpl>, _source: &Rc<GlyphRun>) {
+        self.draw_glyphs(brush, run);
+    }
     fn push_transform(&mut self, transform: Matrix);
     fn push_clip(&mut self, clip: &Arc<dyn IGeometryImpl>);
     fn push_opacity(&mut self, opacity: f64, bounds: Rect);

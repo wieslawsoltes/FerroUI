@@ -11,7 +11,7 @@ use ferroui_platform_core::FerroLocator;
 use ferroui_render::Renderer;
 use ferroui_rendering_contracts::platform::{IFontManagerImpl, IPlatformRenderInterface, ITextShaperImpl};
 
-fn editor() -> Editor {
+pub(super) fn editor() -> Editor {
     let backend = Renderer::new().unwrap();
     let locator = FerroLocator::current_mutable();
     locator.bind::<dyn IFontManagerImpl>().to_constant(backend.font_manager().clone());
@@ -53,7 +53,7 @@ fn text_of(editor: &Editor, id: u32) -> String {
 /// Checks that what was made can be saved, that every part is valid, and that nothing leads to a
 /// part that is not there.
 #[track_caller]
-fn check(editor: &Editor) -> Presentation {
+pub(super) fn check(editor: &Editor) -> Presentation {
     let bytes = editor.document().save().unwrap();
     let back = Presentation::open(bytes).unwrap();
     let package = back.package();
@@ -1032,6 +1032,21 @@ fn a_yellow_handle_follows_the_pointer() {
     assert!(editor.drag_adjust(id, 0, Point::new(corner.x + 30.0, corner.y)));
     let handle = editor.laid().shape(id).unwrap().geometry.handles[0].position;
     assert!((handle.x - 30.0).abs() < 0.1, "{handle:?}");
+}
+
+#[test]
+fn what_is_in_a_presentation_is_counted() {
+    let mut editor = editor();
+    let before = editor.document().statistics();
+    assert!(editor.new_slide(Some((0, 1))));
+    let slide = editor.slide().unwrap();
+    let texts = editor.outline(slide);
+    assert!(editor.set_outline_text(slide, texts[1].shape, "One two\n\nThree"));
+    assert!(editor.set_notes_text(slide, "Four five six"));
+    assert!(editor.toggle_slides_hidden());
+    let after = editor.document().statistics();
+    assert_eq!((after.slides, after.hidden_slides, after.notes), (before.slides + 1, 1, before.notes + 1));
+    assert_eq!((after.words, after.paragraphs), (before.words + 6, before.paragraphs + 3));
 }
 
 #[test]

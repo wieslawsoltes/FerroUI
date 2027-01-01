@@ -134,7 +134,7 @@ impl Editor {
     }
 
     /// The slides a command for slides is about.
-    fn chosen_slides(&self) -> Vec<usize> {
+    pub fn chosen_slides(&self) -> Vec<usize> {
         match self.slide() {
             Some(slide) if self.state.slides.is_empty() => vec![slide],
             _ => self.state.slides.clone(),

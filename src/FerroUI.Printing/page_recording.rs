@@ -21,6 +21,7 @@ use ferroui_base::rendering::ImmediateRenderer;
 use ferroui_base::utilities::RefCounted;
 use ferroui_base::{Matrix, Point, Rect, Ref, RoundedRect, Size, Vector};
 use std::fmt;
+use std::hash::{DefaultHasher, Hasher as _};
 use std::rc::Rc;
 use std::sync::Arc;
 
@@ -136,6 +137,9 @@ pub struct PageGlyphRun {
     pub brush: PageBrush,
 }
 
+/// The size of an image and a hash of its pixels.
+pub(crate) type PageImageKey = (u32, u32, u64);
+
 /// The pixels of a recorded image: RGBA, 8 bits a channel, not premultiplied.
 #[derive(Clone, PartialEq)]
 pub struct PageImageData {
@@ -148,6 +152,15 @@ impl PageImageData {
     /// Whether every pixel is opaque.
     pub fn is_opaque(&self) -> bool {
         self.rgba.chunks_exact(4).all(|pixel| pixel[3] == 255)
+    }
+
+    /// What a writer knows an image by that it has written: its pixels, not their address. A page
+    /// is gone when the next one comes, which can have another image at the same address, or the
+    /// same image at another one.
+    pub(crate) fn key(&self) -> PageImageKey {
+        let mut hasher = DefaultHasher::new();
+        hasher.write(&self.rgba);
+        (self.width, self.height, hasher.finish())
     }
 }
 

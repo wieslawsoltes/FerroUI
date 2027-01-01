@@ -2,6 +2,7 @@
 
 use super::PresentationEditor;
 use crate::export::{exported_slides, ExportOptions};
+use crate::print::PresentationPrintOptions;
 use crate::session::PresentationSession;
 use crate::util::open_address;
 use ferroui_base::platform::storage::{
@@ -13,6 +14,9 @@ use ferroui_controls::TopLevel;
 use ferroui_presentation::edit::{Editor, MediaFile};
 use ferroui_presentation::model::Presentation;
 use ferroui_presentation::show::LinkAction;
+use ferroui_printing::{
+    PrintDialogOptions, PrintJob, PrintJobResult, PrintSettings, PrintTicket, TopLevelPrintExtensions as _,
+};
 use std::future::Future;
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
@@ -125,6 +129,24 @@ impl PresentationEditor {
         true
     }
 
+    /// Opens a file of this computer, after the editor asked about the changes of the presentation that
+    /// is open. Says when the file cannot be read, and returns whether it was.
+    pub fn open_path(&self, path: &Path) -> bool {
+        let Some(session) = self.session() else { return false };
+        let data = std::fs::read(path).map_err(|error| error.to_string());
+        match data.and_then(|data| Presentation::open(data).map_err(|error| error.to_string())) {
+            Ok(document) => {
+                let path = path.to_owned();
+                self.leave(move || session.open(document, Some(&path)));
+                true
+            }
+            Err(error) => {
+                self.tell("Open", &format!("{} cannot be opened: {error}", path.display()));
+                false
+            }
+        }
+    }
+
     pub(super) fn open_file(&self) -> bool {
         self.run_files("Open", |this, session, storage| async move {
             let options = FilePickerOpenOptions::new().with_file_type_filter(vec![presentations()]);
@@ -190,7 +212,7 @@ impl PresentationEditor {
         name: &'static str,
         kind: Rc<FilePickerFileType>,
         extension: &'static str,
-        make: impl FnOnce(&PresentationSession) -> std::io::Result<Vec<u8>> + 'static,
+        make: impl FnOnce(&Rc<PresentationSession>) -> Result<Vec<u8>, String> + 'static,
     ) -> bool {
         self.run_files("Export", move |_, session, storage| async move {
             let path = session.path();
@@ -200,23 +222,64 @@ impl PresentationEditor {
             options.set_suggested_file_name(Some(format!("{}.{extension}", stem.unwrap_or_else(|| name.to_owned()))));
             let file = storage.save_file_picker_async(options).await.map_err(|error| error.to_string())?;
             let Some(file) = file else { return Ok(()) };
-            let data = make(&session).map_err(|error| error.to_string())?;
+            let data = make(&session)?;
             write(&file, data).await
         })
     }
 
     pub(super) fn export_pdf(&self) -> bool {
         let kind = kind("PDF Document", &["*.pdf"], &["application/pdf"]);
-        self.export("Presentation", kind, "pdf", |session| session.pdf(ExportOptions::default()))
+        let options = self.print_options();
+        let make =
+            move |session: &Rc<PresentationSession>| session.pdf(&options, None).map_err(|error| error.to_string());
+        self.export("Presentation", kind, "pdf", make)
     }
 
     pub(super) fn export_selection(&self) -> bool {
         let kind = kind("PNG Picture", &["*.png"], &["image/png"]);
         self.export("Picture", kind, "png", |session| {
-            session
-                .selection_png(ExportOptions::default())
-                .unwrap_or_else(|| Err(std::io::Error::other("nothing is selected")))
+            let picture = session.selection_png(ExportOptions::default()).ok_or("nothing is selected")?;
+            picture.map_err(|error| error.to_string())
         })
+    }
+
+    /// How the presentation is printed, and exported to PDF.
+    pub fn print_options(&self) -> PresentationPrintOptions {
+        self.print_options.borrow().clone()
+    }
+
+    pub fn set_print_options(&self, options: PresentationPrintOptions) {
+        *self.print_options.borrow_mut() = options;
+    }
+
+    /// Asks for a printer and its settings, with a preview of the pages, and prints. `ticket` is the
+    /// paper that is offered first, without one it is what suits the pages.
+    pub fn print(&self, ticket: Option<PrintTicket>) -> bool {
+        let (Some(top_level), Some(session)) = (TopLevel::get_top_level(Some(self)), self.session()) else {
+            return false;
+        };
+        let (options, this, provider) = (self.print_options(), self.to_ref(), top_level.print_provider());
+        let path = session.path();
+        let name = path.as_ref().and_then(|path| path.file_stem()).map(|name| name.to_string_lossy().into_owned());
+        let name = name.unwrap_or_else(|| "Presentation".to_owned());
+        let pages = session.print_pages(options.clone());
+        let ticket = ticket.unwrap_or_else(|| options.ticket(&session));
+        Dispatcher::ui_thread().spawn_local(async move {
+            let mut dialog = PrintDialogOptions::new()
+                .with_job_name(name.clone())
+                .with_initial_settings(PrintSettings::new(None, ticket.clone()))
+                .with_document(Rc::clone(&pages));
+            dialog.page_count = Some(pages.paginate(&ticket).count());
+            let settings = match provider.show_print_dialog_async(dialog).await {
+                Ok(Some(settings)) => settings,
+                Ok(None) => return,
+                Err(error) => return this.tell("Print", &error.to_string()),
+            };
+            if let PrintJobResult::Failed(error) = provider.print_async(PrintJob::new(name, pages, settings)).await {
+                this.tell("Print", &error.to_string());
+            }
+        });
+        true
     }
 
     /// Writes a picture of each slide into a folder.

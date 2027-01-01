@@ -99,6 +99,14 @@ impl Gallery {
         self
     }
 
+    pub fn commands(&self) -> Vec<EditorCommand> {
+        let command = |row: &Row| match row {
+            Row::Command(command) => Some(*command),
+            _ => None,
+        };
+        self.rows.iter().filter_map(command).collect()
+    }
+
     pub fn row(
         mut self,
         text: &str,

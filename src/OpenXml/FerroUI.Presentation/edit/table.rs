@@ -1,7 +1,7 @@
 //! The commands for tables.
 
 use super::{Editor, Selection, TextPlace, TextSelection};
-use crate::model::{Shape, ShapeContent};
+use crate::model::{PlaceholderKind as K, Shape, ShapeContent};
 use ferroui_drawingml::line::Line;
 use ferroui_drawingml::table::{BorderSides, CellRange, Table, TableProperties};
 use ferroui_drawingml::transform::EmuRect;
@@ -24,7 +24,9 @@ impl Editor {
         let mut id = None;
         self.run("Insert Table", None, |editor| {
             editor.state.document.ensure_table_style(style);
-            let width = place.map_or(width * 2 / 3, |place| place.width);
+            let free = editor.free_placeholder(&[K::Object, K::Table]).filter(|_| place.is_none());
+            let free = free.and_then(|id| Some((id, editor.laid().shape(id)?.transform.bounds)));
+            let width = place.or(free.map(|(_, bounds)| bounds)).map_or(width * 2 / 3, |place| place.width);
             let mut table = Table::new(rows, columns, width, style);
             if let Some(place) = place {
                 let height = table.height().max(place.height);
@@ -32,7 +34,14 @@ impl Editor {
             }
             let middle = editor.middle((table.width(), table.height()));
             let place = place.map_or((middle.x, middle.y), |place| (place.x, place.y));
-            id = editor.insert_shape("Insert Table", Shape::table(table, place.0, place.1), "Table");
+            id = match free {
+                Some((id, bounds)) => {
+                    let table = Shape::table(table, bounds.x, bounds.y);
+                    editor.change_sheet(|sheet| sheet.change_shape(id, |shape| shape.become_content(table)));
+                    Some(id)
+                }
+                None => editor.insert_shape("Insert Table", Shape::table(table, place.0, place.1), "Table"),
+            };
             if let Some(id) = id {
                 editor.edit_shape(TextPlace { shape: id, cell: Some((0, 0)) }, false);
             }
