@@ -1,6 +1,7 @@
 //! The panes at the side of the editor.
 
 mod animation;
+mod chart;
 mod comments;
 mod fill;
 pub(crate) mod form;

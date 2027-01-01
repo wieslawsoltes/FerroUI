@@ -1,7 +1,9 @@
 //! What is selected.
 
+use super::EquationSelection;
 use ferroui_drawingml::table::CellRange;
 use ferroui_drawingml::text::{TextPosition, TextRange};
+use ferroui_openxml_charts::Part;
 
 /// A selection in a text, or a caret when both ends are the same.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -52,6 +54,11 @@ pub struct Selection {
     pub cells: Option<CellRange>,
     /// The text of the only shape or cell, while it is edited.
     pub text: Option<TextSelection>,
+    /// Where the caret is in an equation. It counts while the caret of the text is in front of that;
+    /// [`Selection::equation`](Self::equation) says so.
+    pub equation: Option<EquationSelection>,
+    /// The part of the chart, when that is the only shape.
+    pub chart: Option<Part>,
 }
 
 impl Selection {
@@ -65,11 +72,11 @@ impl Selection {
 
     pub fn text(place: TextPlace, text: TextSelection) -> Self {
         let cells = place.cell.map(|(row, column)| CellRange::cell(row, column));
-        Self { shapes: vec![place.shape], cells, text: Some(text) }
+        Self { shapes: vec![place.shape], cells, text: Some(text), ..Self::default() }
     }
 
     pub fn cells(table: u32, cells: CellRange) -> Self {
-        Self { shapes: vec![table], cells: Some(cells), text: None }
+        Self { shapes: vec![table], cells: Some(cells), ..Self::default() }
     }
 
     pub fn is_empty(&self) -> bool {

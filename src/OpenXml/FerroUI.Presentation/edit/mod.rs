@@ -7,9 +7,13 @@
 mod animate;
 mod arrange;
 mod chart;
+mod chart_part;
 mod clipboard;
 mod connector;
 mod correct;
+mod equation;
+#[cfg(test)]
+mod equation_tests;
 mod find;
 mod fit;
 mod insert;
@@ -31,6 +35,7 @@ pub use chart::{ChartTable, ChartWorkbook};
 pub use clipboard::{Clip, ClipKind, CopiedFormat};
 pub use connector::{ConnectorEnd, ConnectorKind};
 pub use correct::CorrectOptions;
+pub use equation::{EquationForm, EquationMarks, EquationSelection};
 pub use find::{FindOptions, Statistics};
 pub use insert::{image_type, MediaFile};
 pub use lists::ListKind;

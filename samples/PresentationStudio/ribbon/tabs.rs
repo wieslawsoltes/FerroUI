@@ -72,17 +72,21 @@ pub enum Context {
     Shape,
     Picture,
     Table,
+    Chart,
+    Equation,
     Master,
 }
 
 impl Context {
-    pub const ALL: [Self; 4] = [Self::Master, Self::Shape, Self::Picture, Self::Table];
+    pub const ALL: [Self; 6] = [Self::Master, Self::Shape, Self::Picture, Self::Table, Self::Chart, Self::Equation];
 
     pub fn id(self) -> &'static str {
         match self {
             Self::Shape => "shape",
             Self::Picture => "picture",
             Self::Table => "table",
+            Self::Chart => "chart",
+            Self::Equation => "equation",
             Self::Master => "master",
         }
     }
@@ -92,6 +96,8 @@ impl Context {
             Self::Shape => "Drawing Tools",
             Self::Picture => "Picture Tools",
             Self::Table => "Table Tools",
+            Self::Chart => "Chart Tools",
+            Self::Equation => "Equation Tools",
             Self::Master => "Slide Master",
         }
     }
@@ -240,7 +246,7 @@ pub const TABS: &[Tab] = &[
             group("Slides", "NewSlide", 30, &[Split(C::NewSlide, F::NewSlide, Large)]),
             group("Tables", "Table", 90, &[Flyout(F::Table, Large)]),
             group("Images", "InsertPicture", 90, &[Command(C::InsertPicture, Large)]),
-            group("Illustrations", "Shapes", 90, &[Flyout(F::Shapes, Large)]),
+            group("Illustrations", "Shapes", 90, &[Flyout(F::Shapes, Large), Flyout(F::InsertChart, Large)]),
             group("Links", "InsertLink", 50, &[Command(C::InsertLink, Large)]),
             group("Comments", "NewComment", 40, &[Command(C::NewComment, Large)]),
             group(
@@ -256,7 +262,7 @@ pub const TABS: &[Tab] = &[
                     Command(C::InsertSlideNumber, Medium),
                 ],
             ),
-            group("Symbols", "Symbols", 30, &[Flyout(F::Symbols, Large)]),
+            group("Symbols", "Symbol", 30, &[Split(C::InsertEquation, F::Equations, Large), Flyout(F::Symbols, Large)]),
             group("Media", "InsertVideo", 60, &[Command(C::InsertVideo, Large), Command(C::InsertAudio, Large)]),
         ],
     ),
@@ -660,6 +666,98 @@ pub const TABS: &[Tab] = &[
             ),
             group("Arrange", "Arrange", 20, ARRANGE),
             group("Table Size", "SlideSize", 30, SIZE),
+        ],
+    ),
+    context(
+        Context::Chart,
+        "chartDesign",
+        "Chart Design",
+        "JC",
+        &[
+            group(
+                "Chart Layouts",
+                "ChartLayout",
+                70,
+                &[Flyout(F::ChartElements, Large), Flyout(F::ChartLayouts, Large)],
+            ),
+            group("Chart Styles", "ChartStyles", 10, &[Flyout(F::ChartColors, Large), Gallery(F::ChartStyles)]),
+            group("Data", "ChartData", 60, &[Command(C::SwitchRowColumn, Large)]),
+            group("Type", "ChartType", 50, &[Flyout(F::ChartKinds, Large)]),
+        ],
+    ),
+    context(
+        Context::Chart,
+        "chartFormat",
+        "Format",
+        "JA",
+        &[
+            group(
+                "Current Selection",
+                "SelectObjects",
+                60,
+                &[Flyout(F::ChartParts, Large), Command(C::EditChartTitle, Medium), Command(C::FormatPane, Medium)],
+            ),
+            group(
+                "Shape Styles",
+                "ShapeFill",
+                70,
+                &[Color(F::ShapeFill, Medium), Color(F::ShapeOutline, Medium), Flyout(F::ShapeEffects, Medium)],
+            )
+            .more(C::FormatPane),
+            group(
+                "WordArt Styles",
+                "WordArt",
+                40,
+                &[
+                    Flyout(F::TextStyles, Large),
+                    Color(F::FontColor, Medium),
+                    Color(F::TextOutline, Medium),
+                    Flyout(F::TextEffects, Medium),
+                ],
+            ),
+            group("Arrange", "Arrange", 50, ARRANGE),
+            group("Size", "SlideSize", 80, SIZE),
+        ],
+    ),
+    context(
+        Context::Equation,
+        "equation",
+        "Equation",
+        "JE",
+        &[
+            group("Tools", "Equation", 50, &[Flyout(F::Equations, Large)]),
+            group(
+                "Conversions",
+                "EquationProfessional",
+                60,
+                &[
+                    Command(C::EquationProfessional, Medium),
+                    Command(C::EquationLinear, Medium),
+                    Command(C::EquationLatex, Medium),
+                    Command(C::EquationText, Medium),
+                    Command(C::EquationDisplay, Medium),
+                    Flyout(F::EquationAlphabets, Medium),
+                ],
+            ),
+            group("Symbols", "Symbol", 10, &[Gallery(F::EquationSymbols)]),
+            group(
+                "Structures",
+                "EquationFraction",
+                80,
+                &[
+                    Flyout(F::EquationFractions, Large),
+                    Flyout(F::EquationScripts, Large),
+                    Flyout(F::EquationRadicals, Large),
+                    Flyout(F::EquationIntegrals, Large),
+                    Flyout(F::EquationOperators, Large),
+                    Flyout(F::EquationBrackets, Large),
+                    Flyout(F::EquationFunctions, Large),
+                    Flyout(F::EquationAccents, Large),
+                    Flyout(F::EquationLimits, Large),
+                    Flyout(F::EquationArrows, Large),
+                    Flyout(F::EquationMatrices, Large),
+                ],
+            ),
         ],
     ),
 ];

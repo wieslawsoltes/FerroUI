@@ -2,8 +2,8 @@
 
 use super::Editor;
 use crate::model::ShapeContent;
-use crate::render::{LaidShape, SlideRenderer};
-use ferroui_drawingml::text::{Autofit, FitStep, TextAlignment, TextAnchor, TextInput, TextLayout};
+use crate::render::{Equations, LaidShape, SlideRenderer};
+use ferroui_drawingml::text::{Autofit, FitStep, TextAlignment, TextAnchor, TextInput, TextLayout, TextObjects};
 use ferroui_drawingml::transform::Transform2D;
 use ferroui_geometry::{Point, Rect, Size};
 use ferroui_openxml::units::pixels_to_emu;
@@ -24,6 +24,8 @@ impl SlideRenderer {
         }
         let (text, body) = (laid.text.as_ref()?, laid.shape.text.as_ref()?);
         let fonts = &laid.context().theme.fonts;
+        let equations = Equations { math: self.math_context(), context: laid.context(), shows_empty: true };
+        let objects = Some(&equations as &dyn TextObjects);
         let input = |area: Rect| TextInput {
             body,
             properties: &text.properties,
@@ -37,13 +39,13 @@ impl SlideRenderer {
             Autofit::Shrink { .. } => {
                 let step = match body.is_empty() {
                     true => FitStep::FULL,
-                    false => TextLayout::fit(self.text_context(), input(text.area)).step,
+                    false => TextLayout::fit_with_objects(self.text_context(), input(text.area), objects).step,
                 };
                 Some(Fitted::Text(step.autofit()))
             }
             Autofit::Shape => {
                 let size = laid.size();
-                let layout = TextLayout::new(self.text_context(), input(text.area));
+                let layout = TextLayout::with_objects(self.text_context(), input(text.area), objects);
                 let needed = layout.needed_size(&text.properties);
                 let is_turned = layout.is_turned();
                 // What the outline leaves around the area for the text stays as it is.

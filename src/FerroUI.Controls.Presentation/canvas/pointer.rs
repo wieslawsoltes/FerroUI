@@ -13,6 +13,7 @@ use ferroui_base::{Point, Rect, Vector};
 use ferroui_drawingml::table::CellRange;
 use ferroui_drawingml::text::{TextPosition, TextRange};
 use ferroui_openxml::units::{emu_to_pixels, pixels_to_emu};
+use ferroui_openxml_math::{Position, Selection as EquationPart};
 use ferroui_presentation::edit::{
     ConnectorEnd, Editor, ResizeHandle, ResizeOptions, Selection, SnapLine, Snapper, TextPlace, TextSelection,
 };
@@ -21,7 +22,7 @@ use ferroui_presentation::render::LaidShape;
 use std::rc::Rc;
 
 /// How far the pointer moves before a press becomes a drag.
-const DRAG_DISTANCE: f64 = 3.0;
+pub(super) const DRAG_DISTANCE: f64 = 3.0;
 
 /// By what a selection of text grows while it is dragged.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -71,6 +72,10 @@ pub(super) enum Drag {
         now: Point,
         before: Vec<u32>,
     },
+    /// Selecting in the equation with the caret.
+    Equation {
+        anchor: Position,
+    },
     Text {
         place: TextPlace,
         anchor: TextRange,
@@ -105,6 +110,8 @@ pub(super) enum Drag {
         points: Vec<Point>,
     },
     Crop(super::crop::CropDrag),
+    /// Moving a part of a chart, or one of its sides.
+    Chart(super::chart::ChartDrag),
 }
 
 /// What of the keyboard changes a drag.
@@ -213,7 +220,7 @@ impl InputElementImpl for SlideCanvas {
 }
 
 impl SlideCanvas {
-    fn start_drag(&self, drag: Drag) {
+    pub(super) fn start_drag(&self, drag: Drag) {
         *self.drag.borrow_mut() = drag;
         self.overlay.invalidate_visual();
     }
@@ -303,6 +310,9 @@ impl SlideCanvas {
     }
 
     fn press_handle(&self, handle: Handle, point: Point) {
+        if let HandleKind::ChartPart(side) = handle.kind {
+            return self.press_chart_handle(side, point);
+        }
         let Some(laid) = self.laid() else { return };
         let Some(shape) = laid.shape(handle.shape) else { return };
         let snap = self.snapper();
@@ -311,7 +321,7 @@ impl SlideCanvas {
             editor.begin_gesture();
         });
         let drag = match handle.kind {
-            HandleKind::Resize(side) => Drag::Resize {
+            HandleKind::Resize(side) | HandleKind::ChartPart(side) => Drag::Resize {
                 start: point,
                 shape: handle.shape,
                 handle: side,
@@ -359,6 +369,10 @@ impl SlideCanvas {
             self.start_drag(Drag::Press { start: point, then: None });
             return;
         }
+        let is_chart = self.read(|editor| editor.selected_chart() == Some(id)).unwrap_or(false);
+        if is_chart && self.press_chart(point, clicks) {
+            return;
+        }
         if clicks == 2 {
             if let Some(shape) = path.last().filter(|laid| laid.shape.can_have_text() && laid.table.is_none()) {
                 if !shape.shape.is_locked(ShapeLock::TextEdit) && !is_line(shape) {
@@ -392,7 +406,40 @@ impl SlideCanvas {
         }
     }
 
+    /// Puts the caret into an equation at a point, or selects in it.
+    fn press_equation(&self, place: TextPlace, point: Point, clicks: i32, keys: Keys) -> bool {
+        let Some((at, position)) = self.read(|editor| editor.equation_hit(place, point)).flatten() else {
+            return false;
+        };
+        let known = self.read(|editor| {
+            let is_same = editor.text_place() == Some(place);
+            editor.selection().equation().filter(|known| is_same && known.at == at).cloned()
+        });
+        let anchor = match known.flatten() {
+            Some(known) if keys.shift => known.part.anchor,
+            _ => position.clone(),
+        };
+        self.edit(|editor| {
+            if editor.text_place() != Some(place) {
+                editor.leave_text();
+            }
+            editor.enter_equation(place, at, EquationPart { anchor: anchor.clone(), focus: position });
+            match clicks {
+                0 | 1 => {}
+                2 => editor.select_argument(),
+                _ => editor.select_all(),
+            }
+        });
+        if clicks < 2 {
+            self.start_drag(Drag::Equation { anchor });
+        }
+        true
+    }
+
     fn press_text(&self, place: TextPlace, point: Point, clicks: i32, keys: Keys) {
+        if self.press_equation(place, point, clicks, keys) {
+            return;
+        }
         let Some((position, trailing)) = self.read(|editor| editor.position_at(place, point)).flatten() else {
             // A text with nothing in it yet.
             self.edit(|editor| editor.edit_shape(place, false));
@@ -452,6 +499,10 @@ impl SlideCanvas {
         match self.target_at(at) {
             Target::Text(_, place) => {
                 let inside = self.read(|editor| {
+                    if let Some(equation) = editor.selection().equation() {
+                        let (at, _) = editor.equation_hit(place, point)?;
+                        return Some(editor.text_place() == Some(place) && equation.at == at);
+                    }
                     let (known, text, _) = editor.edited_text()?;
                     let (position, _) = editor.position_at(place, point)?;
                     let range = text.to_range();
@@ -629,6 +680,12 @@ impl SlideCanvas {
                     self.edit(|editor| editor.select(Selection::text(place, text)));
                 }
             }
+            Drag::Equation { anchor } => {
+                if let Some(focus) = self.read(|editor| editor.equation_position(point)).flatten() {
+                    let part = EquationPart { anchor: anchor.clone(), focus };
+                    self.edit(|editor| editor.select_in_equation(part));
+                }
+            }
             Drag::Cells { table, anchor } => {
                 let (table, anchor) = (*table, *anchor);
                 if let Some(cell) = self.cell_near(table, point) {
@@ -662,6 +719,7 @@ impl SlideCanvas {
                 }
             }
             Drag::Crop(crop) => self.drag_crop(crop, point, keys),
+            Drag::Chart(chart) => self.drag_chart(chart, point, keys),
         }
         *self.drag.borrow_mut() = drag;
         self.overlay.invalidate_visual();
@@ -700,7 +758,7 @@ impl SlideCanvas {
         let point = self.to_sheet(at);
         let drag = std::mem::replace(&mut *self.drag.borrow_mut(), Drag::None);
         match drag {
-            Drag::None | Drag::Text { .. } | Drag::Cells { .. } | Drag::Marquee { .. } => {}
+            Drag::None | Drag::Text { .. } | Drag::Equation { .. } | Drag::Cells { .. } | Drag::Marquee { .. } => {}
             Drag::Press { then, .. } => {
                 if let Some(then) = then {
                     self.edit(|editor| editor.select(Selection::shape(then)));
@@ -723,12 +781,13 @@ impl SlideCanvas {
             }
             Drag::Stroke { points } => self.finish_stroke(&points),
             Drag::Crop(_) => self.end_gesture("Crop"),
+            Drag::Chart(chart) => self.release_chart(&chart),
         }
         self.refresh();
         self.update_cursor_at(at);
     }
 
-    fn end_gesture(&self, name: &'static str) {
+    pub(super) fn end_gesture(&self, name: &'static str) {
         self.edit(|editor| editor.end_gesture(name));
     }
 
@@ -742,7 +801,10 @@ impl SlideCanvas {
         let cursor = if self.is_read_only.get() {
             StandardCursorType::Arrow
         } else {
-            self.tool().cursor().unwrap_or_else(|| self.cursor_of(&self.target_at(at)))
+            self.tool().cursor().unwrap_or_else(|| match self.target_at(at) {
+                Target::Shape(_) if self.is_on_chart_part(self.to_sheet(at)) => StandardCursorType::Arrow,
+                target => self.cursor_of(&target),
+            })
         };
         self.set_cursor_type(cursor);
     }
@@ -754,6 +816,7 @@ impl SlideCanvas {
                     let rotation = self.laid().and_then(|laid| Some(laid.shape(handle.shape)?.transform.rotation));
                     resize_cursor(side, f64::from(rotation.unwrap_or(0)) / 60_000.0)
                 }
+                HandleKind::ChartPart(side) => resize_cursor(side, 0.0),
                 HandleKind::Rotate => StandardCursorType::Hand,
                 HandleKind::Adjust(_) => StandardCursorType::Arrow,
                 HandleKind::ConnectorEnd { .. } => StandardCursorType::Cross,

@@ -276,17 +276,28 @@ impl Inner {
         }
         if status.table.is_some() {
             contexts.push(Context::Table);
+        } else if status.has_chart() && status.shapes.len() == 1 {
+            contexts.push(Context::Chart);
         } else if !status.shapes.is_empty() {
             // A picture is a shape too, with a tab of its own.
             let are_pictures = status.has_pictures();
             contexts.push(if are_pictures { Context::Picture } else { Context::Shape });
         }
+        if status.equation.is_some() {
+            contexts.push(Context::Equation);
+        }
         if *self.contexts.borrow() == contexts {
             return;
         }
         let ids: Vec<_> = contexts.iter().map(|context| Some(context.id())).collect();
+        // What an equation is built of is at hand as soon as one is begun.
+        let is_begun = status.equation.is_some_and(|equation| equation.is_empty)
+            && !self.contexts.borrow().contains(&Context::Equation);
         *self.contexts.borrow_mut() = contexts;
         self.ribbon.set_active_contextual_groups(&ids);
+        if is_begun {
+            self.ribbon.select_tab_id(Context::Equation.id());
+        }
     }
 
     /// Puts the fonts of the system into the list, when there is nothing else to do: they take a

@@ -59,6 +59,7 @@ impl FormatPane {
         let form = Form::new();
         let editor: HeldEditor = Rc::default();
         add_background(&form, &editor);
+        super::chart::add_chart(&form);
         add_shape_fill(&form, &editor);
         add_line(&form);
         add_text_fill(&form);
@@ -82,19 +83,32 @@ fn first(editor: &Editor) -> Option<Rc<LaidShape>> {
 }
 
 fn look(editor: &Editor) -> Option<Rc<Appearance>> {
-    first(editor).map(|laid| Rc::clone(&laid.appearance))
+    editor.look()
 }
 
 fn has_shapes(editor: &Editor) -> bool {
     !editor.selection().is_empty()
 }
 
+/// Whether what is selected can have depth: a chart has its own.
+fn can_be_solid(editor: &Editor) -> bool {
+    has_area(editor) && editor.laid_chart().is_none()
+}
+
 /// Whether the first shape has an outline that can be filled: a table and a connector have none.
 fn has_area(editor: &Editor) -> bool {
+    if editor.is_chart_line() {
+        return false;
+    }
     first(editor).is_some_and(|laid| {
         let content = &laid.shape.content;
         laid.table.is_none() && *content != ferroui_presentation::model::ShapeContent::Connector
     })
+}
+
+/// Whether whole shapes are selected, and not a part of a chart.
+fn is_whole(editor: &Editor) -> bool {
+    has_shapes(editor) && editor.chart_part().is_none()
 }
 
 fn inches(emu: i64) -> f64 {
@@ -561,7 +575,7 @@ const LIGHTS: [(&str, &str); 15] = [
 ];
 
 fn add_bevel(form: &Form) {
-    let part = form.section("3-D Format", false, has_area);
+    let part = form.section("3-D Format", false, can_be_solid);
     let mut kinds = vec!["No bevel".to_owned()];
     kinds.extend(names_of::<BevelKind>());
     let kinds: Vec<&str> = kinds.iter().map(String::as_str).collect();
@@ -662,7 +676,7 @@ fn change_scene(editor: &mut Editor, change: impl Fn(&mut Scene3D)) {
 }
 
 fn add_rotation(form: &Form) {
-    let part = form.section("3-D Rotation", false, has_area);
+    let part = form.section("3-D Rotation", false, can_be_solid);
     let names = CAMERAS.map(|(_, name)| name);
     part.choice(
         "Presets",
@@ -799,7 +813,7 @@ fn add_picture(form: &Form) {
 }
 
 fn add_size(form: &Form) {
-    let part = form.section("Size & Position", false, has_shapes);
+    let part = form.section("Size & Position", false, is_whole);
     for (text, is_height) in [("Height", true), ("Width", false)] {
         part.number(
             text,
@@ -850,7 +864,7 @@ fn add_size(form: &Form) {
 }
 
 fn add_text_box(form: &Form) {
-    let part = form.section("Text Box", false, |editor| editor.text_format().has_text);
+    let part = form.section("Text Box", false, |editor| editor.text_format().has_text && editor.laid_chart().is_none());
     let body = |editor: &Editor| editor.text_format().body;
     let anchors = [TextAnchor::Top, TextAnchor::Center, TextAnchor::Bottom];
     part.choice(
@@ -932,7 +946,7 @@ fn add_text_box(form: &Form) {
 }
 
 fn add_alt_text(form: &Form) {
-    let part = form.section("Alt Text", false, has_shapes);
+    let part = form.section("Alt Text", false, is_whole);
     part.text(
         "",
         3,

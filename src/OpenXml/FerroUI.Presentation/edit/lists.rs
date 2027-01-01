@@ -145,6 +145,9 @@ impl Editor {
 
     /// The tab key: a tab, or another level at the start of a paragraph and for whole paragraphs.
     pub fn tab(&mut self, backward: bool) -> bool {
+        if self.is_in_equation() {
+            return self.next_in_equation(!backward);
+        }
         let Some((place, selection, body)) = self.edited_text() else { return false };
         if place.cell.is_some() {
             return self.next_cell(!backward, true);

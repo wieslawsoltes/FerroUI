@@ -1,6 +1,7 @@
 //! Shapes on slides: text boxes and other shapes, pictures, connectors, groups, and the frames of
 //! tables, charts and diagrams.
 
+use super::equation::Equations;
 use super::placeholder::Placeholder;
 use ferroui_drawingml::fill::Fill;
 use ferroui_drawingml::picture::{Blip, PictureFill};
@@ -149,6 +150,8 @@ pub struct Shape {
     attributes: Vec<(Ns, SmallStr, SmallStr)>,
     extensions: Option<Arc<Element>>,
     pub(super) alternate: Option<Arc<Alternate>>,
+    /// What the file has for readers that do not know equations.
+    pub(super) equations: Option<Arc<Equations>>,
 }
 
 fn p(local: &str) -> Element {
@@ -182,6 +185,7 @@ impl Shape {
             attributes: Vec::new(),
             extensions: None,
             alternate: None,
+            equations: None,
         }
     }
 
@@ -281,6 +285,10 @@ impl Shape {
     /// Reads a child of `p:spTree`. `None` for an element that is no shape.
     pub fn read(element: &Element) -> Option<Self> {
         if element.is(Ns::MC, "AlternateContent") {
+            if let Some(mut shape) = Equations::choice(element).and_then(|form| form.elements().find_map(Self::read)) {
+                shape.equations = Equations::of(&shape, element).map(Arc::new);
+                return Some(shape);
+            }
             // The forms of a shape that need a newer reader come first. What they have more is not
             // understood here, and the fallback looks right.
             let fallback = compatibility::fallback(element).and_then(|content| content.elements().find_map(Self::read));
@@ -341,18 +349,21 @@ impl Shape {
         Some(shape)
     }
 
-    /// The shapes among the children of a group or of `p:spTree`.
     /// The point of SmartArt that the shape stands for, in a stored drawing of it.
     pub fn diagram_point(&self) -> Option<&SmallStr> {
         self.attributes.iter().find(|(_, name, _)| name == "modelId").map(|(.., value)| value)
     }
 
+    /// The shapes among the children of a group or of `p:spTree`.
     pub fn read_all(element: &Element) -> Vec<Arc<Shape>> {
         element.elements().filter_map(Self::read).map(Arc::new).collect()
     }
 
     pub fn write(&self) -> Element {
         let element = self.write_plain();
+        if self.has_equation() {
+            return self.write_equations(element);
+        }
         let Some(alternate) = &self.alternate else { return element };
         let mut written = alternate.element.clone();
         let has_fallback = compatibility::fallback(&written).is_some_and(|content| content.elements().next().is_some());
@@ -372,7 +383,7 @@ impl Shape {
     }
 
     /// Gives another form of the same shape the name and the place of this one.
-    fn move_other_form(&self, element: &mut Element, from: Option<Transform2D>, to: Option<Transform2D>) {
+    pub(super) fn move_other_form(&self, element: &mut Element, from: Option<Transform2D>, to: Option<Transform2D>) {
         for child in element.elements_mut() {
             if child.local.starts_with("nv") {
                 if let Some(identity) = child.elements_mut().find(|child| child.local == "cNvPr") {

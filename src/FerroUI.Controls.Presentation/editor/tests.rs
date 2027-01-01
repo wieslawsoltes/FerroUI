@@ -7,7 +7,7 @@ use crate::slide_list::ListTarget;
 use crate::tests::{run, session, settle, window_with, Stage, CONTROL, NONE, PICTURE, SHIFT};
 use ferroui_base::input::{Key, RawInputModifiers};
 use ferroui_base::{ObjectType, Point, Ref, Visual};
-use ferroui_controls::{Button, CheckBox, ComboBox, Expander, ListBox, NumericUpDown};
+use ferroui_controls::{Button, CheckBox, ComboBox, Expander, ListBox, NumericUpDown, TextBox};
 use ferroui_controls_office::{ColorButton, PaletteColor};
 use ferroui_drawingml::fill::Fill;
 use ferroui_drawingml::geometry::PresetShape;
@@ -16,6 +16,8 @@ use ferroui_drawingml::table::BuiltInStyle;
 use ferroui_drawingml::text::TextBody;
 use ferroui_drawingml::transform::EmuRect;
 use ferroui_openxml::units::{pixels_to_emu, EMU_PER_INCH};
+use ferroui_openxml_charts::model::AxisKind;
+use ferroui_openxml_charts::{ChartKind, Part, Stacking};
 use ferroui_platform_integration::headless::HeadlessWindowExtensions;
 use ferroui_presentation::edit::{FooterDate, Selection, TextPlace};
 use ferroui_presentation::model::{Presentation, Shape, SheetRef};
@@ -498,6 +500,117 @@ fn questions_do_what_they_ask_for() {
         stage.control.accept_dialog();
         let shows = stage.session.read(|editor| editor.document().custom_shows());
         assert_eq!((shows.len(), shows[0].slides.len(), &*shows[0].name), (1, 1, "Custom Show 1"));
+        stage.close();
+    });
+}
+
+#[test]
+fn charts_are_changed_in_the_pane_and_the_menu() {
+    run(|| {
+        let stage = stage();
+        stage.session.edit(|editor| editor.insert_chart(ChartKind::Column(Stacking::None)));
+        stage.execute(C::FormatPane);
+        let sections = || -> Vec<String> {
+            let shown = stage.all::<Expander>().into_iter().filter(|section| section.is_visible());
+            shown.filter_map(|section| section.header()?.downcast_ref::<String>().cloned()).collect()
+        };
+        let select = |part: Part| {
+            stage.session.edit(|editor| editor.select_chart_part(Some(part)));
+            settle();
+        };
+        let has = |name: &str| sections().iter().any(|section| section == name);
+        assert!(has("Chart Options") && has("Size & Position") && !has("Axis Options"));
+        let space = || stage.session.read(|editor| editor.laid_chart().unwrap().space.clone());
+        let values = space().chart.plot.axes.iter().find(|axis| axis.kind == AxisKind::Value).unwrap().id;
+        select(Part::Axis(values));
+        assert!(has("Axis Options") && !has("Chart Options") && !has("Size & Position"));
+        let row = |name: &str| {
+            let labels = stage.all::<ferroui_controls::TextBlock>();
+            let is_it = |label: &&Ref<ferroui_controls::TextBlock>| {
+                label.text().as_deref() == Some(name) && label.is_effectively_visible()
+            };
+            labels.iter().find(is_it).unwrap_or_else(|| panic!("no {name}")).visual_parent().unwrap()
+        };
+        let input = |name: &str| {
+            let mut found = Vec::new();
+            all::<TextBox>(&row(name), &mut found);
+            found.remove(0)
+        };
+        let write = |name: &str, text: &str| {
+            let input = input(name);
+            input.focus();
+            settle();
+            input.set_text(Some(text));
+            stage.key(Key::Enter, NONE);
+        };
+        write("Maximum", "12");
+        write("Format code", "0.0");
+        let axis = || space().axis(values).cloned().unwrap();
+        assert_eq!((axis().maximum, axis().minimum), (Some(12.0), None));
+        assert_eq!(axis().number_format.as_deref(), Some("0.0"));
+        write("Maximum", "");
+        assert_eq!(axis().maximum, None);
+
+        select(Part::Series { group: 0, series: 1 });
+        assert!(has("Series Options") && has("Fill") && !has("Label Options"));
+        let mut found = Vec::new();
+        all::<NumericUpDown>(&row("Gap width"), &mut found);
+        found[0].set_numeric_value(Some(ferroui_base::utilities::Decimal::from_f64(40.0)));
+        assert_eq!(space().chart.plot.groups[0].gap_width, 40.0);
+        stage.session.edit(|editor| editor.set_chart_series_kind(1, ChartKind::ALL[0], true));
+        settle();
+        assert_eq!(space().chart.plot.groups.len(), 2);
+        assert_eq!(
+            stage.session.read(|editor| editor.chart_series_kind()).map(|(index, _, other)| (index, other)),
+            Some((2, true))
+        );
+
+        // The data has as many categories as it had series before.
+        let size = || space().series().map(|(_, series)| series.values.values.len()).collect::<Vec<_>>();
+        stage.execute(C::Undo);
+        assert_eq!(size(), [4; 3]);
+        stage.execute(C::SwitchRowColumn);
+        assert_eq!(size(), [3; 4]);
+
+        // A title is asked for, or written in the pane.
+        select(Part::Title);
+        stage.execute(C::EditChartTitle);
+        assert!(stage.control.has_dialog());
+        stage.window.key_press(Key::A, RawInputModifiers::CONTROL, ferroui_base::input::PhysicalKey::None, None);
+        stage.window.key_text_input("Sales");
+        stage.key(Key::Enter, NONE);
+        assert_eq!(stage.session.read(|editor| editor.chart_title_text()).as_deref(), Some("Sales"));
+        write("Text", "Costs");
+        assert_eq!(stage.session.read(|editor| editor.chart_title_text()).as_deref(), Some("Costs"));
+
+        // Every choice of the menus can be taken.
+        let run = |name: &str, part: Part, wanted: &str| {
+            select(part);
+            type Run = Rc<dyn Fn(&PresentationEditor)>;
+            fn find(entries: Vec<Entry>, wanted: &str) -> Option<Run> {
+                entries.into_iter().find_map(|entry| match entry {
+                    Entry::Other(name, _, run) if name == wanted => Some(run),
+                    Entry::Menu(_, entries) => find(entries, wanted),
+                    _ => None,
+                })
+            }
+            let menu = stage.control.canvas_menu();
+            let inner = menu.into_iter().find_map(|entry| match entry {
+                Entry::Menu(own, entries) if own == name => Some(entries),
+                _ => None,
+            });
+            find(inner.unwrap_or_else(|| panic!("no {name}")), wanted).unwrap_or_else(|| panic!("no {wanted}"))(
+                &stage.control,
+            );
+            settle();
+        };
+        run("Chart Elements", Part::Series { group: 0, series: 0 }, "Outside End");
+        assert!(has("Label Options"));
+        run("Series Chart Type", Part::Series { group: 0, series: 0 }, "Line");
+        assert_eq!(space().chart.plot.groups.len(), 2);
+        run("Select", Part::PlotArea, "Legend");
+        assert_eq!(stage.session.read(|editor| editor.chart_part()), Some(Part::Legend));
+        assert!(has("Legend Options"));
         stage.close();
     });
 }

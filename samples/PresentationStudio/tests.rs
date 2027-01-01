@@ -10,6 +10,7 @@ use ferroui_controls::{AppBuilder, Application, Control, TextBox};
 use ferroui_controls_presentation::{EditorCommand, EditorFlyout, EditorView};
 use ferroui_drawingml::geometry::PresetShape;
 use ferroui_drawingml::table::BuiltInStyle;
+use ferroui_openxml_charts::ChartKind;
 use ferroui_platform_integration::headless::{
     FerroHeadlessPlatformExtensions, FerroHeadlessPlatformOptions, HeadlessUnitTestSession, HeadlessWindowExtensions,
 };
@@ -147,6 +148,14 @@ fn what_is_selected_brings_its_tab() {
         stage.session().edit(|editor| editor.select(Selection::default()));
         settle();
         assert!(!has("shape") && !has("tableDesign"));
+        stage.session().edit(|editor| editor.insert_chart(ChartKind::Pie));
+        settle();
+        assert!(has("chartDesign") && has("chartFormat") && !has("shape"));
+        // What an equation is built of is at hand when one is begun.
+        stage.editor().execute(EditorCommand::InsertEquation);
+        settle();
+        let tab = stage.ribbon().ribbon().selected_tab().expect("a tab");
+        assert_eq!(tab.id().as_deref(), Some("equation"));
         stage.close();
     });
 }
@@ -295,6 +304,13 @@ const ELSEWHERE: &[EditorCommand] = {
         C::MoveSlideUp,
         C::MoveSlideDown,
         C::RemoveSectionWithSlides,
+        C::EditChartTitle,
+        C::EquationRowAbove,
+        C::EquationRowBelow,
+        C::EquationColumnLeft,
+        C::EquationColumnRight,
+        C::DeleteEquationRow,
+        C::DeleteEquationColumn,
         C::MoveSectionUp,
         C::MoveSectionDown,
         C::FirstSlide,

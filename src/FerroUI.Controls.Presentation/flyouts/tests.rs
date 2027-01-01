@@ -60,6 +60,7 @@ struct Editors {
     shape: u32,
     picture: u32,
     table: u32,
+    chart: u32,
 }
 
 fn editors() -> Editors {
@@ -67,17 +68,18 @@ fn editors() -> Editors {
     control.set_session(Some(&session));
     let window = window_with(control.clone(), 1200.0, 800.0);
     let emu = pixels_to_emu;
-    let (shape, picture, table) = session.edit(|editor| {
+    let (shape, picture, table, chart) = session.edit(|editor| {
         let place = EmuRect::new(emu(60.0), emu(60.0), emu(300.0), emu(200.0));
         let mut shape = Shape::drawn(Geometry::preset(PresetShape::from_name("rect").unwrap()), place);
         *shape.text_mut() = TextBody::new("One\nTwo");
         let shape = editor.insert_shape("Insert Shape", shape, "Rectangle").unwrap();
         let picture = editor.insert_picture(&PICTURE.into(), "Picture", None).unwrap();
         editor.insert_table(3, 3, None, "{5C22544A-7EE6-4342-B048-85BDC9FD1C3A}");
-        (shape, picture, editor.selection().single().unwrap())
+        let table = editor.selection().single().unwrap();
+        (shape, picture, table, editor.insert_chart(ferroui_openxml_charts::ChartKind::ALL[0]).unwrap())
     });
     settle();
-    Editors { stage: Stage { window, control, session }, shape, picture, table }
+    Editors { stage: Stage { window, control, session }, shape, picture, table, chart }
 }
 
 impl Editors {
@@ -132,6 +134,8 @@ fn every_flyout_has_something_for_its_selection() {
             let shape = match flyout {
                 F::PictureStyles | F::PictureCorrections | F::PictureColor | F::PictureTransparency => editors.picture,
                 F::ResetPicture => editors.picture,
+                F::ChartKinds | F::ChartElements | F::ChartLayouts => editors.chart,
+                F::ChartColors | F::ChartStyles | F::ChartParts => editors.chart,
                 F::TableStyles | F::CellShading | F::Borders | F::SelectCells | F::DeleteCells => editors.table,
                 _ => editors.shape,
             };
@@ -141,6 +145,9 @@ fn every_flyout_has_something_for_its_selection() {
                     editors.stage.session.edit(|editor| {
                         editor.edit_shape(TextPlace { shape: editors.shape, cell: None }, true);
                     });
+                }
+                F::EquationAlphabets => {
+                    editors.stage.session.edit(|editor| editor.insert_equation(None));
                 }
                 F::AnimationOptions | F::AnimationStart | F::AnimationTrigger => {
                     editors.pick(F::Animations, 2);

@@ -41,6 +41,8 @@ impl PartialEq for Picked {
 struct Form {
     /// The size of a picture in it.
     picture: (f64, f64),
+    /// How many lines are seen at once.
+    lines: i32,
     has_labels: bool,
     columns: (i32, i32),
     /// How wide all the rest of the tab is, and how much of the other room the gallery gets.
@@ -51,22 +53,40 @@ impl Form {
     fn of(flyout: EditorFlyout) -> Self {
         use EditorFlyout as F;
         match flyout {
-            F::Themes => Self { picture: (92.0, 51.0), has_labels: false, columns: (3, 12), beside: (540.0, 1.0) },
-            F::Transitions => Self { picture: (54.0, 31.0), has_labels: true, columns: (4, 16), beside: (590.0, 1.0) },
-            F::Animations => Self { picture: (30.0, 30.0), has_labels: true, columns: (4, 14), beside: (800.0, 1.0) },
-            F::ShapeStyles => Self { picture: (66.0, 44.0), has_labels: false, columns: (3, 7), beside: (970.0, 0.5) },
-            F::TextStyles => Self { picture: (44.0, 44.0), has_labels: false, columns: (3, 10), beside: (970.0, 0.5) },
-            F::PictureStyles => {
-                Self { picture: (70.0, 54.0), has_labels: false, columns: (3, 12), beside: (980.0, 1.0) }
+            F::Themes => {
+                Self { picture: (92.0, 51.0), lines: 1, has_labels: false, columns: (3, 12), beside: (540.0, 1.0) }
             }
-            F::TableStyles => Self { picture: (68.0, 50.0), has_labels: false, columns: (3, 12), beside: (760.0, 1.0) },
-            _ => Self { picture: (60.0, 44.0), has_labels: false, columns: (3, 8), beside: (900.0, 1.0) },
+            F::Transitions => {
+                Self { picture: (54.0, 31.0), lines: 1, has_labels: true, columns: (4, 16), beside: (590.0, 1.0) }
+            }
+            F::Animations => {
+                Self { picture: (30.0, 30.0), lines: 1, has_labels: true, columns: (4, 14), beside: (800.0, 1.0) }
+            }
+            F::ShapeStyles => {
+                Self { picture: (66.0, 44.0), lines: 1, has_labels: false, columns: (3, 7), beside: (970.0, 0.5) }
+            }
+            F::TextStyles => {
+                Self { picture: (44.0, 44.0), lines: 1, has_labels: false, columns: (3, 10), beside: (970.0, 0.5) }
+            }
+            F::PictureStyles => {
+                Self { picture: (70.0, 54.0), lines: 1, has_labels: false, columns: (3, 12), beside: (980.0, 1.0) }
+            }
+            F::TableStyles => {
+                Self { picture: (68.0, 50.0), lines: 1, has_labels: false, columns: (3, 12), beside: (760.0, 1.0) }
+            }
+            F::ChartStyles => {
+                Self { picture: (76.0, 54.0), lines: 1, has_labels: false, columns: (3, 12), beside: (560.0, 1.0) }
+            }
+            F::EquationSymbols => {
+                Self { picture: (22.0, 22.0), lines: 2, has_labels: false, columns: (4, 20), beside: (1_120.0, 1.0) }
+            }
+            _ => Self { picture: (60.0, 44.0), lines: 1, has_labels: false, columns: (3, 8), beside: (900.0, 1.0) },
         }
     }
 
     fn item_width(&self) -> f64 {
         let width = if self.has_labels { self.picture.0.max(62.0) } else { self.picture.0 };
-        width + 10.0
+        width + if self.lines > 1 { 6.0 } else { 10.0 }
     }
 
     /// How many items there are in a line when the ribbon is so wide.
@@ -107,6 +127,7 @@ impl RibbonTiles {
         gallery.set_max_columns(form.columns_in(WIDTH));
         gallery.set_item_width(form.item_width());
         gallery.set_item_height(62.0);
+        gallery.set_rows(form.lines);
         gallery.set_item_template(Some(FuncDataTemplate::for_type::<Picked>(
             |picked, _| {
                 let draw = Rc::clone(&picked.draw);

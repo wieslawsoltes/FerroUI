@@ -58,6 +58,7 @@ fn layout(context: &TextContext, table: &Table, previous: Option<&TableLayout>) 
         styles: &ListStyle::default(),
         context: ThemeContext { theme: &theme, map: &map },
         field: &|_| None,
+        objects: None,
         previous,
     };
     TableLayout::new(context, input)

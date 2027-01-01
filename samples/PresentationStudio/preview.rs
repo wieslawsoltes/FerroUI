@@ -5,7 +5,10 @@
 use ferroui_base::media::imaging::{BitmapEncoderOptions, PngBitmapEncoderOptions};
 use ferroui_base::styling::ThemeVariant;
 use ferroui_base::threading::{CancellationToken, Dispatcher, DispatcherFrame, DispatcherPriority, DispatcherTimer};
-use ferroui_controls::{AppBuilder, Application, Window};
+use ferroui_controls::{AppBuilder, Application, SizeToContent, Window};
+use ferroui_controls_office::known_equations;
+use ferroui_controls_presentation::{EditorCommand, EditorFlyout};
+use ferroui_openxml_charts::{ChartKind, Part, Stacking};
 use ferroui_platform_integration::headless::{
     FerroHeadlessPlatform, FerroHeadlessPlatformExtensions, FerroHeadlessPlatformOptions, HeadlessUnitTestSession,
     HeadlessWindowExtensions,
@@ -80,6 +83,36 @@ fn main() {
                 run(50);
                 ribbon.select_tab_id("shape");
                 save(&window, &folder.join("shape.png"));
+            }
+            studio.session().edit(|editor| {
+                editor.select(Selection::default());
+                editor.insert_equation(Some(known_equations().items[5].math()));
+            });
+            run(200);
+            assert!(ribbon.select_tab_id("equation"), "the equation has a tab");
+            save(&window, &folder.join("equation.png"));
+            studio.session().edit(|editor| {
+                editor.new_slide(None);
+                editor.insert_chart(ChartKind::Column(Stacking::None));
+            });
+            run(600);
+            for tab in ["chartDesign", "chartFormat"] {
+                assert!(ribbon.select_tab_id(tab), "the chart has tabs");
+                save(&window, &folder.join(format!("{tab}.png")));
+            }
+            studio.session().edit(|editor| editor.select_chart_part(Some(Part::Legend)));
+            studio.editor().execute(EditorCommand::FormatPane);
+            save(&window, &folder.join("chart-part.png"));
+            use EditorFlyout as F;
+            for flyout in [F::InsertChart, F::ChartKinds, F::ChartLayouts, F::ChartColors, F::ChartStyles] {
+                let content = studio.editor().flyout_content(flyout, Rc::new(|| {})).expect("the chart has choices");
+                let menu = Window::new();
+                menu.set_size_to_content(SizeToContent::WIDTH_AND_HEIGHT);
+                menu.set_content(Some(Rc::new(content)));
+                menu.show();
+                run(200);
+                save(&menu, &folder.join(format!("flyout-{}.png", flyout.name())));
+                menu.close();
             }
             ribbon.set_is_backstage_open(true);
             run(200);

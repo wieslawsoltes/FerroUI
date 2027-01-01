@@ -170,6 +170,26 @@ commands! {
     CurvedConnector, "Connector: Curved", "";
     Eraser, "Eraser", "";
 
+    // Equations
+    InsertEquation, "Insert New Equation", "Alt+OemPlus";
+    EquationProfessional, "Professional", "";
+    EquationLinear, "Linear", "";
+    EquationLatex, "LaTeX", "";
+    EquationText, "Normal Text", "";
+    /// Gives the equation lines for itself, or puts it into the line of the text.
+    EquationDisplay, "Display on Its Own Line", "";
+    EquationRowAbove, "Insert Row Above", "";
+    EquationRowBelow, "Insert Row Below", "";
+    EquationColumnLeft, "Insert Column Before", "";
+    EquationColumnRight, "Insert Column After", "";
+    DeleteEquationRow, "Delete Row", "";
+    DeleteEquationColumn, "Delete Column", "";
+
+    // Charts
+    /// Makes series of the rows of the data, or of its columns again.
+    SwitchRowColumn, "Switch Row/Column", "";
+    EditChartTitle, "Edit Text…", "";
+
     // Arrange
     BringToFront, "Bring to Front", "";
     SendToBack, "Send to Back", "";
@@ -324,6 +344,14 @@ impl EditorCommand {
             C::DuplicateLayout => "DuplicateSlide",
             C::TextRotated90 | C::TextRotated270 | C::TextStacked => "TextDirection",
             C::OpenLink => "InsertLink",
+            C::InsertEquation => "Equation",
+            C::EquationRowAbove => "InsertRowAbove",
+            C::EquationRowBelow => "InsertRowBelow",
+            C::EquationColumnLeft => "InsertColumnLeft",
+            C::EquationColumnRight => "InsertColumnRight",
+            C::DeleteEquationRow => "DeleteRows",
+            C::DeleteEquationColumn => "DeleteColumns",
+            C::SwitchRowColumn => "ChartSwitch",
             _ => self.name(),
         };
         ferroui_controls_office::icon_names().find(|icon| *icon == name)

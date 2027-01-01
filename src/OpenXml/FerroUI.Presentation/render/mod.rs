@@ -8,6 +8,7 @@
 
 mod animated;
 mod charts;
+mod equation;
 mod fields;
 mod hit;
 mod lay_out;
@@ -18,6 +19,8 @@ mod tests;
 
 pub use animated::{ShapeLook, States};
 pub use charts::SlideChart;
+pub use equation::LaidEquation;
+pub(crate) use equation::{equation_in, Equations};
 pub use fields::{DateTime, FieldValues};
 pub use hit::{Hit, HitPart};
 pub use lay_out::{LaidShape, LaidSheet, LaidText};
@@ -26,6 +29,7 @@ pub use paint::{GraphicInput, GraphicRenderer};
 use crate::model::{SheetContext, SheetKind};
 use ferroui_document_text::TextContext;
 use ferroui_drawingml::drawing::ImageCache;
+use ferroui_openxml_math::MathContext;
 use ferroui_rendering_contracts::platform::IPlatformRenderInterface;
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -51,7 +55,8 @@ struct Behind {
 /// have in common: fonts, decoded pictures, and the shapes of layouts and masters.
 pub struct SlideRenderer {
     render: Rc<dyn IPlatformRenderInterface>,
-    text: TextContext,
+    text: Rc<TextContext>,
+    math: MathContext,
     images: ImageCache,
     graphics: Vec<Box<dyn GraphicRenderer>>,
     behind: RefCell<Vec<Behind>>,
@@ -61,7 +66,9 @@ impl SlideRenderer {
     pub fn new(render: Rc<dyn IPlatformRenderInterface>, text: TextContext) -> Self {
         let images = ImageCache::default();
         images.add_vector_reader(ferroui_metafile::vector_reader());
-        Self { render, text, images, graphics: Vec::new(), behind: RefCell::default() }
+        let text = Rc::new(text);
+        let math = MathContext::new(Rc::clone(&text), Rc::clone(&render));
+        Self { render, text, math, images, graphics: Vec::new(), behind: RefCell::default() }
     }
 
     /// Adds a renderer of charts or of other graphics in frames.
@@ -71,6 +78,11 @@ impl SlideRenderer {
 
     pub fn text_context(&self) -> &TextContext {
         &self.text
+    }
+
+    /// The fonts of equations.
+    pub fn math_context(&self) -> &MathContext {
+        &self.math
     }
 
     pub fn images(&self) -> &ImageCache {

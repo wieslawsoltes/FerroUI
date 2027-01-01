@@ -10,10 +10,33 @@ use ferroui_drawingml::table::TableProperties;
 use ferroui_drawingml::text::{
     Autofit, Bullet, StrikeKind, TextAlignment, TextAnchor, TextSpacing, TextWrap, UnderlineKind, VerticalText,
 };
+use ferroui_openxml_charts::Part;
 use ferroui_presentation::edit::{Editor, SnapOptions, TextFormat};
 use ferroui_presentation::model::{Shape, ShapeContent, ShapeLock, SheetRef};
 use ferroui_presentation::transition::{Transition, TransitionKind};
 use std::sync::Arc;
+
+/// The state of the equation with the caret.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EquationStatus {
+    /// It has lines for itself.
+    pub is_display: bool,
+    /// What is selected is text, and no mathematics.
+    pub is_text: bool,
+    /// The caret is in a matrix, or in equations below each other.
+    pub is_in_grid: bool,
+    /// Nothing is in it yet.
+    pub is_empty: bool,
+}
+
+/// The state of the selected chart.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct ChartStatus {
+    /// The part of it that is selected.
+    pub part: Option<Part>,
+    /// That is a title, whose text can be changed.
+    pub has_title_text: bool,
+}
 
 /// The state of an editor for its commands.
 #[derive(Clone, Debug)]
@@ -28,6 +51,10 @@ pub struct EditorStatus {
     pub text_color: Option<Color>,
     /// Text is edited, with the caret in it.
     pub is_in_text: bool,
+    /// The equation with the caret.
+    pub equation: Option<EquationStatus>,
+    /// The selected chart, when it can be changed.
+    pub chart: Option<ChartStatus>,
     /// The selected shapes.
     pub shapes: Vec<Arc<Shape>>,
     /// The properties of the selected table, and whether some of its cells are selected.
@@ -86,6 +113,16 @@ impl EditorStatus {
                 text: editor.text_format(),
                 text_color: editor.text_color(),
                 is_in_text: selection.text.is_some(),
+                equation: editor.equation().map(|(math, _)| EquationStatus {
+                    is_display: math.is_display,
+                    is_empty: math.equations.iter().all(|equation| equation.is_empty()),
+                    is_text: editor.is_equation_text(),
+                    is_in_grid: editor.is_in_equation_grid(),
+                }),
+                chart: editor.selected_chart().map(|_| ChartStatus {
+                    part: editor.chart_part(),
+                    has_title_text: editor.chart_title_text().is_some(),
+                }),
                 table: editor.selected_table().map(|(_, table, cells)| (table.properties.clone(), cells.is_some())),
                 can_group: editor.can_group(),
                 view: owner.view(),
@@ -208,6 +245,18 @@ impl EditorStatus {
             C::InsertLink => has_shapes,
             C::RemoveLink => self.has_link,
             C::InsertSlideNumber | C::InsertDate => self.is_in_text,
+            C::InsertEquation => self.is_sheet_shown(),
+            C::EquationProfessional | C::EquationLinear | C::EquationLatex | C::EquationText | C::EquationDisplay => {
+                self.equation.is_some()
+            }
+            C::SwitchRowColumn => self.chart.is_some(),
+            C::EditChartTitle => self.chart.is_some_and(|chart| chart.has_title_text),
+            C::EquationRowAbove
+            | C::EquationRowBelow
+            | C::EquationColumnLeft
+            | C::EquationColumnRight
+            | C::DeleteEquationRow
+            | C::DeleteEquationColumn => self.equation.is_some_and(|equation| equation.is_in_grid),
             C::BringToFront | C::SendToBack | C::BringForward | C::SendBackward => has_shapes,
             C::Group => self.can_group,
             C::Ungroup => self.shapes.iter().any(|shape| shape.is_group()),
@@ -292,6 +341,8 @@ impl EditorStatus {
             C::Curve => self.tool == EditorTool::Curve,
             C::Scribble => self.tool == EditorTool::Scribble,
             C::Eraser => self.tool == EditorTool::Eraser,
+            C::EquationText => self.equation.is_some_and(|equation| equation.is_text),
+            C::EquationDisplay => self.equation.is_some_and(|equation| equation.is_display),
             C::AlignToSlide => self.aligns_to_slide,
             C::HideShape => all(|shape| shape.is_hidden),
             C::LockShape => all(|shape| shape.is_locked(ShapeLock::Move)),
@@ -366,6 +417,8 @@ impl EditorStatus {
                 | C::AutofitShape
                 | C::WrapText
                 | C::FormatPainter
+                | C::EquationText
+                | C::EquationDisplay
                 | C::HideSlide
                 | C::AlignToSlide
                 | C::HideShape

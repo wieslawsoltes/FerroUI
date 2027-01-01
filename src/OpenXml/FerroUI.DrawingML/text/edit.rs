@@ -57,6 +57,17 @@ impl Run {
         let part = |text: &str| Run { text: text.into(), ..self.clone() };
         (part(before), part(after))
     }
+
+    /// The properties of text that is typed beside the run.
+    fn properties_beside(&self) -> Arc<CharacterProperties> {
+        let mut properties = Arc::clone(&self.properties);
+        if matches!(self.content, RunContent::Other(_)) {
+            // The font and the style of an equation are only for what is in it.
+            let own = Arc::make_mut(&mut properties);
+            (own.latin, own.italic) = (None, None);
+        }
+        properties
+    }
 }
 
 impl Paragraph {
@@ -110,10 +121,10 @@ impl Paragraph {
         for run in &self.runs {
             start += run.len();
             if offset <= start && !run.is_empty() {
-                return Arc::clone(&run.properties);
+                return run.properties_beside();
             }
         }
-        self.runs.last().map(|run| Arc::clone(&run.properties)).or_else(|| self.end.clone()).unwrap_or_default()
+        self.runs.last().map(Run::properties_beside).or_else(|| self.end.clone()).unwrap_or_default()
     }
 
     /// The part between two offsets. The paragraph properties stay with it.
@@ -133,7 +144,7 @@ impl Paragraph {
         let start = self.cut(range.start);
         let end = end + self.runs.len() - count;
         for run in &mut self.runs[start..end.max(start)] {
-            change(Arc::make_mut(&mut run.properties));
+            run.change(change);
         }
         self.join_runs();
     }
