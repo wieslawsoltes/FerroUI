@@ -1,0 +1,636 @@
+node balance
+  vars chMax=2 exact
+  alg composite ar=1.5
+  shape
+  - base.w = w * 0.1125
+  - base.h = base.w
+  - base.ctrX = w * 0.5
+  - base.b = h
+  - beam.w = w * 0.68
+  - beam.h = h * 0.045
+  - beam.ctrX = w * 0.5
+  - titlea.w = w * 0.27
+  - titleb.w = w * 0.27
+  - titlea.h = h * 0.18
+  - titleb.h = h * 0.18
+  - titlea.primFontSz == 65
+  - titleb.primFontSz == titlea.primFontSz
+  - stonea1.primFontSz == 65
+  - stonea2.primFontSz == stonea1.primFontSz
+  - stonea3.primFontSz == stonea1.primFontSz
+  - stonea4.primFontSz == stonea1.primFontSz
+  - stoneb1.primFontSz == stonea1.primFontSz
+  - stoneb2.primFontSz == stonea1.primFontSz
+  - stoneb3.primFontSz == stonea1.primFontSz
+  - stoneb4.primFontSz == stonea1.primFontSz
+  - stonea1.w = w * 0.25
+  - stonea2.w = w * 0.25
+  - stonea3.w = w * 0.25
+  - stonea4.w = w * 0.25
+  - stoneb1.w = w * 0.25
+  - stoneb2.w = w * 0.25
+  - stoneb3.w = w * 0.25
+  - stoneb4.w = w * 0.25
+  if cnt ch node ch node st=1,1 cnt=1,0 <= 0
+    if cnt ch node ch node st=2,1 cnt=1,0 <= 0
+      - beam.ctrY = h * 0.786
+      - titlea.ctrX = w * 0.3
+      - titlea.t = h * 0
+      - titleb.ctrX = w * 0.7
+      - titleb.t = h * 0
+    elif cnt ch node ch node st=2,1 cnt=1,0 = 1
+      - beam.ctrY = h * 0.786
+      - titlea.ctrX = w * 0.3
+      - titlea.t = h * 0
+      - titleb.ctrX = w * 0.7
+      - titleb.t = h * 0.036
+      - stoneb1.ctrX = w * 0.7
+      - stoneb1.h = h * 0.2511
+      - stoneb1.b = h * 0.784
+    elif cnt ch node ch node st=2,1 cnt=1,0 = 2
+      - beam.ctrY = h * 0.786
+      - titlea.ctrX = w * 0.3
+      - titlea.t = h * 0
+      - titleb.ctrX = w * 0.7
+      - titleb.t = h * 0.036
+      - stoneb1.ctrX = w * 0.7
+      - stoneb1.h = h * 0.2511
+      - stoneb1.b = h * 0.784
+      - stoneb2.ctrX = w * 0.7
+      - stoneb2.h = h * 0.2511
+      - stoneb2.b = h * 0.514
+    elif cnt ch node ch node st=2,1 cnt=1,0 = 3
+      - beam.ctrY = h * 0.786
+      - titlea.ctrX = w * 0.3
+      - titlea.t = h * 0
+      - titleb.ctrX = w * 0.7
+      - titleb.t = h * 0.036
+      - stoneb1.ctrX = w * 0.7
+      - stoneb1.h = h * 0.1711
+      - stoneb1.b = h * 0.784
+      - stoneb2.ctrX = w * 0.7
+      - stoneb2.h = h * 0.1711
+      - stoneb2.b = h * 0.6
+      - stoneb3.ctrX = w * 0.7
+      - stoneb3.h = h * 0.1711
+      - stoneb3.b = h * 0.416
+    else
+      - beam.ctrY = h * 0.786
+      - titlea.ctrX = w * 0.3
+      - titlea.t = h * 0
+      - titleb.ctrX = w * 0.7
+      - titleb.t = h * 0.036
+      - stoneb1.ctrX = w * 0.7
+      - stoneb1.h = h * 0.1283
+      - stoneb1.b = h * 0.784
+      - stoneb2.ctrX = w * 0.7
+      - stoneb2.h = h * 0.1283
+      - stoneb2.b = h * 0.646
+      - stoneb3.ctrX = w * 0.7
+      - stoneb3.h = h * 0.1283
+      - stoneb3.b = h * 0.508
+      - stoneb4.ctrX = w * 0.7
+      - stoneb4.h = h * 0.1283
+      - stoneb4.b = h * 0.37
+  elif cnt ch node ch node st=1,1 cnt=1,0 = 1
+    if cnt ch node ch node st=2,1 cnt=1,0 <= 0
+      - beam.ctrY = h * 0.786
+      - titlea.ctrX = w * 0.3
+      - titlea.t = h * 0.036
+      - stonea1.ctrX = w * 0.3
+      - stonea1.h = h * 0.2511
+      - stonea1.b = h * 0.784
+      - titleb.ctrX = w * 0.7
+      - titleb.t = h * 0
+    elif cnt ch node ch node st=2,1 cnt=1,0 = 1
+      - beam.ctrY = h * 0.786
+      - titlea.ctrX = w * 0.3
+      - titlea.t = h * 0
+      - stonea1.ctrX = w * 0.3
+      - stonea1.h = h * 0.2511
+      - stonea1.b = h * 0.754
+      - titleb.ctrX = w * 0.7
+      - titleb.t = h * 0
+      - stoneb1.ctrX = w * 0.7
+      - stoneb1.h = h * 0.2511
+      - stoneb1.b = h * 0.754
+    elif cnt ch node ch node st=2,1 cnt=1,0 = 2
+      - beam.ctrY = h * 0.786
+      - titlea.ctrX = w * 0.3
+      - titlea.t = h * 0
+      - stonea1.ctrX = w * 0.3
+      - stonea1.h = h * 0.2511
+      - stonea1.b = h * 0.724
+      - titleb.ctrX = w * 0.7
+      - titleb.t = h * 0.036
+      - stoneb1.ctrX = w * 0.7
+      - stoneb1.h = h * 0.2511
+      - stoneb1.b = h * 0.784
+      - stoneb2.ctrX = w * 0.7
+      - stoneb2.h = h * 0.2511
+      - stoneb2.b = h * 0.514
+    elif cnt ch node ch node st=2,1 cnt=1,0 = 3
+      - beam.ctrY = h * 0.786
+      - titlea.ctrX = w * 0.3
+      - titlea.t = h * 0
+      - stonea1.ctrX = w * 0.3
+      - stonea1.h = h * 0.2511
+      - stonea1.b = h * 0.724
+      - titleb.ctrX = w * 0.7
+      - titleb.t = h * 0.036
+      - stoneb1.ctrX = w * 0.7
+      - stoneb1.h = h * 0.1711
+      - stoneb1.b = h * 0.784
+      - stoneb2.ctrX = w * 0.7
+      - stoneb2.h = h * 0.1711
+      - stoneb2.b = h * 0.6
+      - stoneb3.ctrX = w * 0.7
+      - stoneb3.h = h * 0.1711
+      - stoneb3.b = h * 0.416
+    else
+      - beam.ctrY = h * 0.786
+      - titlea.ctrX = w * 0.3
+      - titlea.t = h * 0
+      - stonea1.ctrX = w * 0.3
+      - stonea1.h = h * 0.2511
+      - stonea1.b = h * 0.724
+      - titleb.ctrX = w * 0.7
+      - titleb.t = h * 0.036
+      - stoneb1.ctrX = w * 0.7
+      - stoneb1.h = h * 0.1283
+      - stoneb1.b = h * 0.784
+      - stoneb2.ctrX = w * 0.7
+      - stoneb2.h = h * 0.1283
+      - stoneb2.b = h * 0.646
+      - stoneb3.ctrX = w * 0.7
+      - stoneb3.h = h * 0.1283
+      - stoneb3.b = h * 0.508
+      - stoneb4.ctrX = w * 0.7
+      - stoneb4.h = h * 0.1283
+      - stoneb4.b = h * 0.37
+  elif cnt ch node ch node st=1,1 cnt=1,0 = 2
+    if cnt ch node ch node st=2,1 cnt=1,0 <= 0
+      - beam.ctrY = h * 0.786
+      - titlea.ctrX = w * 0.3
+      - titlea.t = h * 0.036
+      - stonea1.ctrX = w * 0.3
+      - stonea1.h = h * 0.2511
+      - stonea1.b = h * 0.784
+      - stonea2.ctrX = w * 0.3
+      - stonea2.h = h * 0.2511
+      - stonea2.b = h * 0.514
+      - titleb.ctrX = w * 0.7
+      - titleb.t = h * 0
+    elif cnt ch node ch node st=2,1 cnt=1,0 = 1
+      - beam.ctrY = h * 0.786
+      - titlea.ctrX = w * 0.3
+      - titlea.t = h * 0.036
+      - stonea1.ctrX = w * 0.3
+      - stonea1.h = h * 0.2511
+      - stonea1.b = h * 0.784
+      - stonea2.ctrX = w * 0.3
+      - stonea2.h = h * 0.2511
+      - stonea2.b = h * 0.514
+      - titleb.ctrX = w * 0.7
+      - titleb.t = h * 0
+      - stoneb1.ctrX = w * 0.7
+      - stoneb1.h = h * 0.2511
+      - stoneb1.b = h * 0.724
+    elif cnt ch node ch node st=2,1 cnt=1,0 = 2
+      - beam.ctrY = h * 0.786
+      - titlea.ctrX = w * 0.3
+      - titlea.t = h * 0
+      - stonea1.ctrX = w * 0.3
+      - stonea1.h = h * 0.2511
+      - stonea1.b = h * 0.754
+      - stonea2.ctrX = w * 0.3
+      - stonea2.h = h * 0.2511
+      - stonea2.b = h * 0.484
+      - titleb.ctrX = w * 0.7
+      - titleb.t = h * 0
+      - stoneb1.ctrX = w * 0.7
+      - stoneb1.h = h * 0.2511
+      - stoneb1.b = h * 0.754
+      - stoneb2.ctrX = w * 0.7
+      - stoneb2.h = h * 0.2511
+      - stoneb2.b = h * 0.484
+    elif cnt ch node ch node st=2,1 cnt=1,0 = 3
+      - beam.ctrY = h * 0.786
+      - titlea.ctrX = w * 0.3
+      - titlea.t = h * 0
+      - stonea1.ctrX = w * 0.3
+      - stonea1.h = h * 0.2455
+      - stonea1.b = h * 0.724
+      - stonea2.ctrX = w * 0.3
+      - stonea2.h = h * 0.2455
+      - stonea2.b = h * 0.46
+      - titleb.ctrX = w * 0.7
+      - titleb.t = h * 0.036
+      - stoneb1.ctrX = w * 0.7
+      - stoneb1.h = h * 0.1711
+      - stoneb1.b = h * 0.784
+      - stoneb2.ctrX = w * 0.7
+      - stoneb2.h = h * 0.1711
+      - stoneb2.b = h * 0.6
+      - stoneb3.ctrX = w * 0.7
+      - stoneb3.h = h * 0.1711
+      - stoneb3.b = h * 0.416
+    else
+      - beam.ctrY = h * 0.786
+      - titlea.ctrX = w * 0.3
+      - titlea.t = h * 0
+      - stonea1.ctrX = w * 0.3
+      - stonea1.h = h * 0.2455
+      - stonea1.b = h * 0.724
+      - stonea2.ctrX = w * 0.3
+      - stonea2.h = h * 0.2455
+      - stonea2.b = h * 0.46
+      - titleb.ctrX = w * 0.7
+      - titleb.t = h * 0.036
+      - stoneb1.ctrX = w * 0.7
+      - stoneb1.h = h * 0.1283
+      - stoneb1.b = h * 0.784
+      - stoneb2.ctrX = w * 0.7
+      - stoneb2.h = h * 0.1283
+      - stoneb2.b = h * 0.646
+      - stoneb3.ctrX = w * 0.7
+      - stoneb3.h = h * 0.1283
+      - stoneb3.b = h * 0.508
+      - stoneb4.ctrX = w * 0.7
+      - stoneb4.h = h * 0.1283
+      - stoneb4.b = h * 0.37
+  elif cnt ch node ch node st=1,1 cnt=1,0 = 3
+    if cnt ch node ch node st=2,1 cnt=1,0 <= 0
+      - beam.ctrY = h * 0.786
+      - titlea.ctrX = w * 0.3
+      - titlea.t = h * 0.036
+      - stonea1.ctrX = w * 0.3
+      - stonea1.h = h * 0.1711
+      - stonea1.b = h * 0.784
+      - stonea2.ctrX = w * 0.3
+      - stonea2.h = h * 0.1711
+      - stonea2.b = h * 0.6
+      - stonea3.ctrX = w * 0.3
+      - stonea3.h = h * 0.1711
+      - stonea3.b = h * 0.416
+      - titleb.ctrX = w * 0.7
+      - titleb.t = h * 0
+    elif cnt ch node ch node st=2,1 cnt=1,0 = 1
+      - beam.ctrY = h * 0.786
+      - titlea.ctrX = w * 0.3
+      - titlea.t = h * 0.036
+      - stonea1.ctrX = w * 0.3
+      - stonea1.h = h * 0.1711
+      - stonea1.b = h * 0.784
+      - stonea2.ctrX = w * 0.3
+      - stonea2.h = h * 0.1711
+      - stonea2.b = h * 0.6
+      - stonea3.ctrX = w * 0.3
+      - stonea3.h = h * 0.1711
+      - stonea3.b = h * 0.416
+      - titleb.ctrX = w * 0.7
+      - titleb.t = h * 0
+      - stoneb1.ctrX = w * 0.7
+      - stoneb1.h = h * 0.2511
+      - stoneb1.b = h * 0.724
+    elif cnt ch node ch node st=2,1 cnt=1,0 = 2
+      - beam.ctrY = h * 0.786
+      - titlea.ctrX = w * 0.3
+      - titlea.t = h * 0.036
+      - stonea1.ctrX = w * 0.3
+      - stonea1.h = h * 0.1711
+      - stonea1.b = h * 0.784
+      - stonea2.ctrX = w * 0.3
+      - stonea2.h = h * 0.1711
+      - stonea2.b = h * 0.6
+      - stonea3.ctrX = w * 0.3
+      - stonea3.h = h * 0.1711
+      - stonea3.b = h * 0.416
+      - titleb.ctrX = w * 0.7
+      - titleb.t = h * 0
+      - stoneb1.ctrX = w * 0.7
+      - stoneb1.h = h * 0.2455
+      - stoneb1.b = h * 0.724
+      - stoneb2.ctrX = w * 0.7
+      - stoneb2.h = h * 0.2455
+      - stoneb2.b = h * 0.46
+    elif cnt ch node ch node st=2,1 cnt=1,0 = 3
+      - beam.ctrY = h * 0.786
+      - titlea.ctrX = w * 0.3
+      - titlea.t = h * 0
+      - stonea1.ctrX = w * 0.3
+      - stonea1.h = h * 0.173
+      - stonea1.b = h * 0.754
+      - stonea2.ctrX = w * 0.3
+      - stonea2.h = h * 0.173
+      - stonea2.b = h * 0.568
+      - stonea3.ctrX = w * 0.3
+      - stonea3.h = h * 0.173
+      - stonea3.b = h * 0.382
+      - titleb.ctrX = w * 0.7
+      - titleb.t = h * 0
+      - stoneb1.ctrX = w * 0.7
+      - stoneb1.h = h * 0.173
+      - stoneb1.b = h * 0.754
+      - stoneb2.ctrX = w * 0.7
+      - stoneb2.h = h * 0.173
+      - stoneb2.b = h * 0.568
+      - stoneb3.ctrX = w * 0.7
+      - stoneb3.h = h * 0.173
+      - stoneb3.b = h * 0.382
+    else
+      - beam.ctrY = h * 0.786
+      - titlea.ctrX = w * 0.3
+      - titlea.t = h * 0
+      - stonea1.ctrX = w * 0.3
+      - stonea1.h = h * 0.1637
+      - stonea1.b = h * 0.724
+      - stonea2.ctrX = w * 0.3
+      - stonea2.h = h * 0.1637
+      - stonea2.b = h * 0.548
+      - stonea3.ctrX = w * 0.3
+      - stonea3.h = h * 0.1637
+      - stonea3.b = h * 0.372
+      - titleb.ctrX = w * 0.7
+      - titleb.t = h * 0.036
+      - stoneb1.ctrX = w * 0.7
+      - stoneb1.h = h * 0.1283
+      - stoneb1.b = h * 0.784
+      - stoneb2.ctrX = w * 0.7
+      - stoneb2.h = h * 0.1283
+      - stoneb2.b = h * 0.646
+      - stoneb3.ctrX = w * 0.7
+      - stoneb3.h = h * 0.1283
+      - stoneb3.b = h * 0.508
+      - stoneb4.ctrX = w * 0.7
+      - stoneb4.h = h * 0.1283
+      - stoneb4.b = h * 0.37
+  else
+    if cnt ch node ch node st=2,1 cnt=1,0 <= 0
+      - beam.ctrY = h * 0.786
+      - titlea.ctrX = w * 0.3
+      - titlea.t = h * 0.036
+      - stonea1.ctrX = w * 0.3
+      - stonea1.h = h * 0.1283
+      - stonea1.b = h * 0.784
+      - stonea2.ctrX = w * 0.3
+      - stonea2.h = h * 0.1283
+      - stonea2.b = h * 0.646
+      - stonea3.ctrX = w * 0.3
+      - stonea3.h = h * 0.1283
+      - stonea3.b = h * 0.508
+      - stonea4.ctrX = w * 0.3
+      - stonea4.h = h * 0.1283
+      - stonea4.b = h * 0.37
+      - titleb.ctrX = w * 0.7
+      - titleb.t = h * 0
+    elif cnt ch node ch node st=2,1 cnt=1,0 = 1
+      - beam.ctrY = h * 0.786
+      - titlea.ctrX = w * 0.3
+      - titlea.t = h * 0.036
+      - stonea1.ctrX = w * 0.3
+      - stonea1.h = h * 0.1283
+      - stonea1.b = h * 0.784
+      - stonea2.ctrX = w * 0.3
+      - stonea2.h = h * 0.1283
+      - stonea2.b = h * 0.646
+      - stonea3.ctrX = w * 0.3
+      - stonea3.h = h * 0.1283
+      - stonea3.b = h * 0.508
+      - stonea4.ctrX = w * 0.3
+      - stonea4.h = h * 0.1283
+      - stonea4.b = h * 0.37
+      - titleb.ctrX = w * 0.7
+      - titleb.t = h * 0
+      - stoneb1.ctrX = w * 0.7
+      - stoneb1.h = h * 0.2511
+      - stoneb1.b = h * 0.724
+    elif cnt ch node ch node st=2,1 cnt=1,0 = 2
+      - beam.ctrY = h * 0.786
+      - titlea.ctrX = w * 0.3
+      - titlea.t = h * 0.036
+      - stonea1.ctrX = w * 0.3
+      - stonea1.h = h * 0.1283
+      - stonea1.b = h * 0.784
+      - stonea2.ctrX = w * 0.3
+      - stonea2.h = h * 0.1283
+      - stonea2.b = h * 0.646
+      - stonea3.ctrX = w * 0.3
+      - stonea3.h = h * 0.1283
+      - stonea3.b = h * 0.508
+      - stonea4.ctrX = w * 0.3
+      - stonea4.h = h * 0.1283
+      - stonea4.b = h * 0.37
+      - titleb.ctrX = w * 0.7
+      - titleb.t = h * 0
+      - stoneb1.ctrX = w * 0.7
+      - stoneb1.h = h * 0.2455
+      - stoneb1.b = h * 0.724
+      - stoneb2.ctrX = w * 0.7
+      - stoneb2.h = h * 0.2455
+      - stoneb2.b = h * 0.46
+    elif cnt ch node ch node st=2,1 cnt=1,0 = 3
+      - beam.ctrY = h * 0.786
+      - titlea.ctrX = w * 0.3
+      - titlea.t = h * 0.036
+      - stonea1.ctrX = w * 0.3
+      - stonea1.h = h * 0.1283
+      - stonea1.b = h * 0.784
+      - stonea2.ctrX = w * 0.3
+      - stonea2.h = h * 0.1283
+      - stonea2.b = h * 0.646
+      - stonea3.ctrX = w * 0.3
+      - stonea3.h = h * 0.1283
+      - stonea3.b = h * 0.508
+      - stonea4.ctrX = w * 0.3
+      - stonea4.h = h * 0.1283
+      - stonea4.b = h * 0.37
+      - titleb.ctrX = w * 0.7
+      - titleb.t = h * 0
+      - stoneb1.ctrX = w * 0.7
+      - stoneb1.h = h * 0.1637
+      - stoneb1.b = h * 0.724
+      - stoneb2.ctrX = w * 0.7
+      - stoneb2.h = h * 0.1637
+      - stoneb2.b = h * 0.548
+      - stoneb3.ctrX = w * 0.7
+      - stoneb3.h = h * 0.1637
+      - stoneb3.b = h * 0.372
+    else
+      - beam.ctrY = h * 0.786
+      - titlea.ctrX = w * 0.3
+      - titlea.t = h * 0
+      - stonea1.ctrX = w * 0.3
+      - stonea1.h = h * 0.1297
+      - stonea1.b = h * 0.754
+      - stonea2.ctrX = w * 0.3
+      - stonea2.h = h * 0.1297
+      - stonea2.b = h * 0.6145
+      - stonea3.ctrX = w * 0.3
+      - stonea3.h = h * 0.1297
+      - stonea3.b = h * 0.475
+      - stonea4.ctrX = w * 0.3
+      - stonea4.h = h * 0.1297
+      - stonea4.b = h * 0.3355
+      - titleb.ctrX = w * 0.7
+      - titleb.t = h * 0
+      - stoneb1.ctrX = w * 0.7
+      - stoneb1.h = h * 0.1297
+      - stoneb1.b = h * 0.754
+      - stoneb2.ctrX = w * 0.7
+      - stoneb2.h = h * 0.1297
+      - stoneb2.b = h * 0.6145
+      - stoneb3.ctrX = w * 0.7
+      - stoneb3.h = h * 0.1297
+      - stoneb3.b = h * 0.475
+      - stoneb4.ctrX = w * 0.7
+      - stoneb4.h = h * 0.1297
+      - stoneb4.b = h * 0.3355
+  node base style=bgShp
+    alg sp
+    shape triangle
+  if cnt ch node ch node st=1,1 cnt=1,0 = 0
+    if cnt ch node ch node st=2,1 cnt=1,0 = 0
+      node beam style=bgShp
+        alg sp
+        shape rect rot=0
+    elif cnt ch node ch node st=2,1 cnt=1,0 < 0
+      node beam style=bgShp
+        alg sp
+        shape rect rot=-4
+    else
+      node beam style=bgShp
+        alg sp
+        shape rect rot=4
+  elif cnt ch node ch node st=1,1 cnt=1,0 = 1
+    if cnt ch node ch node st=2,1 cnt=1,0 = 1
+      node beam style=bgShp
+        alg sp
+        shape rect rot=0
+    elif cnt ch node ch node st=2,1 cnt=1,0 < 1
+      node beam style=bgShp
+        alg sp
+        shape rect rot=-4
+    else
+      node beam style=bgShp
+        alg sp
+        shape rect rot=4
+  elif cnt ch node ch node st=1,1 cnt=1,0 = 2
+    if cnt ch node ch node st=2,1 cnt=1,0 = 2
+      node beam style=bgShp
+        alg sp
+        shape rect rot=0
+    elif cnt ch node ch node st=2,1 cnt=1,0 < 2
+      node beam style=bgShp
+        alg sp
+        shape rect rot=-4
+    else
+      node beam style=bgShp
+        alg sp
+        shape rect rot=4
+  elif cnt ch node ch node st=1,1 cnt=1,0 = 3
+    if cnt ch node ch node st=2,1 cnt=1,0 = 3
+      node beam style=bgShp
+        alg sp
+        shape rect rot=0
+    elif cnt ch node ch node st=2,1 cnt=1,0 < 3
+      node beam style=bgShp
+        alg sp
+        shape rect rot=-4
+    else
+      node beam style=bgShp
+        alg sp
+        shape rect rot=4
+  else
+    if cnt ch node ch node st=2,1 cnt=1,0 = 4
+      node beam style=bgShp
+        alg sp
+        shape rect rot=0
+    elif cnt ch node ch node st=2,1 cnt=1,0 < 4
+      node beam style=bgShp
+        alg sp
+        shape rect rot=-4
+    else
+      node beam style=bgShp
+        alg sp
+        shape rect rot=4
+  each ch node st=1 cnt=1
+    node titlea style=bgAccFollowNode1
+      vars chMax=4
+      alg tx
+      shape roundRect adj=0.1
+      of self node
+      - marg = primFontSz * 0.3
+      ! primFontSz 5
+    each ch node st=1 cnt=1
+      node stonea1 style=node1
+        vars bullets
+        alg tx
+        shape roundRect adj=0.1
+        of desOrSelf node
+        - marg = primFontSz * 0.3
+        ! primFontSz 5
+    each ch node st=2 cnt=1
+      node stonea2 style=node1
+        vars bullets
+        alg tx
+        shape roundRect adj=0.1
+        of desOrSelf node
+        - marg = primFontSz * 0.3
+        ! primFontSz 5
+    each ch node st=3 cnt=1
+      node stonea3 style=node1
+        vars bullets
+        alg tx
+        shape roundRect adj=0.1
+        of desOrSelf node
+        - marg = primFontSz * 0.3
+        ! primFontSz 5
+    each ch node st=4 cnt=1
+      node stonea4 style=node1
+        vars bullets
+        alg tx
+        shape roundRect adj=0.1
+        of desOrSelf node
+        - marg = primFontSz * 0.3
+        ! primFontSz 5
+  each ch node st=2 cnt=1
+    node titleb style=bgAccFollowNode1
+      vars chMax=4
+      alg tx
+      shape roundRect adj=0.1
+      of self node
+      - marg = primFontSz * 0.3
+      ! primFontSz 5
+    each ch node st=1 cnt=1
+      node stoneb1 style=node1
+        vars bullets
+        alg tx
+        shape roundRect adj=0.1
+        of desOrSelf node
+        - marg = primFontSz * 0.3
+        ! primFontSz 5
+    each ch node st=2 cnt=1
+      node stoneb2 style=node1
+        vars bullets
+        alg tx
+        shape roundRect adj=0.1
+        of desOrSelf node
+        - marg = primFontSz * 0.3
+        ! primFontSz 5
+    each ch node st=3 cnt=1
+      node stoneb3 style=node1
+        vars bullets
+        alg tx
+        shape roundRect adj=0.1
+        of desOrSelf node
+        - marg = primFontSz * 0.3
+        ! primFontSz 5
+    each ch node st=4 cnt=1
+      node stoneb4 style=node1
+        vars bullets
+        alg tx
+        shape roundRect adj=0.1
+        of desOrSelf node
+        - marg = primFontSz * 0.3
+        ! primFontSz 5

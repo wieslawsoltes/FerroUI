@@ -1,0 +1,39 @@
+node list
+  vars dir exact
+  alg lin linDir=fromT
+  shape
+  - row.w = w
+  - row.h = h
+  - row.h <= w * 0.25
+  - space.h = row.h * 0.25
+  - *text.primFontSz == 65
+  each ch node
+    node row
+      alg composite
+      shape
+      - picture.h = h
+      - picture.w = h
+      if var dir = norm
+        - picture.l = w * 0.1
+      else
+        - picture.r = w * 0.9
+      - text.h = h
+      - text.w = w * 0.7
+      - text.l = w * 0.1|0.2
+      node text style=node1
+        vars bullets
+        alg tx
+        shape homePlate|homePlate rot=180|0
+        of desOrSelf node
+        - tMarg = primFontSz * 0.3
+        - bMarg = primFontSz * 0.3
+        - lMarg = h * 3|0.1
+        - rMarg = h * 0.1|3
+        ! primFontSz 5
+      node picture style=fgImgPlace1
+        alg sp
+        shape ellipse pic
+    each followSib sibTrans cnt=1
+      node space
+        alg sp
+        shape

@@ -1,0 +1,35 @@
+node process
+  vars exact
+  alg lin linDir=fromT
+  shape
+  - node.h = h
+  - node.w = node.h * 1.8
+  - node.w <= w
+  - node.w ==
+  - node.primFontSz == 65
+  - arrow.h = node.h * 0.5
+  - *label.primFontSz == 55
+  - *label.primFontSz <= node.primFontSz * 0.8
+  each ch node
+    node node style=node1
+      vars bullets
+      alg tx
+      shape roundRect adj=0.1
+      of desOrSelf node
+      - marg = primFontSz * 0.3
+      ! primFontSz 5
+    each followSib sibTrans cnt=1
+      node arrow style=sibTrans2D1
+        alg conn begPts=auto endPts=auto
+        shape conn
+        of self sibTrans
+        - w = h * 0.9
+        - connDist
+        - begPad = connDist * 0.1
+        - endPad = connDist * 0.1
+        node label style=sibTrans2D1
+          alg tx autoTxRot=upr
+          shape conn hidden
+          of self sibTrans
+          - marg = 0
+          ! primFontSz 5

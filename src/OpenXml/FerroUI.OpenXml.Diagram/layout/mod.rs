@@ -12,8 +12,9 @@ mod solve;
 mod text;
 mod tree;
 
-use graph::Graph;
-use tree::Tree;
+pub(crate) use graph::Graph;
+pub(crate) use output::label_places;
+pub(crate) use tree::{PresentationNode, Tree};
 
 use crate::Diagram;
 use ferroui_document_text::TextContext;

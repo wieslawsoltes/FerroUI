@@ -1,0 +1,48 @@
+node list
+  vars dir levels exact
+  alg lin linDir=fromL|fromR nodeVertAlign=t
+  shape
+  - column.w = w
+  - column.h = h
+  - space.w = column.w * 0.14
+  - *title.primFontSz == 65
+  - *title.h ==
+  - *children.secFontSz = *title.primFontSz
+  - *children.secFontSz ==
+  each ch node
+    node column
+      alg composite
+      shape
+      - title.w = w
+      - title.h = w * 0.4
+      - title.h <= h * 0.35
+      - children.w = w
+      - children.t = title.h
+      - children.h = w * 1.1
+      - children.h <= h * 0.65
+      node title style=alignNode1
+        vars chMax=0 bullets
+        alg tx
+        shape rect
+        of self node
+        - tMarg = primFontSz * 0.32
+        - bMarg = primFontSz * 0.32
+        - lMarg = primFontSz * 0.56
+        - rMarg = primFontSz * 0.56
+        ! primFontSz 5
+      node children style=alignAccFollowNode1
+        vars bullets
+        alg tx stBulletLvl=1
+        shape rect
+        of des node
+        - secFontSz = 65
+        - primFontSz = secFontSz
+        - tMarg = primFontSz * 0.42
+        - lMarg = primFontSz * 0.42
+        - rMarg = primFontSz * 0.56
+        - bMarg = primFontSz * 0.63
+        ! secFontSz 5
+    each followSib sibTrans cnt=1
+      node space
+        alg sp
+        shape
