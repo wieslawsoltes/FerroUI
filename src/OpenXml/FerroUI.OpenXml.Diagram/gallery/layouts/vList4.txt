@@ -1,0 +1,48 @@
+node list
+  vars dir exact
+  alg lin linDir=fromT
+  shape
+  - row.w = w
+  - row.h = h
+  - space.h = row.h * 0.1
+  - *text.primFontSz == 65
+  each ch node
+    node row
+      alg composite
+      shape
+      - back.w = w
+      - back.h = h
+      - margin.w = h * 0.1
+      - margin.h = h * 0.1
+      - picture.w = w * 0.2
+      - picture.h = h * 0.8
+      - picture.t = h * 0.1
+      if var dir = norm
+        - picture.l = margin.w
+        - text.l = w * 0.22
+      else
+        - picture.r = w * 0.98
+        - text.l = 0
+      - text.w = w * 0.78
+      - text.h = h
+      node back style=node1
+        alg sp
+        shape roundRect adj=0.1
+        of desOrSelf node
+      node margin
+        alg sp
+        shape
+      node picture style=fgImgPlace1
+        alg sp
+        shape roundRect pic adj=0.1
+      node text style=node1
+        vars bullets
+        alg tx parTxLTRAlign=l|r
+        shape roundRect hidden adj=0.1
+        of desOrSelf node
+        - marg = primFontSz * 0.3
+        ! primFontSz 5
+    each followSib sibTrans cnt=1
+      node space
+        alg sp
+        shape

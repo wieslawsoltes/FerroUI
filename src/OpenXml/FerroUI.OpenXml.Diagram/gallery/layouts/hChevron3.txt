@@ -1,0 +1,39 @@
+node process
+  vars dir exact
+  alg lin linDir=fromL|fromR fallback=2D
+  shape
+  - first.w = w
+  - first.h = first.w * 0.4
+  - node.w = first.w
+  - node.h = first.h
+  - first.primFontSz == 65
+  - node.primFontSz = first.primFontSz
+  - node.primFontSz == first.primFontSz
+  - overlap.w = first.w * -0.2
+  each ch node
+    if pos self node = 1
+      node first style=node1
+        vars bullets
+        alg tx
+        shape homePlate|homePlate rot=0|180
+        of desOrSelf node
+        - tMarg = primFontSz * 0.21
+        - bMarg = primFontSz * 0.21
+        - lMarg = primFontSz * 0.42
+        - rMarg = primFontSz * 0.105
+        ! primFontSz 5
+    else
+      node node style=node1
+        vars bullets
+        alg tx
+        shape chevron|chevron rot=0|180
+        of desOrSelf node
+        - tMarg = primFontSz * 0.21
+        - bMarg = primFontSz * 0.21
+        - lMarg = primFontSz * 0.315
+        - rMarg = primFontSz * 0.105
+        ! primFontSz 5
+    each followSib sibTrans cnt=1
+      node overlap
+        alg sp
+        shape

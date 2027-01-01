@@ -1,0 +1,103 @@
+node chart
+  vars chPref=1 dir branches levels exact
+  alg hierChild linDir=fromL|fromR
+  shape
+  - *box.w = w
+  - *box.h = *box.w * 0.635
+  - *text.primFontSz == 65
+  - *root.sp = *box.w * 0.29
+  - sibSp = *box.w * 0.22
+  - *below.sibSp = *box.w * 0.22
+  each ch node
+    node root
+      alg hierRoot
+      shape
+      node box
+        alg composite
+        shape
+        - back.w = w * 0.9
+        - back.h = h * 0.9
+        - text.w = w * 0.9
+        - text.h = h * 0.9
+        - text.l = w * 0.1
+        - text.t = h * 0.1
+        node back style=node0
+          alg sp
+          shape roundRect adj=0.1
+        node text style=fgAcc0
+          vars chPref=3
+          alg tx
+          shape roundRect adj=0.1
+          of self node
+          - marg = primFontSz * 0.3
+          ! primFontSz 5
+      node below
+        alg hierChild linDir=fromL|fromR
+        shape
+        each ch node
+          each precedSib parTrans st=-1 cnt=1
+            node line style=parChTrans1D2
+              alg conn connRout=bend dim=1D endSty=noArr begPts=bCtr endPts=tCtr bendPt=end srcNode=back dstNode=back
+              shape conn z=-999
+              of self parTrans
+              - begPad
+              - endPad
+          node root
+            alg hierRoot
+            shape
+            node box
+              alg composite
+              shape
+              - back.w = w * 0.9
+              - back.h = h * 0.9
+              - text.w = w * 0.9
+              - text.h = h * 0.9
+              - text.l = w * 0.1
+              - text.t = h * 0.1
+              node back style=node2
+                alg sp
+                shape roundRect adj=0.1
+              node text style=fgAcc2
+                vars chPref=3
+                alg tx
+                shape roundRect adj=0.1
+                of self node
+                - marg = primFontSz * 0.3
+                ! primFontSz 5
+            node below
+              alg hierChild linDir=fromL|fromR
+              shape
+              each ch node name=deeper
+                each precedSib parTrans st=-1 cnt=1
+                  node line style=parChTrans1D3
+                    alg conn connRout=bend dim=1D endSty=noArr begPts=bCtr endPts=tCtr bendPt=end srcNode=back dstNode=back
+                    shape conn z=-999
+                    of self parTrans
+                    - begPad
+                    - endPad
+                node root
+                  alg hierRoot
+                  shape
+                  node box
+                    alg composite
+                    shape
+                    - back.w = w * 0.9
+                    - back.h = h * 0.9
+                    - text.w = w * 0.9
+                    - text.h = h * 0.9
+                    - text.l = w * 0.1
+                    - text.t = h * 0.1
+                    node back style=node3
+                      alg sp
+                      shape roundRect adj=0.1
+                    node text style=fgAcc3
+                      vars chPref=3
+                      alg tx
+                      shape roundRect adj=0.1
+                      of self node
+                      - marg = primFontSz * 0.3
+                      ! primFontSz 5
+                  node below
+                    alg hierChild linDir=fromL|fromR
+                    shape
+                    each ref=deeper

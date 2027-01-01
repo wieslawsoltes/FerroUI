@@ -1,0 +1,43 @@
+node list
+  vars levels exact
+  alg lin linDir=fromT vertAlign=mid
+  shape
+  - parent.w = w
+  - children.w = w
+  - parent.primFontSz == 65
+  - children.secFontSz = parent.primFontSz * 0.78
+  - children.secFontSz ==
+  - parent.h = parent.primFontSz * 0.52
+  - parent.h ==
+  - children.h = parent.primFontSz * 0.46
+  - space.h = parent.primFontSz * 0.08
+  ! parent.primFontSz 5
+  each ch node
+    node parent style=node1
+      vars chMax=0 bullets
+      alg tx parTxLTRAlign=l
+      shape roundRect
+      of self node
+      - tMarg = primFontSz * 0.3
+      - bMarg = primFontSz * 0.3
+      - lMarg = primFontSz * 0.3
+      - rMarg = primFontSz * 0.3
+      ! h INF
+    if cnt ch node > 0
+      node children style=revTx
+        vars bullets
+        alg tx stBulletLvl=1 lnSpAfChP=20
+        shape rect
+        of des node
+        - secFontSz = 65
+        - primFontSz = secFontSz
+        - lMarg = w * 0.09
+        - rMarg = primFontSz * 0.4
+        - tMarg = primFontSz * 0.1
+        - bMarg = primFontSz * 0.1
+        ! h INF
+    else
+      if cnt followSib node > 0
+        node space
+          alg sp
+          shape

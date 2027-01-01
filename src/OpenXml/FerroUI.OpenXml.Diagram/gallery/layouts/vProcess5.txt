@@ -1,0 +1,186 @@
+node process
+  vars chMax=5 dir exact
+  alg composite
+  shape
+  if cnt ch node = 1
+    - step1.w = w * 1
+    - step1.h = h * 1
+    - step1.l = w * 0|0
+    - step1.t = h * 0
+  elif cnt ch node = 2
+    - step1.w = w * 0.77
+    - step1.h = h * 0.4675
+    - step1.l = w * 0|0.23
+    - step1.t = h * 0
+    - arrow1.h = h * 0.3039
+    - arrow1.w = arrow1.h
+    - arrow1.ctrY = h * 0.4998
+    - arrow1.ctrX = w * 0.7161|0.2839
+    - step2.w = w * 0.77
+    - step2.h = h * 0.4675
+    - step2.l = w * 0.23|0
+    - step2.t = h * 0.5325
+  elif cnt ch node = 3
+    - step1.w = w * 0.77
+    - step1.h = h * 0.3051
+    - step1.l = w * 0|0.23
+    - step1.t = h * 0
+    - arrow1.h = h * 0.1983
+    - arrow1.w = arrow1.h
+    - arrow1.ctrY = h * 0.3261
+    - arrow1.ctrX = w * 0.7161|0.2839
+    - step2.w = w * 0.77
+    - step2.h = h * 0.3051
+    - step2.l = w * 0.115|0.115
+    - step2.t = h * 0.3475
+    - arrow2.h = h * 0.1983
+    - arrow2.w = arrow2.h
+    - arrow2.ctrY = h * 0.6736
+    - arrow2.ctrX = w * 0.8311|0.1689
+    - step3.w = w * 0.77
+    - step3.h = h * 0.3051
+    - step3.l = w * 0.23|0
+    - step3.t = h * 0.6949
+  elif cnt ch node = 4
+    - step1.w = w * 0.77
+    - step1.h = h * 0.2264
+    - step1.l = w * 0|0.23
+    - step1.t = h * 0
+    - arrow1.h = h * 0.1472
+    - arrow1.w = arrow1.h
+    - arrow1.ctrY = h * 0.242
+    - arrow1.ctrX = w * 0.7161|0.2839
+    - step2.w = w * 0.77
+    - step2.h = h * 0.2264
+    - step2.l = w * 0.0767|0.1533
+    - step2.t = h * 0.2579
+    - arrow2.h = h * 0.1472
+    - arrow2.w = arrow2.h
+    - arrow2.ctrY = h * 0.4999
+    - arrow2.ctrX = w * 0.7928|0.2072
+    - step3.w = w * 0.77
+    - step3.h = h * 0.2264
+    - step3.l = w * 0.1533|0.0767
+    - step3.t = h * 0.5157
+    - arrow3.h = h * 0.1472
+    - arrow3.w = arrow3.h
+    - arrow3.ctrY = h * 0.7578
+    - arrow3.ctrX = w * 0.8694|0.1306
+    - step4.w = w * 0.77
+    - step4.h = h * 0.2264
+    - step4.l = w * 0.23|0
+    - step4.t = h * 0.7736
+  else
+    - step1.w = w * 0.77
+    - step1.h = h * 0.18
+    - step1.l = w * 0|0.23
+    - step1.t = h * 0
+    - arrow1.h = h * 0.117
+    - arrow1.w = arrow1.h
+    - arrow1.ctrY = h * 0.1924
+    - arrow1.ctrX = w * 0.7161|0.2839
+    - step2.w = w * 0.77
+    - step2.h = h * 0.18
+    - step2.l = w * 0.0575|0.1725
+    - step2.t = h * 0.205
+    - arrow2.h = h * 0.117
+    - arrow2.w = arrow2.h
+    - arrow2.ctrY = h * 0.3974
+    - arrow2.ctrX = w * 0.7736|0.2264
+    - step3.w = w * 0.77
+    - step3.h = h * 0.18
+    - step3.l = w * 0.115|0.115
+    - step3.t = h * 0.41
+    - arrow3.h = h * 0.117
+    - arrow3.w = arrow3.h
+    - arrow3.ctrY = h * 0.6024
+    - arrow3.ctrX = w * 0.8311|0.1689
+    - step4.w = w * 0.77
+    - step4.h = h * 0.18
+    - step4.l = w * 0.1725|0.0575
+    - step4.t = h * 0.615
+    - arrow4.h = h * 0.117
+    - arrow4.w = arrow4.h
+    - arrow4.ctrY = h * 0.8074
+    - arrow4.ctrX = w * 0.8886|0.1114
+    - step5.w = w * 0.77
+    - step5.h = h * 0.18
+    - step5.l = w * 0.23|0
+    - step5.t = h * 0.82
+  - step1.primFontSz == 65
+  - step2.primFontSz == step1.primFontSz
+  - step3.primFontSz == step1.primFontSz
+  - step4.primFontSz == step1.primFontSz
+  - step5.primFontSz == step1.primFontSz
+  - arrow1.primFontSz == 65
+  - arrow2.primFontSz == arrow1.primFontSz
+  - arrow3.primFontSz == arrow1.primFontSz
+  - arrow4.primFontSz == arrow1.primFontSz
+  each ch node st=1 cnt=1
+    node step1 style=node1
+      vars bullets
+      alg tx parTxLTRAlign=l|r
+      shape roundRect adj=0.1
+      of desOrSelf node
+      - marg = primFontSz * 0.3
+      ! primFontSz 5
+  each ch node st=2 cnt=1
+    node step2 style=node1
+      vars bullets
+      alg tx parTxLTRAlign=l|r
+      shape roundRect adj=0.1
+      of desOrSelf node
+      - marg = primFontSz * 0.3
+      ! primFontSz 5
+  each ch node st=3 cnt=1
+    node step3 style=node1
+      vars bullets
+      alg tx parTxLTRAlign=l|r
+      shape roundRect adj=0.1
+      of desOrSelf node
+      - marg = primFontSz * 0.3
+      ! primFontSz 5
+  each ch node st=4 cnt=1
+    node step4 style=node1
+      vars bullets
+      alg tx parTxLTRAlign=l|r
+      shape roundRect adj=0.1
+      of desOrSelf node
+      - marg = primFontSz * 0.3
+      ! primFontSz 5
+  each ch node st=5 cnt=1
+    node step5 style=node1
+      vars bullets
+      alg tx parTxLTRAlign=l|r
+      shape roundRect adj=0.1
+      of desOrSelf node
+      - marg = primFontSz * 0.3
+      ! primFontSz 5
+  each ch sibTrans st=1 cnt=1
+    node arrow1 style=alignAccFollowNode1
+      alg tx
+      shape downArrow adj=0.55,0.45
+      of self sibTrans
+      - marg = primFontSz * 0.1
+      ! primFontSz 5
+  each ch sibTrans st=2 cnt=1
+    node arrow2 style=alignAccFollowNode1
+      alg tx
+      shape downArrow adj=0.55,0.45
+      of self sibTrans
+      - marg = primFontSz * 0.1
+      ! primFontSz 5
+  each ch sibTrans st=3 cnt=1
+    node arrow3 style=alignAccFollowNode1
+      alg tx
+      shape downArrow adj=0.55,0.45
+      of self sibTrans
+      - marg = primFontSz * 0.1
+      ! primFontSz 5
+  each ch sibTrans st=4 cnt=1
+    node arrow4 style=alignAccFollowNode1
+      alg tx
+      shape downArrow adj=0.55,0.45
+      of self sibTrans
+      - marg = primFontSz * 0.1
+      ! primFontSz 5

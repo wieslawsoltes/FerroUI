@@ -1,0 +1,33 @@
+node list
+  vars dir exact
+  alg composite horzAlign=ctr
+  shape
+  - pyramid.h = h
+  - pyramid.w = pyramid.h
+  - pyramid.w <= w * 0.75
+  - texts.l = pyramid.w * 0.5
+  - texts.w = pyramid.w * 0.65
+  - texts.t = pyramid.h * 0.1
+  - texts.h = pyramid.h * 0.8
+  node pyramid style=node1
+    alg sp
+    shape triangle
+  node texts
+    alg lin linDir=fromT
+    shape
+    - node.w = w
+    - node.h = h
+    - node.primFontSz == 65
+    - space.h = node.h * 0.125
+    each ch node
+      node node style=fgAcc1
+        vars bullets
+        alg tx
+        shape roundRect
+        of desOrSelf node
+        - marg = primFontSz * 0.3
+        ! primFontSz 5
+      each followSib sibTrans cnt=1
+        node space
+          alg sp
+          shape

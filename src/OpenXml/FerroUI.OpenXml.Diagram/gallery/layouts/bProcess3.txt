@@ -1,0 +1,35 @@
+node process
+  vars dir exact
+  alg snake grDir=tL|tR flowDir=row contDir=sameDir bkpt=endCnv off=off
+  shape
+  - node.w = w
+  - node.h = node.w * 0.6
+  - node.h ==
+  - line.w = node.w * 0.23
+  - sp = line.w
+  - node.primFontSz == 65
+  - *label.primFontSz == 30
+  each ch node
+    node node style=node1
+      vars bullets
+      alg tx
+      shape rect
+      of desOrSelf node
+      - tMarg = primFontSz * 0.3
+      - bMarg = primFontSz * 0.3
+      - lMarg = primFontSz * 0.3
+      - rMarg = primFontSz * 0.3
+      ! primFontSz 5
+    each followSib sibTrans cnt=1
+      node line style=sibTrans1D1
+        alg conn connRout=bend dim=1D begPts=midR|midL,bCtr endPts=midL|midR,tCtr
+        shape conn
+        of self sibTrans
+        - begPad
+        - endPad
+        node label style=sibTrans1D1
+          alg tx autoTxRot=upr
+          shape conn hidden
+          of self sibTrans
+          - marg = 0
+          ! primFontSz 5

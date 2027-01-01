@@ -1,0 +1,91 @@
+node process
+  vars dir levels exact
+  alg lin linDir=fromB
+  shape
+  - last.w = w
+  - last.h = h
+  - before.w = w
+  - before.h = last.h * 1.538
+  - space.h = last.h * -0.015
+  - *title.primFontSz == 65
+  - *child.primFontSz == 65
+  - *child.primFontSz <= *title.primFontSz
+  each ch node step=-1 st=-1
+    if revPos self node = 1
+      node last
+        alg composite
+        shape
+        if cnt ch node > 0
+          - title.h = h * 0.54
+          - children.h = h * 0.46
+          - children.t = h * 0.52
+        else
+          - title.h = h
+        - title.w = w
+        - children.w = w
+        node title style=node1
+          alg tx
+          shape rect
+          of self node
+          - marg = primFontSz * 0.56
+          ! primFontSz 5
+        if cnt ch node > 0
+          node children
+            alg lin linDir=fromL|fromR
+            shape
+            - child.w = w
+            - child.h = h
+            each ch node
+              node child style=fgAccFollowNode1
+                vars bullets
+                alg tx
+                shape rect
+                of desOrSelf node
+                - tMarg = primFontSz * 0.1
+                - bMarg = primFontSz * 0.1
+                - lMarg = primFontSz * 0.56
+                - rMarg = primFontSz * 0.56
+                ! primFontSz 5
+    else
+      node before
+        alg composite
+        shape
+        - whole.w = w
+        - whole.h = h
+        - title.w = w
+        - children.w = w
+        if cnt ch node > 0
+          - title.h = h * 0.351
+          - children.h = h * 0.299
+          - children.t = h * 0.351
+        else
+          - title.h = h * 0.65
+        node whole style=node1
+          alg sp
+          shape upArrowCallout rot=180
+        node title style=node1
+          alg tx
+          shape rect hidden z=1
+          of self node
+          - marg = primFontSz * 0.56
+          ! primFontSz 5
+        if cnt ch node > 0
+          node children
+            alg lin linDir=fromL|fromR
+            shape
+            - child.w = w
+            - child.h = h
+            each ch node
+              node child style=fgAccFollowNode1
+                vars bullets
+                alg tx
+                shape rect
+                of desOrSelf node
+                - tMarg = primFontSz * 0.1
+                - bMarg = primFontSz * 0.1
+                - lMarg = primFontSz * 0.56
+                - rMarg = primFontSz * 0.56
+                ! primFontSz 5
+      node space
+        alg sp
+        shape
