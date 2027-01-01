@@ -3,9 +3,10 @@
 use crate::address::{CellRef, RangeRef};
 use crate::date::DateSystem;
 use crate::filter::{Table, TableStyle};
-use crate::formula::{Area, Expression, Formula, FormulaKind, Reference, SheetPrefix, StructureChange};
+use crate::formula::{Area, Expression, Fate, Formula, FormulaKind, Reference, Relocation, SheetPrefix, StructureChange};
 use crate::store::CellStore;
 use crate::style::{Palette, StyleTable};
+use crate::value::ErrorKind;
 use crate::worksheet::{PasswordHash, SheetId, Visibility, Worksheet};
 use std::fmt;
 use std::sync::Arc;
@@ -115,6 +116,8 @@ pub struct WorkbookProtection {
 pub struct Workbook {
     sheets: Vec<Arc<Worksheet>>,
     next_sheet: u32,
+    /// The same in all states of one workbook.
+    identity: Arc<()>,
     pub styles: Arc<StyleTable>,
     pub palette: Arc<Palette>,
     /// The names of the heading and the body font of the theme.
@@ -160,6 +163,7 @@ impl Workbook {
         Self {
             sheets: Vec::new(),
             next_sheet: 1,
+            identity: Arc::new(()),
             styles: Arc::default(),
             palette: Arc::default(),
             theme_fonts: ("Calibri Light".into(), "Calibri".into()),
@@ -184,6 +188,11 @@ impl Workbook {
 
     pub fn sheet_mut(&mut self, id: SheetId) -> Option<&mut Worksheet> {
         self.sheets.iter_mut().find(|sheet| sheet.id == id).map(Arc::make_mut)
+    }
+
+    /// Whether the other one is a state of the same workbook: one of them began as a clone.
+    pub fn is_state_of(&self, other: &Self) -> bool {
+        Arc::ptr_eq(&self.identity, &other.identity)
     }
 
     /// Whether a worksheet is the very one of another state of the workbook, with nothing changed.
@@ -357,20 +366,40 @@ impl Workbook {
     /// conditional formats and tables. `map` gets the worksheet of the formula, too.
     pub(crate) fn map_formulas(&mut self, map: impl Fn(&Expression, SheetId) -> Option<Expression>) {
         for position in 0..self.sheets.len() {
-            let sheet = &self.sheets[position];
-            let id = sheet.id;
-            let mut changed = Worksheet::clone(sheet);
-            let mut is_changed = false;
+            let id = self.sheets[position].id;
             // Cells that share a formula still share the new one.
             let mut known = rustc_hash::FxHashMap::<*const Formula, Option<Arc<Formula>>>::default();
-            changed.cells.map_formulas(|_, formula| {
+            self.map_cell_formulas(position, |_, formula| {
                 let new = known.entry(Arc::as_ptr(formula)).or_insert_with(|| {
                     let expression = map(&formula.expression, id)?;
                     Some(Arc::new(Formula { expression, ..Formula::clone(formula) }))
                 });
-                is_changed |= new.is_some();
                 new.clone()
             });
+        }
+        self.map_other_formulas(map);
+    }
+
+    pub(crate) fn map_cell_formulas(
+        &mut self,
+        position: usize,
+        mut map: impl FnMut(CellRef, &Arc<Formula>) -> Option<Arc<Formula>>,
+    ) {
+        let mut cells = self.sheets[position].cells.clone();
+        let mut is_changed = false;
+        cells.map_formulas(|cell, formula| map(cell, formula).inspect(|_| is_changed = true));
+        if is_changed {
+            Arc::make_mut(&mut self.sheets[position]).cells = cells;
+        }
+    }
+
+    /// The same for the formulas that are not in cells.
+    fn map_other_formulas(&mut self, map: impl Fn(&Expression, SheetId) -> Option<Expression>) {
+        for position in 0..self.sheets.len() {
+            let sheet = &self.sheets[position];
+            let id = sheet.id;
+            let mut changed = Worksheet::clone(sheet);
+            let mut is_changed = false;
             let replace = |formula: &mut Arc<Expression>| {
                 let new = map(formula, id);
                 new.map(|new| *formula = Arc::new(new)).is_some()
@@ -423,30 +452,49 @@ impl Workbook {
 
     /// Whether inserting or deleting rows or columns is possible.
     pub fn check_structure(&self, id: SheetId, change: StructureChange) -> Result<(), WorkbookError> {
-        use crate::address::{MAX_COLUMNS, MAX_ROWS};
-        let sheet = self.sheet(id).ok_or(WorkbookError::UnknownSheet)?;
-        let lost = match change {
-            StructureChange::InsertRows { count, .. } => RangeRef::rows(MAX_ROWS.saturating_sub(count), MAX_ROWS - 1),
-            StructureChange::InsertColumns { count, .. } => {
-                RangeRef::columns(MAX_COLUMNS.saturating_sub(count), MAX_COLUMNS - 1)
-            }
-            _ => return self.check_arrays(sheet, change),
-        };
-        if sheet.cells.used_range_in(lost).is_some() {
-            return Err(WorkbookError::OutOfSpace);
-        }
-        self.check_arrays(sheet, change)
+        self.check_relocation(id, Relocation::Structure(change))
     }
 
-    /// An array of a fixed size cannot lose or gain cells.
-    fn check_arrays(&self, sheet: &Worksheet, change: StructureChange) -> Result<(), WorkbookError> {
+    /// Whether cells can move: none is pushed off the worksheet, and no array is torn.
+    pub(crate) fn check_relocation(&self, id: SheetId, relocation: Relocation) -> Result<(), WorkbookError> {
+        use crate::address::{MAX_COLUMNS, MAX_ROWS};
+        let sheet = self.sheet(id).ok_or(WorkbookError::UnknownSheet)?;
+        if let Relocation::Structure(change) | Relocation::Band { change, .. } = relocation {
+            let lost = match change {
+                StructureChange::InsertRows { count, .. } => {
+                    Some(RangeRef::rows(MAX_ROWS.saturating_sub(count), MAX_ROWS - 1))
+                }
+                StructureChange::InsertColumns { count, .. } => {
+                    Some(RangeRef::columns(MAX_COLUMNS.saturating_sub(count), MAX_COLUMNS - 1))
+                }
+                _ => None,
+            };
+            let lost = match relocation {
+                Relocation::Band { first, last, .. } => {
+                    lost.and_then(|lost| lost.intersection(&crate::formula::band(change, first, last)))
+                }
+                _ => lost,
+            };
+            if lost.is_some_and(|lost| sheet.cells.used_range_in(lost).is_some()) {
+                return Err(WorkbookError::OutOfSpace);
+            }
+        }
+        // An array of a fixed size cannot lose or gain cells.
         let mut result = Ok(());
         sheet.cells.for_each_formula(RangeRef::ALL, |cell, formula| {
-            if let FormulaKind::Array(range) | FormulaKind::DataTable { range, .. } = formula.kind {
-                let (rows, columns) = formula.offset(cell);
-                let range = range.start.offset(rows, columns).zip(range.end.offset(rows, columns));
-                let Some(range) = range.map(|(start, end)| RangeRef { start, end }) else { return };
-                let is_kept = change.apply_to_range(range).is_none_or(|new| new.cell_count() == range.cell_count());
+            if let Some(range) = formula.fixed_range(cell) {
+                let corner = |cell: CellRef| relocation.cell(cell);
+                let is_kept = match (corner(range.start), corner(range.end)) {
+                    (None, None) => true,
+                    (Some((start, a)), Some((end, b))) => {
+                        let new = RangeRef { start, end };
+                        let is_crossed = matches!(relocation, Relocation::Block { from, .. }
+                            if from.intersection(&range).is_some_and(|common| common != range));
+                        a == b && start.row <= end.row && start.column <= end.column
+                            && new.cell_count() == range.cell_count() && !is_crossed
+                    }
+                    _ => false,
+                };
                 if !is_kept {
                     result = Err(WorkbookError::PartOfArray);
                 }
@@ -458,51 +506,96 @@ impl Workbook {
     /// Inserts or deletes rows or columns. All formulas of the workbook follow.
     pub fn change_structure(&mut self, id: SheetId, change: StructureChange) -> Result<(), WorkbookError> {
         self.check_structure(id, change)?;
+        self.follow(id, id, Relocation::Structure(change));
         let sheet = self.sheet_mut(id).ok_or(WorkbookError::UnknownSheet)?;
-        // Formulas that cells share are relative to another cell, which may move by another
-        // distance than theirs. Each gets its own before the references follow.
-        let mut shared = Vec::new();
-        sheet.cells.for_each_formula(RangeRef::ALL, |cell, formula| {
-            let is_moved = change.apply_to_range(RangeRef::cell(cell)) != Some(RangeRef::cell(cell));
-            if formula.origin != cell || is_moved {
-                shared.push((cell, formula.clone()));
-            }
-        });
         let name = sheet.name.clone();
-        // The cells of other formulas are where they were; these are written with what they refer to.
-        for (cell, formula) in shared {
-            let Some(target) = change.apply_to_range(RangeRef::cell(cell)) else { continue };
-            let (rows, columns) = formula.offset(cell);
-            let shift = |range: RangeRef| {
-                let moved = range.start.offset(rows, columns).zip(range.end.offset(rows, columns));
-                moved.and_then(|(start, end)| change.apply_to_range(RangeRef { start, end })).unwrap_or(target)
-            };
-            let kind = match formula.kind {
-                FormulaKind::Array(range) => FormulaKind::Array(shift(range)),
-                FormulaKind::DataTable { range, row_input, column_input } => {
-                    let input = |cell: Option<CellRef>| Some(change.apply_to_range(RangeRef::cell(cell?))?.start);
-                    FormulaKind::DataTable { range: shift(range), row_input: input(row_input), column_input: input(column_input) }
-                }
-                kind => kind,
-            };
-            let own = Formula { expression: formula.at(cell), origin: target.start, kind, spacing: formula.spacing.clone() };
-            sheet.cells.set_formula(cell, Some(Arc::new(own)));
-        }
         sheet.change_structure(change);
-        let is_changed = |reference: &Reference, own: SheetId| match &reference.sheet {
-            None => own == id,
-            Some(sheet) => sheet.workbook.is_none() && sheet.last.is_none() && is_same_name(&sheet.first, &name),
-        };
-        self.map_formulas(|expression, own| {
-            let mut is_affected = false;
-            expression.for_each_reference(&mut |reference| {
-                is_affected |= is_changed(reference, own)
-                    && change.apply_to_range(reference.area.range()) != Some(reference.area.range());
-            });
-            is_affected.then(|| expression.after_change(change, |reference| is_changed(reference, own)))
-        });
         self.map_drawings(|payload| payload.after_change(&name, change));
         Ok(())
+    }
+
+    /// Changes all formulas for cells of a worksheet that will move; the cells are still where they
+    /// were, and their formulas are those they need at the new place. `target` is the worksheet the
+    /// cells of a block go to.
+    pub(crate) fn follow(&mut self, source: SheetId, target: SheetId, relocation: Relocation) {
+        let name_of = |id: SheetId| self.sheet(id).map(|sheet| sheet.name.clone()).unwrap_or_default();
+        let (source_name, target_name) = (name_of(source), name_of(target));
+        let is_to_source = |reference: &Reference, own: SheetId| match &reference.sheet {
+            None => own == source,
+            Some(sheet) => {
+                sheet.workbook.is_none() && sheet.last.is_none() && is_same_name(&sheet.first, &source_name)
+            }
+        };
+        // A formula on the worksheet `own` that will be on `place`.
+        let change = |expression: &Expression, own: SheetId, place: SheetId| {
+            expression.map_references(&mut |reference| {
+                let fate = if is_to_source(reference, own) { relocation.area(reference.area) } else { Fate::Stays };
+                let (area, sheet) = match fate {
+                    Fate::Lost => return Expression::Error(ErrorKind::Reference),
+                    Fate::Moves(area) => (area, if is_to_source(reference, own) { target } else { own }),
+                    Fate::Stays => (reference.area, if is_to_source(reference, own) { source } else { own }),
+                };
+                let prefix = |name: &Arc<str>| SheetPrefix { workbook: None, first: name.clone(), last: None };
+                let sheet = match &reference.sheet {
+                    None if sheet == place => None,
+                    None => Some(prefix(if sheet == source { &source_name } else { &target_name })),
+                    Some(_) if sheet == target && matches!(fate, Fate::Moves(_)) => Some(prefix(&target_name)),
+                    known => known.clone(),
+                };
+                Expression::Reference(Reference { sheet, area })
+            })
+        };
+        let is_affected = |expression: &Expression, own: SheetId, (rows, columns): (i64, i64)| {
+            let mut is_affected = false;
+            expression.for_each_reference(&mut |reference| {
+                is_affected = is_affected
+                    || is_to_source(reference, own)
+                        && relocation.area(crate::formula::moved_area(&reference.area, rows, columns)) != Fate::Stays;
+            });
+            is_affected
+        };
+        for position in 0..self.sheets.len() {
+            let own = self.sheets[position].id;
+            // Cells that shared a formula share the new one as long as it reads the same.
+            let mut known = rustc_hash::FxHashMap::<*const Formula, Arc<Formula>>::default();
+            self.map_cell_formulas(position, |cell, formula| {
+                let (new_cell, is_other) = if own == source { relocation.cell(cell)? } else { (cell, false) };
+                let offset = formula.offset(cell);
+                if new_cell == cell && !is_other && !is_affected(&formula.expression, own, offset) {
+                    return None;
+                }
+                let place = if is_other { target } else { own };
+                let moved = |cell: CellRef| if own == source { Some(relocation.cell(cell)?.0) } else { Some(cell) };
+                let kind = match formula.kind {
+                    FormulaKind::Array(_) => {
+                        let range = formula.fixed_range(cell)?;
+                        FormulaKind::Array(RangeRef { start: moved(range.start)?, end: moved(range.end)? })
+                    }
+                    FormulaKind::DataTable { row_input, column_input, .. } => {
+                        let range = formula.fixed_range(cell)?;
+                        FormulaKind::DataTable {
+                            range: RangeRef { start: moved(range.start)?, end: moved(range.end)? },
+                            row_input: row_input.and_then(moved),
+                            column_input: column_input.and_then(moved),
+                        }
+                    }
+                    kind => kind,
+                };
+                let expression = change(&formula.at(cell), own, place);
+                if let Some(last) = known.get(&Arc::as_ptr(formula)) {
+                    let (rows, columns) = last.offset(new_cell);
+                    if last.kind == kind && expression.is_copy_of(&last.expression, rows, columns) {
+                        return Some(last.clone());
+                    }
+                }
+                let new = Arc::new(Formula { expression, origin: new_cell, kind, spacing: formula.spacing.clone() });
+                known.insert(Arc::as_ptr(formula), new.clone());
+                Some(new)
+            });
+        }
+        self.map_other_formulas(|expression, own| {
+            is_affected(expression, own, (0, 0)).then(|| change(expression, own, own))
+        });
     }
 
     /// The name that counts on a worksheet: its own, or one of the workbook.
