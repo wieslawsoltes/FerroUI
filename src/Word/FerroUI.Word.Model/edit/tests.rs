@@ -1706,3 +1706,100 @@ fn formatting_reaches_into_equations() {
     assert!(fragment.equation().is_some());
     assert!(Fragment::from_text("x").equation().is_none());
 }
+
+#[test]
+fn a_chart_has_a_part_of_its_own() {
+    let mut editor = editor(&["text"]);
+    let space = |value: &str| {
+        const C: &str = "http://schemas.openxmlformats.org/drawingml/2006/chart";
+        let text = format!(
+            r#"<c:chartSpace xmlns:c="{C}"><c:style val="{value}"/><c:chart/><c:printSettings/></c:chartSpace>"#
+        );
+        ferroui_openxml::Element::parse(&text).unwrap()
+    };
+    let style = |editor: &Editor, place: &Position| {
+        let chart = editor.document().chart_at(place).expect("a chart");
+        let style = chart.child_val(ferroui_openxml::Ns::C, "style");
+        style.map(str::to_owned)
+    };
+    editor.set_caret(at(0, 2));
+    assert!(editor.insert_chart(&space("1"), b"data", "Chart 1"));
+    let place = at(0, 2);
+    let known = |editor: &Editor| {
+        let data = editor.document().chart_workbook(&at(0, 2));
+        data.map(|data| data.to_vec())
+    };
+    assert_eq!(known(&editor).as_deref(), Some(b"data".as_slice()));
+
+    // A change of the looks keeps the data, and a change of the data the rest.
+    assert!(editor.set_chart(&place, &editor.document().chart_at(&place).unwrap(), None));
+    assert_eq!(known(&editor).as_deref(), Some(b"data".as_slice()));
+    assert!(editor.set_chart(&place, &space("2"), Some(b"other")));
+    assert_eq!(known(&editor).as_deref(), Some(b"other".as_slice()));
+    assert_eq!(style(&editor, &place).as_deref(), Some("2"));
+    assert!(editor.undo());
+    assert_eq!(style(&editor, &place).as_deref(), Some("1"));
+    assert_eq!(known(&editor).as_deref(), Some(b"data".as_slice()));
+
+    // A copy is a chart of its own, and the file has nothing that is not used.
+    editor.select(Selection::new(place.clone(), at(0, 3)));
+    let copy = editor.copy().expect("a fragment");
+    editor.set_caret(at(0, 5));
+    assert!(editor.paste(&copy, PasteMode::KeepSource));
+    let data = crate::docx::write_bytes(editor.document(), Default::default()).unwrap();
+    let package = ferroui_openxml::Package::open(data.clone()).unwrap();
+    let count = |folder: &str| {
+        let parts = package.parts().iter();
+        parts.filter(|part| part.uri().starts_with(folder)).count()
+    };
+    assert_eq!((count("/word/charts/"), count("/word/embeddings/")), (2, 2));
+    let document = crate::docx::read_bytes(data).unwrap();
+    for offset in [2, 5] {
+        assert!(document.chart_at(&at(0, offset)).is_some());
+        let data = document.chart_workbook(&at(0, offset)).expect("its data");
+        assert_eq!(&*data, b"data");
+    }
+}
+
+#[test]
+fn a_diagram_keeps_its_shapes() {
+    use ferroui_openxml::{rel, Element, Ns};
+    let mut source = Document::blank();
+    let data = r#"<dgm:dataModel xmlns:dgm="http://schemas.openxmlformats.org/drawingml/2006/diagram"><dgm:extLst><a:ext xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" uri="x"><dsp:dataModelExt xmlns:dsp="http://schemas.microsoft.com/office/drawing/2008/diagram" relId="rId77"/></a:ext></dgm:extLst></dgm:dataModel>"#;
+    let shapes = r#"<dsp:drawing xmlns:dsp="http://schemas.microsoft.com/office/drawing/2008/diagram"><dsp:spTree/></dsp:drawing>"#;
+    let mut ids = Element::new(Ns::DGM, "relIds");
+    for (name, relationship, part) in [
+        ("dm", rel::DIAGRAM_DATA, data),
+        ("drawing", rel::DIAGRAM_PERSIST_LAYOUT, shapes),
+    ] {
+        let stem = format!("/word/diagrams/{name}");
+        let index = source.add_part(
+            relationship,
+            &stem,
+            "xml",
+            "application/xml",
+            part.as_bytes(),
+        );
+        ids.set_attr(Ns::R, name, index.to_string());
+    }
+    let mut editor = Editor::new(source);
+    let uri = "http://schemas.openxmlformats.org/drawingml/2006/diagram";
+    let drawing = Drawing::graphic("Diagram", "", (914_400, 914_400), uri, ids, Vec::new());
+    assert!(editor.insert_drawing(drawing, Action::InsertObject));
+
+    let has_shapes = |document: &Document| {
+        let drawing = document.drawing_at(&at(0, 0)).expect("the drawing");
+        let ids = drawing.graphic_content().expect("its content");
+        document.diagram_shapes(ids).is_some()
+    };
+    // The name of the relationship follows into the data, also in another document.
+    let data = crate::docx::write_bytes(editor.document(), Default::default()).unwrap();
+    let document = crate::docx::read_bytes(data).unwrap();
+    assert!(has_shapes(&document));
+    let mut other = Editor::new(Document::blank());
+    let mut editor = Editor::new(document);
+    editor.select(Selection::new(at(0, 0), at(0, 1)));
+    assert!(other.paste(&editor.copy().expect("a fragment"), PasteMode::KeepSource));
+    let data = crate::docx::write_bytes(other.document(), Default::default()).unwrap();
+    assert!(has_shapes(&crate::docx::read_bytes(data).unwrap()));
+}

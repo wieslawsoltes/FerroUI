@@ -28,5 +28,5 @@ pub use locate::{
     TableEdge, TextHit,
 };
 pub use page::{Layout, PageEdge};
-pub use paint::{document_colors, PagePainter, PaintOptions, Pale};
+pub use paint::{document_colors, DocumentChart, PagePainter, PaintOptions, Pale};
 pub use shape::author_color;
