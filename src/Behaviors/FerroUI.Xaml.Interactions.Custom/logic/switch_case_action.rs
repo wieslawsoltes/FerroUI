@@ -120,6 +120,7 @@ ferroui_base::ferro_overrides! {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl StyledElementActionImpl for SwitchCaseAction {
     fn execute(this: &Self, sender: Option<&BoxedValue>, parameter: Option<&BoxedValue>) -> Option<BoxedValue> {
         let value = this.value();

@@ -31,6 +31,7 @@ ferro_class! {
 
 ferroui_base::ferro_impl_classes!(InitializedBehavior: FerroObjectImpl, StyledElementImpl);
 
+#[ferroui_base::ferro_override]
 impl InitializedBehaviorImpl for InitializedBehavior {
     fn on_initialized_event_override(_this: &Self) -> Rc<dyn IDisposable> {
         panic!("InitializedBehavior is abstract: 'on_initialized_event_override' must be implemented by the deriving class")

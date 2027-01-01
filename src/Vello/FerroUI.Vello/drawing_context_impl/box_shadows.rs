@@ -893,7 +893,8 @@ impl ShadowPictures {
             if pictures.bytes > Self::BYTES {
                 let mut by_use: Vec<(u64, ShadowKey)> =
                     pictures.pictures.iter().map(|(key, (_, used))| (*used, key.clone())).collect();
-                by_use.sort_unstable_by_key(|(used, _)| *used);
+                use ferroui_system::collections::SharedSort;
+                by_use.sort_shared_by_key(|(used, _)| *used);
                 for (_, key) in by_use {
                     if pictures.bytes <= Self::BYTES / 2 {
                         break;

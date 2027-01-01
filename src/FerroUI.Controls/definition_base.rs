@@ -75,6 +75,7 @@ ferro_class! {
 
 ferroui_base::ferro_impl_classes!(DefinitionBase: FerroObjectImpl);
 
+#[ferroui_base::ferro_override]
 impl DefinitionBaseImpl for DefinitionBase {
     fn user_size_value_cache(_this: &Self) -> GridLength {
         panic!("DefinitionBase is abstract.")

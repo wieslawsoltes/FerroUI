@@ -103,6 +103,7 @@ ferro_class_info!(ClipboardPage {
 });
 xaml_class!(ClipboardPage, "/Pages/ClipboardPage.xaml");
 
+#[ferroui_base::ferro_override]
 impl VisualImpl for ClipboardPage {
     fn on_attached_to_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
         let timer = this.clipboard_last_data_object_checker.borrow().clone();

@@ -321,6 +321,7 @@ impl<T: StyledValue> IDisposable for BindingEntry<T> {
 /// The error of a value that fails the validation of the property (compiled
 /// once, not per value type).
 #[cold]
+#[optimize(size)]
 pub(super) fn invalid_value_error(property: &FerroProperty) -> BindingError {
     BindingError::message(format!("The value is not valid for property '{}'.", property.name()))
 }

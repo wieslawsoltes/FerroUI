@@ -40,6 +40,7 @@ ferro_impl_classes!(
     SelectingItemsControlImpl
 );
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for Carousel {
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         Self::parent_on_property_changed(this, change);
@@ -69,6 +70,7 @@ impl FerroObjectImpl for Carousel {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl InputElementImpl for Carousel {
     fn on_key_down(this: &Self, e: &KeyEventArgs) {
         Self::parent_on_key_down(this, e);
@@ -115,6 +117,7 @@ impl InputElementImpl for Carousel {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl LayoutableImpl for Carousel {
     fn arrange_override(this: &Self, final_size: Size) -> Size {
         let result = Self::parent_arrange_override(this, final_size);
@@ -125,6 +128,7 @@ impl LayoutableImpl for Carousel {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl TemplatedControlImpl for Carousel {
     fn on_apply_template(this: &Self, e: &TemplateAppliedEventArgs) {
         Self::parent_on_apply_template(this, e);

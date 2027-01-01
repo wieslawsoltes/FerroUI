@@ -182,8 +182,10 @@ impl From<Ref<StyleBase>> for Rc<dyn IAddChild<BoxedValue>> {
     }
 }
 
+#[crate::ferro_override]
 impl FerroObjectImpl for StyleBase {}
 
+#[crate::ferro_override]
 impl StyleBaseImpl for StyleBase {
     fn set_parent(this: &Self, parent: Option<&Ref<StyleBase>>) {
         // The style leaves the theme it was nested in; the collection it is added to reports

@@ -29,6 +29,7 @@ struct CustomVirtualizingContext {
 }
 ferro_class!(CustomVirtualizingContext: VirtualizingLayoutContext);
 ferro_impl_classes!(CustomVirtualizingContext: FerroObjectImpl);
+#[ferroui_base::ferro_override]
 impl LayoutContextImpl for CustomVirtualizingContext {
     fn layout_state_core(this: &Self) -> Option<BoxedValue> {
         this.state.borrow().clone()
@@ -38,6 +39,7 @@ impl LayoutContextImpl for CustomVirtualizingContext {
         *this.state.borrow_mut() = value;
     }
 }
+#[ferroui_base::ferro_override]
 impl VirtualizingLayoutContextImpl for CustomVirtualizingContext {
     fn item_count_core(this: &Self) -> i32 {
         this.elements.len() as i32
@@ -100,6 +102,7 @@ struct CustomNonVirtualizingContext {
 }
 ferro_class!(CustomNonVirtualizingContext: NonVirtualizingLayoutContext);
 ferro_impl_classes!(CustomNonVirtualizingContext: FerroObjectImpl, LayoutContextImpl);
+#[ferroui_base::ferro_override]
 impl NonVirtualizingLayoutContextImpl for CustomNonVirtualizingContext {
     fn children_core(this: &Self) -> Vec<Ref<Control>> {
         this.children.clone()
@@ -126,6 +129,7 @@ struct ContractProbeLayout {
 }
 ferro_class!(ContractProbeLayout: VirtualizingLayout);
 ferro_impl_classes!(ContractProbeLayout: FerroObjectImpl);
+#[ferroui_base::ferro_override]
 impl LayoutImpl for ContractProbeLayout {
     fn create_default_item_transition_provider(
         this: &Self,
@@ -134,6 +138,7 @@ impl LayoutImpl for ContractProbeLayout {
         None
     }
 }
+#[ferroui_base::ferro_override]
 impl VirtualizingLayoutImpl for ContractProbeLayout {
     fn measure_override(
         this: &Self,
@@ -192,6 +197,7 @@ struct WrappingNonVirtualizingLayout {
 }
 ferro_class!(WrappingNonVirtualizingLayout: NonVirtualizingLayout);
 ferro_impl_classes!(WrappingNonVirtualizingLayout: FerroObjectImpl, LayoutImpl);
+#[ferroui_base::ferro_override]
 impl NonVirtualizingLayoutImpl for WrappingNonVirtualizingLayout {
     fn initialize_for_context_core(this: &Self, context: &Ref<NonVirtualizingLayoutContext>) {
         this.wrapped

@@ -102,6 +102,7 @@ ferro_properties! { impl MaterialBottomSheetHost {
     }
 } }
 
+#[ferroui_base::ferro_override]
 impl ControlImpl for MaterialBottomSheetHost {
     fn on_create_automation_peer(
         this: &Self,
@@ -110,6 +111,7 @@ impl ControlImpl for MaterialBottomSheetHost {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for MaterialBottomSheetHost {
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         Self::parent_on_property_changed(this, change);
@@ -154,6 +156,7 @@ impl FerroObjectImpl for MaterialBottomSheetHost {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl VisualImpl for MaterialBottomSheetHost {
     fn on_attached_to_visual_tree(this: &Self, event: &VisualTreeAttachmentEventArgs) {
         Self::parent_on_attached_to_visual_tree(this, event);
@@ -191,6 +194,7 @@ impl VisualImpl for MaterialBottomSheetHost {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl LayoutableImpl for MaterialBottomSheetHost {
     fn arrange_override(this: &Self, final_size: Size) -> Size {
         let result = Self::parent_arrange_override(this, final_size);
@@ -237,6 +241,7 @@ impl LayoutableImpl for MaterialBottomSheetHost {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl TemplatedControlImpl for MaterialBottomSheetHost {
     fn on_apply_template(this: &Self, event: &TemplateAppliedEventArgs) {
         let was_flinging = this.content_fling.borrow().is_some();
@@ -260,6 +265,7 @@ impl TemplatedControlImpl for MaterialBottomSheetHost {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl InputElementImpl for MaterialBottomSheetHost {
     fn on_key_down(this: &Self, event: &KeyEventArgs) {
         if !event.handled()

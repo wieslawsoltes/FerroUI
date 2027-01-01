@@ -64,6 +64,7 @@ ferro_class_info!(MediaPlayerElement {
 ferro_impl_classes!(MediaPlayerElement:StyledElementImpl,LayoutableImpl,InteractiveImpl,PanelImpl);
 /// WinUI shows the control panel of the transport controls on pointer input over the
 /// element, and `ShowAndHideAutomatically` hides it again while the media plays.
+#[ferroui_base::ferro_override]
 impl InputElementImpl for MediaPlayerElement {
     fn on_pointer_moved(this: &Self, e: &ferroui_base::input::PointerEventArgs) {
         Self::parent_on_pointer_moved(this, e);
@@ -85,6 +86,7 @@ ferro_properties! {impl MediaPlayerElement {
     /// element (`set_transport_controls`); `transport_controls` returns the controls in use.
     pub fn transport_controls_property()->StyledProperty<Option<Ref<MediaTransportControls>>> {FerroProperty::register::<Self,_>("TransportControls",None)}
 }}
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for MediaPlayerElement {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
@@ -195,6 +197,7 @@ impl FerroObjectImpl for MediaPlayerElement {
         }
     }
 }
+#[ferroui_base::ferro_override]
 impl VisualImpl for MediaPlayerElement {
     fn on_attached_to_visual_tree(this: &Self, args: &VisualTreeAttachmentEventArgs) {
         Self::parent_on_attached_to_visual_tree(this, args);
@@ -1331,6 +1334,7 @@ impl Drop for MediaPlayerElement {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl ControlImpl for MediaPlayerElement {
     fn on_create_automation_peer(
         this: &Self,

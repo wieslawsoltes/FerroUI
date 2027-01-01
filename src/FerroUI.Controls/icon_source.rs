@@ -44,6 +44,7 @@ ferro_class! {
 }
 ferro_class_info!(IconSource { markup: { namespace: "FerroUI.Controls" } });
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for IconSource {
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         Self::parent_on_property_changed(this, change);
@@ -84,6 +85,7 @@ impl FerroObjectImpl for IconSource {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl IconSourceImpl for IconSource {
     // IconSource::CreateIconElementCoreImpl: "an abstract base type", E_NOTIMPL.
     fn create_icon_element_core(_this: &Self) -> Option<Ref<IconElement>> {
@@ -146,6 +148,7 @@ ferro_class!(FontIconSource: IconSource);
 ferro_class_info!(FontIconSource { new: FontIconSource::new, markup: { namespace: "FerroUI.Controls" } });
 ferro_impl_classes!(FontIconSource: FerroObjectImpl);
 
+#[ferroui_base::ferro_override]
 impl IconSourceImpl for FontIconSource {
     // FontIconSource::CreateIconElementCoreImpl: the font family only when the source has one.
     fn create_icon_element_core(this: &Self) -> Option<Ref<IconElement>> {
@@ -302,6 +305,7 @@ pub struct SymbolIconSource {
 ferro_class!(SymbolIconSource: IconSource);
 ferro_class_info!(SymbolIconSource { new: SymbolIconSource::new, markup: { namespace: "FerroUI.Controls" } });
 ferro_impl_classes!(SymbolIconSource: FerroObjectImpl);
+#[ferroui_base::ferro_override]
 impl IconSourceImpl for SymbolIconSource {
     fn create_icon_element_core(this: &Self) -> Option<Ref<IconElement>> {
         Some(SymbolIcon::with_symbol(this.symbol()).upcast())
@@ -349,6 +353,7 @@ pub struct PathIconSource {
 ferro_class!(PathIconSource: IconSource);
 ferro_class_info!(PathIconSource { new: PathIconSource::new, markup: { namespace: "FerroUI.Controls" } });
 ferro_impl_classes!(PathIconSource: FerroObjectImpl);
+#[ferroui_base::ferro_override]
 impl IconSourceImpl for PathIconSource {
     fn create_icon_element_core(this: &Self) -> Option<Ref<IconElement>> {
         let icon = PathIcon::new();

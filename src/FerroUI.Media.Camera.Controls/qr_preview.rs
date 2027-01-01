@@ -36,6 +36,7 @@ ferro_class_info!(QrPreview {
 });
 ferro_impl_classes!(QrPreview:StyledElementImpl,LayoutableImpl,InteractiveImpl,InputElementImpl,ControlImpl,PanelImpl);
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for QrPreview {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
@@ -55,6 +56,7 @@ impl FerroObjectImpl for QrPreview {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl VisualImpl for QrPreview {
     fn on_detached_from_visual_tree(this: &Self, args: &VisualTreeAttachmentEventArgs) {
         this.set_detections(&[]);
@@ -115,6 +117,7 @@ struct QrOutline {
 ferro_class!(QrOutline:Control);
 ferro_impl_classes!(QrOutline:StyledElementImpl,LayoutableImpl,InteractiveImpl,InputElementImpl,ControlImpl);
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for QrOutline {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
@@ -145,6 +148,7 @@ impl FerroObjectImpl for QrOutline {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl VisualImpl for QrOutline {
     fn render(this: &Self, context: &mut DrawingContext) {
         if !this.matched.get() {

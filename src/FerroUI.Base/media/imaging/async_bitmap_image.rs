@@ -214,6 +214,11 @@ impl AsyncBitmapImage {
         options: AsyncImageOptions,
         loader: Option<Rc<dyn IWebResourceLoader>>,
     ) -> Rc<Self> {
+        // The casts of `AsyncBitmapImage` to `IImage` and `IImageBrushSource` are registered
+        // lazily on first construction so applications without async images dead-code-eliminate
+        // `AsyncBitmapImage` and `StandardWebResourceLoader` (docs/binary-size.md, section 4.26).
+        static CASTS: std::sync::Once = std::sync::Once::new();
+        CASTS.call_once(crate::data::core::ValueTypes::register_used::<Self>);
         let inner = Rc::new(Inner {
             request,
             options,
@@ -659,6 +664,24 @@ mod tests {
         assert_eq!(weak_bmp.strong_count(), 0);
         assert!(IImageBrushSource::get_bitmap(&*image).is_none());
         let _ = brush.opacity();
+        scope.dispose();
+    }
+
+    #[test]
+    fn an_async_bitmap_image_made_in_code_is_assignable_to_its_contracts() {
+        use crate::data::core::{ValueType, ValueTypes};
+        use crate::media::IImage;
+
+        let scope = FerroLocator::enter_scope();
+        let loader = Rc::new(StandardWebResourceLoader::default());
+        let req = WebResourceRequest::parse("data:image/png;base64,").unwrap();
+        let image = AsyncBitmapImage::from_request_with_loader(req, AsyncImageOptions::default(), loader);
+        let boxed: crate::BoxedValue = Rc::new(image);
+
+        let as_image = ValueTypes::try_cast(&boxed, ValueType::of::<Rc<dyn IImage>>());
+        assert!(as_image.is_some(), "Rc<AsyncBitmapImage> must cast to Rc<dyn IImage>");
+        let as_source = ValueTypes::try_cast(&boxed, ValueType::of::<Rc<dyn IImageBrushSource>>());
+        assert!(as_source.is_some(), "Rc<AsyncBitmapImage> must cast to Rc<dyn IImageBrushSource>");
         scope.dispose();
     }
 }

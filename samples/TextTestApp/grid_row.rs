@@ -25,6 +25,7 @@ ferro_impl_classes!(
 );
 ferro_class_info!(GridRow { new: GridRow::new });
 
+#[ferroui_base::ferro_override]
 impl PanelImpl for GridRow {
     fn children_changed(this: &Self, e: &NotifyCollectionChangedEventArgs<'_, Ref<Control>>) {
         Self::parent_children_changed(this, e);

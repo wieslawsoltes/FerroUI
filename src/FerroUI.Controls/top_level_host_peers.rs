@@ -9,6 +9,7 @@ use ferroui_base::{ferro_class, instantiate, FerroObjectImpl, Rect, Ref, WeakRef
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
+#[ferroui_base::ferro_override]
 impl ControlImpl for TopLevelHost {
     fn on_create_automation_peer(this: &Self) -> Ref<AutomationPeer> {
         TopLevelHostAutomationPeer::new(this).upcast()

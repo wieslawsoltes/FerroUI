@@ -79,6 +79,7 @@ impl ICustomDrawOperation for DrawnByPlace {
 ferro_class!(Tile: Visual);
 ferro_impl_classes!(Tile: FerroObjectImpl, StyledElementImpl);
 
+#[crate::ferro_override]
 impl VisualImpl for Tile {
     fn render(this: &Self, context: &mut DrawingContext) {
         let (over, size) = (f64::from(this.overdraw.get()), this.bounds().size());

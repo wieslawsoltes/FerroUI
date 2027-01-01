@@ -13,7 +13,12 @@ pub struct TileBrush {
 ferro_class!(TileBrush: Brush);
 ferro_impl_classes!(TileBrush: FerroObjectImpl);
 
+#[crate::ferro_override]
 impl BrushImpl for TileBrush {
+    fn to_brush_interface(this: &Self) -> std::rc::Rc<dyn crate::media::IBrush> {
+        std::rc::Rc::new(crate::media::ref_adapter::RefAdapter(this.to_ref()))
+    }
+
     fn serialize_changes(this: &Self, c: &Compositor, writer: &mut BatchStreamWriter<'_>) {
         Self::parent_serialize_changes(this, c, writer);
         ServerCompositionSimpleTileBrushProps::serialize_all_changes(

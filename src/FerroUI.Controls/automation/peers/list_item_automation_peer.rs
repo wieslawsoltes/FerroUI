@@ -19,6 +19,7 @@ pub struct ListItemAutomationPeer {
 ferro_class!(ListItemAutomationPeer: ContentControlAutomationPeer);
 ferroui_base::ferro_class_info!(ListItemAutomationPeer { interfaces: [Rc<dyn ISelectionItemProvider> => ProviderAdapter::as_selection_item_provider] });
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for ListItemAutomationPeer {}
 ferroui_base::ferro_impl_classes!(ListItemAutomationPeer: ControlAutomationPeerImpl);
 

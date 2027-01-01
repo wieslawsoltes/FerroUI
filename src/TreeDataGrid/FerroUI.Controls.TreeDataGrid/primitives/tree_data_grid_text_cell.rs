@@ -91,6 +91,7 @@ ferroui_base::ferro_properties! { impl TreeDataGridTextCell {
     );
 } }
 
+#[ferroui_base::ferro_override]
 impl TemplatedControlImpl for TreeDataGridTextCell {
     fn on_apply_template(this: &Self, e: &TemplateAppliedEventArgs) {
         Self::parent_on_apply_template(this, e);
@@ -105,6 +106,7 @@ impl TemplatedControlImpl for TreeDataGridTextCell {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl TreeDataGridCellImpl for TreeDataGridTextCell {
     fn realize(
         this: &Self,

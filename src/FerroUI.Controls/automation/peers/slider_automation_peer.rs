@@ -14,6 +14,7 @@ pub struct SliderAutomationPeer {
 ferro_class!(SliderAutomationPeer: RangeBaseAutomationPeer);
 ferroui_base::ferro_class_info!(SliderAutomationPeer {});
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for SliderAutomationPeer {}
 ferroui_base::ferro_impl_classes!(SliderAutomationPeer: ControlAutomationPeerImpl);
 ferroui_base::ferro_impl_classes!(SliderAutomationPeer: RangeBaseAutomationPeerImpl);

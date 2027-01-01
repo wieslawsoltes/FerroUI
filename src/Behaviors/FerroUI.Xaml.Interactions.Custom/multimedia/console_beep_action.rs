@@ -20,6 +20,7 @@ ferro_class!(ConsoleBeepAction: StyledElementAction);
 ferro_class_info!(ConsoleBeepAction { new: ConsoleBeepAction::new });
 ferroui_base::ferro_impl_classes!(ConsoleBeepAction: FerroObjectImpl, StyledElementImpl);
 
+#[ferroui_base::ferro_override]
 impl StyledElementActionImpl for ConsoleBeepAction {
     fn execute(this: &Self, _sender: Option<&BoxedValue>, _parameter: Option<&BoxedValue>) -> Option<BoxedValue> {
         if !this.is_enabled() {

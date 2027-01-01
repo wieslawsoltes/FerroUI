@@ -27,6 +27,7 @@ ferro_class! {
 
 ferroui_base::ferro_impl_classes!(KeyUpEventBehavior: FerroObjectImpl, StyledElementImpl);
 
+#[ferroui_base::ferro_override]
 impl KeyUpEventBehaviorImpl for KeyUpEventBehavior {
     fn on_key_up(_this: &Self, _sender: &Interactive, _e: &KeyEventArgs) {}
 }

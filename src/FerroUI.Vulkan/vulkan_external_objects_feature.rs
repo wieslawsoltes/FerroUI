@@ -740,17 +740,10 @@ impl VulkanLeasedImage {
         // SAFETY: `device_handle` is the live Vulkan device of `context`, and the loader returns
         // device/instance entry points valid for its lifetime.
         let api = unsafe {
-            ash::Device::load_with(
-                |name| {
-                    let Some(name_str) = name.to_str().ok() else {
-                        return std::ptr::null();
-                    };
+            crate::unmanaged_interop::vulkan_global_api::load_device_with(
+                &|name_str| {
                     let addr = instance.get_device_proc_address(raw_device, name_str);
-                    if addr != 0 {
-                        addr as *const std::ffi::c_void
-                    } else {
-                        instance.get_instance_proc_address(instance.handle(), name_str) as *const std::ffi::c_void
-                    }
+                    if addr != 0 { addr } else { instance.get_instance_proc_address(instance.handle(), name_str) }
                 },
                 device_handle,
             )

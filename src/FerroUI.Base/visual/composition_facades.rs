@@ -251,6 +251,9 @@ impl Visual {
 
     /// Sets [`opacity_transition`](Self::opacity_transition).
     pub fn set_opacity_transition(&self, value: Option<ScalarTransition>) {
+        if value.is_some() {
+            register_facade_transition_builder();
+        }
         self.with_composition_extras(|extras| extras.facades.transitions.opacity = value);
         self.composition_transitions_changed();
     }
@@ -263,6 +266,9 @@ impl Visual {
 
     /// Sets [`rotation_transition`](Self::rotation_transition).
     pub fn set_rotation_transition(&self, value: Option<ScalarTransition>) {
+        if value.is_some() {
+            register_facade_transition_builder();
+        }
         self.with_composition_extras(|extras| extras.facades.transitions.rotation = value);
         self.composition_transitions_changed();
     }
@@ -275,6 +281,9 @@ impl Visual {
 
     /// Sets [`scale_transition`](Self::scale_transition).
     pub fn set_scale_transition(&self, value: Option<Vector3Transition>) {
+        if value.is_some() {
+            register_facade_transition_builder();
+        }
         self.with_composition_extras(|extras| extras.facades.transitions.scale = value);
         self.composition_transitions_changed();
     }
@@ -287,6 +296,9 @@ impl Visual {
 
     /// Sets [`translation_transition`](Self::translation_transition).
     pub fn set_translation_transition(&self, value: Option<Vector3Transition>) {
+        if value.is_some() {
+            register_facade_transition_builder();
+        }
         self.with_composition_extras(|extras| extras.facades.transitions.translation = value);
         self.composition_transitions_changed();
     }
@@ -416,7 +428,8 @@ impl Visual {
                 return Some(cached);
             }
         }
-        let built = build_transition_animations(compositor, &transitions);
+        let builder = FACADE_TRANSITION_BUILDER.get()?;
+        let built = builder(compositor, &transitions);
         self.with_composition_extras(|extras| extras.facades.transition_animations = Some(built.clone()));
         Some(built)
     }
@@ -451,6 +464,14 @@ fn rotation_to_composition(degrees: f32, axis: Vector3) -> (f32, Quaternion) {
 /// The duration of a transition as a key frame animation accepts it (1 ms to 24 days).
 fn key_frame_duration(duration: Duration) -> Duration {
     duration.clamp(Duration::from_millis(1), Duration::from_secs(24 * 60 * 60))
+}
+
+static FACADE_TRANSITION_BUILDER: std::sync::OnceLock<
+    fn(&Rc<Compositor>, &FacadeTransitions) -> Rc<ImplicitAnimationCollection>,
+> = std::sync::OnceLock::new();
+
+fn register_facade_transition_builder() {
+    let _ = FACADE_TRANSITION_BUILDER.set(build_transition_animations);
 }
 
 /// The implicit animations of `transitions`: per property of the composition visual a key frame

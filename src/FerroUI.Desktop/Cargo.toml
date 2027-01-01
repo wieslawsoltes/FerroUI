@@ -15,12 +15,18 @@ categories.workspace = true
 path = "lib.rs"
 
 [features]
-default = ["skia", "image-fetcher"]
-skia = ["dep:ferroui-skia", "ferroui-skia/opengl", "ferroui-skia/metal", "ferroui-skia/vulkan-interop", "dep:ferroui-harfbuzz", "ferroui-platform-integration/skia", "ferroui-platform-integration/harfbuzz", "ferroui-win32/angle"]
+default = ["skia", "image-fetcher", "linux-dbus"]
+skia = ["dep:ferroui-skia", "ferroui-skia/opengl", "ferroui-skia/metal", "ferroui-skia/vulkan-interop", "ferroui-vello?/opengl", "dep:ferroui-harfbuzz", "ferroui-platform-integration/skia", "ferroui-platform-integration/harfbuzz", "ferroui-win32/angle", "ferroui-x11/opengl", "ferroui-x11/vulkan"]
 # Skia Ganesh on Vulkan on desktop platforms that do not include it by default (#2404).
-vulkan = ["skia", "ferroui-skia?/vulkan", "ferroui-win32/vulkan"]
+vulkan = ["skia", "ferroui-skia?/vulkan", "ferroui-win32/vulkan", "ferroui-x11/vulkan"]
 # Skia Graphite on Vulkan on desktop platforms (#2404).
 graphite-vulkan = ["vulkan", "ferroui-skia?/graphite-vulkan", "ferroui-win32/graphite-vulkan"]
+# Full FreeDesktop D-Bus integration (`zbus`: AT-SPI, IME, portals, global menus, tray icon, notifications).
+# Included in `default` on desktop; applications targeting minimal Linux binary size can opt into
+# `linux-thin-dbus` instead (`--no-default-features --features skia,linux-thin-dbus`).
+linux-dbus = ["ferroui-x11/dbus", "ferroui-freedesktop/zbus"]
+# Thin non-generic Unix-socket D-Bus settings client (`org.freedesktop.portal.Settings`, zero `zbus`).
+linux-thin-dbus = ["ferroui-x11/thin-dbus", "ferroui-freedesktop/thin-dbus"]
 # Network image fetching and off-UI-thread bitmap decoding hooks (#1906, #1908). On by default for
 # desktop Rust apps; disabled in by-use C ABI builds that do not enable the `images` area.
 image-fetcher = ["ferroui-native/image-fetcher", "ferroui-skia?/async-bitmap-decode"]
@@ -33,9 +39,9 @@ direct2d-runtime-shaders = ["direct2d", "ferroui-direct2d/runtime-shaders"]
 # The Vello backend with HarfBuzz and without Skia: select it with
 # `--no-default-features --features vello` (its CPU mode), `vello-hybrid` or `vello-gpu` (#306). Beside
 # `skia`, Skia stays the backend of `use_platform_detect`, and an application can still call `use_vello`.
-vello = ["dep:ferroui-vello", "dep:ferroui-harfbuzz", "ferroui-platform-integration/vello", "ferroui-platform-integration/harfbuzz"]
-vello-hybrid = ["vello", "ferroui-vello/hybrid"]
-vello-gpu = ["vello", "ferroui-vello/gpu"]
+vello = ["dep:ferroui-vello", "ferroui-vello/multithreading", "dep:ferroui-harfbuzz", "ferroui-platform-integration/vello", "ferroui-platform-integration/harfbuzz"]
+vello-hybrid = ["vello", "ferroui-vello/hybrid", "ferroui-x11/opengl"]
+vello-gpu = ["vello", "ferroui-vello/gpu", "ferroui-x11/vulkan"]
 quartz = ["dep:ferroui-quartz", "ferroui-platform-integration/quartz"]
 quartz-metal = ["quartz", "ferroui-quartz/metal"]
 quartz-runtime-shaders = ["quartz-metal", "ferroui-quartz/runtime-shaders"]
@@ -110,7 +116,7 @@ ferroui-controls.workspace = true
 ferroui-platform-integration.workspace = true
 ferroui-skia = { path = "../Skia/FerroUI.Skia", version = "=0.7.0-preview.1", optional = true, default-features = false }
 ferroui-harfbuzz = { workspace = true, optional = true }
-ferroui-vello = { workspace = true, optional = true }
+ferroui-vello = { path = "../Vello/FerroUI.Vello", version = "=0.7.0-preview.1", optional = true, default-features = false }
 
 [target.'cfg(target_os = "macos")'.dependencies]
 ferroui-native.workspace = true
@@ -123,11 +129,11 @@ ferroui-platform-integration = { workspace = true, features = ["win32"] }
 ferroui-direct2d = { workspace = true, optional = true }
 
 [target.'cfg(target_os = "linux")'.dependencies]
-ferroui-x11.workspace = true
+ferroui-x11 = { path = "../FerroUI.X11", version = "=0.7.0-preview.1", default-features = false }
 ferroui-platform-integration = { workspace = true, features = ["x11"] }
 # The notification server of the desktop (`use_platform_app_notifications`, #1276); the X11
 # platform depends on the crate already.
-ferroui-freedesktop.workspace = true
+ferroui-freedesktop = { path = "../FerroUI.FreeDesktop", version = "=0.7.0-preview.1", default-features = false }
 
 [dev-dependencies]
 # The example opens a window before the compositing renderer exists and

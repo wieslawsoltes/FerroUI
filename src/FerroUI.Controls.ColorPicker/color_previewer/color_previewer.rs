@@ -46,6 +46,7 @@ ferro_class! {
 ferro_impl_classes!(ColorPreviewer: StyledElementImpl, VisualImpl, LayoutableImpl, InteractiveImpl, InputElementImpl, ControlImpl);
 ferroui_base::ferro_class_info!(ColorPreviewer { new: ColorPreviewer::new });
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for ColorPreviewer {
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         if change.property() == Self::hsv_color_property().as_property() {
@@ -59,6 +60,7 @@ impl FerroObjectImpl for ColorPreviewer {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl TemplatedControlImpl for ColorPreviewer {
     fn on_apply_template(this: &Self, e: &TemplateAppliedEventArgs) {
         // Remove any existing events present if the control was previously loaded then unloaded
@@ -76,6 +78,7 @@ impl TemplatedControlImpl for ColorPreviewer {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl ColorPreviewerImpl for ColorPreviewer {
     fn on_color_changed(this: &Self, e: &ColorChangedEventArgs) {
         for (_, handler) in this.color_changed.snapshot().iter() {

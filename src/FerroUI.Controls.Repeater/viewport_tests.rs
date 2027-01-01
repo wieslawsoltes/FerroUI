@@ -34,6 +34,7 @@ struct ViewportProbe {
 }
 ferro_class!(ViewportProbe: VirtualizingLayout);
 ferro_impl_classes!(ViewportProbe: FerroObjectImpl, LayoutImpl);
+#[ferroui_base::ferro_override]
 impl VirtualizingLayoutImpl for ViewportProbe {
     fn measure_override(
         this: &Self,

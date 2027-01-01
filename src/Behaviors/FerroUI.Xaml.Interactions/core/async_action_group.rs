@@ -108,6 +108,7 @@ ferroui_base::ferro_overrides! {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl StyledElementActionImpl for AsyncActionGroup {
     /// Executes the child actions and returns the task of their execution ([`ActionTask`]).
     fn execute(this: &Self, sender: Option<&BoxedValue>, parameter: Option<&BoxedValue>) -> Option<BoxedValue> {

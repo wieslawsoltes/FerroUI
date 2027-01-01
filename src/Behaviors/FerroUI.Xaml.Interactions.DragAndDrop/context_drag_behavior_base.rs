@@ -46,6 +46,7 @@ ferro_class! {
 
 ferroui_base::ferro_impl_classes!(ContextDragBehaviorBase: FerroObjectImpl, StyledElementImpl);
 
+#[ferroui_base::ferro_override]
 impl ContextDragBehaviorBaseImpl for ContextDragBehaviorBase {
     fn on_before_drag_drop(
         _this: &Self,

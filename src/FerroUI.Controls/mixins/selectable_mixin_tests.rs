@@ -27,6 +27,7 @@ ferro_impl_classes!(
     ControlImpl
 );
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for TestControl {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);

@@ -138,6 +138,7 @@ pub(crate) fn advance_hearing() {
 static MOVED: AtomicBool = AtomicBool::new(false);
 
 #[cold]
+#[optimize(size)]
 pub(crate) fn transition_moved() {
     if !MOVED.swap(true, Ordering::Relaxed) {
         advance_hearing();
@@ -256,9 +257,9 @@ const _: () = {
     use crate::utilities::OptionCell;
     use crate::{Ref, WeakRef};
     use std::mem::size_of;
-    assert!(size_of::<Ref<Visual>>() == 2 * size_of::<usize>() && size_of::<OptionCell<WeakRef<Visual>>>() == 2 * size_of::<usize>());
+    assert!(size_of::<Ref<Visual>>() == size_of::<usize>() && size_of::<OptionCell<WeakRef<Visual>>>() == size_of::<usize>());
     assert!(size_of::<std::cell::OnceCell<crate::collections::FerroList<Ref<Visual>>>>() == size_of::<usize>());
-    assert!(size_of::<OptionCell<Ref<Visual>>>() == 2 * size_of::<usize>());
+    assert!(size_of::<OptionCell<Ref<Visual>>>() == size_of::<usize>());
 };
 
 /// The functions of a binding FerroUI calls.
@@ -652,6 +653,7 @@ impl KnownQuiet {
     }
 
     #[cold]
+    #[optimize(size)]
     fn find(&self, hooks: &Hooks, of: (u64, u32), class: &'static TypeInfo, changes: &[Change]) -> Rc<Quiet> {
         let mut is_asked_again = false;
         let mut marks = vec![Marks::default(); changes.len()];
@@ -733,6 +735,7 @@ impl Quiet {
 
 /// Tells the binding that an object hears more than before.
 #[cold]
+#[optimize(size)]
 #[inline(never)]
 pub(crate) fn listener_added(object: &FerroObject) {
     if object.record_number() != 0 {
@@ -744,6 +747,7 @@ pub(crate) fn listener_added(object: &FerroObject) {
 
 /// Tells the binding that every change of a brush, a pen or a transform concerns somebody from now on ([`crate::media::used`]).
 #[cold]
+#[optimize(size)]
 #[inline(never)]
 pub(crate) fn use_begins(object: &FerroObject) {
     if object.record_number() != 0 {

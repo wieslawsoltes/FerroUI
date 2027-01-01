@@ -1120,6 +1120,7 @@ impl Edge {
     }
 
     #[cold]
+    #[optimize(size)]
     #[inline(never)]
     fn had_from_each(&self) -> Box<[u64]> {
         let mut had = 0;

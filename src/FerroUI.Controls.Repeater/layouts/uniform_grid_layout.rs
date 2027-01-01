@@ -68,6 +68,7 @@ ferro_class_info!(UniformGridLayout {
     new: UniformGridLayout::new
 });
 ferro_impl_classes!(UniformGridLayout: LayoutImpl);
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for UniformGridLayout {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
@@ -240,6 +241,7 @@ impl UniformGridLayout {
         )
     }
 }
+#[ferroui_base::ferro_override]
 impl VirtualizingLayoutImpl for UniformGridLayout {
     fn initialize_for_context_core(_this: &Self, context: &Ref<VirtualizingLayoutContext>) {
         let state = Self::state(context).unwrap_or_else(|| {

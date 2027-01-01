@@ -315,6 +315,7 @@ ferro_impl_classes!(
     TreeViewImpl
 );
 
+#[ferroui_base::ferro_override]
 impl ItemsControlImpl for DerivedTreeViewWithDerivedTreeViewItems {
     fn create_container_for_item_override(
         _this: &Self,

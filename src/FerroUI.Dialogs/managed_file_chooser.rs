@@ -51,6 +51,7 @@ fn is_logical_ancestor_of(logical: &StyledElement, target: Option<&StyledElement
     false
 }
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for ManagedFileChooser {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
@@ -109,6 +110,7 @@ ferroui_base::ferro_overrides! { impl StyledElementImpl for ManagedFileChooser {
     }
 } }
 
+#[ferroui_base::ferro_override]
 impl TemplatedControlImpl for ManagedFileChooser {
     fn on_apply_template(this: &Self, e: &TemplateAppliedEventArgs) {
         *this.quick_links_root.borrow_mut() = Some(e.name_scope().get_as::<Control>("PART_QuickLinks"));

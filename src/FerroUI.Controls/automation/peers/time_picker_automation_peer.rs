@@ -19,6 +19,7 @@ ferroui_base::ferro_class_info!(TimePickerAutomationPeer {
     interfaces: [Rc<dyn IValueProvider> => ProviderAdapter::as_value_provider]
 });
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for TimePickerAutomationPeer {}
 ferroui_base::ferro_impl_classes!(TimePickerAutomationPeer: ControlAutomationPeerImpl);
 

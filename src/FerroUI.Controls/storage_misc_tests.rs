@@ -723,6 +723,7 @@ impl AskingPresenter {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl VisualImpl for AskingPresenter {
     fn requires_composition_visual(this: &Self) -> bool {
         this.clip_to_bounds() && this.corner_radius() != CornerRadius::default()
@@ -737,6 +738,7 @@ impl VisualImpl for AskingPresenter {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for AskingPresenter {
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         Self::parent_on_property_changed(this, change);

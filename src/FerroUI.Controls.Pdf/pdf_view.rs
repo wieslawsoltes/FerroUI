@@ -120,12 +120,14 @@ ferroui_base::ferro_class_info!(PdfView {
 });
 ferro_impl_classes!(PdfView: StyledElementImpl, LayoutableImpl, InteractiveImpl);
 
+#[ferroui_base::ferro_override]
 impl ControlImpl for PdfView {
     fn on_create_automation_peer(this: &Self) -> Ref<AutomationPeer> {
         PdfViewAutomationPeer::new(this).upcast()
     }
 }
 
+#[ferroui_base::ferro_override]
 impl VisualImpl for PdfView {
     fn on_detached_from_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
         this.cancel_pending_load();
@@ -133,6 +135,7 @@ impl VisualImpl for PdfView {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for PdfView {
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         Self::parent_on_property_changed(this, change);
@@ -161,6 +164,7 @@ impl FerroObjectImpl for PdfView {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl TemplatedControlImpl for PdfView {
     fn on_apply_template(this: &Self, e: &TemplateAppliedEventArgs) {
         Self::parent_on_apply_template(this, e);
@@ -199,6 +203,7 @@ impl TemplatedControlImpl for PdfView {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl InputElementImpl for PdfView {
     fn on_pointer_pressed(this: &Self, e: &PointerPressedEventArgs) {
         Self::parent_on_pointer_pressed(this, e);

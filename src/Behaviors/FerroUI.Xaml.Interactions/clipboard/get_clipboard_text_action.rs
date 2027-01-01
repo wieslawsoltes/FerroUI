@@ -40,6 +40,7 @@ ferroui_base::ferro_overrides! {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl StyledElementActionImpl for GetClipboardTextAction {
     /// Executes the action: reads the text of the clipboard in a job of the dispatcher and
     /// executes the command with it.

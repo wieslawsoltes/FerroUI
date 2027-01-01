@@ -225,6 +225,7 @@ impl UntypedBindingExpressionBase {
 
     /// Writes the texts of the error of a node. Errors compare by identity: whoever asks again gets the one that is made here.
     #[cold]
+    #[optimize(size)]
     fn write_error_texts(&self) {
         let this = self.this.upgrade();
         let Some(expression) = this.as_ref().and_then(|this| this.as_untyped()) else { return };

@@ -59,6 +59,7 @@ impl SplitterPreviewAdorner {
         self.background.replace(value);
     }
 }
+#[ferroui_base::ferro_override]
 impl VisualImpl for SplitterPreviewAdorner {
     fn render(this: &Self, context: &mut DrawingContext) {
         Self::parent_render(this, context);

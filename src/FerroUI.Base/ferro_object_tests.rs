@@ -19,6 +19,7 @@ ferro_class! {
     }
 }
 
+#[crate::ferro_override]
 impl FerroObjectImpl for Class1 {
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         this.changes.borrow_mut().push(change.property().name().to_string());
@@ -26,6 +27,7 @@ impl FerroObjectImpl for Class1 {
     }
 }
 
+#[crate::ferro_override]
 impl Class1Impl for Class1 {
     fn describe(_this: &Self) -> String {
         "class1".into()
@@ -77,6 +79,7 @@ pub struct Class2 {
 ferro_class!(Class2: Class1);
 ferro_impl_classes!(Class2: FerroObjectImpl);
 
+#[crate::ferro_override]
 impl Class1Impl for Class2 {
     fn describe(this: &Self) -> String {
         format!("class2:{}", Self::parent_describe(this))
@@ -465,7 +468,7 @@ fn instance_data_adds_nothing_to_an_object() {
 /// `CompactValueStore` stores 8 inline property slots with a lazy rare overflow box, whose
 /// word is the state of the styles of an element that has no such box.
 #[cfg(all(target_pointer_width = "64", not(feature = "tagged-weak-references")))]
-const FERRO_OBJECT_SIZE: usize = 208;
+const FERRO_OBJECT_SIZE: usize = 184;
 
 #[test]
 fn dropping_the_property_changed_guard_unsubscribes_and_detach_keeps_it() {

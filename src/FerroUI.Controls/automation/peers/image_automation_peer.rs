@@ -11,6 +11,7 @@ pub struct ImageAutomationPeer {
 ferro_class!(ImageAutomationPeer: ControlAutomationPeer);
 ferroui_base::ferro_class_info!(ImageAutomationPeer {});
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for ImageAutomationPeer {}
 ferroui_base::ferro_impl_classes!(ImageAutomationPeer: ControlAutomationPeerImpl);
 

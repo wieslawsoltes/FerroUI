@@ -2,7 +2,7 @@
 name = "ferroui-gui-bench"
 version = "0.0.0"
 edition = "2024"
-rust-version = "1.89"
+rust-version = "1.101"
 description = "FerroUI implementation of the huacnlee/gui-bench suite across all rendering backends and platforms"
 license = "MIT"
 repository = "https://github.com/wieslawsoltes/FerroUI"

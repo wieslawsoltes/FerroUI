@@ -35,6 +35,7 @@ ferroui_base::ferro_class_info!(Paragraph {
 
 ferroui_base::ferro_impl_classes!(Paragraph: StyledElementImpl);
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for Paragraph {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
@@ -62,6 +63,7 @@ impl FerroObjectImpl for Paragraph {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl TextElementImpl for Paragraph {
     fn on_inline_host_changed(
         this: &Self,
@@ -73,6 +75,7 @@ impl TextElementImpl for Paragraph {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl BlockImpl for Paragraph {
     fn text(this: &Self) -> String {
         this.inlines.text().unwrap_or_default()

@@ -412,6 +412,7 @@ impl FlexPanel {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl LayoutableImpl for FlexPanel {
     fn measure_override(this: &Self, available_size: Size) -> Size {
         if this.visible_children_dirty.replace(false) {
@@ -636,6 +637,7 @@ impl LayoutableImpl for FlexPanel {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl PanelImpl for FlexPanel {
     fn children_changed(this: &Self, e: &NotifyCollectionChangedEventArgs<'_, Ref<Control>>) {
         Self::parent_children_changed(this, e);

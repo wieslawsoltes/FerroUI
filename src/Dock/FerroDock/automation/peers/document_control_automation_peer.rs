@@ -24,6 +24,7 @@ pub(crate) struct DocumentControlAutomationPeer {
 ferro_class!(DocumentControlAutomationPeer:ControlAutomationPeer);
 ferro_class_info!(DocumentControlAutomationPeer{interfaces:[Rc<dyn IInvokeProvider> => DocumentControlAutomationPeer::as_invoke_provider]});
 ferro_impl_classes!(DocumentControlAutomationPeer:FerroObjectImpl,ControlAutomationPeerImpl);
+#[ferroui_base::ferro_override]
 impl AutomationPeerImpl for DocumentControlAutomationPeer {
     fn get_class_name_core(_this: &Self) -> String {
         "DocumentControl".into()

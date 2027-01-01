@@ -112,7 +112,8 @@ fn evict_over_budget(cache: &mut FlattenedCache, incoming_bytes: usize) {
         .iter()
         .map(|(&k, entry)| (entry.last_used_tick, k))
         .collect();
-    ages.sort_unstable_by_key(|&(tick, _)| tick);
+    use ferroui_system::collections::SharedSort;
+    ages.sort_shared_by_key(|&(tick, _)| tick);
     for (_, key) in ages {
         if cache.total_bytes.saturating_add(incoming_bytes) <= target {
             break;

@@ -61,6 +61,7 @@ ferro_properties! { impl Chart {
     }
 } }
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for Chart {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
@@ -135,6 +136,7 @@ fn affects_scene(property: &FerroProperty) -> bool {
     affecting.contains(&property)
 }
 
+#[ferroui_base::ferro_override]
 impl LayoutableImpl for Chart {
     fn measure_override(this: &Self, available: Size) -> Size {
         // Deviation (DEVIATIONS.md, WinUI Charts): the size of the published measure contract
@@ -161,6 +163,7 @@ impl LayoutableImpl for Chart {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl VisualImpl for Chart {
     fn render(this: &Self, context: &mut DrawingContext) {
         let bounds = this.bounds();
@@ -169,6 +172,7 @@ impl VisualImpl for Chart {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl ControlImpl for Chart {
     fn on_create_automation_peer(this: &Self) -> Ref<AutomationPeer> {
         ChartAutomationPeer::new(this).upcast()

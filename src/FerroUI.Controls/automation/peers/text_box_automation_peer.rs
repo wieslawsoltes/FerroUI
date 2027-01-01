@@ -32,6 +32,7 @@ ferroui_base::ferro_class_info!(TextBoxAutomationPeer {
     ]
 });
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for TextBoxAutomationPeer {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);

@@ -20,6 +20,7 @@ ferro_class! {
 }
 ferro_impl_classes!(CacheMode: FerroObjectImpl, StyledElementImpl);
 
+#[crate::ferro_override]
 impl CacheModeImpl for CacheMode {
     fn get_for_compositor(_this: &Self, _c: &Rc<Compositor>) -> Rc<CompositionCacheMode> {
         panic!("the cache mode class is abstract")

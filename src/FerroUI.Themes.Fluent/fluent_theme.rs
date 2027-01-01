@@ -54,6 +54,7 @@ ferro_class_info!(FluentTheme {
     },
 });
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for FluentTheme {
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         Self::parent_on_property_changed(this, change);

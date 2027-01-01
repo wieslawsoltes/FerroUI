@@ -448,6 +448,7 @@ mod attachment {
     ferroui_base::ferro_class!(Root: StyledElement);
     ferroui_base::ferro_impl_classes!(Root: ferroui_base::FerroObjectImpl);
 
+    #[ferroui_base::ferro_override]
     impl StyledElementImpl for Root {
         fn is_logical_root(_this: &Self) -> bool {
             true

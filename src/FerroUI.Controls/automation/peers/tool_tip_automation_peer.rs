@@ -11,6 +11,7 @@ pub struct ToolTipAutomationPeer {
 ferro_class!(ToolTipAutomationPeer: ControlAutomationPeer);
 ferroui_base::ferro_class_info!(ToolTipAutomationPeer {});
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for ToolTipAutomationPeer {}
 ferroui_base::ferro_impl_classes!(ToolTipAutomationPeer: ControlAutomationPeerImpl);
 

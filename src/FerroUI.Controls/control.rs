@@ -181,28 +181,30 @@ impl Control {
 
 ferro_class! {
     Control: InputElement, virtuals ControlImpl: InputElementImpl {
-        /// Gets the element that receives the focus adorner.
-        fn get_template_focus_target(this) -> Option<Ref<Control>>;
-        /// Raises the `Loaded` event.
-        fn on_loaded(this, e: &RoutedEventArgs);
-        /// Raises the `Unloaded` event.
-        fn on_unloaded(this, e: &RoutedEventArgs);
-        /// Raises the `SizeChanged` event.
-        fn on_size_changed(this, e: &SizeChangedEventArgs);
         /// Returns a new, type-specific automation peer implementation for
         /// the control.
         fn on_create_automation_peer(this) -> Ref<AutomationPeer>;
-        /// The flyout a context request on the control shows (`for_request`), or
-        /// that its keys and cancellation dismiss: `ContextFlyout` by default. A
-        /// control whose context flyout belongs to another element (a linked text
-        /// container) resolves it here, and may show none for a request. An
-        /// addition (`docs/porting/DEVIATIONS.md`, Popup).
-        fn effective_context_flyout(this, for_request: bool) -> Option<Ref<FlyoutBase>>;
-        /// A counter the control advances when it raises a newer context request
-        /// of its own while an older one is being handled; `None` by default. The
-        /// context menu and flyout drop the older request when it changed. An
-        /// addition (`docs/porting/DEVIATIONS.md`, Popup).
-        fn context_request_generation(this) -> Option<u64>;
+        cold {
+            /// Gets the element that receives the focus adorner.
+            fn get_template_focus_target(this) -> Option<Ref<Control>>;
+            /// Raises the `Loaded` event.
+            fn on_loaded(this, e: &RoutedEventArgs);
+            /// Raises the `Unloaded` event.
+            fn on_unloaded(this, e: &RoutedEventArgs);
+            /// Raises the `SizeChanged` event.
+            fn on_size_changed(this, e: &SizeChangedEventArgs);
+            /// The flyout a context request on the control shows (`for_request`), or
+            /// that its keys and cancellation dismiss: `ContextFlyout` by default. A
+            /// control whose context flyout belongs to another element (a linked text
+            /// container) resolves it here, and may show none for a request. An
+            /// addition (`docs/porting/DEVIATIONS.md`, Popup).
+            fn effective_context_flyout(this, for_request: bool) -> Option<Ref<FlyoutBase>>;
+            /// A counter the control advances when it raises a newer context request
+            /// of its own while an older one is being handled; `None` by default. The
+            /// context menu and flyout drop the older request when it changed. An
+            /// addition (`docs/porting/DEVIATIONS.md`, Popup).
+            fn context_request_generation(this) -> Option<u64>;
+        }
     }
 }
 ferroui_base::ferro_class_info!(Control { new: Control::new });
@@ -226,6 +228,7 @@ ferroui_base::ferro_overrides! { impl FerroObjectImpl for Control {
     })
     .for_every_property();
 
+    #[optimize(speed)]
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         const HANDLER: PropertyChangeHandler = PropertyChangeHandler::Control;
         // Most changes are for none of the handlers from `StyledElement` to this one.
@@ -260,6 +263,7 @@ ferroui_base::ferro_overrides! { impl FerroObjectImpl for Control {
     }
 } }
 
+#[ferroui_base::ferro_override]
 impl VisualImpl for Control {
     /// `render` is the one of the base class, and so is what a new size does to it: a class
     /// that draws nothing is not drawn again when it is resized (section 9.89).
@@ -267,6 +271,7 @@ impl VisualImpl for Control {
         Self::parent_resize_changes_drawing(this, old, new)
     }
 
+    #[optimize(speed)]
     fn on_attached_to_visual_tree_core(this: &Self, e: &VisualTreeAttachmentEventArgs) {
         Self::parent_on_attached_to_visual_tree_core(this, e);
 
@@ -275,6 +280,7 @@ impl VisualImpl for Control {
         this.schedule_on_loaded_core();
     }
 
+    #[optimize(speed)]
     fn on_detached_from_visual_tree_core(this: &Self, e: &VisualTreeAttachmentEventArgs) {
         Self::parent_on_detached_from_visual_tree_core(this, e);
 
@@ -286,6 +292,7 @@ impl VisualImpl for Control {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl InputElementImpl for Control {
     fn on_got_focus(this: &Self, e: &FocusChangedEventArgs) {
         Self::parent_on_got_focus(this, e);
@@ -386,6 +393,7 @@ impl InputElementImpl for Control {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl ControlImpl for Control {
     fn get_template_focus_target(this: &Self) -> Option<Ref<Control>> {
         Some(this.to_ref())
@@ -461,7 +469,7 @@ impl Control {
     /// Whether anybody is told of a new size of the control: its class, or a listener of the event.
     fn hears_new_size(&self) -> bool {
         let event = Self::size_changed_event();
-        let overridden = (FerroObject::vtable_of::<Control>(self).on_size_changed as usize) != (Control::vtable().on_size_changed as usize);
+        let overridden = (FerroObject::vtable_of::<Control>(self).cold.on_size_changed as usize) != (Control::vtable().cold.on_size_changed as usize);
         // No other object hears an event of the direct strategy.
         overridden || event.has_raised_subscriptions() || self.has_handler_for(event)
     }
@@ -501,6 +509,7 @@ impl Control {
         rare: RareCell::new(),
     });
 
+    #[optimize(speed)]
     pub fn new() -> Ref<Self> {
         instantiate!(Self::construct())
     }
@@ -816,8 +825,8 @@ impl Control {
             self.load_state.set(LoadState::Loaded);
 
             let event = Self::loaded_event();
-            let overridden = (FerroObject::vtable_of::<Control>(self).on_loaded as usize)
-                != (Control::vtable().on_loaded as usize);
+            let overridden = (FerroObject::vtable_of::<Control>(self).cold.on_loaded as usize)
+                != (Control::vtable().cold.on_loaded as usize);
             if overridden || event.has_raised_subscriptions() || self.has_handler_for(event) {
                 self.on_loaded(&RoutedEventArgs::with_event_and_source(event, self.to_ref()));
             }
@@ -835,8 +844,8 @@ impl Control {
                 self.load_state.set(LoadState::Unloaded);
 
                 let event = Self::unloaded_event();
-                let overridden = (FerroObject::vtable_of::<Control>(self).on_unloaded as usize)
-                    != (Control::vtable().on_unloaded as usize);
+                let overridden = (FerroObject::vtable_of::<Control>(self).cold.on_unloaded as usize)
+                    != (Control::vtable().cold.on_unloaded as usize);
                 if overridden || event.has_raised_subscriptions() || self.has_handler_for(event) {
                     self.on_unloaded(&RoutedEventArgs::with_event_and_source(event, self.to_ref()));
                 }

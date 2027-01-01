@@ -3,7 +3,7 @@ use crate::media::{BoxShadows, IBrush, IPen, ImmediateDrawingContext, RenderOpti
 use crate::media::imaging::BitmapBlendingMode;
 use crate::platform::{IDrawingContextImpl, IGeometryImpl, IGlyphRunImpl};
 use crate::media::effects::ImmutableCustomEffect;
-use crate::effects::{push_custom_effect_graph, pop_custom_effect_graph};
+use crate::effects::{try_pop_custom_effect_graph, try_push_custom_effect_graph};
 use ferroui_rendering_contracts::rendering::scene3d::Scene3DSnapshot;
 use ferroui_rendering_contracts::rendering::scene_graph::ICustomDrawOperation;
 use crate::{Matrix, Point, Rect, RoundedRect, Vector};
@@ -214,7 +214,7 @@ impl IRenderDataVisitor for ReplayVisitor<'_> {
         let mut active = false;
         if let Some(effect) = effect {
             if let Some(custom) = effect.as_custom_effect() {
-                if push_custom_effect_graph(self.context, custom, bounds) {
+                if try_push_custom_effect_graph(self.context, custom, bounds) {
                     self.effect_graphs.push((custom.clone(), bounds));
                     return ReplayScope::new(ReplayScopeKind::EffectGraph, true);
                 }
@@ -242,7 +242,7 @@ impl IRenderDataVisitor for ReplayVisitor<'_> {
             ReplayScopeKind::TextOptions => self.context.pop_text_options(),
             ReplayScopeKind::EffectGraph => {
                 let (effect, bounds) = self.effect_graphs.pop().expect("Unbalanced custom effect graph");
-                pop_custom_effect_graph(self.context, &effect, bounds);
+                try_pop_custom_effect_graph(self.context, &effect, bounds);
             }
             ReplayScopeKind::Effect => {
                 if let Some(effect_impl) = self.context.as_drawing_context_impl_with_effects() {

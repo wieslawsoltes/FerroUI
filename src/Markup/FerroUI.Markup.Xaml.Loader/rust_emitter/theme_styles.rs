@@ -143,7 +143,7 @@ impl StylePool {
         }
         let name = format!("{}_selector_value_{}", self.prefix, self.selector_values.len());
         self.items.push(format!(
-            "/// The value of a property selector of `{}` (#568).\nfn {name}() -> ::ferroui_base::BoxedValue {{\n    ::std::rc::Rc::new({expression})\n}}\n",
+            "/// The value of a property selector of `{}` (#568).\n#[optimize(size)]\nfn {name}() -> ::ferroui_base::BoxedValue {{\n    ::std::rc::Rc::new({expression})\n}}\n",
             self.document_text
         ));
         self.selector_values.insert(expression.to_string(), name.clone());
@@ -972,7 +972,7 @@ fn native_value(function: &str, values: &mut Vec<String>, value: &Value) -> Stri
         Value::Expression(expression) => {
             let name = format!("{function}_value_{}", values.len());
             values.push(format!(
-                "/// A setter value of the control theme built by `{function}` (#568).\nfn {name}() -> {MARKUP_VALUE} {{\n    {expression}\n}}\n"
+                "/// A setter value of the control theme built by `{function}` (#568).\n#[optimize(size)]\nfn {name}() -> {MARKUP_VALUE} {{\n    {expression}\n}}\n"
             ));
             name
         }
@@ -983,7 +983,7 @@ fn native_value(function: &str, values: &mut Vec<String>, value: &Value) -> Stri
                 false => "_context",
             };
             let mut text = format!(
-                "/// A setter value of the control theme built by `{function}` (#568).\nfn {name}(\n    {context}: &{CONTEXT_TYPE},\n) -> ::core::result::Result<{MARKUP_VALUE}, {LOAD_ERROR}> {{\n"
+                "/// A setter value of the control theme built by `{function}` (#568).\n#[optimize(size)]\nfn {name}(\n    {context}: &{CONTEXT_TYPE},\n) -> ::core::result::Result<{MARKUP_VALUE}, {LOAD_ERROR}> {{\n"
             );
             for statement in statements {
                 text.push_str(statement);

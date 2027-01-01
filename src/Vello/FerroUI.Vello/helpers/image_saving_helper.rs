@@ -76,9 +76,37 @@ fn save_jpeg(image: &ImageData, stream: &mut dyn Write, quality: u8) -> io::Resu
         return Err(io::Error::other("Could not encode image"));
     }
 
+    struct RgbaImageBuffer<'a>(&'a [u8], u16, u16);
+
+    impl jpeg_encoder::ImageBuffer for RgbaImageBuffer<'_> {
+        fn get_jpeg_color_type(&self) -> jpeg_encoder::JpegColorType {
+            jpeg_encoder::JpegColorType::Ycbcr
+        }
+
+        fn width(&self) -> u16 {
+            self.1
+        }
+
+        fn height(&self) -> u16 {
+            self.2
+        }
+
+        fn fill_buffers(&self, y: u16, buffers: &mut [Vec<u8>; 4]) {
+            let row_bytes = usize::from(self.1) * 4;
+            let start = usize::from(y) * row_bytes;
+            let line = &self.0[start..start + row_bytes];
+            for pixel in line.chunks_exact(4) {
+                let (luma, cb, cr) = jpeg_encoder::rgb_to_ycbcr(pixel[0], pixel[1], pixel[2]);
+                buffers[0].push(luma);
+                buffers[1].push(cb);
+                buffers[2].push(cr);
+            }
+        }
+    }
+
     let mut encoder = jpeg_encoder::Encoder::new(stream, quality.max(1));
     encoder.set_sampling_factor(jpeg_encoder::SamplingFactor::F_2_2);
     encoder.set_chroma_subsampling_method(jpeg_encoder::ChromaSubsamplingMethod::Average);
     // The alpha of the pixels is passed over by the encoder.
-    encoder.encode(image.data.data(), width, height, jpeg_encoder::ColorType::Rgba).map_err(io::Error::other)
+    encoder.encode_image(RgbaImageBuffer(image.data.data(), width, height)).map_err(io::Error::other)
 }

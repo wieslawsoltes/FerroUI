@@ -71,6 +71,7 @@ ferro_class! {
 ferro_class_info!(LayoutContext {});
 ferro_impl_classes!(LayoutContext: FerroObjectImpl);
 
+#[ferroui_base::ferro_override]
 impl LayoutContextImpl for LayoutContext {
     fn layout_state_core(this: &Self) -> Option<BoxedValue> {
         this.host().layout_state()
@@ -161,6 +162,7 @@ ferro_class_info!(VirtualizingLayoutContext {
 });
 ferro_impl_classes!(VirtualizingLayoutContext: FerroObjectImpl, LayoutContextImpl);
 
+#[ferroui_base::ferro_override]
 impl VirtualizingLayoutContextImpl for VirtualizingLayoutContext {
     fn item_count_core(this: &Self) -> i32 {
         this.host().item_count()
@@ -264,6 +266,7 @@ ferro_class_info!(NonVirtualizingLayoutContext {
     new: NonVirtualizingLayoutContext::new
 });
 ferro_impl_classes!(NonVirtualizingLayoutContext: FerroObjectImpl, LayoutContextImpl);
+#[ferroui_base::ferro_override]
 impl NonVirtualizingLayoutContextImpl for NonVirtualizingLayoutContext {
     fn children_core(this: &Self) -> Vec<Ref<Control>> {
         this.host().children()

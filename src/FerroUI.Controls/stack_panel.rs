@@ -45,6 +45,7 @@ ferro_impl_classes!(
 
 ferroui_base::ferro_impl_classes!(StackPanel: FerroObjectImpl);
 
+#[ferroui_base::ferro_override]
 impl LayoutableImpl for StackPanel {
     /// General stack panel layout behaviour is to grow unbounded in the
     /// "stacking" direction (size to content). Children in this dimension are
@@ -67,6 +68,7 @@ impl LayoutableImpl for StackPanel {
         Some(if horizontal { hold.any_width() } else { hold.any_height() })
     }
 
+    #[optimize(speed)]
     fn measure_override(this: &Self, available_size: Size) -> Size {
         let mut stack_desired_size = Size::default();
         let children = this.children().snapshot();
@@ -124,6 +126,7 @@ impl LayoutableImpl for StackPanel {
     }
 
     /// Content arrangement.
+    #[optimize(speed)]
     fn arrange_override(this: &Self, final_size: Size) -> Size {
         let children = this.children().snapshot();
         // Read once: the arrangement of every child is given it.
@@ -162,6 +165,7 @@ impl LayoutableImpl for StackPanel {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl StackPanelImpl for StackPanel {
     fn arrange_child(_this: &Self, child: &Ref<Control>, rect: Rect, _panel_size: Size, _orientation: Orientation) {
         child.arrange(rect);
@@ -299,6 +303,7 @@ impl StackPanel {
 
     ferroui_base::ferro_construct!(StackPanel { base: Panel::construct() });
 
+    #[optimize(speed)]
     pub fn new() -> Ref<Self> {
         ferroui_base::instantiate!(Self::construct())
     }

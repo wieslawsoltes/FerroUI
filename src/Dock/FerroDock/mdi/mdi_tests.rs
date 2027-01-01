@@ -377,6 +377,7 @@ struct Measured {
 ferro_class!(Measured:Control);
 ferroui_base::ferro_class_info!(Measured {});
 ferro_impl_classes!(Measured:FerroObjectImpl,StyledElementImpl,VisualImpl,InteractiveImpl,InputElementImpl,ControlImpl);
+#[ferroui_base::ferro_override]
 impl LayoutableImpl for Measured {
     fn measure_override(this: &Self, size: Size) -> Size {
         this.measures.borrow_mut().push(size);

@@ -55,6 +55,7 @@ struct Inner {
 /// The failure of [`FerroPropertyRegistry::get_registered_direct_for`], compiled once instead of
 /// once for each value type.
 #[cold]
+#[optimize(size)]
 #[inline(never)]
 pub(crate) fn direct_not_registered(owner: &'static TypeInfo, property: &FerroProperty, o: &FerroObject) {
     crate::refuse!(Argument, (), "Property '{}.{}' not registered on '{}'", owner, property.name(), o.get_type())

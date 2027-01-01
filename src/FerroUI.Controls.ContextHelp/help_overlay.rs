@@ -58,6 +58,7 @@ ferroui_base::ferro_class_info!(HelpOverlay {
 });
 ferro_impl_classes!(HelpOverlay: StyledElementImpl, VisualImpl, InteractiveImpl, InputElementImpl, ControlImpl);
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for HelpOverlay {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
@@ -114,6 +115,7 @@ impl FerroObjectImpl for HelpOverlay {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl LayoutableImpl for HelpOverlay {
     fn measure_override(this: &Self, available_size: Size) -> Size {
         let card = Size::new(this.card_width().max(0.0), this.card_height().max(0.0));

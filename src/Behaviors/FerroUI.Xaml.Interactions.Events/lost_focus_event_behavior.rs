@@ -27,6 +27,7 @@ ferro_class! {
 
 ferroui_base::ferro_impl_classes!(LostFocusEventBehavior: FerroObjectImpl, StyledElementImpl);
 
+#[ferroui_base::ferro_override]
 impl LostFocusEventBehaviorImpl for LostFocusEventBehavior {
     fn on_lost_focus(_this: &Self, _sender: &Interactive, _e: &FocusChangedEventArgs) {}
 }

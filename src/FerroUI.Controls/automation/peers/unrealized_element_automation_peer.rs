@@ -11,6 +11,7 @@ pub struct UnrealizedElementAutomationPeer {
 ferro_class!(UnrealizedElementAutomationPeer: AutomationPeer);
 ferroui_base::ferro_class_info!(UnrealizedElementAutomationPeer {});
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for UnrealizedElementAutomationPeer {}
 
 ferroui_base::ferro_overrides! { impl AutomationPeerImpl for UnrealizedElementAutomationPeer {

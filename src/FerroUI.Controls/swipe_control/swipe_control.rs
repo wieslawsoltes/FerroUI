@@ -168,6 +168,7 @@ ferro_properties! { impl SwipeControl {
     }
 } }
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for SwipeControl {
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         Self::parent_on_property_changed(this, change);
@@ -185,8 +186,10 @@ impl FerroObjectImpl for SwipeControl {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl ControlImpl for SwipeControl {}
 
+#[ferroui_base::ferro_override]
 impl TemplatedControlImpl for SwipeControl {
     fn on_apply_template(this: &Self, args: &TemplateAppliedEventArgs) {
         Self::parent_on_apply_template(this, args);
@@ -211,6 +214,7 @@ impl TemplatedControlImpl for SwipeControl {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl InputElementImpl for SwipeControl {
     /// WinUI's `OnPointerPressedEvent`: touch (and pen) are redirected to the interaction tracker.
     fn on_pointer_pressed(this: &Self, e: &PointerPressedEventArgs) {

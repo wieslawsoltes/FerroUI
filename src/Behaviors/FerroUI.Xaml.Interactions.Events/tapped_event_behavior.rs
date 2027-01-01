@@ -29,6 +29,7 @@ ferro_class! {
 
 ferroui_base::ferro_impl_classes!(TappedEventBehavior: FerroObjectImpl, StyledElementImpl);
 
+#[ferroui_base::ferro_override]
 impl TappedEventBehaviorImpl for TappedEventBehavior {
     fn on_tapped(_this: &Self, _sender: &Interactive, _e: &dyn IRoutedEventArgs) {}
 }

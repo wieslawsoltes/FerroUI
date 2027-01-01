@@ -29,6 +29,7 @@ ferro_class_info!(SelectionOverlayAdorner {
         },
     ] },
 });
+#[ferroui_base::ferro_override]
 impl VisualImpl for SelectionOverlayAdorner {
     fn render(this: &Self, context: &mut DrawingContext<'_>) {
         Self::parent_render(this, context);

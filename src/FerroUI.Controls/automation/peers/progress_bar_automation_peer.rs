@@ -19,6 +19,7 @@ ferroui_base::ferro_class_info!(ProgressBarAutomationPeer {
     interfaces: [Rc<dyn IRangeValueProvider> => ProviderAdapter::as_range_value_provider]
 });
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for ProgressBarAutomationPeer {}
 ferroui_base::ferro_impl_classes!(ProgressBarAutomationPeer: ControlAutomationPeerImpl);
 ferroui_base::ferro_impl_classes!(ProgressBarAutomationPeer: RangeBaseAutomationPeerImpl);

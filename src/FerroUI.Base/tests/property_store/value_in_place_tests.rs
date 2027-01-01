@@ -248,6 +248,7 @@ struct Hearing {
 ferro_class!(Hearing: Layoutable);
 ferro_impl_classes!(Hearing: StyledElementImpl, VisualImpl, LayoutableImpl);
 
+#[crate::ferro_override]
 impl FerroObjectImpl for Hearing {
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         Self::parent_on_property_changed(this, change);

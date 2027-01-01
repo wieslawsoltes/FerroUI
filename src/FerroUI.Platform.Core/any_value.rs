@@ -36,6 +36,7 @@ pub trait AnyValue: Any {
 }
 
 impl<T: PartialEq + 'static> AnyValue for T {
+    #[optimize(speed)]
     fn any_value_eq(&self, other: &dyn AnyValue) -> bool {
         // SAFETY: the operations are those of `self`, the comparison is that of its type, and the implementation is this one.
         unsafe { equals_of_one_type(std::ptr::from_ref(self).cast(), other, Parts::of(self).operations, same_value::<T>) }
@@ -87,6 +88,7 @@ const _: () = {
 ///
 /// # Safety
 /// `value` and `other` point to values of `T` that live for the call.
+#[optimize(speed)]
 unsafe fn same_value<T: PartialEq + 'static>(value: *const (), other: *const ()) -> bool {
     // SAFETY: the caller's.
     unsafe { value_equals(&*value.cast::<T>(), &*other.cast::<T>()) }
@@ -100,6 +102,7 @@ unsafe fn same_value<T: PartialEq + 'static>(value: *const (), other: *const ())
 /// The operations are those of the value at `place`, by the implementation for every `PartialEq` type, which is the value itself. `same` compares
 /// two values of its type.
 #[inline(never)]
+#[optimize(speed)]
 unsafe fn equals_of_one_type(place: *const (), other: &dyn AnyValue, operations: *const (), same: unsafe fn(*const (), *const ()) -> bool) -> bool {
     let others = Parts::of(other);
     if others.operations == operations {
@@ -138,6 +141,7 @@ unsafe fn equals_what_is_held(place: *const (), held: &dyn Any, id: &TypeId, sam
 /// and a floating-point value that is not a number equals another that is not
 /// a number, bare or nullable.
 #[inline]
+#[optimize(speed)]
 pub fn value_equals<T: PartialEq + 'static>(a: &T, b: &T) -> bool {
     a == b || both_not_a_number(a, b)
 }

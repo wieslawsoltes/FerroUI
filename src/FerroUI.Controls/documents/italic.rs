@@ -17,6 +17,7 @@ ferro_class!(Italic: Span);
 ferroui_base::ferro_class_info!(Italic { new: Italic::new });
 ferro_impl_classes!(Italic: StyledElementImpl, TextElementImpl, InlineImpl);
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for Italic {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);

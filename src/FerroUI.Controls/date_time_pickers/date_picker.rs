@@ -96,6 +96,7 @@ ferro_impl_classes!(
     InputElementImpl
 );
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for DatePicker {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
@@ -139,6 +140,7 @@ impl FerroObjectImpl for DatePicker {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl TemplatedControlImpl for DatePicker {
     fn on_apply_template(this: &Self, e: &TemplateAppliedEventArgs) {
         this.are_controls_available.set(false);
@@ -259,12 +261,14 @@ impl TemplatedControlImpl for DatePicker {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl ControlImpl for DatePicker {
     fn on_create_automation_peer(this: &Self) -> Ref<crate::automation::peers::AutomationPeer> {
         crate::automation::peers::DatePickerAutomationPeer::new(this).upcast()
     }
 }
 
+#[ferroui_base::ferro_override]
 impl DatePickerImpl for DatePicker {
     fn on_selected_date_changed(this: &Self, e: &DatePickerSelectedValueChangedEventArgs) {
         for (_, handler) in this.selected_date_changed.snapshot().iter() {

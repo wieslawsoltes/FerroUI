@@ -244,10 +244,12 @@ ferroui_base::ferro_overrides! { impl FerroObjectImpl for TextPresenter {
     }
 } }
 
+#[ferroui_base::ferro_override]
 impl VisualImpl for TextPresenter {
     /// Renders the `TextPresenter` to a drawing context.
     ///
     /// This member is sealed.
+    #[optimize(speed)]
     fn render(this: &Self, context: &mut DrawingContext) {
         let selection_start = this.selection_start();
         let selection_end = this.selection_end();
@@ -331,6 +333,7 @@ impl VisualImpl for TextPresenter {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl InputElementImpl for TextPresenter {
     fn on_pointer_pressed(this: &Self, e: &PointerPressedEventArgs) {
         Self::parent_on_pointer_pressed(this, e);
@@ -353,6 +356,7 @@ impl InputElementImpl for TextPresenter {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl LayoutableImpl for TextPresenter {
     fn on_measure_invalidated(this: &Self) {
         this.editing.layout_is_stale.set(true);
@@ -360,6 +364,7 @@ impl LayoutableImpl for TextPresenter {
         Self::parent_on_measure_invalidated(this);
     }
 
+    #[optimize(speed)]
     fn measure_override(this: &Self, available_size: Size) -> Size {
         this.set_text_layout_constraint(available_size);
 
@@ -376,6 +381,7 @@ impl LayoutableImpl for TextPresenter {
         size
     }
 
+    #[optimize(speed)]
     fn arrange_override(this: &Self, mut final_size: Size) -> Size {
         let final_width = final_size.width;
 
@@ -402,6 +408,7 @@ impl LayoutableImpl for TextPresenter {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl TextPresenterImpl for TextPresenter {
     fn create_text_layout(this: &Self) -> Rc<TextLayout> {
         let caret_index = this.caret_index();

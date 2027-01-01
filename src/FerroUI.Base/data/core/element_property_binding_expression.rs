@@ -93,6 +93,7 @@ impl ElementPropertyBindingExpression {
 
     /// The element does not live any more. The scope says that there is none once it is complete: until then the target keeps the value it has.
     #[cold]
+    #[optimize(size)]
     fn source_is_gone(&self, name_scope: &dyn INameScope) {
         let search = name_scope.find_async(&self.name);
         if search.is_completed() {

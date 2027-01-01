@@ -101,6 +101,7 @@ impl ContentOnDemand {
     }
 
     #[cold]
+    #[optimize(size)]
     #[inline(never)]
     fn add_waiting(owner: &dyn IContentOnDemand, object: &FerroObject) {
         let Some(content) = owner.content_on_demand().waiting.borrow_mut().take() else { return };

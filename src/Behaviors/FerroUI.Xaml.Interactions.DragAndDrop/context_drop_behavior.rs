@@ -30,6 +30,7 @@ ferro_properties! {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl ContextDropBehaviorBaseImpl for ContextDropBehavior {
     fn on_enter(
         this: &Self,

@@ -106,6 +106,7 @@ ferro_properties! { impl TabViewEqualWidthPanel {
     );
 } }
 
+#[ferroui_base::ferro_override]
 impl LayoutableImpl for TabViewEqualWidthPanel {
     fn measure_override(this: &Self, available_size: Size) -> Size {
         let children = this.children().snapshot();
@@ -182,6 +183,7 @@ impl LayoutableImpl for TabViewEqualWidthPanel {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl VisualImpl for TabViewEqualWidthPanel {
     fn on_attached_to_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
         Self::parent_on_attached_to_visual_tree(this, e);

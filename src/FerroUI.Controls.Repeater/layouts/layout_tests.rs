@@ -24,6 +24,7 @@ struct MeasureItem {
 }
 ferro_class!(MeasureItem: Control);
 ferro_impl_classes!(MeasureItem: FerroObjectImpl, StyledElementImpl, VisualImpl, InteractiveImpl, InputElementImpl, ControlImpl);
+#[ferroui_base::ferro_override]
 impl LayoutableImpl for MeasureItem {
     fn measure_override(this: &Self, _available: Size) -> Size {
         this.size.get()

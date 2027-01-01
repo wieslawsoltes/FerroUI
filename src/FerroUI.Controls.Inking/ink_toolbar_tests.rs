@@ -1166,6 +1166,7 @@ struct CustomNibPen {
 }
 ferroui_base::ferro_class!(CustomNibPen:InkToolbarCustomPen);
 ferroui_base::ferro_impl_classes!(CustomNibPen:FerroObjectImpl);
+#[ferroui_base::ferro_override]
 impl InkToolbarCustomPenImpl for CustomNibPen {
     fn create_ink_drawing_attributes_core(
         _this: &Self,

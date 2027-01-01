@@ -39,6 +39,7 @@ ferro_class! {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for Camera {
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         Self::parent_on_property_changed(this, change);
@@ -50,6 +51,7 @@ impl FerroObjectImpl for Camera {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl CameraImpl for Camera {
     fn get_view_matrix(this: &Self) -> Matrix3D {
         let mut matrix = Matrix3D::IDENTITY;
@@ -130,6 +132,7 @@ pub struct ProjectionCamera {
 ferro_class!(ProjectionCamera: Camera);
 ferro_impl_classes!(ProjectionCamera: FerroObjectImpl);
 
+#[ferroui_base::ferro_override]
 impl CameraImpl for ProjectionCamera {
     fn get_view_matrix(this: &Self) -> Matrix3D {
         let mut matrix = create_view_matrix(this.position(), this.look_direction(), this.up_direction());
@@ -247,6 +250,7 @@ ferro_class_info!(PerspectiveCamera {
 });
 ferro_impl_classes!(PerspectiveCamera: FerroObjectImpl);
 
+#[ferroui_base::ferro_override]
 impl CameraImpl for PerspectiveCamera {
     fn get_projection_matrix(this: &Self, aspect_ratio: f64, near: f64, far: f64) -> Matrix3D {
         // The field of view is horizontal: the vertical scale is the horizontal one times the
@@ -327,6 +331,7 @@ ferro_class_info!(OrthographicCamera {
 });
 ferro_impl_classes!(OrthographicCamera: FerroObjectImpl);
 
+#[ferroui_base::ferro_override]
 impl CameraImpl for OrthographicCamera {
     fn get_projection_matrix(this: &Self, aspect_ratio: f64, near: f64, far: f64) -> Matrix3D {
         let m11 = 2.0 / this.width();
@@ -395,6 +400,7 @@ ferro_class_info!(MatrixCamera {
 });
 ferro_impl_classes!(MatrixCamera: FerroObjectImpl);
 
+#[ferroui_base::ferro_override]
 impl CameraImpl for MatrixCamera {
     fn get_view_matrix(this: &Self) -> Matrix3D {
         let mut matrix = this.view_matrix();

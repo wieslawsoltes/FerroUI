@@ -40,7 +40,7 @@ ferroui-base = { workspace = true, features = ["markup-functions"] }
 ferroui-controls = { workspace = true }
 ferroui-markup = { workspace = true }
 ferroui-markup-xaml = { workspace = true }
-ferroui-themes-winui = { workspace = true }
+ferroui-themes-winui = { path = "../../src/FerroUI.Themes.WinUI", default-features = false }
 ferroui-view = { workspace = true }
 ferroui-desktop = { path = "../../src/FerroUI.Desktop", default-features = false }
 sample-support = { path = "../SampleSupport" }

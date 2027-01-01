@@ -83,6 +83,7 @@ pub struct ConstructionProgram {
 }
 
 #[cold]
+#[optimize(size)]
 fn invalid() -> XamlLoadError {
     XamlLoadError::with_message("Invalid compiled XAML construction program or import")
 }

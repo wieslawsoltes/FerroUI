@@ -72264,7 +72264,7 @@
    "doc": "Whether the user can zoom the content of a scroll viewer (WinUI `Microsoft.UI.Xaml.Controls.ZoomMode`; not upstream, see docs/porting/winui-composition.md, phase 7)."
   }
  ],
- "model_fingerprint": -2197188337689247384,
+ "model_fingerprint": -988532583895513982,
  "generated_areas": [
   {
    "name": "base",
@@ -75488,6 +75488,7 @@
     "ferro_gesture_recognizer_collection_value_equals",
     "ferro_routed_event_handler_token_value_equals",
     "ferro_routed_event_handler_token_value_hash",
+    "ferro_async_bitmap_image_value_equals",
     "ferro_image_cache_key_value_equals",
     "ferro_image_cache_key_value_hash",
     "ferro_geometry_collection_value_equals",
@@ -80203,6 +80204,8 @@
     "ferro_base_null_handle",
     "ferro_base_note_application_drawing",
     "ferro_base_has_application_drawings",
+    "ferro_base_try_push_custom_effect_graph",
+    "ferro_base_try_pop_custom_effect_graph",
     "ferro_base_push_custom_effect_graph",
     "ferro_base_pop_custom_effect_graph",
     "ferro_base_custom_effect_graph_padding",
@@ -111130,7 +111133,9 @@
     "system-core"
    ],
    "structs": [],
-   "functions": []
+   "functions": [
+    "ferro_freedesktop_im_module_variable"
+   ]
   },
   {
    "name": "native",

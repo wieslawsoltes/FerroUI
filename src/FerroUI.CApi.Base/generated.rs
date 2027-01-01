@@ -50739,6 +50739,23 @@ pub unsafe extern "C" fn ferro_routed_event_handler_token_value_hash(this: Ferro
     })
 }
 
+/// Calls `ferroui_base::media::imaging::AsyncBitmapImage::value_equals` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_async_bitmap_image_value_equals(this: FerroHandle, other: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        crate::opaque::with::<::ferroui_base::media::imaging::AsyncBitmapImage, _>(this, |receiver| {
+            crate::opaque::with::<::ferroui_base::media::imaging::AsyncBitmapImage, _>(other, |other| {
+                let result = ::std::cmp::PartialEq::eq(receiver, other);
+                out.set(result);
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_base::media::imaging::ImageCacheKey::value_equals` (generated; see `include/ferroui_base.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_image_cache_key_value_equals(this: FerroHandle, other: FerroHandle, out: *mut bool) -> FerroStatus {
@@ -111126,6 +111143,42 @@ pub unsafe extern "C" fn ferro_base_has_application_drawings(out: *mut bool) -> 
         shim::ui()?;
         let result = ::ferroui_base::rendering::composition::drawing::has_application_drawings();
         out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::rendering::composition::effects::try_push_custom_effect_graph` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_base_try_push_custom_effect_graph(canvas: FerroHandle, effect: FerroHandle, bounds: crate::FerroBaseRect, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        crate::opaque::with_mut_dyn::<dyn ::ferroui_base::platform::IDrawingContextImpl, _>(canvas, |canvas| {
+            crate::opaque::with::<::ferroui_base::media::ImmutableCustomEffect, _>(effect, |effect| {
+                let result = ::ferroui_base::rendering::composition::effects::try_push_custom_effect_graph(canvas, effect, bounds.into_rust()?);
+                out.set(result);
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::rendering::composition::effects::try_pop_custom_effect_graph` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_base_try_pop_custom_effect_graph(canvas: FerroHandle, effect: FerroHandle, bounds: crate::FerroBaseRect, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        crate::opaque::with_mut_dyn::<dyn ::ferroui_base::platform::IDrawingContextImpl, _>(canvas, |canvas| {
+            crate::opaque::with::<::ferroui_base::media::ImmutableCustomEffect, _>(effect, |effect| {
+                let result = ::ferroui_base::rendering::composition::effects::try_pop_custom_effect_graph(canvas, effect, bounds.into_rust()?);
+                out.set(result);
+                Ok(())
+            })?;
+            Ok(())
+        })?;
         Ok(())
     })
 }

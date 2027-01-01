@@ -187,6 +187,7 @@ impl MaterialTextFieldLayout {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl LayoutableImpl for MaterialTextFieldLayout {
     fn measure_override(this: &Self, available: Size) -> Size {
         use MaterialTextFieldSlot::*;

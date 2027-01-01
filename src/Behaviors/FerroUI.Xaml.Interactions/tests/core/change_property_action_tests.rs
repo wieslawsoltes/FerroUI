@@ -50,6 +50,7 @@ pub(crate) struct ThrowingReversibleAction {
 ferro_class!(ThrowingReversibleAction: StyledElementAction);
 ferroui_base::ferro_impl_classes!(ThrowingReversibleAction: FerroObjectImpl, StyledElementImpl);
 
+#[ferroui_base::ferro_override]
 impl StyledElementActionImpl for ThrowingReversibleAction {
     fn execute(
         _this: &Self,

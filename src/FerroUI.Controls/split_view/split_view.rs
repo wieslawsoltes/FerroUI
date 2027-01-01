@@ -122,6 +122,7 @@ ferroui_base::ferro_overrides! { impl FerroObjectImpl for SplitView {
     }
 } }
 
+#[ferroui_base::ferro_override]
 impl VisualImpl for SplitView {
     fn on_attached_to_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
         Self::parent_on_attached_to_visual_tree(this, e);
@@ -138,6 +139,7 @@ impl VisualImpl for SplitView {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl InputElementImpl for SplitView {
     fn on_key_down(this: &Self, e: &KeyEventArgs) {
         if !e.handled() && e.key == Key::Escape && this.is_pane_open() && this.is_in_overlay_mode() {
@@ -149,6 +151,7 @@ impl InputElementImpl for SplitView {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl TemplatedControlImpl for SplitView {
     fn on_apply_template(this: &Self, e: &TemplateAppliedEventArgs) {
         Self::parent_on_apply_template(this, e);
@@ -160,6 +163,7 @@ impl TemplatedControlImpl for SplitView {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl ContentControlImpl for SplitView {
     fn register_content_presenter(this: &Self, presenter: &ContentPresenter) -> bool {
         let result = Self::parent_register_content_presenter(this, presenter);
@@ -172,6 +176,7 @@ impl ContentControlImpl for SplitView {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl SplitViewImpl for SplitView {
     fn on_pane_opening(this: &Self, args: &CancelRoutedEventArgs) {
         this.raise_event(args);

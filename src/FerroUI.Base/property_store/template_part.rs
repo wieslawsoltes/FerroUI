@@ -77,6 +77,12 @@ const COVERS: usize = (u32::BITS - 1) as usize;
 /// Flag in bit 31 of `TemplatePart::covered`: at least one stored `BoxedValue` has `any_value_held().is_some()` (e.g. `EnumMemberValue`).
 const COVERED_INDIRECT: u32 = 1 << 31;
 
+pub(super) enum DirectData {
+    Found(*const ()),
+    Indirect,
+    Miss,
+}
+
 /// What the list has for a property.
 pub(super) struct GivenByTemplate {
     pub index: usize,
@@ -101,13 +107,6 @@ struct Link {
 
 /// The part of an element, with its values.
 pub(super) struct PartBox(NonNull<TemplatePart>, PhantomData<(TemplatePart, BoxedValue)>);
-
-/// Result of [`Part::direct_value_of`].
-pub(super) enum DirectTemplate<'a, T> {
-    Found(&'a T),
-    Miss,
-    Indirect,
-}
 
 /// A part that is read where it is.
 #[derive(Clone, Copy)]
@@ -207,10 +206,9 @@ impl<'a> Part<'a> {
         }
     }
 
-    /// Direct typed lookup for `id` when every stored value in this part is a direct `Rc<T>` (no `any_value_held` indirection).
-    /// Returns `DirectTemplate::Found(&T)`, `DirectTemplate::Miss` (absent or covered), or `DirectTemplate::Indirect` (caller falls back).
-    #[inline(always)]
-    pub(super) unsafe fn direct_value_of<T: 'static>(self, id: u32) -> DirectTemplate<'a, T> {
+    /// Non-generic direct lookup for `id` returning the raw payload pointer `data_of(boxed)`.
+    #[inline(never)]
+    pub(super) unsafe fn direct_data_of(self, id: u32) -> DirectData {
         debug_assert!(self.len() > 0);
         // SAFETY: every live `TemplatePart` has `count >= 1` and its shape initialized in `PartBox::of`.
         let shape = unsafe { self.shape_unchecked() };
@@ -218,47 +216,40 @@ impl<'a> Part<'a> {
             let flags = self.covered.get();
             if flags != 0 {
                 if flags & 1 != 0 {
-                    return DirectTemplate::Miss;
+                    return DirectData::Miss;
                 }
                 if flags & COVERED_INDIRECT != 0 {
-                    return DirectTemplate::Indirect;
+                    return DirectData::Indirect;
                 }
             }
             let Some(boxed) = self.value_at(0) else {
-                return DirectTemplate::Miss;
+                return DirectData::Miss;
             };
-            // SAFETY: `flags & COVERED_INDIRECT == 0` guarantees `any_value_held().is_none()` for every stored box, and `fits` verified
-            // the value's concrete type matches the property's value type `T`.
-            let value = unsafe { rc_concrete_ref::<T, dyn crate::AnyValue>(boxed) };
-            debug_assert_eq!(std::ptr::from_ref(value).cast::<()>(), data_of(boxed));
-            return DirectTemplate::Found(value);
+            return DirectData::Found(data_of(boxed));
         }
         if self.presence.get() & bloom_bit(id) == 0 {
-            return DirectTemplate::Miss;
+            return DirectData::Miss;
         }
         let count = self.len();
         if count <= 1 {
-            return DirectTemplate::Miss;
+            return DirectData::Miss;
         }
         let Some(at) = (unsafe { shape.place_after_first_unchecked(count, id) }) else {
-            return DirectTemplate::Miss;
+            return DirectData::Miss;
         };
         let flags = self.covered.get();
         if flags != 0 {
             if at < COVERS && (flags >> at) & 1 != 0 {
-                return DirectTemplate::Miss;
+                return DirectData::Miss;
             }
             if flags & COVERED_INDIRECT != 0 {
-                return DirectTemplate::Indirect;
+                return DirectData::Indirect;
             }
         }
         let Some(boxed) = self.value_at(at) else {
-            return DirectTemplate::Miss;
+            return DirectData::Miss;
         };
-        // SAFETY: as above.
-        let value = unsafe { rc_concrete_ref::<T, dyn crate::AnyValue>(boxed) };
-        debug_assert_eq!(std::ptr::from_ref(value).cast::<()>(), data_of(boxed));
-        DirectTemplate::Found(value)
+        DirectData::Found(data_of(boxed))
     }
 
     /// The `StyleState` stored inside a lone `TemplatePart`, if any.
@@ -900,6 +891,7 @@ impl ValueStore {
     /// an expression that goes on with the value and the subscription. Where a rule stands over it, the value of that becomes the effective value. Nobody is
     /// told, as no value changes.
     #[cold]
+    #[optimize(size)]
     #[inline(never)]
     pub(crate) fn write_out_template(&self, owner: &FerroObject) {
         if !self.has_template_part() {

@@ -67,6 +67,7 @@ ferro_impl_classes!(
 );
 ferro_class_info!(PlatformListSample { new: PlatformListSample::new });
 
+#[ferroui_base::ferro_override]
 impl NativeControlHostImpl for PlatformListSample {
     fn create_native_control_core(this: &Self, parent: Rc<dyn IPlatformHandle>) -> Rc<dyn IPlatformHandle> {
         match Self::implementation() {

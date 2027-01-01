@@ -72,6 +72,7 @@ crate::ferro_thread_local! {
 }
 
 #[cold]
+#[optimize(size)]
 pub(crate) fn setters_changed() {
     VERSION.with(|version| version.set(version.get().wrapping_add(1)));
 }
@@ -205,6 +206,7 @@ impl Setter {
 
     /// The binding of the resource the setter refers to, which is its value from now on.
     #[cold]
+    #[optimize(size)]
     fn make_binding(&self) -> Option<SetterValue> {
         let resource = match &*self.value.borrow() {
             Held::Value(value) => return value.clone(),

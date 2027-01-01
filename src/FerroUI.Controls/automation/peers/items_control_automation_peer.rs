@@ -25,6 +25,7 @@ ferro_class! {
 }
 ferroui_base::ferro_class_info!(ItemsControlAutomationPeer { interfaces: [Rc<dyn IScrollProvider> => ProviderAdapter::as_scroll_provider] });
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for ItemsControlAutomationPeer {}
 ferroui_base::ferro_impl_classes!(ItemsControlAutomationPeer: ControlAutomationPeerImpl);
 

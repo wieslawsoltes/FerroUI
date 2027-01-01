@@ -164,6 +164,7 @@ ferro_properties! { impl WizardHeader, also [
     }
 }
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for WizardHeader {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
@@ -183,6 +184,7 @@ impl FerroObjectImpl for WizardHeader {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl TemplatedControlImpl for WizardHeader {
     fn on_apply_template(this: &Self, e: &TemplateAppliedEventArgs) {
         Self::parent_on_apply_template(this, e);
@@ -454,6 +456,7 @@ ferro_properties! { impl WizardStepView, also [
     }
 }
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for WizardStepView {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
@@ -717,6 +720,7 @@ ferro_properties! { impl WizardFooter, also [
     }
 }
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for WizardFooter {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
@@ -736,6 +740,7 @@ impl FerroObjectImpl for WizardFooter {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl TemplatedControlImpl for WizardFooter {
     fn on_apply_template(this: &Self, e: &TemplateAppliedEventArgs) {
         Self::parent_on_apply_template(this, e);

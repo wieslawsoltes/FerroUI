@@ -18,6 +18,7 @@ impl NewApplication for App {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl ApplicationImpl for App {
     /// The load of the document by the XAML loader (`Load(this)`). `App.xaml` names no class,
     /// so its markup is not the compiled markup of this class: the load fails, as the load of

@@ -58,6 +58,7 @@ ferro_class_info!(EventTriggerBase {
 
 ferroui_base::ferro_impl_classes!(EventTriggerBase: StyledElementImpl);
 
+#[ferroui_base::ferro_override]
 impl EventTriggerBaseImpl for EventTriggerBase {
     fn attached_to_visual_tree(this: &Self, _sender: Option<&BoxedValue>, event_args: &BoxedValue) {
         this.on_event(Some(event_args));

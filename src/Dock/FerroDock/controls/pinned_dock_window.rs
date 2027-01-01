@@ -28,6 +28,7 @@ ferroui_base::ferro_overrides! { impl StyledElementImpl for PinnedDockWindow {
         <Self as ferroui_base::StaticType>::TYPE
     }
 } }
+#[ferroui_base::ferro_override]
 impl ControlImpl for PinnedDockWindow {
     fn on_create_automation_peer(this: &Self) -> Ref<AutomationPeer> {
         PinnedDockWindowAutomationPeer::new(this).upcast()

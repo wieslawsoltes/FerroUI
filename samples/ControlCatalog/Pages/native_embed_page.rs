@@ -62,6 +62,7 @@ ferro_class_info!(NativeEmbedPage {
 });
 xaml_class!(NativeEmbedPage, "/Pages/NativeEmbedPage.xaml");
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for NativeEmbedPage {
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         Self::parent_on_property_changed(this, change);
@@ -265,6 +266,7 @@ ferro_class_info!(EmbedSample {
     },
 });
 
+#[ferroui_base::ferro_override]
 impl NativeControlHostImpl for EmbedSample {
     fn create_native_control_core(this: &Self, parent: Rc<dyn IPlatformHandle>) -> Rc<dyn IPlatformHandle> {
         match Self::implementation() {

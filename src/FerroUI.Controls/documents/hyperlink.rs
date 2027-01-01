@@ -111,6 +111,7 @@ ferroui_base::ferro_class_info!(Hyperlink {
 
 ferroui_base::ferro_impl_classes!(Hyperlink: StyledElementImpl, TextElementImpl, InlineImpl);
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for Hyperlink {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);

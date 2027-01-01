@@ -223,6 +223,7 @@ pub(crate) struct RecordingAction {
 ferro_class!(RecordingAction: StyledElementAction);
 ferroui_base::ferro_impl_classes!(RecordingAction: FerroObjectImpl, StyledElementImpl);
 
+#[ferroui_base::ferro_override]
 impl StyledElementActionImpl for RecordingAction {
     fn execute(this: &Self, sender: Option<&BoxedValue>, parameter: Option<&BoxedValue>) -> Option<BoxedValue> {
         this.execute_count.set(this.execute_count.get() + 1);

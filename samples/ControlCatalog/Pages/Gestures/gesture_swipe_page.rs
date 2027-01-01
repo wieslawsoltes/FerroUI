@@ -59,6 +59,7 @@ ferro_class_info!(GestureSwipePage {
 });
 xaml_class!(GestureSwipePage, "/Pages/Gestures/GestureSwipePage.xaml");
 
+#[ferroui_base::ferro_override]
 impl VisualImpl for GestureSwipePage {
     fn on_attached_to_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
         Self::parent_on_attached_to_visual_tree(this, e);
