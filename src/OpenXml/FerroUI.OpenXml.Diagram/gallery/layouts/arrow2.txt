@@ -1,0 +1,209 @@
+node process
+  vars chMax=5 exact
+  alg composite ar=1.6
+  shape
+  - arrow.w = w
+  - arrow.h = h
+  if cnt ch node = 1
+    - dot1.w = w * 0.0587
+    - dot1.h = dot1.w
+    - dot1.ctrX = w * 0.5
+    - dot1.ctrY = h * 0.3163
+    - text1.l = w * 0.5
+    - text1.w = w * 0.28
+    - text1.t = h * 0.375
+    - text1.h = h * 0.625
+  elif cnt ch node = 2
+    - dot1.w = w * 0.0268
+    - dot1.h = dot1.w
+    - dot1.ctrX = w * 0.11
+    - dot1.ctrY = h * 0.7222
+    - text1.l = w * 0.11
+    - text1.w = w * 0.53
+    - text1.t = h * 0.749
+    - text1.h = h * 0.251
+    - dot2.w = w * 0.0702
+    - dot2.h = dot2.w
+    - dot2.ctrX = w * 0.64
+    - dot2.ctrY = h * 0.2526
+    - text2.l = w * 0.64
+    - text2.w = w * 0.28
+    - text2.t = h * 0.3228
+    - text2.h = h * 0.6772
+  elif cnt ch node = 3
+    - dot1.w = w * 0.0268
+    - dot1.h = dot1.w
+    - dot1.ctrX = w * 0.11
+    - dot1.ctrY = h * 0.7222
+    - text1.l = w * 0.11
+    - text1.w = w * 0.265
+    - text1.t = h * 0.749
+    - text1.h = h * 0.251
+    - dot2.w = w * 0.0485
+    - dot2.h = dot2.w
+    - dot2.ctrX = w * 0.375
+    - dot2.ctrY = h * 0.3944
+    - text2.l = w * 0.375
+    - text2.w = w * 0.265
+    - text2.t = h * 0.4429
+    - text2.h = h * 0.5571
+    - dot3.w = w * 0.0702
+    - dot3.h = dot3.w
+    - dot3.ctrX = w * 0.64
+    - dot3.ctrY = h * 0.2526
+    - text3.l = w * 0.64
+    - text3.w = w * 0.28
+    - text3.t = h * 0.3228
+    - text3.h = h * 0.6772
+  elif cnt ch node = 4
+    - dot1.w = w * 0.0268
+    - dot1.h = dot1.w
+    - dot1.ctrX = w * 0.11
+    - dot1.ctrY = h * 0.7222
+    - text1.l = w * 0.11
+    - text1.w = w * 0.1767
+    - text1.t = h * 0.749
+    - text1.h = h * 0.251
+    - dot2.w = w * 0.0413
+    - dot2.h = dot2.w
+    - dot2.ctrX = w * 0.2867
+    - dot2.ctrY = h * 0.4804
+    - text2.l = w * 0.2867
+    - text2.w = w * 0.1767
+    - text2.t = h * 0.5216
+    - text2.h = h * 0.4784
+    - dot3.w = w * 0.0557
+    - dot3.h = dot3.w
+    - dot3.ctrX = w * 0.4633
+    - dot3.ctrY = h * 0.3392
+    - text3.l = w * 0.4633
+    - text3.w = w * 0.1767
+    - text3.t = h * 0.3949
+    - text3.h = h * 0.6051
+    - dot4.w = w * 0.0702
+    - dot4.h = dot4.w
+    - dot4.ctrX = w * 0.64
+    - dot4.ctrY = h * 0.2526
+    - text4.l = w * 0.64
+    - text4.w = w * 0.28
+    - text4.t = h * 0.3228
+    - text4.h = h * 0.6772
+  else
+    - dot1.w = w * 0.0268
+    - dot1.h = dot1.w
+    - dot1.ctrX = w * 0.11
+    - dot1.ctrY = h * 0.7222
+    - text1.l = w * 0.11
+    - text1.w = w * 0.1325
+    - text1.t = h * 0.749
+    - text1.h = h * 0.251
+    - dot2.w = w * 0.0377
+    - dot2.h = dot2.w
+    - dot2.ctrX = w * 0.2425
+    - dot2.ctrY = h * 0.5294
+    - text2.l = w * 0.2425
+    - text2.w = w * 0.1325
+    - text2.t = h * 0.5671
+    - text2.h = h * 0.4329
+    - dot3.w = w * 0.0485
+    - dot3.h = dot3.w
+    - dot3.ctrX = w * 0.375
+    - dot3.ctrY = h * 0.3944
+    - text3.l = w * 0.375
+    - text3.w = w * 0.1325
+    - text3.t = h * 0.4429
+    - text3.h = h * 0.5571
+    - dot4.w = w * 0.0593
+    - dot4.h = dot4.w
+    - dot4.ctrX = w * 0.5075
+    - dot4.ctrY = h * 0.3116
+    - text4.l = w * 0.5075
+    - text4.w = w * 0.1325
+    - text4.t = h * 0.3709
+    - text4.h = h * 0.6291
+    - dot5.w = w * 0.0702
+    - dot5.h = dot5.w
+    - dot5.ctrX = w * 0.64
+    - dot5.ctrY = h * 0.2526
+    - text5.l = w * 0.64
+    - text5.w = w * 0.28
+    - text5.t = h * 0.3228
+    - text5.h = h * 0.6772
+  - text1.primFontSz == 65
+  - text2.primFontSz == text1.primFontSz
+  - text3.primFontSz == text1.primFontSz
+  - text4.primFontSz == text1.primFontSz
+  - text5.primFontSz == text1.primFontSz
+  node arrow style=bgShp
+    alg sp
+    shape swooshArrow adj=0.25,0.25
+  each ch node st=1 cnt=1
+    node dot1 style=node1
+      alg sp
+      shape ellipse
+    node text1 style=revTx
+      vars bullets
+      alg tx txAnchorVert=t txAnchorVertCh=t parTxLTRAlign=l
+      shape rect
+      of desOrSelf node
+      - tMarg = primFontSz * 0.1
+      - bMarg = 0
+      - lMarg = primFontSz * 0.2
+      - rMarg = primFontSz * 0.1
+      ! primFontSz 5
+  each ch node st=2 cnt=1
+    node dot2 style=node1
+      alg sp
+      shape ellipse
+    node text2 style=revTx
+      vars bullets
+      alg tx txAnchorVert=t txAnchorVertCh=t parTxLTRAlign=l
+      shape rect
+      of desOrSelf node
+      - tMarg = primFontSz * 0.1
+      - bMarg = 0
+      - lMarg = primFontSz * 0.2
+      - rMarg = primFontSz * 0.1
+      ! primFontSz 5
+  each ch node st=3 cnt=1
+    node dot3 style=node1
+      alg sp
+      shape ellipse
+    node text3 style=revTx
+      vars bullets
+      alg tx txAnchorVert=t txAnchorVertCh=t parTxLTRAlign=l
+      shape rect
+      of desOrSelf node
+      - tMarg = primFontSz * 0.1
+      - bMarg = 0
+      - lMarg = primFontSz * 0.2
+      - rMarg = primFontSz * 0.1
+      ! primFontSz 5
+  each ch node st=4 cnt=1
+    node dot4 style=node1
+      alg sp
+      shape ellipse
+    node text4 style=revTx
+      vars bullets
+      alg tx txAnchorVert=t txAnchorVertCh=t parTxLTRAlign=l
+      shape rect
+      of desOrSelf node
+      - tMarg = primFontSz * 0.1
+      - bMarg = 0
+      - lMarg = primFontSz * 0.2
+      - rMarg = primFontSz * 0.1
+      ! primFontSz 5
+  each ch node st=5 cnt=1
+    node dot5 style=node1
+      alg sp
+      shape ellipse
+    node text5 style=revTx
+      vars bullets
+      alg tx txAnchorVert=t txAnchorVertCh=t parTxLTRAlign=l
+      shape rect
+      of desOrSelf node
+      - tMarg = primFontSz * 0.1
+      - bMarg = 0
+      - lMarg = primFontSz * 0.2
+      - rMarg = primFontSz * 0.1
+      ! primFontSz 5

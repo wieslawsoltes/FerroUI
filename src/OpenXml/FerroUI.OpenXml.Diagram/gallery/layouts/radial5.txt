@@ -1,0 +1,37 @@
+node cycle
+  vars chMax=1 dir exact
+  alg cycle stAng=0 spanAng=360|-360 ctrShpMap=fNode
+  shape
+  - center.w = w
+  - node.w = center.w
+  - sp = center.w * 0.45
+  - sibSp = center.w * 0.1
+  - arrow.w = center.w * 0.25
+  - arrow.h = center.w * 0.34
+  - center.primFontSz = 65
+  - node.primFontSz == 65
+  each ch node cnt=1
+    node center style=node0
+      alg tx txAnchorVertCh=mid
+      shape ellipse
+      of self node
+      - h = w
+      - marg = primFontSz * 0.1
+      ! primFontSz 5
+    each ch node
+      each precedSib parTrans st=-1 cnt=1
+        node arrow style=sibTrans2D1
+          alg conn begPts=auto endPts=auto
+          shape conn
+          of self parTrans
+          - connDist
+          - begPad = connDist * 0.1
+          - endPad = connDist * 0.1
+      node node style=node1
+        vars bullets
+        alg tx txAnchorVertCh=mid
+        shape ellipse
+        of desOrSelf node
+        - h = w
+        - marg = primFontSz * 0.1
+        ! primFontSz 5

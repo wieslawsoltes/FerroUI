@@ -1,0 +1,54 @@
+[package]
+name = "ferroui-openxml-diagram"
+description = "Diagrams (SmartArt) of Office documents for FerroUI: lays them out from their data and their layout definition, edits them and creates new ones for Word, PowerPoint and Excel files"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+autotests = false
+autobenches = false
+autoexamples = false
+
+[lib]
+path = "lib.rs"
+
+[dependencies]
+ferroui-document-text.workspace = true
+ferroui-drawingml.workspace = true
+ferroui-geometry.workspace = true
+ferroui-openxml.workspace = true
+
+[dev-dependencies]
+# The tests measure and draw with the pure-Rust backend, without a window.
+ferroui-platform-core.workspace = true
+ferroui-render = { workspace = true, features = ["vello-cpu", "harfbuzz"] }
+ferroui-rendering-contracts.workspace = true
+
+[[test]]
+name = "broken"
+path = "tests/broken.rs"
+
+[[test]]
+name = "edit"
+path = "tests/edit.rs"
+
+[[test]]
+name = "gallery"
+path = "tests/gallery.rs"
+
+[[test]]
+name = "layout"
+path = "tests/layout.rs"
+
+[[example]]
+name = "render"
+path = "examples/render.rs"
+
+# The group of the crate in the table of the README (docs/release.md).
+[package.metadata.release]
+group = "documents"

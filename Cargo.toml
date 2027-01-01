@@ -149,6 +149,7 @@ members = [
     "src/OpenXml/FerroUI.Metafile",
     "src/OpenXml/FerroUI.Presentation",
     "src/OpenXml/FerroUI.OpenXml.Charts",
+    "src/OpenXml/FerroUI.OpenXml.Diagram",
     "src/OpenXml/FerroUI.OpenXml.Math",
     "src/FerroUI.Pdfium.Sys",
     "src/FerroUI.Controls.Pdf",
@@ -475,6 +476,7 @@ ferroui-word-model = { version = "=0.7.0-preview.1", path = "src/Word/FerroUI.Wo
 ferroui-presentation = { version = "=0.7.0-preview.1", path = "src/OpenXml/FerroUI.Presentation" }
 ferroui-openxml = { version = "=0.7.0-preview.1", path = "src/OpenXml/FerroUI.OpenXml" }
 ferroui-openxml-charts = { version = "=0.7.0-preview.1", path = "src/OpenXml/FerroUI.OpenXml.Charts" }
+ferroui-openxml-diagram = { version = "=0.7.0-preview.1", path = "src/OpenXml/FerroUI.OpenXml.Diagram" }
 ferroui-openxml-math = { version = "=0.7.0-preview.1", path = "src/OpenXml/FerroUI.OpenXml.Math" }
 ferroui-pretext-contracts = { version = "=0.7.0-preview.1", path = "src/Pretext/FerroUI.Pretext.Contracts" }
 ferroui-pretext = { version = "=0.7.0-preview.1", path = "src/Pretext/FerroUI.Pretext" }

@@ -1,0 +1,54 @@
+node list
+  vars dir levels exact
+  alg lin linDir=fromT vertAlign=mid horzAlign=l|r nodeHorzAlign=l|r
+  shape
+  - line.w = w
+  - line.h = *title.primFontSz * 0.42
+  - children.w = w
+  - children.h = *title.primFontSz * 0.6
+  - *title.w = w * 0.7
+  - *title.h = *title.primFontSz * 0.72
+  - *title.primFontSz == 50
+  - children.secFontSz = *title.primFontSz
+  - children.secFontSz ==
+  - overlap.h = line.h * -1
+  - between.h = *title.primFontSz * 0.2
+  ! *title.primFontSz 5
+  each ch node
+    node line
+      alg lin linDir=fromL|fromR
+      shape
+      - h ==
+      - margin.w = w * 0.05
+      - margin.h = h
+      node margin
+        alg sp
+        shape
+      node title style=node1
+        vars chMax=0 bullets
+        alg tx parTxLTRAlign=l|r
+        shape roundRect
+        of self node
+        - lMarg = w * 0.07
+        - rMarg = w * 0.07
+        - tMarg = 0
+        - bMarg = 0
+        ! h INF
+    node overlap
+      alg sp
+      shape
+    node children style=conFgAcc1
+      vars bullets
+      alg tx stBulletLvl=1
+      shape rect z=-2
+      of des node
+      - secFontSz = 50
+      - primFontSz = secFontSz
+      - lMarg = w * 0.22
+      - rMarg = w * 0.22
+      - tMarg = secFontSz * 1.5
+      ! h INF
+    each followSib sibTrans cnt=1
+      node between
+        alg sp
+        shape
