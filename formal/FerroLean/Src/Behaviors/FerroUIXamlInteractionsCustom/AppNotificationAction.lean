@@ -3,10 +3,10 @@
 
   `ShowAppNotificationAction`: the system notification it builds from its properties
   (`build_notification`: the title first, then the text and the additional text that are set;
-  the arguments, tag, group, scenario and the buttons in their order) and what it answers when it
+  the arguments, tag, group, channel, sound, scenario and the buttons in their order) and what it answers when it
   runs (`execute`: `false` without showing anything while disabled, else whether the manager showed
   the notification). A button definition is a button with its content, its encoded arguments and
-  its style (`to_button`; the arguments are pairs separated by `;`, empty pairs left out).
+  its style and activation type (`to_button`; the arguments are pairs separated by `;`, empty pairs left out).
 -/
 
 namespace FerroLean.Src.Behaviors.FerroUIXamlInteractionsCustom.AppNotificationAction
@@ -16,11 +16,13 @@ namespace FerroLean.Src.Behaviors.FerroUIXamlInteractionsCustom.AppNotificationA
 def texts (title text additional : Option String) : List String :=
   [title.getD ""] ++ text.toList ++ additional.toList
 
-/-- `AppNotificationButtonDefinition`: content, arguments (as characters), and style as a number. -/
+/-- `AppNotificationButtonDefinition`: content, arguments (as characters), style as a number, and
+    whether it activates the application in the background. -/
 structure ButtonDefinition where
   content : Option String
   arguments : Option (List Char)
   style : Nat
+  background : Bool
   deriving DecidableEq, Repr
 
 /-- `text.split(';')` of `parse_arguments`. -/
@@ -33,9 +35,10 @@ def splitSemicolons : List Char → List (List Char)
       | [] => [[c]]
 
 /-- `to_button`: the content (empty when unset), the pairs of the arguments (empty ones left
-    out), the style. -/
-def toButton (b : ButtonDefinition) : String × List (List Char) × Nat :=
-  (b.content.getD "", (splitSemicolons (b.arguments.getD [])).filter (fun p => !p.isEmpty), b.style)
+    out), the style and the activation type. -/
+def toButton (b : ButtonDefinition) : String × List (List Char) × Nat × Bool :=
+  (b.content.getD "", (splitSemicolons (b.arguments.getD [])).filter (fun p => !p.isEmpty), b.style,
+    b.background)
 
 /-- `show_app_notification_action.rs` (L96-L100, L252-L276): the notification has its title first
     and one to three texts, the text before the additional text, each only where set; its buttons
@@ -48,9 +51,10 @@ theorem build_texts_and_buttons (title text additional : Option String)
     texts none (some "a") none = ["", "a"] ∧
     texts (some "T") none (some "b") = ["T", "b"] ∧
     (defs.map toButton).length = defs.length ∧
-    toButton ⟨none, none, 0⟩ = ("", [], 0) ∧
-    (toButton ⟨some "Reply", some "a=r;;id=7".toList, 2⟩).2.1 = ["a=r".toList, "id=7".toList] := by
-  refine ⟨rfl, ?_, ?_, rfl, rfl, by simp, by decide, by decide⟩
+    toButton ⟨none, none, 0, false⟩ = ("", [], 0, false) ∧
+    toButton ⟨none, none, 0, true⟩ = ("", [], 0, true) ∧
+    (toButton ⟨some "Reply", some "a=r;;id=7".toList, 2, false⟩).2.1 = ["a=r".toList, "id=7".toList] := by
+  refine ⟨rfl, ?_, ?_, rfl, rfl, by simp, by decide, by decide, by decide⟩
   · simp [texts]
   · cases text <;> cases additional <;> simp [texts]
 

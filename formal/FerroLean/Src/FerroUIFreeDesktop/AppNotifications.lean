@@ -133,4 +133,27 @@ theorem portal_key_vectors :
     portalKey "s" "7" "b-c" "a" ≠ portalKey "s" "7" "c" "a-b" := by
   decide
 
+/-- What a dock shows on the icon (`LauncherBadge`): the count and whether it is urgent. -/
+structure LauncherBadge where
+  count : Option Nat
+  urgent : Bool
+  deriving DecidableEq, Repr
+
+inductive Glyph | alert | attention | error | other deriving DecidableEq, Repr
+
+/-- `LauncherBadge::of_glyph`. -/
+def ofGlyph (g : Glyph) : LauncherBadge := ⟨none, g != .other⟩
+
+/-- `LauncherBadge::properties`: `count`, `count-visible` and `urgent` of the `Update` signal. -/
+def properties (b : LauncherBadge) : Nat × Bool × Bool := (b.count.getD 0, b.count.isSome, b.urgent)
+
+/-- `dbus_badge_notification_manager.rs` (`of_glyph`, `properties`): a count is visible exactly
+    when there is one and is the one that was set; a glyph shows no count, and the ones that warn
+    ask for attention; a badge that is cleared shows neither. -/
+theorem launcher_badge_properties (n : Nat) (g : Glyph) :
+    properties ⟨some n, false⟩ = (n, true, false) ∧
+    properties (ofGlyph g) = (0, false, g != .other) ∧
+    properties ⟨none, false⟩ = (0, false, false) := by
+  refine ⟨rfl, rfl, rfl⟩
+
 end FerroLean.Src.FerroUIFreeDesktop.AppNotifications

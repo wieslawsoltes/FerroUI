@@ -140,4 +140,38 @@ theorem ios_level_and_setting (s : Scenario) (high : Bool) (st : Int) :
     have : st ≠ 1 := by omega
     simp [this, h]
 
+/-- The sender of the message a notification shows (`conversation_plan` of
+    `app_notification_conversation.rs`): of the last message of someone other than the user of the
+    device; the senders of the messages, oldest first, `none` for the user. -/
+def shownSender : List (Option String) → Option String
+  | [] => none
+  | m :: ms => (shownSender ms).or m
+
+/-- Whether an action brings the application to the front (`action_plans`): not in the background,
+    or to open a URI. -/
+def toFront (background opensUri : Bool) : Bool := !background || opensUri
+
+/-- `app_notification_conversation.rs` and `app_notification_manager.rs`: the sender shown is one
+    of the conversation, the newest message of another one decides, an answer of the user changes
+    nothing, and a conversation of the user alone has no sender; only a button in the background
+    that opens no URI leaves the application where it is. -/
+theorem ios_sender_and_background (ms : List (Option String)) (s : String) :
+    (shownSender ms = some s → some s ∈ ms) ∧ shownSender (ms ++ [some s]) = some s ∧
+    shownSender (ms ++ [none]) = shownSender ms ∧ shownSender [none, none] = none ∧
+    (∀ b u, toFront b u = false ↔ b = true ∧ u = false) := by
+  refine ⟨?_, ?_, ?_, rfl, by decide⟩
+  · induction ms with
+    | nil => simp [shownSender]
+    | cons m ms ih =>
+      intro h
+      rcases Option.or_eq_some_iff.mp h with h | ⟨_, h⟩
+      · exact List.mem_cons_of_mem m (ih h)
+      · exact h ▸ List.mem_cons_self
+  · induction ms with
+    | nil => rfl
+    | cons m ms ih => simp [shownSender, ih]
+  · induction ms with
+    | nil => rfl
+    | cons m ms ih => simp [shownSender, ih]
+
 end FerroLean.Src.IOS.FerroUIIOS.AppNotifications
