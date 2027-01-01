@@ -10,6 +10,7 @@
 //!   and field marks are single characters ([`chars`]), so an offset in the text is a place for
 //!   the caret.
 //! - [`docx`] reads and writes the files. What the model does not know is kept and written back.
+//! - [`rtf`] and [`html`] read and write files and the clipboard in these formats.
 //! - [`edit`] changes a document in steps that can be undone.
 //! - [`resolve`] computes the formatting that styles, lists and direct properties give together.
 //!
@@ -27,15 +28,20 @@ mod dates;
 mod document;
 pub mod docx;
 pub mod edit;
+mod exchange;
 pub mod fields;
+mod figures;
 mod formula;
+pub mod html;
 mod numbering;
 pub mod numbers;
+mod outline;
 mod pattern;
 mod position;
 pub mod props;
 pub mod resolve;
 mod resources;
+pub mod rtf;
 mod settings;
 mod styles;
 mod theme;

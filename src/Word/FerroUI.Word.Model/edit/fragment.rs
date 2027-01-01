@@ -71,6 +71,34 @@ impl Fragment {
         Self::new(document, whole)
     }
 
+    /// What was copied out of a page, such as from [`from_clipboard`](crate::html::from_clipboard).
+    /// `pictures` gives the data of pictures that are not in it.
+    pub fn from_html(page: &str, pictures: Option<crate::html::Pictures<'_>>) -> Self {
+        let (document, whole) = crate::html::read_part(page, pictures);
+        Self::new(document, whole)
+    }
+
+    /// The content as a page, in which comments are around what was copied. Programs for Windows
+    /// want it with a header: see [`to_clipboard`](crate::html::to_clipboard).
+    pub fn to_html(&self, options: &crate::html::Options<'_>) -> String {
+        crate::html::write_part(&self.to_document(), options, self.whole)
+    }
+
+    /// Content in the Rich Text Format.
+    ///
+    /// # Errors
+    ///
+    /// Only data that is no RTF at all is an error.
+    pub fn from_rtf(data: &[u8]) -> ferroui_openxml::Result<Self> {
+        let (document, whole) = crate::rtf::read_part(data)?;
+        Ok(Self::new(document, whole))
+    }
+
+    /// The content in the Rich Text Format.
+    pub fn to_rtf(&self) -> Vec<u8> {
+        crate::rtf::write_part(&self.to_document(), self.whole, false)
+    }
+
     /// An equation alone.
     pub fn from_equation(element: Arc<Element>) -> Self {
         let mut document = Document::blank();

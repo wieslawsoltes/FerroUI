@@ -520,7 +520,7 @@ pub fn tint_and_shade(rgb: [u8; 3], tint: Option<u8>, shade: Option<u8>) -> [u8;
     from_hsl(hue, saturation, lightness)
 }
 
-fn to_hsl(rgb: [u8; 3]) -> (f64, f64, f64) {
+pub(crate) fn to_hsl(rgb: [u8; 3]) -> (f64, f64, f64) {
     let [red, green, blue] = rgb.map(|part| f64::from(part) / 255.0);
     let (max, min) = (red.max(green).max(blue), red.min(green).min(blue));
     let lightness = (max + min) / 2.0;
@@ -539,7 +539,7 @@ fn to_hsl(rgb: [u8; 3]) -> (f64, f64, f64) {
     (hue * 60.0, saturation, lightness)
 }
 
-fn from_hsl(hue: f64, saturation: f64, lightness: f64) -> [u8; 3] {
+pub(crate) fn from_hsl(hue: f64, saturation: f64, lightness: f64) -> [u8; 3] {
     let chroma = (1.0 - (2.0 * lightness - 1.0).abs()) * saturation;
     let second = chroma * (1.0 - ((hue / 60.0).rem_euclid(2.0) - 1.0).abs());
     let low = lightness - chroma / 2.0;
