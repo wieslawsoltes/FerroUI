@@ -337,6 +337,9 @@ pub struct VisualNode {
     /// Cached per-visual compiled GPU fragment (`IDrawingContextImplWithFragments`) tagged with
     /// the global `bitmap_mutation_epoch()` at capture time.
     pub cached_fragment: RefCell<Option<(u64, Rc<dyn IDrawingFragment>)>>,
+    /// Number of consecutive renders with unchanged draw list and transform; gates promotion to
+    /// `cached_fragment` so animated/per-frame draw lists never allocate throwaway fragments.
+    pub unchanged_render_count: std::cell::Cell<u16>,
     /// Physical pixel bounds covered on the previous rendered frame.
     pub last_world_bounds: Option<PixelRect>,
     /// Cached world transform computed on the last traversal.
@@ -365,6 +368,7 @@ impl VisualNode {
             draw_list: Vec::new(),
             display_list: None,
             cached_fragment: RefCell::new(None),
+            unchanged_render_count: std::cell::Cell::new(0),
             last_world_bounds: None,
             cached_world_transform: Matrix::IDENTITY,
             content_dirty: true,
@@ -374,6 +378,7 @@ impl VisualNode {
     #[inline]
     pub fn invalidate_fragment(&self) {
         *self.cached_fragment.borrow_mut() = None;
+        self.unchanged_render_count.set(0);
     }
 
     #[inline]
@@ -1544,13 +1549,31 @@ impl HostTarget {
         }
 
         self.render_steps_valid = false;
-        self.mark_visual_dirty(parent_id, true);
 
         let old_children: SmallVec<[(u32, i32); 16]> = if let Some(parent) = self.visuals.get_mut(&parent_id) {
             parent.children.drain(..).collect()
         } else {
             return;
         };
+        // Diff old vs next children so adding/removing/reordering a subset only dirties
+        // affected children instead of dirtying every unchanged sibling in parent_id.
+        let mut dirty_ids: SmallVec<[u32; 16]> = SmallVec::new();
+        for (idx, &(cid, z)) in old_children.iter().enumerate() {
+            let same_spot = next.get(idx).copied() == Some((cid, z));
+            if !same_spot && !dirty_ids.contains(&cid) {
+                dirty_ids.push(cid);
+            }
+        }
+        for (idx, &(cid, z)) in next.iter().enumerate() {
+            let same_spot = old_children.get(idx).copied() == Some((cid, z));
+            if !same_spot && !dirty_ids.contains(&cid) {
+                dirty_ids.push(cid);
+            }
+        }
+        // Mark removed/moved children at their old world bounds before detaching.
+        for &cid in &dirty_ids {
+            self.mark_visual_dirty(cid, true);
+        }
         for (cid, _) in old_children {
             if let Some(child) = self.visuals.get_mut(&cid) {
                 if child.parent == Some(parent_id) {
@@ -1575,7 +1598,9 @@ impl HostTarget {
             parent.children.extend(next);
         }
         if !self.full_dirty {
-            self.mark_visual_dirty(parent_id, true);
+            for &cid in &dirty_ids {
+                self.mark_visual_dirty(cid, true);
+            }
         }
     }
 
@@ -1772,6 +1797,7 @@ impl HostTarget {
         self.mark_visual_dirty(visual_id, true);
         if let Some(v) = self.visuals.get_mut(&visual_id) {
             v.bounds = new_bounds;
+            v.invalidate_fragment();
         }
         if !self.full_dirty {
             self.mark_visual_dirty(visual_id, true);
@@ -1800,6 +1826,7 @@ impl HostTarget {
         self.mark_visual_dirty(visual_id, true);
         if let Some(v) = self.visuals.get_mut(&visual_id) {
             v.transform = new_mat;
+            v.invalidate_fragment();
         }
         if !self.full_dirty {
             self.mark_visual_dirty(visual_id, true);
@@ -2037,10 +2064,16 @@ impl HostTarget {
         }
         if let Some(v) = self.visuals.get_mut(&visual_id) {
             if let Some(b) = bounds {
-                v.bounds = b;
+                if v.bounds != b {
+                    v.bounds = b;
+                    v.invalidate_fragment();
+                }
             }
             if let Some(t) = transform {
-                v.transform = t;
+                if v.transform != t {
+                    v.transform = t;
+                    v.invalidate_fragment();
+                }
             }
             if let Some(o) = opacity {
                 v.opacity = o.clamp(0.0, 1.0);
@@ -3944,48 +3977,20 @@ fn render_visual_node(
         );
     }
 
-    // Replay retained draw list (with per-visual compiled GPU fragment caching when supported).
+    // Replay retained draw list directly into the active frame's drawing context so
+    // backends like ProGPU preserve cross-visual analytic quad batching without duplicating
+    // per-visual GroupContent streams. (Explicit opt-in fragment caching remains active on
+    // shared immutable HostDisplayList resources via OP_VISUAL_SET_DISPLAY_LIST / OP_DRAW_DISPLAY_LIST.)
     if !node.draw_list.is_empty() {
-        let cur_epoch = bitmap_mutation_epoch();
-        let mut replayed_fragment = false;
-        if node.draw_list.len() >= 3 {
-            let cached_frag = node.cached_fragment.borrow().as_ref().and_then(|(ep, frag)| {
-                (*ep == cur_epoch).then(|| Rc::clone(frag))
-            });
-            if let Some(frag) = cached_frag {
-                if let Some(frag_ctx) = ctx.as_drawing_context_impl_with_fragments() {
-                    if frag_ctx.draw_fragment(&frag) {
-                        replayed_fragment = true;
-                        ops += 1;
-                    }
-                }
-            }
-        }
-        if !replayed_fragment {
-            let can_capture = node.draw_list.len() >= 3
-                && ctx.as_drawing_context_impl_with_fragments().is_some();
-            if can_capture {
-                if let Some(frag_ctx) = ctx.as_drawing_context_impl_with_fragments() {
-                    frag_ctx.begin_fragment();
-                }
-            }
-            ops += replay_draw_list_inner(
-                ctx,
-                renderer,
-                &node.draw_list,
-                local_rect,
-                bounds_order,
-                scratch_quads,
-                caches,
-                can_capture,
-            );
-            if can_capture {
-                let captured = ctx
-                    .as_drawing_context_impl_with_fragments()
-                    .and_then(|fc| fc.end_fragment());
-                *node.cached_fragment.borrow_mut() = captured.map(|f| (cur_epoch, f));
-            }
-        }
+        ops += replay_draw_list(
+            ctx,
+            renderer,
+            &node.draw_list,
+            local_rect,
+            bounds_order,
+            scratch_quads,
+            caches,
+        );
     }
 
     // Unwind visual-level state stack in strict reverse order.
