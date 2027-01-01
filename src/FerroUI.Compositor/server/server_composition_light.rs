@@ -359,9 +359,33 @@ pub(crate) struct XamlLightChanges {
     pub(crate) scope: Option<super::ServerObjectId>,
 }
 
+struct ServerLightHooks {
+    begin_lit: fn(&ServerCompositionVisual, &mut dyn IDrawingContextImpl) -> Option<LitContent>,
+    end_lit: fn(LitContent, &mut dyn IDrawingContextImpl),
+    invalidate_moved: fn(&ServerCompositor) -> bool,
+}
+
+static LIGHT_HOOKS: std::sync::OnceLock<ServerLightHooks> = std::sync::OnceLock::new();
+
+#[inline]
+fn install_light_hooks() {
+    let _ = LIGHT_HOOKS.set(ServerLightHooks {
+        begin_lit: LitContent::begin,
+        end_lit: LitContent::end,
+        invalidate_moved: invalidate_lights_with_moved_spaces,
+    });
+}
+
+/// Calls [`invalidate_lights_with_moved_spaces`] if any composition light has been attached.
+#[inline]
+pub(crate) fn try_invalidate_lights_with_moved_spaces(compositor: &ServerCompositor) -> bool {
+    LIGHT_HOOKS.get().is_some_and(|hooks| (hooks.invalidate_moved)(compositor))
+}
+
 impl ServerLightState {
     /// Registers a new light on this thread and observes its changes.
     fn attach(base: &ServerRenderResource, state: &ServerLightState, light: Weak<dyn IServerCompositionLight>) {
+        install_light_hooks();
         let observer: Rc<dyn IServerRenderResourceObserver> = Rc::new(LightObserver { light: light.clone() });
         base.core().add_observer(&observer);
         *state.observer.borrow_mut() = Some(observer);
@@ -710,6 +734,20 @@ impl LitContent {
         })?;
         canvas.push_layer(rect);
         Some(LitContent { kind: LitContentKind::Atop { bitmap, rect, size } })
+    }
+
+    /// Lazily calls [`begin`](Self::begin) only if at least one light has been attached.
+    #[inline]
+    pub(crate) fn try_begin(visual: &ServerCompositionVisual, canvas: &mut dyn IDrawingContextImpl) -> Option<LitContent> {
+        LIGHT_HOOKS.get().and_then(|hooks| (hooks.begin_lit)(visual, canvas))
+    }
+
+    /// Lazily calls [`end`](Self::end) via the installed light hook.
+    #[inline]
+    pub(crate) fn try_end(self, canvas: &mut dyn IDrawingContextImpl) {
+        if let Some(hooks) = LIGHT_HOOKS.get() {
+            (hooks.end_lit)(self, canvas);
+        }
     }
 
     /// Ends the lighting: pops the multiply layer, or draws the light map

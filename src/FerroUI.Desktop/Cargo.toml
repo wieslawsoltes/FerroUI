@@ -16,7 +16,7 @@ path = "lib.rs"
 
 [features]
 default = ["skia", "image-fetcher", "linux-dbus"]
-skia = ["dep:ferroui-skia", "ferroui-skia/opengl", "ferroui-skia/metal", "ferroui-skia/vulkan-interop", "dep:ferroui-harfbuzz", "ferroui-platform-integration/skia", "ferroui-platform-integration/harfbuzz", "ferroui-win32/angle", "ferroui-x11/opengl", "ferroui-x11/vulkan"]
+skia = ["dep:ferroui-skia", "ferroui-skia/opengl", "ferroui-skia/metal", "ferroui-skia/vulkan-interop", "ferroui-vello?/opengl", "dep:ferroui-harfbuzz", "ferroui-platform-integration/skia", "ferroui-platform-integration/harfbuzz", "ferroui-win32/angle", "ferroui-x11/opengl", "ferroui-x11/vulkan"]
 # Skia Ganesh on Vulkan on desktop platforms that do not include it by default (#2404).
 vulkan = ["skia", "ferroui-skia?/vulkan", "ferroui-win32/vulkan", "ferroui-x11/vulkan"]
 # Skia Graphite on Vulkan on desktop platforms (#2404).
@@ -39,7 +39,7 @@ direct2d-runtime-shaders = ["direct2d", "ferroui-direct2d/runtime-shaders"]
 # The Vello backend with HarfBuzz and without Skia: select it with
 # `--no-default-features --features vello` (its CPU mode), `vello-hybrid` or `vello-gpu` (#306). Beside
 # `skia`, Skia stays the backend of `use_platform_detect`, and an application can still call `use_vello`.
-vello = ["dep:ferroui-vello", "dep:ferroui-harfbuzz", "ferroui-platform-integration/vello", "ferroui-platform-integration/harfbuzz"]
+vello = ["dep:ferroui-vello", "ferroui-vello/multithreading", "dep:ferroui-harfbuzz", "ferroui-platform-integration/vello", "ferroui-platform-integration/harfbuzz"]
 vello-hybrid = ["vello", "ferroui-vello/hybrid", "ferroui-x11/opengl"]
 vello-gpu = ["vello", "ferroui-vello/gpu", "ferroui-x11/vulkan"]
 quartz = ["dep:ferroui-quartz", "ferroui-platform-integration/quartz"]
@@ -116,7 +116,7 @@ ferroui-controls.workspace = true
 ferroui-platform-integration.workspace = true
 ferroui-skia = { path = "../Skia/FerroUI.Skia", version = "=0.7.0-preview.1", optional = true, default-features = false }
 ferroui-harfbuzz = { workspace = true, optional = true }
-ferroui-vello = { workspace = true, optional = true }
+ferroui-vello = { path = "../Vello/FerroUI.Vello", version = "=0.7.0-preview.1", optional = true, default-features = false }
 
 [target.'cfg(target_os = "macos")'.dependencies]
 ferroui-native.workspace = true

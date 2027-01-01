@@ -144,7 +144,7 @@ enum ErasedConversion {
     /// A typed function with its adapter ([`TypedConvert`]).
     Typed(TypedConvert),
     /// The wrap of a value of the inner type of a nullable form (`T` to `Option<T>`).
-    Nullable(NullableOperation),
+    Nullable(NullableHandler),
     /// One of the casts between the forms of a reference type ([`ValueTypes::register_reference`]).
     Reference(fn(ReferenceCastKind, &BoxedValue) -> Option<BoxedValue>, ReferenceCastKind),
     /// A closure of a borrowed value.
@@ -158,7 +158,7 @@ impl ErasedConversion {
     fn apply(&self, value: &BoxedValue) -> Option<BoxedValue> {
         match self {
             ErasedConversion::Typed(typed) => typed.apply(value.as_any()),
-            ErasedConversion::Nullable(operation) => operation(NullableRequest::Wrap(value.as_any())),
+            ErasedConversion::Nullable(operation) => operation.run(NullableRequest::Wrap(value.as_any())),
             ErasedConversion::Reference(cast, kind) => cast(*kind, value),
             ErasedConversion::AnyClosure(convert) => convert.run(value.as_any()),
             ErasedConversion::BoxedClosure(convert) => convert.run(value),
@@ -170,7 +170,7 @@ impl ErasedConversion {
     fn apply_any(&self, value: &dyn std::any::Any) -> Option<BoxedValue> {
         match self {
             ErasedConversion::Typed(typed) => typed.apply(value),
-            ErasedConversion::Nullable(operation) => operation(NullableRequest::Wrap(value)),
+            ErasedConversion::Nullable(operation) => operation.run(NullableRequest::Wrap(value)),
             ErasedConversion::AnyClosure(convert) => convert.run(value),
             ErasedConversion::Reference(..) | ErasedConversion::BoxedClosure(_) => None,
         }
@@ -319,16 +319,51 @@ fn nullable_operation<T: PropertyValue>(request: NullableRequest<'_>) -> Option<
     }
 }
 
+/// Dispatches nullable operations without generating per-class or per-enum wrapper functions.
+#[derive(Clone, Copy)]
+enum NullableHandler {
+    Fn(NullableOperation),
+    Handle(&'static HandleForm),
+    Enum(&'static crate::EnumMembers, &'static crate::EnumMembers),
+}
+
+impl NullableHandler {
+    #[inline]
+    fn run(self, request: NullableRequest<'_>) -> Option<BoxedValue> {
+        match self {
+            NullableHandler::Fn(op) => op(request),
+            NullableHandler::Handle(form) => handle_nullable_operation(form, request),
+            NullableHandler::Enum(members, nullable) => nullable_enum_member(members, nullable, request),
+        }
+    }
+}
+
+/// Dispatches root-to-handle object restoration without generating per-class wrapper functions.
+#[derive(Clone, Copy)]
+enum FromObjectHandler {
+    Fn(FromObjectFn),
+    Handle(&'static HandleForm),
+}
+
+impl FromObjectHandler {
+    #[inline]
+    fn run(self, value: Ref<FerroObject>) -> Option<BoxedValue> {
+        match self {
+            FromObjectHandler::Fn(f) => f(value),
+            FromObjectHandler::Handle(form) => handle_from_object(form, value),
+        }
+    }
+}
+
 /// What the handle types `Ref<T>` and `Option<Ref<T>>` of a class differ in from those of another class. The handles of all classes have one
-/// layout, so the code that makes, reads and converts them is one, and a class adds this row and the two functions that name its types.
+/// layout, so the code that makes, reads and converts them is one, and a class adds this row alone.
 struct HandleForm {
     class: &'static TypeInfo,
     identity: &'static crate::type_system::TypeIdentity,
     /// The numbers of `Ref<T>` and `Option<Ref<T>>`.
-    ids: fn() -> [TypeId; 2],
+    ids: [TypeId; 2],
+    #[cfg(not(feature = "original-names"))]
     name: fn() -> &'static str,
-    from_object: FromObjectFn,
-    nullable: NullableOperation,
     boxed: fn(Rc<Ref<FerroObject>>) -> BoxedValue,
     boxed_nullable: fn(Rc<Option<Ref<FerroObject>>>) -> BoxedValue,
 }
@@ -345,23 +380,26 @@ impl HandleForm {
             // SAFETY: as above; so have the nullable forms one layout.
             unsafe { Rc::from_raw(Rc::into_raw(value).cast::<Option<Ref<T>>>()) }
         }
-        #[optimize(size)]
-        fn from_object<T: ObjectType>(value: Ref<FerroObject>) -> Option<BoxedValue> {
-            handle_from_object(const { &HandleForm::of::<T>() }, value)
-        }
-        #[optimize(size)]
-        fn nullable<T: ObjectType>(request: NullableRequest<'_>) -> Option<BoxedValue> {
-            handle_nullable_operation(const { &HandleForm::of::<T>() }, request)
-        }
         Self {
             class: T::TYPE,
             identity: T::IDENTITY,
-            ids: || [TypeId::of::<Ref<T>>(), TypeId::of::<Option<Ref<T>>>()],
+            ids: [TypeId::of::<Ref<T>>(), TypeId::of::<Option<Ref<T>>>()],
+            #[cfg(not(feature = "original-names"))]
             name: crate::type_names::stored_name::<Ref<T>>,
-            from_object: from_object::<T>,
-            nullable: nullable::<T>,
             boxed: boxed::<T>,
             boxed_nullable: boxed_nullable::<T>,
+        }
+    }
+
+    #[inline]
+    fn type_name(&self) -> &'static str {
+        #[cfg(feature = "original-names")]
+        {
+            ""
+        }
+        #[cfg(not(feature = "original-names"))]
+        {
+            (self.name)()
         }
     }
 }
@@ -386,6 +424,12 @@ fn handle_from_object(form: &'static HandleForm, value: Ref<FerroObject>) -> Opt
     (*value).get_type().derives_from(form.identity).then(|| (form.boxed)(Rc::new(value)))
 }
 
+#[inline(never)]
+#[optimize(size)]
+fn handle_from_object_nullable(form: &'static HandleForm, value: Ref<FerroObject>) -> Option<BoxedValue> {
+    (*value).get_type().derives_from(form.identity).then(|| (form.boxed_nullable)(Rc::new(Some(value))))
+}
+
 /// [`nullable_operation`] of the handles of a class. Who has the operation found it by the type of the value it gives.
 #[inline(never)]
 #[optimize(size)]
@@ -402,14 +446,6 @@ fn handle_nullable_operation(form: &'static HandleForm, request: NullableRequest
             Some((form.boxed_nullable)(Rc::new(Some(unsafe { handle_in(value) }.clone()))))
         }
     }
-}
-
-/// The operation of the nullable form of an enumeration with tables
-/// ([`ValueTypes::register_nullable_enum`]): its two tables, and the code that every enumeration
-/// shares.
-#[optimize(size)]
-fn enum_nullable_operation<T: crate::StyledValue>(request: NullableRequest<'_>) -> Option<BoxedValue> {
-    nullable_enum_member(T::members()?, T::nullable_members()?, request)
 }
 
 /// [`nullable_operation`] of an enumeration, read from the table of its members and the table of
@@ -495,9 +531,9 @@ fn insert_reference_view(id: TypeId, view: ReferenceViewFn) {
 #[derive(Default)]
 struct TypeEntry {
     display: Option<DisplayFn>,
-    nullable: Option<NullableOperation>,
+    nullable: Option<NullableHandler>,
     nullable_inner: Option<ValueType>,
-    object: Option<(ObjectFn, FromObjectFn, &'static TypeInfo)>,
+    object: Option<&'static HandleForm>,
     is_reference: bool,
     reference_handle_target: Option<TypeId>,
     reference_object_handle: Option<TypeId>,
@@ -706,7 +742,7 @@ fn insert_display(id: TypeId, display: DisplayFn) {
 /// a value of `inner` to it (as `register_cast::<T, Option<T>>` does), all
 /// through the one typed operation.
 #[inline(never)]
-fn insert_nullable(id: TypeId, inner: ValueType, operation: NullableOperation) {
+fn insert_nullable(id: TypeId, inner: ValueType, operation: NullableHandler) {
     let key = (inner.id(), id);
     with_registry(|r| {
         let entry = r.type_entry_mut(id);
@@ -750,22 +786,28 @@ fn insert_conversion(key: (TypeId, TypeId), convert: ErasedConversion) {
 }
 
 /// A conversion between two value types, as the registry finds it: a registered one, or one it
-/// derives from the entries of the registry.
+/// derives from the entries of the registry or the built-in scalar conversion rules.
 enum Conversion {
     /// Registered with [`ValueTypes::register_conversion`] (or a cast, which is also a conversion).
     Registered(ErasedConversion),
+    /// Built-in scalar/numeric/boolean/character/decimal conversion (replaces hundreds of
+    /// monomorphized `register_conversion` entries with one shared runtime dispatcher).
+    Scalar(ScalarKind, ScalarTarget),
+    /// Built-in text-to-scalar parsing (`String` -> primitive/`bool`/`Decimal`, and
+    /// `&'static str` -> `Decimal`), targeting `T` or `Option<T>`.
+    ParseScalar { from_static_str: bool, target: ScalarTarget },
     /// The root handle (`Ref<FerroObject>`) to the handle of a class: the object, when it is of
     /// the class. Derived from the object entry of the class ([`ValueTypes::register_object`]).
-    RootToHandle(FromObjectFn),
+    RootToHandle(&'static HandleForm),
     /// The root handle to the nullable form of the handle of a class: the object wrapped, when it
     /// is of the class.
-    RootToNullableHandle(FromObjectFn, NullableOperation),
+    RootToNullableHandle(&'static HandleForm),
 }
 
 impl Conversion {
     /// The conversion of values of the type `from` to the type `to`, when there is one.
     fn find(from: TypeId, to: TypeId) -> Option<Conversion> {
-        with_registry(|r| {
+        let registered = with_registry(|r| {
             if let Some(convert) = r.pair_entry((from, to)).and_then(|p| p.conversion.as_ref()) {
                 return Some(Conversion::Registered(convert.clone()));
             }
@@ -773,24 +815,41 @@ impl Conversion {
                 return None;
             }
             let to_entry = r.type_entry(to)?;
-            if let Some((_, from_object, _)) = to_entry.object {
-                return Some(Conversion::RootToHandle(from_object));
+            if let Some(form) = to_entry.object {
+                return Some(Conversion::RootToHandle(form));
             }
             let inner = to_entry.nullable_inner?;
-            let nullable = to_entry.nullable?;
-            let (_, from_object, _) = r.type_entry(inner.id())?.object?;
-            Some(Conversion::RootToNullableHandle(from_object, nullable))
-        })
+            let form = r.type_entry(inner.id())?.object?;
+            Some(Conversion::RootToNullableHandle(form))
+        });
+        if registered.is_some() {
+            return registered;
+        }
+        if let Some(target) = ScalarTarget::from_id(to) {
+            if from == TypeId::of::<String>() {
+                return Some(Conversion::ParseScalar { from_static_str: false, target });
+            }
+            if from == TypeId::of::<&'static str>() && target.kind == ScalarKind::Decimal {
+                return Some(Conversion::ParseScalar { from_static_str: true, target });
+            }
+            if let Some(source) = ScalarKind::from_id(from) {
+                if source.can_convert_to(target.kind) {
+                    return Some(Conversion::Scalar(source, target));
+                }
+            }
+        }
+        None
     }
 
     /// `value` converted, or `None` when it does not convert.
     fn apply(&self, value: &BoxedValue) -> Option<BoxedValue> {
         match self {
             Conversion::Registered(convert) => convert.apply(value),
-            Conversion::RootToHandle(from_object) => from_object(value.downcast_ref::<Ref<FerroObject>>()?.clone()),
-            Conversion::RootToNullableHandle(from_object, nullable) => {
-                let handle = from_object(value.downcast_ref::<Ref<FerroObject>>()?.clone())?;
-                nullable(NullableRequest::Wrap(handle.as_any()))
+            Conversion::Scalar(from, to) => convert_scalar(*from, *to, value.as_any()),
+            Conversion::ParseScalar { from_static_str, target } => parse_scalar(*from_static_str, *target, value.as_any()),
+            Conversion::RootToHandle(form) => handle_from_object(form, value.downcast_ref::<Ref<FerroObject>>()?.clone()),
+            Conversion::RootToNullableHandle(form) => {
+                handle_from_object_nullable(form, value.downcast_ref::<Ref<FerroObject>>()?.clone())
             }
         }
     }
@@ -798,11 +857,11 @@ impl Conversion {
 
 #[inline(never)]
 fn insert_object(form: &'static HandleForm) {
-    let [id, nullable] = (form.ids)();
+    let [id, nullable] = form.ids;
     with_registry(|r| {
-        r.type_entry_mut(id).object = Some((handle_as_object, form.from_object, form.class));
+        r.type_entry_mut(id).object = Some(form);
     });
-    insert_nullable(nullable, ValueType::new(id, (form.name)()), form.nullable);
+    insert_nullable(nullable, ValueType::new(id, form.type_name()), NullableHandler::Handle(form));
 }
 
 fn insert_interface(interface: TypeId, class: &'static TypeInfo, convert: InterfaceFn) {
@@ -857,7 +916,7 @@ fn insert_reference(entry: ReferenceEntry) {
         }
         {
             let n = r.type_entry_mut(nullable);
-            n.nullable = Some(nullable_operation);
+            n.nullable = Some(NullableHandler::Fn(nullable_operation));
             n.nullable_inner = Some(object);
         }
         r.type_entry_mut(object.id()).reference_object_handle = Some(handle);
@@ -874,7 +933,13 @@ fn insert_reference(entry: ReferenceEntry) {
     });
 }
 
+static CUSTOM_DEFAULT_ORDERING_REGISTERED: std::sync::atomic::AtomicBool =
+    std::sync::atomic::AtomicBool::new(false);
+
 fn insert_ordering(id: TypeId, compare: OrderingFn) {
+    if is_default_ordered(id) {
+        CUSTOM_DEFAULT_ORDERING_REGISTERED.store(true, std::sync::atomic::Ordering::Relaxed);
+    }
     with_registry(|r| {
         r.type_entry_mut(id).ordering = Some(compare);
     });
@@ -1081,7 +1146,7 @@ impl ValueTypes {
     /// treat `None` as null and `Some(v)` as `v`, and convert a `T` (or null)
     /// to `Option<T>` when a target requires it.
     pub fn register_nullable<T: PropertyValue>() {
-        insert_nullable(TypeId::of::<Option<T>>(), ValueType::of::<T>(), nullable_operation::<T>);
+        insert_nullable(TypeId::of::<Option<T>>(), ValueType::of::<T>(), NullableHandler::Fn(nullable_operation::<T>));
     }
 
     /// Registers `Option<T>` as the nullable form of the enumeration `T`, as
@@ -1094,10 +1159,16 @@ impl ValueTypes {
     /// made when the function is compiled.
     pub fn register_nullable_enum<T: crate::StyledValue + PropertyValue>() {
         if T::HAS_NULLABLE_MEMBERS {
-            insert_nullable(TypeId::of::<Option<T>>(), ValueType::of::<T>(), enum_nullable_operation::<T>);
-        } else {
-            Self::register_nullable::<T>();
+            if let (Some(members), Some(nullable_members)) = (T::members(), T::nullable_members()) {
+                insert_nullable(
+                    TypeId::of::<Option<T>>(),
+                    ValueType::of::<T>(),
+                    NullableHandler::Enum(members, nullable_members),
+                );
+                return;
+            }
         }
+        Self::register_nullable::<T>();
     }
 
     /// Registers an assignability cast: values of `TFrom` are values of
@@ -1439,7 +1510,7 @@ impl ValueTypes {
             }
             let operation = with_registry(|r| r.type_entry(id).and_then(|e| e.nullable));
             return match operation {
-                Some(operation) => operation(NullableRequest::Unwrap(&*value)),
+                Some(operation) => operation.run(NullableRequest::Unwrap(&*value)),
                 None => Some(value),
             };
         }
@@ -1486,6 +1557,9 @@ impl ValueTypes {
         if let Some(display) = display {
             return Some(display(value));
         }
+        if let Some(text) = display_default(value, id) {
+            return Some(text);
+        }
         if let Some(object) = Self::as_object(value) {
             return Some(object.get_type().full_name());
         }
@@ -1513,7 +1587,7 @@ impl ValueTypes {
             return name.to_string();
         }
         let (class, inner) = with_registry(|r| match r.type_entry(type_.id()) {
-            Some(e) => (e.object.map(|o| o.2), e.nullable_inner),
+            Some(e) => (e.object.map(|form| form.class), e.nullable_inner),
             None => (None, None),
         });
         if let Some(class) = class {
@@ -1717,7 +1791,7 @@ impl ValueTypes {
     fn object_of_registered_type(value: &dyn AnyValue, id: TypeId) -> Option<Ref<FerroObject>> {
         // A type is in one of the three roles: the first that matches answers, in a single table lookup.
         let (f, interface) = with_registry(|r| match r.type_entry(id) {
-            Some(e) => match e.object.map(|o| o.0).or_else(|| e.element_ref_object.map(|e| e.0)) {
+            Some(e) => match e.object.map(|_| handle_as_object as ObjectFn).or_else(|| e.element_ref_object.map(|e| e.0)) {
                 Some(f) => (Some(f), None),
                 None => (None, e.interface_object.clone()),
             },
@@ -1815,11 +1889,14 @@ impl ValueTypes {
             return Some(Rc::new(object));
         }
         let f = with_registry(|r| {
-            r.type_entry(id)
-                .and_then(|e| e.object.map(|o| o.1).or_else(|| e.element_ref_object.map(|e| e.1)))
+            r.type_entry(id).and_then(|e| {
+                e.object
+                    .map(FromObjectHandler::Handle)
+                    .or_else(|| e.element_ref_object.map(|e| FromObjectHandler::Fn(e.1)))
+            })
         });
         match f {
-            Some(restore) => restore(object),
+            Some(restore) => restore.run(object),
             // Weak binding sources retain the original interface handle type.
             // Restore it through the class's declared interface facts, including
             // inherited and nullable views, without retaining a strong source.
@@ -1845,7 +1922,7 @@ impl ValueTypes {
             return Some(Rc::new(Option::<BoxedValue>::None));
         }
         let f = with_registry(|r| r.type_entry(target.id()).and_then(|e| e.nullable));
-        f.and_then(|f| f(NullableRequest::Null))
+        f.and_then(|f| f.run(NullableRequest::Null))
     }
 
     /// Looks up a registered conversion.
@@ -2040,7 +2117,7 @@ impl ValueTypes {
                 .type_entry(type_.id())
                 .and_then(|e| e.nullable_inner)
                 .map_or(type_.id(), |inner| inner.id());
-            r.type_entry(id).and_then(|e| e.object.map(|o| o.2))
+            r.type_entry(id).and_then(|e| e.object.map(|form| form.class))
         })
     }
 
@@ -2121,8 +2198,8 @@ impl ValueTypes {
             (
                 r.pair_entry((from.id(), to.id())).is_some_and(|p| p.cast.is_some())
                     || r.reference_cast(from.id(), to.id()).is_some(),
-                from_entry.and_then(|e| e.object.map(|o| o.2)),
-                to_entry.and_then(|e| e.object.map(|o| o.2)),
+                from_entry.and_then(|e| e.object.map(|form| form.class)),
+                to_entry.and_then(|e| e.object.map(|form| form.class)),
                 from_entry.and_then(|e| e.nullable_inner),
                 to_entry.and_then(|e| e.nullable_inner),
             )
@@ -2195,8 +2272,8 @@ impl ValueTypes {
             let to_entry = r.type_entry(target.id());
             (
                 r.pair_entry((id, target.id())).and_then(|p| p.cast.clone()),
-                from_entry.and_then(|e| e.object.map(|o| o.2)),
-                to_entry.and_then(|e| e.object.map(|o| o.2)),
+                from_entry.and_then(|e| e.object.map(|form| form.class)),
+                to_entry.and_then(|e| e.object.map(|form| form.class)),
                 from_entry.is_some_and(|e| e.nullable_inner.is_some()),
                 to_entry.and_then(|e| e.nullable_inner),
             )
@@ -2275,9 +2352,10 @@ impl ValueTypes {
     }
 
     /// Whether the values of `type_` have an order for [`compare`](Self::compare):
-    /// a registered order, or an enumeration with markup metadata.
+    /// a registered order, a built-in ordered type, or an enumeration with markup metadata.
     pub fn is_ordered(type_: ValueType) -> bool {
-        with_registry(|r| r.type_entry(type_.id()).is_some_and(|e| e.ordering.is_some()))
+        is_default_ordered(type_.id())
+            || with_registry(|r| r.type_entry(type_.id()).is_some_and(|e| e.ordering.is_some()))
             || Self::is_enumeration(type_.id())
     }
 
@@ -2315,6 +2393,14 @@ impl ValueTypes {
         let a_id = value_type_id(&*a);
         let b_id = value_type_id(&*b);
 
+        if a_id == b_id
+            && !CUSTOM_DEFAULT_ORDERING_REGISTERED.load(std::sync::atomic::Ordering::Relaxed)
+        {
+            if let Some(ord) = compare_default(a_id, &*a, &*b) {
+                return Some(ord);
+            }
+        }
+
         // `Convert.ChangeType` to an enumeration type succeeds for a value of
         // that enumeration only.
         if Self::is_enumeration(a_id) {
@@ -2324,21 +2410,31 @@ impl ValueTypes {
             return Some(Self::enumeration_value(&a, a_id)?.cmp(&Self::enumeration_value(&b, b_id)?));
         }
 
-        let (compare, right_is_ordered) = with_registry(|r| {
+        let (custom_compare, right_custom_ordered) = with_registry(|r| {
             (
                 r.type_entry(a_id).and_then(|e| e.ordering.clone()),
                 r.type_entry(b_id).is_some_and(|e| e.ordering.is_some()),
             )
         });
-        let compare = compare?;
-        if a_id == b_id {
-            return compare.run(&*a, &*b);
+        let left_default = custom_compare.is_none() && is_default_ordered(a_id);
+        if custom_compare.is_none() && !left_default {
+            return None;
         }
+        let run_compare = |lhs: &dyn AnyValue, rhs: &dyn AnyValue| -> Option<std::cmp::Ordering> {
+            match &custom_compare {
+                Some(compare) => compare.run(lhs, rhs),
+                None => compare_default(a_id, lhs, rhs),
+            }
+        };
+        if a_id == b_id {
+            return run_compare(&*a, &*b);
+        }
+        let right_is_ordered = right_custom_ordered || is_default_ordered(b_id);
         if !right_is_ordered && !Self::is_enumeration(b_id) {
             return None;
         }
         match Self::try_convert(Some(&b), ValueType::of_value(&*a)) {
-            Some(Some(converted)) => compare.run(&*a, &*converted),
+            Some(Some(converted)) => run_compare(&*a, &*converted),
             _ => Some(float_order(number_as_f64(&*a)?, number_as_f64(&*b)?)),
         }
     }
@@ -2474,139 +2570,396 @@ fn implicit_numeric(value: &dyn std::any::Any, target: TypeId) -> Option<BoxedVa
     None
 }
 
-macro_rules! numeric_conversions {
-    ($($from:ty),* => $all:tt) => {
-        $( numeric_conversions!(@from $from => $all); )*
-    };
-    (@from $from:ty => [$($to:ty),*]) => {
-        $(
-            ValueTypes::register_conversion::<$from, $to>(|v| NumericCast::<$to>::cast(*v));
-            ValueTypes::register_conversion::<$from, Option<$to>>(|v| NumericCast::<$to>::cast(*v).map(Some));
-        )*
-    };
+/// Built-in scalar types participating in managed `Convert.ChangeType` conversions, parsing,
+/// default display, and default ordering without per-pair monomorphized adapters.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum ScalarKind {
+    I8,
+    I16,
+    I32,
+    I64,
+    U8,
+    U16,
+    U32,
+    U64,
+    Isize,
+    Usize,
+    F32,
+    F64,
+    Bool,
+    Char,
+    Decimal,
 }
 
-/// Checked numeric conversion with the managed `Convert.ChangeType` rules:
-/// integers convert when in range, floating point values round to the nearest
-/// even integer.
-trait NumericCast<T> {
-    fn cast(self) -> Option<T>;
+#[derive(Clone, Copy, PartialEq, Eq)]
+struct ScalarTarget {
+    kind: ScalarKind,
+    nullable: bool,
 }
 
-macro_rules! int_to_int {
-    ($($from:ty => [$($to:ty),*]);*) => {
-        $($(
-            impl NumericCast<$to> for $from {
-                #[inline]
-                fn cast(self) -> Option<$to> { <$to>::try_from(self).ok() }
-            }
-        )*)*
-    };
-}
+impl ScalarKind {
+    #[inline]
+    fn is_numeric(self) -> bool {
+        matches!(
+            self,
+            Self::I8
+                | Self::I16
+                | Self::I32
+                | Self::I64
+                | Self::U8
+                | Self::U16
+                | Self::U32
+                | Self::U64
+                | Self::Isize
+                | Self::Usize
+                | Self::F32
+                | Self::F64
+        )
+    }
 
-macro_rules! int_to_float {
-    ($($from:ty),*) => {
-        $(
-            impl NumericCast<f64> for $from {
-                #[inline]
-                fn cast(self) -> Option<f64> { Some(self as f64) }
-            }
-            impl NumericCast<f32> for $from {
-                #[inline]
-                fn cast(self) -> Option<f32> { Some(self as f32) }
-            }
-        )*
-    };
-}
+    #[inline]
+    fn is_bool_convertible(self) -> bool {
+        matches!(
+            self,
+            Self::I8
+                | Self::U8
+                | Self::I16
+                | Self::U16
+                | Self::I32
+                | Self::U32
+                | Self::I64
+                | Self::U64
+                | Self::F32
+                | Self::F64
+                | Self::Decimal
+        )
+    }
 
-macro_rules! float_to_int {
-    ($($to:ty),*) => {
-        $(
-            impl NumericCast<$to> for f64 {
-                fn cast(self) -> Option<$to> {
-                    let rounded = self.round_ties_even();
-                    if rounded.is_finite() && rounded >= <$to>::MIN as f64 && rounded <= <$to>::MAX as f64 {
-                        Some(rounded as $to)
-                    } else {
-                        None
-                    }
-                }
-            }
-            impl NumericCast<$to> for f32 {
-                fn cast(self) -> Option<$to> { NumericCast::<$to>::cast(f64::from(self)) }
-            }
-        )*
-    };
-}
+    #[inline]
+    fn is_char_convertible(self) -> bool {
+        matches!(
+            self,
+            Self::I8 | Self::U8 | Self::I16 | Self::U16 | Self::I32 | Self::U32 | Self::I64 | Self::U64
+        )
+    }
 
-int_to_int!(
-    i8 => [i8, i16, i32, i64, u8, u16, u32, u64, isize, usize];
-    i16 => [i8, i16, i32, i64, u8, u16, u32, u64, isize, usize];
-    i32 => [i8, i16, i32, i64, u8, u16, u32, u64, isize, usize];
-    i64 => [i8, i16, i32, i64, u8, u16, u32, u64, isize, usize];
-    u8 => [i8, i16, i32, i64, u8, u16, u32, u64, isize, usize];
-    u16 => [i8, i16, i32, i64, u8, u16, u32, u64, isize, usize];
-    u32 => [i8, i16, i32, i64, u8, u16, u32, u64, isize, usize];
-    u64 => [i8, i16, i32, i64, u8, u16, u32, u64, isize, usize];
-    isize => [i8, i16, i32, i64, u8, u16, u32, u64, isize, usize];
-    usize => [i8, i16, i32, i64, u8, u16, u32, u64, isize, usize]
-);
-int_to_float!(i8, i16, i32, i64, u8, u16, u32, u64, isize, usize);
-float_to_int!(i8, i16, i32, i64, u8, u16, u32, u64, isize, usize);
+    fn from_id(id: TypeId) -> Option<Self> {
+        use crate::utilities::Decimal;
+        const TABLE: &[(TypeId, ScalarKind)] = &[
+            (TypeId::of::<i8>(), ScalarKind::I8),
+            (TypeId::of::<i16>(), ScalarKind::I16),
+            (TypeId::of::<i32>(), ScalarKind::I32),
+            (TypeId::of::<i64>(), ScalarKind::I64),
+            (TypeId::of::<u8>(), ScalarKind::U8),
+            (TypeId::of::<u16>(), ScalarKind::U16),
+            (TypeId::of::<u32>(), ScalarKind::U32),
+            (TypeId::of::<u64>(), ScalarKind::U64),
+            (TypeId::of::<isize>(), ScalarKind::Isize),
+            (TypeId::of::<usize>(), ScalarKind::Usize),
+            (TypeId::of::<f32>(), ScalarKind::F32),
+            (TypeId::of::<f64>(), ScalarKind::F64),
+            (TypeId::of::<bool>(), ScalarKind::Bool),
+            (TypeId::of::<char>(), ScalarKind::Char),
+            (TypeId::of::<Decimal>(), ScalarKind::Decimal),
+        ];
+        TABLE.iter().find(|&&(tid, _)| tid == id).map(|&(_, kind)| kind)
+    }
 
-impl NumericCast<f64> for f64 {
-    fn cast(self) -> Option<f64> {
-        Some(self)
+    fn can_convert_to(self, to: Self) -> bool {
+        if self.is_numeric() && to.is_numeric() {
+            return true;
+        }
+        match (self, to) {
+            (Self::Bool, other) | (other, Self::Bool) => other.is_bool_convertible(),
+            (Self::Char, other) | (other, Self::Char) => other.is_char_convertible(),
+            (Self::Decimal, other) | (other, Self::Decimal) => other.is_numeric(),
+            _ => false,
+        }
     }
 }
-impl NumericCast<f32> for f64 {
-    fn cast(self) -> Option<f32> {
-        Some(self as f32)
-    }
-}
-impl NumericCast<f64> for f32 {
-    fn cast(self) -> Option<f64> {
-        Some(f64::from(self))
-    }
-}
-impl NumericCast<f32> for f32 {
-    fn cast(self) -> Option<f32> {
-        Some(self)
+
+impl ScalarTarget {
+    fn from_id(id: TypeId) -> Option<Self> {
+        if let Some(kind) = ScalarKind::from_id(id) {
+            return Some(Self { kind, nullable: false });
+        }
+        use crate::utilities::Decimal;
+        const NULLABLE_TABLE: &[(TypeId, ScalarKind)] = &[
+            (TypeId::of::<Option<i8>>(), ScalarKind::I8),
+            (TypeId::of::<Option<i16>>(), ScalarKind::I16),
+            (TypeId::of::<Option<i32>>(), ScalarKind::I32),
+            (TypeId::of::<Option<i64>>(), ScalarKind::I64),
+            (TypeId::of::<Option<u8>>(), ScalarKind::U8),
+            (TypeId::of::<Option<u16>>(), ScalarKind::U16),
+            (TypeId::of::<Option<u32>>(), ScalarKind::U32),
+            (TypeId::of::<Option<u64>>(), ScalarKind::U64),
+            (TypeId::of::<Option<isize>>(), ScalarKind::Isize),
+            (TypeId::of::<Option<usize>>(), ScalarKind::Usize),
+            (TypeId::of::<Option<f32>>(), ScalarKind::F32),
+            (TypeId::of::<Option<f64>>(), ScalarKind::F64),
+            (TypeId::of::<Option<bool>>(), ScalarKind::Bool),
+            (TypeId::of::<Option<char>>(), ScalarKind::Char),
+            (TypeId::of::<Option<Decimal>>(), ScalarKind::Decimal),
+        ];
+        NULLABLE_TABLE
+            .iter()
+            .find(|&&(tid, _)| tid == id)
+            .map(|&(_, kind)| Self { kind, nullable: true })
     }
 }
 
-/// The row and the column of the boolean in the table of the managed original
-/// (`TypeUtilities.Conversions` with `Convert.ChangeType`), for the integers
-/// and the floating point numbers: true is one and false is zero, and a
-/// number is true unless it is zero (not-a-number is true).
-macro_rules! boolean_conversions {
-    ($($ty:ty),*) => {
-        $(
-            ValueTypes::register_conversion::<bool, $ty>(|v| Some(u8::from(*v) as $ty));
-            ValueTypes::register_conversion::<bool, Option<$ty>>(|v| Some(Some(u8::from(*v) as $ty)));
-            ValueTypes::register_conversion::<$ty, bool>(|v| Some(*v != 0 as $ty));
-            ValueTypes::register_conversion::<$ty, Option<bool>>(|v| Some(Some(*v != 0 as $ty)));
-        )*
-    };
+enum ScalarVal {
+    Signed(i64),
+    Unsigned(u64),
+    F32(f32),
+    F64(f64),
+    Bool(bool),
+    Char(char),
+    Decimal(crate::utilities::Decimal),
 }
 
-/// The row and the column of the character in that table: a character and
-/// an integer convert to each other when the code of the character is in the
-/// range of the integer, and the integer in the range of the 16-bit
-/// characters of the managed original (`Convert.ToChar` and its siblings
-/// fail for the others). A character and a boolean, a floating point number
-/// or a decimal do not convert.
-macro_rules! character_conversions {
-    ($($ty:ty),*) => {
-        $(
-            ValueTypes::register_conversion::<char, $ty>(|v| <$ty>::try_from(u32::from(*v)).ok());
-            ValueTypes::register_conversion::<char, Option<$ty>>(|v| <$ty>::try_from(u32::from(*v)).ok().map(Some));
-            ValueTypes::register_conversion::<$ty, char>(|v| u32::try_from(*v).ok().and_then(character_of_code));
-            ValueTypes::register_conversion::<$ty, Option<char>>(|v| {
-                u32::try_from(*v).ok().and_then(character_of_code).map(Some)
-            });
-        )*
+#[inline]
+fn float_to_int_checked(value: f64, min: f64, max: f64) -> Option<f64> {
+    let rounded = value.round_ties_even();
+    (rounded.is_finite() && rounded >= min && rounded <= max).then_some(rounded)
+}
+
+#[optimize(size)]
+fn box_scalar<T: PropertyValue>(value: T, nullable: bool) -> BoxedValue
+where
+    Option<T>: PropertyValue,
+{
+    if nullable { Rc::new(Some(value)) } else { Rc::new(value) }
+}
+
+/// Checked scalar conversion with the managed `Convert.ChangeType` rules:
+/// integers convert when in range, floating point values round to the nearest even integer,
+/// booleans map `true` <-> `1` / `false` <-> `0` (NaN is `true`), and characters convert with
+/// 16-bit code units in range.
+#[inline(never)]
+#[optimize(size)]
+fn convert_scalar(from: ScalarKind, to: ScalarTarget, value: &dyn std::any::Any) -> Option<BoxedValue> {
+    use crate::utilities::Decimal;
+
+    let val = match from {
+        ScalarKind::I8 => ScalarVal::Signed(i64::from(*value.downcast_ref::<i8>()?)),
+        ScalarKind::I16 => ScalarVal::Signed(i64::from(*value.downcast_ref::<i16>()?)),
+        ScalarKind::I32 => ScalarVal::Signed(i64::from(*value.downcast_ref::<i32>()?)),
+        ScalarKind::I64 => ScalarVal::Signed(*value.downcast_ref::<i64>()?),
+        ScalarKind::Isize => ScalarVal::Signed(*value.downcast_ref::<isize>()? as i64),
+        ScalarKind::U8 => ScalarVal::Unsigned(u64::from(*value.downcast_ref::<u8>()?)),
+        ScalarKind::U16 => ScalarVal::Unsigned(u64::from(*value.downcast_ref::<u16>()?)),
+        ScalarKind::U32 => ScalarVal::Unsigned(u64::from(*value.downcast_ref::<u32>()?)),
+        ScalarKind::U64 => ScalarVal::Unsigned(*value.downcast_ref::<u64>()?),
+        ScalarKind::Usize => ScalarVal::Unsigned(*value.downcast_ref::<usize>()? as u64),
+        ScalarKind::F32 => ScalarVal::F32(*value.downcast_ref::<f32>()?),
+        ScalarKind::F64 => ScalarVal::F64(*value.downcast_ref::<f64>()?),
+        ScalarKind::Bool => ScalarVal::Bool(*value.downcast_ref::<bool>()?),
+        ScalarKind::Char => ScalarVal::Char(*value.downcast_ref::<char>()?),
+        ScalarKind::Decimal => ScalarVal::Decimal(*value.downcast_ref::<Decimal>()?),
     };
+
+    macro_rules! to_int {
+        ($ty:ty) => {{
+            let out: Option<$ty> = match val {
+                ScalarVal::Signed(n) => <$ty>::try_from(n).ok(),
+                ScalarVal::Unsigned(n) => <$ty>::try_from(n).ok(),
+                ScalarVal::F32(f) => float_to_int_checked(f64::from(f), <$ty>::MIN as f64, <$ty>::MAX as f64).map(|r| r as $ty),
+                ScalarVal::F64(f) => float_to_int_checked(f, <$ty>::MIN as f64, <$ty>::MAX as f64).map(|r| r as $ty),
+                ScalarVal::Bool(b) => Some(u8::from(b) as $ty),
+                ScalarVal::Char(c) => <$ty>::try_from(u32::from(c)).ok(),
+                ScalarVal::Decimal(d) => <$ty>::try_from(d.round_to_integer()).ok(),
+            };
+            out.map(|v| box_scalar(v, to.nullable))
+        }};
+    }
+
+    match to.kind {
+        ScalarKind::I8 => to_int!(i8),
+        ScalarKind::I16 => to_int!(i16),
+        ScalarKind::I32 => to_int!(i32),
+        ScalarKind::I64 => to_int!(i64),
+        ScalarKind::U8 => to_int!(u8),
+        ScalarKind::U16 => to_int!(u16),
+        ScalarKind::U32 => to_int!(u32),
+        ScalarKind::U64 => to_int!(u64),
+        ScalarKind::Isize => to_int!(isize),
+        ScalarKind::Usize => to_int!(usize),
+        ScalarKind::F32 => {
+            let out = match val {
+                ScalarVal::Signed(n) => n as f32,
+                ScalarVal::Unsigned(n) => n as f32,
+                ScalarVal::F32(f) => f,
+                ScalarVal::F64(f) => f as f32,
+                ScalarVal::Bool(b) => u8::from(b) as f32,
+                ScalarVal::Decimal(d) => d.to_f32(),
+                ScalarVal::Char(_) => return None,
+            };
+            Some(box_scalar(out, to.nullable))
+        }
+        ScalarKind::F64 => {
+            let out = match val {
+                ScalarVal::Signed(n) => n as f64,
+                ScalarVal::Unsigned(n) => n as f64,
+                ScalarVal::F32(f) => f64::from(f),
+                ScalarVal::F64(f) => f,
+                ScalarVal::Bool(b) => u8::from(b) as f64,
+                ScalarVal::Decimal(d) => d.to_f64(),
+                ScalarVal::Char(_) => return None,
+            };
+            Some(box_scalar(out, to.nullable))
+        }
+        ScalarKind::Bool => {
+            let out = match val {
+                ScalarVal::Signed(n) => n != 0,
+                ScalarVal::Unsigned(n) => n != 0,
+                ScalarVal::F32(f) => f != 0.0,
+                ScalarVal::F64(f) => f != 0.0,
+                ScalarVal::Decimal(d) => !d.is_zero(),
+                ScalarVal::Bool(_) | ScalarVal::Char(_) => return None,
+            };
+            Some(box_scalar(out, to.nullable))
+        }
+        ScalarKind::Char => {
+            let code = match val {
+                ScalarVal::Signed(n) => u32::try_from(n).ok()?,
+                ScalarVal::Unsigned(n) => u32::try_from(n).ok()?,
+                _ => return None,
+            };
+            character_of_code(code).map(|c| box_scalar(c, to.nullable))
+        }
+        ScalarKind::Decimal => {
+            let out = match val {
+                ScalarVal::Signed(n) => Decimal::from(n),
+                ScalarVal::Unsigned(n) => Decimal::from(n),
+                ScalarVal::F32(f) => Decimal::try_from_f32(f)?,
+                ScalarVal::F64(f) => Decimal::try_from_f64(f)?,
+                ScalarVal::Bool(b) => if b { Decimal::ONE } else { Decimal::ZERO },
+                ScalarVal::Char(_) | ScalarVal::Decimal(_) => return None,
+            };
+            Some(box_scalar(out, to.nullable))
+        }
+    }
+}
+
+/// Parses a `String` (or `&'static str` for `Decimal`) into a built-in scalar target (`T` or `Option<T>`).
+#[inline(never)]
+#[optimize(size)]
+fn parse_scalar(from_static_str: bool, target: ScalarTarget, value: &dyn std::any::Any) -> Option<BoxedValue> {
+    let text: &str = if from_static_str {
+        *value.downcast_ref::<&'static str>()?
+    } else {
+        value.downcast_ref::<String>()?.as_str()
+    };
+    let trimmed = text.trim();
+    match target.kind {
+        ScalarKind::I8 => trimmed.parse::<i8>().ok().map(|v| box_scalar(v, target.nullable)),
+        ScalarKind::I16 => trimmed.parse::<i16>().ok().map(|v| box_scalar(v, target.nullable)),
+        ScalarKind::I32 => trimmed.parse::<i32>().ok().map(|v| box_scalar(v, target.nullable)),
+        ScalarKind::I64 => trimmed.parse::<i64>().ok().map(|v| box_scalar(v, target.nullable)),
+        ScalarKind::U8 => trimmed.parse::<u8>().ok().map(|v| box_scalar(v, target.nullable)),
+        ScalarKind::U16 => trimmed.parse::<u16>().ok().map(|v| box_scalar(v, target.nullable)),
+        ScalarKind::U32 => trimmed.parse::<u32>().ok().map(|v| box_scalar(v, target.nullable)),
+        ScalarKind::U64 => trimmed.parse::<u64>().ok().map(|v| box_scalar(v, target.nullable)),
+        ScalarKind::Isize => trimmed.parse::<isize>().ok().map(|v| box_scalar(v, target.nullable)),
+        ScalarKind::Usize => trimmed.parse::<usize>().ok().map(|v| box_scalar(v, target.nullable)),
+        ScalarKind::F32 => trimmed.parse::<f32>().ok().map(|v| box_scalar(v, target.nullable)),
+        ScalarKind::F64 => trimmed.parse::<f64>().ok().map(|v| box_scalar(v, target.nullable)),
+        ScalarKind::Char => trimmed.parse::<char>().ok().map(|v| box_scalar(v, target.nullable)),
+        ScalarKind::Bool => parse_bool(text).map(|v| box_scalar(v, target.nullable)),
+        ScalarKind::Decimal => crate::utilities::Decimal::parse(text).ok().map(|v| box_scalar(v, target.nullable)),
+    }
+}
+
+/// Non-generic default display formatting for built-in scalars, `Decimal`, `SignedDuration`, and `Duration`.
+#[inline(never)]
+#[optimize(size)]
+fn display_default(value: &dyn AnyValue, id: TypeId) -> Option<String> {
+    macro_rules! fmt_of {
+        ($($ty:ty),* $(,)?) => {
+            $(if id == TypeId::of::<$ty>() {
+                return value.downcast_ref::<$ty>().map(ToString::to_string);
+            })*
+        };
+    }
+    if id == TypeId::of::<bool>() {
+        // The managed runtime shows booleans as "True"/"False".
+        return value.downcast_ref::<bool>().map(|&b| if b { "True" } else { "False" }.to_string());
+    }
+    if id == TypeId::of::<std::time::Duration>() {
+        return value
+            .downcast_ref::<std::time::Duration>()
+            .map(|duration| crate::animation::SignedDuration::from(*duration).to_string());
+    }
+    fmt_of!(
+        i8, i16, i32, i64, u8, u16, u32, u64, isize, usize, f32, f64, char,
+        crate::utilities::Decimal, crate::animation::SignedDuration,
+    );
+    None
+}
+
+/// Whether `id` is one of the built-in ordered types (`IComparable` primitives, dates, durations).
+fn is_default_ordered(id: TypeId) -> bool {
+    const ORDERED: &[TypeId] = &[
+        TypeId::of::<i8>(),
+        TypeId::of::<i16>(),
+        TypeId::of::<i32>(),
+        TypeId::of::<i64>(),
+        TypeId::of::<u8>(),
+        TypeId::of::<u16>(),
+        TypeId::of::<u32>(),
+        TypeId::of::<u64>(),
+        TypeId::of::<isize>(),
+        TypeId::of::<usize>(),
+        TypeId::of::<f32>(),
+        TypeId::of::<f64>(),
+        TypeId::of::<bool>(),
+        TypeId::of::<char>(),
+        TypeId::of::<String>(),
+        TypeId::of::<crate::utilities::Decimal>(),
+        TypeId::of::<crate::utilities::DateTime>(),
+        TypeId::of::<crate::utilities::DateTimeOffset>(),
+        TypeId::of::<crate::animation::SignedDuration>(),
+        TypeId::of::<std::time::Duration>(),
+    ];
+    ORDERED.contains(&id)
+}
+
+/// Non-generic default ordering for the built-in `IComparable` types.
+#[inline]
+#[optimize(speed)]
+fn compare_default(id: TypeId, a: &dyn AnyValue, b: &dyn AnyValue) -> Option<std::cmp::Ordering> {
+    if id == TypeId::of::<f64>() {
+        return Some(float_order(*a.downcast_ref::<f64>()?, *b.downcast_ref::<f64>()?));
+    }
+    if id == TypeId::of::<i32>() {
+        return a.downcast_ref::<i32>()?.partial_cmp(b.downcast_ref::<i32>()?);
+    }
+    if id == TypeId::of::<i64>() {
+        return a.downcast_ref::<i64>()?.partial_cmp(b.downcast_ref::<i64>()?);
+    }
+    if id == TypeId::of::<String>() {
+        return a.downcast_ref::<String>()?.partial_cmp(b.downcast_ref::<String>()?);
+    }
+    if id == TypeId::of::<bool>() {
+        return a.downcast_ref::<bool>()?.partial_cmp(b.downcast_ref::<bool>()?);
+    }
+    if id == TypeId::of::<f32>() {
+        return Some(float_order(f64::from(*a.downcast_ref::<f32>()?), f64::from(*b.downcast_ref::<f32>()?)));
+    }
+    macro_rules! cmp_of {
+        ($($ty:ty),* $(,)?) => {
+            $(if id == TypeId::of::<$ty>() {
+                return a.downcast_ref::<$ty>()?.partial_cmp(b.downcast_ref::<$ty>()?);
+            })*
+        };
+    }
+    cmp_of!(
+        i8, i16, u8, u16, u32, u64, isize, usize, char,
+        crate::utilities::Decimal, crate::utilities::DateTime, crate::utilities::DateTimeOffset,
+        crate::animation::SignedDuration, std::time::Duration,
+    );
+    None
 }
 
 /// The character of a 16-bit code.
@@ -2617,17 +2970,6 @@ fn character_of_code(code: u32) -> Option<char> {
         return None;
     }
     char::from_u32(code)
-}
-
-macro_rules! primitive {
-    ($($ty:ty),*) => {
-        $(
-            ValueTypes::register_display::<$ty>();
-            ValueTypes::register_nullable::<$ty>();
-            ValueTypes::register_parse::<$ty>(|s| s.trim().parse::<$ty>().ok());
-            ValueTypes::register_conversion::<String, Option<$ty>>(|s| s.trim().parse::<$ty>().ok().map(Some));
-        )*
-    };
 }
 
 /// Whether the text form of a value of the type depends on the culture: the numbers and
@@ -2742,37 +3084,16 @@ fn parse_bool(s: &str) -> Option<bool> {
 
 #[optimize(size)]
 fn register_defaults() {
-    primitive!(i8, i16, i32, i64, u8, u16, u32, u64, isize, usize, f32, f64, char);
-    numeric_conversions!(i8, i16, i32, i64, u8, u16, u32, u64, isize, usize, f32, f64
-        => [i8, i16, i32, i64, u8, u16, u32, u64, isize, usize, f32, f64]);
-
-    // The managed runtime shows booleans as "True"/"False".
-    fn display_bool(value: &dyn AnyValue) -> String {
-        match value.downcast_ref::<bool>() {
-            Some(true) => "True".to_string(),
-            _ => "False".to_string(),
-        }
+    macro_rules! nullable_primitives {
+        ($($ty:ty),* $(,)?) => {
+            $( ValueTypes::register_nullable::<$ty>(); )*
+        };
     }
-    with_registry(|r| {
-        r.type_entry_mut(TypeId::of::<bool>()).display = Some(display_bool);
-    });
-    ValueTypes::register_nullable::<bool>();
-    ValueTypes::register_parse::<bool>(parse_bool);
-    ValueTypes::register_conversion::<String, Option<bool>>(|s| parse_bool(s).map(Some));
-    boolean_conversions!(i8, u8, i16, u16, i32, u32, i64, u64, f32, f64);
-    {
-        use crate::utilities::Decimal;
+    // Conversions, parsing, display, and ordering for scalars, booleans, characters,
+    // `Decimal`, dates, and durations are handled centrally by `Conversion::Scalar`,
+    // `Conversion::ParseScalar`, `display_default`, and `compare_default`.
+    nullable_primitives!(i8, i16, i32, i64, u8, u16, u32, u64, isize, usize, f32, f64, char, bool, String);
 
-        ValueTypes::register_conversion::<bool, Decimal>(|v| Some(if *v { Decimal::ONE } else { Decimal::ZERO }));
-        ValueTypes::register_conversion::<bool, Option<Decimal>>(|v| {
-            Some(Some(if *v { Decimal::ONE } else { Decimal::ZERO }))
-        });
-        ValueTypes::register_conversion::<Decimal, bool>(|v| Some(!v.is_zero()));
-        ValueTypes::register_conversion::<Decimal, Option<bool>>(|v| Some(Some(!v.is_zero())));
-    }
-    character_conversions!(i8, u8, i16, u16, i32, u32, i64, u64);
-
-    ValueTypes::register_nullable::<String>();
     ValueTypes::register_conversion::<&'static str, String>(|s| Some((*s).to_string()));
     ValueTypes::register_conversion::<&'static str, Option<String>>(|s| Some(Some((*s).to_string())));
 
@@ -2803,35 +3124,12 @@ fn register_defaults() {
 
     crate::markup_types::register_decimal_value_type();
 
-    // The order of the values of the primitive types and of the dates (`IComparable`).
-    macro_rules! orderings {
-        ($($ty:ty),*) => {
-            $( ValueTypes::register_ordering::<$ty>(); )*
-        };
-    }
-    orderings!(
-        i8, i16, i32, i64, u8, u16, u32, u64, isize, usize, bool, char, String,
-        crate::utilities::Decimal, crate::utilities::DateTime, crate::utilities::DateTimeOffset, crate::animation::SignedDuration
-    );
-    ValueTypes::register_ordering_by::<f64>(|a, b| Some(float_order(*a, *b)));
-    ValueTypes::register_ordering_by::<f32>(|a, b| Some(float_order(f64::from(*a), f64::from(*b))));
-
     // A `Duration` is the other Rust form of `System.TimeSpan` (C5 of #423, decision O2 of
     // docs/idiomatic-rust-signatures.md): a non-negative time span is a duration, a negative
     // one is refused (never clamped), and a duration is a time span, saturating at the
-    // largest one. Its text and its order are the ones of the time span.
-    fn display_duration(value: &dyn AnyValue) -> String {
-        value
-            .downcast_ref::<std::time::Duration>()
-            .map(|duration| crate::animation::SignedDuration::from(*duration).to_string())
-            .unwrap_or_default()
-    }
-    ValueTypes::register_display::<crate::animation::SignedDuration>();
-    with_registry(|r| {
-        r.type_entry_mut(TypeId::of::<std::time::Duration>()).display = Some(display_duration);
-    });
+    // largest one. Its text and its order are the ones of the time span (handled by
+    // `display_default` and `compare_default`).
     ValueTypes::register_nullable::<std::time::Duration>();
-    ValueTypes::register_ordering::<std::time::Duration>();
     ValueTypes::register_try_cast::<crate::animation::SignedDuration, std::time::Duration>(|span| {
         std::time::Duration::try_from(*span).map_err(|error| error.to_string())
     });

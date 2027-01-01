@@ -2970,6 +2970,14 @@ Round 3 (`#2613`) removes structural OOP, generic, and Linux D-Bus overhead whil
 4. **Opt-in thin Unix-socket D-Bus wire client (`ferroui-freedesktop`, `dbus_wire`, `--features thin-dbus`):** Eliminates `zbus` / `zvariant` from minimal Linux desktop apps when full portal/IME/AT-SPI D-Bus services are not needed, keeping `dbus_wire` crate-internal (`pub(crate)`) with 16 MiB frame bounds, checked arithmetic, forward-progress array guards, `ferro_thread_local!`, and Lean 4 proofs (`FerroLean.Src.FerroUIFreeDesktop.DbusWire`).
 5. **Custom LLVM size pass (`tools/ferroui-llvm-pass`):** Preserves non-call VTable loads across monomorphic devirtualization, tracks opaque `ConstantAggregate`/`ConstantExpr` VTable escapes, and gates `FerroRelativeVTablePass` to ELF non-Large `dso_local` defined functions lowered via `@llvm.load.relative.i32`.
 
+### 4.48 Round 4: Cold base VTables, unified cold `StyledValue` storage, scalar `ValueTypes` de-mono, and lazy composition hooks (2026-12-31)
+
+Round 4 (`#2616`) completes the polymorphism and generic-storage trimming stack:
+
+1. **Cold base VTable sub-tables (`StyledElement`, `Visual`, `Layoutable`, `Control`):** Splits cold virtual methods into shared `&'static *ColdVTable` pointers across the four highest-fanout base classes and updates `bindings/dotnet/native` (`managed.rs`, `managed_events.rs`, `managed_interfaces.rs`, `managed_trees.rs`, `managed_selection.rs`) via `scripts/generate_dotnet_bridge.py` auto-discovery.
+2. **Unified cold `StyledValue` storage (`StoredSharedPure`) & `ValueTypes` scalar de-monomorphization:** Moves cold framework value types (`BoxShadow`, `BoxShadows`, `Quaternion`, `Transitions`, `NameScopeRef`, `ThemeVariant`) onto shared storage while keeping hot `FontFamily` in `stated_with_comparison` (avoiding `+87.7%` local-write regressions), collapses scalar `ValueTypes` conversion/display/order adapters into a shared runtime dispatcher with a fast same-type path in `ValueTypes::compare`, and keeps `AnyValue` equality helpers at `#[optimize(speed)]`.
+3. **Lazy subsystem hooks & Markup/Vello trimming:** Lazily hooks `RevealFocus`, `SystemBackdrop`, composition lights, painted composition brushes (`IServerPaintedBrush`), and custom effect graphs; deduplicates `MarkupType` thunks; gates optional Vello OpenGL/threads; uses direct PNG acrylic noise; and regenerates `src/FerroUI.Compositor/generated/composition_visual.rs`.
+
 ## 5. What an executable is made of
 
 ### 5.1 Sections (macOS, release, unstripped)

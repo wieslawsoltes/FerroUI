@@ -691,7 +691,13 @@ macro_rules! __ferro_markup_items {
             $($crate::metadata::MarkupField {
                 name: ::std::stringify!($name),
                 type_: $crate::data::core::ValueType::of::<$type_>,
-                get: || $crate::metadata::into_markup_value::<$type_>(($get)()),
+                get: {
+                    #[optimize(size)]
+                    fn __get() -> $crate::metadata::MarkupValue {
+                        $crate::metadata::into_markup_value::<$type_>(($get)())
+                    }
+                    __get
+                },
                 attributes: &[],
                 emit: $crate::__ferro_compiler_metadata!(@value ::std::option::Option::Some($crate::metadata::MarkupEmit {
                     function: ::std::concat!("__markup_field_", ::std::stringify!($name)),
@@ -771,7 +777,7 @@ macro_rules! __ferro_markup_events {
             remove: ::std::option::Option::None, handler_nullable: false, accessor_methods: &[],
             is_static: true,
             name: ::std::stringify!($name),
-            arguments: &[$(|| $crate::data::core::ValueType::of::<$argument>()),*],
+            arguments: &[$($crate::data::core::ValueType::of::<$argument>),*],
             add: $crate::__ferro_markup_invoke_fn!(arguments => {
                 let mut arguments = $crate::metadata::MarkupArguments::new(arguments, 1)?;
                 let handler = arguments.next::<$crate::metadata::MarkupDelegate>()?;
@@ -785,7 +791,7 @@ macro_rules! __ferro_markup_events {
             remove: ::std::option::Option::None, handler_nullable: false, accessor_methods: &[],
             is_static: true,
             name: ::std::stringify!($name),
-            arguments: &[$(|| $crate::data::core::ValueType::of::<$argument>()),*],
+            arguments: &[$($crate::data::core::ValueType::of::<$argument>),*],
             add: $crate::__ferro_markup_invoke_fn!(arguments => {
                 let mut arguments = $crate::metadata::MarkupArguments::new(arguments, 1)?;
                 let handler = arguments.next::<$crate::metadata::MarkupDelegate>()?;
@@ -869,24 +875,28 @@ macro_rules! __ferro_markup_paired_event {
     ($this:ty; $static:literal, $receiver:ident, $name:ident; [$($argument:ty),*]; $add_kind:ident: $add:expr, $remove_kind:ident: $remove:expr) => {{
         $crate::__ferro_markup_event_kind!(add; $add_kind);
         $crate::__ferro_markup_event_kind!(remove; $remove_kind);
+        const __ADD: $crate::metadata::MarkupInvoke =
+            $crate::__ferro_markup_event_invoke!($this; $receiver; $add_kind: $add);
+        const __REMOVE: $crate::metadata::MarkupInvoke =
+            $crate::__ferro_markup_event_invoke!($this; $receiver; $remove_kind: $remove);
         $crate::metadata::MarkupEvent {
             is_static: $static, name: ::std::stringify!($name), handler_nullable: true,
-            arguments: &[$(|| $crate::data::core::ValueType::of::<$argument>()),*],
-            add: $crate::__ferro_markup_event_invoke!($this; $receiver; $add_kind: $add),
-            remove: ::std::option::Option::Some($crate::__ferro_markup_event_invoke!($this; $receiver; $remove_kind: $remove)),
+            arguments: &[$($crate::data::core::ValueType::of::<$argument>),*],
+            add: __ADD,
+            remove: ::std::option::Option::Some(__REMOVE),
             accessor_methods: &[
                 $crate::metadata::MarkupMethod {
                     name: ::std::concat!("add_", ::std::stringify!($name)), is_static: $static,
-                    parameters: &[|| $crate::data::core::ValueType::of::<::std::option::Option<$crate::metadata::MarkupDelegate>>()],
+                    parameters: &[$crate::data::core::ValueType::of::<::std::option::Option<$crate::metadata::MarkupDelegate>>],
                     return_type: ::std::option::Option::None,
-                    invoke: $crate::__ferro_markup_event_invoke!($this; $receiver; $add_kind: $add),
+                    invoke: __ADD,
                     attributes: &[], emit: $crate::metadata::not_recorded(),
                 },
                 $crate::metadata::MarkupMethod {
                     name: ::std::concat!("remove_", ::std::stringify!($name)), is_static: $static,
-                    parameters: &[|| $crate::data::core::ValueType::of::<::std::option::Option<$crate::metadata::MarkupDelegate>>()],
+                    parameters: &[$crate::data::core::ValueType::of::<::std::option::Option<$crate::metadata::MarkupDelegate>>],
                     return_type: ::std::option::Option::None,
-                    invoke: $crate::__ferro_markup_event_invoke!($this; $receiver; $remove_kind: $remove),
+                    invoke: __REMOVE,
                     attributes: &[], emit: $crate::metadata::not_recorded(),
                 },
             ],

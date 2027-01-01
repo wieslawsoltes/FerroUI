@@ -66,6 +66,7 @@ impl Effect {
     /// (or `T` calls [`raise_invalidated`](Self::raise_invalidated) when a
     /// value changes), so that a new snapshot is taken.
     pub fn construct_custom<T: CustomEffectClass>() -> Self {
+        ferroui_compositor::ensure_compositor_hooks();
         crate::rendering::composition::effects::install_effect_graph_prewarm_hook();
         Self { custom: Some(custom_snapshot_of::<T>), ..Self::construct() }
     }

@@ -13276,3 +13276,5 @@
 13275	const ferroui_base::metadata::attributes::URL
 13276	const ferroui_base::metadata::attributes::CREDIT_CARD
 13277	method ferroui_base::media::imaging::AsyncBitmapImage::value_equals
+13278	function ferroui_base::rendering::composition::effects::try_push_custom_effect_graph
+13279	function ferroui_base::rendering::composition::effects::try_pop_custom_effect_graph

@@ -18,10 +18,12 @@ mod custom_effect_painting;
 pub use composition_effect_factory::CompositionEffectFactory;
 pub use custom_effect_painting::{
     custom_effect_graph_padding, pop_custom_effect_graph, push_custom_effect_graph,
+    try_pop_custom_effect_graph, try_push_custom_effect_graph,
 };
 pub(crate) use custom_effect_painting::{
-    pop_custom_effect_graph_impl, pop_custom_effect_graph_with, push_custom_effect_graph_impl,
-    push_custom_effect_graph_with,
+    install_custom_effect_graph_hooks, pop_custom_effect_graph_impl,
+    push_custom_effect_graph_impl, try_pop_custom_effect_graph_with,
+    try_push_custom_effect_graph_with,
 };
 pub use ferroui_rendering_contracts::rendering::composition::effects::{
     blur_amount_to_radius, effect_prewarm_names,

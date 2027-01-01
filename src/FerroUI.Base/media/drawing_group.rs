@@ -100,7 +100,7 @@ impl DrawingImpl for DrawingGroup {
             None => PushedState::NONE,
         };
         let s_effect = match &effect {
-            Some(effect) => context.push_effect(effect, content_bounds),
+            Some(effect) => context.push_effect_internal(effect, content_bounds),
             None => PushedState::NONE,
         };
 
@@ -247,6 +247,9 @@ impl DrawingGroup {
     }
 
     pub fn set_effect(&self, value: Option<Rc<dyn IEffect>>) {
+        if value.is_some() {
+            ferroui_compositor::ensure_compositor_hooks();
+        }
         self.set_value(Self::effect_property(), value)
     }
 

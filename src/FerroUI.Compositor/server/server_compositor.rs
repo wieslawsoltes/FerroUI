@@ -1161,7 +1161,7 @@ impl ServerCompositor {
         // A light whose coordinate space moved in this pass draws what it
         // lights again (winui-materials.md): the content it invalidates is
         // recomputed in a second pass.
-        if super::invalidate_lights_with_moved_spaces(self) {
+        if super::try_invalidate_lights_with_moved_spaces(self) {
             self.visual_own_properties_update_pass();
         }
         // Adorners need to be updated after own properties recompute pass,

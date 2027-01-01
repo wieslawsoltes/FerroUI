@@ -395,7 +395,11 @@ impl StoreLayout {
 #[inline(always)]
 pub(super) fn own_shared<S: 'static>(stored: &S) -> Option<StoredShared> {
     let stored: &dyn Any = stored;
-    let shared = stored.downcast_ref::<StoredShared>().or_else(|| stored.downcast_ref::<Option<StoredShared>>()?.as_ref())?;
+    let shared = stored
+        .downcast_ref::<StoredShared>()
+        .or_else(|| stored.downcast_ref::<Option<StoredShared>>()?.as_ref())
+        .or_else(|| stored.downcast_ref::<ferroui_system::StoredSharedPure>().map(|s| s.as_shared()))
+        .or_else(|| stored.downcast_ref::<Option<ferroui_system::StoredSharedPure>>()?.as_ref().map(|s| s.as_shared()))?;
     (shared.owners() == 1).then(|| shared.clone())
 }
 
@@ -408,6 +412,13 @@ pub(super) fn of_shared<S: 'static>(shared: StoredShared) -> S {
         *place = Some(shared);
     } else if let Some(place) = place.downcast_mut::<Option<Option<StoredShared>>>() {
         *place = Some(Some(shared));
+    } else if let Some(place) = place.downcast_mut::<Option<ferroui_system::StoredSharedPure>>() {
+        // SAFETY: `of_shared::<StoredSharedPure>` is only called with a `StoredShared`
+        // obtained from a `StoredSharedPure` slot or its in-place `UnboxedShared`.
+        *place = Some(unsafe { ferroui_system::StoredSharedPure::from_shared_unchecked(shared) });
+    } else if let Some(place) = place.downcast_mut::<Option<Option<ferroui_system::StoredSharedPure>>>() {
+        // SAFETY: as above.
+        *place = Some(Some(unsafe { ferroui_system::StoredSharedPure::from_shared_unchecked(shared) }));
     }
     ferroui_system::expected!(stored, "a storage type of shared values")
 }
@@ -2310,17 +2321,22 @@ impl ValueStore {
     #[inline(never)]
     fn get_value_from_elsewhere<T: StyledValue>(&self, owner: &FerroObject, property: &'static StoredProperty<T::Storage>) -> T {
         let prop = property.as_property();
-        let inherited = if prop.inherits() {
-            self.inherited_value::<T::Storage>(prop)
-        } else {
+        if !prop.inherits() {
             if let Some(given) = self.given_data(prop.id()) {
                 // SAFETY: what a template or a style gives a property is of the value type of the property, and in the box they give.
                 return unsafe { clone_in_place(given.cast::<T>(), || self.given_value(prop.id())) };
             }
-            None
-        };
+        }
         // SAFETY: the metadata of the property and the holders have what `StyledProperty<T>` stored.
-        unsafe { T::from_storage_trusted(inherited.unwrap_or_else(|| property.get_default_value_for(owner))) }
+        unsafe { T::from_storage_trusted(self.get_inherited_or_default::<T::Storage>(owner, property)) }
+    }
+
+    /// Out-of-line inheritance + default lookup monomorphized only on storage type `S` (17 types instead of every `T`).
+    #[inline(never)]
+    fn get_inherited_or_default<S: StyledValue>(&self, owner: &FerroObject, property: &'static StoredProperty<S>) -> S {
+        let prop = property.as_property();
+        let inherited = if prop.inherits() { self.inherited_value::<S>(prop) } else { None };
+        inherited.unwrap_or_else(|| property.get_default_value_for(owner))
     }
 
     /// The value of a property as the store keeps it, for who is lent one of another type.

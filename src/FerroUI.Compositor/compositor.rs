@@ -693,6 +693,7 @@ impl Compositor {
         dispatcher: Arc<Dispatcher>,
         key: u64,
     ) -> Rc<Compositor> {
+        #[cfg(any(test, feature = "testing"))]
         crate::ensure_compositor_hooks();
         let compositor = Rc::new_cyclic(|this| Compositor {
             this: this.clone(),

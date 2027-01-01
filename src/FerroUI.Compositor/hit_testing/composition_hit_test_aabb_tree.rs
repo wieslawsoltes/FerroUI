@@ -342,8 +342,9 @@ impl CompositionHitTestAabbTree {
 
         stack.clear();
         self.query_bucket::<H>(bucket_index, input, candidates, stack);
+        use ferroui_system::collections::SharedSort;
         // Higher child order is topmost, sort descending.
-        candidates.sort_by(|left, right| right.1.cmp(&left.1));
+        candidates.sort_shared_by(|left, right| right.1.cmp(&left.1));
     }
 
     /// Calls `each` with the children that may be hit by `input`, topmost first, and with

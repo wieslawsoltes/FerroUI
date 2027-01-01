@@ -357,19 +357,19 @@ fn holding_slot(this: &InputElement, e: &HoldingRoutedEventArgs) {
 
 fn loaded_slot(this: &Control, e: &RoutedEventArgs) {
     if !overridden(this.upcast(), e, LOADED) {
-        (original_table(this).on_loaded)(this, e);
+        (original_table(this).cold.on_loaded)(this, e);
     }
 }
 
 fn unloaded_slot(this: &Control, e: &RoutedEventArgs) {
     if !overridden(this.upcast(), e, UNLOADED) {
-        (original_table(this).on_unloaded)(this, e);
+        (original_table(this).cold.on_unloaded)(this, e);
     }
 }
 
 fn size_changed_slot(this: &Control, e: &SizeChangedEventArgs) {
     if !overridden(this.upcast(), e, SIZE_CHANGED) {
-        (original_table(this).on_size_changed)(this, e);
+        (original_table(this).cold.on_size_changed)(this, e);
     }
 }
 
@@ -406,9 +406,11 @@ pub(crate) fn patch(table: &mut InputTable) {
 
 /// Replaces the members of a table for `HOOK_LOAD`.
 pub(crate) fn patch_load(table: &mut <Control as ObjectType>::VTable) {
-    table.on_loaded = loaded_slot;
-    table.on_unloaded = unloaded_slot;
-    table.on_size_changed = size_changed_slot;
+    let mut cold = *table.cold;
+    cold.on_loaded = loaded_slot;
+    cold.on_unloaded = unloaded_slot;
+    cold.on_size_changed = size_changed_slot;
+    table.cold = Box::leak(Box::new(cold));
 }
 
 /// Runs the member of the FerroUI class of an element for the event `kind`.
@@ -508,19 +510,19 @@ pub(crate) fn call_original(this: &InputElement, args: &dyn IRoutedEventArgs, ki
         LOADED => {
             let object: &FerroObject = this.upcast();
             if let Some((this, e)) = object.downcast_ref::<Control>().zip(args.downcast_ref::<RoutedEventArgs>()) {
-                (original(this).on_loaded)(this, e);
+                (original(this).cold.on_loaded)(this, e);
             }
         }
         UNLOADED => {
             let object: &FerroObject = this.upcast();
             if let Some((this, e)) = object.downcast_ref::<Control>().zip(args.downcast_ref::<RoutedEventArgs>()) {
-                (original(this).on_unloaded)(this, e);
+                (original(this).cold.on_unloaded)(this, e);
             }
         }
         SIZE_CHANGED => {
             let object: &FerroObject = this.upcast();
             if let Some((this, e)) = object.downcast_ref::<Control>().zip(args.downcast_ref::<SizeChangedEventArgs>()) {
-                (original(this).on_size_changed)(this, e);
+                (original(this).cold.on_size_changed)(this, e);
             }
         }
         ACCESS_KEY => (table.cold.on_access_key)(this, args),
@@ -894,7 +896,7 @@ fn native_control_host_destroy_native_control_core_slot(this: &NativeControlHost
 
 fn control_get_template_focus_target_slot(this: &Control) -> Option<ferroui_base::Ref<ferroui_controls::Control>> {
     crate::managed_input::asked_with(this.upcast(), MEMBER_CONTROL_GET_TEMPLATE_FOCUS_TARGET, ())
-        .unwrap_or_else(|| (original_table(this).get_template_focus_target)(this))
+        .unwrap_or_else(|| (original_table(this).cold.get_template_focus_target)(this))
 }
 
 fn thumb_on_drag_started_slot(this: &Thumb, e: &VectorEventArgs) {
@@ -1128,7 +1130,7 @@ fn layoutable_measure_core_slot(this: &Layoutable, available_size: ferroui_base:
     this.forget_what_holds();
     let answer = crate::managed_input::asked_with(this.upcast(), MEMBER_LAYOUTABLE_MEASURE_CORE, (available_size,));
     this.forget_what_holds();
-    answer.unwrap_or_else(|| (original_table(this).measure_core)(this, available_size))
+    answer.unwrap_or_else(|| (original_table(this).cold.measure_core)(this, available_size))
 }
 
 fn layoutable_arrange_core_slot(this: &Layoutable, final_rect: ferroui_base::Rect) {
@@ -1176,7 +1178,7 @@ fn input_element_process_candidate_tab_stop_override_slot(this: &InputElement, f
 
 fn layoutable_apply_template_slot(this: &Layoutable) {
     if !overridden_member(this.upcast(), MEMBER_LAYOUTABLE_APPLY_TEMPLATE) {
-        (original_table(this).apply_template)(this);
+        (original_table(this).cold.apply_template)(this);
     }
 }
 
@@ -1342,7 +1344,9 @@ pub(crate) unsafe fn patch_members(table: *mut u8, object: &FerroObject) {
     if object.is::<Control>() {
         // SAFETY: a table starts with the one of its base class.
         let table = unsafe { &mut *(table as *mut <Control as ObjectType>::VTable) };
-        table.get_template_focus_target = control_get_template_focus_target_slot;
+        let mut cold = *table.cold;
+        cold.get_template_focus_target = control_get_template_focus_target_slot;
+        table.cold = Box::leak(Box::new(cold));
     }
     if object.is::<Thumb>() {
         // SAFETY: a table starts with the one of its base class.
@@ -1460,7 +1464,7 @@ fn input_element_is_enabled_core_slot(this: &InputElement) -> bool {
 }
 
 fn visual_bypass_flow_direction_policies_slot(this: &Visual) -> bool {
-    asked_member(this.upcast(), MEMBER_VISUAL_BYPASS_FLOW_DIRECTION_POLICIES).unwrap_or_else(|| (original_table(this).bypass_flow_direction_policies)(this))
+    asked_member(this.upcast(), MEMBER_VISUAL_BYPASS_FLOW_DIRECTION_POLICIES).unwrap_or_else(|| (original_table(this).cold.bypass_flow_direction_policies)(this))
 }
 
 /// Replaces the members of a table a class of .NET answers for, each where `hooks` has the bit of it.
@@ -1474,19 +1478,31 @@ pub(crate) unsafe fn patch_asked(table: *mut u8, object: &FerroObject, hooks: u3
     }
     if hooks & crate::managed_calls::HOOK_MIRROR != 0 && object.is::<Visual>() {
         // SAFETY: a table starts with the one of its base class.
-        unsafe { (*(table as *mut <Visual as ObjectType>::VTable)).bypass_flow_direction_policies = visual_bypass_flow_direction_policies_slot };
+        let table = unsafe { &mut *(table as *mut <Visual as ObjectType>::VTable) };
+        let mut cold = *table.cold;
+        cold.bypass_flow_direction_policies = visual_bypass_flow_direction_policies_slot;
+        table.cold = Box::leak(Box::new(cold));
     }
     if hooks & crate::managed_calls::HOOK_CORE != 0 && object.is::<Layoutable>() {
         // SAFETY: a table starts with the one of its base class.
-        unsafe { (*(table as *mut <Layoutable as ObjectType>::VTable)).measure_core = layoutable_measure_core_slot };
+        let table = unsafe { &mut *(table as *mut <Layoutable as ObjectType>::VTable) };
+        let mut cold = *table.cold;
+        cold.measure_core = layoutable_measure_core_slot;
+        table.cold = Box::leak(Box::new(cold));
     }
     if hooks & crate::managed_calls::HOOK_CORE != 0 && object.is::<Layoutable>() {
         // SAFETY: a table starts with the one of its base class.
-        unsafe { (*(table as *mut <Layoutable as ObjectType>::VTable)).arrange_core = layoutable_arrange_core_slot };
+        let table = unsafe { &mut *(table as *mut <Layoutable as ObjectType>::VTable) };
+        let mut cold = *table.cold;
+        cold.arrange_core = layoutable_arrange_core_slot;
+        table.cold = Box::leak(Box::new(cold));
     }
     if hooks & crate::managed_calls::HOOK_CORE != 0 && object.is::<Layoutable>() && !object.is::<ContentPresenter>() && !object.is::<TemplatedControl>() && !object.is::<ItemsPresenter>() {
         // SAFETY: a table starts with the one of its base class.
-        unsafe { (*(table as *mut <Layoutable as ObjectType>::VTable)).apply_template = layoutable_apply_template_slot };
+        let table = unsafe { &mut *(table as *mut <Layoutable as ObjectType>::VTable) };
+        let mut cold = *table.cold;
+        cold.apply_template = layoutable_apply_template_slot;
+        table.cold = Box::leak(Box::new(cold));
     }
 }
 
@@ -1641,7 +1657,7 @@ pub extern "C" fn ferro_dotnet_member_input_element_is_enabled_core(element: Fer
 /// What the class `Visual` of FerroUI answers for `bypass_flow_direction_policies`, whatever overrides it in .NET. UI thread only.
 #[no_mangle]
 pub extern "C" fn ferro_dotnet_member_visual_bypass_flow_direction_policies(element: FerroHandle) -> bool {
-    crate::managed_input::ask_member(element, |object| object.downcast_ref::<Visual>().is_some_and(|this| (original(this).bypass_flow_direction_policies)(this)))
+    crate::managed_input::ask_member(element, |object| object.downcast_ref::<Visual>().is_some_and(|this| (original(this).cold.bypass_flow_direction_policies)(this)))
 }
 
 /// `open` of the class `MenuBase` of FerroUI, whatever overrides it in .NET. UI thread only.
@@ -1805,7 +1821,7 @@ pub unsafe extern "C" fn ferro_dotnet_member_native_control_host_destroy_native_
 #[no_mangle]
 pub unsafe extern "C" fn ferro_dotnet_member_control_get_template_focus_target(element: FerroHandle, value: *mut c_void) -> FerroStatus {
     // SAFETY: the caller's: .NET has the room for all of them.
-    unsafe { crate::managed_input::run_member_with(element, value, |object, value| object.downcast_ref::<Control>().map(|this| crate::managed_input::answer_with(value, |(): ()| (original(this).get_template_focus_target)(this))).is_some()) }
+    unsafe { crate::managed_input::run_member_with(element, value, |object, value| object.downcast_ref::<Control>().map(|this| crate::managed_input::answer_with(value, |(): ()| (original(this).cold.get_template_focus_target)(this))).is_some()) }
 }
 
 /// `get_parent_grid` of the class `GridSplitter` of FerroUI, whatever overrides it in .NET. UI thread only.
@@ -2003,7 +2019,7 @@ pub extern "C" fn ferro_dotnet_member_split_button_can_execute_changed(element: 
 #[no_mangle]
 pub unsafe extern "C" fn ferro_dotnet_member_layoutable_measure_core(element: FerroHandle, value: *mut c_void) -> FerroStatus {
     // SAFETY: the caller's: .NET has the room for all of them.
-    unsafe { crate::managed_input::run_member_with(element, value, |object, value| object.downcast_ref::<Layoutable>().map(|this| crate::managed_input::answer_with(value, |(available_size,): (ferroui_base::Size,)| (original(this).measure_core)(this, available_size))).is_some()) }
+    unsafe { crate::managed_input::run_member_with(element, value, |object, value| object.downcast_ref::<Layoutable>().map(|this| crate::managed_input::answer_with(value, |(available_size,): (ferroui_base::Size,)| (original(this).cold.measure_core)(this, available_size))).is_some()) }
 }
 
 /// `arrange_core` of the class `Layoutable` of FerroUI, whatever overrides it in .NET. UI thread only.
@@ -2079,7 +2095,7 @@ pub unsafe extern "C" fn ferro_dotnet_member_input_element_process_candidate_tab
 /// `apply_template` of the class `Layoutable` of FerroUI, whatever overrides it in .NET. UI thread only.
 #[no_mangle]
 pub extern "C" fn ferro_dotnet_member_layoutable_apply_template(element: FerroHandle) -> FerroStatus {
-    crate::managed_input::run_member(element, |object| object.downcast_ref::<Layoutable>().map(|this| (original(this).apply_template)(this)).is_some())
+    crate::managed_input::run_member(element, |object| object.downcast_ref::<Layoutable>().map(|this| (original(this).cold.apply_template)(this)).is_some())
 }
 
 /// `create_text_layout` of the class `TextBlock` of FerroUI, whatever overrides it in .NET. UI thread only.
