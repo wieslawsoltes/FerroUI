@@ -10,6 +10,7 @@ mod character;
 mod draw;
 mod edit;
 mod layout;
+mod object;
 mod paragraph;
 #[cfg(test)]
 mod tests;
@@ -21,7 +22,8 @@ pub use character::{
     CharacterProperties, Hyperlink, StrikeKind, TextCaps, TextFont, UnderlineFill, UnderlineKind, UnderlineLine,
 };
 pub use edit::{TextPosition, TextRange};
-pub use layout::{FitStep, LaidBullet, LaidLine, LaidParagraph, TextInput, TextLayout};
+pub use layout::{FitStep, LaidBullet, LaidLine, LaidObject, LaidParagraph, TextInput, TextLayout};
+pub use object::{ObjectInput, TextObject, TextObjects};
 pub use paragraph::{
     Field, FontAlignment, Level, ListStyle, Paragraph, ParagraphProperties, Run, RunContent, TabAlignment, TabStop,
     TextAlignment, TextSpacing,

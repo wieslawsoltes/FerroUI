@@ -89,13 +89,7 @@ impl CaretView {
 impl SlideCanvas {
     /// The ends of the caret in the control, when a text is edited.
     pub(crate) fn caret_line(&self) -> Option<(Point, Point)> {
-        let (from, to) = self.read(|editor| {
-            let (place, text, _) = editor.edited_text()?;
-            let view = editor.text_view(place)?;
-            let (from, to) = view.layout()?.caret(text.focus, text.trailing)?;
-            let to_sheet = view.to_sheet();
-            Some((from * to_sheet, to * to_sheet))
-        })??;
+        let (from, to) = self.read(|editor| editor.caret_line())??;
         Some((self.to_canvas(from), self.to_canvas(to)))
     }
 

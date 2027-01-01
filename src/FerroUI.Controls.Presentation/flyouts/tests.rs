@@ -142,6 +142,9 @@ fn every_flyout_has_something_for_its_selection() {
                         editor.edit_shape(TextPlace { shape: editors.shape, cell: None }, true);
                     });
                 }
+                F::EquationAlphabets => {
+                    editors.stage.session.edit(|editor| editor.insert_equation(None));
+                }
                 F::AnimationOptions | F::AnimationStart | F::AnimationTrigger => {
                     editors.pick(F::Animations, 2);
                 }

@@ -337,8 +337,25 @@ impl Run {
                 };
                 Self { content: RunContent::Field(Arc::new(field)), text: text(), properties }
             }
-            _ => Self { content: RunContent::Other(Arc::new(element.clone())), text: "".into(), properties },
+            _ => Self::object(element.clone()),
         })
+    }
+
+    /// Something that is no text: an equation (`a14:m`).
+    pub fn object(element: Element) -> Self {
+        let properties = Arc::new(super::object::properties_of(&element));
+        Self { content: RunContent::Other(Arc::new(element)), text: "".into(), properties }
+    }
+
+    /// Changes the properties of the text.
+    pub(super) fn change(&mut self, change: &mut dyn FnMut(&mut CharacterProperties)) {
+        match &mut self.content {
+            RunContent::Other(element) => {
+                super::object::change_properties(Arc::make_mut(element), change);
+                self.properties = Arc::new(super::object::properties_of(element));
+            }
+            _ => change(Arc::make_mut(&mut self.properties)),
+        }
     }
 
     fn write(&self) -> Element {

@@ -29,6 +29,8 @@ const SNAP: u32 = 0xFFE2_5822;
 const GUIDE: u32 = 0xB0C0_6000;
 const GRID: u32 = 0x3880_8080;
 const SELECTED_TEXT: u32 = 0x5A2B_7CD3;
+/// Behind an equation with the caret.
+const EQUATION: u32 = 0x1E2B_7CD3;
 const SELECTED_CELLS: u32 = 0x3A2B_7CD3;
 const ACCENT: u32 = 0xFF2B_7CD3;
 /// The radius of a handle.
@@ -190,6 +192,12 @@ impl SlideCanvas {
                 let Some(view) = editor.text_view(place) else { return };
                 let Some(layout) = view.layout() else { return };
                 let state = context.push_transform(view.to_sheet() * to_canvas);
+                if let Some(marks) = editor.equation_marks() {
+                    fill(context, EQUATION, marks.frame.inflate(2.0 / zoom));
+                    for rect in marks.selected {
+                        fill(context, SELECTED_TEXT, rect);
+                    }
+                }
                 if !text.is_caret() {
                     for rect in layout.selection(text.to_range()) {
                         fill(context, SELECTED_TEXT, rect);

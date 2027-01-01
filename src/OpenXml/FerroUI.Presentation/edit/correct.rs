@@ -27,6 +27,9 @@ impl Editor {
     /// Types text as a key gives it, with the corrections after it. Each of them is a step of its
     /// own, so undo brings back what was really typed.
     pub fn type_text(&mut self, text: &str, options: &CorrectOptions) -> bool {
+        if self.is_in_equation() {
+            return self.insert_text(text);
+        }
         let curved = options.quotes.then(|| curved_quote(&self.text_before_caret(), text)).flatten();
         if !self.insert_text(curved.unwrap_or(text)) {
             return false;
@@ -37,6 +40,9 @@ impl Editor {
 
     /// Begins another paragraph as the key for it does: at an empty item, the list ends.
     pub fn type_paragraph(&mut self, options: &CorrectOptions) -> bool {
+        if self.is_in_equation() {
+            return self.insert_break(false);
+        }
         if let Some((_, selection, body)) = self.edited_text() {
             let paragraph = &body.paragraphs[selection.focus.paragraph];
             if selection.is_caret() && paragraph.is_empty() {

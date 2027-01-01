@@ -72,17 +72,19 @@ pub enum Context {
     Shape,
     Picture,
     Table,
+    Equation,
     Master,
 }
 
 impl Context {
-    pub const ALL: [Self; 4] = [Self::Master, Self::Shape, Self::Picture, Self::Table];
+    pub const ALL: [Self; 5] = [Self::Master, Self::Shape, Self::Picture, Self::Table, Self::Equation];
 
     pub fn id(self) -> &'static str {
         match self {
             Self::Shape => "shape",
             Self::Picture => "picture",
             Self::Table => "table",
+            Self::Equation => "equation",
             Self::Master => "master",
         }
     }
@@ -92,6 +94,7 @@ impl Context {
             Self::Shape => "Drawing Tools",
             Self::Picture => "Picture Tools",
             Self::Table => "Table Tools",
+            Self::Equation => "Equation Tools",
             Self::Master => "Slide Master",
         }
     }
@@ -256,7 +259,7 @@ pub const TABS: &[Tab] = &[
                     Command(C::InsertSlideNumber, Medium),
                 ],
             ),
-            group("Symbols", "Symbols", 30, &[Flyout(F::Symbols, Large)]),
+            group("Symbols", "Symbol", 30, &[Split(C::InsertEquation, F::Equations, Large), Flyout(F::Symbols, Large)]),
             group("Media", "InsertVideo", 60, &[Command(C::InsertVideo, Large), Command(C::InsertAudio, Large)]),
         ],
     ),
@@ -660,6 +663,47 @@ pub const TABS: &[Tab] = &[
             ),
             group("Arrange", "Arrange", 20, ARRANGE),
             group("Table Size", "SlideSize", 30, SIZE),
+        ],
+    ),
+    context(
+        Context::Equation,
+        "equation",
+        "Equation",
+        "JE",
+        &[
+            group("Tools", "Equation", 50, &[Flyout(F::Equations, Large)]),
+            group(
+                "Conversions",
+                "EquationProfessional",
+                60,
+                &[
+                    Command(C::EquationProfessional, Medium),
+                    Command(C::EquationLinear, Medium),
+                    Command(C::EquationLatex, Medium),
+                    Command(C::EquationText, Medium),
+                    Command(C::EquationDisplay, Medium),
+                    Flyout(F::EquationAlphabets, Medium),
+                ],
+            ),
+            group("Symbols", "Symbol", 10, &[Gallery(F::EquationSymbols)]),
+            group(
+                "Structures",
+                "EquationFraction",
+                80,
+                &[
+                    Flyout(F::EquationFractions, Large),
+                    Flyout(F::EquationScripts, Large),
+                    Flyout(F::EquationRadicals, Large),
+                    Flyout(F::EquationIntegrals, Large),
+                    Flyout(F::EquationOperators, Large),
+                    Flyout(F::EquationBrackets, Large),
+                    Flyout(F::EquationFunctions, Large),
+                    Flyout(F::EquationAccents, Large),
+                    Flyout(F::EquationLimits, Large),
+                    Flyout(F::EquationArrows, Large),
+                    Flyout(F::EquationMatrices, Large),
+                ],
+            ),
         ],
     ),
 ];
