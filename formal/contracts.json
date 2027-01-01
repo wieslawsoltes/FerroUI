@@ -67026,7 +67026,7 @@
     {
       "id": "src.ferro_ui_host_capi.store_display_list_contract",
       "file": "src/FerroUI.Host.CApi/src/store.rs",
-      "pattern": "pub fn display_list\\(&self, handle: FerroHostHandle\\)",
+      "pattern": "pub fn display_list\\(&self, h: FerroHostHandle\\)",
       "law": "FerroLean.Src.FerroUIHostCApi.ModuleFiles.store_module_contract",
       "description": "HostStore generational handle lookup for immutable v1.4 HostDisplayList handles."
     }
