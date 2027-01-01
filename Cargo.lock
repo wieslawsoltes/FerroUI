@@ -2598,8 +2598,11 @@ dependencies = [
  "ferroui-controls",
  "ferroui-controls-color-picker",
  "ferroui-drawingml",
+ "ferroui-openxml",
+ "ferroui-openxml-charts",
  "ferroui-openxml-math",
  "ferroui-platform-integration",
+ "ferroui-spreadsheet-core",
  "ferroui-themes-fluent",
  "rustc-hash 2.1.3",
 ]
