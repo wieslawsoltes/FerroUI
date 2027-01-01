@@ -1,0 +1,38 @@
+[package]
+name = "ferroui-metafile"
+description = "Windows metafiles (WMF, EMF and EMF+) for FerroUI: reads the pictures of Office documents into display lists that are drawn through the rendering contracts"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+
+[lib]
+path = "lib.rs"
+
+[features]
+default = ["codepages"]
+# The code pages of text that is not Unicode, with the tables of `encoding_rs`. Without it such text
+# is read in the code page 1252.
+codepages = ["dep:encoding_rs"]
+
+[dependencies]
+encoding_rs = { workspace = true, optional = true }
+ferroui-document-text.workspace = true
+ferroui-drawingml.workspace = true
+ferroui-geometry.workspace = true
+ferroui-graphics-contracts.workspace = true
+ferroui-rendering-contracts.workspace = true
+
+[dev-dependencies]
+# The tests draw with the pure-Rust backend, without a window.
+ferroui-platform-core.workspace = true
+ferroui-render = { workspace = true, features = ["vello-cpu", "harfbuzz"] }
+
+# The group of the crate in the table of the README (docs/release.md).
+[package.metadata.release]
+group = "documents"

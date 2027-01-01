@@ -404,6 +404,10 @@ impl TextContext {
                     .find_map(|name| self.installed(name, style, font_weight))
             })
             .or_else(|| {
+                let narrow = || substitutes("calibri").iter();
+                narrow().find_map(|name| self.installed(name, style, font_weight))
+            })
+            .or_else(|| {
                 let default = self.fonts.default_font_family().clone();
                 self.fonts.try_get_glyph_typeface(&Typeface::with_style(
                     default,

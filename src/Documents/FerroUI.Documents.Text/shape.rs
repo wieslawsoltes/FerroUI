@@ -1,3 +1,4 @@
+use crate::break_line::TabAlign;
 use crate::fonts::{Face, TextContext};
 use crate::style::{Caps, FontSlot, TextStyle};
 use crate::symbols;
@@ -31,6 +32,18 @@ pub enum RunContent {
     Hidden,
     /// Every character of the run is this object; usually it is one.
     Object(InlineObject),
+    /// The tab of the run goes to an edge or the middle of the line, whatever the tab stops are.
+    TabTo(TabTo),
+}
+
+/// A place on the line that does not depend on tab stops.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct TabTo {
+    /// [`TabAlign::Left`] is the start of the line, [`TabAlign::Right`] its end.
+    pub align: TabAlign,
+    /// Between the indentations and not between the edges of the column.
+    pub indents: bool,
+    pub leader: u8,
 }
 
 /// A piece of the text of a paragraph with one style.
@@ -94,6 +107,7 @@ pub enum ItemKind {
         glyphs: (u32, u32),
     },
     Tab,
+    TabTo(TabTo),
     Break(BreakKind),
     Object(InlineObject),
     Hidden,
@@ -447,7 +461,10 @@ impl Builder<'_> {
                 )
             }
         };
-        if matches!(kind, ItemKind::Tab | ItemKind::Break(_)) {
+        if matches!(
+            kind,
+            ItemKind::Tab | ItemKind::TabTo(_) | ItemKind::Break(_)
+        ) {
             self.out.stops.push(self.out.items.len() as u32);
         }
         let (start, end) = (start as u32, end as u32);
@@ -493,6 +510,13 @@ impl Builder<'_> {
                     );
                 }
             }
+            RunContent::TabTo(tab) => self.push(
+                index,
+                style,
+                style.base_slot(),
+                (start, end),
+                ItemKind::TabTo(tab),
+            ),
             RunContent::Text => self.text(index, style, start, end),
         }
     }
