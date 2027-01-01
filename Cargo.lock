@@ -4038,6 +4038,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "ferroui-metafile"
+version = "0.7.0-preview.1"
+dependencies = [
+ "encoding_rs",
+ "ferroui-document-text",
+ "ferroui-drawingml",
+ "ferroui-geometry",
+ "ferroui-graphics-contracts",
+ "ferroui-platform-core",
+ "ferroui-render",
+ "ferroui-rendering-contracts",
+]
+
+[[package]]
 name = "ferroui-metal"
 version = "0.7.0-preview.1"
 dependencies = [
