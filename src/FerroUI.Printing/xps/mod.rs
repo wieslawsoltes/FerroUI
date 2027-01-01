@@ -10,7 +10,7 @@
 
 pub(crate) mod package;
 
-use crate::page_recording::{PageBrush, PageCommand, PageFont, PageGlyphRun, PageGroup, PageImageData, PagePen, RecordedPage};
+use crate::page_recording::{PageBrush, PageCommand, PageFont, PageGlyphRun, PageGroup, PageImageData, PageImageKey, PagePen, RecordedPage};
 use crate::pdf::num;
 use crate::pdf::sfnt::{FontMetrics, FontTables};
 use crate::print_ticket::PrintTicket;
@@ -140,7 +140,7 @@ struct XpsFont {
 struct Resources {
     fonts: Vec<XpsFont>,
     font_index: HashMap<usize, usize>,
-    images: Vec<(usize, Vec<u8>)>,
+    images: Vec<(PageImageKey, Vec<u8>)>,
 }
 
 impl Resources {
@@ -162,7 +162,7 @@ impl Resources {
     }
 
     fn image(&mut self, image: &PageImageData) -> usize {
-        let key = image.rgba.as_ptr() as usize;
+        let key = image.key();
         if let Some(index) = self.images.iter().position(|(k, _)| *k == key) {
             return index;
         }
