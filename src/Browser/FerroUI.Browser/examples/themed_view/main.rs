@@ -77,6 +77,9 @@ struct Controls {
     drop_target: Ref<Border>,
     panel: Ref<StackPanel>,
     native_host: Ref<NativeControlHost>,
+    /// What `themedViewNativeHost` puts over the native control.
+    native_cover: Ref<Border>,
+    native_cover_presses: Rc<Cell<u32>>,
     clicks: Rc<Cell<u32>>,
 }
 
@@ -160,6 +163,12 @@ fn create_main_view() -> Ref<Control> {
         move |_, _| clicks.set(clicks.get() + 1)
     });
 
+    let native_cover = Border::new();
+    native_cover.set_background(Some(Rc::new(ImmutableSolidColorBrush::new(Color::from_rgb(255, 0, 0)))));
+    let native_cover_presses = Rc::new(Cell::new(0));
+    let presses = native_cover_presses.clone();
+    native_cover.pointer_pressed(move |_, _| presses.set(presses.get() + 1));
+
     let check_box = CheckBox::new();
     check_box.set_content(text("Check box"));
     check_box.set_is_checked(Some(true));
@@ -229,6 +238,8 @@ fn create_main_view() -> Ref<Control> {
             drop_target: drop_target.clone(),
             panel: panel.clone(),
             native_host: NativeControlHost::new(),
+            native_cover,
+            native_cover_presses,
             clicks,
         })
     });
@@ -332,6 +343,7 @@ pub fn themed_view_services() -> String {
             // The native control host: whether it has a native control, and its bounds in the
             // coordinates of the view while it is in the view.
             line.push(format!("native_handle={}", c.native_host.native_control_handle().is_some()));
+            line.push(format!("native_cover_presses={}", c.native_cover_presses.get()));
             let size = c.native_host.bounds();
             if let Some(origin) = c.native_host.translate_point(ferroui_base::Point::new(0.0, 0.0), &top_level) {
                 line.push(format!("native_host={},{},{},{}", origin.x, origin.y, size.width, size.height));
@@ -465,8 +477,11 @@ pub fn themed_view_history_state() -> String {
 /// Changes the native control host of the view: `add` puts it into the
 /// panel below the title, `remove` takes it out, `size` sets its size to
 /// `width` x `height`, `margin` sets its left margin to `width`, and `hide`
-/// and `show` set its visibility. What the host then has is reported by
-/// [`themed_view_services`] (`native_handle=`, `native_host=`).
+/// and `show` set its visibility. `cover` puts a red element of `width` x
+/// `height` over the bottom of the host, `uncover` takes it away. What the
+/// host then has is reported by [`themed_view_services`] (`native_handle=`,
+/// `native_host=`), and how often the element over it was pressed
+/// (`native_cover_presses=`).
 #[wasm_bindgen(js_name = themedViewNativeHost)]
 pub fn themed_view_native_host(action: &str, width: f64, height: f64) {
     CONTROLS.with(|controls| {
@@ -483,6 +498,17 @@ pub fn themed_view_native_host(action: &str, width: f64, height: f64) {
                 host.set_height(height);
             }
             "margin" => host.set_margin(Thickness::new(width, 0.0, 0.0, 0.0)),
+            "cover" => {
+                let cover = &c.native_cover;
+                cover.set_width(width);
+                cover.set_height(height);
+                // The panel places it below the host: it is moved up by its height and takes no room.
+                cover.set_margin(Thickness::new(0.0, -height, 0.0, 0.0));
+                c.panel.children().insert(2, cover.clone().upcast::<Control>());
+            }
+            "uncover" => {
+                c.panel.children().remove(&c.native_cover.clone().upcast::<Control>());
+            }
             "hide" => host.set_is_visible(false),
             "show" => host.set_is_visible(true),
             _ => {}

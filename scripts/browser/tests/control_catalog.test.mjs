@@ -26,7 +26,7 @@
 //   takes the text, the view with its EditContext in Chromium or else the input element of the text
 //   input method, has text no mobile browser zooms into);
 // - the native control demo (samples/ControlCatalog.Browser/embed_sample_browser.rs): the Native Embed
-//   page shows its two native controls, elements of the page over the view (a button of the page that
+//   page shows its two native controls, elements of the page in the view (a button of the page that
 //   counts the clicks it gets from real pointer events, and an iframe), and a check box of the page hides
 //   one of them;
 // - the asset files (samples/ControlCatalog.Browser/wwwroot/page-assets.js): the start-up downloads the
@@ -1233,7 +1233,7 @@ check("a text box focused by touch on a phone leaves the page at scale 1", async
     assert(page.errors.length === 0, `errors were logged:\n${page.errors.join("\n")}`);
 }, { size: PHONE_SIZE, phone: true });
 
-check("the native controls of the Native Embed page are elements of the page over the view", async (page) => {
+check("the native controls of the Native Embed page are elements of the page in the view", async (page) => {
     await navigate(page, "Window & Platform");
     await page.clickElement(await page.find("Native Embed", inDrawer));
     await page.until("the Native Embed page is shown", (s) => s.page === "Native Embed" && !s.navigating);
@@ -1253,7 +1253,7 @@ check("the native controls of the Native Embed page are elements of the page ove
     assert(first.tag === "DIV" && first.buttons === 1 && first.text === "Hello world", `first native control ${JSON.stringify(first)}`);
     // The second: an iframe.
     assert(second.tag === "IFRAME" && second.src === "https://www.youtube.com/embed/kZCIporjJ70", `second native control ${JSON.stringify(second)}`);
-    // Both lie over the content of the page, right of the drawer.
+    // Both are in the content of the page, right of the drawer.
     assert(first.x >= DRAWER_EDGE && second.x >= DRAWER_EDGE && first.width > 1 && second.width > 1, `native controls at ${JSON.stringify([first, second])}`);
 
     // The button of the page gets real pointer events.

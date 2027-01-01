@@ -5914,7 +5914,7 @@
         "src/FerroUI.CApi.Controls.Extra/include/ferroui_webview.h"
       ],
       "laws": [
-        "FerroLean.Src.FerroUICApiControlsExtra.Root.capi_controls_extra_columnar_bounds_fail_closed"
+        "FerroLean.Src.FerroUICApiControlsExtra.Include.capi_controls_extra_header_webview_contract"
       ],
       "reason": "#2672: the C enumeration of what a page may keep in the browser; generated, no logic of its own."
     }
