@@ -29,7 +29,8 @@ pub use composition_painted_brush::CompositionPaintedBrush;
 #[cfg(any(test, feature = "testing"))]
 pub use composition_painted_brush::{draw_with_painted_brushes, PaintedShape};
 pub(crate) use composition_painted_brush::{
-    is_bounded_effect_context, is_painted_composition_brush, painted_brush_of,
+    can_isolate_brush, install_painted_brush_hooks, is_bounded_effect_context, is_painted_composition_brush,
+    painted_brush_of, try_painted_brush_of,
 };
 #[cfg(not(any(test, feature = "testing")))]
 pub(crate) use composition_painted_brush::{draw_with_painted_brushes, PaintedShape};

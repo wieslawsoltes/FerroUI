@@ -14,6 +14,7 @@ pub struct NavigationPageAutomationPeer {
 ferro_class!(NavigationPageAutomationPeer: ControlAutomationPeer);
 ferroui_base::ferro_class_info!(NavigationPageAutomationPeer {});
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for NavigationPageAutomationPeer {}
 ferroui_base::ferro_impl_classes!(NavigationPageAutomationPeer: ControlAutomationPeerImpl);
 

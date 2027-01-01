@@ -17,6 +17,7 @@ crate::ferro_class_info!(RectangleGeometry { new: RectangleGeometry::new });
 
 crate::ferro_impl_classes!(RectangleGeometry: FerroObjectImpl);
 
+#[crate::ferro_override]
 impl GeometryImpl for RectangleGeometry {
     fn clone_geometry(this: &Self) -> Ref<Geometry> {
         RectangleGeometry::with_rect_and_radii(this.rect(), this.radius_x(), this.radius_y()).upcast()

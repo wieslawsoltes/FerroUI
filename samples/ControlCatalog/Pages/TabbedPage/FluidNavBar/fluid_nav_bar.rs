@@ -119,6 +119,7 @@ ferro_properties! {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for FluidNavBar {
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         Self::parent_on_property_changed(this, change);
@@ -147,6 +148,7 @@ impl ICustomHitTest for FluidNavBar {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl InputElementImpl for FluidNavBar {
     fn on_pointer_pressed(this: &Self, e: &PointerPressedEventArgs) {
         Self::parent_on_pointer_pressed(this, e);
@@ -168,6 +170,7 @@ impl InputElementImpl for FluidNavBar {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl LayoutableImpl for FluidNavBar {
     fn measure_override(_this: &Self, available_size: Size) -> Size {
         let w = if available_size.width == f64::INFINITY {
@@ -204,6 +207,7 @@ impl LayoutableImpl for FluidNavBar {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl VisualImpl for FluidNavBar {
     fn custom_hit_test(this: &Self, point: Point) -> Option<bool> {
         Some(ICustomHitTest::hit_test(this, point))

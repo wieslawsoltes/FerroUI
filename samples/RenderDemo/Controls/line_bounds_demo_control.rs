@@ -38,6 +38,7 @@ ferro_properties! {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl VisualImpl for LineBoundsDemoControl {
     fn render(this: &Self, drawing_context: &mut DrawingContext) {
         let line_length = f64::sqrt((100.0 * 100.0) + (100.0 * 100.0));

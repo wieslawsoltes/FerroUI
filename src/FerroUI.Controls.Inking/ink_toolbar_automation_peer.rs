@@ -190,6 +190,7 @@ pub struct InkToolbarAutomationPeer {
 ferro_class!(InkToolbarAutomationPeer:ControlAutomationPeer);
 ferro_class_info!(InkToolbarAutomationPeer {});
 ferro_impl_classes!(InkToolbarAutomationPeer:FerroObjectImpl,ControlAutomationPeerImpl);
+#[ferroui_base::ferro_override]
 impl AutomationPeerImpl for InkToolbarAutomationPeer {
     fn get_class_name_core(_this: &Self) -> String {
         "InkToolbar".to_owned()
@@ -217,12 +218,14 @@ pub struct InkToolbarToolButtonAutomationPeer {
 ferro_class!(InkToolbarToolButtonAutomationPeer:RadioButtonAutomationPeer);
 ferro_class_info!(InkToolbarToolButtonAutomationPeer{interfaces:[Rc<dyn IExpandCollapseProvider> => Provider::as_expand_collapse_provider,Rc<dyn ISelectionItemProvider> => Provider::as_selection_item_provider]});
 ferro_impl_classes!(InkToolbarToolButtonAutomationPeer:ControlAutomationPeerImpl,RadioButtonAutomationPeerImpl);
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for InkToolbarToolButtonAutomationPeer {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
         subscribe_flyout(&this.to_ref().upcast(), &this.owner_button());
     }
 }
+#[ferroui_base::ferro_override]
 impl AutomationPeerImpl for InkToolbarToolButtonAutomationPeer {
     fn get_class_name_core(_this: &Self) -> String {
         "InkToolbarToolButton".to_owned()
@@ -360,12 +363,14 @@ pub struct InkToolbarMenuButtonAutomationPeer {
 ferro_class!(InkToolbarMenuButtonAutomationPeer:ToggleButtonAutomationPeer);
 ferro_class_info!(InkToolbarMenuButtonAutomationPeer{interfaces:[Rc<dyn IExpandCollapseProvider> => Provider::as_expand_collapse_provider]});
 ferro_impl_classes!(InkToolbarMenuButtonAutomationPeer:ControlAutomationPeerImpl);
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for InkToolbarMenuButtonAutomationPeer {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
         subscribe_flyout(&this.to_ref().upcast(), &this.owner_button());
     }
 }
+#[ferroui_base::ferro_override]
 impl AutomationPeerImpl for InkToolbarMenuButtonAutomationPeer {
     fn get_class_name_core(_this: &Self) -> String {
         "InkToolbarMenuButton".to_owned()
@@ -464,6 +469,7 @@ pub struct InkToolbarFlyoutItemAutomationPeer {
 ferro_class!(InkToolbarFlyoutItemAutomationPeer:ToggleButtonAutomationPeer);
 ferro_class_info!(InkToolbarFlyoutItemAutomationPeer{interfaces:[Rc<dyn ISelectionItemProvider> => Provider::as_selection_item_provider,Rc<dyn IInvokeProvider> => Provider::as_invoke_provider]});
 ferro_impl_classes!(InkToolbarFlyoutItemAutomationPeer:FerroObjectImpl,ControlAutomationPeerImpl);
+#[ferroui_base::ferro_override]
 impl AutomationPeerImpl for InkToolbarFlyoutItemAutomationPeer {
     fn get_class_name_core(_this: &Self) -> String {
         "InkToolbarFlyoutItem".to_owned()
@@ -586,6 +592,7 @@ pub struct InkToolbarStrokeWidthSliderAutomationPeer {
 ferro_class!(InkToolbarStrokeWidthSliderAutomationPeer:SliderAutomationPeer);
 ferro_class_info!(InkToolbarStrokeWidthSliderAutomationPeer{interfaces:[Rc<dyn IValueProvider> => Provider::as_value_provider]});
 ferro_impl_classes!(InkToolbarStrokeWidthSliderAutomationPeer:FerroObjectImpl,ControlAutomationPeerImpl);
+#[ferroui_base::ferro_override]
 impl RangeBaseAutomationPeerImpl for InkToolbarStrokeWidthSliderAutomationPeer {
     fn owner_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         Self::parent_owner_property_changed(this, change);
@@ -600,6 +607,7 @@ impl RangeBaseAutomationPeerImpl for InkToolbarStrokeWidthSliderAutomationPeer {
         }
     }
 }
+#[ferroui_base::ferro_override]
 impl AutomationPeerImpl for InkToolbarStrokeWidthSliderAutomationPeer {
     fn get_class_name_core(_this: &Self) -> String {
         "InkToolbarStrokeWidthSlider".to_owned()

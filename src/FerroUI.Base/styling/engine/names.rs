@@ -83,6 +83,7 @@ impl Numbers {
 
     /// Gives a text that has no number the next one.
     #[cold]
+    #[optimize(size)]
     fn give(&mut self, text: &str) -> u32 {
         let number = self.texts.len() as u32;
         let words = Words::of(text);

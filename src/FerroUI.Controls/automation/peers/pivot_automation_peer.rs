@@ -28,6 +28,7 @@ pub struct PivotAutomationPeer {
 ferro_class!(PivotAutomationPeer: SelectingItemsControlAutomationPeer);
 ferroui_base::ferro_class_info!(PivotAutomationPeer {});
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for PivotAutomationPeer {}
 ferroui_base::ferro_impl_classes!(PivotAutomationPeer: ControlAutomationPeerImpl);
 ferroui_base::ferro_impl_classes!(PivotAutomationPeer: ItemsControlAutomationPeerImpl);
@@ -65,6 +66,7 @@ ferroui_base::ferro_class_info!(PivotItemAutomationPeer {
     interfaces: [Rc<dyn ISelectionItemProvider> => ProviderAdapter::as_selection_item_provider]
 });
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for PivotItemAutomationPeer {}
 ferroui_base::ferro_impl_classes!(PivotItemAutomationPeer: ControlAutomationPeerImpl);
 

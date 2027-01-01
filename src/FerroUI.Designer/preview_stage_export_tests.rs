@@ -207,6 +207,7 @@ mod changing_renderer {
     }
     ferro_class!(InvalidatingRenderer: Border);
     ferro_impl_classes!(InvalidatingRenderer: FerroObjectImpl, StyledElementImpl, InteractiveImpl, InputElementImpl, LayoutableImpl, ControlImpl);
+    #[ferroui_base::ferro_override]
     impl VisualImpl for InvalidatingRenderer {
         fn render(this: &Self, context: &mut DrawingContext<'_>) {
             Self::parent_render(this, context);

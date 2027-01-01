@@ -64,6 +64,7 @@ ferro_class_info!(CodeBlock {
 });
 ferro_impl_classes!(CodeBlock: StyledElementImpl, LayoutableImpl, InteractiveImpl, InputElementImpl, ControlImpl);
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for CodeBlock {
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         Self::parent_on_property_changed(this, change);
@@ -82,6 +83,7 @@ impl FerroObjectImpl for CodeBlock {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl VisualImpl for CodeBlock {
     fn on_detached_from_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
         Self::parent_on_detached_from_visual_tree(this, e);
@@ -98,6 +100,7 @@ impl VisualImpl for CodeBlock {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl TemplatedControlImpl for CodeBlock {
     fn on_apply_template(this: &Self, e: &TemplateAppliedEventArgs) {
         Self::parent_on_apply_template(this, e);

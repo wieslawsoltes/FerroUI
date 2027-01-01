@@ -31,6 +31,7 @@ pub(crate) struct ExecutionPathAction {
 ferro_class!(ExecutionPathAction: StyledElementAction);
 ferroui_base::ferro_impl_classes!(ExecutionPathAction: FerroObjectImpl, StyledElementImpl);
 
+#[ferroui_base::ferro_override]
 impl StyledElementActionImpl for ExecutionPathAction {
     fn execute(this: &Self, _sender: Option<&BoxedValue>, _parameter: Option<&BoxedValue>) -> Option<BoxedValue> {
         this.legacy_execution_count.set(this.legacy_execution_count.get() + 1);

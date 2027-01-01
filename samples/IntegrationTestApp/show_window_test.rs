@@ -38,6 +38,7 @@ ferro_impl_classes!(
 );
 ferro_class_info!(MeasureBorder { new: MeasureBorder::new });
 
+#[ferroui_base::ferro_override]
 impl LayoutableImpl for MeasureBorder {
     fn measure_override(this: &Self, available_size: Size) -> Size {
         this.set_measured_with(available_size);
@@ -115,6 +116,7 @@ ferro_class_info!(ShowWindowTest {
 });
 xaml_class!(ShowWindowTest, "/ShowWindowTest.xaml");
 
+#[ferroui_base::ferro_override]
 impl TopLevelImpl for ShowWindowTest {
     fn on_opened(this: &Self) {
         Self::parent_on_opened(this);

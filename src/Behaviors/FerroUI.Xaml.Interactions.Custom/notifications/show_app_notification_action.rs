@@ -254,6 +254,7 @@ ferro_properties! {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl StyledElementActionImpl for ShowAppNotificationAction {
     fn execute(this: &Self, _sender: Option<&BoxedValue>, _parameter: Option<&BoxedValue>) -> Option<BoxedValue> {
         if !this.is_enabled() {

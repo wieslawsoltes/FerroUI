@@ -61,6 +61,7 @@ ferroui_base::ferro_overrides! { impl StyledElementImpl for TextElement {
     }
 } }
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for TextElement {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
@@ -93,6 +94,7 @@ impl FerroObjectImpl for TextElement {
 }
 
 
+#[ferroui_base::ferro_override]
 impl TextElementImpl for TextElement {
     fn on_inline_host_changed(
         _this: &Self,

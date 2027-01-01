@@ -554,6 +554,7 @@ struct CustomTarget {
 ferro_class!(CustomTarget:DockTargetBase);
 ferroui_base::ferro_class_info!(CustomTarget {});
 ferro_impl_classes!(CustomTarget:FerroObjectImpl,StyledElementImpl,VisualImpl,LayoutableImpl,InteractiveImpl,InputElementImpl,ControlImpl,TemplatedControlImpl);
+#[ferroui_base::ferro_override]
 impl DockTargetBaseImpl for CustomTarget {
     fn default_dock_operation(_this: &Self) -> Op {
         Op::Left

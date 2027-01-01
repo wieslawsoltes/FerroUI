@@ -1,9 +1,9 @@
 {
   "format": 1,
   "generated_by": "scripts/generate_ferroui_crate_catalog.py",
-  "crate_count": 212,
-  "total_public_types": 13689,
-  "total_public_functions": 78501,
+  "crate_count": 213,
+  "total_public_types": 13738,
+  "total_public_functions": 78724,
   "categories": {
     "build-and-macros": 5,
     "controls": 1,
@@ -13,7 +13,7 @@
     "fonts": 3,
     "framework": 14,
     "media-and-text": 42,
-    "other": 54,
+    "other": 55,
     "rendering-backend": 10,
     "theme": 6,
     "tooling-and-diagnostics": 17,
@@ -23,7 +23,7 @@
     "FerroUI.DotNet": 14,
     "FerroUI.DotNet.Backends": 15,
     "FerroUI.DotNet.Controls.ColorPicker": 1,
-    "FerroUI.DotNet.Crates": 165,
+    "FerroUI.DotNet.Crates": 166,
     "FerroUI.DotNet.Desktop": 6,
     "FerroUI.DotNet.Fonts.Inter": 3,
     "FerroUI.DotNet.Headless": 2,
@@ -189,7 +189,7 @@
         "simple"
       ],
       "rs_files": 455,
-      "source_lines": 84366,
+      "source_lines": 84524,
       "public_type_count": 310,
       "public_fn_count": 793,
       "sample_types": [
@@ -657,7 +657,7 @@
       "nuget_package": "FerroUI.DotNet.Crates",
       "features": [],
       "rs_files": 7,
-      "source_lines": 1574,
+      "source_lines": 1626,
       "public_type_count": 65,
       "public_fn_count": 41,
       "sample_types": [
@@ -749,7 +749,7 @@
         "vulkan"
       ],
       "rs_files": 99,
-      "source_lines": 30845,
+      "source_lines": 30869,
       "public_type_count": 80,
       "public_fn_count": 195,
       "sample_types": [
@@ -830,7 +830,7 @@
       "nuget_package": "FerroUI.DotNet.Crates",
       "features": [],
       "rs_files": 29,
-      "source_lines": 8914,
+      "source_lines": 9134,
       "public_type_count": 23,
       "public_fn_count": 74,
       "sample_types": [
@@ -1000,10 +1000,10 @@
         "protocol",
         "server"
       ],
-      "rs_files": 31,
-      "source_lines": 25351,
-      "public_type_count": 118,
-      "public_fn_count": 430,
+      "rs_files": 33,
+      "source_lines": 38610,
+      "public_type_count": 126,
+      "public_fn_count": 465,
       "sample_types": [
         "ActionChains",
         "ActionHandler",
@@ -1017,11 +1017,14 @@
         "AppiumDriver",
         "AppiumServer",
         "ArtifactRef",
+        "AttrMatchOp",
         "AutomationDriver",
         "AutomationError",
         "AutomationHost",
         "AutomationPattern",
         "AutomationServer",
+        "BidiConnection",
+        "BidiErrorCode",
         "BrowserAutomationBridge",
         "BrowserCdpDriver",
         "BrowserCdpOsBackend",
@@ -1030,21 +1033,18 @@
         "Capabilities",
         "CaseReport",
         "CaseStatus",
+        "CdpBridgeConfig",
+        "CdpBridgeServer",
         "CdpConnection",
+        "CdpRoute",
         "Command",
         "Cookie",
+        "DriverFactory",
         "ElementInfo",
         "Expect",
         "FlatTreeNode",
         "FrameStatsDto",
-        "GamepadBuilder",
-        "GamepadButton",
-        "GoldenComparison",
-        "GoldenManifest",
-        "GoldenMode",
-        "GoldenOptions",
-        "GoldenRecord",
-        "GoldenReport"
+        "GamepadBuilder"
       ],
       "sample_functions": [
         "a",
@@ -1055,6 +1055,7 @@
         "add_cookie",
         "add_sequence",
         "addr",
+        "adjacent_after",
         "alert_text",
         "all",
         "and",
@@ -1069,8 +1070,7 @@
         "app",
         "app_state",
         "apply_annotations",
-        "approve_from_results",
-        "arg"
+        "approve_from_results"
       ]
     },
     {
@@ -1102,10 +1102,10 @@
         "ui-profiling",
         "values-on-any-thread"
       ],
-      "rs_files": 937,
-      "source_lines": 286068,
-      "public_type_count": 951,
-      "public_fn_count": 2888,
+      "rs_files": 934,
+      "source_lines": 287507,
+      "public_type_count": 942,
+      "public_fn_count": 2867,
       "sample_types": [
         "Absent",
         "AbsentCell",
@@ -1197,7 +1197,7 @@
         "vello"
       ],
       "rs_files": 94,
-      "source_lines": 28921,
+      "source_lines": 29379,
       "public_type_count": 118,
       "public_fn_count": 493,
       "sample_types": [
@@ -1384,7 +1384,7 @@
       "nuget_package": "FerroUI.DotNet.Crates",
       "features": [],
       "rs_files": 24,
-      "source_lines": 15272,
+      "source_lines": 15287,
       "public_type_count": 78,
       "public_fn_count": 127,
       "sample_types": [
@@ -1509,7 +1509,7 @@
         "values"
       ],
       "rs_files": 57,
-      "source_lines": 32004,
+      "source_lines": 31988,
       "public_type_count": 65,
       "public_fn_count": 985,
       "sample_types": [
@@ -1763,9 +1763,9 @@
         "region"
       ],
       "rs_files": 10,
-      "source_lines": 180596,
+      "source_lines": 180776,
       "public_type_count": 216,
-      "public_fn_count": 12328,
+      "public_fn_count": 12341,
       "sample_types": [
         "FerroBaseAccentColorShades",
         "FerroBaseAndroidScrollPhysics",
@@ -1844,9 +1844,9 @@
       "nuget_package": "FerroUI.DotNet.Crates",
       "features": [],
       "rs_files": 6,
-      "source_lines": 92869,
+      "source_lines": 92912,
       "public_type_count": 24,
-      "public_fn_count": 6864,
+      "public_fn_count": 6867,
       "sample_types": [
         "FerroControlsAccessibilityNodeId",
         "FerroControlsAcrylicPlatformCompensationLevels",
@@ -2082,9 +2082,9 @@
         "xaml-interactivity"
       ],
       "rs_files": 104,
-      "source_lines": 88497,
-      "public_type_count": 96,
-      "public_fn_count": 6162,
+      "source_lines": 88562,
+      "public_type_count": 97,
+      "public_fn_count": 6165,
       "sample_types": [
         "FerroDependencyInjectionServiceProviderOptions",
         "FerroDynamicDataBindingOptions",
@@ -2105,6 +2105,7 @@
         "FerroInspectLayoutBounds",
         "FerroInspectLayoutViewport",
         "FerroInspectPermissions",
+        "FerroInspectSemanticBounds",
         "FerroMarkupXamlLoaderContextDefinition",
         "FerroMarkupXamlLoaderFerroXamlIlGridLength",
         "FerroMarkupXamlXamlIlContextDefinition",
@@ -2124,8 +2125,7 @@
         "FerroNodegraphGroupId",
         "FerroNodegraphNodeId",
         "FerroNodegraphParamModifier",
-        "FerroNodegraphWire",
-        "FerroNodegraphWireId"
+        "FerroNodegraphWire"
       ],
       "sample_functions": [
         "aggregate_type_from",
@@ -2303,9 +2303,9 @@
         "x11"
       ],
       "rs_files": 131,
-      "source_lines": 133330,
+      "source_lines": 133346,
       "public_type_count": 210,
-      "public_fn_count": 9343,
+      "public_fn_count": 9344,
       "sample_types": [
         "FerroAndroidAndroidBackEvent",
         "FerroAndroidAndroidOverlayLayoutParams",
@@ -2389,13 +2389,14 @@
         "memory-diagnostics",
         "original-names",
         "perf-counters",
+        "test-probes",
         "testing",
         "values-on-any-thread"
       ],
       "rs_files": 333,
-      "source_lines": 109756,
-      "public_type_count": 722,
-      "public_fn_count": 1417,
+      "source_lines": 110589,
+      "public_type_count": 723,
+      "public_fn_count": 1421,
       "sample_types": [
         "AdornedPlace",
         "AmbientLightChangedFields",
@@ -2482,9 +2483,9 @@
         "text-menu"
       ],
       "rs_files": 1195,
-      "source_lines": 449790,
+      "source_lines": 451363,
       "public_type_count": 1040,
-      "public_fn_count": 4949,
+      "public_fn_count": 4950,
       "sample_types": [
         "AccessText",
         "AdaptiveTrigger",
@@ -2563,7 +2564,7 @@
       "nuget_package": "FerroUI.DotNet.Crates",
       "features": [],
       "rs_files": 29,
-      "source_lines": 9393,
+      "source_lines": 9400,
       "public_type_count": 31,
       "public_fn_count": 153,
       "sample_types": [
@@ -2637,7 +2638,7 @@
         "document-assets"
       ],
       "rs_files": 66,
-      "source_lines": 9311,
+      "source_lines": 9329,
       "public_type_count": 34,
       "public_fn_count": 168,
       "sample_types": [
@@ -2715,7 +2716,7 @@
         "view"
       ],
       "rs_files": 14,
-      "source_lines": 3022,
+      "source_lines": 3027,
       "public_type_count": 22,
       "public_fn_count": 157,
       "sample_types": [
@@ -2780,7 +2781,7 @@
         "document-assets"
       ],
       "rs_files": 7,
-      "source_lines": 522,
+      "source_lines": 526,
       "public_type_count": 1,
       "public_fn_count": 3,
       "sample_types": [
@@ -2801,7 +2802,7 @@
       "nuget_package": "FerroUI.DotNet.Crates",
       "features": [],
       "rs_files": 10,
-      "source_lines": 878,
+      "source_lines": 886,
       "public_type_count": 4,
       "public_fn_count": 15,
       "sample_types": [
@@ -2839,7 +2840,7 @@
         "document-assets"
       ],
       "rs_files": 40,
-      "source_lines": 22462,
+      "source_lines": 22522,
       "public_type_count": 75,
       "public_fn_count": 282,
       "sample_types": [
@@ -2922,7 +2923,7 @@
         "document-assets"
       ],
       "rs_files": 10,
-      "source_lines": 1422,
+      "source_lines": 1428,
       "public_type_count": 7,
       "public_fn_count": 38,
       "sample_types": [
@@ -2970,7 +2971,7 @@
       "nuget_package": "FerroUI.DotNet.Crates",
       "features": [],
       "rs_files": 6,
-      "source_lines": 1581,
+      "source_lines": 1582,
       "public_type_count": 4,
       "public_fn_count": 32,
       "sample_types": [
@@ -3018,7 +3019,7 @@
         "markup-functions"
       ],
       "rs_files": 25,
-      "source_lines": 11349,
+      "source_lines": 11400,
       "public_type_count": 64,
       "public_fn_count": 584,
       "sample_types": [
@@ -3101,7 +3102,7 @@
         "http"
       ],
       "rs_files": 12,
-      "source_lines": 2835,
+      "source_lines": 2842,
       "public_type_count": 21,
       "public_fn_count": 82,
       "sample_types": [
@@ -3166,7 +3167,7 @@
         "textmate"
       ],
       "rs_files": 13,
-      "source_lines": 2495,
+      "source_lines": 2505,
       "public_type_count": 7,
       "public_fn_count": 44,
       "sample_types": [
@@ -3214,7 +3215,7 @@
       "nuget_package": "FerroUI.DotNet.Crates",
       "features": [],
       "rs_files": 10,
-      "source_lines": 2808,
+      "source_lines": 2819,
       "public_type_count": 14,
       "public_fn_count": 59,
       "sample_types": [
@@ -3269,7 +3270,7 @@
       "nuget_package": "FerroUI.DotNet.Crates",
       "features": [],
       "rs_files": 17,
-      "source_lines": 1639,
+      "source_lines": 1642,
       "public_type_count": 7,
       "public_fn_count": 9,
       "sample_types": [
@@ -3302,7 +3303,7 @@
       "nuget_package": "FerroUI.DotNet.Crates",
       "features": [],
       "rs_files": 7,
-      "source_lines": 351,
+      "source_lines": 352,
       "public_type_count": 2,
       "public_fn_count": 10,
       "sample_types": [
@@ -3334,7 +3335,7 @@
         "testing"
       ],
       "rs_files": 19,
-      "source_lines": 6375,
+      "source_lines": 6389,
       "public_type_count": 19,
       "public_fn_count": 104,
       "sample_types": [
@@ -3396,9 +3397,9 @@
         "testing"
       ],
       "rs_files": 79,
-      "source_lines": 32360,
+      "source_lines": 33437,
       "public_type_count": 84,
-      "public_fn_count": 484,
+      "public_fn_count": 486,
       "sample_types": [
         "BuildTreeScheduler",
         "ElementFactory",
@@ -3477,7 +3478,7 @@
       "nuget_package": "FerroUI.DotNet.Crates",
       "features": [],
       "rs_files": 6,
-      "source_lines": 307,
+      "source_lines": 309,
       "public_type_count": 1,
       "public_fn_count": 4,
       "sample_types": [
@@ -3501,7 +3502,7 @@
         "document-assets"
       ],
       "rs_files": 8,
-      "source_lines": 974,
+      "source_lines": 976,
       "public_type_count": 7,
       "public_fn_count": 41,
       "sample_types": [
@@ -3551,7 +3552,7 @@
         "document-assets"
       ],
       "rs_files": 107,
-      "source_lines": 23563,
+      "source_lines": 23625,
       "public_type_count": 149,
       "public_fn_count": 475,
       "sample_types": [
@@ -3636,7 +3637,7 @@
         "svg"
       ],
       "rs_files": 18,
-      "source_lines": 7599,
+      "source_lines": 7602,
       "public_type_count": 45,
       "public_fn_count": 162,
       "sample_types": [
@@ -3719,7 +3720,7 @@
         "wpe"
       ],
       "rs_files": 24,
-      "source_lines": 14594,
+      "source_lines": 14599,
       "public_type_count": 32,
       "public_fn_count": 56,
       "sample_types": [
@@ -3795,7 +3796,7 @@
         "view"
       ],
       "rs_files": 13,
-      "source_lines": 2567,
+      "source_lines": 2572,
       "public_type_count": 24,
       "public_fn_count": 124,
       "sample_types": [
@@ -4027,7 +4028,7 @@
         "render-smoke"
       ],
       "rs_files": 504,
-      "source_lines": 160038,
+      "source_lines": 160050,
       "public_type_count": 235,
       "public_fn_count": 859,
       "sample_types": [
@@ -4791,6 +4792,8 @@
         "graphite-vulkan",
         "haptics",
         "image-fetcher",
+        "linux-dbus",
+        "linux-thin-dbus",
         "media3d",
         "passkeys",
         "platform-menu",
@@ -4835,9 +4838,9 @@
         "server"
       ],
       "rs_files": 7,
-      "source_lines": 2188,
+      "source_lines": 5241,
       "public_type_count": 4,
-      "public_fn_count": 17,
+      "public_fn_count": 19,
       "sample_types": [
         "Browser",
         "BrowserBridge",
@@ -4848,7 +4851,7 @@
         "connect",
         "disconnect",
         "discovery",
-        "dispatch",
+        "dispatch_prepared",
         "handle",
         "install",
         "local_addr",
@@ -4856,10 +4859,12 @@
         "new",
         "params",
         "poll",
+        "prepare",
         "refresh",
         "register",
         "server",
         "start",
+        "start_from_env",
         "version",
         "with_browser"
       ]
@@ -4873,7 +4878,7 @@
       "nuget_package": "FerroUI.DotNet.Crates",
       "features": [],
       "rs_files": 77,
-      "source_lines": 14079,
+      "source_lines": 14094,
       "public_type_count": 84,
       "public_fn_count": 378,
       "sample_types": [
@@ -4954,7 +4959,7 @@
       "nuget_package": "FerroUI.DotNet",
       "features": [],
       "rs_files": 25,
-      "source_lines": 3472,
+      "source_lines": 3478,
       "public_type_count": 18,
       "public_fn_count": 85,
       "sample_types": [
@@ -5018,9 +5023,9 @@
         "runtime-shaders"
       ],
       "rs_files": 21,
-      "source_lines": 12076,
+      "source_lines": 12226,
       "public_type_count": 25,
-      "public_fn_count": 143,
+      "public_fn_count": 145,
       "sample_types": [
         "Bitmap",
         "BitmapInner",
@@ -5165,7 +5170,7 @@
       "nuget_package": "FerroUI.DotNet.Crates",
       "features": [],
       "rs_files": 112,
-      "source_lines": 50508,
+      "source_lines": 50550,
       "public_type_count": 126,
       "public_fn_count": 506,
       "sample_types": [
@@ -5490,11 +5495,15 @@
       "description": "The FreeDesktop services of FerroUI for Linux desktops: D-Bus input methods, portals, menus, tray icons and accessibility over AT-SPI",
       "category": "windowing-backend",
       "nuget_package": "FerroUI.DotNet.Desktop",
-      "features": [],
-      "rs_files": 77,
-      "source_lines": 19772,
-      "public_type_count": 56,
-      "public_fn_count": 66,
+      "features": [
+        "default",
+        "thin-dbus",
+        "zbus"
+      ],
+      "rs_files": 78,
+      "source_lines": 21217,
+      "public_type_count": 62,
+      "public_fn_count": 76,
       "sample_types": [
         "AtSpiAccessibilityWatcher",
         "AtSpiServer",
@@ -5506,6 +5515,7 @@
         "DBusInputMethodFactory",
         "DBusMenuExporter",
         "DBusMenuExporterImpl",
+        "DBusMessage",
         "DBusPixmap",
         "DBusPlatformSettings",
         "DBusResult",
@@ -5513,6 +5523,7 @@
         "DBusTextInputMethodBase",
         "DBusTextInputMethodCore",
         "DBusTrayIconImpl",
+        "DBusVal",
         "Event",
         "FcitxCapabilityFlags",
         "FcitxICWrapper",
@@ -5533,9 +5544,7 @@
         "IconConverter",
         "InputContext",
         "InputContext1",
-        "InputMethod",
-        "InputMethod1",
-        "KnownMethod"
+        "InputMethod"
       ],
       "sample_functions": [
         "add_disposable",
@@ -5544,6 +5553,7 @@
         "cancel",
         "cancelled",
         "client",
+        "connect_session",
         "connection",
         "create_factory",
         "default_connection",
@@ -5552,16 +5562,15 @@
         "detect_input_method_from",
         "dispose",
         "empty_pixmap",
+        "encode_method_call",
+        "encode_reply_or_signal",
         "enqueue",
         "enqueue_async",
         "enqueue_async_with_result",
         "fail_all",
         "fire_commit",
         "fire_forward",
-        "focus_in_async",
-        "focus_out_async",
-        "from_modern",
-        "from_old"
+        "focus_in_async"
       ]
     },
     {
@@ -5890,7 +5899,7 @@
         "styled-value"
       ],
       "rs_files": 26,
-      "source_lines": 7874,
+      "source_lines": 7877,
       "public_type_count": 29,
       "public_fn_count": 178,
       "sample_types": [
@@ -5963,7 +5972,7 @@
         "language-binding"
       ],
       "rs_files": 45,
-      "source_lines": 7205,
+      "source_lines": 7206,
       "public_type_count": 103,
       "public_fn_count": 95,
       "sample_types": [
@@ -6098,7 +6107,7 @@
         "vulkan"
       ],
       "rs_files": 12,
-      "source_lines": 4139,
+      "source_lines": 4161,
       "public_type_count": 17,
       "public_fn_count": 49,
       "sample_types": [
@@ -6238,48 +6247,67 @@
       "category": "other",
       "nuget_package": "FerroUI.DotNet.Crates",
       "features": [
+        "android",
+        "browser",
         "default",
         "direct2d",
         "harfbuzz",
         "headless",
+        "ios",
+        "linuxframebuffer",
         "macos",
         "progpu",
         "progpu-rust",
         "quartz",
         "skia",
+        "skia-graphite",
+        "skia-graphite-dawn",
+        "skia-graphite-vulkan",
+        "skia-vulkan",
         "vello-cpu",
         "vello-gpu",
         "vello-hybrid",
+        "vello-hybrid-webgl",
         "vnc",
         "wayland",
+        "wayland-vulkan",
         "win32",
-        "x11"
+        "win32-angle",
+        "win32-native-d3d11",
+        "win32-vulkan",
+        "x11",
+        "x11-vulkan"
       ],
-      "rs_files": 7,
-      "source_lines": 7030,
-      "public_type_count": 31,
-      "public_fn_count": 145,
+      "rs_files": 8,
+      "source_lines": 11485,
+      "public_type_count": 36,
+      "public_fn_count": 191,
       "sample_types": [
         "DrawCmd",
         "FerroHostApi",
         "FerroHostCompositorConfig",
         "FerroHostEventRecord",
         "FerroHostEventRingHeader",
+        "FerroHostFileDialogDesc",
         "FerroHostFrameStats",
         "FerroHostHandle",
         "FerroHostHitResult",
+        "FerroHostInsets",
         "FerroHostRawHandles",
         "FerroHostRectF",
         "FerroHostRendererConfig",
         "FerroHostSceneRingHeader",
         "FerroHostScreenInfo",
         "FerroHostStatus",
+        "FerroHostTextInputOptions",
         "FerroHostTextMetrics",
+        "FerroHostThemeInfo",
         "FerroHostWindowDesc",
         "FerroHostWindowMetrics",
         "HostBitmap",
         "HostCompositor",
         "HostEventLoop",
+        "HostFont",
         "HostGeometry",
         "HostGlyphRun",
         "HostObject",
@@ -6294,8 +6322,11 @@
       ],
       "sample_functions": [
         "any_renderer",
+        "attach_platform_graphics",
         "bitmap",
         "bounds",
+        "checkin_target",
+        "checkout_target",
         "clear_last_error",
         "clipboard_get_text_utf8",
         "clipboard_set_text_utf8",
@@ -6304,19 +6335,16 @@
         "contains_handle",
         "create",
         "create_bitmap_rgba",
+        "create_for_raw_handle",
         "create_for_window",
+        "create_glyph_run_positioned",
         "create_glyph_run_utf8",
         "create_offscreen",
         "create_path_geometry",
         "create_window",
         "decode_bitmap",
         "encode_png",
-        "enqueue_deferred_release",
-        "enumerate_screens",
-        "event_loop",
-        "event_loop_mut",
-        "ferro_host_animation_start_scalar",
-        "ferro_host_animation_start_spring"
+        "enqueue_deferred_release"
       ]
     },
     {
@@ -6450,13 +6478,14 @@
       "nuget_package": "FerroUI.DotNet.Crates",
       "features": [],
       "rs_files": 2,
-      "source_lines": 599,
+      "source_lines": 755,
       "public_type_count": 0,
-      "public_fn_count": 3,
+      "public_fn_count": 4,
       "sample_types": [],
       "sample_functions": [
         "constructor",
         "ferro_idents",
+        "ferro_override",
         "instantiate"
       ]
     },
@@ -6469,10 +6498,11 @@
       "nuget_package": "FerroUI.DotNet.Crates",
       "features": [],
       "rs_files": 20,
-      "source_lines": 4267,
-      "public_type_count": 30,
-      "public_fn_count": 55,
+      "source_lines": 6550,
+      "public_type_count": 34,
+      "public_fn_count": 75,
       "sample_types": [
+        "ActionHandler",
         "BoxModel",
         "Highlight",
         "InspectResult",
@@ -6498,6 +6528,9 @@
         "Property",
         "PropertyContributor",
         "PropertyInfo",
+        "SemanticBounds",
+        "SemanticNode",
+        "SemanticSnapshot",
         "StyleFrame",
         "Target",
         "TreeKind",
@@ -6505,30 +6538,30 @@
         "VisualFinding"
       ],
       "sample_functions": [
+        "aria_role_for_peer",
         "bounds",
         "box_model",
+        "bring_to_front",
         "capture_from",
         "check_layout_values",
         "check_visual",
         "check_visual_with_layout",
         "children",
         "clear_property",
+        "clear_viewport_override",
+        "close",
         "code",
         "display_property_value",
         "display_value",
         "element",
         "execute",
+        "frame_stats",
         "hide_highlight",
         "highlight",
         "id_for",
         "install",
-        "is_local",
-        "is_overlay",
-        "json",
-        "keyboard_focus",
-        "keyboard_input",
-        "layout_sample",
-        "matched_styles"
+        "invoke_action",
+        "invoke_pattern"
       ]
     },
     {
@@ -6552,7 +6585,7 @@
         "system-pickers"
       ],
       "rs_files": 59,
-      "source_lines": 23361,
+      "source_lines": 23389,
       "public_type_count": 121,
       "public_fn_count": 240,
       "sample_types": [
@@ -6702,7 +6735,7 @@
         "vulkan"
       ],
       "rs_files": 47,
-      "source_lines": 11512,
+      "source_lines": 11586,
       "public_type_count": 79,
       "public_fn_count": 121,
       "sample_types": [
@@ -6978,7 +7011,7 @@
         "source-overlays"
       ],
       "rs_files": 108,
-      "source_lines": 30664,
+      "source_lines": 30791,
       "public_type_count": 157,
       "public_fn_count": 439,
       "sample_types": [
@@ -7070,7 +7103,7 @@
         "testing"
       ],
       "rs_files": 160,
-      "source_lines": 68793,
+      "source_lines": 68805,
       "public_type_count": 323,
       "public_fn_count": 349,
       "sample_types": [
@@ -7576,7 +7609,7 @@
         "qr"
       ],
       "rs_files": 5,
-      "source_lines": 1332,
+      "source_lines": 1343,
       "public_type_count": 6,
       "public_fn_count": 22,
       "sample_types": [
@@ -7671,7 +7704,7 @@
       "nuget_package": "FerroUI.DotNet.Crates",
       "features": [],
       "rs_files": 5,
-      "source_lines": 1949,
+      "source_lines": 1954,
       "public_type_count": 7,
       "public_fn_count": 27,
       "sample_types": [
@@ -8072,7 +8105,7 @@
       "nuget_package": "FerroUI.DotNet.Crates",
       "features": [],
       "rs_files": 7,
-      "source_lines": 3945,
+      "source_lines": 3957,
       "public_type_count": 7,
       "public_fn_count": 137,
       "sample_types": [
@@ -8215,7 +8248,7 @@
       "nuget_package": "FerroUI.DotNet.Crates",
       "features": [],
       "rs_files": 45,
-      "source_lines": 11648,
+      "source_lines": 11695,
       "public_type_count": 61,
       "public_fn_count": 303,
       "sample_types": [
@@ -8491,7 +8524,7 @@
         "render-smoke"
       ],
       "rs_files": 7,
-      "source_lines": 8947,
+      "source_lines": 8958,
       "public_type_count": 22,
       "public_fn_count": 76,
       "sample_types": [
@@ -8571,7 +8604,7 @@
         "trackpad-scroll"
       ],
       "rs_files": 69,
-      "source_lines": 24537,
+      "source_lines": 24557,
       "public_type_count": 61,
       "public_fn_count": 137,
       "sample_types": [
@@ -8656,7 +8689,7 @@
         "physics"
       ],
       "rs_files": 28,
-      "source_lines": 21359,
+      "source_lines": 21367,
       "public_type_count": 60,
       "public_fn_count": 205,
       "sample_types": [
@@ -8825,7 +8858,7 @@
         "desktop"
       ],
       "rs_files": 17,
-      "source_lines": 5278,
+      "source_lines": 5282,
       "public_type_count": 29,
       "public_fn_count": 64,
       "sample_types": [
@@ -9009,11 +9042,12 @@
         "memory-diagnostics",
         "original-names",
         "perf-counters",
+        "test-probes",
         "testing",
         "values-on-any-thread"
       ],
       "rs_files": 136,
-      "source_lines": 49861,
+      "source_lines": 49865,
       "public_type_count": 183,
       "public_fn_count": 614,
       "sample_types": [
@@ -9141,7 +9175,7 @@
         "x11"
       ],
       "rs_files": 28,
-      "source_lines": 11297,
+      "source_lines": 11309,
       "public_type_count": 59,
       "public_fn_count": 101,
       "sample_types": [
@@ -9403,7 +9437,7 @@
         "document-assets"
       ],
       "rs_files": 44,
-      "source_lines": 11532,
+      "source_lines": 11541,
       "public_type_count": 85,
       "public_fn_count": 241,
       "sample_types": [
@@ -9483,18 +9517,20 @@
       "category": "rendering-backend",
       "nuget_package": "FerroUI.DotNet.Backends",
       "features": [
+        "browser-wasm-bindgen",
         "default",
         "text-quality-example"
       ],
-      "rs_files": 54,
-      "source_lines": 42164,
-      "public_type_count": 58,
-      "public_fn_count": 171,
+      "rs_files": 56,
+      "source_lines": 46194,
+      "public_type_count": 59,
+      "public_fn_count": 175,
       "sample_types": [
         "ColorVisionMode",
         "ColorVisionOptions",
         "DirectOpenTypeTextShaper",
         "DirectOtStats",
+        "DxbcCacheStats",
         "ExternalImage",
         "FrameAllocStats",
         "FsrUpscaleMode",
@@ -9529,8 +9565,7 @@
         "ProGpuPlatformRenderInterface",
         "ProGpuRegion",
         "ProGpuRenderInterface",
-        "ProGpuShaperTypeface",
-        "ProGpuSharedFrameBitmap"
+        "ProGpuShaperTypeface"
       ],
       "sample_functions": [
         "add_analytic_mask_chain",
@@ -9541,6 +9576,7 @@
         "add_external_image",
         "add_external_image_with_identity",
         "add_glyph_outlines",
+        "add_path_resource",
         "add_perspective_composite",
         "add_pixel_image",
         "add_rounded_rectangle_mask",
@@ -9555,8 +9591,7 @@
         "bounds",
         "build",
         "built_byte_len",
-        "cached_outline",
-        "clear_target"
+        "cached_outline"
       ]
     },
     {
@@ -9589,13 +9624,14 @@
       "category": "rendering-backend",
       "nuget_package": "FerroUI.DotNet.Backends",
       "features": [],
-      "rs_files": 47,
-      "source_lines": 40646,
-      "public_type_count": 32,
-      "public_fn_count": 150,
+      "rs_files": 49,
+      "source_lines": 44360,
+      "public_type_count": 33,
+      "public_fn_count": 154,
       "sample_types": [
         "DirectOpenTypeTextShaper",
         "DirectOtStats",
+        "DxbcCacheStats",
         "ExternalImage",
         "PathBuilder",
         "PathData",
@@ -9635,6 +9671,7 @@
         "add_effect_chain",
         "add_external_image",
         "add_glyph_outlines",
+        "add_path_resource",
         "add_perspective_composite",
         "add_pixel_image",
         "add_rounded_rectangle_mask",
@@ -9650,8 +9687,7 @@
         "bounds",
         "build",
         "built_byte_len",
-        "cached_outline",
-        "clear_present_copy"
+        "cached_outline"
       ]
     },
     {
@@ -9984,7 +10020,7 @@
         "runtime-shaders"
       ],
       "rs_files": 23,
-      "source_lines": 13892,
+      "source_lines": 13988,
       "public_type_count": 24,
       "public_fn_count": 144,
       "sample_types": [
@@ -10262,7 +10298,7 @@
       "nuget_package": "FerroUI.DotNet.Crates",
       "features": [],
       "rs_files": 36,
-      "source_lines": 4350,
+      "source_lines": 4354,
       "public_type_count": 45,
       "public_fn_count": 91,
       "sample_types": [
@@ -10493,16 +10529,21 @@
         "harfbuzz",
         "quartz",
         "skia",
+        "skia-graphite",
+        "skia-graphite-dawn",
+        "skia-graphite-vulkan",
+        "skia-vulkan",
         "vello",
         "vello-cpu",
         "vello-gpu",
         "vello-hybrid",
+        "vello-hybrid-webgl",
         "window"
       ],
       "rs_files": 9,
-      "source_lines": 3021,
+      "source_lines": 3065,
       "public_type_count": 28,
-      "public_fn_count": 188,
+      "public_fn_count": 189,
       "sample_types": [
         "AsBitmapImpl",
         "AsGeometryImpl",
@@ -10660,13 +10701,14 @@
         "original-names",
         "perf-counters",
         "shader-effects",
+        "test-probes",
         "testing",
         "values-on-any-thread"
       ],
-      "rs_files": 375,
-      "source_lines": 82815,
-      "public_type_count": 502,
-      "public_fn_count": 1214,
+      "rs_files": 380,
+      "source_lines": 84026,
+      "public_type_count": 513,
+      "public_fn_count": 1240,
       "sample_types": [
         "AcrylicBackgroundSource",
         "AcrylicBrushBackgroundSource",
@@ -10732,8 +10774,8 @@
         "angle",
         "antique_white",
         "append",
-        "apply",
-        "apply_premultiplied"
+        "append_identity",
+        "append_matrix"
       ]
     },
     {
@@ -10880,7 +10922,7 @@
         "printing"
       ],
       "rs_files": 73,
-      "source_lines": 27764,
+      "source_lines": 27857,
       "public_type_count": 66,
       "public_fn_count": 191,
       "sample_types": [
@@ -11083,7 +11125,7 @@
         "vulkan"
       ],
       "rs_files": 32,
-      "source_lines": 16134,
+      "source_lines": 16141,
       "public_type_count": 32,
       "public_fn_count": 64,
       "sample_types": [
@@ -11508,9 +11550,9 @@
         "url"
       ],
       "rs_files": 44,
-      "source_lines": 9549,
-      "public_type_count": 72,
-      "public_fn_count": 169,
+      "source_lines": 9869,
+      "public_type_count": 73,
+      "public_fn_count": 171,
       "sample_types": [
         "AbortHandle",
         "AccessError",
@@ -11561,6 +11603,7 @@
         "add_collection_changed",
         "as_args",
         "as_ptr",
+        "as_shared",
         "as_stored",
         "block_on",
         "blocking_recv",
@@ -11576,8 +11619,7 @@
         "clear",
         "close",
         "contains",
-        "contains_key",
-        "count"
+        "contains_key"
       ]
     },
     {
@@ -11723,7 +11765,7 @@
         "language-binding"
       ],
       "rs_files": 12,
-      "source_lines": 43080,
+      "source_lines": 43929,
       "public_type_count": 5,
       "public_fn_count": 95,
       "sample_types": [
@@ -11769,7 +11811,7 @@
       "nuget_package": "FerroUI.DotNet.Themes.Extras",
       "features": [],
       "rs_files": 16,
-      "source_lines": 93520,
+      "source_lines": 95412,
       "public_type_count": 8,
       "public_fn_count": 69,
       "sample_types": [
@@ -11822,7 +11864,7 @@
         "embedded-font-assets"
       ],
       "rs_files": 51,
-      "source_lines": 29153,
+      "source_lines": 29258,
       "public_type_count": 91,
       "public_fn_count": 638,
       "sample_types": [
@@ -11903,7 +11945,7 @@
       "nuget_package": "FerroUI.DotNet.Themes.Simple",
       "features": [],
       "rs_files": 8,
-      "source_lines": 31204,
+      "source_lines": 31925,
       "public_type_count": 2,
       "public_fn_count": 14,
       "sample_types": [
@@ -11941,7 +11983,7 @@
         "media-controls"
       ],
       "rs_files": 17,
-      "source_lines": 100853,
+      "source_lines": 102937,
       "public_type_count": 8,
       "public_fn_count": 56,
       "sample_types": [
@@ -12063,6 +12105,67 @@
       ]
     },
     {
+      "name": "ferroui-uwp",
+      "pascal_name": "FerroUIUwp",
+      "path": "src/Windows/FerroUI.Uwp",
+      "description": "FerroUI as a UWP application host on CoreWindow: CoreApplication view, CoreDispatcher, DXGI CoreWindow swap chain through ANGLE, gamepad input, and WinRT text input / OSK",
+      "category": "other",
+      "nuget_package": "FerroUI.DotNet.Crates",
+      "features": [
+        "angle",
+        "debug-server",
+        "default"
+      ],
+      "rs_files": 22,
+      "source_lines": 7932,
+      "public_type_count": 16,
+      "public_fn_count": 57,
+      "sample_types": [
+        "Display",
+        "GamepadButtons",
+        "GamepadMotors",
+        "GamepadState",
+        "HdmiModeSummary",
+        "HdrRequest",
+        "KeyAction",
+        "KeyInput",
+        "Mode",
+        "ModeInfo",
+        "RawWindow",
+        "RestoreRequest",
+        "UwpInputPane",
+        "UwpLifetime",
+        "UwpSurfaceKind",
+        "UwpTextInputMethod"
+      ],
+      "sample_functions": [
+        "active_changed",
+        "app_memory_usage",
+        "app_memory_usage_level",
+        "app_memory_usage_limit",
+        "cancel",
+        "changed_since",
+        "checkpoint",
+        "current_hdmi_mode_summary",
+        "current_mode",
+        "current_view",
+        "dispose",
+        "enable_gamepad_input",
+        "end_process",
+        "exit_code",
+        "exiting",
+        "follow_active_gamepad",
+        "gamepad_key",
+        "gamepad_reading",
+        "gamepad_reading_rate",
+        "has_input",
+        "info",
+        "input_active_changed",
+        "input_pane_transition",
+        "is_active"
+      ]
+    },
+    {
       "name": "ferroui-vello",
       "pascal_name": "FerroUIVello",
       "path": "src/Vello/FerroUI.Vello",
@@ -12075,12 +12178,14 @@
         "hybrid",
         "hybrid-webgl",
         "media3d",
+        "multithreading",
+        "opengl",
         "wgpu-device"
       ],
       "rs_files": 98,
-      "source_lines": 52800,
+      "source_lines": 53091,
       "public_type_count": 95,
-      "public_fn_count": 199,
+      "public_fn_count": 202,
       "sample_types": [
         "CombinedGeometryImpl",
         "CreateInfo",
@@ -12163,9 +12268,12 @@
         "default",
         "desktop",
         "desktop-platform",
+        "desktop-thin-dbus",
         "dialogs",
         "hot-reload",
         "inking",
+        "linux-dbus",
+        "linux-thin-dbus",
         "markdown",
         "platform-menu",
         "quartz",
@@ -12180,7 +12288,7 @@
         "xaml"
       ],
       "rs_files": 56,
-      "source_lines": 29424,
+      "source_lines": 29413,
       "public_type_count": 432,
       "public_fn_count": 504,
       "sample_types": [
@@ -12312,7 +12420,7 @@
         "scene3d"
       ],
       "rs_files": 40,
-      "source_lines": 14279,
+      "source_lines": 14281,
       "public_type_count": 163,
       "public_fn_count": 210,
       "sample_types": [
@@ -12488,10 +12596,10 @@
         "uia-trace",
         "vulkan"
       ],
-      "rs_files": 168,
-      "source_lines": 58061,
-      "public_type_count": 240,
-      "public_fn_count": 559,
+      "rs_files": 169,
+      "source_lines": 58896,
+      "public_type_count": 243,
+      "public_fn_count": 562,
       "sample_types": [
         "ADVANCED_FEATURE_FLAGS",
         "APPBARDATA",
@@ -12519,6 +12627,7 @@
         "ComVariantMarshaller",
         "CompositionSwapchainSurface",
         "Condition",
+        "CreateSwapChainFunc",
         "Cursor",
         "CursorFactory",
         "CursorImpl",
@@ -12531,8 +12640,7 @@
         "D3D11_USAGE",
         "D3D9AngleWin32PlatformGraphics",
         "D3D_DRIVER_TYPE",
-        "D3D_FEATURE_LEVEL",
-        "DCOMPOSITION_FRAME_STATISTICS"
+        "D3D_FEATURE_LEVEL"
       ],
       "sample_functions": [
         "accelerator_key",
@@ -12580,11 +12688,19 @@
         "raw-window-handle",
         "vnc",
         "wayland",
+        "wayland-dawn",
+        "wayland-vulkan",
         "win32",
-        "x11"
+        "win32-angle",
+        "win32-dawn",
+        "win32-native-d3d11",
+        "win32-vulkan",
+        "x11",
+        "x11-dawn",
+        "x11-vulkan"
       ],
       "rs_files": 9,
-      "source_lines": 4538,
+      "source_lines": 4569,
       "public_type_count": 45,
       "public_fn_count": 210,
       "sample_types": [
@@ -12671,9 +12787,9 @@
         "trackpad-scroll"
       ],
       "rs_files": 170,
-      "source_lines": 23980,
+      "source_lines": 23993,
       "public_type_count": 340,
-      "public_fn_count": 501,
+      "public_fn_count": 502,
       "sample_types": [
         "AccentColorShades",
         "AcrylicPlatformCompensationLevels",
@@ -12804,10 +12920,15 @@
       "nuget_package": "FerroUI.DotNet.Desktop",
       "features": [
         "dawn",
-        "example"
+        "dbus",
+        "default",
+        "example",
+        "opengl",
+        "thin-dbus",
+        "vulkan"
       ],
       "rs_files": 99,
-      "source_lines": 32479,
+      "source_lines": 32606,
       "public_type_count": 204,
       "public_fn_count": 472,
       "sample_types": [
@@ -12981,7 +13102,7 @@
         "network"
       ],
       "rs_files": 72,
-      "source_lines": 8115,
+      "source_lines": 8142,
       "public_type_count": 56,
       "public_fn_count": 166,
       "sample_types": [
@@ -13064,7 +13185,7 @@
         "default"
       ],
       "rs_files": 403,
-      "source_lines": 36535,
+      "source_lines": 36629,
       "public_type_count": 345,
       "public_fn_count": 583,
       "sample_types": [
@@ -13147,7 +13268,7 @@
         "document-assets"
       ],
       "rs_files": 40,
-      "source_lines": 5723,
+      "source_lines": 5734,
       "public_type_count": 30,
       "public_fn_count": 102,
       "sample_types": [
@@ -13220,7 +13341,7 @@
         "document-assets"
       ],
       "rs_files": 14,
-      "source_lines": 2564,
+      "source_lines": 2565,
       "public_type_count": 8,
       "public_fn_count": 38,
       "sample_types": [
@@ -13269,7 +13390,7 @@
       "nuget_package": "FerroUI.DotNet.Crates",
       "features": [],
       "rs_files": 46,
-      "source_lines": 3718,
+      "source_lines": 3737,
       "public_type_count": 42,
       "public_fn_count": 3,
       "sample_types": [
@@ -13329,7 +13450,7 @@
       "nuget_package": "FerroUI.DotNet.Crates",
       "features": [],
       "rs_files": 13,
-      "source_lines": 1036,
+      "source_lines": 1044,
       "public_type_count": 9,
       "public_fn_count": 21,
       "sample_types": [
@@ -13424,7 +13545,7 @@
       "nuget_package": "FerroUI.DotNet.Crates",
       "features": [],
       "rs_files": 71,
-      "source_lines": 7278,
+      "source_lines": 7285,
       "public_type_count": 56,
       "public_fn_count": 124,
       "sample_types": [
@@ -13625,5 +13746,5 @@
       ]
     }
   ],
-  "catalog_fingerprint": "475912acb3b05bb1"
+  "catalog_fingerprint": "8d33aa59174af527"
 }

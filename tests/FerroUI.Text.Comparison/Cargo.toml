@@ -4,7 +4,7 @@ description = "Compares the text layout of FerroUI with parley, cosmic-text and 
 version = "0.0.0"
 edition = "2021"
 # epaint 0.37 requires Rust 1.95 (see rust-toolchain.toml).
-rust-version = "1.95"
+rust-version = "1.101"
 license = "MIT"
 repository = "https://github.com/wieslawsoltes/FerroUI"
 publish = false

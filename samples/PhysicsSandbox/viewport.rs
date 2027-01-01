@@ -161,6 +161,7 @@ impl ViewClass for PhysicsViewport {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl InputElementImpl for PhysicsViewport {
     fn on_pointer_pressed(this: &Self, e: &PointerPressedEventArgs) {
         let input: Ref<ferroui_base::input::InputElement> = this.to_ref().upcast();
@@ -199,6 +200,7 @@ impl InputElementImpl for PhysicsViewport {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl VisualImpl for PhysicsViewport {
     fn on_attached_to_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
         Self::parent_on_attached_to_visual_tree(this, e);

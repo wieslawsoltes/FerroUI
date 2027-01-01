@@ -49,6 +49,7 @@ ferro_impl_classes!(
     WindowImpl
 );
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for ReactiveWindowBase {
     /// The constructor body: the window's activation is forwarded to its view model
     /// (`ViewModelPropertySync.ForwardActivation`).

@@ -35,6 +35,7 @@ ferro_class! {
 }
 ferroui_base::ferro_class_info!(SelectingItemsControlAutomationPeer { interfaces: [Rc<dyn ISelectionProvider> => ProviderAdapter::as_selection_provider] });
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for SelectingItemsControlAutomationPeer {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);

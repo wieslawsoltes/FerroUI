@@ -147,6 +147,7 @@ impl ProportionalStackPanel {
         self.on_assign_proportions(size, splitter);
     }
 }
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for ProportionalStackPanel {
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         Self::parent_on_property_changed(this, change);
@@ -165,6 +166,7 @@ impl FerroObjectImpl for ProportionalStackPanel {
         }
     }
 }
+#[ferroui_base::ferro_override]
 impl ProportionalStackPanelImpl for ProportionalStackPanel {
     fn on_assign_proportions(this: &Self, size: Size, splitter_thickness: f64) {
         ProportionManager::new(
@@ -203,6 +205,7 @@ impl ProportionalStackPanelImpl for ProportionalStackPanel {
         ProportionResizer::new(this, &target, &neighbor, drag_delta, minimum_size).apply_resize();
     }
 }
+#[ferroui_base::ferro_override]
 impl LayoutableImpl for ProportionalStackPanel {
     fn measure_override(this: &Self, constraint: Size) -> Size {
         let mut used_width = 0.0;

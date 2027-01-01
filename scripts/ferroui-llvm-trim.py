@@ -55,6 +55,8 @@ def run_linker_mode(args):
     two_stage = os.environ.get("FERROUI_TWO_STAGE", "0") == "1"
     outliner = os.environ.get("FERROUI_MACHINE_OUTLINER", "0") == "1"
     oop_trim = os.environ.get("FERROUI_OOP_TRIM", "auto")
+    vfe_wpd = os.environ.get("FERROUI_VFE_WPD", "0") == "1"
+    relative_vtables = os.environ.get("FERROUI_RELATIVE_VTABLES", "0") == "1"
     opt_level = os.environ.get("FERROUI_LLC_OPT", "-O3")
     pgo_hot_threshold = os.environ.get("FERROUI_PGO_HOT_THRESHOLD", "1")
     order_file_cfg = os.environ.get("FERROUI_ORDER_FILE", "")
@@ -92,6 +94,10 @@ def run_linker_mode(args):
             f"-ferroui-oop-trim-value-types={oop_trim}",
             f"-ferroui-pgo-hot-threshold={pgo_hot_threshold}",
         ]
+        if vfe_wpd:
+            opt_cmd1.append("-ferroui-enable-vfe-wpd=true")
+        if relative_vtables:
+            opt_cmd1.append("-ferroui-relative-vtables=true")
         if emitted_order and not two_stage:
             opt_cmd1 += [
                 f"-ferroui-emit-order-file={emitted_order}",
@@ -155,6 +161,10 @@ def run_driver_mode():
     parser.add_argument("--machine-outliner", action="store_true", help="Enable LLVM Machine Outliner")
     parser.add_argument("--oop-trim", choices=("auto", "force", "off"), default="auto",
                         help="OOP reflection root trim mode (default: auto)")
+    parser.add_argument("--vfe-wpd", action="store_true",
+                        help="Enable FerroUI whole-program VFE + monomorphic/noop devirtualization")
+    parser.add_argument("--relative-vtables", action="store_true",
+                        help="Enable PC-relative 32-bit VTable lowering for eligible local VTables")
     parser.add_argument("--pgo-profile", default="",
                         help="Path to merged .profdata passed to rustc via -C profile-use")
     parser.add_argument("--pgo-hot-threshold", type=int, default=1,
@@ -199,6 +209,8 @@ def run_driver_mode():
     env["FERROUI_TWO_STAGE"] = "1" if opts.two_stage else "0"
     env["FERROUI_MACHINE_OUTLINER"] = "1" if opts.machine_outliner else "0"
     env["FERROUI_OOP_TRIM"] = opts.oop_trim
+    env["FERROUI_VFE_WPD"] = "1" if opts.vfe_wpd else "0"
+    env["FERROUI_RELATIVE_VTABLES"] = "1" if opts.relative_vtables else "0"
     env["FERROUI_PGO_HOT_THRESHOLD"] = str(opts.pgo_hot_threshold)
     env["FERROUI_ORDER_FILE"] = (
         "auto" if opts.order_file == "auto" else (os.path.abspath(opts.order_file) if opts.order_file else "")
@@ -207,7 +219,8 @@ def run_driver_mode():
 
     fp = (
         f"p={os.path.basename(plugin)}-s={int(opts.two_stage)}-o={int(opts.machine_outliner)}"
-        f"-t={opts.oop_trim}-h={opts.pgo_hot_threshold}-ord={int(bool(opts.order_file))}"
+        f"-t={opts.oop_trim}-vfe={int(opts.vfe_wpd)}-rvt={int(opts.relative_vtables)}"
+        f"-h={opts.pgo_hot_threshold}-ord={int(bool(opts.order_file))}"
     )
     cmd = [
         opts.cargo, "rustc", *cargo_args, "--",

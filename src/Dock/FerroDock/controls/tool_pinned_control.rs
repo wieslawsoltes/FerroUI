@@ -30,11 +30,13 @@ ferroui_base::ferro_overrides! { impl StyledElementImpl for ToolPinnedControl {
         Self::TYPE
     }
 } }
+#[ferroui_base::ferro_override]
 impl ControlImpl for ToolPinnedControl {
     fn on_create_automation_peer(this: &Self) -> Ref<AutomationPeer> {
         ToolPinnedControlAutomationPeer::new(this).upcast()
     }
 }
+#[ferroui_base::ferro_override]
 impl ItemsControlImpl for ToolPinnedControl {
     fn create_container_for_item_override(
         this: &Self,

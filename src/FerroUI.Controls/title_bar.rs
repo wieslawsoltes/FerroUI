@@ -144,6 +144,7 @@ ferro_class_info!(TitleBar {
 });
 ferro_impl_classes!(TitleBar: StyledElementImpl, InteractiveImpl, InputElementImpl);
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for TitleBar {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
@@ -183,6 +184,7 @@ impl FerroObjectImpl for TitleBar {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl VisualImpl for TitleBar {
     fn on_attached_to_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
         Self::parent_on_attached_to_visual_tree(this, e);
@@ -195,14 +197,17 @@ impl VisualImpl for TitleBar {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl LayoutableImpl for TitleBar {}
 
+#[ferroui_base::ferro_override]
 impl ControlImpl for TitleBar {
     fn on_create_automation_peer(this: &Self) -> Ref<AutomationPeer> {
         TitleBarAutomationPeer::new(this).upcast()
     }
 }
 
+#[ferroui_base::ferro_override]
 impl TemplatedControlImpl for TitleBar {
     fn on_apply_template(this: &Self, args: &TemplateAppliedEventArgs) {
         this.detach_buttons();

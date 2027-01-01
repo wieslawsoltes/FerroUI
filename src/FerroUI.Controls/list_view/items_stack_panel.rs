@@ -425,6 +425,7 @@ ferroui_base::ferro_overrides! { impl FerroObjectImpl for ItemsStackPanel {
     }
 } }
 
+#[ferroui_base::ferro_override]
 impl LayoutableImpl for ItemsStackPanel {
     fn measure_override(this: &Self, available_size: Size) -> Size {
         let size = Self::parent_measure_override(this, available_size);
@@ -445,6 +446,7 @@ impl LayoutableImpl for ItemsStackPanel {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl VirtualizingPanelImpl for ItemsStackPanel {
     fn on_items_changed(this: &Self, items: &Rc<ItemsSourceView>, e: &ItemsChangedEventArgs<'_>) {
         let keeps_end = this.keeps_end_in_view();

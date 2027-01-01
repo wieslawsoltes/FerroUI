@@ -63,6 +63,7 @@ ferroui_base::ferro_overrides! { impl StyledElementImpl for DocumentTabStrip {
         Self::TYPE
     }
 } }
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for DocumentTabStrip {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
@@ -94,11 +95,13 @@ impl FerroObjectImpl for DocumentTabStrip {
         }
     }
 }
+#[ferroui_base::ferro_override]
 impl ControlImpl for DocumentTabStrip {
     fn on_create_automation_peer(this: &Self) -> Ref<AutomationPeer> {
         DocumentTabStripAutomationPeer::new(this).upcast()
     }
 }
+#[ferroui_base::ferro_override]
 impl ItemsControlImpl for DocumentTabStrip {
     fn create_container_for_item_override(
         _this: &Self,
@@ -116,6 +119,7 @@ impl ItemsControlImpl for DocumentTabStrip {
         this.needs_container::<DocumentTabStripItem>(item)
     }
 }
+#[ferroui_base::ferro_override]
 impl TemplatedControlImpl for DocumentTabStrip {
     fn on_apply_template(this: &Self, e: &TemplateAppliedEventArgs) {
         Self::parent_on_apply_template(this, e);
@@ -137,6 +141,7 @@ impl TemplatedControlImpl for DocumentTabStrip {
         this.attach_to_window();
     }
 }
+#[ferroui_base::ferro_override]
 impl VisualImpl for DocumentTabStrip {
     fn on_attached_to_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
         Self::parent_on_attached_to_visual_tree(this, e);

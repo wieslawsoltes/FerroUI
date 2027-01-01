@@ -89,7 +89,9 @@ struct TestTransitionProvider {
     start: RefCell<Option<Rc<dyn Fn(Vec<Rc<ItemCollectionTransition>>)>>>,
 }
 ferro_class!(TestTransitionProvider: ItemCollectionTransitionProvider);
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for TestTransitionProvider {}
+#[ferroui_base::ferro_override]
 impl ItemCollectionTransitionProviderImpl for TestTransitionProvider {
     fn should_animate_core(this: &Self, transition: Rc<ItemCollectionTransition>) -> bool {
         this.should_calls.set(this.should_calls.get() + 1);
@@ -2548,7 +2550,9 @@ struct CountingRecyclePool {
     gets: Cell<usize>,
 }
 ferro_class!(CountingRecyclePool: RecyclePool);
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for CountingRecyclePool {}
+#[ferroui_base::ferro_override]
 impl RecyclePoolImpl for CountingRecyclePool {
     fn put_element_core(
         this: &Self,
@@ -3218,7 +3222,9 @@ struct CustomRecyclingFactory {
     recycled: Cell<usize>,
 }
 ferro_class!(CustomRecyclingFactory: RecyclingElementFactory);
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for CustomRecyclingFactory {}
+#[ferroui_base::ferro_override]
 impl super::RecyclingElementFactoryImpl for CustomRecyclingFactory {
     fn on_select_template_key_core(
         this: &Self,
@@ -3229,6 +3235,7 @@ impl super::RecyclingElementFactoryImpl for CustomRecyclingFactory {
         Ok("key".into())
     }
 }
+#[ferroui_base::ferro_override]
 impl super::ElementFactoryImpl for CustomRecyclingFactory {
     fn get_element_core(
         this: &Self,
@@ -3553,7 +3560,9 @@ struct ButtonElementFactory {
     base: ElementFactory,
 }
 ferro_class!(ButtonElementFactory: ElementFactory);
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for ButtonElementFactory {}
+#[ferroui_base::ferro_override]
 impl super::ElementFactoryImpl for ButtonElementFactory {
     fn get_element_core(
         _this: &Self,

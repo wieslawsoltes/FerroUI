@@ -20,6 +20,7 @@ struct Filled {
 ferro_class!(Filled: Visual);
 ferro_impl_classes!(Filled: FerroObjectImpl, StyledElementImpl);
 
+#[crate::ferro_override]
 impl VisualImpl for Filled {
     fn render(this: &Self, context: &mut DrawingContext) {
         this.drawn.set(this.drawn.get() + 1);

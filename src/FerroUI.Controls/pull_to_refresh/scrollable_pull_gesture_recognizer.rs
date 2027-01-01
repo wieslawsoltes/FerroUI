@@ -52,6 +52,7 @@ impl Drop for ReleaseGuard<'_> {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl GestureRecognizerImpl for ScrollablePullGestureRecognizer {
     fn pointer_capture_lost(this: &Self, pointer: &Rc<dyn IPointer>) {
         if this.is_tracking(pointer) {

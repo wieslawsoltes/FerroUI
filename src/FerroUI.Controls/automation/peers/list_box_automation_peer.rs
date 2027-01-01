@@ -14,6 +14,7 @@ pub struct ListBoxAutomationPeer {
 ferro_class!(ListBoxAutomationPeer: SelectingItemsControlAutomationPeer);
 ferroui_base::ferro_class_info!(ListBoxAutomationPeer {});
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for ListBoxAutomationPeer {}
 ferroui_base::ferro_impl_classes!(ListBoxAutomationPeer: AutomationPeerImpl);
 ferroui_base::ferro_impl_classes!(ListBoxAutomationPeer: ControlAutomationPeerImpl);

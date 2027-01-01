@@ -1,37 +1,40 @@
 pub use ferroui_rendering_contracts::media::ITileBrush;
 
 use crate::media::ref_adapter::RefAdapter;
-use crate::media::{AlignmentX, AlignmentY, Brush, Stretch, TileBrush, TileMode};
+use crate::media::{AlignmentX, AlignmentY, IBrush, Stretch, TileBrush, TileMode};
 use crate::{ObjectType, RelativeRect, Upcast};
 
-impl<T: ObjectType + Upcast<Brush>> ITileBrush for RefAdapter<T> {
+impl<T: ObjectType + Upcast<TileBrush>> ITileBrush for RefAdapter<T>
+where
+    RefAdapter<T>: IBrush,
+{
     #[inline]
     fn alignment_x(&self) -> AlignmentX {
-        self.class::<TileBrush>().alignment_x()
+        Upcast::<TileBrush>::upcast(&*self.0).alignment_x()
     }
 
     #[inline]
     fn alignment_y(&self) -> AlignmentY {
-        self.class::<TileBrush>().alignment_y()
+        Upcast::<TileBrush>::upcast(&*self.0).alignment_y()
     }
 
     #[inline]
     fn destination_rect(&self) -> RelativeRect {
-        self.class::<TileBrush>().destination_rect()
+        Upcast::<TileBrush>::upcast(&*self.0).destination_rect()
     }
 
     #[inline]
     fn source_rect(&self) -> RelativeRect {
-        self.class::<TileBrush>().source_rect()
+        Upcast::<TileBrush>::upcast(&*self.0).source_rect()
     }
 
     #[inline]
     fn stretch(&self) -> Stretch {
-        self.class::<TileBrush>().stretch()
+        Upcast::<TileBrush>::upcast(&*self.0).stretch()
     }
 
     #[inline]
     fn tile_mode(&self) -> TileMode {
-        self.class::<TileBrush>().tile_mode()
+        Upcast::<TileBrush>::upcast(&*self.0).tile_mode()
     }
 }

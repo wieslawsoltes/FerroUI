@@ -14,6 +14,7 @@ const XML_NAMESPACES_0: rt::XmlNamespaceTable = &[
 
 /// Populates `root` from the document of the class (`populate_simpletheme_xaml`) with every unit of the theme
 /// (`populate_with_parts` with the table of all units).
+#[optimize(size)]
 pub fn populate(
     service_provider: ::core::option::Option<::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>>,
     root: &::ferroui_base::Ref<crate::SimpleTheme>,
@@ -25,6 +26,7 @@ pub fn populate(
 /// theme, in canonical order (#568, step 3): the builds of its dictionaries apply those units
 /// and leave the others out. With a root service provider over `service_provider`
 /// (`XamlIlRuntimeHelpers.CreateRootServiceProviderV3`), as the run-time loader populates it.
+#[optimize(size)]
 pub fn populate_with_parts(
     service_provider: ::core::option::Option<::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>>,
     root: &::ferroui_base::Ref<crate::SimpleTheme>,
@@ -58,6 +60,7 @@ const POPULATE_SIMPLETHEME_XAML_XML_NAMESPACES_1: rt::XmlNamespaceTable = &[
 static POPULATE_SIMPLETHEME_XAML_DOCUMENT: rt::DocumentInfo = rt::DocumentInfo { base_uri: ::core::option::Option::Some("ferres://ferroui.themes.simple/SimpleTheme.xaml"), namespaces: XML_NAMESPACES_0 };
 
 /// Generated from `SimpleTheme.xaml`.
+#[optimize(size)]
 pub fn populate_simpletheme_xaml(
     service_provider: ::core::option::Option<::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>>,
     root: &::ferroui_base::Ref<crate::SimpleTheme>,
@@ -177,6 +180,7 @@ pub fn populate_simpletheme_xaml(
 }
 
 /// Run 0 of `populate_simpletheme_xaml` (`SimpleTheme.xaml`): entries of the unit `ambient` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_unit_0(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -190,6 +194,7 @@ fn populate_simpletheme_xaml_unit_0(
 }
 
 /// Run 1 of `populate_simpletheme_xaml` (`SimpleTheme.xaml`): entries of the unit `Controls/Button.xaml` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_unit_1(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -203,6 +208,7 @@ fn populate_simpletheme_xaml_unit_1(
 }
 
 /// Run 2 of `populate_simpletheme_xaml` (`SimpleTheme.xaml`): entries of the unit `Controls/RadioButton.xaml` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_unit_2(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -216,6 +222,7 @@ fn populate_simpletheme_xaml_unit_2(
 }
 
 /// Run 3 of `populate_simpletheme_xaml` (`SimpleTheme.xaml`): entries of the unit `Controls/RepeatButton.xaml` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_unit_3(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -229,6 +236,7 @@ fn populate_simpletheme_xaml_unit_3(
 }
 
 /// Run 4 of `populate_simpletheme_xaml` (`SimpleTheme.xaml`): entries of the unit `Controls/ToggleButton.xaml` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_unit_4(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -242,6 +250,7 @@ fn populate_simpletheme_xaml_unit_4(
 }
 
 /// Run 5 of `populate_simpletheme_xaml` (`SimpleTheme.xaml`): entries of the unit `Controls/DropDownButton.xaml` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_unit_5(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -255,6 +264,7 @@ fn populate_simpletheme_xaml_unit_5(
 }
 
 /// Run 6 of `populate_simpletheme_xaml` (`SimpleTheme.xaml`): entries of the unit `Controls/PathIcon.xaml` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_unit_6(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -268,6 +278,7 @@ fn populate_simpletheme_xaml_unit_6(
 }
 
 /// Run 7 of `populate_simpletheme_xaml` (`SimpleTheme.xaml`): entries of the unit `Controls/IconResources.xaml` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_unit_7(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -280,6 +291,7 @@ fn populate_simpletheme_xaml_unit_7(
 }
 
 /// Run 8 of `populate_simpletheme_xaml` (`SimpleTheme.xaml`): entries of the unit `Controls/FontIcon.xaml` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_unit_8(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -293,6 +305,7 @@ fn populate_simpletheme_xaml_unit_8(
 }
 
 /// Run 9 of `populate_simpletheme_xaml` (`SimpleTheme.xaml`): entries of the unit `Controls/SymbolIcon.xaml` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_unit_9(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -306,6 +319,7 @@ fn populate_simpletheme_xaml_unit_9(
 }
 
 /// Run 10 of `populate_simpletheme_xaml` (`SimpleTheme.xaml`): entries of the unit `Controls/CheckBox.xaml` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_unit_10(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -319,6 +333,7 @@ fn populate_simpletheme_xaml_unit_10(
 }
 
 /// Run 11 of `populate_simpletheme_xaml` (`SimpleTheme.xaml`): entries of the unit `Controls/ToolTip.xaml` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_unit_11(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -332,6 +347,7 @@ fn populate_simpletheme_xaml_unit_11(
 }
 
 /// Run 12 of `populate_simpletheme_xaml` (`SimpleTheme.xaml`): entries of the unit `Controls/Label.xaml` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_unit_12(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -345,6 +361,7 @@ fn populate_simpletheme_xaml_unit_12(
 }
 
 /// Run 13 of `populate_simpletheme_xaml` (`SimpleTheme.xaml`): entries of the unit `Controls/ComboBoxItem.xaml` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_unit_13(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -358,6 +375,7 @@ fn populate_simpletheme_xaml_unit_13(
 }
 
 /// Run 14 of `populate_simpletheme_xaml` (`SimpleTheme.xaml`): entries of the unit `Controls/ComboBox.xaml` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_unit_14(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -371,6 +389,7 @@ fn populate_simpletheme_xaml_unit_14(
 }
 
 /// Run 15 of `populate_simpletheme_xaml` (`SimpleTheme.xaml`): entries of the unit `ambient` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_unit_15(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -384,6 +403,7 @@ fn populate_simpletheme_xaml_unit_15(
 }
 
 /// Run 16 of `populate_simpletheme_xaml` (`SimpleTheme.xaml`): entries of the unit `Controls/Carousel.xaml` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_unit_16(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -397,6 +417,7 @@ fn populate_simpletheme_xaml_unit_16(
 }
 
 /// Run 17 of `populate_simpletheme_xaml` (`SimpleTheme.xaml`): entries of the unit `Controls/AutoCompleteBox.xaml` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_unit_17(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -410,6 +431,7 @@ fn populate_simpletheme_xaml_unit_17(
 }
 
 /// Run 18 of `populate_simpletheme_xaml` (`SimpleTheme.xaml`): entries of the unit `Controls/DataValidationErrors.xaml` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_unit_18(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -423,6 +445,7 @@ fn populate_simpletheme_xaml_unit_18(
 }
 
 /// Run 19 of `populate_simpletheme_xaml` (`SimpleTheme.xaml`): entries of the unit `Controls/FlyoutPresenter.xaml` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_unit_19(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -436,6 +459,7 @@ fn populate_simpletheme_xaml_unit_19(
 }
 
 /// Run 20 of `populate_simpletheme_xaml` (`SimpleTheme.xaml`): entries of the unit `Controls/GridSplitter.xaml` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_unit_20(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -449,6 +473,7 @@ fn populate_simpletheme_xaml_unit_20(
 }
 
 /// Run 21 of `populate_simpletheme_xaml` (`SimpleTheme.xaml`): entries of the unit `Controls/HyperlinkButton.xaml` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_unit_21(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -462,6 +487,7 @@ fn populate_simpletheme_xaml_unit_21(
 }
 
 /// Run 22 of `populate_simpletheme_xaml` (`SimpleTheme.xaml`): entries of the unit `Controls/ItemsControl.xaml` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_unit_22(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -475,6 +501,7 @@ fn populate_simpletheme_xaml_unit_22(
 }
 
 /// Run 23 of `populate_simpletheme_xaml` (`SimpleTheme.xaml`): entries of the unit `Controls/ListBoxItem.xaml` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_unit_23(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -488,6 +515,7 @@ fn populate_simpletheme_xaml_unit_23(
 }
 
 /// Run 24 of `populate_simpletheme_xaml` (`SimpleTheme.xaml`): entries of the unit `Controls/ListBox.xaml` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_unit_24(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -501,6 +529,7 @@ fn populate_simpletheme_xaml_unit_24(
 }
 
 /// Run 25 of `populate_simpletheme_xaml` (`SimpleTheme.xaml`): entries of the unit `Controls/TabStrip.xaml` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_unit_25(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -514,6 +543,7 @@ fn populate_simpletheme_xaml_unit_25(
 }
 
 /// Run 26 of `populate_simpletheme_xaml` (`SimpleTheme.xaml`): entries of the unit `Controls/TabStripItem.xaml` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_unit_26(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -527,6 +557,7 @@ fn populate_simpletheme_xaml_unit_26(
 }
 
 /// Run 27 of `populate_simpletheme_xaml` (`SimpleTheme.xaml`): entries of the unit `Controls/TabControl.xaml` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_unit_27(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -540,6 +571,7 @@ fn populate_simpletheme_xaml_unit_27(
 }
 
 /// Run 28 of `populate_simpletheme_xaml` (`SimpleTheme.xaml`): entries of the unit `Controls/TabItem.xaml` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_unit_28(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -553,6 +585,7 @@ fn populate_simpletheme_xaml_unit_28(
 }
 
 /// Run 29 of `populate_simpletheme_xaml` (`SimpleTheme.xaml`): entries of the unit `Controls/PipsPager.xaml` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_unit_29(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -566,6 +599,7 @@ fn populate_simpletheme_xaml_unit_29(
 }
 
 /// Run 30 of `populate_simpletheme_xaml` (`SimpleTheme.xaml`): entries of the unit `Controls/PopupRoot.xaml` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_unit_30(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -579,6 +613,7 @@ fn populate_simpletheme_xaml_unit_30(
 }
 
 /// Run 31 of `populate_simpletheme_xaml` (`SimpleTheme.xaml`): entries of the unit `Controls/OverlayPopupHost.xaml` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_unit_31(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -592,6 +627,7 @@ fn populate_simpletheme_xaml_unit_31(
 }
 
 /// Run 32 of `populate_simpletheme_xaml` (`SimpleTheme.xaml`): entries of the unit `Controls/WindowNotificationManager.xaml` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_unit_32(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -605,6 +641,7 @@ fn populate_simpletheme_xaml_unit_32(
 }
 
 /// Run 33 of `populate_simpletheme_xaml` (`SimpleTheme.xaml`): entries of the unit `ambient` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_unit_33(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -618,6 +655,7 @@ fn populate_simpletheme_xaml_unit_33(
 }
 
 /// Run 34 of `populate_simpletheme_xaml` (`SimpleTheme.xaml`): entries of the unit `Controls/TransitioningContentControl.xaml` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_unit_34(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -631,6 +669,7 @@ fn populate_simpletheme_xaml_unit_34(
 }
 
 /// Run 35 of `populate_simpletheme_xaml` (`SimpleTheme.xaml`): entries of the unit `Controls/TreeView.xaml` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_unit_35(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -644,6 +683,7 @@ fn populate_simpletheme_xaml_unit_35(
 }
 
 /// Run 36 of `populate_simpletheme_xaml` (`SimpleTheme.xaml`): entries of the unit `Controls/Separator.xaml` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_unit_36(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -657,6 +697,7 @@ fn populate_simpletheme_xaml_unit_36(
 }
 
 /// Run 37 of `populate_simpletheme_xaml` (`SimpleTheme.xaml`): entries of the unit `Controls/ContextMenu.xaml` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_unit_37(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -670,6 +711,7 @@ fn populate_simpletheme_xaml_unit_37(
 }
 
 /// Run 38 of `populate_simpletheme_xaml` (`SimpleTheme.xaml`): entries of the unit `Controls/CalendarButton.xaml` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_unit_38(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -683,6 +725,7 @@ fn populate_simpletheme_xaml_unit_38(
 }
 
 /// Run 39 of `populate_simpletheme_xaml` (`SimpleTheme.xaml`): entries of the unit `Controls/CalendarDayButton.xaml` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_unit_39(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -696,6 +739,7 @@ fn populate_simpletheme_xaml_unit_39(
 }
 
 /// Run 40 of `populate_simpletheme_xaml` (`SimpleTheme.xaml`): entries of the unit `Controls/CalendarItem.xaml` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_unit_40(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -709,6 +753,7 @@ fn populate_simpletheme_xaml_unit_40(
 }
 
 /// Run 41 of `populate_simpletheme_xaml` (`SimpleTheme.xaml`): entries of the unit `Controls/Calendar.xaml` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_unit_41(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -722,6 +767,7 @@ fn populate_simpletheme_xaml_unit_41(
 }
 
 /// Run 42 of `populate_simpletheme_xaml` (`SimpleTheme.xaml`): entries of the unit `Controls/CalendarDatePicker.xaml` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_unit_42(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -735,6 +781,7 @@ fn populate_simpletheme_xaml_unit_42(
 }
 
 /// Run 43 of `populate_simpletheme_xaml` (`SimpleTheme.xaml`): entries of the unit `Controls/NotificationCard.xaml` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_unit_43(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -748,6 +795,7 @@ fn populate_simpletheme_xaml_unit_43(
 }
 
 /// Run 44 of `populate_simpletheme_xaml` (`SimpleTheme.xaml`): entries of the unit `Controls/NumericUpDown.xaml` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_unit_44(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -761,6 +809,7 @@ fn populate_simpletheme_xaml_unit_44(
 }
 
 /// Run 45 of `populate_simpletheme_xaml` (`SimpleTheme.xaml`): entries of the unit `Controls/RefreshContainer.xaml` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_unit_45(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -774,6 +823,7 @@ fn populate_simpletheme_xaml_unit_45(
 }
 
 /// Run 46 of `populate_simpletheme_xaml` (`SimpleTheme.xaml`): entries of the unit `ambient` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_unit_46(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -790,6 +840,7 @@ fn populate_simpletheme_xaml_unit_46(
 }
 
 /// Run 47 of `populate_simpletheme_xaml` (`SimpleTheme.xaml`): entries of the unit `Controls/HeaderedContentControl.xaml` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_unit_47(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -803,6 +854,7 @@ fn populate_simpletheme_xaml_unit_47(
 }
 
 /// Run 48 of `populate_simpletheme_xaml` (`SimpleTheme.xaml`): entries of the unit `Controls/ContentPage.xaml` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_unit_48(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -816,6 +868,7 @@ fn populate_simpletheme_xaml_unit_48(
 }
 
 /// Run 49 of `populate_simpletheme_xaml` (`SimpleTheme.xaml`): entries of the unit `Controls/CarouselPage.xaml` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_unit_49(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -829,6 +882,7 @@ fn populate_simpletheme_xaml_unit_49(
 }
 
 /// Run 50 of `populate_simpletheme_xaml` (`SimpleTheme.xaml`): entries of the unit `Controls/Expander.xaml` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_unit_50(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -852,6 +906,7 @@ fn populate_simpletheme_xaml_unit_50(
 }
 
 /// Run 51 of `populate_simpletheme_xaml` (`SimpleTheme.xaml`): entries of the unit `Controls/ToggleSwitch.xaml` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_unit_51(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -875,6 +930,7 @@ fn populate_simpletheme_xaml_unit_51(
 }
 
 /// Run 52 of `populate_simpletheme_xaml` (`SimpleTheme.xaml`): entries of the unit `Controls/ButtonSpinner.xaml` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_unit_52(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -890,6 +946,7 @@ fn populate_simpletheme_xaml_unit_52(
 }
 
 /// Run 53 of `populate_simpletheme_xaml` (`SimpleTheme.xaml`): entries of the unit `Controls/WindowDrawnDecorations.xaml` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_unit_53(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -912,6 +969,7 @@ fn populate_simpletheme_xaml_unit_53(
 }
 
 /// Run 54 of `populate_simpletheme_xaml` (`SimpleTheme.xaml`): entries of the unit `Controls/TextBox.xaml` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_unit_54(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -939,6 +997,7 @@ fn populate_simpletheme_xaml_unit_54(
 }
 
 /// Run 55 of `populate_simpletheme_xaml` (`SimpleTheme.xaml`): entries of the unit `Controls/MenuFlyoutPresenter.xaml` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_unit_55(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -954,6 +1013,7 @@ fn populate_simpletheme_xaml_unit_55(
 }
 
 /// Run 56 of `populate_simpletheme_xaml` (`SimpleTheme.xaml`): entries of the unit `Controls/GroupBox.xaml` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_unit_56(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -969,6 +1029,7 @@ fn populate_simpletheme_xaml_unit_56(
 }
 
 /// Run 57 of `populate_simpletheme_xaml` (`SimpleTheme.xaml`): entries of the unit `Controls/ScrollBar.xaml` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_unit_57(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -986,6 +1047,7 @@ fn populate_simpletheme_xaml_unit_57(
 }
 
 /// Run 58 of `populate_simpletheme_xaml` (`SimpleTheme.xaml`): entries of the unit `Controls/ScrollViewer.xaml` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_unit_58(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -1001,6 +1063,7 @@ fn populate_simpletheme_xaml_unit_58(
 }
 
 /// Run 59 of `populate_simpletheme_xaml` (`SimpleTheme.xaml`): entries of the unit `Controls/TreeViewItem.xaml` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_unit_59(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -1018,6 +1081,7 @@ fn populate_simpletheme_xaml_unit_59(
 }
 
 /// Run 60 of `populate_simpletheme_xaml` (`SimpleTheme.xaml`): entries of the unit `Controls/ProgressBar.xaml` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_unit_60(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -1033,6 +1097,7 @@ fn populate_simpletheme_xaml_unit_60(
 }
 
 /// Run 61 of `populate_simpletheme_xaml` (`SimpleTheme.xaml`): entries of the unit `Controls/Menu.xaml` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_unit_61(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -1048,6 +1113,7 @@ fn populate_simpletheme_xaml_unit_61(
 }
 
 /// Run 62 of `populate_simpletheme_xaml` (`SimpleTheme.xaml`): entries of the unit `Controls/MenuItem.xaml` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_unit_62(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -1065,6 +1131,7 @@ fn populate_simpletheme_xaml_unit_62(
 }
 
 /// Run 63 of `populate_simpletheme_xaml` (`SimpleTheme.xaml`): entries of the unit `Controls/Slider.xaml` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_unit_63(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -1080,6 +1147,7 @@ fn populate_simpletheme_xaml_unit_63(
 }
 
 /// Run 64 of `populate_simpletheme_xaml` (`SimpleTheme.xaml`): entries of the unit `Controls/DateTimePickerShared.xaml` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_unit_64(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -1100,6 +1168,7 @@ fn populate_simpletheme_xaml_unit_64(
 }
 
 /// Run 65 of `populate_simpletheme_xaml` (`SimpleTheme.xaml`): entries of the unit `Controls/DatePicker.xaml` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_unit_65(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -1124,6 +1193,7 @@ fn populate_simpletheme_xaml_unit_65(
 }
 
 /// Run 66 of `populate_simpletheme_xaml` (`SimpleTheme.xaml`): entries of the unit `Controls/TimePicker.xaml` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_unit_66(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -1150,6 +1220,7 @@ fn populate_simpletheme_xaml_unit_66(
 }
 
 /// Run 67 of `populate_simpletheme_xaml` (`SimpleTheme.xaml`): entries of the unit `Controls/SplitView.xaml` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_unit_67(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -1173,6 +1244,7 @@ fn populate_simpletheme_xaml_unit_67(
 }
 
 /// Run 68 of `populate_simpletheme_xaml` (`SimpleTheme.xaml`): entries of the unit `Controls/ManagedFileChooser.xaml` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_unit_68(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -1197,6 +1269,7 @@ fn populate_simpletheme_xaml_unit_68(
 }
 
 /// Run 69 of `populate_simpletheme_xaml` (`SimpleTheme.xaml`): entries of the unit `Controls/SplitButton.xaml` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_unit_69(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -1230,6 +1303,7 @@ fn populate_simpletheme_xaml_unit_69(
 }
 
 /// Run 70 of `populate_simpletheme_xaml` (`SimpleTheme.xaml`): entries of the unit `ambient` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_unit_70(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -1243,6 +1317,7 @@ fn populate_simpletheme_xaml_unit_70(
 }
 
 /// Run 71 of `populate_simpletheme_xaml` (`SimpleTheme.xaml`): entries of the unit `Controls/TextSelectionHandle.xaml` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_unit_71(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -1266,6 +1341,7 @@ fn populate_simpletheme_xaml_unit_71(
 }
 
 /// Run 72 of `populate_simpletheme_xaml` (`SimpleTheme.xaml`): entries of the unit `Controls/CommandBar.xaml` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_unit_72(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -1291,6 +1367,7 @@ fn populate_simpletheme_xaml_unit_72(
 }
 
 /// Run 73 of `populate_simpletheme_xaml` (`SimpleTheme.xaml`): entries of the unit `Controls/DrawerPage.xaml` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_unit_73(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -1308,6 +1385,7 @@ fn populate_simpletheme_xaml_unit_73(
 }
 
 /// Run 74 of `populate_simpletheme_xaml` (`SimpleTheme.xaml`): entries of the unit `Controls/NavigationPage.xaml` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_unit_74(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -1329,6 +1407,7 @@ fn populate_simpletheme_xaml_unit_74(
 }
 
 /// Run 75 of `populate_simpletheme_xaml` (`SimpleTheme.xaml`): entries of the unit `Controls/TabbedPage.xaml` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_unit_75(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -1380,6 +1459,7 @@ fn populate_simpletheme_xaml_unit_75(
 }
 
 /// Run 76 of `populate_simpletheme_xaml` (`SimpleTheme.xaml`): entries of the unit `Controls/TableView.xaml` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_unit_76(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -1398,6 +1478,7 @@ fn populate_simpletheme_xaml_unit_76(
 }
 
 /// Run 77 of `populate_simpletheme_xaml` (`SimpleTheme.xaml`): entries of the unit `Controls/TableViewCell.xaml` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_unit_77(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -1413,6 +1494,7 @@ fn populate_simpletheme_xaml_unit_77(
 }
 
 /// Run 78 of `populate_simpletheme_xaml` (`SimpleTheme.xaml`): entries of the unit `Controls/TableViewColumnHeader.xaml` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_unit_78(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -1432,6 +1514,7 @@ fn populate_simpletheme_xaml_unit_78(
 }
 
 /// Run 79 of `populate_simpletheme_xaml` (`SimpleTheme.xaml`): entries of the unit `Controls/TableViewRow.xaml` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_unit_79(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -1447,6 +1530,7 @@ fn populate_simpletheme_xaml_unit_79(
 }
 
 /// Run 80 of `populate_simpletheme_xaml` (`SimpleTheme.xaml`): entries of the unit `Accents/Base.xaml` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_unit_80(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -1465,6 +1549,7 @@ fn populate_simpletheme_xaml_unit_80(
 }
 
 /// Run 81 of `populate_simpletheme_xaml` (`SimpleTheme.xaml`): entries of the unit `Accents/Base.xaml` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_unit_81(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -1483,6 +1568,7 @@ fn populate_simpletheme_xaml_unit_81(
 }
 
 /// Run 82 of `populate_simpletheme_xaml` (`SimpleTheme.xaml`): entries of the unit `Accents/Base.xaml` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_unit_82(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -1521,6 +1607,7 @@ fn populate_simpletheme_xaml_unit_82(
 }
 
 /// Run 83 of `populate_simpletheme_xaml` (`SimpleTheme.xaml`): entries of the unit `Strings/InvariantResources.xaml` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_unit_83(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -2048,6 +2135,7 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_0_THEME: rt::ControlThemeTable = rt::C
 };
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_0` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_0_value_0(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -2253,11 +2341,13 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_2_THEME: rt::ControlThemeTable = rt::C
 };
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_2` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_2_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_2` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_2_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
@@ -2378,6 +2468,7 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_4_THEME: rt::ControlThemeTable = rt::C
 };
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_4` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_4_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(16777215_u32))
 }
@@ -2431,11 +2522,13 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_6_THEME: rt::ControlThemeTable = rt::C
 };
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_6` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_6_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_6` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_6_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
@@ -2520,11 +2613,13 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_8_THEME: rt::ControlThemeTable = rt::C
 };
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_8` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_8_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_8` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_8_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
@@ -2637,16 +2732,19 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_10_THEME: rt::ControlThemeTable = rt::
 };
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_10` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_10_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_10` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_10_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_10` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_10_value_2(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -2694,6 +2792,7 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_12_THEME: rt::ControlThemeTable = rt::
 };
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_12` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_12_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(16777215_u32))
 }
@@ -2863,16 +2962,19 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_19_THEME: rt::ControlThemeTable = rt::
 };
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_19` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_19_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(16777215_u32))
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_19` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_19_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_19` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_19_value_2() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Left)
 }
@@ -3017,16 +3119,19 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_25_THEME: rt::ControlThemeTable = rt::
 };
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_25` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_25_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(16777215_u32))
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_25` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_25_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Stretch)
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_25` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_25_value_2() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Left)
 }
@@ -3136,6 +3241,7 @@ fn populate_simpletheme_xaml_property_50() -> &'static ::ferroui_base::FerroProp
 }
 
 /// The value of a property selector of `SimpleTheme.xaml` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_selector_value_0() -> ::ferroui_base::BoxedValue {
     ::std::rc::Rc::new(::core::clone::Clone::clone(&true))
 }
@@ -3210,26 +3316,31 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_27_THEME: rt::ControlThemeTable = rt::
 };
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_27` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_27_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(16777215_u32))
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_27` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_27_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Stretch)
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_27` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_27_value_2() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_27` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_27_value_3() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_controls::primitives::ScrollBarVisibility::Disabled)
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_27` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_27_value_4() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::input::KeyboardNavigationMode::Local)
 }
@@ -3469,6 +3580,7 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_37_THEME: rt::ControlThemeTable = rt::
 };
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_37` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_37_value_0(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -3525,21 +3637,25 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_40_THEME: rt::ControlThemeTable = rt::
 };
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_40` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_40_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Stretch)
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_40` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_40_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Stretch)
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_40` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_40_value_2() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_controls::primitives::ScrollBarVisibility::Auto)
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_40` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_40_value_3() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_controls::primitives::ScrollBarVisibility::Auto)
 }
@@ -3582,6 +3698,7 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_42_THEME: rt::ControlThemeTable = rt::
 };
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_42` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_42_value_0(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -3682,36 +3799,43 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_45_THEME: rt::ControlThemeTable = rt::
 };
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_45` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_45_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::input::Cursor::__markup_new_0(::ferroui_base::input::StandardCursorType::Hand))
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_45` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_45_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(16777215_u32))
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_45` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_45_value_2() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::BackgroundSizing::OuterBorderEdge)
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_45` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_45_value_3() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(16777215_u32))
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_45` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_45_value_4() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Left)
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_45` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_45_value_5() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_45` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_45_value_6(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -3829,11 +3953,13 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_49_THEME: rt::ControlThemeTable = rt::
 };
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_49` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_49_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(16777215_u32))
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_49` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_49_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(16777215_u32))
 }
@@ -3915,11 +4041,13 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_51_THEME: rt::ControlThemeTable = rt::
 };
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_51` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_51_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_controls::primitives::ScrollBarVisibility::Auto)
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_51` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_51_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_controls::primitives::ScrollBarVisibility::Auto)
 }
@@ -3935,6 +4063,7 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_53_THEME: rt::ControlThemeTable = rt::
 };
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_53` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_53_value_0(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -3980,6 +4109,7 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_56_THEME: rt::ControlThemeTable = rt::
 };
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_56` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_56_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(16777215_u32))
 }
@@ -4025,6 +4155,7 @@ fn populate_simpletheme_xaml_property_92() -> &'static ::ferroui_base::FerroProp
 }
 
 /// The value of a property selector of `SimpleTheme.xaml` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_selector_value_1() -> ::ferroui_base::BoxedValue {
     ::std::rc::Rc::new(::ferroui_controls::Dock::Top)
 }
@@ -4041,6 +4172,7 @@ fn populate_simpletheme_xaml_property_93() -> &'static ::ferroui_base::FerroProp
 }
 
 /// The value of a property selector of `SimpleTheme.xaml` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_selector_value_2() -> ::ferroui_base::BoxedValue {
     ::std::rc::Rc::new(::ferroui_controls::Dock::Bottom)
 }
@@ -4052,6 +4184,7 @@ static POPULATE_SIMPLETHEME_XAML_SELECTOR_34: &[rt::SelectorStep] = &[rt::Select
 static POPULATE_SIMPLETHEME_XAML_SELECTOR_35: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: populate_simpletheme_xaml_property_92, value: populate_simpletheme_xaml_selector_value_2 }];
 
 /// The value of a property selector of `SimpleTheme.xaml` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_selector_value_3() -> ::ferroui_base::BoxedValue {
     ::std::rc::Rc::new(::ferroui_controls::Dock::Left)
 }
@@ -4071,6 +4204,7 @@ fn populate_simpletheme_xaml_property_94() -> &'static ::ferroui_base::FerroProp
 static POPULATE_SIMPLETHEME_XAML_SELECTOR_38: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: populate_simpletheme_xaml_property_92, value: populate_simpletheme_xaml_selector_value_3 }];
 
 /// The value of a property selector of `SimpleTheme.xaml` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_selector_value_4() -> ::ferroui_base::BoxedValue {
     ::std::rc::Rc::new(::ferroui_controls::Dock::Right)
 }
@@ -4185,31 +4319,37 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_58_THEME: rt::ControlThemeTable = rt::
 };
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_58` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_58_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_controls::Dock::Top)
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_58` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_58_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_controls::Dock::Bottom)
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_58` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_58_value_2() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_controls::Dock::Left)
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_58` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_58_value_3() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::Orientation::Vertical)
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_58` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_58_value_4() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_controls::Dock::Right)
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_58` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_58_value_5() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::Orientation::Vertical)
 }
@@ -4246,6 +4386,7 @@ fn populate_simpletheme_xaml_property_97() -> &'static ::ferroui_base::FerroProp
 }
 
 /// The value of a property selector of `SimpleTheme.xaml` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_selector_value_5() -> ::ferroui_base::BoxedValue {
     ::std::rc::Rc::new(::core::option::Option::Some(::ferroui_controls::Dock::Right))
 }
@@ -4340,16 +4481,19 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_60_THEME: rt::ControlThemeTable = rt::
 };
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_60` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_60_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(16777215_u32))
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_60` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_60_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Left)
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_60` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_60_value_2() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Right)
 }
@@ -4453,16 +4597,19 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_62_THEME: rt::ControlThemeTable = rt::
 };
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_62` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_62_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(16777215_u32))
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_62` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_62_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(16777215_u32))
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_62` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_62_value_2(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -4472,6 +4619,7 @@ fn populate_simpletheme_xaml_deferred_62_value_2(
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_62` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_62_value_3(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -4481,6 +4629,7 @@ fn populate_simpletheme_xaml_deferred_62_value_3(
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_62` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_62_value_4(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -4489,6 +4638,7 @@ fn populate_simpletheme_xaml_deferred_62_value_4(
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_62` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_62_value_5(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -4497,6 +4647,7 @@ fn populate_simpletheme_xaml_deferred_62_value_5(
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_62` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_62_value_6(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -4555,6 +4706,7 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_66_THEME: rt::ControlThemeTable = rt::
 };
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_66` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_66_value_0(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -4563,6 +4715,7 @@ fn populate_simpletheme_xaml_deferred_66_value_0(
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_66` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_66_value_1(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -4571,6 +4724,7 @@ fn populate_simpletheme_xaml_deferred_66_value_1(
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_66` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_66_value_2() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::FontStyle::Normal)
 }
@@ -4599,6 +4753,7 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_68_THEME: rt::ControlThemeTable = rt::
 };
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_68` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_68_value_0(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -4607,6 +4762,7 @@ fn populate_simpletheme_xaml_deferred_68_value_0(
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_68` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_68_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::FontStyle::Normal)
 }
@@ -4708,61 +4864,73 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_70_THEME: rt::ControlThemeTable = rt::
 };
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_70` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_70_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Top)
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_70` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_70_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Left)
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_70` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_70_value_2() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Top)
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_70` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_70_value_3() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Right)
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_70` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_70_value_4() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Top)
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_70` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_70_value_5() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_70` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_70_value_6() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Bottom)
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_70` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_70_value_7() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Left)
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_70` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_70_value_8() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Bottom)
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_70` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_70_value_9() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Right)
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_70` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_70_value_10() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Bottom)
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_70` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_70_value_11() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Center)
 }
@@ -4861,16 +5029,19 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_78_THEME: rt::ControlThemeTable = rt::
 };
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_78` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_78_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(16777215_u32))
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_78` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_78_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_controls::primitives::ScrollBarVisibility::Auto)
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_78` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_78_value_2() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_controls::primitives::ScrollBarVisibility::Auto)
 }
@@ -4932,6 +5103,7 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_82_THEME: rt::ControlThemeTable = rt::
 };
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_82` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_82_value_0(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -5032,11 +5204,13 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_84_THEME: rt::ControlThemeTable = rt::
 };
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_84` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_84_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_84` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_84_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
@@ -5200,11 +5374,13 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_86_THEME: rt::ControlThemeTable = rt::
 };
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_86` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_86_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_86` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_86_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
@@ -5283,6 +5459,7 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_89_THEME: rt::ControlThemeTable = rt::
 };
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_89` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_89_value_0(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -5295,16 +5472,19 @@ fn populate_simpletheme_xaml_deferred_89_value_0(
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_89` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_89_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_89` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_89_value_2() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Stretch)
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_89` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_89_value_3() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
@@ -5685,6 +5865,7 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_103_THEME: rt::ControlThemeTable = rt:
 };
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_103` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_103_value_0(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -5897,11 +6078,13 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_113_THEME: rt::ControlThemeTable = rt:
 };
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_113` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_113_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Stretch)
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_113` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_113_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(16777215_u32))
 }
@@ -5933,6 +6116,7 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_115_THEME: rt::ControlThemeTable = rt:
 };
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_115` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_115_value_0(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -5961,6 +6145,7 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_116_THEME: rt::ControlThemeTable = rt:
 };
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_116` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_116_value_0(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -5989,6 +6174,7 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_117_THEME: rt::ControlThemeTable = rt:
 };
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_117` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_117_value_0(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -6017,6 +6203,7 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_118_THEME: rt::ControlThemeTable = rt:
 };
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_118` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_118_value_0(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -6142,6 +6329,7 @@ fn populate_simpletheme_xaml_property_164() -> &'static ::ferroui_base::FerroPro
 }
 
 /// The value of a property selector of `SimpleTheme.xaml` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_selector_value_6() -> ::ferroui_base::BoxedValue {
     ::std::rc::Rc::new(::ferroui_controls::ExpandDirection::Down)
 }
@@ -6158,6 +6346,7 @@ fn populate_simpletheme_xaml_property_165() -> &'static ::ferroui_base::FerroPro
 }
 
 /// The value of a property selector of `SimpleTheme.xaml` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_selector_value_7() -> ::ferroui_base::BoxedValue {
     ::std::rc::Rc::new(::ferroui_controls::ExpandDirection::Up)
 }
@@ -6166,6 +6355,7 @@ fn populate_simpletheme_xaml_selector_value_7() -> ::ferroui_base::BoxedValue {
 static POPULATE_SIMPLETHEME_XAML_SELECTOR_76: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: populate_simpletheme_xaml_property_164, value: populate_simpletheme_xaml_selector_value_7 }];
 
 /// The value of a property selector of `SimpleTheme.xaml` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_selector_value_8() -> ::ferroui_base::BoxedValue {
     ::std::rc::Rc::new(::ferroui_controls::ExpandDirection::Right)
 }
@@ -6174,6 +6364,7 @@ fn populate_simpletheme_xaml_selector_value_8() -> ::ferroui_base::BoxedValue {
 static POPULATE_SIMPLETHEME_XAML_SELECTOR_77: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: populate_simpletheme_xaml_property_164, value: populate_simpletheme_xaml_selector_value_8 }];
 
 /// The value of a property selector of `SimpleTheme.xaml` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_selector_value_9() -> ::ferroui_base::BoxedValue {
     ::std::rc::Rc::new(::ferroui_controls::ExpandDirection::Left)
 }
@@ -6263,6 +6454,7 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_119_THEME: rt::ControlThemeTable = rt:
 };
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_119` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_119_value_0(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -6702,26 +6894,31 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_124_THEME: rt::ControlThemeTable = rt:
 };
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_124` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_124_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Left)
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_124` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_124_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_124` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_124_value_2() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Left)
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_124` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_124_value_3() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_124` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_124_value_4(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -6737,21 +6934,25 @@ fn populate_simpletheme_xaml_deferred_124_value_4(
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_124` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_124_value_5() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(16777215_u32))
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_124` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_124_value_6() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(16777215_u32))
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_124` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_124_value_7() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(16777215_u32))
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_124` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_124_value_8() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(16777215_u32))
 }
@@ -6781,11 +6982,13 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_126_THEME: rt::ControlThemeTable = rt:
 };
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_126` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_126_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(16777215_u32))
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_126` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_126_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(16777215_u32))
 }
@@ -6879,21 +7082,25 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_127_THEME: rt::ControlThemeTable = rt:
 };
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_127` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_127_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(16777215_u32))
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_127` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_127_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Stretch)
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_127` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_127_value_2() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_127` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_127_value_3() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_controls::Dock::Left)
 }
@@ -6941,16 +7148,19 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_131_THEME: rt::ControlThemeTable = rt:
 };
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_131` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_131_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Stretch)
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_131` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_131_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::input::WindowDecorationsElementRole::DecorationsElement)
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_131` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_131_value_2(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -6960,6 +7170,7 @@ fn populate_simpletheme_xaml_deferred_131_value_2(
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_131` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_131_value_3(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -7246,6 +7457,7 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_133_THEME: rt::ControlThemeTable = rt:
 };
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_133` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_133_value_0(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -7258,6 +7470,7 @@ fn populate_simpletheme_xaml_deferred_133_value_0(
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_133` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_133_value_1(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -7267,6 +7480,7 @@ fn populate_simpletheme_xaml_deferred_133_value_1(
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_133` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_133_value_2(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -7276,6 +7490,7 @@ fn populate_simpletheme_xaml_deferred_133_value_2(
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_133` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_133_value_3(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -7295,6 +7510,7 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_140_THEME: rt::ControlThemeTable = rt:
 };
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_140` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_140_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::input::Cursor::__markup_new_0(::ferroui_base::input::StandardCursorType::Arrow))
 }
@@ -7347,6 +7563,7 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_142_THEME: rt::ControlThemeTable = rt:
 };
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_142` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_142_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::input::Cursor::__markup_new_0(::ferroui_base::input::StandardCursorType::Arrow))
 }
@@ -7595,6 +7812,7 @@ fn populate_simpletheme_xaml_property_211() -> &'static ::ferroui_base::FerroPro
 }
 
 /// The value of a property selector of `SimpleTheme.xaml` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_selector_value_10() -> ::ferroui_base::BoxedValue {
     ::std::rc::Rc::new(::core::clone::Clone::clone(&false))
 }
@@ -7698,6 +7916,7 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_144_THEME: rt::ControlThemeTable = rt:
 };
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_144` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_144_value_0(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -7719,6 +7938,7 @@ fn populate_simpletheme_xaml_deferred_144_value_0(
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_144` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_144_value_1(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -7727,6 +7947,7 @@ fn populate_simpletheme_xaml_deferred_144_value_1(
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_144` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_144_value_2(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -7735,6 +7956,7 @@ fn populate_simpletheme_xaml_deferred_144_value_2(
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_144` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_144_value_3(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -7747,6 +7969,7 @@ fn populate_simpletheme_xaml_deferred_144_value_3(
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_144` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_144_value_4(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -7781,11 +8004,13 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_148_THEME: rt::ControlThemeTable = rt:
 };
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_148` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_148_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_controls::primitives::ScrollBarVisibility::Auto)
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_148` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_148_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_controls::primitives::ScrollBarVisibility::Auto)
 }
@@ -7803,6 +8028,7 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_150_THEME: rt::ControlThemeTable = rt:
 };
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_150` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_150_value_0(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -8092,6 +8318,7 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_157_THEME: rt::ControlThemeTable = rt:
 };
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_157` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_157_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::input::Cursor::__markup_new_0(::ferroui_base::input::StandardCursorType::Arrow))
 }
@@ -8153,6 +8380,7 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_162_THEME: rt::ControlThemeTable = rt:
 };
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_162` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_162_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(16777215_u32))
 }
@@ -8187,6 +8415,7 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_164_THEME: rt::ControlThemeTable = rt:
 };
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_164` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_164_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(16777215_u32))
 }
@@ -8213,6 +8442,7 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_166_THEME: rt::ControlThemeTable = rt:
 };
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_166` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_166_value_0(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -8351,6 +8581,7 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_168_THEME: rt::ControlThemeTable = rt:
 };
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_168` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_168_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(16777215_u32))
 }
@@ -8441,6 +8672,7 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_173_THEME: rt::ControlThemeTable = rt:
 };
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_173` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_173_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(16777215_u32))
 }
@@ -8590,11 +8822,13 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_179_THEME: rt::ControlThemeTable = rt:
 };
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_179` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_179_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(16777215_u32))
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_179` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_179_value_1(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -8607,6 +8841,7 @@ fn populate_simpletheme_xaml_deferred_179_value_1(
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_179` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_179_value_2(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -8653,6 +8888,7 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_185_THEME: rt::ControlThemeTable = rt:
 };
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_185` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_185_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(16777215_u32))
 }
@@ -8670,6 +8906,7 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_187_THEME: rt::ControlThemeTable = rt:
 };
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_187` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_187_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(16777215_u32))
 }
@@ -8766,6 +9003,7 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_189_THEME: rt::ControlThemeTable = rt:
 };
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_189` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_189_value_0(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -8775,6 +9013,7 @@ fn populate_simpletheme_xaml_deferred_189_value_0(
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_189` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_189_value_1(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -8784,6 +9023,7 @@ fn populate_simpletheme_xaml_deferred_189_value_1(
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_189` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_189_value_2(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -8794,6 +9034,7 @@ fn populate_simpletheme_xaml_deferred_189_value_2(
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_189` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_189_value_3(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -8865,26 +9106,31 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_194_THEME: rt::ControlThemeTable = rt:
 };
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_194` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_194_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_194` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_194_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_194` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_194_value_2() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(16777215_u32))
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_194` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_194_value_3() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(16777215_u32))
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_194` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_194_value_4() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Left)
 }
@@ -8970,16 +9216,19 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_195_THEME: rt::ControlThemeTable = rt:
 };
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_195` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_195_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_195` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_195_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_195` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_195_value_2(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -9009,16 +9258,19 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_197_THEME: rt::ControlThemeTable = rt:
 };
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_197` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_197_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Top)
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_197` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_197_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Stretch)
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_197` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_197_value_2(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -9047,16 +9299,19 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_199_THEME: rt::ControlThemeTable = rt:
 };
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_199` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_199_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Bottom)
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_199` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_199_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Stretch)
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_199` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_199_value_2(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -9119,6 +9374,7 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_201_THEME: rt::ControlThemeTable = rt:
 };
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_201` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_201_value_0(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -9127,6 +9383,7 @@ fn populate_simpletheme_xaml_deferred_201_value_0(
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_201` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_201_value_1(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -9244,16 +9501,19 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_203_THEME: rt::ControlThemeTable = rt:
 };
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_203` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_203_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Left)
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_203` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_203_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_203` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_203_value_2(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -9316,6 +9576,7 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_205_THEME: rt::ControlThemeTable = rt:
 };
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_205` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_205_value_0(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -9374,6 +9635,7 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_207_THEME: rt::ControlThemeTable = rt:
 };
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_207` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_207_value_0(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -9382,6 +9644,7 @@ fn populate_simpletheme_xaml_deferred_207_value_0(
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_207` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_207_value_1(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -9508,16 +9771,19 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_209_THEME: rt::ControlThemeTable = rt:
 };
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_209` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_209_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Left)
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_209` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_209_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_209` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_209_value_2(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -9568,6 +9834,7 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_211_THEME: rt::ControlThemeTable = rt:
 };
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_211` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_211_value_0(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -10310,6 +10577,7 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_214_THEME: rt::ControlThemeTable = rt:
 };
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_214` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_214_value_0(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -10329,6 +10597,7 @@ fn populate_simpletheme_xaml_deferred_214_value_0(
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_214` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_214_value_1(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -10348,6 +10617,7 @@ fn populate_simpletheme_xaml_deferred_214_value_1(
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_214` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_214_value_2(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -10367,6 +10637,7 @@ fn populate_simpletheme_xaml_deferred_214_value_2(
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_214` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_214_value_3(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -10386,6 +10657,7 @@ fn populate_simpletheme_xaml_deferred_214_value_3(
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_214` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_214_value_4(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -10405,6 +10677,7 @@ fn populate_simpletheme_xaml_deferred_214_value_4(
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_214` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_214_value_5(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -10424,6 +10697,7 @@ fn populate_simpletheme_xaml_deferred_214_value_5(
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_214` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_214_value_6(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -10443,6 +10717,7 @@ fn populate_simpletheme_xaml_deferred_214_value_6(
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_214` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_214_value_7(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -10462,6 +10737,7 @@ fn populate_simpletheme_xaml_deferred_214_value_7(
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_214` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_214_value_8(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -10481,6 +10757,7 @@ fn populate_simpletheme_xaml_deferred_214_value_8(
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_214` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_214_value_9(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -10500,6 +10777,7 @@ fn populate_simpletheme_xaml_deferred_214_value_9(
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_214` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_214_value_10(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -10519,6 +10797,7 @@ fn populate_simpletheme_xaml_deferred_214_value_10(
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_214` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_214_value_11(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -10538,6 +10817,7 @@ fn populate_simpletheme_xaml_deferred_214_value_11(
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_214` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_214_value_12(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -10557,6 +10837,7 @@ fn populate_simpletheme_xaml_deferred_214_value_12(
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_214` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_214_value_13(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -10576,6 +10857,7 @@ fn populate_simpletheme_xaml_deferred_214_value_13(
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_214` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_214_value_14(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -10595,6 +10877,7 @@ fn populate_simpletheme_xaml_deferred_214_value_14(
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_214` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_214_value_15(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -10614,6 +10897,7 @@ fn populate_simpletheme_xaml_deferred_214_value_15(
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_214` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_214_value_16(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -10655,6 +10939,7 @@ fn populate_simpletheme_xaml_deferred_214_value_16(
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_214` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_214_value_17(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -10670,6 +10955,7 @@ fn populate_simpletheme_xaml_deferred_214_value_17(
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_214` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_214_value_18(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -10711,6 +10997,7 @@ fn populate_simpletheme_xaml_deferred_214_value_18(
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_214` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_214_value_19(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -10726,6 +11013,7 @@ fn populate_simpletheme_xaml_deferred_214_value_19(
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_214` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_214_value_20(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -10767,6 +11055,7 @@ fn populate_simpletheme_xaml_deferred_214_value_20(
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_214` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_214_value_21(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -10786,6 +11075,7 @@ fn populate_simpletheme_xaml_deferred_214_value_21(
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_214` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_214_value_22(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -10827,6 +11117,7 @@ fn populate_simpletheme_xaml_deferred_214_value_22(
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_214` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_214_value_23(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -10846,6 +11137,7 @@ fn populate_simpletheme_xaml_deferred_214_value_23(
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_214` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_214_value_24(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -10887,6 +11179,7 @@ fn populate_simpletheme_xaml_deferred_214_value_24(
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_214` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_214_value_25(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -10902,6 +11195,7 @@ fn populate_simpletheme_xaml_deferred_214_value_25(
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_214` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_214_value_26(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -10943,6 +11237,7 @@ fn populate_simpletheme_xaml_deferred_214_value_26(
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_214` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_214_value_27(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -10958,6 +11253,7 @@ fn populate_simpletheme_xaml_deferred_214_value_27(
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_214` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_214_value_28(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -10999,6 +11295,7 @@ fn populate_simpletheme_xaml_deferred_214_value_28(
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_214` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_214_value_29(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -11018,6 +11315,7 @@ fn populate_simpletheme_xaml_deferred_214_value_29(
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_214` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_214_value_30(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -11059,6 +11357,7 @@ fn populate_simpletheme_xaml_deferred_214_value_30(
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_214` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_214_value_31(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -11078,11 +11377,13 @@ fn populate_simpletheme_xaml_deferred_214_value_31(
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_214` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_214_value_32() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(16777215_u32))
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_214` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_214_value_33(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -11184,6 +11485,7 @@ fn populate_simpletheme_xaml_property_253() -> &'static ::ferroui_base::FerroPro
 }
 
 /// The value of a property selector of `SimpleTheme.xaml` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_selector_value_11() -> ::ferroui_base::BoxedValue {
     ::std::rc::Rc::new(rt::string_object("flyout-open"))
 }
@@ -11192,6 +11494,7 @@ fn populate_simpletheme_xaml_selector_value_11() -> ::ferroui_base::BoxedValue {
 static POPULATE_SIMPLETHEME_XAML_SELECTOR_226: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: populate_simpletheme_xaml_property_253, value: populate_simpletheme_xaml_selector_value_11 }, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::presenters::ContentPresenter as ::ferroui_base::ObjectType>::IDENTITY)];
 
 /// The value of a property selector of `SimpleTheme.xaml` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_selector_value_12() -> ::ferroui_base::BoxedValue {
     ::std::rc::Rc::new(rt::string_object("checked"))
 }
@@ -11200,6 +11503,7 @@ fn populate_simpletheme_xaml_selector_value_12() -> ::ferroui_base::BoxedValue {
 static POPULATE_SIMPLETHEME_XAML_SELECTOR_227: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: populate_simpletheme_xaml_property_253, value: populate_simpletheme_xaml_selector_value_12 }];
 
 /// The value of a property selector of `SimpleTheme.xaml` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_selector_value_13() -> ::ferroui_base::BoxedValue {
     ::std::rc::Rc::new(rt::string_object("checked-flyout-open"))
 }
@@ -11333,6 +11637,7 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_236_THEME: rt::ControlThemeTable = rt:
 };
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_236` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_236_value_0(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -11344,6 +11649,7 @@ fn populate_simpletheme_xaml_deferred_236_value_0(
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_236` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_236_value_1(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -11355,6 +11661,7 @@ fn populate_simpletheme_xaml_deferred_236_value_1(
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_236` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_236_value_2(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -11484,21 +11791,25 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_238_THEME: rt::ControlThemeTable = rt:
 };
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_238` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_238_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Left)
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_238` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_238_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_238` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_238_value_2() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Stretch)
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_238` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_238_value_3() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
@@ -11531,6 +11842,7 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_240_THEME: rt::ControlThemeTable = rt:
 };
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_240` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_240_value_0(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -11643,11 +11955,13 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_245_THEME: rt::ControlThemeTable = rt:
 };
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_245` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_245_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_245` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_245_value_1(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -11660,16 +11974,19 @@ fn populate_simpletheme_xaml_deferred_245_value_1(
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_245` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_245_value_2() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_245` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_245_value_3() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Left)
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_245` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_245_value_4() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Right)
 }
@@ -11728,6 +12045,7 @@ fn populate_simpletheme_xaml_property_266() -> &'static ::ferroui_base::FerroPro
 }
 
 /// The value of a property selector of `SimpleTheme.xaml` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_selector_value_14() -> ::ferroui_base::BoxedValue {
     ::std::rc::Rc::new(::ferroui_controls::CommandBarDefaultLabelPosition::Right)
 }
@@ -11909,76 +12227,91 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_247_THEME: rt::ControlThemeTable = rt:
 };
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_247` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_247_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(16777215_u32))
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_247` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_247_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(16777215_u32))
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_247` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_247_value_2() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_247` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_247_value_3() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_247` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_247_value_4() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::Orientation::Horizontal)
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_247` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_247_value_5() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_247` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_247_value_6() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_247` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_247_value_7() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Stretch)
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_247` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_247_value_8() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Left)
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_247` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_247_value_9() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Left)
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_247` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_247_value_10() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::Orientation::Horizontal)
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_247` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_247_value_11() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Left)
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_247` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_247_value_12() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_247` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_247_value_13() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Left)
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_247` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_247_value_14() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
@@ -12210,76 +12543,91 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_249_THEME: rt::ControlThemeTable = rt:
 };
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_249` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_249_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(16777215_u32))
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_249` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_249_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(16777215_u32))
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_249` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_249_value_2() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_249` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_249_value_3() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_249` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_249_value_4() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::Orientation::Horizontal)
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_249` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_249_value_5() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_249` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_249_value_6() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_249` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_249_value_7() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Stretch)
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_249` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_249_value_8() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Left)
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_249` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_249_value_9() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Left)
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_249` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_249_value_10() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::Orientation::Horizontal)
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_249` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_249_value_11() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Left)
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_249` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_249_value_12() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_249` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_249_value_13() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Left)
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_249` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_249_value_14() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
@@ -12325,6 +12673,7 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_251_THEME: rt::ControlThemeTable = rt:
 };
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_251` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_251_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Stretch)
 }
@@ -12380,6 +12729,7 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_253_THEME: rt::ControlThemeTable = rt:
 };
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_253` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_253_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Stretch)
 }
@@ -12409,16 +12759,19 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_257_THEME: rt::ControlThemeTable = rt:
 };
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_257` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_257_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Top)
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_257` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_257_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Left)
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_257` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_257_value_2() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_controls::CommandBarDefaultLabelPosition::Collapsed)
 }
@@ -12620,6 +12973,7 @@ static POPULATE_SIMPLETHEME_XAML_SELECTOR_263: &[rt::SelectorStep] = &[rt::Selec
 static POPULATE_SIMPLETHEME_XAML_SELECTOR_264: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":placement-bottom"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Border as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_BottomBar")];
 
 /// The value of a property selector of `SimpleTheme.xaml` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_selector_value_15() -> ::ferroui_base::BoxedValue {
     ::std::rc::Rc::new(::ferroui_controls::SplitViewDisplayMode::CompactOverlay)
 }
@@ -12628,6 +12982,7 @@ fn populate_simpletheme_xaml_selector_value_15() -> ::ferroui_base::BoxedValue {
 static POPULATE_SIMPLETHEME_XAML_SELECTOR_265: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":placement-bottom"), rt::SelectorStep::PropertyEquals { property: populate_simpletheme_xaml_property_282, value: populate_simpletheme_xaml_selector_value_15 }, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Border as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_BottomBar")];
 
 /// The value of a property selector of `SimpleTheme.xaml` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_selector_value_16() -> ::ferroui_base::BoxedValue {
     ::std::rc::Rc::new(::ferroui_controls::SplitViewDisplayMode::CompactInline)
 }
@@ -12647,6 +13002,7 @@ fn populate_simpletheme_xaml_property_301() -> &'static ::ferroui_base::FerroPro
 }
 
 /// The value of a property selector of `SimpleTheme.xaml` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_selector_value_17() -> ::ferroui_base::BoxedValue {
     ::std::rc::Rc::new(::ferroui_controls::DrawerBehavior::Locked)
 }
@@ -12655,6 +13011,7 @@ fn populate_simpletheme_xaml_selector_value_17() -> ::ferroui_base::BoxedValue {
 static POPULATE_SIMPLETHEME_XAML_SELECTOR_269: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: populate_simpletheme_xaml_property_301, value: populate_simpletheme_xaml_selector_value_17 }, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Border as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_TopBar")];
 
 /// The value of a property selector of `SimpleTheme.xaml` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_selector_value_18() -> ::ferroui_base::BoxedValue {
     ::std::rc::Rc::new(::ferroui_controls::DrawerBehavior::Disabled)
 }
@@ -12844,16 +13201,19 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_259_THEME: rt::ControlThemeTable = rt:
 };
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_259` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_259_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_controls::Dock::Right)
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_259` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_259_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_controls::Dock::Left)
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_259` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_259_value_2() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_controls::Dock::Left)
 }
@@ -12917,11 +13277,13 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_266_THEME: rt::ControlThemeTable = rt:
 };
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_266` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_266_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(16777215_u32))
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_266` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_266_value_1(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -12946,6 +13308,7 @@ fn populate_simpletheme_xaml_deferred_266_value_1(
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_266` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_266_value_2(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -12970,6 +13333,7 @@ fn populate_simpletheme_xaml_deferred_266_value_2(
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_266` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_266_value_3() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_controls::CommandBarDefaultLabelPosition::Collapsed)
 }
@@ -13106,6 +13470,7 @@ static POPULATE_SIMPLETHEME_XAML_RESOURCES_203: &[rt::DynamicResourceRow] = &[
 static POPULATE_SIMPLETHEME_XAML_SELECTOR_282: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":selected"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::presenters::ContentPresenter as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_SelectedPipe")];
 
 /// The value of a property selector of `SimpleTheme.xaml` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_selector_value_19() -> ::ferroui_base::BoxedValue {
     ::std::rc::Rc::new(::core::option::Option::Some(::ferroui_controls::Dock::Top))
 }
@@ -13114,6 +13479,7 @@ fn populate_simpletheme_xaml_selector_value_19() -> ::ferroui_base::BoxedValue {
 static POPULATE_SIMPLETHEME_XAML_SELECTOR_283: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: populate_simpletheme_xaml_property_97, value: populate_simpletheme_xaml_selector_value_19 }, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::presenters::ContentPresenter as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_SelectedPipe")];
 
 /// The value of a property selector of `SimpleTheme.xaml` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_selector_value_20() -> ::ferroui_base::BoxedValue {
     ::std::rc::Rc::new(::core::option::Option::Some(::ferroui_controls::Dock::Bottom))
 }
@@ -13125,6 +13491,7 @@ static POPULATE_SIMPLETHEME_XAML_SELECTOR_284: &[rt::SelectorStep] = &[rt::Selec
 static POPULATE_SIMPLETHEME_XAML_SELECTOR_285: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: populate_simpletheme_xaml_property_97, value: populate_simpletheme_xaml_selector_value_5 }, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::presenters::ContentPresenter as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_SelectedPipe")];
 
 /// The value of a property selector of `SimpleTheme.xaml` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_selector_value_21() -> ::ferroui_base::BoxedValue {
     ::std::rc::Rc::new(::core::option::Option::Some(::ferroui_controls::Dock::Left))
 }
@@ -13304,6 +13671,7 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_283_THEME: rt::ControlThemeTable = rt:
 };
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_283` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_283_value_0(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -13312,16 +13680,19 @@ fn populate_simpletheme_xaml_deferred_283_value_0(
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_283` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_283_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_283` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_283_value_2() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_283` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_283_value_3(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -13334,16 +13705,19 @@ fn populate_simpletheme_xaml_deferred_283_value_3(
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_283` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_283_value_4() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Bottom)
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_283` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_283_value_5() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Top)
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_283` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_283_value_6(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -13356,16 +13730,19 @@ fn populate_simpletheme_xaml_deferred_283_value_6(
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_283` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_283_value_7() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Right)
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_283` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_283_value_8() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_283` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_283_value_9(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -13378,11 +13755,13 @@ fn populate_simpletheme_xaml_deferred_283_value_9(
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_283` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_283_value_10() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Left)
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_283` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_283_value_11() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
@@ -13425,6 +13804,7 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_290_THEME: rt::ControlThemeTable = rt:
 };
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_290` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_290_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(16777215_u32))
 }
@@ -13498,16 +13878,19 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_292_THEME: rt::ControlThemeTable = rt:
 };
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_292` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_292_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_controls::primitives::ScrollBarVisibility::Auto)
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_292` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_292_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_controls::primitives::ScrollBarVisibility::Auto)
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_292` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_292_value_2(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -13586,11 +13969,13 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_294_THEME: rt::ControlThemeTable = rt:
 };
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_294` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_294_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(16777215_u32))
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_294` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_294_value_1(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -13599,16 +13984,19 @@ fn populate_simpletheme_xaml_deferred_294_value_1(
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_294` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_294_value_2() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Left)
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_294` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_294_value_3() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_294` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_294_value_4(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -13679,6 +14067,7 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_299_THEME: rt::ControlThemeTable = rt:
 };
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_299` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_299_value_0(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -13687,16 +14076,19 @@ fn populate_simpletheme_xaml_deferred_299_value_0(
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_299` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_299_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Left)
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_299` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_299_value_2() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_299` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_299_value_3(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -13705,6 +14097,7 @@ fn populate_simpletheme_xaml_deferred_299_value_3(
 }
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_299` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_299_value_4(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -13851,11 +14244,13 @@ static POPULATE_SIMPLETHEME_XAML_DEFERRED_301_THEME: rt::ControlThemeTable = rt:
 };
 
 /// A setter value of the control theme built by `populate_simpletheme_xaml_deferred_301` (#568).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_301_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(16777215_u32))
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(4,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_0(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -13865,6 +14260,7 @@ fn populate_simpletheme_xaml_deferred_0(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(7,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_1(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -13891,6 +14287,7 @@ fn populate_simpletheme_xaml_deferred_1(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(4,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_2(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -13900,6 +14297,7 @@ fn populate_simpletheme_xaml_deferred_2(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(15,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_3(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -13918,6 +14316,7 @@ fn populate_simpletheme_xaml_deferred_3(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(4,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_4(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -13927,6 +14326,7 @@ fn populate_simpletheme_xaml_deferred_4(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(11,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_5(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -14035,6 +14435,7 @@ fn populate_simpletheme_xaml_deferred_5(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(4,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_6(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -14044,6 +14445,7 @@ fn populate_simpletheme_xaml_deferred_6(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(15,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_7(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -14062,6 +14464,7 @@ fn populate_simpletheme_xaml_deferred_7(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(4,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_8(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -14071,6 +14474,7 @@ fn populate_simpletheme_xaml_deferred_8(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(15,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_9(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -14089,6 +14493,7 @@ fn populate_simpletheme_xaml_deferred_9(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(4,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_10(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -14098,6 +14503,7 @@ fn populate_simpletheme_xaml_deferred_10(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(16,12)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_11(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -14180,6 +14586,7 @@ fn populate_simpletheme_xaml_deferred_11(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(4,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_12(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -14189,6 +14596,7 @@ fn populate_simpletheme_xaml_deferred_12(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(11,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_13(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -14222,6 +14630,7 @@ fn populate_simpletheme_xaml_deferred_13(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(10,45)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_14(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -14230,6 +14639,7 @@ fn populate_simpletheme_xaml_deferred_14(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(20,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_15(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -14239,6 +14649,7 @@ fn populate_simpletheme_xaml_deferred_15(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(25,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_16(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -14263,6 +14674,7 @@ fn populate_simpletheme_xaml_deferred_16(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(19,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_17(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -14272,6 +14684,7 @@ fn populate_simpletheme_xaml_deferred_17(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(22,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_18(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -14306,6 +14719,7 @@ fn populate_simpletheme_xaml_deferred_18(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(4,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_19(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -14315,6 +14729,7 @@ fn populate_simpletheme_xaml_deferred_19(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(15,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_20(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -14436,6 +14851,7 @@ fn populate_simpletheme_xaml_deferred_20(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(4,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_21(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -14445,6 +14861,7 @@ fn populate_simpletheme_xaml_deferred_21(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(12,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_22(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -14463,6 +14880,7 @@ fn populate_simpletheme_xaml_deferred_22(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(4,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_23(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -14472,6 +14890,7 @@ fn populate_simpletheme_xaml_deferred_23(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(9,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_24(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -14490,6 +14909,7 @@ fn populate_simpletheme_xaml_deferred_24(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(4,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_25(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -14499,6 +14919,7 @@ fn populate_simpletheme_xaml_deferred_25(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(12,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_26(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -14517,6 +14938,7 @@ fn populate_simpletheme_xaml_deferred_26(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(4,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_27(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -14526,6 +14948,7 @@ fn populate_simpletheme_xaml_deferred_27(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(18,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_28(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -14798,6 +15221,7 @@ fn populate_simpletheme_xaml_deferred_28(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(59,73)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_29(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -14806,6 +15230,7 @@ fn populate_simpletheme_xaml_deferred_29(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(60,77)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_30(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -14814,6 +15239,7 @@ fn populate_simpletheme_xaml_deferred_30(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(4,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_31(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -14823,6 +15249,7 @@ fn populate_simpletheme_xaml_deferred_31(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(13,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_32(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -14889,6 +15316,7 @@ fn populate_simpletheme_xaml_deferred_32(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(4,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_33(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -14898,6 +15326,7 @@ fn populate_simpletheme_xaml_deferred_33(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(7,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_34(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -14932,6 +15361,7 @@ fn populate_simpletheme_xaml_deferred_34(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(4,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_35(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -14941,6 +15371,7 @@ fn populate_simpletheme_xaml_deferred_35(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(13,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_36(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -15033,6 +15464,7 @@ fn populate_simpletheme_xaml_deferred_36(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(4,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_37(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -15042,6 +15474,7 @@ fn populate_simpletheme_xaml_deferred_37(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(8,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_38(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -15103,6 +15536,7 @@ fn populate_simpletheme_xaml_deferred_38(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(28,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_39(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -15164,6 +15598,7 @@ fn populate_simpletheme_xaml_deferred_39(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(4,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_40(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -15173,6 +15608,7 @@ fn populate_simpletheme_xaml_deferred_40(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(16,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_41(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -15215,6 +15651,7 @@ fn populate_simpletheme_xaml_deferred_41(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(4,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_42(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -15224,6 +15661,7 @@ fn populate_simpletheme_xaml_deferred_42(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(12,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_43(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -15240,6 +15678,7 @@ fn populate_simpletheme_xaml_deferred_43(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(17,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_44(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -15255,6 +15694,7 @@ fn populate_simpletheme_xaml_deferred_44(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(13,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_45(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -15264,6 +15704,7 @@ fn populate_simpletheme_xaml_deferred_45(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(27,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_46(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -15282,6 +15723,7 @@ fn populate_simpletheme_xaml_deferred_46(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(4,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_47(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -15291,6 +15733,7 @@ fn populate_simpletheme_xaml_deferred_47(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(8,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_48(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -15317,6 +15760,7 @@ fn populate_simpletheme_xaml_deferred_48(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(4,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_49(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -15326,6 +15770,7 @@ fn populate_simpletheme_xaml_deferred_49(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(12,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_50(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -15344,6 +15789,7 @@ fn populate_simpletheme_xaml_deferred_50(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(4,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_51(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -15353,6 +15799,7 @@ fn populate_simpletheme_xaml_deferred_51(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(15,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_52(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -15391,6 +15838,7 @@ fn populate_simpletheme_xaml_deferred_52(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(4,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_53(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -15400,6 +15848,7 @@ fn populate_simpletheme_xaml_deferred_53(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(8,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_54(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -15418,6 +15867,7 @@ fn populate_simpletheme_xaml_deferred_54(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(14,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_55(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -15431,6 +15881,7 @@ fn populate_simpletheme_xaml_deferred_55(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(4,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_56(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -15440,6 +15891,7 @@ fn populate_simpletheme_xaml_deferred_56(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(12,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_57(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -15458,6 +15910,7 @@ fn populate_simpletheme_xaml_deferred_57(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(4,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_58(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -15467,6 +15920,7 @@ fn populate_simpletheme_xaml_deferred_58(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(9,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_59(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -15533,6 +15987,7 @@ fn populate_simpletheme_xaml_deferred_59(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(4,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_60(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -15542,6 +15997,7 @@ fn populate_simpletheme_xaml_deferred_60(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(13,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_61(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -15560,6 +16016,7 @@ fn populate_simpletheme_xaml_deferred_61(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(8,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_62(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -15569,6 +16026,7 @@ fn populate_simpletheme_xaml_deferred_62(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(18,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_63(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -15865,6 +16323,7 @@ fn populate_simpletheme_xaml_deferred_63(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(52,26)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_64(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -15893,6 +16352,7 @@ fn populate_simpletheme_xaml_deferred_64(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(73,34)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_65(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -15938,6 +16398,7 @@ fn populate_simpletheme_xaml_deferred_65(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(4,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_66(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -15947,6 +16408,7 @@ fn populate_simpletheme_xaml_deferred_66(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(16,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_67(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -15999,6 +16461,7 @@ fn populate_simpletheme_xaml_deferred_67(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(4,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_68(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -16008,6 +16471,7 @@ fn populate_simpletheme_xaml_deferred_68(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(15,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_69(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -16042,6 +16506,7 @@ fn populate_simpletheme_xaml_deferred_69(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(4,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_70(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -16051,6 +16516,7 @@ fn populate_simpletheme_xaml_deferred_70(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(9,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_71(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -16090,6 +16556,7 @@ fn populate_simpletheme_xaml_deferred_71(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(12,16)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_72(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -16147,6 +16614,7 @@ fn populate_simpletheme_xaml_deferred_72(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(23,16)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_73(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -16167,6 +16635,7 @@ fn populate_simpletheme_xaml_deferred_73(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(4,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_74(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -16176,6 +16645,7 @@ fn populate_simpletheme_xaml_deferred_74(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(12,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_75(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -16228,6 +16698,7 @@ fn populate_simpletheme_xaml_deferred_75(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(4,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_76(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -16237,6 +16708,7 @@ fn populate_simpletheme_xaml_deferred_76(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(9,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_77(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -16273,6 +16745,7 @@ fn populate_simpletheme_xaml_deferred_77(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(4,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_78(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -16282,6 +16755,7 @@ fn populate_simpletheme_xaml_deferred_78(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(15,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_79(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -16316,6 +16790,7 @@ fn populate_simpletheme_xaml_deferred_79(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(4,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_80(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -16325,6 +16800,7 @@ fn populate_simpletheme_xaml_deferred_80(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(12,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_81(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -16340,6 +16816,7 @@ fn populate_simpletheme_xaml_deferred_81(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(4,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_82(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -16349,6 +16826,7 @@ fn populate_simpletheme_xaml_deferred_82(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(15,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_83(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -16389,6 +16867,7 @@ fn populate_simpletheme_xaml_deferred_83(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(11,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_84(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -16398,6 +16877,7 @@ fn populate_simpletheme_xaml_deferred_84(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(23,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_85(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -16474,6 +16954,7 @@ fn populate_simpletheme_xaml_deferred_85(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(11,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_86(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -16483,6 +16964,7 @@ fn populate_simpletheme_xaml_deferred_86(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(23,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_87(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -16604,6 +17086,7 @@ fn populate_simpletheme_xaml_deferred_87(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(77,12)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_88(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -16769,6 +17252,7 @@ fn populate_simpletheme_xaml_deferred_88(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(14,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_89(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -16778,6 +17262,7 @@ fn populate_simpletheme_xaml_deferred_89(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(19,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_90(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -17403,6 +17888,7 @@ fn populate_simpletheme_xaml_deferred_90(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(198,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_91(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -17432,6 +17918,7 @@ fn populate_simpletheme_xaml_deferred_91(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(11,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_92(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -17441,6 +17928,7 @@ fn populate_simpletheme_xaml_deferred_92(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(20,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_93(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -17472,6 +17960,7 @@ fn populate_simpletheme_xaml_deferred_93(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(12,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_94(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -17481,6 +17970,7 @@ fn populate_simpletheme_xaml_deferred_94(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(22,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_95(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -17660,6 +18150,7 @@ fn populate_simpletheme_xaml_deferred_95(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(29,20)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_96(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -17843,6 +18334,7 @@ fn populate_simpletheme_xaml_deferred_96(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(4,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_97(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -18183,6 +18675,7 @@ fn populate_simpletheme_xaml_deferred_97(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(14,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_98(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -18215,6 +18708,7 @@ fn populate_simpletheme_xaml_deferred_98(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(4,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_99(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -18224,6 +18718,7 @@ fn populate_simpletheme_xaml_deferred_99(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(13,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_100(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -18321,6 +18816,7 @@ fn populate_simpletheme_xaml_deferred_100(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(4,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_101(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -18330,6 +18826,7 @@ fn populate_simpletheme_xaml_deferred_101(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(8,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_102(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -18364,6 +18861,7 @@ fn populate_simpletheme_xaml_deferred_102(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(4,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_103(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -18373,6 +18871,7 @@ fn populate_simpletheme_xaml_deferred_103(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(18,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_104(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -18396,6 +18895,7 @@ fn populate_simpletheme_xaml_deferred_104(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(27,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_105(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -18416,6 +18916,7 @@ fn populate_simpletheme_xaml_deferred_105(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(4,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_106(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -18425,6 +18926,7 @@ fn populate_simpletheme_xaml_deferred_106(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(4,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_107(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -18434,6 +18936,7 @@ fn populate_simpletheme_xaml_deferred_107(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(10,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_108(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -18492,6 +18995,7 @@ fn populate_simpletheme_xaml_deferred_108(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(12,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_109(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -18501,6 +19005,7 @@ fn populate_simpletheme_xaml_deferred_109(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(17,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_110(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -18564,6 +19069,7 @@ fn populate_simpletheme_xaml_deferred_110(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(17,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_111(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -18573,6 +19079,7 @@ fn populate_simpletheme_xaml_deferred_111(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(21,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_112(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -18595,6 +19102,7 @@ fn populate_simpletheme_xaml_deferred_112(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(48,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_113(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -18604,6 +19112,7 @@ fn populate_simpletheme_xaml_deferred_113(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(54,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_114(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -18704,6 +19213,7 @@ fn populate_simpletheme_xaml_deferred_114(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(84,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_115(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -18713,6 +19223,7 @@ fn populate_simpletheme_xaml_deferred_115(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(93,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_116(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -18722,6 +19233,7 @@ fn populate_simpletheme_xaml_deferred_116(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(102,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_117(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -18731,6 +19243,7 @@ fn populate_simpletheme_xaml_deferred_117(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(111,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_118(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -18740,6 +19253,7 @@ fn populate_simpletheme_xaml_deferred_118(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(121,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_119(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -18749,6 +19263,7 @@ fn populate_simpletheme_xaml_deferred_119(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(131,12)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_120(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -18820,6 +19335,7 @@ fn populate_simpletheme_xaml_deferred_120(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(163,12)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_121(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -18891,6 +19407,7 @@ fn populate_simpletheme_xaml_deferred_121(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(195,12)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_122(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -18962,6 +19479,7 @@ fn populate_simpletheme_xaml_deferred_122(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(227,12)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_123(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -19033,6 +19551,7 @@ fn populate_simpletheme_xaml_deferred_123(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(41,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_124(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -19042,6 +19561,7 @@ fn populate_simpletheme_xaml_deferred_124(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(59,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_125(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -19308,6 +19828,7 @@ fn populate_simpletheme_xaml_deferred_125(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(5,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_126(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -19317,6 +19838,7 @@ fn populate_simpletheme_xaml_deferred_126(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(16,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_127(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -19326,6 +19848,7 @@ fn populate_simpletheme_xaml_deferred_127(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(26,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_128(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -19468,6 +19991,7 @@ fn populate_simpletheme_xaml_deferred_128(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(11,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_131(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -19477,6 +20001,7 @@ fn populate_simpletheme_xaml_deferred_131(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(21,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_132(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -19497,6 +20022,7 @@ fn populate_simpletheme_xaml_deferred_132(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(36,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_133(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -19506,6 +20032,7 @@ fn populate_simpletheme_xaml_deferred_133(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(42,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_134(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -19952,6 +20479,7 @@ fn populate_simpletheme_xaml_deferred_134(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(4,50)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_135(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -19961,6 +20489,7 @@ fn populate_simpletheme_xaml_deferred_135(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(5,55)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_136(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -19970,6 +20499,7 @@ fn populate_simpletheme_xaml_deferred_136(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(6,53)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_137(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -19979,6 +20509,7 @@ fn populate_simpletheme_xaml_deferred_137(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(8,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_138(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -20009,6 +20540,7 @@ fn populate_simpletheme_xaml_deferred_138(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(19,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_139(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -20028,6 +20560,7 @@ fn populate_simpletheme_xaml_deferred_139(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(39,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_140(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -20037,6 +20570,7 @@ fn populate_simpletheme_xaml_deferred_140(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(46,12)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_141(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -20083,6 +20617,7 @@ fn populate_simpletheme_xaml_deferred_141(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(63,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_142(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -20092,6 +20627,7 @@ fn populate_simpletheme_xaml_deferred_142(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(70,12)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_143(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -20164,6 +20700,7 @@ fn populate_simpletheme_xaml_deferred_143(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(104,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_144(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -20173,6 +20710,7 @@ fn populate_simpletheme_xaml_deferred_144(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(119,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_145(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -20420,6 +20958,7 @@ fn populate_simpletheme_xaml_deferred_145(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(230,12)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_146(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -20450,6 +20989,7 @@ fn populate_simpletheme_xaml_deferred_146(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(241,12)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_147(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -20518,6 +21058,7 @@ fn populate_simpletheme_xaml_deferred_147(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(4,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_148(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -20527,6 +21068,7 @@ fn populate_simpletheme_xaml_deferred_148(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(13,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_149(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -20577,6 +21119,7 @@ fn populate_simpletheme_xaml_deferred_149(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(34,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_150(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -20586,6 +21129,7 @@ fn populate_simpletheme_xaml_deferred_150(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(39,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_151(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -20601,6 +21145,7 @@ fn populate_simpletheme_xaml_deferred_151(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(9,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_152(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -20610,6 +21155,7 @@ fn populate_simpletheme_xaml_deferred_152(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(11,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_153(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -20619,6 +21165,7 @@ fn populate_simpletheme_xaml_deferred_153(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(18,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_154(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -20804,6 +21351,7 @@ fn populate_simpletheme_xaml_deferred_154(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(4,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_155(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -20817,6 +21365,7 @@ fn populate_simpletheme_xaml_deferred_155(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(17,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_156(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -20830,6 +21379,7 @@ fn populate_simpletheme_xaml_deferred_156(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(30,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_157(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -20839,6 +21389,7 @@ fn populate_simpletheme_xaml_deferred_157(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(39,12)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_158(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -21005,6 +21556,7 @@ fn populate_simpletheme_xaml_deferred_158(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(96,12)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_159(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -21171,6 +21723,7 @@ fn populate_simpletheme_xaml_deferred_159(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(153,14)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_160(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -21186,6 +21739,7 @@ fn populate_simpletheme_xaml_deferred_160(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(179,12)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_161(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -21201,6 +21755,7 @@ fn populate_simpletheme_xaml_deferred_161(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(4,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_162(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -21210,6 +21765,7 @@ fn populate_simpletheme_xaml_deferred_162(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(9,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_163(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -21353,6 +21909,7 @@ fn populate_simpletheme_xaml_deferred_163(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(42,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_164(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -21362,6 +21919,7 @@ fn populate_simpletheme_xaml_deferred_164(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(48,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_165(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -21580,6 +22138,7 @@ fn populate_simpletheme_xaml_deferred_165(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(6,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_166(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -21589,6 +22148,7 @@ fn populate_simpletheme_xaml_deferred_166(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(10,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_167(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -21629,6 +22189,7 @@ fn populate_simpletheme_xaml_deferred_167(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(30,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_168(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -21638,6 +22199,7 @@ fn populate_simpletheme_xaml_deferred_168(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(36,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_169(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -21768,6 +22330,7 @@ fn populate_simpletheme_xaml_deferred_169(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(16,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_170(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -21777,6 +22340,7 @@ fn populate_simpletheme_xaml_deferred_170(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(18,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_171(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -22084,6 +22648,7 @@ fn populate_simpletheme_xaml_deferred_171(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(24,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_172(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -22240,6 +22805,7 @@ fn populate_simpletheme_xaml_deferred_172(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(6,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_173(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -22249,6 +22815,7 @@ fn populate_simpletheme_xaml_deferred_173(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(13,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_174(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -22361,6 +22928,7 @@ fn populate_simpletheme_xaml_deferred_174(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(25,20)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_175(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -22379,6 +22947,7 @@ fn populate_simpletheme_xaml_deferred_175(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(64,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_176(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -22388,6 +22957,7 @@ fn populate_simpletheme_xaml_deferred_176(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(69,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_177(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -22416,6 +22986,7 @@ fn populate_simpletheme_xaml_deferred_177(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(5,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_178(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -22425,6 +22996,7 @@ fn populate_simpletheme_xaml_deferred_178(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(7,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_179(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -22434,6 +23006,7 @@ fn populate_simpletheme_xaml_deferred_179(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(14,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_180(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -22669,6 +23242,7 @@ fn populate_simpletheme_xaml_deferred_180(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(50,20)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_181(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -22687,6 +23261,7 @@ fn populate_simpletheme_xaml_deferred_181(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(89,12)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_182(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -22700,6 +23275,7 @@ fn populate_simpletheme_xaml_deferred_182(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(116,12)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_183(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -22727,6 +23303,7 @@ fn populate_simpletheme_xaml_deferred_183(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(125,12)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_184(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -22755,6 +23332,7 @@ fn populate_simpletheme_xaml_deferred_184(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(134,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_185(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -22764,6 +23342,7 @@ fn populate_simpletheme_xaml_deferred_185(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(141,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_186(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -22800,6 +23379,7 @@ fn populate_simpletheme_xaml_deferred_186(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(4,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_187(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -22809,6 +23389,7 @@ fn populate_simpletheme_xaml_deferred_187(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(11,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_188(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -22824,6 +23405,7 @@ fn populate_simpletheme_xaml_deferred_188(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(16,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_189(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -22833,6 +23415,7 @@ fn populate_simpletheme_xaml_deferred_189(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(23,12)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_190(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -22960,6 +23543,7 @@ fn populate_simpletheme_xaml_deferred_190(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(53,24)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_191(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -22988,6 +23572,7 @@ fn populate_simpletheme_xaml_deferred_191(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(72,12)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_192(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -23113,6 +23698,7 @@ fn populate_simpletheme_xaml_deferred_192(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(102,24)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_193(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -23141,6 +23727,7 @@ fn populate_simpletheme_xaml_deferred_193(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(29,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_194(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -23150,6 +23737,7 @@ fn populate_simpletheme_xaml_deferred_194(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(53,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_195(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -23159,6 +23747,7 @@ fn populate_simpletheme_xaml_deferred_195(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(67,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_196(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -23193,6 +23782,7 @@ fn populate_simpletheme_xaml_deferred_196(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(104,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_197(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -23202,6 +23792,7 @@ fn populate_simpletheme_xaml_deferred_197(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(115,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_198(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -23244,6 +23835,7 @@ fn populate_simpletheme_xaml_deferred_198(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(127,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_199(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -23253,6 +23845,7 @@ fn populate_simpletheme_xaml_deferred_199(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(138,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_200(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -23295,6 +23888,7 @@ fn populate_simpletheme_xaml_deferred_200(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(44,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_201(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -23304,6 +23898,7 @@ fn populate_simpletheme_xaml_deferred_201(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(49,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_202(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -23326,6 +23921,7 @@ fn populate_simpletheme_xaml_deferred_202(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(80,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_203(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -23335,6 +23931,7 @@ fn populate_simpletheme_xaml_deferred_203(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(91,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_204(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -23530,6 +24127,7 @@ fn populate_simpletheme_xaml_deferred_204(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(172,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_205(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -23539,6 +24137,7 @@ fn populate_simpletheme_xaml_deferred_205(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(184,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_206(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -23998,6 +24597,7 @@ fn populate_simpletheme_xaml_deferred_206(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(43,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_207(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -24007,6 +24607,7 @@ fn populate_simpletheme_xaml_deferred_207(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(48,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_208(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -24029,6 +24630,7 @@ fn populate_simpletheme_xaml_deferred_208(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(79,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_209(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -24038,6 +24640,7 @@ fn populate_simpletheme_xaml_deferred_209(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(90,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_210(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -24300,6 +24903,7 @@ fn populate_simpletheme_xaml_deferred_210(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(205,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_211(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -24309,6 +24913,7 @@ fn populate_simpletheme_xaml_deferred_211(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(216,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_212(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -24859,6 +25464,7 @@ fn populate_simpletheme_xaml_deferred_212(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(23,48)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_213(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -24868,6 +25474,7 @@ fn populate_simpletheme_xaml_deferred_213(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(27,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_214(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -24877,6 +25484,7 @@ fn populate_simpletheme_xaml_deferred_214(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(37,12)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_215(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -24999,6 +25607,7 @@ fn populate_simpletheme_xaml_deferred_215(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(118,12)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_216(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -25121,6 +25730,7 @@ fn populate_simpletheme_xaml_deferred_216(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(199,12)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_217(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -25243,6 +25853,7 @@ fn populate_simpletheme_xaml_deferred_217(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(282,12)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_218(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -25365,6 +25976,7 @@ fn populate_simpletheme_xaml_deferred_218(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(5,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_219(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -25374,6 +25986,7 @@ fn populate_simpletheme_xaml_deferred_219(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(6,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_220(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -25434,6 +26047,7 @@ fn populate_simpletheme_xaml_deferred_220(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(15,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_221(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -25464,6 +26078,7 @@ fn populate_simpletheme_xaml_deferred_221(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(21,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_222(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -25606,6 +26221,7 @@ fn populate_simpletheme_xaml_deferred_222(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(49,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_223(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -25615,6 +26231,7 @@ fn populate_simpletheme_xaml_deferred_223(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(54,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_224(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -26344,6 +26961,7 @@ fn populate_simpletheme_xaml_deferred_224(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(129,20)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_225(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -26414,6 +27032,7 @@ fn populate_simpletheme_xaml_deferred_225(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(202,22)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_226(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -26607,6 +27226,7 @@ fn populate_simpletheme_xaml_deferred_226(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(245,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_227(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -26616,6 +27236,7 @@ fn populate_simpletheme_xaml_deferred_227(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(250,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_228(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -26744,6 +27365,7 @@ fn populate_simpletheme_xaml_deferred_228(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(19,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_229(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -26761,6 +27383,7 @@ fn populate_simpletheme_xaml_deferred_229(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(21,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_230(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -26778,6 +27401,7 @@ fn populate_simpletheme_xaml_deferred_230(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(23,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_231(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -26793,6 +27417,7 @@ fn populate_simpletheme_xaml_deferred_231(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(24,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_232(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -26804,6 +27429,7 @@ fn populate_simpletheme_xaml_deferred_232(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(25,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_233(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -26815,6 +27441,7 @@ fn populate_simpletheme_xaml_deferred_233(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(26,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_234(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -26826,6 +27453,7 @@ fn populate_simpletheme_xaml_deferred_234(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(27,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_235(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -26837,6 +27465,7 @@ fn populate_simpletheme_xaml_deferred_235(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(29,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_236(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -26846,6 +27475,7 @@ fn populate_simpletheme_xaml_deferred_236(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(32,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_237(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -26864,6 +27494,7 @@ fn populate_simpletheme_xaml_deferred_237(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(115,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_238(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -26873,6 +27504,7 @@ fn populate_simpletheme_xaml_deferred_238(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(130,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_239(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -27058,6 +27690,7 @@ fn populate_simpletheme_xaml_deferred_239(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(13,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_240(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -27067,6 +27700,7 @@ fn populate_simpletheme_xaml_deferred_240(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(5,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_241(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -27099,6 +27733,7 @@ fn populate_simpletheme_xaml_deferred_241(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(17,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_242(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -27131,6 +27766,7 @@ fn populate_simpletheme_xaml_deferred_242(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(29,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_243(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -27163,6 +27799,7 @@ fn populate_simpletheme_xaml_deferred_243(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(42,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_244(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -27208,6 +27845,7 @@ fn populate_simpletheme_xaml_deferred_244(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(62,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_245(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -27217,6 +27855,7 @@ fn populate_simpletheme_xaml_deferred_245(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(71,12)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_246(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -27280,6 +27919,7 @@ fn populate_simpletheme_xaml_deferred_246(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(24,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_247(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -27289,6 +27929,7 @@ fn populate_simpletheme_xaml_deferred_247(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(35,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_248(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -27352,6 +27993,7 @@ fn populate_simpletheme_xaml_deferred_248(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(120,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_249(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -27361,6 +28003,7 @@ fn populate_simpletheme_xaml_deferred_249(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(131,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_250(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -27424,6 +28067,7 @@ fn populate_simpletheme_xaml_deferred_250(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(222,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_251(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -27433,6 +28077,7 @@ fn populate_simpletheme_xaml_deferred_251(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(228,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_252(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -27451,6 +28096,7 @@ fn populate_simpletheme_xaml_deferred_252(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(246,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_253(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -27460,6 +28106,7 @@ fn populate_simpletheme_xaml_deferred_253(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(258,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_254(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -27657,6 +28304,7 @@ fn populate_simpletheme_xaml_deferred_254(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(294,22)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_255(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -27674,6 +28322,7 @@ fn populate_simpletheme_xaml_deferred_255(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(319,26)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_256(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -27689,6 +28338,7 @@ fn populate_simpletheme_xaml_deferred_256(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(335,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_257(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -27698,6 +28348,7 @@ fn populate_simpletheme_xaml_deferred_257(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(16,48)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_258(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -27707,6 +28358,7 @@ fn populate_simpletheme_xaml_deferred_258(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(18,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_259(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -27716,6 +28368,7 @@ fn populate_simpletheme_xaml_deferred_259(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(23,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_260(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -28261,6 +28914,7 @@ fn populate_simpletheme_xaml_deferred_260(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(10,50)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_261(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -28270,6 +28924,7 @@ fn populate_simpletheme_xaml_deferred_261(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(12,50)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_262(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -28279,6 +28934,7 @@ fn populate_simpletheme_xaml_deferred_262(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(17,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_265(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -28313,6 +28969,7 @@ fn populate_simpletheme_xaml_deferred_265(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(22,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_266(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -28322,6 +28979,7 @@ fn populate_simpletheme_xaml_deferred_266(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(50,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_267(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -28856,6 +29514,7 @@ fn populate_simpletheme_xaml_deferred_267(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(56,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_280(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -28865,6 +29524,7 @@ fn populate_simpletheme_xaml_deferred_280(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(64,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_281(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -28947,6 +29607,7 @@ fn populate_simpletheme_xaml_deferred_281(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(76,20)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_282(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -28962,6 +29623,7 @@ fn populate_simpletheme_xaml_deferred_282(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(102,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_283(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -28971,6 +29633,7 @@ fn populate_simpletheme_xaml_deferred_283(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(115,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_284(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -28999,6 +29662,7 @@ fn populate_simpletheme_xaml_deferred_284(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(124,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_285(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -29103,6 +29767,7 @@ fn populate_simpletheme_xaml_deferred_285(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(185,12)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_286(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -29127,6 +29792,7 @@ fn populate_simpletheme_xaml_deferred_286(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(200,12)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_287(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -29151,6 +29817,7 @@ fn populate_simpletheme_xaml_deferred_287(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(246,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_288(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -29160,6 +29827,7 @@ fn populate_simpletheme_xaml_deferred_288(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(250,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_289(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -29199,6 +29867,7 @@ fn populate_simpletheme_xaml_deferred_289(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(17,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_290(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -29208,6 +29877,7 @@ fn populate_simpletheme_xaml_deferred_290(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(21,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_291(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -29375,6 +30045,7 @@ fn populate_simpletheme_xaml_deferred_291(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(65,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_292(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -29384,6 +30055,7 @@ fn populate_simpletheme_xaml_deferred_292(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(77,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_293(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -29447,6 +30119,7 @@ fn populate_simpletheme_xaml_deferred_293(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(115,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_294(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -29456,6 +30129,7 @@ fn populate_simpletheme_xaml_deferred_294(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(127,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_295(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -29529,6 +30203,7 @@ fn populate_simpletheme_xaml_deferred_295(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(7,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_296(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -29538,6 +30213,7 @@ fn populate_simpletheme_xaml_deferred_296(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(14,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_297(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -29554,6 +30230,7 @@ fn populate_simpletheme_xaml_deferred_297(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(15,6)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_298(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -29583,6 +30260,7 @@ fn populate_simpletheme_xaml_deferred_298(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(22,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_299(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -29592,6 +30270,7 @@ fn populate_simpletheme_xaml_deferred_299(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(30,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_300(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -29684,6 +30363,7 @@ fn populate_simpletheme_xaml_deferred_300(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(7,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_301(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -29693,6 +30373,7 @@ fn populate_simpletheme_xaml_deferred_301(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(12,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_302(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -29719,6 +30400,7 @@ fn populate_simpletheme_xaml_deferred_302(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(98,53)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_347(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -29727,6 +30409,7 @@ fn populate_simpletheme_xaml_deferred_347(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(115,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_356(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -29742,6 +30425,7 @@ fn populate_simpletheme_xaml_deferred_356(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(122,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_358(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -29757,6 +30441,7 @@ fn populate_simpletheme_xaml_deferred_358(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(126,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_359(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -29772,6 +30457,7 @@ fn populate_simpletheme_xaml_deferred_359(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(130,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_360(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -29787,6 +30473,7 @@ fn populate_simpletheme_xaml_deferred_360(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(134,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_361(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -29802,6 +30489,7 @@ fn populate_simpletheme_xaml_deferred_361(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(139,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_363(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -29819,6 +30507,7 @@ fn populate_simpletheme_xaml_deferred_363(
 }
 
 /// Builds the deferred content at `SimpleTheme.xaml(143,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_simpletheme_xaml_deferred_364(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -29836,6 +30525,7 @@ fn populate_simpletheme_xaml_deferred_364(
 }
 
 /// Adds the content of the object at `SimpleTheme.xaml(8,4)` when somebody first reads it.
+#[optimize(size)]
 fn populate_simpletheme_xaml_content_0(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
     _resources: &rt::HeldResources,
@@ -29934,6 +30624,7 @@ fn populate_simpletheme_xaml_content_0(
 }
 
 /// Adds the content of the object at `SimpleTheme.xaml(19,4)` when somebody first reads it.
+#[optimize(size)]
 fn populate_simpletheme_xaml_content_1(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
     _resources: &rt::HeldResources,
@@ -30078,6 +30769,7 @@ fn populate_simpletheme_xaml_content_1(
 }
 
 /// Adds the content of the object at `SimpleTheme.xaml(4,4)` when somebody first reads it.
+#[optimize(size)]
 fn populate_simpletheme_xaml_content_2(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
     _resources: &rt::HeldResources,
@@ -30250,6 +30942,7 @@ fn populate_simpletheme_xaml_content_2(
 }
 
 /// Adds the content of the object at `SimpleTheme.xaml(17,4)` when somebody first reads it.
+#[optimize(size)]
 fn populate_simpletheme_xaml_content_3(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
     _resources: &rt::HeldResources,
@@ -30697,6 +31390,7 @@ pub static THEME_UNIT_TYPE_KEYS: &[&[&str]] = &[&["AdornerLayer", "EmbeddableCon
 /// public document with the URI `uri` (compared as upstream's `OrdinalIgnoreCase`,
 /// `rt::uri_equals`); `Ok(None)` if this file has no such document, the load error of the build
 /// if it fails.
+#[optimize(size)]
 pub fn try_load(
     service_provider: ::core::option::Option<&::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>>,
     uri: &str,

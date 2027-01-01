@@ -574,6 +574,13 @@ impl<'a> DrawingContext<'a> {
     /// Pushes an effect applied to everything drawn until the state is
     /// popped. `bounds` are the bounds of the affected content.
     pub fn push_effect(&mut self, effect: &Rc<dyn IEffect>, bounds: Rect) -> PushedState {
+        ferroui_compositor::ensure_compositor_hooks();
+        self.push_effect_internal(effect, bounds)
+    }
+
+    /// Internal replay path for effects already attached to a visual or drawing group,
+    /// avoiding unconditional linkage of custom effect graph painters in apps that never set one.
+    pub(crate) fn push_effect_internal(&mut self, effect: &Rc<dyn IEffect>, bounds: Rect) -> PushedState {
         self.core().push_effect_core(effect, bounds);
         self.pushed(PushedStateType::Effect)
     }

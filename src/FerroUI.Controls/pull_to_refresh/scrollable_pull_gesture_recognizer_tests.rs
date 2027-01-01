@@ -28,6 +28,7 @@ ferro_impl_classes!(
     ControlImpl
 );
 
+#[ferroui_base::ferro_override]
 impl InputElementImpl for TestScrollable {
     fn as_scrollable(this: &Self) -> Option<&dyn IScrollable> {
         Some(this)

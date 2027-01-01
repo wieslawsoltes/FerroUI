@@ -121,6 +121,7 @@ impl Drop for CollectionGuard<'_> {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for ItemsRepeater {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
@@ -235,6 +236,7 @@ impl FerroObjectImpl for ItemsRepeater {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl PanelImpl for ItemsRepeater {
     fn invalidate_measure_on_children_changed(_this: &Self) {
         // The layout owns realization and invalidation, including mutations
@@ -242,6 +244,7 @@ impl PanelImpl for ItemsRepeater {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl LayoutableImpl for ItemsRepeater {
     fn measure_override(this: &Self, available_size: Size) -> Size {
         let _guard = this.enter_layout();
@@ -348,6 +351,7 @@ impl LayoutableImpl for ItemsRepeater {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl VisualImpl for ItemsRepeater {
     fn on_attached_to_visual_tree(this: &Self, args: &VisualTreeAttachmentEventArgs) {
         Self::parent_on_attached_to_visual_tree(this, args);
@@ -372,6 +376,7 @@ impl VisualImpl for ItemsRepeater {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl InputElementImpl for ItemsRepeater {
     // Deviation (winui-repeater/DEVIATIONS.md, WR-20): the realized children in source order
     // are the tab order (WinUI's `GetChildrenInTabFocusOrder`); recycled children stay out.
@@ -395,6 +400,7 @@ impl InputElementImpl for ItemsRepeater {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl ControlImpl for ItemsRepeater {
     fn on_create_automation_peer(this: &Self) -> Ref<ferroui_controls::automation::peers::AutomationPeer> {
         RepeaterAutomationPeer::new(this).upcast()

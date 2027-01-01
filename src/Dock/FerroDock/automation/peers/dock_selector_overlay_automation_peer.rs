@@ -34,6 +34,7 @@ ferroui_base::ferro_class_info!(DockSelectorOverlayAutomationPeer {interfaces:[
     Rc<dyn IValueProvider> => DockSelectorOverlayAutomationPeer::as_value_provider
 ]});
 ferro_impl_classes!(DockSelectorOverlayAutomationPeer:FerroObjectImpl,ControlAutomationPeerImpl);
+#[ferroui_base::ferro_override]
 impl AutomationPeerImpl for DockSelectorOverlayAutomationPeer {
     fn get_class_name_core(_this: &Self) -> String {
         "DockSelectorOverlay".into()

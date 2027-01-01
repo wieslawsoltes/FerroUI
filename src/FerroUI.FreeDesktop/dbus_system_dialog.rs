@@ -224,6 +224,8 @@ impl DBusSystemDialog {
     /// is held until the picker call completes and then disposed. May
     /// return `None` to call the portal with an empty parent_window string
     /// (per portal spec: "no parent").
+    #[inline(never)]
+    #[optimize(size)]
     pub async fn try_create_async(parent_lease_provider: Option<ParentLeaseProvider>) -> Option<Rc<dyn IStorageProvider>> {
         let conn = DBusHelper::default_connection()?;
         let dialog = Self::try_create_with_connection_async(conn, parent_lease_provider).await?;
@@ -231,6 +233,8 @@ impl DBusSystemDialog {
     }
 
     /// The same over a connection.
+    #[inline(never)]
+    #[optimize(size)]
     pub async fn try_create_with_connection_async(
         conn: Connection,
         parent_lease_provider: Option<ParentLeaseProvider>,
@@ -260,6 +264,7 @@ impl DBusSystemDialog {
 
     // https://flatpak.github.io/xdg-desktop-portal/docs/doc-org.freedesktop.portal.Request.html
     // Subscribe to the Response signal before making the portal call to avoid a race condition.
+    #[optimize(size)]
     fn create_request_token(connection: &Connection) -> (String, String) {
         let sender = connection
             .unique_name()
@@ -276,6 +281,8 @@ impl DBusSystemDialog {
     /// Makes a portal call and waits for its response: the request object
     /// is listened to before the call is made, and the call has to answer
     /// with the path of that object.
+    #[inline(never)]
+    #[optimize(size)]
     async fn call_and_await_response(
         connection: Connection,
         file_chooser: FileChooserProxy<'static>,
@@ -317,6 +324,8 @@ impl DBusSystemDialog {
     }
 
     #[allow(clippy::too_many_arguments)]
+    #[inline(never)]
+    #[optimize(size)]
     async fn show_file_picker_async(
         connection: Connection,
         file_chooser: FileChooserProxy<'static>,

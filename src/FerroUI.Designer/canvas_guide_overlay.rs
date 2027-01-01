@@ -74,6 +74,7 @@ impl CanvasGuideOverlay {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl VisualImpl for CanvasGuideOverlay {
     fn render(this: &Self, context: &mut DrawingContext) {
         let bounds = Rect::from_size(this.bounds().size());

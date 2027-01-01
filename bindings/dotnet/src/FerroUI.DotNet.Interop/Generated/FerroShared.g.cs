@@ -1143,7 +1143,7 @@ public static class FerroThemes
 unsafe partial class FerroBound
 {
     /// <summary>A number for what both sides know of each other's memory and calls.</summary>
-    public const ulong Layout = 12285472819823589070UL;
+    public const ulong Layout = 687350275319530696UL;
     /// <summary>The version of the packages this is of, for the message where the other side is of another one.</summary>
     public const string Version = "0.7.0-preview.1";
 }

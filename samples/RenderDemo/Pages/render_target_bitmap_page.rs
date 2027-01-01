@@ -30,6 +30,7 @@ ferro_class!(RenderTargetBitmapPage: Control);
 ferro_impl_classes!(RenderTargetBitmapPage: FerroObjectImpl, LayoutableImpl, InteractiveImpl, InputElementImpl, ControlImpl);
 ferro_class_info!(RenderTargetBitmapPage { new: RenderTargetBitmapPage::new });
 
+#[ferroui_base::ferro_override]
 impl StyledElementImpl for RenderTargetBitmapPage {
     fn on_attached_to_logical_tree(this: &Self, e: &LogicalTreeAttachmentEventArgs) {
         *this.bitmap.borrow_mut() = Some(RenderTargetBitmap::with_dpi(PixelSize::new(200, 200), Vector::new(96.0, 96.0)));
@@ -45,6 +46,7 @@ impl StyledElementImpl for RenderTargetBitmapPage {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl VisualImpl for RenderTargetBitmapPage {
     fn render(this: &Self, context: &mut DrawingContext) {
         let bitmap = this.bitmap.borrow();

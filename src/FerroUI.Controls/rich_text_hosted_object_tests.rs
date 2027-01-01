@@ -36,6 +36,7 @@ ferro_class!(HostedProbe: Control);
 ferro_impl_classes!(HostedProbe:
     FerroObjectImpl, StyledElementImpl, InteractiveImpl, InputElementImpl, ControlImpl);
 
+#[ferroui_base::ferro_override]
 impl VisualImpl for HostedProbe {
     fn on_visual_parent_changed(
         this: &Self,
@@ -52,6 +53,7 @@ impl VisualImpl for HostedProbe {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl LayoutableImpl for HostedProbe {
     fn measure_override(this: &Self, available: Size) -> Size {
         this.constraints.borrow_mut().push(available);

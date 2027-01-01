@@ -58,6 +58,7 @@ ferroui_base::ferro_overrides! { impl StyledElementImpl for PasswordBox {
     }
 } }
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for PasswordBox {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);

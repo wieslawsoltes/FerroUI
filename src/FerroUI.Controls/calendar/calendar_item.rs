@@ -113,6 +113,7 @@ ferro_impl_classes!(
     ControlImpl
 );
 
+#[ferroui_base::ferro_override]
 impl VisualImpl for CalendarItem {
     fn on_detached_from_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
         Self::parent_on_detached_from_visual_tree(this, e);
@@ -126,6 +127,7 @@ impl VisualImpl for CalendarItem {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl TemplatedControlImpl for CalendarItem {
     /// Builds the visual tree for the [`CalendarItem`] when a new template
     /// is applied.

@@ -103,6 +103,7 @@ ferro_class!(Image: Control);
 ferroui_base::ferro_class_info!(Image { new: Image::new });
 ferro_impl_classes!(Image: StyledElementImpl, InteractiveImpl, InputElementImpl);
 
+#[ferroui_base::ferro_override]
 impl ControlImpl for Image {
     fn on_create_automation_peer(this: &Self) -> Ref<crate::automation::peers::AutomationPeer> {
         crate::automation::peers::ImageAutomationPeer::new(this).upcast()
@@ -133,8 +134,10 @@ ferroui_base::ferro_overrides! { impl FerroObjectImpl for Image {
     }
 } }
 
+#[ferroui_base::ferro_override]
 impl VisualImpl for Image {
     /// Renders the control.
+    #[optimize(speed)]
     fn render(this: &Self, context: &mut DrawingContext) {
         let source = this.displayed_source();
         let has_source = source.is_some();
@@ -231,8 +234,10 @@ impl VisualImpl for Image {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl LayoutableImpl for Image {
     /// Measures the control.
+    #[optimize(speed)]
     fn measure_override(this: &Self, available_size: Size) -> Size {
         let source = this.displayed_source();
         let mut result = Size::default();
@@ -249,6 +254,7 @@ impl LayoutableImpl for Image {
         result
     }
 
+    #[optimize(speed)]
     fn arrange_override(this: &Self, final_size: Size) -> Size {
         let source = this.displayed_source();
 

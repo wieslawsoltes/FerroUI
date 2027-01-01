@@ -164,8 +164,27 @@ struct ShownGlow {
     pressed: Cell<bool>,
 }
 
+struct RevealFocusHooks {
+    on_got_focus: fn(Option<&Visual>, &FocusChangedEventArgs),
+    on_lost_focus: fn(&crate::Control),
+    track_focus: fn(&TopLevel),
+    hide: fn(),
+}
+
+static ACTIVE_HOOKS: RevealFocusHooks = RevealFocusHooks {
+    on_got_focus: on_control_got_focus_impl,
+    on_lost_focus: on_control_lost_focus_impl,
+    track_focus: track_focus_impl,
+    hide,
+};
+
 ferroui_base::ferro_thread_local! {
     static KIND: Cell<FocusVisualKind> = const { Cell::new(FocusVisualKind::HighVisibility) };
+    /// Installed on the first `FocusVisualKind::Reveal` activation so applications that keep
+    /// the default focus visual do not link Reveal's lights, keyframe animations, effect brushes,
+    /// or embedded glow PNG through `Control` / `TopLevel`.
+    static HOOKS: Cell<Option<&'static RevealFocusHooks>> = const { Cell::new(None) };
+    static TRACKED_TOP_LEVELS: RefCell<Vec<WeakRef<TopLevel>>> = const { RefCell::new(Vec::new()) };
     static SHOWN: RefCell<Option<Rc<ShownGlow>>> = const { RefCell::new(None) };
 }
 
@@ -183,8 +202,13 @@ impl RevealFocus {
     /// the kind is no longer `Reveal`.
     pub fn set_focus_visual_kind(kind: FocusVisualKind) {
         KIND.with(|current| current.set(kind));
-        if kind != FocusVisualKind::Reveal {
-            hide();
+        if kind == FocusVisualKind::Reveal {
+            let first_enable = HOOKS.with(|hooks| hooks.replace(Some(&ACTIVE_HOOKS)).is_none());
+            if first_enable {
+                super::reveal_brush::for_each_top_level(track_focus_impl);
+            }
+        } else if let Some(hooks) = HOOKS.with(Cell::get) {
+            (hooks.hide)();
         }
     }
 
@@ -206,7 +230,28 @@ impl RevealFocus {
 
 /// Follows the keys of the elements of a window (the press light of the
 /// glow).
+#[inline]
 pub(crate) fn track_focus(top_level: &TopLevel) {
+    if let Some(hooks) = HOOKS.with(Cell::get) {
+        (hooks.track_focus)(top_level);
+    }
+}
+
+fn track_focus_impl(top_level: &TopLevel) {
+    let weak = top_level.to_ref().downgrade();
+    let already_tracked = TRACKED_TOP_LEVELS.with(|tracked| {
+        let mut tracked = tracked.borrow_mut();
+        tracked.retain(|existing| existing.upgrade().is_some());
+        if tracked.iter().any(|existing| existing.ptr_eq(&weak)) {
+            true
+        } else {
+            tracked.push(weak);
+            false
+        }
+    });
+    if already_tracked {
+        return;
+    }
     let routes = RoutingStrategies::BUBBLE;
     let _ = top_level.add_handler_with(
         &InputElement::key_down_event(),
@@ -221,7 +266,14 @@ pub(crate) fn track_focus(top_level: &TopLevel) {
 /// `Reveal` kind, the glow is shown around `target` (the element its focus
 /// visual adorns; `None` for a control without a focus visual) when focus
 /// moved by the keyboard, and hidden otherwise.
+#[inline]
 pub(crate) fn on_control_got_focus(target: Option<&Visual>, e: &FocusChangedEventArgs) {
+    if let Some(hooks) = HOOKS.with(Cell::get) {
+        (hooks.on_got_focus)(target, e);
+    }
+}
+
+fn on_control_got_focus_impl(target: Option<&Visual>, e: &FocusChangedEventArgs) {
     if RevealFocus::focus_visual_kind() != FocusVisualKind::Reveal {
         return;
     }
@@ -247,7 +299,14 @@ pub(crate) fn on_control_got_focus(target: Option<&Visual>, e: &FocusChangedEven
 /// of its template that its focus visual adorns) goes. That element is looked
 /// for only while a glow is shown: every control above the one that lost the
 /// focus is told.
+#[inline]
 pub(crate) fn on_control_lost_focus(control: &crate::Control) {
+    if let Some(hooks) = HOOKS.with(Cell::get) {
+        (hooks.on_lost_focus)(control);
+    }
+}
+
+fn on_control_lost_focus_impl(control: &crate::Control) {
     let Some(element) = RevealFocus::focused_element() else { return };
     let is = |visual: &Visual| std::ptr::eq::<Visual>(&*element, visual);
     if is(control) || control.get_template_focus_target().is_some_and(|target| is(&target)) {

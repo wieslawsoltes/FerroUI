@@ -18,6 +18,7 @@ ferro_class!(LiveLineSeries: ChartSeries);
 ferro_class_info!(LiveLineSeries {
     new: LiveLineSeries::new
 });
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for LiveLineSeries {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
@@ -55,6 +56,7 @@ ferro_class!(StepLineSeries: ChartSeries);
 ferro_class_info!(StepLineSeries {
     new: StepLineSeries::new
 });
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for StepLineSeries {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
@@ -92,6 +94,7 @@ ferro_class!(LiveAreaSeries: ChartSeries);
 ferro_class_info!(LiveAreaSeries {
     new: LiveAreaSeries::new
 });
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for LiveAreaSeries {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
@@ -129,6 +132,7 @@ ferro_class!(StackedAreaSeries: ChartSeries);
 ferro_class_info!(StackedAreaSeries {
     new: StackedAreaSeries::new
 });
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for StackedAreaSeries {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
@@ -168,6 +172,7 @@ ferro_class!(StackedStepAreaSeries: ChartSeries);
 ferro_class_info!(StackedStepAreaSeries {
     new: StackedStepAreaSeries::new
 });
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for StackedStepAreaSeries {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
@@ -207,6 +212,7 @@ ferro_class!(ColumnSeries: ChartSeries);
 ferro_class_info!(ColumnSeries {
     new: ColumnSeries::new
 });
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for ColumnSeries {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
@@ -244,6 +250,7 @@ ferro_class!(RowSeries: ChartSeries);
 ferro_class_info!(RowSeries {
     new: RowSeries::new
 });
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for RowSeries {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
@@ -281,6 +288,7 @@ ferro_class!(StackedColumnSeries: ChartSeries);
 ferro_class_info!(StackedColumnSeries {
     new: StackedColumnSeries::new
 });
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for StackedColumnSeries {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
@@ -320,6 +328,7 @@ ferro_class!(StackedRowSeries: ChartSeries);
 ferro_class_info!(StackedRowSeries {
     new: StackedRowSeries::new
 });
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for StackedRowSeries {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
@@ -359,6 +368,7 @@ ferro_class!(ScatterSeries: ChartSeries);
 ferro_class_info!(ScatterSeries {
     new: ScatterSeries::new
 });
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for ScatterSeries {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
@@ -396,6 +406,7 @@ ferro_class!(HeatSeries: ChartSeries);
 ferro_class_info!(HeatSeries {
     new: HeatSeries::new
 });
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for HeatSeries {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
@@ -434,6 +445,7 @@ ferro_class!(RangeColumnSeries: ChartSeries);
 ferro_class_info!(RangeColumnSeries {
     new: RangeColumnSeries::new
 });
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for RangeColumnSeries {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
@@ -473,6 +485,7 @@ ferro_class!(RangeRowSeries: ChartSeries);
 ferro_class_info!(RangeRowSeries {
     new: RangeRowSeries::new
 });
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for RangeRowSeries {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
@@ -510,6 +523,7 @@ ferro_class!(RangeLineSeries: ChartSeries);
 ferro_class_info!(RangeLineSeries {
     new: RangeLineSeries::new
 });
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for RangeLineSeries {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
@@ -548,6 +562,7 @@ ferro_class!(CandlesticksSeries: ChartSeries);
 ferro_class_info!(CandlesticksSeries {
     new: CandlesticksSeries::new
 });
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for CandlesticksSeries {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
@@ -587,6 +602,7 @@ ferro_class!(OhlcSeries: ChartSeries);
 ferro_class_info!(OhlcSeries {
     new: OhlcSeries::new
 });
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for OhlcSeries {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
@@ -626,6 +642,7 @@ ferro_class!(BoxSeries: ChartSeries);
 ferro_class_info!(BoxSeries {
     new: BoxSeries::new
 });
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for BoxSeries {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
@@ -663,6 +680,7 @@ ferro_class!(PieSeries: ChartSeries);
 ferro_class_info!(PieSeries {
     new: PieSeries::new
 });
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for PieSeries {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
@@ -700,6 +718,7 @@ ferro_class!(PolarLineSeries: ChartSeries);
 ferro_class_info!(PolarLineSeries {
     new: PolarLineSeries::new
 });
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for PolarLineSeries {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
@@ -736,6 +755,7 @@ pub struct SankeySeries {
 }
 ferro_class!(SankeySeries: ChartSeries);
 ferro_class_info!(SankeySeries { new: SankeySeries::new, markup: { content: Nodes } });
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for SankeySeries {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
@@ -773,6 +793,7 @@ pub struct TreemapSeries {
 }
 ferro_class!(TreemapSeries: ChartSeries);
 ferro_class_info!(TreemapSeries { new: TreemapSeries::new, markup: { content: Nodes } });
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for TreemapSeries {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
@@ -809,6 +830,7 @@ pub struct HeatLandSeries {
 }
 ferro_class!(HeatLandSeries: ChartSeries);
 ferro_class_info!(HeatLandSeries { new: HeatLandSeries::new, markup: { content: Lands } });
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for HeatLandSeries {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);

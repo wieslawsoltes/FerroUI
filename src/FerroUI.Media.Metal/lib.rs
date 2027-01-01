@@ -164,7 +164,7 @@ impl TextureRenderer for MetalTextureRenderer {
         let source = self.source;
         let sequence = self
             .sequence
-            .fetch_update(Ordering::AcqRel, Ordering::Acquire, |v| v.checked_add(1))
+            .try_update(Ordering::AcqRel, Ordering::Acquire, |v| v.checked_add(1))
             .expect("renderer sequence exhausted");
         let device = self.device.clone();
         let generation = self.generation;

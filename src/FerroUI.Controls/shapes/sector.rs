@@ -41,6 +41,7 @@ enum SectorFigure {
     Slice { start: Point, end: Point, centre: Point, radius: Size, is_large_arc: bool },
 }
 
+#[ferroui_base::ferro_override]
 impl ShapeImpl for Sector {
     fn create_defining_geometry(this: &Self) -> Option<Ref<Geometry>> {
         Some(match this.figure() {

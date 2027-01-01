@@ -368,16 +368,69 @@ fn start_task(header: Arc<Header>, future: LocalFuture, on_failure: OnFailure, f
     }
 }
 
+/// Lightweight future wrapper that writes the output of `future` to `cell` without generating
+/// a coroutine state machine or forcing `opt-level = 3` inlining of cold `-Oz` inner futures.
+struct HandleFuture<F: Future> {
+    future: F,
+    cell: Arc<JoinCell<F::Output>>,
+}
+
+impl<F: Future> Future for HandleFuture<F> {
+    type Output = ();
+
+    #[optimize(size)]
+    fn poll(self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<()> {
+        // SAFETY: `future` is structurally pinned and `cell` is never pinned.
+        let (future, cell) = unsafe {
+            let this = self.get_unchecked_mut();
+            (Pin::new_unchecked(&mut this.future), &this.cell)
+        };
+        match future.poll(cx) {
+            Poll::Pending => Poll::Pending,
+            Poll::Ready(value) => {
+                drop(cell.complete(Ok(value)));
+                Poll::Ready(())
+            }
+        }
+    }
+}
+
 /// The future of a task with a handle: `future`, whose output is written to `cell`.
 fn handle_future<F>(future: F, cell: Arc<JoinCell<F::Output>>) -> LocalFuture
 where
     F: Future + 'static,
     F::Output: 'static,
 {
-    Box::pin(async move {
-        let value = future.await;
-        drop(cell.complete(Ok(value)));
-    })
+    Box::pin(HandleFuture { future, cell })
+}
+
+/// Lightweight future wrapper for [`spawn_local_on_result`].
+struct ResultFuture<F, T> {
+    future: F,
+    cell: Arc<JoinCell<T>>,
+}
+
+impl<F, T> Future for ResultFuture<F, T>
+where
+    F: Future<Output = Result<T, JoinError>>,
+{
+    type Output = ();
+
+    #[optimize(size)]
+    fn poll(self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<()> {
+        // SAFETY: `future` is structurally pinned and `cell` is never pinned.
+        let (future, cell) = unsafe {
+            let this = self.get_unchecked_mut();
+            (Pin::new_unchecked(&mut this.future), &this.cell)
+        };
+        match future.poll(cx) {
+            Poll::Pending => Poll::Pending,
+            Poll::Ready(outcome) => {
+                drop(cell.complete(outcome));
+                Poll::Ready(())
+            }
+        }
+    }
 }
 
 /// The future of a task whose outcome its future gives: the output of `future`, an error
@@ -387,10 +440,7 @@ where
     F: Future<Output = Result<T, JoinError>> + 'static,
     T: 'static,
 {
-    Box::pin(async move {
-        let outcome = future.await;
-        drop(cell.complete(outcome));
-    })
+    Box::pin(ResultFuture { future, cell })
 }
 
 /// What a task with a handle does when it fails: writes the failure to `cell`.

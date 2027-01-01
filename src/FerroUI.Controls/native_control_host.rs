@@ -85,6 +85,7 @@ ferro_impl_classes!(
     InputElementImpl
 );
 
+#[ferroui_base::ferro_override]
 impl VisualImpl for NativeControlHost {
     // As upstream, the base implementation is not called.
     fn on_attached_to_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
@@ -120,6 +121,7 @@ impl VisualImpl for NativeControlHost {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl NativeControlHostImpl for NativeControlHost {
     fn create_native_control_core(this: &Self, parent: Rc<dyn IPlatformHandle>) -> Rc<dyn IPlatformHandle> {
         let Some(current_host) = this.current_host.borrow().clone() else {
@@ -141,6 +143,7 @@ impl NativeControlHostImpl for NativeControlHost {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl ControlImpl for NativeControlHost {
     fn on_create_automation_peer(this: &Self) -> Ref<crate::automation::peers::AutomationPeer> {
         crate::automation::peers::NativeControlHostPeer::new(this).upcast()

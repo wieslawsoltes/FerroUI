@@ -334,14 +334,14 @@ pub(crate) struct ValueStore {
 }
 
 #[cfg(all(feature = "language-binding", target_pointer_width = "64", not(feature = "tagged-weak-references")))]
-const _: () = assert!(std::mem::size_of::<OptionCell<WeakRef<FerroObject>>>() == 16);
+const _: () = assert!(std::mem::size_of::<OptionCell<WeakRef<FerroObject>>>() == 8);
 
 #[cfg(all(
     target_pointer_width = "64",
     not(feature = "tagged-weak-references"),
     not(all(debug_assertions, feature = "hot-reload"))
 ))]
-const _: () = assert!(std::mem::size_of::<ValueStore>() == 144);
+const _: () = assert!(std::mem::size_of::<ValueStore>() == 136);
 
 /// Where an object keeps the property values a language binding reads in its memory
 /// (docs/c-abi.md): offsets in bytes from the address of the object, and the number of slots.
@@ -395,7 +395,11 @@ impl StoreLayout {
 #[inline(always)]
 pub(super) fn own_shared<S: 'static>(stored: &S) -> Option<StoredShared> {
     let stored: &dyn Any = stored;
-    let shared = stored.downcast_ref::<StoredShared>().or_else(|| stored.downcast_ref::<Option<StoredShared>>()?.as_ref())?;
+    let shared = stored
+        .downcast_ref::<StoredShared>()
+        .or_else(|| stored.downcast_ref::<Option<StoredShared>>()?.as_ref())
+        .or_else(|| stored.downcast_ref::<ferroui_system::StoredSharedPure>().map(|s| s.as_shared()))
+        .or_else(|| stored.downcast_ref::<Option<ferroui_system::StoredSharedPure>>()?.as_ref().map(|s| s.as_shared()))?;
     (shared.owners() == 1).then(|| shared.clone())
 }
 
@@ -408,11 +412,19 @@ pub(super) fn of_shared<S: 'static>(shared: StoredShared) -> S {
         *place = Some(shared);
     } else if let Some(place) = place.downcast_mut::<Option<Option<StoredShared>>>() {
         *place = Some(Some(shared));
+    } else if let Some(place) = place.downcast_mut::<Option<ferroui_system::StoredSharedPure>>() {
+        // SAFETY: `of_shared::<StoredSharedPure>` is only called with a `StoredShared`
+        // obtained from a `StoredSharedPure` slot or its in-place `UnboxedShared`.
+        *place = Some(unsafe { ferroui_system::StoredSharedPure::from_shared_unchecked(shared) });
+    } else if let Some(place) = place.downcast_mut::<Option<Option<ferroui_system::StoredSharedPure>>>() {
+        // SAFETY: as above.
+        *place = Some(Some(unsafe { ferroui_system::StoredSharedPure::from_shared_unchecked(shared) }));
     }
     ferroui_system::expected!(stored, "a storage type of shared values")
 }
 
 #[cold]
+#[optimize(size)]
 #[inline(never)]
 fn slot_is_borrowed() -> ! {
     panic!("cannot mutate a property while it is borrowed via with_value")
@@ -792,6 +804,7 @@ impl ValueStore {
     }
 
     #[cold]
+    #[optimize(size)]
     #[inline(never)]
     fn read_effective_held<S: StyledValue>(rare: &ValueStoreRareExt, id: u32) -> Option<S> {
         // What it reads is held as long as the clone is made.
@@ -935,6 +948,7 @@ impl ValueStore {
     /// Promotes an inline slot for `property` into `rare.effective_values`, preserving its
     /// priority and value without raising duplicate notifications.
     #[cold]
+    #[optimize(size)]
     #[inline(never)]
     fn promote_inline_slot(&self, owner: &FerroObject, property: &'static FerroProperty) -> Option<EffectiveValueRef> {
         let idx = self.find_inline_index(property.id())?;
@@ -1689,6 +1703,7 @@ impl ValueStore {
     /// The value of `property` with a priority other than the local value, as the store keeps
     /// it: an entry of the immediate value frame of the priority.
     #[cold]
+    #[optimize(size)]
     #[inline(never)]
     fn set_frame_value<S: StyledValue>(
         &self,
@@ -2216,70 +2231,86 @@ impl ValueStore {
         }
     }
 
+    #[inline(never)]
+    fn lookup_given_raw(&self, id: u32, allow_in_place: bool) -> (*const (), *const ValueStoreRareExt) {
+        let word = self.rare.raw_word();
+        if word.is_null() {
+            return (std::ptr::null(), std::ptr::null());
+        }
+        let addr = word.addr();
+        if addr & side_cell::IS_STATE != 0 {
+            if allow_in_place && !self.flag(style_part::FLAG_STYLE_GOING) {
+                // SAFETY: `IS_STATE` marks a non-null `StyleState` pointer owned by `SideCell`.
+                let state = unsafe { &*(word.map_addr(|a| a & !side_cell::IS_STATE) as *const crate::styling::engine::StyleState) };
+                if let Some(winner) = state.winner(id) {
+                    #[cfg(test)]
+                    template_part::count_asked();
+                    return (winner.data(), std::ptr::null());
+                }
+            }
+            return (std::ptr::null(), std::ptr::null());
+        }
+        if addr & side_cell::IS_TEMPLATE != 0 {
+            if allow_in_place && !self.flag(style_part::FLAG_STYLE_GOING) {
+                // SAFETY: `IS_TEMPLATE` marks a non-null `TemplatePart` pointer owned by `SideCell`.
+                let part = unsafe {
+                    template_part::Part::new(std::ptr::NonNull::new_unchecked(
+                        word.map_addr(|a| a & !side_cell::MARKS) as *mut template_part::TemplatePart,
+                    ))
+                };
+                match unsafe { part.direct_data_of(id) } {
+                    template_part::DirectData::Found(ptr) => {
+                        #[cfg(test)]
+                        template_part::count_asked();
+                        return (ptr, std::ptr::null());
+                    }
+                    template_part::DirectData::Indirect => return (std::ptr::null(), std::ptr::null()),
+                    template_part::DirectData::Miss => {}
+                }
+                if let Some(winner) = unsafe { part.style_ref() }.and_then(|s| s.winner(id)) {
+                    #[cfg(test)]
+                    template_part::count_asked();
+                    return (winner.data(), std::ptr::null());
+                }
+            }
+            return (std::ptr::null(), std::ptr::null());
+        }
+        (std::ptr::null(), word as *const ValueStoreRareExt)
+    }
+
+    #[inline(never)]
+    fn lookup_rare_style_ptr(&self, rare: &ValueStoreRareExt, id: u32, allow_in_place: bool) -> *const () {
+        if allow_in_place && !self.flag(style_part::FLAG_STYLE_GOING) && !self.flag(template_part::FLAG_TEMPLATE_PART) {
+            if let Some(winner) = unsafe { rare.style.peek() }.and_then(|s| s.winner(id)) {
+                #[cfg(test)]
+                template_part::count_asked();
+                return winner.data();
+            }
+        }
+        std::ptr::null()
+    }
+
     /// The value of a property without a slot, for which the object may have another one: its effective value, which is where all that has more than one
     /// source is, or that of a template or the state its styles give it. What is left is a function of its own, so that this one saves no registers for it.
-    /// It is compiled once for each storage type, and once more for each value type that has it with others: a template or a style gives a value of the value type.
+    /// The type-independent SideCell/StyleState/TemplatePart dispatch lives in `lookup_given_raw` once for the whole binary.
     #[inline(never)]
     fn get_given_value<T: StyledValue>(&self, owner: &FerroObject, property: &'static StoredProperty<T::Storage>) -> T {
-        let word = self.rare.raw_word();
-        if !word.is_null() {
-            let id = property.as_property().id();
-            let addr = word.addr();
-            if addr & side_cell::IS_STATE != 0 {
-                if is_cloned_in_place::<T>() && !self.flag(style_part::FLAG_STYLE_GOING) {
-                    // SAFETY: `IS_STATE` marks a non-null `StyleState` pointer owned by `SideCell`.
-                    let state = unsafe { &*(word.map_addr(|a| a & !side_cell::IS_STATE) as *const crate::styling::engine::StyleState) };
-                    if let Some(winner) = state.winner(id) {
-                        #[cfg(test)]
-                        template_part::count_asked();
-                        // SAFETY: what a style gives a property is of the value type of the property.
-                        return unsafe { Self::clone_given_in_place(winner.data().cast::<T>()) };
-                    }
-                }
-            } else if addr & side_cell::IS_TEMPLATE != 0 {
-                if is_cloned_in_place::<T>() && !self.flag(style_part::FLAG_STYLE_GOING) {
-                    // SAFETY: `IS_TEMPLATE` marks a non-null `TemplatePart` pointer owned by `SideCell`.
-                    let part = unsafe {
-                        template_part::Part::new(std::ptr::NonNull::new_unchecked(
-                            word.map_addr(|a| a & !side_cell::MARKS) as *mut template_part::TemplatePart,
-                        ))
-                    };
-                    match unsafe { part.direct_value_of::<T>(id) } {
-                        template_part::DirectTemplate::Found(value) => {
-                            #[cfg(test)]
-                            template_part::count_asked();
-                            return unsafe { Self::clone_given_in_place(value) };
-                        }
-                        template_part::DirectTemplate::Indirect => {
-                            return self.get_value_from_elsewhere(owner, property);
-                        }
-                        template_part::DirectTemplate::Miss => {}
-                    }
-                    if let Some(winner) = unsafe { part.style_ref() }.and_then(|s| s.winner(id)) {
-                        #[cfg(test)]
-                        template_part::count_asked();
-                        // SAFETY: what a style gives a property is of the value type of the property.
-                        return unsafe { Self::clone_given_in_place(winner.data().cast::<T>()) };
-                    }
-                }
-            } else {
-                // SAFETY: non-null with low tag bits clear is the owned `Box<ValueStoreRareExt>`.
-                let rare = unsafe { &*(word as *const ValueStoreRareExt) };
-                if let Some(stored) = self.read_effective_in::<T::Storage>(rare, id) {
-                    // SAFETY: an effective value has what `StyledProperty<T>` stored.
-                    return unsafe { T::from_storage_trusted(stored) };
-                }
-                if is_cloned_in_place::<T>()
-                    && !self.flag(style_part::FLAG_STYLE_GOING)
-                    && !self.flag(template_part::FLAG_TEMPLATE_PART)
-                {
-                    if let Some(winner) = unsafe { rare.style.peek() }.and_then(|s| s.winner(id)) {
-                        #[cfg(test)]
-                        template_part::count_asked();
-                        // SAFETY: what a style gives a property is of the value type of the property.
-                        return unsafe { Self::clone_given_in_place(winner.data().cast::<T>()) };
-                    }
-                }
+        let id = property.as_property().id();
+        let (direct, rare_ptr) = self.lookup_given_raw(id, is_cloned_in_place::<T>());
+        if !direct.is_null() {
+            // SAFETY: what a style or template gives a property is of the value type of the property.
+            return unsafe { Self::clone_given_in_place(direct.cast::<T>()) };
+        }
+        if !rare_ptr.is_null() {
+            // SAFETY: non-null with low tag bits clear is the owned `Box<ValueStoreRareExt>`.
+            let rare = unsafe { &*rare_ptr };
+            if let Some(stored) = self.read_effective_in::<T::Storage>(rare, id) {
+                // SAFETY: an effective value has what `StyledProperty<T>` stored.
+                return unsafe { T::from_storage_trusted(stored) };
+            }
+            let style_ptr = self.lookup_rare_style_ptr(rare, id, is_cloned_in_place::<T>());
+            if !style_ptr.is_null() {
+                return unsafe { Self::clone_given_in_place(style_ptr.cast::<T>()) };
             }
         }
         self.get_value_from_elsewhere(owner, property)
@@ -2290,17 +2321,22 @@ impl ValueStore {
     #[inline(never)]
     fn get_value_from_elsewhere<T: StyledValue>(&self, owner: &FerroObject, property: &'static StoredProperty<T::Storage>) -> T {
         let prop = property.as_property();
-        let inherited = if prop.inherits() {
-            self.inherited_value::<T::Storage>(prop)
-        } else {
+        if !prop.inherits() {
             if let Some(given) = self.given_data(prop.id()) {
                 // SAFETY: what a template or a style gives a property is of the value type of the property, and in the box they give.
                 return unsafe { clone_in_place(given.cast::<T>(), || self.given_value(prop.id())) };
             }
-            None
-        };
+        }
         // SAFETY: the metadata of the property and the holders have what `StyledProperty<T>` stored.
-        unsafe { T::from_storage_trusted(inherited.unwrap_or_else(|| property.get_default_value_for(owner))) }
+        unsafe { T::from_storage_trusted(self.get_inherited_or_default::<T::Storage>(owner, property)) }
+    }
+
+    /// Out-of-line inheritance + default lookup monomorphized only on storage type `S` (17 types instead of every `T`).
+    #[inline(never)]
+    fn get_inherited_or_default<S: StyledValue>(&self, owner: &FerroObject, property: &'static StoredProperty<S>) -> S {
+        let prop = property.as_property();
+        let inherited = if prop.inherits() { self.inherited_value::<S>(prop) } else { None };
+        inherited.unwrap_or_else(|| property.get_default_value_for(owner))
     }
 
     /// The value of a property as the store keeps it, for who is lent one of another type.
@@ -2541,6 +2577,7 @@ impl ValueStore {
     }
 
     #[cold]
+    #[optimize(size)]
     #[inline(never)]
     fn coerce_default_stored_value<S: StyledValue>(
         &self,
@@ -3802,6 +3839,7 @@ impl ValueStore {
     }
 
     #[cold]
+    #[optimize(size)]
     #[inline(never)]
     fn overrides_current_value(
         entry: &Rc<dyn IValueEntry>,
@@ -4030,6 +4068,7 @@ struct EvaluatingGuard<'a> {
 }
 
 #[cold]
+#[optimize(size)]
 #[inline(never)]
 fn record_deferred_clear(current: &dyn EffectiveValueDyn, changed_value_entry: bool) {
     current.begin_reevaluation(true, changed_value_entry);

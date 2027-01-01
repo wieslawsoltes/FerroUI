@@ -15,6 +15,7 @@ pub struct PolyLineSegment {
 ferro_class!(PolyLineSegment: PathSegment);
 crate::ferro_class_info!(PolyLineSegment { new: PolyLineSegment::new });
 
+#[crate::ferro_override]
 impl FerroObjectImpl for PolyLineSegment {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
@@ -22,6 +23,7 @@ impl FerroObjectImpl for PolyLineSegment {
     }
 }
 
+#[crate::ferro_override]
 impl PathSegmentImpl for PolyLineSegment {
     fn apply_to(this: &Self, ctx: &mut dyn IGeometryContext) {
         let is_stroked = this.is_stroked();

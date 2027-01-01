@@ -78,6 +78,7 @@ ferroui_base::ferro_overrides! { impl FerroObjectImpl for ContentControl {
     }
 } }
 
+#[ferroui_base::ferro_override]
 impl ContentControlImpl for ContentControl {
     fn register_content_presenter(this: &Self, presenter: &ContentPresenter) -> bool {
         if presenter.name().as_deref() == Some("PART_ContentPresenter") {

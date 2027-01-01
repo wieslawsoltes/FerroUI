@@ -15,6 +15,7 @@ const XML_NAMESPACES_0: rt::XmlNamespaceTable = &[
 /// Populates `root` from the document of the class (`populate_handlers_attachedevent_xaml`), with a root service provider
 /// over `service_provider` (`XamlIlRuntimeHelpers.CreateRootServiceProviderV3`), as the
 /// run-time loader populates it.
+#[optimize(size)]
 pub fn populate(
     service_provider: ::core::option::Option<::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>>,
     root: &::ferroui_base::Ref<crate::support::xaml::event_tests::MyPanel>,
@@ -32,6 +33,7 @@ pub fn populate(
 static POPULATE_HANDLERS_ATTACHEDEVENT_XAML_DOCUMENT: rt::DocumentInfo = rt::DocumentInfo { base_uri: ::core::option::Option::Some("ferres://FerroUI.Markup.Xaml.UnitTests/Handlers/AttachedEvent.xaml"), namespaces: XML_NAMESPACES_0 };
 
 /// Generated from `Handlers/AttachedEvent.xaml`.
+#[optimize(size)]
 pub fn populate_handlers_attachedevent_xaml(
     service_provider: ::core::option::Option<::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>>,
     root: &::ferroui_base::Ref<crate::support::xaml::event_tests::MyPanel>,
@@ -69,6 +71,7 @@ pub fn populate_handlers_attachedevent_xaml(
 /// public document with the URI `uri` (compared as upstream's `OrdinalIgnoreCase`,
 /// `rt::uri_equals`); `Ok(None)` if this file has no such document, the load error of the build
 /// if it fails.
+#[optimize(size)]
 pub fn try_load(
     _service_provider: ::core::option::Option<&::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>>,
     uri: &str,

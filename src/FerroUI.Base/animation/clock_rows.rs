@@ -210,6 +210,7 @@ impl ClockRows {
     }
 
     #[cold]
+    #[optimize(size)]
     #[inline(never)]
     fn tell_the_clock(&self, rests: bool) -> Option<SignedDuration> {
         let clock = self.clock.upgrade()?;

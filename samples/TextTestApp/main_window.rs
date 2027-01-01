@@ -144,6 +144,7 @@ fn tag_of<T: Clone + 'static>(item: &Option<BoxedValue>) -> Option<T> {
     tag.downcast_ref::<T>().cloned()
 }
 
+#[ferroui_base::ferro_override]
 impl InputElementImpl for MainWindow {
     fn on_key_down(this: &Self, e: &KeyEventArgs) {
         if e.key == Key::F5 {

@@ -45,6 +45,7 @@ ferro_class_info!(ContentPage {
 
 ferro_impl_classes!(ContentPage: VisualImpl, LayoutableImpl, InteractiveImpl, InputElementImpl);
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for ContentPage {
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         Self::parent_on_property_changed(this, change);
@@ -68,6 +69,7 @@ ferroui_base::ferro_overrides! { impl StyledElementImpl for ContentPage {
     }
 } }
 
+#[ferroui_base::ferro_override]
 impl TemplatedControlImpl for ContentPage {
     fn on_apply_template(this: &Self, e: &TemplateAppliedEventArgs) {
         Self::parent_on_apply_template(this, e);
@@ -82,6 +84,7 @@ impl TemplatedControlImpl for ContentPage {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl PageImpl for ContentPage {
     fn update_content_safe_area_padding(this: &Self) {
         let applies = this.automatically_apply_safe_area_padding();
@@ -124,6 +127,7 @@ impl PageImpl for ContentPage {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl ControlImpl for ContentPage {
     fn on_create_automation_peer(this: &Self) -> Ref<crate::automation::peers::AutomationPeer> {
         crate::automation::peers::ContentPageAutomationPeer::new(this).upcast()

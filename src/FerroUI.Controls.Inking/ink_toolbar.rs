@@ -86,6 +86,7 @@ ferro_class_info!(InkToolbar { new: InkToolbar::new, markup: {
     ],
 } });
 ferro_impl_classes!(InkToolbar:StyledElementImpl,InteractiveImpl);
+#[ferroui_base::ferro_override]
 impl LayoutableImpl for InkToolbar {
     fn measure_override(this: &Self, available_size: Size) -> Size {
         if this.active_tool().is_none() {
@@ -107,6 +108,7 @@ impl LayoutableImpl for InkToolbar {
         final_size
     }
 }
+#[ferroui_base::ferro_override]
 impl StackPanelImpl for InkToolbar {
     fn arrange_child(
         this: &Self,
@@ -122,6 +124,7 @@ impl StackPanelImpl for InkToolbar {
         );
     }
 }
+#[ferroui_base::ferro_override]
 impl VisualImpl for InkToolbar {
     fn render(this: &Self, context: &mut DrawingContext) {
         this.border_renderer.borrow_mut().render(
@@ -139,6 +142,7 @@ impl VisualImpl for InkToolbar {
         Some(this.corner_radius())
     }
 }
+#[ferroui_base::ferro_override]
 impl InputElementImpl for InkToolbar {
     fn on_key_down(this: &Self, event: &KeyEventArgs) {
         Self::parent_on_key_down(this, event);
@@ -186,12 +190,14 @@ impl InputElementImpl for InkToolbar {
         event.set_handled(true);
     }
 }
+#[ferroui_base::ferro_override]
 impl ControlImpl for InkToolbar {
     fn on_create_automation_peer(this: &Self) -> Ref<ferroui_controls::automation::peers::AutomationPeer> {
         super::InkToolbarAutomationPeer::new(this).upcast()
     }
 }
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for InkToolbar {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
@@ -229,6 +235,7 @@ impl FerroObjectImpl for InkToolbar {
         }
     }
 }
+#[ferroui_base::ferro_override]
 impl PanelImpl for InkToolbar {
     fn children_changed(this: &Self, e: &NotifyCollectionChangedEventArgs<'_, Ref<Control>>) {
         Self::parent_children_changed(this, e);

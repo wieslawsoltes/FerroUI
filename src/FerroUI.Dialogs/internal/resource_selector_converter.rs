@@ -19,8 +19,10 @@ ferro_class_info!(ResourceSelectorConverter {
     interfaces: [Rc<dyn IValueConverter> => ResourceSelectorConverter::as_value_converter],
 });
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for ResourceSelectorConverter {}
 
+#[ferroui_base::ferro_override]
 impl ResourceProviderImpl for ResourceSelectorConverter {}
 
 impl ResourceSelectorConverter {

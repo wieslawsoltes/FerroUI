@@ -28,6 +28,7 @@ ferro_impl_classes!(
 
 ferroui_base::ferro_impl_classes!(Line: FerroObjectImpl);
 
+#[ferroui_base::ferro_override]
 impl ShapeImpl for Line {
     fn create_defining_geometry(this: &Self) -> Option<Ref<Geometry>> {
         Some(LineGeometry::with_points(this.start_point(), this.end_point()).upcast())

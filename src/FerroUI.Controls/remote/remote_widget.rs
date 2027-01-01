@@ -54,6 +54,7 @@ fn platform_pixel_format(format: ProtocolPixelFormat) -> PixelFormat {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for RemoteWidget {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
@@ -81,6 +82,7 @@ impl FerroObjectImpl for RemoteWidget {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl LayoutableImpl for RemoteWidget {
     fn arrange_core(this: &Self, final_rect: Rect) {
         if this.mode.get() == SizingMode::Local {
@@ -96,6 +98,7 @@ impl LayoutableImpl for RemoteWidget {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl VisualImpl for RemoteWidget {
     fn render(this: &Self, context: &mut DrawingContext) {
         let last_frame = this.last_frame.borrow().clone();

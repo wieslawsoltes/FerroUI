@@ -468,8 +468,10 @@ pub struct OwnTransition {
 }
 
 ferro_class!(OwnTransition: DoubleTransition);
+#[crate::ferro_override]
 impl FerroObjectImpl for OwnTransition {}
 
+#[crate::ferro_override]
 impl TransitionBaseImpl for OwnTransition {
     fn apply(this: &Self, control: &Animatable, _: Rc<dyn IClock>, _: &BoxedValue, new_value: &BoxedValue) -> Rc<dyn IDisposable> {
         let value: &dyn AnyValue = &**new_value;

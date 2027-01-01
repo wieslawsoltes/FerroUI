@@ -64,18 +64,21 @@ ferroui_base::ferro_overrides! { impl FerroObjectImpl for OverlayPopupHost {
     }
 } }
 
+#[ferroui_base::ferro_override]
 impl InteractiveImpl for OverlayPopupHost {
     fn interactive_parent(this: &Self) -> Option<Ref<Interactive>> {
         this.parent().and_then(|parent| parent.cast::<Interactive>())
     }
 }
 
+#[ferroui_base::ferro_override]
 impl InputElementImpl for OverlayPopupHost {
     fn is_focus_scope(_this: &Self) -> bool {
         true
     }
 }
 
+#[ferroui_base::ferro_override]
 impl LayoutableImpl for OverlayPopupHost {
     fn arrange_override(this: &Self, final_size: Size) -> Size {
         let mut reposition = false;

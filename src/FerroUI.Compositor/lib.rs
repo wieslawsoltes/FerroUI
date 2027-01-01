@@ -36,6 +36,7 @@ pub(crate) mod platform {
 pub fn ensure_compositor_hooks() {
     static INIT: std::sync::Once = std::sync::Once::new();
     INIT.call_once(|| {
+        effects::install_custom_effect_graph_hooks();
         ferroui_rendering_contracts::rendering::composition::effects::register_custom_effect_graph_painter(
             effects::push_custom_effect_graph_impl,
             effects::pop_custom_effect_graph_impl,

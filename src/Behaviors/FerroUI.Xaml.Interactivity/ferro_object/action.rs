@@ -27,6 +27,7 @@ ferro_class! {
 
 ferroui_base::ferro_impl_classes!(Action: FerroObjectImpl);
 
+#[ferroui_base::ferro_override]
 impl ActionImpl for Action {
     fn execute(_this: &Self, _sender: Option<&BoxedValue>, _parameter: Option<&BoxedValue>) -> Option<BoxedValue> {
         panic!("Action is abstract: 'execute' must be implemented by the deriving class")

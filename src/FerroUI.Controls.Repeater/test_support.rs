@@ -181,12 +181,14 @@ ferro_class!(TestRoot: Decorator);
 ferro_impl_classes!(TestRoot: VisualImpl, InteractiveImpl, ControlImpl);
 
 /// The root is a focus scope, as upstream's `TestRoot` (`IFocusScope`).
+#[ferroui_base::ferro_override]
 impl InputElementImpl for TestRoot {
     fn is_focus_scope(_this: &Self) -> bool {
         true
     }
 }
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for TestRoot {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
@@ -215,6 +217,7 @@ ferroui_base::ferro_overrides! { impl StyledElementImpl for TestRoot {
     }
 } }
 
+#[ferroui_base::ferro_override]
 impl LayoutableImpl for TestRoot {
     fn measure_override(this: &Self, _available_size: Size) -> Size {
         Self::parent_measure_override(this, this.client_size())

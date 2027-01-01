@@ -149,6 +149,7 @@ fn the_entries_of_a_unit_become_runs_called_where_they_were() {
     assert_eq!(
         functions[0],
         "/// Run 0 of `build_t_xaml` (`t.xaml`): entries of the unit `Controls/Button.xaml` (#568).\n\
+         #[optimize(size)]\n\
          fn build_t_xaml_unit_0(\n    \
          context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,\n    \
          dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,\n\

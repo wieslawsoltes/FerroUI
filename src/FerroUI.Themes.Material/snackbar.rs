@@ -266,6 +266,7 @@ ferro_class_info!(MaterialSnackbarHost {
 });
 ferro_impl_classes!(MaterialSnackbarHost: StyledElementImpl, InteractiveImpl, InputElementImpl, LayoutableImpl, ControlImpl);
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for MaterialSnackbarHost {
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         Self::parent_on_property_changed(this, change);
@@ -293,6 +294,7 @@ impl FerroObjectImpl for MaterialSnackbarHost {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl VisualImpl for MaterialSnackbarHost {
     fn on_attached_to_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
         Self::parent_on_attached_to_visual_tree(this, e);
@@ -318,6 +320,7 @@ impl VisualImpl for MaterialSnackbarHost {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl TemplatedControlImpl for MaterialSnackbarHost {
     fn on_apply_template(this: &Self, e: &TemplateAppliedEventArgs) {
         Self::parent_on_apply_template(this, e);
@@ -798,6 +801,7 @@ ferro_class_info!(MaterialSnackbar {
 });
 ferro_impl_classes!(MaterialSnackbar: StyledElementImpl, InteractiveImpl, InputElementImpl, LayoutableImpl, VisualImpl);
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for MaterialSnackbar {
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         Self::parent_on_property_changed(this, change);
@@ -821,12 +825,14 @@ impl FerroObjectImpl for MaterialSnackbar {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl ControlImpl for MaterialSnackbar {
     fn on_create_automation_peer(this: &Self) -> Ref<AutomationPeer> {
         ControlAutomationPeer::new(this).upcast()
     }
 }
 
+#[ferroui_base::ferro_override]
 impl TemplatedControlImpl for MaterialSnackbar {
     fn on_apply_template(this: &Self, e: &TemplateAppliedEventArgs) {
         Self::parent_on_apply_template(this, e);

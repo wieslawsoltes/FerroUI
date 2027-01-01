@@ -20,6 +20,7 @@ struct FixedNavigateToAction {
 ferro_class!(FixedNavigateToAction: NavigateToAction);
 ferroui_base::ferro_impl_classes!(FixedNavigateToAction: FerroObjectImpl, StyledElementImpl, StyledElementActionImpl);
 
+#[ferroui_base::ferro_override]
 impl NavigateToActionImpl for FixedNavigateToAction {
     fn resolve_view_model(this: &Self) -> Option<RoutableViewModel> {
         Some(this.view_model.clone())

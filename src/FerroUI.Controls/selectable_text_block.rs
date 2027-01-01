@@ -137,6 +137,7 @@ ferroui_base::ferro_overrides! { impl FerroObjectImpl for SelectableTextBlock {
     }
 } }
 
+#[ferroui_base::ferro_override]
 impl InputElementImpl for SelectableTextBlock {
     fn on_got_focus(this: &Self, e: &FocusChangedEventArgs) {
         Self::parent_on_got_focus(this, e);
@@ -350,6 +351,7 @@ impl InputElementImpl for SelectableTextBlock {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl TextBlockImpl for SelectableTextBlock {
     fn create_text_layout(this: &Self, text: Option<&str>) -> Rc<TextLayout> {
         // The run properties the text block keeps between layouts (desktop-performance.md, section

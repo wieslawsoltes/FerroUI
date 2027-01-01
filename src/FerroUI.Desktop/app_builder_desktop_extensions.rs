@@ -218,12 +218,12 @@ fn register_app_notifications() {
     ferroui_win32::Win32AppNotificationManager::register();
 }
 
-#[cfg(target_os = "linux")]
+#[cfg(all(target_os = "linux", feature = "linux-dbus"))]
 fn register_app_notifications() {
     ferroui_freedesktop::DBusAppNotificationManager::register();
 }
 
-#[cfg(not(any(target_os = "macos", windows, target_os = "linux")))]
+#[cfg(not(any(target_os = "macos", windows, all(target_os = "linux", feature = "linux-dbus"))))]
 fn register_app_notifications() {}
 
 #[cfg(target_os = "macos")]
@@ -236,12 +236,12 @@ fn register_badge_notifications() {
     ferroui_win32::Win32BadgeNotificationManager::register();
 }
 
-#[cfg(target_os = "linux")]
+#[cfg(all(target_os = "linux", feature = "linux-dbus"))]
 fn register_badge_notifications() {
     ferroui_freedesktop::DBusBadgeNotificationManager::register();
 }
 
-#[cfg(not(any(target_os = "macos", windows, target_os = "linux")))]
+#[cfg(not(any(target_os = "macos", windows, all(target_os = "linux", feature = "linux-dbus"))))]
 fn register_badge_notifications() {}
 
 #[cfg(target_os = "macos")]

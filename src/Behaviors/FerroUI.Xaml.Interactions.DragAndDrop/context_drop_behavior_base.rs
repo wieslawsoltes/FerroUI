@@ -39,6 +39,7 @@ ferro_class! {
 
 ferroui_base::ferro_impl_classes!(ContextDropBehaviorBase: FerroObjectImpl, StyledElementImpl);
 
+#[ferroui_base::ferro_override]
 impl ContextDropBehaviorBaseImpl for ContextDropBehaviorBase {
     fn on_enter(
         _this: &Self,

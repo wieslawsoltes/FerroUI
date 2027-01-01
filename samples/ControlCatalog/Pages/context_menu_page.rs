@@ -60,6 +60,7 @@ ferro_class_info!(ContextMenuPage {
 });
 xaml_class!(ContextMenuPage, "/Pages/ContextMenuPage.xaml");
 
+#[ferroui_base::ferro_override]
 impl StyledElementImpl for ContextMenuPage {
     fn on_data_context_changed(this: &Self) {
         // Taken out first: the view of a model is set without a borrow of the field held.

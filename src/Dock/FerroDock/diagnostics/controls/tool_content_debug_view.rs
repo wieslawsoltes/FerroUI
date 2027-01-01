@@ -18,6 +18,7 @@ ferro_class_info!(ToolContentDebugView {
     new: ToolContentDebugView::new
 });
 ferro_impl_classes!(ToolContentDebugView:StyledElementImpl,VisualImpl,LayoutableImpl,InteractiveImpl,InputElementImpl,ControlImpl,TemplatedControlImpl,ContentControlImpl);
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for ToolContentDebugView {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);

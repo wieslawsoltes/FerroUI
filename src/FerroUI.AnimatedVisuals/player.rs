@@ -302,6 +302,7 @@ ferro_properties! { impl AnimatedVisualPlayer {
     );
 } }
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for AnimatedVisualPlayer {
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         Self::parent_on_property_changed(this, change);
@@ -331,6 +332,7 @@ impl FerroObjectImpl for AnimatedVisualPlayer {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl VisualImpl for AnimatedVisualPlayer {
     fn on_attached_to_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
         Self::parent_on_attached_to_visual_tree(this, e);
@@ -351,6 +353,7 @@ impl VisualImpl for AnimatedVisualPlayer {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl LayoutableImpl for AnimatedVisualPlayer {
     fn measure_override(this: &Self, available_size: Size) -> Size {
         let child = Self::parent_measure_override(this, available_size);

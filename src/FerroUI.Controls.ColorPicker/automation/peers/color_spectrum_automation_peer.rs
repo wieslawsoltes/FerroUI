@@ -21,6 +21,7 @@ ferroui_base::ferro_class_info!(ColorSpectrumAutomationPeer {
     interfaces: [Rc<dyn IValueProvider> => ColorSpectrumAutomationPeer::as_value_provider]
 });
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for ColorSpectrumAutomationPeer {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);

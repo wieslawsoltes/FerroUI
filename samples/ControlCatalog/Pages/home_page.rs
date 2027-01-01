@@ -50,6 +50,7 @@ ferro_class_info!(HomePage {
 });
 xaml_class!(HomePage, "/Pages/HomePage.xaml");
 
+#[ferroui_base::ferro_override]
 impl VisualImpl for HomePage {
     fn on_attached_to_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
         Self::parent_on_attached_to_visual_tree(this, e);

@@ -68,6 +68,7 @@ ferro_impl_classes!(
     ContentControlImpl
 );
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for SampleSection {
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         Self::parent_on_property_changed(this, change);
@@ -87,6 +88,7 @@ impl FerroObjectImpl for SampleSection {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl ControlImpl for SampleSection {
     fn on_size_changed(this: &Self, e: &SizeChangedEventArgs) {
         Self::parent_on_size_changed(this, e);

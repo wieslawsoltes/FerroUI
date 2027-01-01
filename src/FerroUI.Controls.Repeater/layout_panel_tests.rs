@@ -26,6 +26,7 @@ struct RetainingStateLayout {
 }
 ferro_class!(RetainingStateLayout: NonVirtualizingLayout);
 ferro_impl_classes!(RetainingStateLayout: FerroObjectImpl, LayoutImpl);
+#[ferroui_base::ferro_override]
 impl NonVirtualizingLayoutImpl for RetainingStateLayout {
     fn initialize_for_context_core(this: &Self, context: &Ref<NonVirtualizingLayoutContext>) {
         assert!(context.layout_state().is_none());

@@ -14,6 +14,7 @@ pub struct ContentPageAutomationPeer {
 ferro_class!(ContentPageAutomationPeer: ControlAutomationPeer);
 ferroui_base::ferro_class_info!(ContentPageAutomationPeer {});
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for ContentPageAutomationPeer {}
 ferroui_base::ferro_impl_classes!(ContentPageAutomationPeer: ControlAutomationPeerImpl);
 

@@ -138,15 +138,6 @@ impl Layoutable {
 
 ferro_class! {
     Layoutable: Visual, virtuals LayoutableImpl: VisualImpl {
-        /// Creates the visual children of the control, if necessary.
-        fn apply_template(this);
-        /// The default implementation of the control's measure pass.
-        ///
-        /// This calculates the desired size taking into account the control's
-        /// margin and min/max/explicit size, and calls `measure_override` for
-        /// the content. Usually `measure_override` is what you want to
-        /// override.
-        fn measure_core(this, available_size: Size) -> Size;
         /// Measures the control and its child elements as part of a layout
         /// pass. Returns the size the control would like to be.
         fn measure_override(this, available_size: Size) -> Size;
@@ -165,18 +156,29 @@ ferro_class! {
         /// children hold.
         fn measure_hold_override(this, constraint: Size) -> Option<crate::layout::MeasureHold>,
             follows measure_override else Layoutable::holds_nothing;
-        /// The default implementation of the control's arrange pass.
-        ///
-        /// This calculates the final bounds taking into account the control's
-        /// margin, alignment and size constraints, and calls
-        /// `arrange_override` for the content. Usually `arrange_override` is
-        /// what you want to override.
-        fn arrange_core(this, final_rect: Rect);
         /// Positions child elements as part of a layout pass. Returns the
         /// size used.
         fn arrange_override(this, final_size: Size) -> Size;
-        /// Called by `invalidate_measure`.
-        fn on_measure_invalidated(this);
+        cold {
+            /// Creates the visual children of the control, if necessary.
+            fn apply_template(this);
+            /// The default implementation of the control's measure pass.
+            ///
+            /// This calculates the desired size taking into account the control's
+            /// margin and min/max/explicit size, and calls `measure_override` for
+            /// the content. Usually `measure_override` is what you want to
+            /// override.
+            fn measure_core(this, available_size: Size) -> Size;
+            /// The default implementation of the control's arrange pass.
+            ///
+            /// This calculates the final bounds taking into account the control's
+            /// margin, alignment and size constraints, and calls
+            /// `arrange_override` for the content. Usually `arrange_override` is
+            /// what you want to override.
+            fn arrange_core(this, final_rect: Rect);
+            /// Called by `invalidate_measure`.
+            fn on_measure_invalidated(this);
+        }
     }
 }
 crate::ferro_class_info!(Layoutable { new: Layoutable::new });
@@ -214,6 +216,7 @@ crate::ferro_overrides! { impl StyledElementImpl for Layoutable {
     }
 } }
 
+#[crate::ferro_override]
 impl VisualImpl for Layoutable {
     /// `render` is the one of the base class, and so is what a new size does to it: a class
     /// that draws nothing is not drawn again when it is resized (section 9.89).
@@ -240,6 +243,7 @@ impl VisualImpl for Layoutable {
     }
 }
 
+#[crate::ferro_override]
 impl LayoutableImpl for Layoutable {
     fn apply_template(_this: &Self) {}
 
@@ -1105,6 +1109,7 @@ impl Layoutable {
     }
 
     #[cold]
+    #[optimize(size)]
     #[inline(never)]
     fn use_winui_measure_rounding_held(&self) -> bool {
         self.get_value(Self::use_winui_measure_rounding_property())
@@ -1341,6 +1346,7 @@ impl Layoutable {
 
     /// The same of a presentation source that does not lend its layout manager.
     #[cold]
+    #[optimize(size)]
     #[inline(never)]
     fn ask_layout_root(&self, source: &dyn crate::rendering::IPresentationSource, asked: Option<Asked>) {
         match asked {

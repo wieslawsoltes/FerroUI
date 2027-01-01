@@ -97,6 +97,7 @@ ferro_class_info!(MacOSTheme {
     },
 });
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for MacOSTheme {
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         Self::parent_on_property_changed(this, change);

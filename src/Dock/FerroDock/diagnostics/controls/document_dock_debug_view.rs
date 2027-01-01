@@ -18,6 +18,7 @@ ferro_class_info!(DocumentDockDebugView {
     new: DocumentDockDebugView::new
 });
 ferro_impl_classes!(DocumentDockDebugView:StyledElementImpl,VisualImpl,LayoutableImpl,InteractiveImpl,InputElementImpl,ControlImpl,TemplatedControlImpl,ContentControlImpl);
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for DocumentDockDebugView {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);

@@ -21,6 +21,7 @@ ferro_impl_classes!(Rectangle: StyledElementImpl, VisualImpl, InteractiveImpl, I
 
 ferroui_base::ferro_impl_classes!(Rectangle: FerroObjectImpl);
 
+#[ferroui_base::ferro_override]
 impl ShapeImpl for Rectangle {
     fn create_defining_geometry(this: &Self) -> Option<Ref<Geometry>> {
         let rect = Rect::from_size(this.bounds().size()).deflate(this.stroke_thickness() / 2.0);
@@ -38,6 +39,7 @@ impl ShapeImpl for Rectangle {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl LayoutableImpl for Rectangle {
     fn measure_override(this: &Self, _available_size: Size) -> Size {
         Size::new(this.stroke_thickness(), this.stroke_thickness())

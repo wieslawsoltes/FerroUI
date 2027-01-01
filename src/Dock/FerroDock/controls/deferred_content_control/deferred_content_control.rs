@@ -34,6 +34,7 @@ pub struct DeferredContentControl {
 ferro_class!(DeferredContentControl:ContentControl);
 ferro_class_info!(DeferredContentControl{new:DeferredContentControl::new,markup:{attributes:[TemplatePart("PART_ContentPresenter",type(Ref<ContentPresenter>))]}});
 ferro_impl_classes!(DeferredContentControl:StyledElementImpl,LayoutableImpl,InteractiveImpl,InputElementImpl,ControlImpl,ContentControlImpl);
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for DeferredContentControl {
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         Self::parent_on_property_changed(this, change);
@@ -50,6 +51,7 @@ impl FerroObjectImpl for DeferredContentControl {
         }
     }
 }
+#[ferroui_base::ferro_override]
 impl VisualImpl for DeferredContentControl {
     fn on_attached_to_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
         Self::parent_on_attached_to_visual_tree(this, e);
@@ -60,6 +62,7 @@ impl VisualImpl for DeferredContentControl {
         this.remove_queued_presentation();
     }
 }
+#[ferroui_base::ferro_override]
 impl TemplatedControlImpl for DeferredContentControl {
     fn on_apply_template(this: &Self, e: &TemplateAppliedEventArgs) {
         Self::parent_on_apply_template(this, e);

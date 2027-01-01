@@ -30,6 +30,7 @@ fn increment(counter: &Cell<i32>) {
     counter.set(counter.get() + 1);
 }
 
+#[ferroui_base::ferro_override]
 impl BehaviorImpl for TestBehavior {
     fn on_attached(this: &Self) {
         increment(&this.attached_called);
@@ -160,6 +161,7 @@ pub(crate) struct TestBehaviorOfT {
 ferro_class!(TestBehaviorOfT: BehaviorOfT);
 ferroui_base::ferro_impl_classes!(TestBehaviorOfT: FerroObjectImpl);
 
+#[ferroui_base::ferro_override]
 impl BehaviorImpl for TestBehaviorOfT {
     fn on_attached(this: &Self) {
         Self::parent_on_attached(this);

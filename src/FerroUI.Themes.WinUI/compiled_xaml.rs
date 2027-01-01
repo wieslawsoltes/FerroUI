@@ -21,6 +21,7 @@ const XML_NAMESPACES_1: rt::XmlNamespaceTable = &[
 
 /// Populates `root` from the document of the class (`populate_winuitheme_xaml`) with every unit of the theme
 /// (`populate_with_parts` with the table of all units).
+#[optimize(size)]
 pub fn populate(
     service_provider: ::core::option::Option<::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>>,
     root: &::ferroui_base::Ref<crate::WinUITheme>,
@@ -32,6 +33,7 @@ pub fn populate(
 /// theme, in canonical order (#568, step 3): the builds of its dictionaries apply those units
 /// and leave the others out. With a root service provider over `service_provider`
 /// (`XamlIlRuntimeHelpers.CreateRootServiceProviderV3`), as the run-time loader populates it.
+#[optimize(size)]
 pub fn populate_with_parts(
     service_provider: ::core::option::Option<::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>>,
     root: &::ferroui_base::Ref<crate::WinUITheme>,
@@ -64,6 +66,7 @@ const POPULATE_WINUITHEME_XAML_XML_NAMESPACES_1: rt::XmlNamespaceTable = &[
 static POPULATE_WINUITHEME_XAML_DOCUMENT: rt::DocumentInfo = rt::DocumentInfo { base_uri: ::core::option::Option::Some("ferres://ferroui.themes.winui/WinUITheme.xaml"), namespaces: XML_NAMESPACES_0 };
 
 /// Generated from `WinUITheme.xaml`.
+#[optimize(size)]
 pub fn populate_winuitheme_xaml(
     service_provider: ::core::option::Option<::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>>,
     root: &::ferroui_base::Ref<crate::WinUITheme>,
@@ -183,6 +186,7 @@ pub fn populate_winuitheme_xaml(
 }
 
 /// Run 0 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/RichEditBox_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_0(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -194,6 +198,7 @@ fn populate_winuitheme_xaml_unit_0(
 }
 
 /// Run 1 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/Common_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_1(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -205,6 +210,7 @@ fn populate_winuitheme_xaml_unit_1(
 }
 
 /// Run 2 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/Hyperlink_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_2(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -216,6 +222,7 @@ fn populate_winuitheme_xaml_unit_2(
 }
 
 /// Run 3 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/ListBox_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_3(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -227,6 +234,7 @@ fn populate_winuitheme_xaml_unit_3(
 }
 
 /// Run 4 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/FlyoutPresenter_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_4(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -238,6 +246,7 @@ fn populate_winuitheme_xaml_unit_4(
 }
 
 /// Run 5 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/Button_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_5(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -249,6 +258,7 @@ fn populate_winuitheme_xaml_unit_5(
 }
 
 /// Run 6 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/CalendarDatePicker_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_6(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -260,6 +270,7 @@ fn populate_winuitheme_xaml_unit_6(
 }
 
 /// Run 7 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/CalendarView_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_7(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -271,6 +282,7 @@ fn populate_winuitheme_xaml_unit_7(
 }
 
 /// Run 8 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/Pivot_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_8(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -282,6 +294,7 @@ fn populate_winuitheme_xaml_unit_8(
 }
 
 /// Run 9 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/ProgressRing_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_9(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -293,6 +306,7 @@ fn populate_winuitheme_xaml_unit_9(
 }
 
 /// Run 10 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/PagerControl_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_10(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -304,6 +318,7 @@ fn populate_winuitheme_xaml_unit_10(
 }
 
 /// Run 11 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/Generic.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_11(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -404,6 +419,7 @@ fn populate_winuitheme_xaml_unit_11(
 }
 
 /// Run 12 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/Common_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_12(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -429,6 +445,7 @@ fn populate_winuitheme_xaml_unit_12(
 }
 
 /// Run 13 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/Common_themeresources_any.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_13(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -467,6 +484,7 @@ fn populate_winuitheme_xaml_unit_13(
 }
 
 /// Run 14 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/Deprecated_themeresources_any.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_14(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -487,6 +505,7 @@ fn populate_winuitheme_xaml_unit_14(
 }
 
 /// Run 15 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/TextBox_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_15(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -508,6 +527,7 @@ fn populate_winuitheme_xaml_unit_15(
 }
 
 /// Run 16 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/MenuFlyout_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_16(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -526,6 +546,7 @@ fn populate_winuitheme_xaml_unit_16(
 }
 
 /// Run 17 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/AcrylicBrush_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_17(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -632,6 +653,7 @@ fn populate_winuitheme_xaml_unit_17(
 }
 
 /// Run 18 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/RevealBrush_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_18(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -722,6 +744,7 @@ fn populate_winuitheme_xaml_unit_18(
 }
 
 /// Run 19 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/Deprecated_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_19(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -767,6 +790,7 @@ fn populate_winuitheme_xaml_unit_19(
 }
 
 /// Run 20 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/Hyperlink_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_20(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -779,6 +803,7 @@ fn populate_winuitheme_xaml_unit_20(
 }
 
 /// Run 21 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/HyperlinkButton_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_21(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -793,6 +818,7 @@ fn populate_winuitheme_xaml_unit_21(
 }
 
 /// Run 22 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/RadioButton_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_22(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -811,6 +837,7 @@ fn populate_winuitheme_xaml_unit_22(
 }
 
 /// Run 23 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/AppBarButton_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_23(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -831,6 +858,7 @@ fn populate_winuitheme_xaml_unit_23(
 }
 
 /// Run 24 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/AppBarSeparator_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_24(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -843,6 +871,7 @@ fn populate_winuitheme_xaml_unit_24(
 }
 
 /// Run 25 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/AppBarToggleButton_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_25(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -859,6 +888,7 @@ fn populate_winuitheme_xaml_unit_25(
 }
 
 /// Run 26 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/ListBox_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_26(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -879,6 +909,7 @@ fn populate_winuitheme_xaml_unit_26(
 }
 
 /// Run 27 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/ToggleSwitch_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_27(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -895,6 +926,7 @@ fn populate_winuitheme_xaml_unit_27(
 }
 
 /// Run 28 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/CommandBar_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_28(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -915,6 +947,7 @@ fn populate_winuitheme_xaml_unit_28(
 }
 
 /// Run 29 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/GridViewItem_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_29(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -933,6 +966,7 @@ fn populate_winuitheme_xaml_unit_29(
 }
 
 /// Run 30 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/ListViewItem_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_30(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -955,6 +989,7 @@ fn populate_winuitheme_xaml_unit_30(
 }
 
 /// Run 31 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/FlyoutPresenter_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_31(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -969,6 +1004,7 @@ fn populate_winuitheme_xaml_unit_31(
 }
 
 /// Run 32 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/Button_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_32(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -987,6 +1023,7 @@ fn populate_winuitheme_xaml_unit_32(
 }
 
 /// Run 33 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/ToggleButton_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_33(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -1005,6 +1042,7 @@ fn populate_winuitheme_xaml_unit_33(
 }
 
 /// Run 34 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/CornerRadius_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_34(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -1016,6 +1054,7 @@ fn populate_winuitheme_xaml_unit_34(
 }
 
 /// Run 35 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/MediaTransportControls_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_35(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -1032,6 +1071,7 @@ fn populate_winuitheme_xaml_unit_35(
 }
 
 /// Run 36 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/RepeatButton_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_36(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -1048,6 +1088,7 @@ fn populate_winuitheme_xaml_unit_36(
 }
 
 /// Run 37 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/CalendarDatePicker_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_37(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -1062,6 +1103,7 @@ fn populate_winuitheme_xaml_unit_37(
 }
 
 /// Run 38 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/CalendarView_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_38(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -1087,6 +1129,7 @@ fn populate_winuitheme_xaml_unit_38(
 }
 
 /// Run 39 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/CheckBox_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_39(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -1101,6 +1144,7 @@ fn populate_winuitheme_xaml_unit_39(
 }
 
 /// Run 40 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/ContentDialog_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_40(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -1121,6 +1165,7 @@ fn populate_winuitheme_xaml_unit_40(
 }
 
 /// Run 41 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/DatePicker_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_41(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -1144,6 +1189,7 @@ fn populate_winuitheme_xaml_unit_41(
 }
 
 /// Run 42 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/DateTimePickerFlyout_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_42(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -1156,6 +1202,7 @@ fn populate_winuitheme_xaml_unit_42(
 }
 
 /// Run 43 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/FlipView_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_43(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -1172,6 +1219,7 @@ fn populate_winuitheme_xaml_unit_43(
 }
 
 /// Run 44 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/FlipViewItem_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_44(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -1184,6 +1232,7 @@ fn populate_winuitheme_xaml_unit_44(
 }
 
 /// Run 45 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/Pivot_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_45(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -1214,6 +1263,7 @@ fn populate_winuitheme_xaml_unit_45(
 }
 
 /// Run 46 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/ScrollBar_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_46(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -1234,6 +1284,7 @@ fn populate_winuitheme_xaml_unit_46(
 }
 
 /// Run 47 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/ScrollViewer_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_47(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -1246,6 +1297,7 @@ fn populate_winuitheme_xaml_unit_47(
 }
 
 /// Run 48 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/Slider_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_48(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -1267,6 +1319,7 @@ fn populate_winuitheme_xaml_unit_48(
 }
 
 /// Run 49 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/TimePicker_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_49(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -1288,6 +1341,7 @@ fn populate_winuitheme_xaml_unit_49(
 }
 
 /// Run 50 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/ToolTip_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_50(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -1308,6 +1362,7 @@ fn populate_winuitheme_xaml_unit_50(
 }
 
 /// Run 51 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/RatingControl_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_51(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -1320,6 +1375,7 @@ fn populate_winuitheme_xaml_unit_51(
 }
 
 /// Run 52 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/InfoBadge_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_52(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -1336,6 +1392,7 @@ fn populate_winuitheme_xaml_unit_52(
 }
 
 /// Run 53 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/NavigationView_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_53(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -1348,6 +1405,7 @@ fn populate_winuitheme_xaml_unit_53(
 }
 
 /// Run 54 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/NavigationBackButton_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_54(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -1360,6 +1418,7 @@ fn populate_winuitheme_xaml_unit_54(
 }
 
 /// Run 55 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/PersonPicture_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_55(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -1376,6 +1435,7 @@ fn populate_winuitheme_xaml_unit_55(
 }
 
 /// Run 56 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/RefreshContainer_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_56(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -1388,6 +1448,7 @@ fn populate_winuitheme_xaml_unit_56(
 }
 
 /// Run 57 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/RefreshVisualizer_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_57(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -1400,6 +1461,7 @@ fn populate_winuitheme_xaml_unit_57(
 }
 
 /// Run 58 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/MenuBar_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_58(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -1416,6 +1478,7 @@ fn populate_winuitheme_xaml_unit_58(
 }
 
 /// Run 59 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/TreeView_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_59(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -1432,6 +1495,7 @@ fn populate_winuitheme_xaml_unit_59(
 }
 
 /// Run 60 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/ScrollView_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_60(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -1444,6 +1508,7 @@ fn populate_winuitheme_xaml_unit_60(
 }
 
 /// Run 61 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/SwipeControl_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_61(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -1456,6 +1521,7 @@ fn populate_winuitheme_xaml_unit_61(
 }
 
 /// Run 62 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/SplitButton_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_62(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -1472,6 +1538,7 @@ fn populate_winuitheme_xaml_unit_62(
 }
 
 /// Run 63 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/DropDownButton_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_63(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -1484,6 +1551,7 @@ fn populate_winuitheme_xaml_unit_63(
 }
 
 /// Run 64 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/RadioButtons_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_64(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -1496,6 +1564,7 @@ fn populate_winuitheme_xaml_unit_64(
 }
 
 /// Run 65 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/TabView_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_65(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -1512,6 +1581,7 @@ fn populate_winuitheme_xaml_unit_65(
 }
 
 /// Run 66 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/AutoSuggestBox_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_66(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -1526,6 +1596,7 @@ fn populate_winuitheme_xaml_unit_66(
 }
 
 /// Run 67 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/ComboBox_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_67(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -1544,6 +1615,7 @@ fn populate_winuitheme_xaml_unit_67(
 }
 
 /// Run 68 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/SplitView_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_68(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -1564,6 +1636,7 @@ fn populate_winuitheme_xaml_unit_68(
 }
 
 /// Run 69 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/ProgressBar_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_69(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -1580,6 +1653,7 @@ fn populate_winuitheme_xaml_unit_69(
 }
 
 /// Run 70 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/ProgressRing_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_70(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -1592,6 +1666,7 @@ fn populate_winuitheme_xaml_unit_70(
 }
 
 /// Run 71 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/NumberBox_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_71(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -1610,6 +1685,7 @@ fn populate_winuitheme_xaml_unit_71(
 }
 
 /// Run 72 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/Expander_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_72(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -1630,6 +1706,7 @@ fn populate_winuitheme_xaml_unit_72(
 }
 
 /// Run 73 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/PagerControl_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_73(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -1642,6 +1719,7 @@ fn populate_winuitheme_xaml_unit_73(
 }
 
 /// Run 74 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/InfoBar_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_74(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -1656,6 +1734,7 @@ fn populate_winuitheme_xaml_unit_74(
 }
 
 /// Run 75 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/BreadcrumbBar_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_75(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -1685,6 +1764,7 @@ fn populate_winuitheme_xaml_unit_75(
 }
 
 /// Run 76 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/PipsPager_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_76(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -1697,6 +1777,7 @@ fn populate_winuitheme_xaml_unit_76(
 }
 
 /// Run 77 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/AnnotatedScrollBar_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_77(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -1711,6 +1792,7 @@ fn populate_winuitheme_xaml_unit_77(
 }
 
 /// Run 78 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/SelectorBar_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_78(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -1725,6 +1807,7 @@ fn populate_winuitheme_xaml_unit_78(
 }
 
 /// Run 79 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/TitleBar_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_79(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -1737,6 +1820,7 @@ fn populate_winuitheme_xaml_unit_79(
 }
 
 /// Run 80 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/TabularSurfaces_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_80(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -1761,6 +1845,7 @@ fn populate_winuitheme_xaml_unit_80(
 }
 
 /// Run 81 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/TableView_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_81(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -1783,6 +1868,7 @@ fn populate_winuitheme_xaml_unit_81(
 }
 
 /// Run 82 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/ResizeGripper_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_82(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -1795,6 +1881,7 @@ fn populate_winuitheme_xaml_unit_82(
 }
 
 /// Run 83 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/Generic.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_83(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -1893,6 +1980,7 @@ fn populate_winuitheme_xaml_unit_83(
 }
 
 /// Run 84 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/Common_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_84(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -1918,6 +2006,7 @@ fn populate_winuitheme_xaml_unit_84(
 }
 
 /// Run 85 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/Common_themeresources_any.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_85(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -1956,6 +2045,7 @@ fn populate_winuitheme_xaml_unit_85(
 }
 
 /// Run 86 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/Deprecated_themeresources_any.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_86(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -1976,6 +2066,7 @@ fn populate_winuitheme_xaml_unit_86(
 }
 
 /// Run 87 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/TextBox_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_87(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -1997,6 +2088,7 @@ fn populate_winuitheme_xaml_unit_87(
 }
 
 /// Run 88 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/MenuFlyout_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_88(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -2015,6 +2107,7 @@ fn populate_winuitheme_xaml_unit_88(
 }
 
 /// Run 89 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/AcrylicBrush_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_89(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -2121,6 +2214,7 @@ fn populate_winuitheme_xaml_unit_89(
 }
 
 /// Run 90 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/RevealBrush_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_90(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -2211,6 +2305,7 @@ fn populate_winuitheme_xaml_unit_90(
 }
 
 /// Run 91 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/Deprecated_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_91(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -2258,6 +2353,7 @@ fn populate_winuitheme_xaml_unit_91(
 }
 
 /// Run 92 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/Hyperlink_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_92(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -2270,6 +2366,7 @@ fn populate_winuitheme_xaml_unit_92(
 }
 
 /// Run 93 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/HyperlinkButton_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_93(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -2284,6 +2381,7 @@ fn populate_winuitheme_xaml_unit_93(
 }
 
 /// Run 94 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/RadioButton_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_94(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -2302,6 +2400,7 @@ fn populate_winuitheme_xaml_unit_94(
 }
 
 /// Run 95 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/AppBarButton_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_95(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -2322,6 +2421,7 @@ fn populate_winuitheme_xaml_unit_95(
 }
 
 /// Run 96 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/AppBarSeparator_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_96(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -2334,6 +2434,7 @@ fn populate_winuitheme_xaml_unit_96(
 }
 
 /// Run 97 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/AppBarToggleButton_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_97(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -2350,6 +2451,7 @@ fn populate_winuitheme_xaml_unit_97(
 }
 
 /// Run 98 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/ListBox_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_98(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -2370,6 +2472,7 @@ fn populate_winuitheme_xaml_unit_98(
 }
 
 /// Run 99 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/ToggleSwitch_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_99(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -2386,6 +2489,7 @@ fn populate_winuitheme_xaml_unit_99(
 }
 
 /// Run 100 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/CommandBar_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_100(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -2406,6 +2510,7 @@ fn populate_winuitheme_xaml_unit_100(
 }
 
 /// Run 101 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/GridViewItem_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_101(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -2424,6 +2529,7 @@ fn populate_winuitheme_xaml_unit_101(
 }
 
 /// Run 102 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/ListViewItem_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_102(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -2446,6 +2552,7 @@ fn populate_winuitheme_xaml_unit_102(
 }
 
 /// Run 103 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/FlyoutPresenter_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_103(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -2460,6 +2567,7 @@ fn populate_winuitheme_xaml_unit_103(
 }
 
 /// Run 104 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/Button_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_104(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -2478,6 +2586,7 @@ fn populate_winuitheme_xaml_unit_104(
 }
 
 /// Run 105 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/ToggleButton_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_105(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -2496,6 +2605,7 @@ fn populate_winuitheme_xaml_unit_105(
 }
 
 /// Run 106 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/CornerRadius_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_106(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -2507,6 +2617,7 @@ fn populate_winuitheme_xaml_unit_106(
 }
 
 /// Run 107 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/MediaTransportControls_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_107(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -2523,6 +2634,7 @@ fn populate_winuitheme_xaml_unit_107(
 }
 
 /// Run 108 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/RepeatButton_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_108(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -2539,6 +2651,7 @@ fn populate_winuitheme_xaml_unit_108(
 }
 
 /// Run 109 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/CalendarDatePicker_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_109(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -2553,6 +2666,7 @@ fn populate_winuitheme_xaml_unit_109(
 }
 
 /// Run 110 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/CalendarView_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_110(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -2578,6 +2692,7 @@ fn populate_winuitheme_xaml_unit_110(
 }
 
 /// Run 111 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/CheckBox_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_111(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -2592,6 +2707,7 @@ fn populate_winuitheme_xaml_unit_111(
 }
 
 /// Run 112 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/ContentDialog_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_112(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -2612,6 +2728,7 @@ fn populate_winuitheme_xaml_unit_112(
 }
 
 /// Run 113 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/DatePicker_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_113(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -2637,6 +2754,7 @@ fn populate_winuitheme_xaml_unit_113(
 }
 
 /// Run 114 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/DateTimePickerFlyout_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_114(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -2649,6 +2767,7 @@ fn populate_winuitheme_xaml_unit_114(
 }
 
 /// Run 115 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/FlipView_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_115(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -2665,6 +2784,7 @@ fn populate_winuitheme_xaml_unit_115(
 }
 
 /// Run 116 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/FlipViewItem_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_116(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -2677,6 +2797,7 @@ fn populate_winuitheme_xaml_unit_116(
 }
 
 /// Run 117 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/Pivot_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_117(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -2707,6 +2828,7 @@ fn populate_winuitheme_xaml_unit_117(
 }
 
 /// Run 118 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/ScrollBar_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_118(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -2727,6 +2849,7 @@ fn populate_winuitheme_xaml_unit_118(
 }
 
 /// Run 119 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/ScrollViewer_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_119(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -2739,6 +2862,7 @@ fn populate_winuitheme_xaml_unit_119(
 }
 
 /// Run 120 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/Slider_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_120(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -2760,6 +2884,7 @@ fn populate_winuitheme_xaml_unit_120(
 }
 
 /// Run 121 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/TimePicker_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_121(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -2781,6 +2906,7 @@ fn populate_winuitheme_xaml_unit_121(
 }
 
 /// Run 122 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/ToolTip_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_122(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -2801,6 +2927,7 @@ fn populate_winuitheme_xaml_unit_122(
 }
 
 /// Run 123 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/RatingControl_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_123(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -2813,6 +2940,7 @@ fn populate_winuitheme_xaml_unit_123(
 }
 
 /// Run 124 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/InfoBadge_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_124(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -2829,6 +2957,7 @@ fn populate_winuitheme_xaml_unit_124(
 }
 
 /// Run 125 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/NavigationView_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_125(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -2841,6 +2970,7 @@ fn populate_winuitheme_xaml_unit_125(
 }
 
 /// Run 126 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/NavigationBackButton_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_126(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -2853,6 +2983,7 @@ fn populate_winuitheme_xaml_unit_126(
 }
 
 /// Run 127 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/PersonPicture_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_127(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -2869,6 +3000,7 @@ fn populate_winuitheme_xaml_unit_127(
 }
 
 /// Run 128 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/RefreshContainer_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_128(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -2881,6 +3013,7 @@ fn populate_winuitheme_xaml_unit_128(
 }
 
 /// Run 129 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/RefreshVisualizer_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_129(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -2893,6 +3026,7 @@ fn populate_winuitheme_xaml_unit_129(
 }
 
 /// Run 130 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/MenuBar_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_130(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -2909,6 +3043,7 @@ fn populate_winuitheme_xaml_unit_130(
 }
 
 /// Run 131 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/TreeView_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_131(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -2925,6 +3060,7 @@ fn populate_winuitheme_xaml_unit_131(
 }
 
 /// Run 132 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/ScrollView_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_132(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -2937,6 +3073,7 @@ fn populate_winuitheme_xaml_unit_132(
 }
 
 /// Run 133 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/SwipeControl_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_133(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -2949,6 +3086,7 @@ fn populate_winuitheme_xaml_unit_133(
 }
 
 /// Run 134 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/SplitButton_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_134(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -2965,6 +3103,7 @@ fn populate_winuitheme_xaml_unit_134(
 }
 
 /// Run 135 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/DropDownButton_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_135(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -2977,6 +3116,7 @@ fn populate_winuitheme_xaml_unit_135(
 }
 
 /// Run 136 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/RadioButtons_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_136(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -2989,6 +3129,7 @@ fn populate_winuitheme_xaml_unit_136(
 }
 
 /// Run 137 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/TabView_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_137(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -3005,6 +3146,7 @@ fn populate_winuitheme_xaml_unit_137(
 }
 
 /// Run 138 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/AutoSuggestBox_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_138(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -3019,6 +3161,7 @@ fn populate_winuitheme_xaml_unit_138(
 }
 
 /// Run 139 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/ComboBox_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_139(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -3037,6 +3180,7 @@ fn populate_winuitheme_xaml_unit_139(
 }
 
 /// Run 140 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/SplitView_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_140(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -3057,6 +3201,7 @@ fn populate_winuitheme_xaml_unit_140(
 }
 
 /// Run 141 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/ProgressBar_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_141(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -3073,6 +3218,7 @@ fn populate_winuitheme_xaml_unit_141(
 }
 
 /// Run 142 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/ProgressRing_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_142(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -3085,6 +3231,7 @@ fn populate_winuitheme_xaml_unit_142(
 }
 
 /// Run 143 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/NumberBox_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_143(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -3103,6 +3250,7 @@ fn populate_winuitheme_xaml_unit_143(
 }
 
 /// Run 144 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/Expander_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_144(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -3123,6 +3271,7 @@ fn populate_winuitheme_xaml_unit_144(
 }
 
 /// Run 145 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/PagerControl_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_145(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -3135,6 +3284,7 @@ fn populate_winuitheme_xaml_unit_145(
 }
 
 /// Run 146 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/InfoBar_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_146(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -3149,6 +3299,7 @@ fn populate_winuitheme_xaml_unit_146(
 }
 
 /// Run 147 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/BreadcrumbBar_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_147(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -3178,6 +3329,7 @@ fn populate_winuitheme_xaml_unit_147(
 }
 
 /// Run 148 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/PipsPager_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_148(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -3190,6 +3342,7 @@ fn populate_winuitheme_xaml_unit_148(
 }
 
 /// Run 149 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/AnnotatedScrollBar_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_149(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -3204,6 +3357,7 @@ fn populate_winuitheme_xaml_unit_149(
 }
 
 /// Run 150 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/SelectorBar_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_150(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -3218,6 +3372,7 @@ fn populate_winuitheme_xaml_unit_150(
 }
 
 /// Run 151 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/TitleBar_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_151(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -3230,6 +3385,7 @@ fn populate_winuitheme_xaml_unit_151(
 }
 
 /// Run 152 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/TabularSurfaces_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_152(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -3254,6 +3410,7 @@ fn populate_winuitheme_xaml_unit_152(
 }
 
 /// Run 153 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/TableView_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_153(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -3276,6 +3433,7 @@ fn populate_winuitheme_xaml_unit_153(
 }
 
 /// Run 154 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/ResizeGripper_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_154(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -3288,6 +3446,7 @@ fn populate_winuitheme_xaml_unit_154(
 }
 
 /// Run 155 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/Generic.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_155(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -3352,6 +3511,7 @@ fn populate_winuitheme_xaml_unit_155(
 }
 
 /// Run 156 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/Common_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_156(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -3375,6 +3535,7 @@ fn populate_winuitheme_xaml_unit_156(
 }
 
 /// Run 157 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/Common_themeresources_any.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_157(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -3401,6 +3562,7 @@ fn populate_winuitheme_xaml_unit_157(
 }
 
 /// Run 158 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/Deprecated_themeresources_any.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_158(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -3415,6 +3577,7 @@ fn populate_winuitheme_xaml_unit_158(
 }
 
 /// Run 159 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/TextBox_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_159(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -3440,6 +3603,7 @@ fn populate_winuitheme_xaml_unit_159(
 }
 
 /// Run 160 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/MenuFlyout_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_160(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -3458,6 +3622,7 @@ fn populate_winuitheme_xaml_unit_160(
 }
 
 /// Run 161 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/AcrylicBrush_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_161(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -3476,6 +3641,7 @@ fn populate_winuitheme_xaml_unit_161(
 }
 
 /// Run 162 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/RevealBrush_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_162(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -3506,6 +3672,7 @@ fn populate_winuitheme_xaml_unit_162(
 }
 
 /// Run 163 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/Deprecated_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_163(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -3557,6 +3724,7 @@ fn populate_winuitheme_xaml_unit_163(
 }
 
 /// Run 164 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/Hyperlink_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_164(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -3569,6 +3737,7 @@ fn populate_winuitheme_xaml_unit_164(
 }
 
 /// Run 165 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/HyperlinkButton_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_165(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -3583,6 +3752,7 @@ fn populate_winuitheme_xaml_unit_165(
 }
 
 /// Run 166 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/RadioButton_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_166(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -3607,6 +3777,7 @@ fn populate_winuitheme_xaml_unit_166(
 }
 
 /// Run 167 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/AppBarButton_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_167(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -3627,6 +3798,7 @@ fn populate_winuitheme_xaml_unit_167(
 }
 
 /// Run 168 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/AppBarSeparator_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_168(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -3639,6 +3811,7 @@ fn populate_winuitheme_xaml_unit_168(
 }
 
 /// Run 169 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/AppBarToggleButton_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_169(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -3659,6 +3832,7 @@ fn populate_winuitheme_xaml_unit_169(
 }
 
 /// Run 170 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/ListBox_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_170(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -3675,6 +3849,7 @@ fn populate_winuitheme_xaml_unit_170(
 }
 
 /// Run 171 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/ToggleSwitch_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_171(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -3695,6 +3870,7 @@ fn populate_winuitheme_xaml_unit_171(
 }
 
 /// Run 172 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/CommandBar_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_172(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -3715,6 +3891,7 @@ fn populate_winuitheme_xaml_unit_172(
 }
 
 /// Run 173 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/GridViewItem_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_173(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -3739,6 +3916,7 @@ fn populate_winuitheme_xaml_unit_173(
 }
 
 /// Run 174 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/ListViewItem_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_174(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -3765,6 +3943,7 @@ fn populate_winuitheme_xaml_unit_174(
 }
 
 /// Run 175 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/FlyoutPresenter_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_175(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -3779,6 +3958,7 @@ fn populate_winuitheme_xaml_unit_175(
 }
 
 /// Run 176 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/Button_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_176(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -3795,6 +3975,7 @@ fn populate_winuitheme_xaml_unit_176(
 }
 
 /// Run 177 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/ToggleButton_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_177(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -3813,6 +3994,7 @@ fn populate_winuitheme_xaml_unit_177(
 }
 
 /// Run 178 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/CornerRadius_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_178(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -3824,6 +4006,7 @@ fn populate_winuitheme_xaml_unit_178(
 }
 
 /// Run 179 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/MediaTransportControls_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_179(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -3840,6 +4023,7 @@ fn populate_winuitheme_xaml_unit_179(
 }
 
 /// Run 180 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/RepeatButton_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_180(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -3856,6 +4040,7 @@ fn populate_winuitheme_xaml_unit_180(
 }
 
 /// Run 181 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/CalendarDatePicker_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_181(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -3870,6 +4055,7 @@ fn populate_winuitheme_xaml_unit_181(
 }
 
 /// Run 182 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/CalendarView_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_182(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -3895,6 +4081,7 @@ fn populate_winuitheme_xaml_unit_182(
 }
 
 /// Run 183 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/CheckBox_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_183(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -3909,6 +4096,7 @@ fn populate_winuitheme_xaml_unit_183(
 }
 
 /// Run 184 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/ContentDialog_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_184(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -3933,6 +4121,7 @@ fn populate_winuitheme_xaml_unit_184(
 }
 
 /// Run 185 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/DatePicker_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_185(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -3961,6 +4150,7 @@ fn populate_winuitheme_xaml_unit_185(
 }
 
 /// Run 186 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/DateTimePickerFlyout_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_186(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -3973,6 +4163,7 @@ fn populate_winuitheme_xaml_unit_186(
 }
 
 /// Run 187 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/FlipView_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_187(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -3989,6 +4180,7 @@ fn populate_winuitheme_xaml_unit_187(
 }
 
 /// Run 188 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/FlipViewItem_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_188(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -4001,6 +4193,7 @@ fn populate_winuitheme_xaml_unit_188(
 }
 
 /// Run 189 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/Pivot_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_189(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -4031,6 +4224,7 @@ fn populate_winuitheme_xaml_unit_189(
 }
 
 /// Run 190 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/ScrollBar_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_190(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -4051,6 +4245,7 @@ fn populate_winuitheme_xaml_unit_190(
 }
 
 /// Run 191 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/ScrollViewer_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_191(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -4063,6 +4258,7 @@ fn populate_winuitheme_xaml_unit_191(
 }
 
 /// Run 192 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/Slider_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_192(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -4088,6 +4284,7 @@ fn populate_winuitheme_xaml_unit_192(
 }
 
 /// Run 193 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/TimePicker_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_193(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -4118,6 +4315,7 @@ fn populate_winuitheme_xaml_unit_193(
 }
 
 /// Run 194 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/ToolTip_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_194(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -4138,6 +4336,7 @@ fn populate_winuitheme_xaml_unit_194(
 }
 
 /// Run 195 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/RatingControl_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_195(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -4150,6 +4349,7 @@ fn populate_winuitheme_xaml_unit_195(
 }
 
 /// Run 196 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/InfoBadge_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_196(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -4166,6 +4366,7 @@ fn populate_winuitheme_xaml_unit_196(
 }
 
 /// Run 197 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/NavigationView_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_197(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -4190,6 +4391,7 @@ fn populate_winuitheme_xaml_unit_197(
 }
 
 /// Run 198 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/NavigationBackButton_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_198(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -4202,6 +4404,7 @@ fn populate_winuitheme_xaml_unit_198(
 }
 
 /// Run 199 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/PersonPicture_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_199(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -4222,6 +4425,7 @@ fn populate_winuitheme_xaml_unit_199(
 }
 
 /// Run 200 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/RefreshContainer_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_200(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -4236,6 +4440,7 @@ fn populate_winuitheme_xaml_unit_200(
 }
 
 /// Run 201 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/RefreshVisualizer_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_201(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -4250,6 +4455,7 @@ fn populate_winuitheme_xaml_unit_201(
 }
 
 /// Run 202 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/MenuBar_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_202(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -4266,6 +4472,7 @@ fn populate_winuitheme_xaml_unit_202(
 }
 
 /// Run 203 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/TreeView_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_203(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -4282,6 +4489,7 @@ fn populate_winuitheme_xaml_unit_203(
 }
 
 /// Run 204 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/ScrollView_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_204(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -4294,6 +4502,7 @@ fn populate_winuitheme_xaml_unit_204(
 }
 
 /// Run 205 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/SwipeControl_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_205(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -4306,6 +4515,7 @@ fn populate_winuitheme_xaml_unit_205(
 }
 
 /// Run 206 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/SplitButton_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_206(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -4322,6 +4532,7 @@ fn populate_winuitheme_xaml_unit_206(
 }
 
 /// Run 207 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/DropDownButton_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_207(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -4334,6 +4545,7 @@ fn populate_winuitheme_xaml_unit_207(
 }
 
 /// Run 208 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/RadioButtons_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_208(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -4346,6 +4558,7 @@ fn populate_winuitheme_xaml_unit_208(
 }
 
 /// Run 209 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/TabView_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_209(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -4366,6 +4579,7 @@ fn populate_winuitheme_xaml_unit_209(
 }
 
 /// Run 210 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/AutoSuggestBox_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_210(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -4380,6 +4594,7 @@ fn populate_winuitheme_xaml_unit_210(
 }
 
 /// Run 211 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/ComboBox_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_211(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -4402,6 +4617,7 @@ fn populate_winuitheme_xaml_unit_211(
 }
 
 /// Run 212 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/SplitView_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_212(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -4422,6 +4638,7 @@ fn populate_winuitheme_xaml_unit_212(
 }
 
 /// Run 213 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/ProgressBar_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_213(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -4438,6 +4655,7 @@ fn populate_winuitheme_xaml_unit_213(
 }
 
 /// Run 214 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/ProgressRing_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_214(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -4450,6 +4668,7 @@ fn populate_winuitheme_xaml_unit_214(
 }
 
 /// Run 215 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/NumberBox_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_215(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -4468,6 +4687,7 @@ fn populate_winuitheme_xaml_unit_215(
 }
 
 /// Run 216 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/Expander_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_216(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -4488,6 +4708,7 @@ fn populate_winuitheme_xaml_unit_216(
 }
 
 /// Run 217 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/PagerControl_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_217(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -4500,6 +4721,7 @@ fn populate_winuitheme_xaml_unit_217(
 }
 
 /// Run 218 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/InfoBar_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_218(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -4514,6 +4736,7 @@ fn populate_winuitheme_xaml_unit_218(
 }
 
 /// Run 219 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/BreadcrumbBar_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_219(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -4539,6 +4762,7 @@ fn populate_winuitheme_xaml_unit_219(
 }
 
 /// Run 220 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/PipsPager_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_220(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -4551,6 +4775,7 @@ fn populate_winuitheme_xaml_unit_220(
 }
 
 /// Run 221 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/AnnotatedScrollBar_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_221(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -4565,6 +4790,7 @@ fn populate_winuitheme_xaml_unit_221(
 }
 
 /// Run 222 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/SelectorBar_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_222(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -4579,6 +4805,7 @@ fn populate_winuitheme_xaml_unit_222(
 }
 
 /// Run 223 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/TitleBar_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_223(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -4591,6 +4818,7 @@ fn populate_winuitheme_xaml_unit_223(
 }
 
 /// Run 224 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/TabularSurfaces_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_224(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -4611,6 +4839,7 @@ fn populate_winuitheme_xaml_unit_224(
 }
 
 /// Run 225 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/TableView_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_225(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -4633,6 +4862,7 @@ fn populate_winuitheme_xaml_unit_225(
 }
 
 /// Run 226 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/ResizeGripper_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_226(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -4645,6 +4875,7 @@ fn populate_winuitheme_xaml_unit_226(
 }
 
 /// Run 227 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/Generic.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_227(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -4674,6 +4905,7 @@ fn populate_winuitheme_xaml_unit_227(
 }
 
 /// Run 228 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/Common_themeresources_any.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_228(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -4685,6 +4917,7 @@ fn populate_winuitheme_xaml_unit_228(
 }
 
 /// Run 229 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/PasswordBox_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_229(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -4698,6 +4931,7 @@ fn populate_winuitheme_xaml_unit_229(
 }
 
 /// Run 230 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/TextBox_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_230(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -4711,6 +4945,7 @@ fn populate_winuitheme_xaml_unit_230(
 }
 
 /// Run 231 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/MenuFlyout_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_231(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -4733,6 +4968,7 @@ fn populate_winuitheme_xaml_unit_231(
 }
 
 /// Run 232 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/RevealBrush_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_232(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -4746,6 +4982,7 @@ fn populate_winuitheme_xaml_unit_232(
 }
 
 /// Run 233 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/Deprecated_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_233(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -4775,6 +5012,7 @@ fn populate_winuitheme_xaml_unit_233(
 }
 
 /// Run 234 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/RadioButton_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_234(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -4786,6 +5024,7 @@ fn populate_winuitheme_xaml_unit_234(
 }
 
 /// Run 235 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/AppBarButton_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_235(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -4797,6 +5036,7 @@ fn populate_winuitheme_xaml_unit_235(
 }
 
 /// Run 236 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/AppBarSeparator_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_236(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -4810,6 +5050,7 @@ fn populate_winuitheme_xaml_unit_236(
 }
 
 /// Run 237 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/AppBarToggleButton_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_237(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -4821,6 +5062,7 @@ fn populate_winuitheme_xaml_unit_237(
 }
 
 /// Run 238 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/ToggleSwitch_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_238(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -4834,6 +5076,7 @@ fn populate_winuitheme_xaml_unit_238(
 }
 
 /// Run 239 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/CommandBar_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_239(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -4851,6 +5094,7 @@ fn populate_winuitheme_xaml_unit_239(
 }
 
 /// Run 240 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/TextBlock_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_240(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -4862,6 +5106,7 @@ fn populate_winuitheme_xaml_unit_240(
 }
 
 /// Run 241 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/TextBlock_themeresources_v2.5.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_241(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -4873,6 +5118,7 @@ fn populate_winuitheme_xaml_unit_241(
 }
 
 /// Run 242 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/CornerRadius_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_242(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -4907,6 +5153,7 @@ fn populate_winuitheme_xaml_unit_242(
 }
 
 /// Run 243 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/CheckBox_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_243(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -4922,6 +5169,7 @@ fn populate_winuitheme_xaml_unit_243(
 }
 
 /// Run 244 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/DatePicker_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_244(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -4937,6 +5185,7 @@ fn populate_winuitheme_xaml_unit_244(
 }
 
 /// Run 245 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/DateTimePickerFlyout_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_245(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -4950,6 +5199,7 @@ fn populate_winuitheme_xaml_unit_245(
 }
 
 /// Run 246 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/FlipView_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_246(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -4961,6 +5211,7 @@ fn populate_winuitheme_xaml_unit_246(
 }
 
 /// Run 247 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/ScrollBar_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_247(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -4984,6 +5235,7 @@ fn populate_winuitheme_xaml_unit_247(
 }
 
 /// Run 248 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/ScrollViewer_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_248(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -4997,6 +5249,7 @@ fn populate_winuitheme_xaml_unit_248(
 }
 
 /// Run 249 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/Slider_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_249(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -5012,6 +5265,7 @@ fn populate_winuitheme_xaml_unit_249(
 }
 
 /// Run 250 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/TimePicker_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_250(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -5027,6 +5281,7 @@ fn populate_winuitheme_xaml_unit_250(
 }
 
 /// Run 251 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/ToolTip_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_251(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -5040,6 +5295,7 @@ fn populate_winuitheme_xaml_unit_251(
 }
 
 /// Run 252 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/RatingControl_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_252(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -5051,6 +5307,7 @@ fn populate_winuitheme_xaml_unit_252(
 }
 
 /// Run 253 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/NavigationView_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_253(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -5074,6 +5331,7 @@ fn populate_winuitheme_xaml_unit_253(
 }
 
 /// Run 254 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/NavigationBackButton_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_254(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -5085,6 +5343,7 @@ fn populate_winuitheme_xaml_unit_254(
 }
 
 /// Run 255 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/MenuBar_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_255(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -5098,6 +5357,7 @@ fn populate_winuitheme_xaml_unit_255(
 }
 
 /// Run 256 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/ScrollView_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_256(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -5111,6 +5371,7 @@ fn populate_winuitheme_xaml_unit_256(
 }
 
 /// Run 257 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/SplitButton_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_257(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -5124,6 +5385,7 @@ fn populate_winuitheme_xaml_unit_257(
 }
 
 /// Run 258 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/RadioButtons_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_258(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -5137,6 +5399,7 @@ fn populate_winuitheme_xaml_unit_258(
 }
 
 /// Run 259 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/TabView_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_259(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -5168,6 +5431,7 @@ fn populate_winuitheme_xaml_unit_259(
 }
 
 /// Run 260 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/AutoSuggestBox_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_260(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -5181,6 +5445,7 @@ fn populate_winuitheme_xaml_unit_260(
 }
 
 /// Run 261 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/ComboBox_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_261(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -5208,6 +5473,7 @@ fn populate_winuitheme_xaml_unit_261(
 }
 
 /// Run 262 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/ProgressBar_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_262(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -5221,6 +5487,7 @@ fn populate_winuitheme_xaml_unit_262(
 }
 
 /// Run 263 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/NumberBox_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_263(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -5236,6 +5503,7 @@ fn populate_winuitheme_xaml_unit_263(
 }
 
 /// Run 264 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/Expander_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_264(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -5259,6 +5527,7 @@ fn populate_winuitheme_xaml_unit_264(
 }
 
 /// Run 265 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/InfoBar_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_265(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -5292,6 +5561,7 @@ fn populate_winuitheme_xaml_unit_265(
 }
 
 /// Run 266 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/PipsPager_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_266(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -5313,6 +5583,7 @@ fn populate_winuitheme_xaml_unit_266(
 }
 
 /// Run 267 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/AnnotatedScrollBar_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_267(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -5326,6 +5597,7 @@ fn populate_winuitheme_xaml_unit_267(
 }
 
 /// Run 268 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/SelectorBar_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_268(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -5337,6 +5609,7 @@ fn populate_winuitheme_xaml_unit_268(
 }
 
 /// Run 269 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/TitleBar_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_269(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -5366,6 +5639,7 @@ fn populate_winuitheme_xaml_unit_269(
 }
 
 /// Run 270 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/ResizeGripper_themeresources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_270(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -5377,6 +5651,7 @@ fn populate_winuitheme_xaml_unit_270(
 }
 
 /// Run 271 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/ThemeShadows.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_271(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -5391,6 +5666,7 @@ fn populate_winuitheme_xaml_unit_271(
 }
 
 /// Run 272 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Resources/Glyphs.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_272(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -5533,6 +5809,7 @@ fn populate_winuitheme_xaml_unit_272(
 }
 
 /// Run 273 of `populate_winuitheme_xaml` (`WinUITheme.xaml`): entries of the unit `Strings/InvariantResources.xaml` (#568).
+#[optimize(size)]
 fn populate_winuitheme_xaml_unit_273(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -19104,6 +19381,7 @@ static POPULATE_WINUITHEME_XAML_RESOURCES_11: &[rt::DynamicResourceRow] = &[
 ];
 
 /// Builds the deferred content at `WinUITheme.xaml(110,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_0(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -19114,6 +19392,7 @@ fn populate_winuitheme_xaml_deferred_0(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(14,57)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_1(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -19122,6 +19401,7 @@ fn populate_winuitheme_xaml_deferred_1(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(15,49)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_2(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -19130,6 +19410,7 @@ fn populate_winuitheme_xaml_deferred_2(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(154,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_61(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -19146,6 +19427,7 @@ fn populate_winuitheme_xaml_deferred_61(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(155,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_62(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -19162,6 +19444,7 @@ fn populate_winuitheme_xaml_deferred_62(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(156,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_63(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -19178,6 +19461,7 @@ fn populate_winuitheme_xaml_deferred_63(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(166,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_73(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -19194,6 +19478,7 @@ fn populate_winuitheme_xaml_deferred_73(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(167,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_74(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -19210,6 +19495,7 @@ fn populate_winuitheme_xaml_deferred_74(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(168,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_75(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -19226,6 +19512,7 @@ fn populate_winuitheme_xaml_deferred_75(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(16,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_224(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -19242,6 +19529,7 @@ fn populate_winuitheme_xaml_deferred_224(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(17,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_225(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -19258,6 +19546,7 @@ fn populate_winuitheme_xaml_deferred_225(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(135,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_268(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -19274,6 +19563,7 @@ fn populate_winuitheme_xaml_deferred_268(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(136,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_269(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -19290,6 +19580,7 @@ fn populate_winuitheme_xaml_deferred_269(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(195,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_328(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -19330,6 +19621,7 @@ fn populate_winuitheme_xaml_deferred_328(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(201,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_329(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -19370,6 +19662,7 @@ fn populate_winuitheme_xaml_deferred_329(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(207,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_330(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -19418,6 +19711,7 @@ fn populate_winuitheme_xaml_deferred_330(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(14,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_331(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -19436,6 +19730,7 @@ fn populate_winuitheme_xaml_deferred_331(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(57,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_387(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -19484,6 +19779,7 @@ fn populate_winuitheme_xaml_deferred_387(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(66,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_388(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -19531,6 +19827,7 @@ fn populate_winuitheme_xaml_deferred_388(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(17,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_461(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -19551,6 +19848,7 @@ fn populate_winuitheme_xaml_deferred_461(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(18,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_462(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -19571,6 +19869,7 @@ fn populate_winuitheme_xaml_deferred_462(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(19,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_463(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -19589,6 +19888,7 @@ fn populate_winuitheme_xaml_deferred_463(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(20,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_464(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -19607,6 +19907,7 @@ fn populate_winuitheme_xaml_deferred_464(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(21,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_465(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -19625,6 +19926,7 @@ fn populate_winuitheme_xaml_deferred_465(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(22,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_466(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -19643,6 +19945,7 @@ fn populate_winuitheme_xaml_deferred_466(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(23,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_467(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -19661,6 +19964,7 @@ fn populate_winuitheme_xaml_deferred_467(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(24,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_468(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -19679,6 +19983,7 @@ fn populate_winuitheme_xaml_deferred_468(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(25,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_469(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -19699,6 +20004,7 @@ fn populate_winuitheme_xaml_deferred_469(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(26,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_470(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -19719,6 +20025,7 @@ fn populate_winuitheme_xaml_deferred_470(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(27,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_471(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -19739,6 +20046,7 @@ fn populate_winuitheme_xaml_deferred_471(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(28,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_472(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -19759,6 +20067,7 @@ fn populate_winuitheme_xaml_deferred_472(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(29,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_473(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -19779,6 +20088,7 @@ fn populate_winuitheme_xaml_deferred_473(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(30,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_474(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -19799,6 +20109,7 @@ fn populate_winuitheme_xaml_deferred_474(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(31,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_475(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -19819,6 +20130,7 @@ fn populate_winuitheme_xaml_deferred_475(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(32,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_476(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -19839,6 +20151,7 @@ fn populate_winuitheme_xaml_deferred_476(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(33,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_477(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -19859,6 +20172,7 @@ fn populate_winuitheme_xaml_deferred_477(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(34,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_478(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -19879,6 +20193,7 @@ fn populate_winuitheme_xaml_deferred_478(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(35,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_479(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -19899,6 +20214,7 @@ fn populate_winuitheme_xaml_deferred_479(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(36,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_480(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -19919,6 +20235,7 @@ fn populate_winuitheme_xaml_deferred_480(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(37,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_481(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -19939,6 +20256,7 @@ fn populate_winuitheme_xaml_deferred_481(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(38,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_482(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -19959,6 +20277,7 @@ fn populate_winuitheme_xaml_deferred_482(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(39,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_483(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -19979,6 +20298,7 @@ fn populate_winuitheme_xaml_deferred_483(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(40,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_484(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -19999,6 +20319,7 @@ fn populate_winuitheme_xaml_deferred_484(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(41,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_485(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -20019,6 +20340,7 @@ fn populate_winuitheme_xaml_deferred_485(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(42,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_486(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -20039,6 +20361,7 @@ fn populate_winuitheme_xaml_deferred_486(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(43,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_487(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -20059,6 +20382,7 @@ fn populate_winuitheme_xaml_deferred_487(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(44,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_488(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -20079,6 +20403,7 @@ fn populate_winuitheme_xaml_deferred_488(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(45,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_489(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -20099,6 +20424,7 @@ fn populate_winuitheme_xaml_deferred_489(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(46,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_490(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -20119,6 +20445,7 @@ fn populate_winuitheme_xaml_deferred_490(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(47,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_491(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -20139,6 +20466,7 @@ fn populate_winuitheme_xaml_deferred_491(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(48,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_492(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -20159,6 +20487,7 @@ fn populate_winuitheme_xaml_deferred_492(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(49,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_493(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -20179,6 +20508,7 @@ fn populate_winuitheme_xaml_deferred_493(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(50,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_494(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -20199,6 +20529,7 @@ fn populate_winuitheme_xaml_deferred_494(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(51,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_495(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -20214,6 +20545,7 @@ fn populate_winuitheme_xaml_deferred_495(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(52,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_496(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -20234,6 +20566,7 @@ fn populate_winuitheme_xaml_deferred_496(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(53,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_497(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -20254,6 +20587,7 @@ fn populate_winuitheme_xaml_deferred_497(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(54,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_498(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -20274,6 +20608,7 @@ fn populate_winuitheme_xaml_deferred_498(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(55,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_499(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -20294,6 +20629,7 @@ fn populate_winuitheme_xaml_deferred_499(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(56,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_500(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -20314,6 +20650,7 @@ fn populate_winuitheme_xaml_deferred_500(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(57,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_501(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -20334,6 +20671,7 @@ fn populate_winuitheme_xaml_deferred_501(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(58,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_502(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -20354,6 +20692,7 @@ fn populate_winuitheme_xaml_deferred_502(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(59,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_503(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -20374,6 +20713,7 @@ fn populate_winuitheme_xaml_deferred_503(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(60,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_504(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -20394,6 +20734,7 @@ fn populate_winuitheme_xaml_deferred_504(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(61,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_505(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -20414,6 +20755,7 @@ fn populate_winuitheme_xaml_deferred_505(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(63,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_507(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -20424,6 +20766,7 @@ fn populate_winuitheme_xaml_deferred_507(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(37,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_508(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -20444,6 +20787,7 @@ fn populate_winuitheme_xaml_deferred_508(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(38,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_509(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -20462,6 +20806,7 @@ fn populate_winuitheme_xaml_deferred_509(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(39,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_510(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -20482,6 +20827,7 @@ fn populate_winuitheme_xaml_deferred_510(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(40,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_511(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -20498,6 +20844,7 @@ fn populate_winuitheme_xaml_deferred_511(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(41,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_512(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -20514,6 +20861,7 @@ fn populate_winuitheme_xaml_deferred_512(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(42,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_513(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -20530,6 +20878,7 @@ fn populate_winuitheme_xaml_deferred_513(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(43,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_514(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -20550,6 +20899,7 @@ fn populate_winuitheme_xaml_deferred_514(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(44,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_515(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -20570,6 +20920,7 @@ fn populate_winuitheme_xaml_deferred_515(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(45,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_516(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -20590,6 +20941,7 @@ fn populate_winuitheme_xaml_deferred_516(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(46,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_517(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -20610,6 +20962,7 @@ fn populate_winuitheme_xaml_deferred_517(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(47,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_518(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -20630,6 +20983,7 @@ fn populate_winuitheme_xaml_deferred_518(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(48,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_519(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -20646,6 +21000,7 @@ fn populate_winuitheme_xaml_deferred_519(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(49,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_520(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -20662,6 +21017,7 @@ fn populate_winuitheme_xaml_deferred_520(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(50,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_521(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -20682,6 +21038,7 @@ fn populate_winuitheme_xaml_deferred_521(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(51,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_522(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -20702,6 +21059,7 @@ fn populate_winuitheme_xaml_deferred_522(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(52,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_523(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -20722,6 +21080,7 @@ fn populate_winuitheme_xaml_deferred_523(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(53,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_524(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -20742,6 +21101,7 @@ fn populate_winuitheme_xaml_deferred_524(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(54,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_525(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -20762,6 +21122,7 @@ fn populate_winuitheme_xaml_deferred_525(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(55,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_526(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -20782,6 +21143,7 @@ fn populate_winuitheme_xaml_deferred_526(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(56,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_527(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -20802,6 +21164,7 @@ fn populate_winuitheme_xaml_deferred_527(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(57,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_528(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -20822,6 +21185,7 @@ fn populate_winuitheme_xaml_deferred_528(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(58,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_529(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -20842,6 +21206,7 @@ fn populate_winuitheme_xaml_deferred_529(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(59,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_530(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -20862,6 +21227,7 @@ fn populate_winuitheme_xaml_deferred_530(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(60,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_531(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -20880,6 +21246,7 @@ fn populate_winuitheme_xaml_deferred_531(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(61,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_532(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -20900,6 +21267,7 @@ fn populate_winuitheme_xaml_deferred_532(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(62,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_533(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -20920,6 +21288,7 @@ fn populate_winuitheme_xaml_deferred_533(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(63,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_534(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -20938,6 +21307,7 @@ fn populate_winuitheme_xaml_deferred_534(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(64,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_535(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -20956,6 +21326,7 @@ fn populate_winuitheme_xaml_deferred_535(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(65,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_536(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -20974,6 +21345,7 @@ fn populate_winuitheme_xaml_deferred_536(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(66,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_537(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -20992,6 +21364,7 @@ fn populate_winuitheme_xaml_deferred_537(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(67,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_538(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -21010,6 +21383,7 @@ fn populate_winuitheme_xaml_deferred_538(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(68,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_539(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -21026,6 +21400,7 @@ fn populate_winuitheme_xaml_deferred_539(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(69,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_540(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -21046,6 +21421,7 @@ fn populate_winuitheme_xaml_deferred_540(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(70,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_541(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -21066,6 +21442,7 @@ fn populate_winuitheme_xaml_deferred_541(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(71,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_542(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -21086,6 +21463,7 @@ fn populate_winuitheme_xaml_deferred_542(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(72,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_543(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -21106,6 +21484,7 @@ fn populate_winuitheme_xaml_deferred_543(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(73,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_544(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -21126,6 +21505,7 @@ fn populate_winuitheme_xaml_deferred_544(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(14,53)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_1321(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -21134,6 +21514,7 @@ fn populate_winuitheme_xaml_deferred_1321(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(15,48)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_1322(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -21142,6 +21523,7 @@ fn populate_winuitheme_xaml_deferred_1322(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(81,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_1740(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -21187,6 +21569,7 @@ fn populate_winuitheme_xaml_deferred_1740(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(321,57)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_2026(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -21195,6 +21578,7 @@ fn populate_winuitheme_xaml_deferred_2026(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(322,49)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_2027(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -21203,6 +21587,7 @@ fn populate_winuitheme_xaml_deferred_2027(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(461,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_2086(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -21219,6 +21604,7 @@ fn populate_winuitheme_xaml_deferred_2086(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(462,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_2087(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -21235,6 +21621,7 @@ fn populate_winuitheme_xaml_deferred_2087(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(463,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_2088(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -21251,6 +21638,7 @@ fn populate_winuitheme_xaml_deferred_2088(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(473,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_2098(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -21267,6 +21655,7 @@ fn populate_winuitheme_xaml_deferred_2098(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(474,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_2099(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -21283,6 +21672,7 @@ fn populate_winuitheme_xaml_deferred_2099(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(475,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_2100(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -21299,6 +21689,7 @@ fn populate_winuitheme_xaml_deferred_2100(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(29,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_2248(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -21315,6 +21706,7 @@ fn populate_winuitheme_xaml_deferred_2248(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(30,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_2249(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -21331,6 +21723,7 @@ fn populate_winuitheme_xaml_deferred_2249(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(339,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_2292(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -21347,6 +21740,7 @@ fn populate_winuitheme_xaml_deferred_2292(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(340,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_2293(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -21363,6 +21757,7 @@ fn populate_winuitheme_xaml_deferred_2293(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(391,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_2344(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -21411,6 +21806,7 @@ fn populate_winuitheme_xaml_deferred_2344(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(400,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_2345(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -21451,6 +21847,7 @@ fn populate_winuitheme_xaml_deferred_2345(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(406,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_2346(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -21499,6 +21896,7 @@ fn populate_winuitheme_xaml_deferred_2346(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(40,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_2355(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -21517,6 +21915,7 @@ fn populate_winuitheme_xaml_deferred_2355(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(120,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_2411(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -21565,6 +21964,7 @@ fn populate_winuitheme_xaml_deferred_2411(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(129,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_2412(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -21612,6 +22012,7 @@ fn populate_winuitheme_xaml_deferred_2412(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(69,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_2485(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -21632,6 +22033,7 @@ fn populate_winuitheme_xaml_deferred_2485(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(70,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_2486(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -21652,6 +22054,7 @@ fn populate_winuitheme_xaml_deferred_2486(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(71,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_2487(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -21670,6 +22073,7 @@ fn populate_winuitheme_xaml_deferred_2487(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(72,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_2488(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -21688,6 +22092,7 @@ fn populate_winuitheme_xaml_deferred_2488(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(73,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_2489(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -21706,6 +22111,7 @@ fn populate_winuitheme_xaml_deferred_2489(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(74,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_2490(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -21724,6 +22130,7 @@ fn populate_winuitheme_xaml_deferred_2490(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(75,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_2491(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -21742,6 +22149,7 @@ fn populate_winuitheme_xaml_deferred_2491(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(76,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_2492(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -21760,6 +22168,7 @@ fn populate_winuitheme_xaml_deferred_2492(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(77,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_2493(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -21780,6 +22189,7 @@ fn populate_winuitheme_xaml_deferred_2493(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(78,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_2494(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -21800,6 +22210,7 @@ fn populate_winuitheme_xaml_deferred_2494(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(79,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_2495(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -21820,6 +22231,7 @@ fn populate_winuitheme_xaml_deferred_2495(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(80,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_2496(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -21840,6 +22252,7 @@ fn populate_winuitheme_xaml_deferred_2496(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(81,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_2497(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -21860,6 +22273,7 @@ fn populate_winuitheme_xaml_deferred_2497(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(82,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_2498(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -21880,6 +22294,7 @@ fn populate_winuitheme_xaml_deferred_2498(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(83,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_2499(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -21900,6 +22315,7 @@ fn populate_winuitheme_xaml_deferred_2499(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(84,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_2500(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -21920,6 +22336,7 @@ fn populate_winuitheme_xaml_deferred_2500(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(85,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_2501(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -21940,6 +22357,7 @@ fn populate_winuitheme_xaml_deferred_2501(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(86,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_2502(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -21960,6 +22378,7 @@ fn populate_winuitheme_xaml_deferred_2502(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(87,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_2503(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -21980,6 +22399,7 @@ fn populate_winuitheme_xaml_deferred_2503(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(88,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_2504(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -22000,6 +22420,7 @@ fn populate_winuitheme_xaml_deferred_2504(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(89,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_2505(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -22020,6 +22441,7 @@ fn populate_winuitheme_xaml_deferred_2505(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(90,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_2506(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -22040,6 +22462,7 @@ fn populate_winuitheme_xaml_deferred_2506(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(91,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_2507(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -22060,6 +22483,7 @@ fn populate_winuitheme_xaml_deferred_2507(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(92,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_2508(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -22080,6 +22504,7 @@ fn populate_winuitheme_xaml_deferred_2508(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(93,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_2509(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -22100,6 +22525,7 @@ fn populate_winuitheme_xaml_deferred_2509(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(94,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_2510(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -22120,6 +22546,7 @@ fn populate_winuitheme_xaml_deferred_2510(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(95,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_2511(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -22140,6 +22567,7 @@ fn populate_winuitheme_xaml_deferred_2511(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(96,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_2512(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -22160,6 +22588,7 @@ fn populate_winuitheme_xaml_deferred_2512(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(97,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_2513(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -22180,6 +22609,7 @@ fn populate_winuitheme_xaml_deferred_2513(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(98,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_2514(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -22200,6 +22630,7 @@ fn populate_winuitheme_xaml_deferred_2514(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(99,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_2515(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -22220,6 +22651,7 @@ fn populate_winuitheme_xaml_deferred_2515(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(100,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_2516(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -22240,6 +22672,7 @@ fn populate_winuitheme_xaml_deferred_2516(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(101,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_2517(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -22260,6 +22693,7 @@ fn populate_winuitheme_xaml_deferred_2517(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(102,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_2518(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -22280,6 +22714,7 @@ fn populate_winuitheme_xaml_deferred_2518(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(103,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_2519(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -22295,6 +22730,7 @@ fn populate_winuitheme_xaml_deferred_2519(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(104,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_2520(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -22315,6 +22751,7 @@ fn populate_winuitheme_xaml_deferred_2520(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(105,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_2521(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -22335,6 +22772,7 @@ fn populate_winuitheme_xaml_deferred_2521(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(106,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_2522(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -22355,6 +22793,7 @@ fn populate_winuitheme_xaml_deferred_2522(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(107,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_2523(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -22375,6 +22814,7 @@ fn populate_winuitheme_xaml_deferred_2523(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(108,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_2524(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -22395,6 +22835,7 @@ fn populate_winuitheme_xaml_deferred_2524(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(109,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_2525(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -22415,6 +22856,7 @@ fn populate_winuitheme_xaml_deferred_2525(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(110,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_2526(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -22435,6 +22877,7 @@ fn populate_winuitheme_xaml_deferred_2526(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(111,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_2527(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -22455,6 +22898,7 @@ fn populate_winuitheme_xaml_deferred_2527(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(112,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_2528(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -22475,6 +22919,7 @@ fn populate_winuitheme_xaml_deferred_2528(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(113,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_2529(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -22495,6 +22940,7 @@ fn populate_winuitheme_xaml_deferred_2529(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(115,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_2531(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -22505,6 +22951,7 @@ fn populate_winuitheme_xaml_deferred_2531(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(142,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_2532(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -22525,6 +22972,7 @@ fn populate_winuitheme_xaml_deferred_2532(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(143,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_2533(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -22543,6 +22991,7 @@ fn populate_winuitheme_xaml_deferred_2533(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(144,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_2534(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -22563,6 +23012,7 @@ fn populate_winuitheme_xaml_deferred_2534(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(145,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_2535(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -22579,6 +23029,7 @@ fn populate_winuitheme_xaml_deferred_2535(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(146,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_2536(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -22595,6 +23046,7 @@ fn populate_winuitheme_xaml_deferred_2536(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(147,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_2537(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -22611,6 +23063,7 @@ fn populate_winuitheme_xaml_deferred_2537(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(148,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_2538(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -22631,6 +23084,7 @@ fn populate_winuitheme_xaml_deferred_2538(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(149,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_2539(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -22651,6 +23105,7 @@ fn populate_winuitheme_xaml_deferred_2539(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(150,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_2540(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -22671,6 +23126,7 @@ fn populate_winuitheme_xaml_deferred_2540(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(151,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_2541(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -22691,6 +23147,7 @@ fn populate_winuitheme_xaml_deferred_2541(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(152,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_2542(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -22711,6 +23168,7 @@ fn populate_winuitheme_xaml_deferred_2542(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(153,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_2543(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -22727,6 +23185,7 @@ fn populate_winuitheme_xaml_deferred_2543(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(154,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_2544(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -22743,6 +23202,7 @@ fn populate_winuitheme_xaml_deferred_2544(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(155,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_2545(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -22763,6 +23223,7 @@ fn populate_winuitheme_xaml_deferred_2545(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(156,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_2546(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -22783,6 +23244,7 @@ fn populate_winuitheme_xaml_deferred_2546(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(157,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_2547(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -22803,6 +23265,7 @@ fn populate_winuitheme_xaml_deferred_2547(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(158,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_2548(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -22823,6 +23286,7 @@ fn populate_winuitheme_xaml_deferred_2548(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(159,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_2549(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -22843,6 +23307,7 @@ fn populate_winuitheme_xaml_deferred_2549(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(160,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_2550(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -22863,6 +23328,7 @@ fn populate_winuitheme_xaml_deferred_2550(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(161,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_2551(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -22883,6 +23349,7 @@ fn populate_winuitheme_xaml_deferred_2551(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(162,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_2552(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -22903,6 +23370,7 @@ fn populate_winuitheme_xaml_deferred_2552(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(163,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_2553(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -22923,6 +23391,7 @@ fn populate_winuitheme_xaml_deferred_2553(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(164,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_2554(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -22943,6 +23412,7 @@ fn populate_winuitheme_xaml_deferred_2554(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(165,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_2555(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -22961,6 +23431,7 @@ fn populate_winuitheme_xaml_deferred_2555(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(166,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_2556(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -22981,6 +23452,7 @@ fn populate_winuitheme_xaml_deferred_2556(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(167,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_2557(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -23001,6 +23473,7 @@ fn populate_winuitheme_xaml_deferred_2557(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(168,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_2558(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -23019,6 +23492,7 @@ fn populate_winuitheme_xaml_deferred_2558(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(169,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_2559(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -23037,6 +23511,7 @@ fn populate_winuitheme_xaml_deferred_2559(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(170,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_2560(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -23055,6 +23530,7 @@ fn populate_winuitheme_xaml_deferred_2560(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(171,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_2561(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -23073,6 +23549,7 @@ fn populate_winuitheme_xaml_deferred_2561(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(172,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_2562(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -23091,6 +23568,7 @@ fn populate_winuitheme_xaml_deferred_2562(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(173,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_2563(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -23107,6 +23585,7 @@ fn populate_winuitheme_xaml_deferred_2563(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(174,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_2564(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -23127,6 +23606,7 @@ fn populate_winuitheme_xaml_deferred_2564(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(175,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_2565(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -23147,6 +23627,7 @@ fn populate_winuitheme_xaml_deferred_2565(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(176,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_2566(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -23167,6 +23648,7 @@ fn populate_winuitheme_xaml_deferred_2566(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(177,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_2567(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -23187,6 +23669,7 @@ fn populate_winuitheme_xaml_deferred_2567(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(178,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_2568(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -23207,6 +23690,7 @@ fn populate_winuitheme_xaml_deferred_2568(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(81,53)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_3345(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -23215,6 +23699,7 @@ fn populate_winuitheme_xaml_deferred_3345(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(82,48)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_3346(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -23223,6 +23708,7 @@ fn populate_winuitheme_xaml_deferred_3346(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(159,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_3765(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -23268,6 +23754,7 @@ fn populate_winuitheme_xaml_deferred_3765(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(736,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_4134(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -23284,6 +23771,7 @@ fn populate_winuitheme_xaml_deferred_4134(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(815,57)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_4211(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -23292,6 +23780,7 @@ fn populate_winuitheme_xaml_deferred_4211(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(816,49)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_4212(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -23300,6 +23789,7 @@ fn populate_winuitheme_xaml_deferred_4212(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(164,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_4427(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -23348,6 +23838,7 @@ fn populate_winuitheme_xaml_deferred_4427(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(173,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_4428(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -23395,6 +23886,7 @@ fn populate_winuitheme_xaml_deferred_4428(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(167,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_4547(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -23405,6 +23897,7 @@ fn populate_winuitheme_xaml_deferred_4547(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(50,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_5298(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -23421,6 +23914,7 @@ fn populate_winuitheme_xaml_deferred_5298(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(185,53)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_5406(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -23429,6 +23923,7 @@ fn populate_winuitheme_xaml_deferred_5406(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(186,48)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_5407(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -23437,6 +23932,7 @@ fn populate_winuitheme_xaml_deferred_5407(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(237,8)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_5788(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -23482,6 +23978,7 @@ fn populate_winuitheme_xaml_deferred_5788(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(27,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_6075(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -23493,6 +23990,7 @@ fn populate_winuitheme_xaml_deferred_6075(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(28,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_6076(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -23504,6 +24002,7 @@ fn populate_winuitheme_xaml_deferred_6076(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(29,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_6077(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -23515,6 +24014,7 @@ fn populate_winuitheme_xaml_deferred_6077(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(30,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_6078(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -23526,6 +24026,7 @@ fn populate_winuitheme_xaml_deferred_6078(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(31,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_6079(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -23537,6 +24038,7 @@ fn populate_winuitheme_xaml_deferred_6079(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(32,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_6080(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -23548,6 +24050,7 @@ fn populate_winuitheme_xaml_deferred_6080(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(33,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_6081(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -23559,6 +24062,7 @@ fn populate_winuitheme_xaml_deferred_6081(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(34,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_6082(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -23570,6 +24074,7 @@ fn populate_winuitheme_xaml_deferred_6082(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(35,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_6083(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -23581,6 +24086,7 @@ fn populate_winuitheme_xaml_deferred_6083(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(36,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_6084(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -23592,6 +24098,7 @@ fn populate_winuitheme_xaml_deferred_6084(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(37,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_6085(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -23605,6 +24112,7 @@ fn populate_winuitheme_xaml_deferred_6085(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(38,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_6086(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -23618,6 +24126,7 @@ fn populate_winuitheme_xaml_deferred_6086(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(35,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_6087(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -23628,6 +24137,7 @@ fn populate_winuitheme_xaml_deferred_6087(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(23,45)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_6088(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -23637,6 +24147,7 @@ fn populate_winuitheme_xaml_deferred_6088(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(25,45)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_6089(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -23646,6 +24157,7 @@ fn populate_winuitheme_xaml_deferred_6089(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(27,45)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_6090(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -23655,6 +24167,7 @@ fn populate_winuitheme_xaml_deferred_6090(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(34,45)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_6091(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -23664,6 +24177,7 @@ fn populate_winuitheme_xaml_deferred_6091(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(35,45)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_6092(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -23673,6 +24187,7 @@ fn populate_winuitheme_xaml_deferred_6092(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(36,45)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_6093(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -23682,6 +24197,7 @@ fn populate_winuitheme_xaml_deferred_6093(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(37,45)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_6094(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -23691,6 +24207,7 @@ fn populate_winuitheme_xaml_deferred_6094(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(42,45)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_6095(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -23700,6 +24217,7 @@ fn populate_winuitheme_xaml_deferred_6095(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(43,45)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_6096(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -23709,6 +24227,7 @@ fn populate_winuitheme_xaml_deferred_6096(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(46,45)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_6097(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -23718,6 +24237,7 @@ fn populate_winuitheme_xaml_deferred_6097(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(49,45)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_6098(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -23727,6 +24247,7 @@ fn populate_winuitheme_xaml_deferred_6098(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(55,45)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_6099(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -23736,6 +24257,7 @@ fn populate_winuitheme_xaml_deferred_6099(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(57,45)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_6100(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -23745,6 +24267,7 @@ fn populate_winuitheme_xaml_deferred_6100(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(64,45)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_6101(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -23754,6 +24277,7 @@ fn populate_winuitheme_xaml_deferred_6101(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(65,45)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_6102(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -23763,6 +24287,7 @@ fn populate_winuitheme_xaml_deferred_6102(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(66,45)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_6103(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -23772,6 +24297,7 @@ fn populate_winuitheme_xaml_deferred_6103(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(67,45)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_6104(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -23781,6 +24307,7 @@ fn populate_winuitheme_xaml_deferred_6104(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(68,45)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_6105(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -23790,6 +24317,7 @@ fn populate_winuitheme_xaml_deferred_6105(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(69,45)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_6106(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -23799,6 +24327,7 @@ fn populate_winuitheme_xaml_deferred_6106(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(72,45)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_6107(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -23808,6 +24337,7 @@ fn populate_winuitheme_xaml_deferred_6107(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(75,45)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_6108(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -23817,6 +24347,7 @@ fn populate_winuitheme_xaml_deferred_6108(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(82,45)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_6109(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -23826,6 +24357,7 @@ fn populate_winuitheme_xaml_deferred_6109(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(83,45)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_6110(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -23835,6 +24367,7 @@ fn populate_winuitheme_xaml_deferred_6110(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(84,45)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_6111(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -23844,6 +24377,7 @@ fn populate_winuitheme_xaml_deferred_6111(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(87,45)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_6112(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -23853,6 +24387,7 @@ fn populate_winuitheme_xaml_deferred_6112(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(88,45)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_6113(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -23862,6 +24397,7 @@ fn populate_winuitheme_xaml_deferred_6113(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(89,45)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_6114(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -23871,6 +24407,7 @@ fn populate_winuitheme_xaml_deferred_6114(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(92,45)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_6115(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -23880,6 +24417,7 @@ fn populate_winuitheme_xaml_deferred_6115(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(95,45)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_6116(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -23889,6 +24427,7 @@ fn populate_winuitheme_xaml_deferred_6116(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(97,45)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_6117(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -23898,6 +24437,7 @@ fn populate_winuitheme_xaml_deferred_6117(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(100,50)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_6118(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -23907,6 +24447,7 @@ fn populate_winuitheme_xaml_deferred_6118(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(106,45)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_6119(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -23916,6 +24457,7 @@ fn populate_winuitheme_xaml_deferred_6119(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(108,45)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_6120(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -23925,6 +24467,7 @@ fn populate_winuitheme_xaml_deferred_6120(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(111,45)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_6121(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -23934,6 +24477,7 @@ fn populate_winuitheme_xaml_deferred_6121(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(113,45)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_6122(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -23943,6 +24487,7 @@ fn populate_winuitheme_xaml_deferred_6122(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(115,45)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_6123(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -23952,6 +24497,7 @@ fn populate_winuitheme_xaml_deferred_6123(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(117,45)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_6124(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -23961,6 +24507,7 @@ fn populate_winuitheme_xaml_deferred_6124(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(125,45)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_6125(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -23970,6 +24517,7 @@ fn populate_winuitheme_xaml_deferred_6125(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(127,45)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_6126(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -23979,6 +24527,7 @@ fn populate_winuitheme_xaml_deferred_6126(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(129,45)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_6127(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -23988,6 +24537,7 @@ fn populate_winuitheme_xaml_deferred_6127(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(134,45)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_6128(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -23997,6 +24547,7 @@ fn populate_winuitheme_xaml_deferred_6128(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(136,45)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_6129(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -24006,6 +24557,7 @@ fn populate_winuitheme_xaml_deferred_6129(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(138,45)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_6130(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -24015,6 +24567,7 @@ fn populate_winuitheme_xaml_deferred_6130(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(140,45)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_6131(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -24024,6 +24577,7 @@ fn populate_winuitheme_xaml_deferred_6131(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(142,45)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_6132(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -24033,6 +24587,7 @@ fn populate_winuitheme_xaml_deferred_6132(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(146,45)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_6133(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -24042,6 +24597,7 @@ fn populate_winuitheme_xaml_deferred_6133(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(151,45)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_6134(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -24051,6 +24607,7 @@ fn populate_winuitheme_xaml_deferred_6134(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(153,45)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_6135(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -24060,6 +24617,7 @@ fn populate_winuitheme_xaml_deferred_6135(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(155,45)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_6136(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -24069,6 +24627,7 @@ fn populate_winuitheme_xaml_deferred_6136(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(157,45)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_6137(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -24078,6 +24637,7 @@ fn populate_winuitheme_xaml_deferred_6137(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(159,45)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_6138(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -24087,6 +24647,7 @@ fn populate_winuitheme_xaml_deferred_6138(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(161,45)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_6139(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -24096,6 +24657,7 @@ fn populate_winuitheme_xaml_deferred_6139(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(162,45)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_6140(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -24105,6 +24667,7 @@ fn populate_winuitheme_xaml_deferred_6140(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(164,45)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_6141(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -24114,6 +24677,7 @@ fn populate_winuitheme_xaml_deferred_6141(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(165,45)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_6142(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -24123,6 +24687,7 @@ fn populate_winuitheme_xaml_deferred_6142(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(167,45)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_6143(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -24132,6 +24697,7 @@ fn populate_winuitheme_xaml_deferred_6143(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(168,45)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_6144(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -24141,6 +24707,7 @@ fn populate_winuitheme_xaml_deferred_6144(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(170,45)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_6145(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -24150,6 +24717,7 @@ fn populate_winuitheme_xaml_deferred_6145(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(173,45)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_6146(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -24159,6 +24727,7 @@ fn populate_winuitheme_xaml_deferred_6146(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(174,45)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_6147(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -24168,6 +24737,7 @@ fn populate_winuitheme_xaml_deferred_6147(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(176,45)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_6148(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -24177,6 +24747,7 @@ fn populate_winuitheme_xaml_deferred_6148(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(178,45)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_6149(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -24186,6 +24757,7 @@ fn populate_winuitheme_xaml_deferred_6149(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(180,45)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_6150(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -24195,6 +24767,7 @@ fn populate_winuitheme_xaml_deferred_6150(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(182,45)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_6151(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -24204,6 +24777,7 @@ fn populate_winuitheme_xaml_deferred_6151(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(185,45)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_6152(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -24213,6 +24787,7 @@ fn populate_winuitheme_xaml_deferred_6152(
 }
 
 /// Builds the deferred content at `WinUITheme.xaml(186,45)` (a template or a deferred resource).
+#[optimize(size)]
 fn populate_winuitheme_xaml_deferred_6153(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -24260,6 +24835,7 @@ const BUILD_CONTROLS_WINUICONTROLS_XAML_XML_NAMESPACES_4: rt::XmlNamespaceTable 
 static BUILD_CONTROLS_WINUICONTROLS_XAML_DOCUMENT: rt::DocumentInfo = rt::DocumentInfo { base_uri: ::core::option::Option::Some("ferres://ferroui.themes.winui/Controls/WinUIControls.xaml"), namespaces: XML_NAMESPACES_1 };
 
 /// Generated from `Controls/WinUIControls.xaml`.
+#[optimize(size)]
 pub fn build_controls_winuicontrols_xaml(
     service_provider: ::core::option::Option<::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>>,
 ) -> ::core::result::Result<::ferroui_base::Ref<::ferroui_base::styling::Styles>, ::ferroui_markup_xaml::XamlLoadError> {
@@ -24331,6 +24907,7 @@ pub fn build_controls_winuicontrols_xaml(
 }
 
 /// Run 0 of `build_controls_winuicontrols_xaml` (`Controls/WinUIControls.xaml`): entries of the unit `ambient` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_unit_0(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -24347,6 +24924,7 @@ fn build_controls_winuicontrols_xaml_unit_0(
 }
 
 /// Run 1 of `build_controls_winuicontrols_xaml` (`Controls/WinUIControls.xaml`): entries of the unit `Controls/OverlayPopupHost.xaml` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_unit_1(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -24360,6 +24938,7 @@ fn build_controls_winuicontrols_xaml_unit_1(
 }
 
 /// Run 2 of `build_controls_winuicontrols_xaml` (`Controls/WinUIControls.xaml`): entries of the unit `Controls/PopupRoot.xaml` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_unit_2(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -24373,6 +24952,7 @@ fn build_controls_winuicontrols_xaml_unit_2(
 }
 
 /// Run 3 of `build_controls_winuicontrols_xaml` (`Controls/WinUIControls.xaml`): entries of the unit `ambient` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_unit_3(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -24389,6 +24969,7 @@ fn build_controls_winuicontrols_xaml_unit_3(
 }
 
 /// Run 4 of `build_controls_winuicontrols_xaml` (`Controls/WinUIControls.xaml`): entries of the unit `Controls/Thumb.xaml` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_unit_4(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -24402,6 +24983,7 @@ fn build_controls_winuicontrols_xaml_unit_4(
 }
 
 /// Run 5 of `build_controls_winuicontrols_xaml` (`Controls/WinUIControls.xaml`): entries of the unit `Controls/Separator.xaml` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_unit_5(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -24415,6 +24997,7 @@ fn build_controls_winuicontrols_xaml_unit_5(
 }
 
 /// Run 6 of `build_controls_winuicontrols_xaml` (`Controls/WinUIControls.xaml`): entries of the unit `Controls/FontIcon.xaml` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_unit_6(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -24428,6 +25011,7 @@ fn build_controls_winuicontrols_xaml_unit_6(
 }
 
 /// Run 7 of `build_controls_winuicontrols_xaml` (`Controls/WinUIControls.xaml`): entries of the unit `Controls/SymbolIcon.xaml` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_unit_7(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -24441,6 +25025,7 @@ fn build_controls_winuicontrols_xaml_unit_7(
 }
 
 /// Run 8 of `build_controls_winuicontrols_xaml` (`Controls/WinUIControls.xaml`): entries of the unit `Controls/Label.xaml` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_unit_8(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -24454,6 +25039,7 @@ fn build_controls_winuicontrols_xaml_unit_8(
 }
 
 /// Run 9 of `build_controls_winuicontrols_xaml` (`Controls/WinUIControls.xaml`): entries of the unit `Controls/ItemsControl.xaml` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_unit_9(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -24467,6 +25053,7 @@ fn build_controls_winuicontrols_xaml_unit_9(
 }
 
 /// Run 10 of `build_controls_winuicontrols_xaml` (`Controls/WinUIControls.xaml`): entries of the unit `Controls/HeaderedContentControl.xaml` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_unit_10(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -24480,6 +25067,7 @@ fn build_controls_winuicontrols_xaml_unit_10(
 }
 
 /// Run 11 of `build_controls_winuicontrols_xaml` (`Controls/WinUIControls.xaml`): entries of the unit `Controls/GroupBox.xaml` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_unit_11(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -24493,6 +25081,7 @@ fn build_controls_winuicontrols_xaml_unit_11(
 }
 
 /// Run 12 of `build_controls_winuicontrols_xaml` (`Controls/WinUIControls.xaml`): entries of the unit `Controls/SelectableTextBlock.xaml` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_unit_12(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -24506,6 +25095,7 @@ fn build_controls_winuicontrols_xaml_unit_12(
 }
 
 /// Run 13 of `build_controls_winuicontrols_xaml` (`Controls/WinUIControls.xaml`): entries of the unit `Controls/TransitioningContentControl.xaml` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_unit_13(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -24519,6 +25109,7 @@ fn build_controls_winuicontrols_xaml_unit_13(
 }
 
 /// Run 14 of `build_controls_winuicontrols_xaml` (`Controls/WinUIControls.xaml`): entries of the unit `Controls/TextSelectionHandle.xaml` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_unit_14(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -24532,6 +25123,7 @@ fn build_controls_winuicontrols_xaml_unit_14(
 }
 
 /// Run 15 of `build_controls_winuicontrols_xaml` (`Controls/WinUIControls.xaml`): entries of the unit `Controls/GridSplitter.xaml` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_unit_15(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -24545,6 +25137,7 @@ fn build_controls_winuicontrols_xaml_unit_15(
 }
 
 /// Run 16 of `build_controls_winuicontrols_xaml` (`Controls/WinUIControls.xaml`): entries of the unit `Controls/CalendarDayButton.xaml` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_unit_16(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -24558,6 +25151,7 @@ fn build_controls_winuicontrols_xaml_unit_16(
 }
 
 /// Run 17 of `build_controls_winuicontrols_xaml` (`Controls/WinUIControls.xaml`): entries of the unit `Controls/CalendarButton.xaml` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_unit_17(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -24571,6 +25165,7 @@ fn build_controls_winuicontrols_xaml_unit_17(
 }
 
 /// Run 18 of `build_controls_winuicontrols_xaml` (`Controls/WinUIControls.xaml`): entries of the unit `Controls/InfoBar.xaml` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_unit_18(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -24584,6 +25179,7 @@ fn build_controls_winuicontrols_xaml_unit_18(
 }
 
 /// Run 19 of `build_controls_winuicontrols_xaml` (`Controls/WinUIControls.xaml`): entries of the unit `Controls/ProgressRing.xaml` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_unit_19(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -24597,6 +25193,7 @@ fn build_controls_winuicontrols_xaml_unit_19(
 }
 
 /// Run 20 of `build_controls_winuicontrols_xaml` (`Controls/WinUIControls.xaml`): entries of the unit `Controls/WindowNotificationManager.xaml` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_unit_20(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -24610,6 +25207,7 @@ fn build_controls_winuicontrols_xaml_unit_20(
 }
 
 /// Run 21 of `build_controls_winuicontrols_xaml` (`Controls/WinUIControls.xaml`): entries of the unit `Controls/TableViewCell.xaml` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_unit_21(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -24623,6 +25221,7 @@ fn build_controls_winuicontrols_xaml_unit_21(
 }
 
 /// Run 22 of `build_controls_winuicontrols_xaml` (`Controls/WinUIControls.xaml`): entries of the unit `Controls/TableViewRow.xaml` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_unit_22(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -24636,6 +25235,7 @@ fn build_controls_winuicontrols_xaml_unit_22(
 }
 
 /// Run 23 of `build_controls_winuicontrols_xaml` (`Controls/WinUIControls.xaml`): entries of the unit `Controls/TabItem.xaml` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_unit_23(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -24649,6 +25249,7 @@ fn build_controls_winuicontrols_xaml_unit_23(
 }
 
 /// Run 24 of `build_controls_winuicontrols_xaml` (`Controls/WinUIControls.xaml`): entries of the unit `Controls/ContentPage.xaml` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_unit_24(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -24662,6 +25263,7 @@ fn build_controls_winuicontrols_xaml_unit_24(
 }
 
 /// Run 25 of `build_controls_winuicontrols_xaml` (`Controls/WinUIControls.xaml`): entries of the unit `Controls/Frame.xaml` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_unit_25(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -24675,6 +25277,7 @@ fn build_controls_winuicontrols_xaml_unit_25(
 }
 
 /// Run 26 of `build_controls_winuicontrols_xaml` (`Controls/WinUIControls.xaml`): entries of the unit `Controls/CarouselPage.xaml` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_unit_26(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -24688,6 +25291,7 @@ fn build_controls_winuicontrols_xaml_unit_26(
 }
 
 /// Run 27 of `build_controls_winuicontrols_xaml` (`Controls/WinUIControls.xaml`): entries of the unit `Controls/CameraCaptureUI.xaml` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_unit_27(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -24701,6 +25305,7 @@ fn build_controls_winuicontrols_xaml_unit_27(
 }
 
 /// Run 28 of `build_controls_winuicontrols_xaml` (`Controls/WinUIControls.xaml`): entries of the unit `Controls/ButtonSpinner.xaml` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_unit_28(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -24714,6 +25319,7 @@ fn build_controls_winuicontrols_xaml_unit_28(
 }
 
 /// Run 29 of `build_controls_winuicontrols_xaml` (`Controls/WinUIControls.xaml`): entries of the unit `Controls/RatingControl.xaml` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_unit_29(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -24727,6 +25333,7 @@ fn build_controls_winuicontrols_xaml_unit_29(
 }
 
 /// Run 30 of `build_controls_winuicontrols_xaml` (`Controls/WinUIControls.xaml`): entries of the unit `Controls/SemanticZoom.xaml` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_unit_30(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -24740,6 +25347,7 @@ fn build_controls_winuicontrols_xaml_unit_30(
 }
 
 /// Run 31 of `build_controls_winuicontrols_xaml` (`Controls/WinUIControls.xaml`): entries of the unit `Controls/RefreshVisualizer.xaml` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_unit_31(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -24753,6 +25361,7 @@ fn build_controls_winuicontrols_xaml_unit_31(
 }
 
 /// Run 32 of `build_controls_winuicontrols_xaml` (`Controls/WinUIControls.xaml`): entries of the unit `Controls/MenuScrollViewer.xaml` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_unit_32(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -24765,6 +25374,7 @@ fn build_controls_winuicontrols_xaml_unit_32(
 }
 
 /// Run 33 of `build_controls_winuicontrols_xaml` (`Controls/WinUIControls.xaml`): entries of the unit `Controls/ContextMenu.xaml` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_unit_33(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -24778,6 +25388,7 @@ fn build_controls_winuicontrols_xaml_unit_33(
 }
 
 /// Run 34 of `build_controls_winuicontrols_xaml` (`Controls/WinUIControls.xaml`): entries of the unit `Controls/TextBlock.xaml` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_unit_34(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -24812,6 +25423,7 @@ fn build_controls_winuicontrols_xaml_unit_34(
 }
 
 /// Run 35 of `build_controls_winuicontrols_xaml` (`Controls/WinUIControls.xaml`): entries of the unit `Controls/Button.xaml` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_unit_35(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -24833,6 +25445,7 @@ fn build_controls_winuicontrols_xaml_unit_35(
 }
 
 /// Run 36 of `build_controls_winuicontrols_xaml` (`Controls/WinUIControls.xaml`): entries of the unit `Controls/RepeatButton.xaml` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_unit_36(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -24848,6 +25461,7 @@ fn build_controls_winuicontrols_xaml_unit_36(
 }
 
 /// Run 37 of `build_controls_winuicontrols_xaml` (`Controls/WinUIControls.xaml`): entries of the unit `Controls/ToggleButton.xaml` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_unit_37(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -24863,6 +25477,7 @@ fn build_controls_winuicontrols_xaml_unit_37(
 }
 
 /// Run 38 of `build_controls_winuicontrols_xaml` (`Controls/WinUIControls.xaml`): entries of the unit `Controls/RevealStyles.xaml` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_unit_38(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -24879,6 +25494,7 @@ fn build_controls_winuicontrols_xaml_unit_38(
 }
 
 /// Run 39 of `build_controls_winuicontrols_xaml` (`Controls/WinUIControls.xaml`): entries of the unit `Controls/HyperlinkButton.xaml` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_unit_39(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -24894,6 +25510,7 @@ fn build_controls_winuicontrols_xaml_unit_39(
 }
 
 /// Run 40 of `build_controls_winuicontrols_xaml` (`Controls/WinUIControls.xaml`): entries of the unit `Controls/CheckBox.xaml` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_unit_40(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -24909,6 +25526,7 @@ fn build_controls_winuicontrols_xaml_unit_40(
 }
 
 /// Run 41 of `build_controls_winuicontrols_xaml` (`Controls/WinUIControls.xaml`): entries of the unit `Controls/RadioButton.xaml` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_unit_41(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -24924,6 +25542,7 @@ fn build_controls_winuicontrols_xaml_unit_41(
 }
 
 /// Run 42 of `build_controls_winuicontrols_xaml` (`Controls/WinUIControls.xaml`): entries of the unit `Controls/ScrollBar.xaml` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_unit_42(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -24955,6 +25574,7 @@ fn build_controls_winuicontrols_xaml_unit_42(
 }
 
 /// Run 43 of `build_controls_winuicontrols_xaml` (`Controls/WinUIControls.xaml`): entries of the unit `Controls/ScrollViewer.xaml` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_unit_43(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -24972,6 +25592,7 @@ fn build_controls_winuicontrols_xaml_unit_43(
 }
 
 /// Run 44 of `build_controls_winuicontrols_xaml` (`Controls/WinUIControls.xaml`): entries of the unit `Controls/TextBox.xaml` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_unit_44(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -25001,6 +25622,7 @@ fn build_controls_winuicontrols_xaml_unit_44(
 }
 
 /// Run 45 of `build_controls_winuicontrols_xaml` (`Controls/WinUIControls.xaml`): entries of the unit `Controls/ToolTip.xaml` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_unit_45(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -25016,6 +25638,7 @@ fn build_controls_winuicontrols_xaml_unit_45(
 }
 
 /// Run 46 of `build_controls_winuicontrols_xaml` (`Controls/WinUIControls.xaml`): entries of the unit `Controls/ProgressBar.xaml` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_unit_46(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -25033,6 +25656,7 @@ fn build_controls_winuicontrols_xaml_unit_46(
 }
 
 /// Run 47 of `build_controls_winuicontrols_xaml` (`Controls/WinUIControls.xaml`): entries of the unit `Controls/PathIcon.xaml` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_unit_47(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -25048,6 +25672,7 @@ fn build_controls_winuicontrols_xaml_unit_47(
 }
 
 /// Run 48 of `build_controls_winuicontrols_xaml` (`Controls/WinUIControls.xaml`): entries of the unit `Controls/DataValidationErrors.xaml` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_unit_48(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -25063,6 +25688,7 @@ fn build_controls_winuicontrols_xaml_unit_48(
 }
 
 /// Run 49 of `build_controls_winuicontrols_xaml` (`Controls/WinUIControls.xaml`): entries of the unit `Controls/DateTimePickerShared.xaml` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_unit_49(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -25083,6 +25709,7 @@ fn build_controls_winuicontrols_xaml_unit_49(
 }
 
 /// Run 50 of `build_controls_winuicontrols_xaml` (`Controls/WinUIControls.xaml`): entries of the unit `Controls/CalendarItem.xaml` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_unit_50(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -25102,6 +25729,7 @@ fn build_controls_winuicontrols_xaml_unit_50(
 }
 
 /// Run 51 of `build_controls_winuicontrols_xaml` (`Controls/WinUIControls.xaml`): entries of the unit `Controls/Calendar.xaml` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_unit_51(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -25117,6 +25745,7 @@ fn build_controls_winuicontrols_xaml_unit_51(
 }
 
 /// Run 52 of `build_controls_winuicontrols_xaml` (`Controls/WinUIControls.xaml`): entries of the unit `Controls/CalendarDatePicker.xaml` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_unit_52(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -25136,6 +25765,7 @@ fn build_controls_winuicontrols_xaml_unit_52(
 }
 
 /// Run 53 of `build_controls_winuicontrols_xaml` (`Controls/WinUIControls.xaml`): entries of the unit `Controls/DatePicker.xaml` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_unit_53(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -25158,6 +25788,7 @@ fn build_controls_winuicontrols_xaml_unit_53(
 }
 
 /// Run 54 of `build_controls_winuicontrols_xaml` (`Controls/WinUIControls.xaml`): entries of the unit `Controls/TimePicker.xaml` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_unit_54(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -25176,6 +25807,7 @@ fn build_controls_winuicontrols_xaml_unit_54(
 }
 
 /// Run 55 of `build_controls_winuicontrols_xaml` (`Controls/WinUIControls.xaml`): entries of the unit `Controls/WindowDrawnDecorations.xaml` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_unit_55(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -25204,6 +25836,7 @@ fn build_controls_winuicontrols_xaml_unit_55(
 }
 
 /// Run 56 of `build_controls_winuicontrols_xaml` (`Controls/WinUIControls.xaml`): entries of the unit `Controls/NotificationCard.xaml` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_unit_56(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -25219,6 +25852,7 @@ fn build_controls_winuicontrols_xaml_unit_56(
 }
 
 /// Run 57 of `build_controls_winuicontrols_xaml` (`Controls/WinUIControls.xaml`): entries of the unit `Controls/ContentDialog.xaml` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_unit_57(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -25234,6 +25868,7 @@ fn build_controls_winuicontrols_xaml_unit_57(
 }
 
 /// Run 58 of `build_controls_winuicontrols_xaml` (`Controls/WinUIControls.xaml`): entries of the unit `Controls/InfoBadge.xaml` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_unit_58(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -25279,6 +25914,7 @@ fn build_controls_winuicontrols_xaml_unit_58(
 }
 
 /// Run 59 of `build_controls_winuicontrols_xaml` (`Controls/WinUIControls.xaml`): entries of the unit `Controls/Pivot.xaml` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_unit_59(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -25316,6 +25952,7 @@ fn build_controls_winuicontrols_xaml_unit_59(
 }
 
 /// Run 60 of `build_controls_winuicontrols_xaml` (`Controls/WinUIControls.xaml`): entries of the unit `Controls/SwipeControl.xaml` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_unit_60(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -25333,6 +25970,7 @@ fn build_controls_winuicontrols_xaml_unit_60(
 }
 
 /// Run 61 of `build_controls_winuicontrols_xaml` (`Controls/WinUIControls.xaml`): entries of the unit `Controls/ScrollView.xaml` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_unit_61(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -25348,6 +25986,7 @@ fn build_controls_winuicontrols_xaml_unit_61(
 }
 
 /// Run 62 of `build_controls_winuicontrols_xaml` (`Controls/WinUIControls.xaml`): entries of the unit `Controls/AnnotatedScrollBar.xaml` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_unit_62(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -25365,6 +26004,7 @@ fn build_controls_winuicontrols_xaml_unit_62(
 }
 
 /// Run 63 of `build_controls_winuicontrols_xaml` (`Controls/WinUIControls.xaml`): entries of the unit `Controls/BreadcrumbBar.xaml` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_unit_63(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -25383,6 +26023,7 @@ fn build_controls_winuicontrols_xaml_unit_63(
 }
 
 /// Run 64 of `build_controls_winuicontrols_xaml` (`Controls/WinUIControls.xaml`): entries of the unit `Controls/TitleBar.xaml` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_unit_64(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -25398,6 +26039,7 @@ fn build_controls_winuicontrols_xaml_unit_64(
 }
 
 /// Run 65 of `build_controls_winuicontrols_xaml` (`Controls/WinUIControls.xaml`): entries of the unit `Controls/TableView.xaml` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_unit_65(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -25416,6 +26058,7 @@ fn build_controls_winuicontrols_xaml_unit_65(
 }
 
 /// Run 66 of `build_controls_winuicontrols_xaml` (`Controls/WinUIControls.xaml`): entries of the unit `Controls/TableViewColumnHeader.xaml` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_unit_66(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -25431,6 +26074,7 @@ fn build_controls_winuicontrols_xaml_unit_66(
 }
 
 /// Run 67 of `build_controls_winuicontrols_xaml` (`Controls/WinUIControls.xaml`): entries of the unit `Controls/ManagedFileChooser.xaml` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_unit_67(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -25457,6 +26101,7 @@ fn build_controls_winuicontrols_xaml_unit_67(
 }
 
 /// Run 68 of `build_controls_winuicontrols_xaml` (`Controls/WinUIControls.xaml`): entries of the unit `Controls/TabStrip.xaml` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_unit_68(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -25472,6 +26117,7 @@ fn build_controls_winuicontrols_xaml_unit_68(
 }
 
 /// Run 69 of `build_controls_winuicontrols_xaml` (`Controls/WinUIControls.xaml`): entries of the unit `Controls/TabStripItem.xaml` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_unit_69(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -25487,6 +26133,7 @@ fn build_controls_winuicontrols_xaml_unit_69(
 }
 
 /// Run 70 of `build_controls_winuicontrols_xaml` (`Controls/WinUIControls.xaml`): entries of the unit `Controls/TabControl.xaml` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_unit_70(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -25510,6 +26157,7 @@ fn build_controls_winuicontrols_xaml_unit_70(
 }
 
 /// Run 71 of `build_controls_winuicontrols_xaml` (`Controls/WinUIControls.xaml`): entries of the unit `Controls/SplitView.xaml` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_unit_71(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -25525,6 +26173,7 @@ fn build_controls_winuicontrols_xaml_unit_71(
 }
 
 /// Run 72 of `build_controls_winuicontrols_xaml` (`Controls/WinUIControls.xaml`): entries of the unit `Controls/TabbedPage.xaml` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_unit_72(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -25542,6 +26191,7 @@ fn build_controls_winuicontrols_xaml_unit_72(
 }
 
 /// Run 73 of `build_controls_winuicontrols_xaml` (`Controls/WinUIControls.xaml`): entries of the unit `Controls/NavigationPage.xaml` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_unit_73(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -25559,6 +26209,7 @@ fn build_controls_winuicontrols_xaml_unit_73(
 }
 
 /// Run 74 of `build_controls_winuicontrols_xaml` (`Controls/WinUIControls.xaml`): entries of the unit `Controls/DrawerPage.xaml` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_unit_74(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -25584,6 +26235,7 @@ fn build_controls_winuicontrols_xaml_unit_74(
 }
 
 /// Run 75 of `build_controls_winuicontrols_xaml` (`Controls/WinUIControls.xaml`): entries of the unit `Controls/NavigationView.xaml` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_unit_75(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -25612,6 +26264,7 @@ fn build_controls_winuicontrols_xaml_unit_75(
 }
 
 /// Run 76 of `build_controls_winuicontrols_xaml` (`Controls/WinUIControls.xaml`): entries of the unit `Controls/Carousel.xaml` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_unit_76(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -25629,6 +26282,7 @@ fn build_controls_winuicontrols_xaml_unit_76(
 }
 
 /// Run 77 of `build_controls_winuicontrols_xaml` (`Controls/WinUIControls.xaml`): entries of the unit `Controls/CommandBar.xaml` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_unit_77(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -25670,6 +26324,7 @@ fn build_controls_winuicontrols_xaml_unit_77(
 }
 
 /// Run 78 of `build_controls_winuicontrols_xaml` (`Controls/WinUIControls.xaml`): entries of the unit `Controls/DropDownButton.xaml` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_unit_78(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -25685,6 +26340,7 @@ fn build_controls_winuicontrols_xaml_unit_78(
 }
 
 /// Run 79 of `build_controls_winuicontrols_xaml` (`Controls/WinUIControls.xaml`): entries of the unit `Controls/SplitButton.xaml` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_unit_79(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -25706,6 +26362,7 @@ fn build_controls_winuicontrols_xaml_unit_79(
 }
 
 /// Run 80 of `build_controls_winuicontrols_xaml` (`Controls/WinUIControls.xaml`): entries of the unit `Controls/ToggleSwitch.xaml` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_unit_80(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -25721,6 +26378,7 @@ fn build_controls_winuicontrols_xaml_unit_80(
 }
 
 /// Run 81 of `build_controls_winuicontrols_xaml` (`Controls/WinUIControls.xaml`): entries of the unit `Controls/Slider.xaml` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_unit_81(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -25744,6 +26402,7 @@ fn build_controls_winuicontrols_xaml_unit_81(
 }
 
 /// Run 82 of `build_controls_winuicontrols_xaml` (`Controls/WinUIControls.xaml`): entries of the unit `Controls/MediaTransportControls.xaml` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_unit_82(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -25765,6 +26424,7 @@ fn build_controls_winuicontrols_xaml_unit_82(
 }
 
 /// Run 83 of `build_controls_winuicontrols_xaml` (`Controls/WinUIControls.xaml`): entries of the unit `Controls/NumericUpDown.xaml` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_unit_83(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -25788,6 +26448,7 @@ fn build_controls_winuicontrols_xaml_unit_83(
 }
 
 /// Run 84 of `build_controls_winuicontrols_xaml` (`Controls/WinUIControls.xaml`): entries of the unit `Controls/NumberBox.xaml` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_unit_84(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -25803,6 +26464,7 @@ fn build_controls_winuicontrols_xaml_unit_84(
 }
 
 /// Run 85 of `build_controls_winuicontrols_xaml` (`Controls/WinUIControls.xaml`): entries of the unit `Controls/Expander.xaml` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_unit_85(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -25826,6 +26488,7 @@ fn build_controls_winuicontrols_xaml_unit_85(
 }
 
 /// Run 86 of `build_controls_winuicontrols_xaml` (`Controls/WinUIControls.xaml`): entries of the unit `Controls/PipsPager.xaml` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_unit_86(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -25855,6 +26518,7 @@ fn build_controls_winuicontrols_xaml_unit_86(
 }
 
 /// Run 87 of `build_controls_winuicontrols_xaml` (`Controls/WinUIControls.xaml`): entries of the unit `Controls/PersonPicture.xaml` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_unit_87(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -25870,6 +26534,7 @@ fn build_controls_winuicontrols_xaml_unit_87(
 }
 
 /// Run 88 of `build_controls_winuicontrols_xaml` (`Controls/WinUIControls.xaml`): entries of the unit `Controls/PagerControl.xaml` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_unit_88(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -25887,6 +26552,7 @@ fn build_controls_winuicontrols_xaml_unit_88(
 }
 
 /// Run 89 of `build_controls_winuicontrols_xaml` (`Controls/WinUIControls.xaml`): entries of the unit `Controls/RefreshContainer.xaml` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_unit_89(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -25902,6 +26568,7 @@ fn build_controls_winuicontrols_xaml_unit_89(
 }
 
 /// Run 90 of `build_controls_winuicontrols_xaml` (`Controls/WinUIControls.xaml`): entries of the unit `Controls/FlyoutPresenter.xaml` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_unit_90(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -25917,6 +26584,7 @@ fn build_controls_winuicontrols_xaml_unit_90(
 }
 
 /// Run 91 of `build_controls_winuicontrols_xaml` (`Controls/WinUIControls.xaml`): entries of the unit `Controls/MenuFlyoutPresenter.xaml` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_unit_91(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -25934,6 +26602,7 @@ fn build_controls_winuicontrols_xaml_unit_91(
 }
 
 /// Run 92 of `build_controls_winuicontrols_xaml` (`Controls/WinUIControls.xaml`): entries of the unit `Controls/MenuItem.xaml` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_unit_92(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -25961,6 +26630,7 @@ fn build_controls_winuicontrols_xaml_unit_92(
 }
 
 /// Run 93 of `build_controls_winuicontrols_xaml` (`Controls/WinUIControls.xaml`): entries of the unit `Controls/Menu.xaml` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_unit_93(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -25978,6 +26648,7 @@ fn build_controls_winuicontrols_xaml_unit_93(
 }
 
 /// Run 94 of `build_controls_winuicontrols_xaml` (`Controls/WinUIControls.xaml`): entries of the unit `Controls/ListBoxItem.xaml` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_unit_94(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -25997,6 +26668,7 @@ fn build_controls_winuicontrols_xaml_unit_94(
 }
 
 /// Run 95 of `build_controls_winuicontrols_xaml` (`Controls/WinUIControls.xaml`): entries of the unit `Controls/ListBox.xaml` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_unit_95(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -26012,6 +26684,7 @@ fn build_controls_winuicontrols_xaml_unit_95(
 }
 
 /// Run 96 of `build_controls_winuicontrols_xaml` (`Controls/WinUIControls.xaml`): entries of the unit `Controls/ListView.xaml` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_unit_96(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -26033,6 +26706,7 @@ fn build_controls_winuicontrols_xaml_unit_96(
 }
 
 /// Run 97 of `build_controls_winuicontrols_xaml` (`Controls/WinUIControls.xaml`): entries of the unit `Controls/TabView.xaml` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_unit_97(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -26054,6 +26728,7 @@ fn build_controls_winuicontrols_xaml_unit_97(
 }
 
 /// Run 98 of `build_controls_winuicontrols_xaml` (`Controls/WinUIControls.xaml`): entries of the unit `Controls/GridView.xaml` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_unit_98(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -26077,6 +26752,7 @@ fn build_controls_winuicontrols_xaml_unit_98(
 }
 
 /// Run 99 of `build_controls_winuicontrols_xaml` (`Controls/WinUIControls.xaml`): entries of the unit `Controls/ComboBoxItem.xaml` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_unit_99(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -26094,6 +26770,7 @@ fn build_controls_winuicontrols_xaml_unit_99(
 }
 
 /// Run 100 of `build_controls_winuicontrols_xaml` (`Controls/WinUIControls.xaml`): entries of the unit `Controls/ComboBox.xaml` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_unit_100(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -26111,6 +26788,7 @@ fn build_controls_winuicontrols_xaml_unit_100(
 }
 
 /// Run 101 of `build_controls_winuicontrols_xaml` (`Controls/WinUIControls.xaml`): entries of the unit `Controls/TreeViewItem.xaml` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_unit_101(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -26130,6 +26808,7 @@ fn build_controls_winuicontrols_xaml_unit_101(
 }
 
 /// Run 102 of `build_controls_winuicontrols_xaml` (`Controls/WinUIControls.xaml`): entries of the unit `Controls/TreeView.xaml` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_unit_102(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -26145,6 +26824,7 @@ fn build_controls_winuicontrols_xaml_unit_102(
 }
 
 /// Run 103 of `build_controls_winuicontrols_xaml` (`Controls/WinUIControls.xaml`): entries of the unit `Controls/AutoCompleteBox.xaml` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_unit_103(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -26164,6 +26844,7 @@ fn build_controls_winuicontrols_xaml_unit_103(
 }
 
 /// Run 104 of `build_controls_winuicontrols_xaml` (`Controls/WinUIControls.xaml`): entries of the unit `Controls/AutoSuggestBox.xaml` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_unit_104(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -26181,6 +26862,7 @@ fn build_controls_winuicontrols_xaml_unit_104(
 }
 
 /// Run 105 of `build_controls_winuicontrols_xaml` (`Controls/WinUIControls.xaml`): entries of the unit `Controls/RadioButtons.xaml` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_unit_105(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -26196,6 +26878,7 @@ fn build_controls_winuicontrols_xaml_unit_105(
 }
 
 /// Run 106 of `build_controls_winuicontrols_xaml` (`Controls/WinUIControls.xaml`): entries of the unit `Controls/RichEditBox.xaml` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_unit_106(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
     dictionary: &::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>,
@@ -26281,6 +26964,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_0_THEME: rt::ControlThemeTable
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_0` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_0_value_0(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -26386,6 +27070,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_2_THEME: rt::ControlThemeTable
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_2` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_2_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_controls::TextLayoutRoundingPlacement::Above)
 }
@@ -26440,11 +27125,13 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_4_THEME: rt::ControlThemeTable
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_4` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_4_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_controls::TextLayoutRoundingPlacement::Above)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_4` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_4_value_1(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -26453,6 +27140,7 @@ fn build_controls_winuicontrols_xaml_deferred_4_value_1(
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_4` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_4_value_2() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::FontStyle::Normal)
 }
@@ -26490,6 +27178,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_6_THEME: rt::ControlThemeTable
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_6` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_6_value_0(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -26498,11 +27187,13 @@ fn build_controls_winuicontrols_xaml_deferred_6_value_0(
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_6` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_6_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_controls::TextLayoutRoundingPlacement::Above)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_6` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_6_value_2(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -26511,6 +27202,7 @@ fn build_controls_winuicontrols_xaml_deferred_6_value_2(
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_6` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_6_value_3() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::FontStyle::Normal)
 }
@@ -26587,11 +27279,13 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_9_THEME: rt::ControlThemeTable
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_9` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_9_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_controls::TextLayoutRoundingPlacement::Above)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_9` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_9_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(16777215_u32))
 }
@@ -26849,11 +27543,13 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_19_THEME: rt::ControlThemeTabl
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_19` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_19_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Left)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_19` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_19_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Top)
 }
@@ -27053,6 +27749,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_25_THEME: rt::ControlThemeTabl
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_25` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_25_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::BackgroundSizing::InnerBorderEdge)
 }
@@ -27073,6 +27770,7 @@ fn build_controls_winuicontrols_xaml_property_49() -> &'static ::ferroui_base::F
 }
 
 /// The value of a property selector of `Controls/WinUIControls.xaml` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_selector_value_0() -> ::ferroui_base::BoxedValue {
     ::std::rc::Rc::new(::core::clone::Clone::clone(&true))
 }
@@ -27105,6 +27803,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_27_THEME: rt::ControlThemeTabl
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_27` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_27_value_0(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -27174,6 +27873,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_30_THEME: rt::ControlThemeTabl
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_30` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_30_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Center)
 }
@@ -27229,6 +27929,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_32_THEME: rt::ControlThemeTabl
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_32` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_32_value_0(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -27855,11 +28556,13 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_35_THEME: rt::ControlThemeTabl
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_35` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_35_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_controls::ClickMode::Release)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_35` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_35_value_1(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -27867,6 +28570,7 @@ fn build_controls_winuicontrols_xaml_deferred_35_value_1(
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_35` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_35_value_2(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -27875,11 +28579,13 @@ fn build_controls_winuicontrols_xaml_deferred_35_value_2(
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_35` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_35_value_3() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_35` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_35_value_4() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
@@ -28176,11 +28882,13 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_38_THEME: rt::ControlThemeTabl
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_38` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_38_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_controls::ClickMode::Release)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_38` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_38_value_1(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -28188,6 +28896,7 @@ fn build_controls_winuicontrols_xaml_deferred_38_value_1(
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_38` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_38_value_2(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -28196,21 +28905,25 @@ fn build_controls_winuicontrols_xaml_deferred_38_value_2(
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_38` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_38_value_3() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Stretch)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_38` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_38_value_4() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Stretch)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_38` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_38_value_5() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_38` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_38_value_6() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
@@ -28554,11 +29267,13 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_40_THEME: rt::ControlThemeTabl
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_40` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_40_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(16777215_u32))
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_40` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_40_value_1(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -28576,6 +29291,7 @@ fn build_controls_winuicontrols_xaml_deferred_40_value_1(
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_40` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_40_value_2(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -28645,11 +29361,13 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_42_THEME: rt::ControlThemeTabl
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_42` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_42_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_42` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_42_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
@@ -28762,61 +29480,73 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_44_THEME: rt::ControlThemeTabl
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_44` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_44_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Top)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_44` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_44_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Left)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_44` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_44_value_2() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Top)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_44` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_44_value_3() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Right)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_44` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_44_value_4() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Top)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_44` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_44_value_5() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_44` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_44_value_6() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Bottom)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_44` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_44_value_7() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Left)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_44` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_44_value_8() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Bottom)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_44` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_44_value_9() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Right)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_44` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_44_value_10() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Bottom)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_44` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_44_value_11() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Center)
 }
@@ -28919,11 +29649,13 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_48_THEME: rt::ControlThemeTabl
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_48` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_48_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_48` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_48_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(16777215_u32))
 }
@@ -29183,11 +29915,13 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_50_THEME: rt::ControlThemeTabl
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_50` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_50_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Stretch)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_50` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_50_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Stretch)
 }
@@ -29337,6 +30071,7 @@ fn build_controls_winuicontrols_xaml_property_83() -> &'static ::ferroui_base::F
 }
 
 /// The value of a property selector of `Controls/WinUIControls.xaml` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_selector_value_1() -> ::ferroui_base::BoxedValue {
     ::std::rc::Rc::new(::core::option::Option::Some(::ferroui_controls::Dock::Bottom))
 }
@@ -29350,6 +30085,7 @@ fn build_controls_winuicontrols_xaml_property_84() -> &'static ::ferroui_base::F
 }
 
 /// The value of a property selector of `Controls/WinUIControls.xaml` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_selector_value_2() -> ::ferroui_base::BoxedValue {
     ::std::rc::Rc::new(::core::option::Option::Some(::ferroui_controls::Dock::Left))
 }
@@ -29370,6 +30106,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_93: &[rt::SelectorStep] = &[rt
 static BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_94: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":disabled"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Border as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("LayoutRoot")];
 
 /// The value of a property selector of `Controls/WinUIControls.xaml` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_selector_value_3() -> ::ferroui_base::BoxedValue {
     ::std::rc::Rc::new(::core::option::Option::Some(::ferroui_controls::Dock::Right))
 }
@@ -29925,16 +30662,19 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_52_THEME: rt::ControlThemeTabl
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_52` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_52_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Left)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_52` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_52_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_52` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_52_value_2(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -29943,6 +30683,7 @@ fn build_controls_winuicontrols_xaml_deferred_52_value_2(
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_52` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_52_value_3(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -29951,6 +30692,7 @@ fn build_controls_winuicontrols_xaml_deferred_52_value_3(
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_52` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_52_value_4(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -29959,11 +30701,13 @@ fn build_controls_winuicontrols_xaml_deferred_52_value_4(
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_52` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_52_value_5() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Stretch)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_52` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_52_value_6(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -29972,6 +30716,7 @@ fn build_controls_winuicontrols_xaml_deferred_52_value_6(
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_52` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_52_value_7() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Stretch)
 }
@@ -30049,11 +30794,13 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_58_THEME: rt::ControlThemeTabl
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_58` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_58_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Stretch)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_58` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_58_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Stretch)
 }
@@ -30248,16 +30995,19 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_64_THEME: rt::ControlThemeTabl
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_64` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_64_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Stretch)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_64` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_64_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_64` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_64_value_2() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_controls::Dock::Left)
 }
@@ -30360,6 +31110,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_66_THEME: rt::ControlThemeTabl
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_66` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_66_value_0(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -30417,11 +31168,13 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_69_THEME: rt::ControlThemeTabl
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_69` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_69_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(16777215_u32))
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_69` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_69_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::input::KeyboardNavigationMode::Once)
 }
@@ -30442,6 +31195,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_71_THEME: rt::ControlThemeTabl
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_71` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_71_value_0(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -30475,11 +31229,13 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_74_THEME: rt::ControlThemeTabl
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_74` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_74_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_controls::primitives::ScrollBarVisibility::Disabled)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_74` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_74_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_controls::primitives::ScrollBarVisibility::Auto)
 }
@@ -30533,11 +31289,13 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_75_THEME: rt::ControlThemeTabl
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_75` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_75_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_controls::primitives::ScrollBarVisibility::Disabled)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_75` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_75_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_controls::primitives::ScrollBarVisibility::Auto)
 }
@@ -30582,6 +31340,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_77_THEME: rt::ControlThemeTabl
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_77` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_77_value_0(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -30589,6 +31348,7 @@ fn build_controls_winuicontrols_xaml_deferred_77_value_0(
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_77` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_77_value_1(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -30597,6 +31357,7 @@ fn build_controls_winuicontrols_xaml_deferred_77_value_1(
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_77` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_77_value_2(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -30605,11 +31366,13 @@ fn build_controls_winuicontrols_xaml_deferred_77_value_2(
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_77` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_77_value_3() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::TextWrapping::Wrap)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_77` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_77_value_4() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::TextLineBounds::Full)
 }
@@ -30626,6 +31389,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_78_THEME: rt::ControlThemeTabl
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_78` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_78_value_0(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -30644,6 +31408,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_79_THEME: rt::ControlThemeTabl
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_79` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_79_value_0(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -30673,6 +31438,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_81_THEME: rt::ControlThemeTabl
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_81` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_81_value_0(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -30742,6 +31508,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_87_THEME: rt::ControlThemeTabl
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_87` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_87_value_0(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -30761,6 +31528,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_88_THEME: rt::ControlThemeTabl
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_88` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_88_value_0(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -30918,31 +31686,37 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_89_THEME: rt::ControlThemeTabl
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_89` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_89_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_89` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_89_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_89` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_89_value_2() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::BackgroundSizing::InnerBorderEdge)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_89` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_89_value_3() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Left)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_89` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_89_value_4() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_89` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_89_value_5(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -30951,6 +31725,7 @@ fn build_controls_winuicontrols_xaml_deferred_89_value_5(
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_89` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_89_value_6(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -30963,6 +31738,7 @@ fn build_controls_winuicontrols_xaml_deferred_89_value_6(
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_89` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_89_value_7() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::BackgroundSizing::OuterBorderEdge)
 }
@@ -31031,6 +31807,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_92_THEME: rt::ControlThemeTabl
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_92` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_92_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::BackgroundSizing::OuterBorderEdge)
 }
@@ -31090,21 +31867,25 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_94_THEME: rt::ControlThemeTabl
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_94` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_94_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::BackgroundSizing::InnerBorderEdge)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_94` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_94_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Left)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_94` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_94_value_2() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_94` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_94_value_3(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -31272,31 +32053,37 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_98_THEME: rt::ControlThemeTabl
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_98` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_98_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_98` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_98_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_98` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_98_value_2() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::BackgroundSizing::InnerBorderEdge)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_98` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_98_value_3() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Left)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_98` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_98_value_4() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_98` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_98_value_5(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -31305,6 +32092,7 @@ fn build_controls_winuicontrols_xaml_deferred_98_value_5(
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_98` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_98_value_6(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -31614,31 +32402,37 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_102_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_102` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_102_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_102` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_102_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_102` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_102_value_2() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::BackgroundSizing::InnerBorderEdge)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_102` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_102_value_3() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Left)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_102` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_102_value_4() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_102` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_102_value_5(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -31647,6 +32441,7 @@ fn build_controls_winuicontrols_xaml_deferred_102_value_5(
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_102` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_102_value_6(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -31659,6 +32454,7 @@ fn build_controls_winuicontrols_xaml_deferred_102_value_6(
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_102` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_102_value_7(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -31804,26 +32600,31 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_106_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_106` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_106_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_106` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_106_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_106` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_106_value_2() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Left)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_106` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_106_value_3() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_106` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_106_value_4(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -31832,6 +32633,7 @@ fn build_controls_winuicontrols_xaml_deferred_106_value_4(
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_106` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_106_value_5(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -31844,11 +32646,13 @@ fn build_controls_winuicontrols_xaml_deferred_106_value_5(
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_106` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_106_value_6() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_controls::media::RevealBrushState::PointerOver)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_106` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_106_value_7() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_controls::media::RevealBrushState::Pressed)
 }
@@ -31967,26 +32771,31 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_109_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_109` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_109_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_109` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_109_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_109` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_109_value_2() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Left)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_109` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_109_value_3() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_109` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_109_value_4(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -31995,6 +32804,7 @@ fn build_controls_winuicontrols_xaml_deferred_109_value_4(
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_109` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_109_value_5(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -32007,11 +32817,13 @@ fn build_controls_winuicontrols_xaml_deferred_109_value_5(
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_109` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_109_value_6() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_controls::media::RevealBrushState::PointerOver)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_109` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_109_value_7() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_controls::media::RevealBrushState::Pressed)
 }
@@ -32334,26 +33146,31 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_112_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_112` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_112_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_112` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_112_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_112` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_112_value_2() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Left)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_112` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_112_value_3() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_112` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_112_value_4(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -32362,6 +33179,7 @@ fn build_controls_winuicontrols_xaml_deferred_112_value_4(
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_112` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_112_value_5(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -32374,31 +33192,37 @@ fn build_controls_winuicontrols_xaml_deferred_112_value_5(
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_112` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_112_value_6() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_controls::media::RevealBrushState::PointerOver)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_112` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_112_value_7() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_controls::media::RevealBrushState::Pressed)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_112` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_112_value_8() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_controls::media::RevealBrushState::PointerOver)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_112` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_112_value_9() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_controls::media::RevealBrushState::Pressed)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_112` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_112_value_10() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_controls::media::RevealBrushState::PointerOver)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_112` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_112_value_11() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_controls::media::RevealBrushState::Pressed)
 }
@@ -32487,36 +33311,43 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_115_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_115` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_115_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_115` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_115_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_115` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_115_value_2() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::input::Cursor::__markup_new_0(::ferroui_base::input::StandardCursorType::Hand))
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_115` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_115_value_3() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::BackgroundSizing::OuterBorderEdge)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_115` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_115_value_4() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Left)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_115` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_115_value_5() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_115` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_115_value_6(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -33152,26 +33983,31 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_119_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_119` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_119_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Left)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_119` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_119_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_119` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_119_value_2() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Left)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_119` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_119_value_3() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_119` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_119_value_4(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -33525,26 +34361,31 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_123_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_123` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_123_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Left)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_123` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_123_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_123` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_123_value_2() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Left)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_123` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_123_value_3() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Top)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_123` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_123_value_4(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -33627,6 +34468,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_130_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_130` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_130_value_0(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -33678,6 +34520,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_132_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_132` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_132_value_0(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -33729,6 +34572,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_134_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_134` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_134_value_0(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -33780,6 +34624,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_136_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_136` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_136_value_0(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -34118,6 +34963,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_142_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_142` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_142_value_0(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -34126,6 +34972,7 @@ fn build_controls_winuicontrols_xaml_deferred_142_value_0(
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_142` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_142_value_1(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -34134,6 +34981,7 @@ fn build_controls_winuicontrols_xaml_deferred_142_value_1(
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_142` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_142_value_2(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -34142,6 +34990,7 @@ fn build_controls_winuicontrols_xaml_deferred_142_value_2(
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_142` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_142_value_3(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -34241,6 +35090,7 @@ fn build_controls_winuicontrols_xaml_property_134() -> &'static ::ferroui_base::
 }
 
 /// The value of a property selector of `Controls/WinUIControls.xaml` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_selector_value_4() -> ::ferroui_base::BoxedValue {
     ::std::rc::Rc::new(::core::clone::Clone::clone(&false))
 }
@@ -34312,21 +35162,25 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_146_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_146` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_146_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Left)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_146` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_146_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Top)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_146` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_146_value_2() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(16777215_u32))
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_146` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_146_value_3() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(16777215_u32))
 }
@@ -34794,6 +35648,7 @@ fn build_controls_winuicontrols_xaml_property_173() -> &'static ::ferroui_base::
 }
 
 /// The value of a property selector of `Controls/WinUIControls.xaml` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_selector_value_5() -> ::ferroui_base::BoxedValue {
     ::std::rc::Rc::new(::ferroui_base::media::TextWrapping::NoWrap)
 }
@@ -34967,26 +35822,31 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_159_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_159` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_159_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_159` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_159_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_controls::primitives::ScrollBarVisibility::Hidden)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_159` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_159_value_2() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_controls::primitives::ScrollBarVisibility::Hidden)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_159` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_159_value_3() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::BackgroundSizing::InnerBorderEdge)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_159` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_159_value_4(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -35008,6 +35868,7 @@ fn build_controls_winuicontrols_xaml_deferred_159_value_4(
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_159` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_159_value_5() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Top)
 }
@@ -35045,11 +35906,13 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_161_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_161` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_161_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object('●')
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_161` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_161_value_1(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -35149,11 +36012,13 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_163_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_163` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_163_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::BackgroundSizing::InnerBorderEdge)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_163` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_163_value_1(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -35291,6 +36156,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_174_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_174` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_174_value_0(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -35334,6 +36200,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_177_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_177` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_177_value_0(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -35438,21 +36305,25 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_180_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_180` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_180_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_180` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_180_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_180` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_180_value_2() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::BackgroundSizing::InnerBorderEdge)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_180` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_180_value_3(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -35552,16 +36423,19 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_183_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_183` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_183_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_183` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_183_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_183` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_183_value_2(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -35591,26 +36465,31 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_185_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_185` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_185_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Stretch)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_185` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_185_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Top)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_185` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_185_value_2() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_185` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_185_value_3() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_185` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_185_value_4(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -35644,26 +36523,31 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_187_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_187` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_187_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Stretch)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_187` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_187_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Bottom)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_187` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_187_value_2() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_187` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_187_value_3() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_187` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_187_value_4(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -35811,31 +36695,37 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_189_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_189` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_189_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Stretch)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_189` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_189_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Stretch)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_189` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_189_value_2() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_189` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_189_value_3() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_189` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_189_value_4() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Left)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_189` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_189_value_5() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(16777215_u32))
 }
@@ -35855,11 +36745,13 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_191_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_191` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_191_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_191` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_191_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
@@ -35948,31 +36840,37 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_192_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_192` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_192_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_192` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_192_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_192` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_192_value_2() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Stretch)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_192` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_192_value_3() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Stretch)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_192` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_192_value_4() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::BackgroundSizing::InnerBorderEdge)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_192` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_192_value_5(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -36091,31 +36989,37 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_195_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_195` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_195_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_195` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_195_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_195` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_195_value_2() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Stretch)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_195` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_195_value_3() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Stretch)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_195` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_195_value_4() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::BackgroundSizing::InnerBorderEdge)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_195` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_195_value_5(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -36196,6 +37100,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_198_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_198` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_198_value_0(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -36208,11 +37113,13 @@ fn build_controls_winuicontrols_xaml_deferred_198_value_0(
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_198` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_198_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_198` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_198_value_2() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
@@ -36255,11 +37162,13 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_201_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_201` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_201_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Left)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_201` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_201_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
@@ -36353,26 +37262,31 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_204_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_204` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_204_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_204` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_204_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(16777215_u32))
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_204` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_204_value_2() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(16777215_u32))
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_204` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_204_value_3() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_controls::primitives::ScrollBarVisibility::Hidden)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_204` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_204_value_4() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_controls::primitives::ScrollBarVisibility::Hidden)
 }
@@ -36403,26 +37317,31 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_206_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_206` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_206_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(16777215_u32))
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_206` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_206_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Stretch)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_206` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_206_value_2() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Stretch)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_206` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_206_value_3() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_206` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_206_value_4() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
@@ -36727,26 +37646,31 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_208_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_208` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_208_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Left)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_208` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_208_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_208` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_208_value_2() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Left)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_208` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_208_value_3() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_208` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_208_value_4(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -36962,21 +37886,25 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_214_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_214` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_214_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_214` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_214_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Left)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_214` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_214_value_2() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_214` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_214_value_3(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -36989,6 +37917,7 @@ fn build_controls_winuicontrols_xaml_deferred_214_value_3(
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_214` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_214_value_4(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -37072,6 +38001,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_218_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_218` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_218_value_0(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -37290,16 +38220,19 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_223_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_223` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_223_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Left)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_223` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_223_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_223` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_223_value_2(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -37312,6 +38245,7 @@ fn build_controls_winuicontrols_xaml_deferred_223_value_2(
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_223` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_223_value_3(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -37397,6 +38331,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_226_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_226` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_226_value_0(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -37495,11 +38430,13 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_228_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_228` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_228_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Top)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_228` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_228_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::input::WindowDecorationsElementRole::DecorationsElement)
 }
@@ -37643,16 +38580,19 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_231_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_231` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_231_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Stretch)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_231` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_231_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_231` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_231_value_2() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
@@ -37742,16 +38682,19 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_233_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_233` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_233_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Stretch)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_233` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_233_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_233` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_233_value_2() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
@@ -38042,6 +38985,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_237_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_237` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_237_value_0(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -38054,6 +38998,7 @@ fn build_controls_winuicontrols_xaml_deferred_237_value_0(
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_237` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_237_value_1(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -38063,6 +39008,7 @@ fn build_controls_winuicontrols_xaml_deferred_237_value_1(
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_237` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_237_value_2(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -38157,6 +39103,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_240_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_240` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_240_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Top)
 }
@@ -38550,6 +39497,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_243_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_243` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_243_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Stretch)
 }
@@ -38663,6 +39611,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_251_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_251` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_251_value_0(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -38702,6 +39651,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_254_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_254` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_254_value_0(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -38740,6 +39690,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_257_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_257` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_257_value_0(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -38778,6 +39729,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_260_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_260` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_260_value_0(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -38816,6 +39768,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_263_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_263` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_263_value_0(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -38977,6 +39930,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_272_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_272` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_272_value_0(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -39080,6 +40034,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_273_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_273` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_273_value_0(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -39130,11 +40085,13 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_277_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_277` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_277_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Stretch)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_277` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_277_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Stretch)
 }
@@ -39274,11 +40231,13 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_280_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_280` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_280_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_280` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_280_value_1(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -39353,16 +40312,19 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_283_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_283` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_283_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_283` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_283_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_283` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_283_value_2(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -39395,6 +40357,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_285_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_285` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_285_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(16777215_u32))
 }
@@ -39618,56 +40581,67 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_288_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_288` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_288_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(16777215_u32))
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_288` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_288_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_controls::ScrollingContentOrientation::Vertical)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_288` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_288_value_2() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_controls::ScrollingChainMode::Auto)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_288` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_288_value_3() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_controls::ScrollingScrollMode::Auto)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_288` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_288_value_4() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_controls::ScrollingRailMode::Enabled)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_288` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_288_value_5() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_controls::ScrollingChainMode::Auto)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_288` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_288_value_6() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_controls::ScrollingScrollMode::Auto)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_288` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_288_value_7() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_controls::ScrollingRailMode::Enabled)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_288` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_288_value_8() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_controls::ScrollingChainMode::Auto)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_288` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_288_value_9() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_controls::ScrollingZoomMode::Disabled)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_288` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_288_value_10() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_controls::ScrollingInputKinds::__markup_flags(0_i64))
 }
@@ -39760,6 +40734,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_293_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_293` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_293_value_0(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -39842,16 +40817,19 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_298_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_298` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_298_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Left)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_298` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_298_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_298` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_298_value_2(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -40227,26 +41205,31 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_300_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_300` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_300_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Stretch)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_300` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_300_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Stretch)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_300` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_300_value_2() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_300` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_300_value_3() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_300` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_300_value_4(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -40275,6 +41258,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_303_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_303` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_303_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_controls::automation::peers::AutomationLandmarkType::Navigation)
 }
@@ -40576,16 +41560,19 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_305_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_305` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_305_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Stretch)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_305` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_305_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(16777215_u32))
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_305` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_305_value_2() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Left)
 }
@@ -40713,16 +41700,19 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_310_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_310` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_310_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_controls::primitives::ScrollBarVisibility::Auto)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_310` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_310_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_controls::primitives::ScrollBarVisibility::Auto)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_310` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_310_value_2(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -40798,6 +41788,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_312_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_312` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_312_value_0(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -40806,16 +41797,19 @@ fn build_controls_winuicontrols_xaml_deferred_312_value_0(
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_312` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_312_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Left)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_312` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_312_value_2() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_312` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_312_value_3(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -40859,6 +41853,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_314_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_314` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_314_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(16777215_u32))
 }
@@ -41001,26 +41996,31 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_316_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_316` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_316_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(16777215_u32))
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_316` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_316_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Stretch)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_316` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_316_value_2() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_316` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_316_value_3() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(16777215_u32))
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_316` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_316_value_4(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -41029,6 +42029,7 @@ fn build_controls_winuicontrols_xaml_deferred_316_value_4(
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_316` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_316_value_5(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -41084,16 +42085,19 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_319_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_319` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_319_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(16777215_u32))
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_319` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_319_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_controls::primitives::ScrollBarVisibility::Disabled)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_319` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_319_value_2() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_controls::primitives::ScrollBarVisibility::Auto)
 }
@@ -41334,16 +42338,19 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_321_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_321` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_321_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Stretch)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_321` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_321_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_321` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_321_value_2(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -41445,21 +42452,25 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_332_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_332` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_332_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Left)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_332` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_332_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Top)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_332` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_332_value_2() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::input::KeyboardNavigationMode::Once)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_332` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_332_value_3(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -41725,31 +42736,37 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_336_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_336` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_336_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_336` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_336_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_336` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_336_value_2() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::BackgroundSizing::OuterBorderEdge)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_336` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_336_value_3() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Left)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_336` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_336_value_4() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_336` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_336_value_5(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -41758,6 +42775,7 @@ fn build_controls_winuicontrols_xaml_deferred_336_value_5(
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_336` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_336_value_6(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -41770,6 +42788,7 @@ fn build_controls_winuicontrols_xaml_deferred_336_value_6(
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_336` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_336_value_7(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -41778,6 +42797,7 @@ fn build_controls_winuicontrols_xaml_deferred_336_value_7(
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_336` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_336_value_8(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -41787,6 +42807,7 @@ fn build_controls_winuicontrols_xaml_deferred_336_value_8(
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_336` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_336_value_9(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -41904,11 +42925,13 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_340_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_340` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_340_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_340` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_340_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
@@ -41986,11 +43009,13 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_342_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_342` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_342_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_342` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_342_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
@@ -42065,16 +43090,19 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_344_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_344` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_344_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_344` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_344_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_344` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_344_value_2(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -42084,6 +43112,7 @@ fn build_controls_winuicontrols_xaml_deferred_344_value_2(
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_344` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_344_value_3(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -42093,6 +43122,7 @@ fn build_controls_winuicontrols_xaml_deferred_344_value_3(
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_344` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_344_value_4(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -42174,6 +43204,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_313: &[rt::TemplateBindingRow]
 ];
 
 /// The value of a property selector of `Controls/WinUIControls.xaml` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_selector_value_6() -> ::ferroui_base::BoxedValue {
     ::std::rc::Rc::new(::ferroui_controls::Dock::Bottom)
 }
@@ -42182,6 +43213,7 @@ fn build_controls_winuicontrols_xaml_selector_value_6() -> ::ferroui_base::Boxed
 static BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_315: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: build_controls_winuicontrols_xaml_property_268, value: build_controls_winuicontrols_xaml_selector_value_6 }, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Border as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("TabContainerGrid")];
 
 /// The value of a property selector of `Controls/WinUIControls.xaml` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_selector_value_7() -> ::ferroui_base::BoxedValue {
     ::std::rc::Rc::new(::ferroui_controls::Dock::Left)
 }
@@ -42210,6 +43242,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_320: &[rt::SelectorStep] = &[r
 static BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_321: &[rt::SelectorStep] = &[rt::SelectorStep::Or { alternatives: &[&[rt::SelectorStep::Nesting, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Border as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("LeftBottomBorderLine")], &[rt::SelectorStep::Nesting, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Panel as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("TabsItemsPresenterHeader")], &[rt::SelectorStep::Nesting, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Panel as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("TabsItemsPresenterFooter")]] }];
 
 /// The value of a property selector of `Controls/WinUIControls.xaml` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_selector_value_8() -> ::ferroui_base::BoxedValue {
     ::std::rc::Rc::new(::ferroui_controls::Dock::Right)
 }
@@ -42359,11 +43392,13 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_348_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_348` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_348_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Top)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_348` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_348_value_1(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -42376,6 +43411,7 @@ fn build_controls_winuicontrols_xaml_deferred_348_value_1(
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_348` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_348_value_2(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -42384,6 +43420,7 @@ fn build_controls_winuicontrols_xaml_deferred_348_value_2(
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_348` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_348_value_3(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -42394,26 +43431,31 @@ fn build_controls_winuicontrols_xaml_deferred_348_value_3(
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_348` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_348_value_4() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::Orientation::Vertical)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_348` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_348_value_5() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_controls::primitives::ScrollBarVisibility::Disabled)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_348` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_348_value_6() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_controls::primitives::ScrollBarVisibility::Auto)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_348` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_348_value_7() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Stretch)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_348` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_348_value_8(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -42424,21 +43466,25 @@ fn build_controls_winuicontrols_xaml_deferred_348_value_8(
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_348` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_348_value_9() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::Orientation::Vertical)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_348` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_348_value_10() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_controls::primitives::ScrollBarVisibility::Disabled)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_348` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_348_value_11() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_controls::primitives::ScrollBarVisibility::Auto)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_348` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_348_value_12() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Stretch)
 }
@@ -43003,16 +44049,19 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_354_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_354` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_354_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Stretch)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_354` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_354_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Stretch)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_354` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_354_value_2(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -43028,6 +44077,7 @@ fn build_controls_winuicontrols_xaml_deferred_354_value_2(
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_354` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_354_value_3(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -43043,6 +44093,7 @@ fn build_controls_winuicontrols_xaml_deferred_354_value_3(
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_354` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_354_value_4(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -43058,6 +44109,7 @@ fn build_controls_winuicontrols_xaml_deferred_354_value_4(
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_354` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_354_value_5(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -43073,6 +44125,7 @@ fn build_controls_winuicontrols_xaml_deferred_354_value_5(
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_354` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_354_value_6(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -43095,6 +44148,7 @@ fn build_controls_winuicontrols_xaml_deferred_354_value_6(
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_354` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_354_value_7(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -43117,6 +44171,7 @@ fn build_controls_winuicontrols_xaml_deferred_354_value_7(
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_354` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_354_value_8(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -43139,6 +44194,7 @@ fn build_controls_winuicontrols_xaml_deferred_354_value_8(
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_354` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_354_value_9(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -43161,6 +44217,7 @@ fn build_controls_winuicontrols_xaml_deferred_354_value_9(
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_354` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_354_value_10(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -43174,6 +44231,7 @@ fn build_controls_winuicontrols_xaml_deferred_354_value_10(
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_354` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_354_value_11(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -43308,11 +44366,13 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_360_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_360` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_360_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Stretch)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_360` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_360_value_1(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -43539,6 +44599,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_363_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_363` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_363_value_0(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -43547,6 +44608,7 @@ fn build_controls_winuicontrols_xaml_deferred_363_value_0(
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_363` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_363_value_1(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -43559,6 +44621,7 @@ fn build_controls_winuicontrols_xaml_deferred_363_value_1(
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_363` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_363_value_2() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Top)
 }
@@ -43747,16 +44810,19 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_368_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_368` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_368_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_368` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_368_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_368` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_368_value_2(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -43769,26 +44835,31 @@ fn build_controls_winuicontrols_xaml_deferred_368_value_2(
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_368` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_368_value_3() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(16777215_u32))
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_368` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_368_value_4() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(16777215_u32))
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_368` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_368_value_5() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(16777215_u32))
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_368` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_368_value_6() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(16777215_u32))
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_368` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_368_value_7(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -43798,11 +44869,13 @@ fn build_controls_winuicontrols_xaml_deferred_368_value_7(
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_368` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_368_value_8() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(16777215_u32))
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_368` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_368_value_9() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(16777215_u32))
 }
@@ -43881,11 +44954,13 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_372_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_372` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_372_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(16777215_u32))
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_372` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_372_value_1(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -43910,6 +44985,7 @@ fn build_controls_winuicontrols_xaml_deferred_372_value_1(
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_372` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_372_value_2(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -43934,6 +45010,7 @@ fn build_controls_winuicontrols_xaml_deferred_372_value_2(
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_372` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_372_value_3() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_controls::CommandBarDefaultLabelPosition::Collapsed)
 }
@@ -43951,6 +45028,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_374_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_374` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_374_value_0(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -43959,6 +45037,7 @@ fn build_controls_winuicontrols_xaml_deferred_374_value_0(
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_374` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_374_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::TextWrapping::NoWrap)
 }
@@ -43977,6 +45056,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_375_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_375` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_375_value_0(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -43985,6 +45065,7 @@ fn build_controls_winuicontrols_xaml_deferred_375_value_0(
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_375` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_375_value_1(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -43992,6 +45073,7 @@ fn build_controls_winuicontrols_xaml_deferred_375_value_1(
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_375` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_375_value_2() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Stretch)
 }
@@ -44140,51 +45222,61 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_376_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_376` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_376_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_376` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_376_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Top)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_376` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_376_value_2() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_376` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_376_value_3() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_376` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_376_value_4() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(16777215_u32))
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_376` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_376_value_5() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(16777215_u32))
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_376` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_376_value_6() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(16777215_u32))
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_376` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_376_value_7() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(16777215_u32))
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_376` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_376_value_8() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(16777215_u32))
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_376` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_376_value_9() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(16777215_u32))
 }
@@ -44405,6 +45497,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_380_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_380` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_380_value_0(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -44413,16 +45506,19 @@ fn build_controls_winuicontrols_xaml_deferred_380_value_0(
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_380` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_380_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Stretch)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_380` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_380_value_2() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_380` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_380_value_3() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::input::KeyboardNavigationMode::Local)
 }
@@ -44472,26 +45568,31 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_382_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_382` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_382_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(16777215_u32))
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_382` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_382_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_controls::primitives::ScrollBarVisibility::Disabled)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_382` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_382_value_2() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_controls::primitives::ScrollBarVisibility::Auto)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_382` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_382_value_3() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::input::KeyboardNavigationMode::Once)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_382` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_382_value_4(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -44690,11 +45791,13 @@ fn build_controls_winuicontrols_xaml_property_303() -> &'static ::ferroui_base::
 }
 
 /// The value of a property selector of `Controls/WinUIControls.xaml` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_selector_value_9() -> ::ferroui_base::BoxedValue {
     ::std::rc::Rc::new(::ferroui_controls::SplitViewDisplayMode::Inline)
 }
 
 /// The value of a property selector of `Controls/WinUIControls.xaml` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_selector_value_10() -> ::ferroui_base::BoxedValue {
     ::std::rc::Rc::new(::ferroui_controls::SplitViewDisplayMode::CompactInline)
 }
@@ -44703,6 +45806,7 @@ fn build_controls_winuicontrols_xaml_selector_value_10() -> ::ferroui_base::Boxe
 static BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_356: &[rt::SelectorStep] = &[rt::SelectorStep::Or { alternatives: &[&[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: build_controls_winuicontrols_xaml_property_303, value: build_controls_winuicontrols_xaml_selector_value_4 }, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::SplitView as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_SplitView")], &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: build_controls_winuicontrols_xaml_property_284, value: build_controls_winuicontrols_xaml_selector_value_9 }, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::SplitView as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_SplitView")], &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: build_controls_winuicontrols_xaml_property_284, value: build_controls_winuicontrols_xaml_selector_value_10 }, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::SplitView as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_SplitView")]] }];
 
 /// The value of a property selector of `Controls/WinUIControls.xaml` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_selector_value_11() -> ::ferroui_base::BoxedValue {
     ::std::rc::Rc::new(::ferroui_controls::SplitViewDisplayMode::Overlay)
 }
@@ -44729,6 +45833,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_362: &[rt::SelectorStep] = &[r
 static BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_363: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":placement-bottom"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Border as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_BottomBar")];
 
 /// The value of a property selector of `Controls/WinUIControls.xaml` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_selector_value_12() -> ::ferroui_base::BoxedValue {
     ::std::rc::Rc::new(::ferroui_controls::SplitViewDisplayMode::CompactOverlay)
 }
@@ -44751,6 +45856,7 @@ fn build_controls_winuicontrols_xaml_property_304() -> &'static ::ferroui_base::
 }
 
 /// The value of a property selector of `Controls/WinUIControls.xaml` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_selector_value_13() -> ::ferroui_base::BoxedValue {
     ::std::rc::Rc::new(::ferroui_controls::DrawerBehavior::Locked)
 }
@@ -44759,6 +45865,7 @@ fn build_controls_winuicontrols_xaml_selector_value_13() -> ::ferroui_base::Boxe
 static BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_368: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: build_controls_winuicontrols_xaml_property_304, value: build_controls_winuicontrols_xaml_selector_value_13 }, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Border as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_TopBar")];
 
 /// The value of a property selector of `Controls/WinUIControls.xaml` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_selector_value_14() -> ::ferroui_base::BoxedValue {
     ::std::rc::Rc::new(::ferroui_controls::DrawerBehavior::Disabled)
 }
@@ -45008,21 +46115,25 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_385_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_385` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_385_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(16777215_u32))
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_385` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_385_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_controls::Dock::Right)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_385` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_385_value_2() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_controls::Dock::Left)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_385` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_385_value_3() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_controls::Dock::Left)
 }
@@ -45100,11 +46211,13 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_388_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_388` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_388_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_388` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_388_value_1(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -45201,11 +46314,13 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_390_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_390` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_390_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Left)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_390` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_390_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Stretch)
 }
@@ -45639,16 +46754,19 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_392_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_392` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_392_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_392` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_392_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Left)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_392` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_392_value_2(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -45666,11 +46784,13 @@ fn build_controls_winuicontrols_xaml_deferred_392_value_2(
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_392` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_392_value_3() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Left)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_392` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_392_value_4(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -45688,16 +46808,19 @@ fn build_controls_winuicontrols_xaml_deferred_392_value_4(
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_392` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_392_value_5() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Left)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_392` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_392_value_6() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Left)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_392` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_392_value_7() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(16777215_u32))
 }
@@ -46646,11 +47769,13 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_394_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_394` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_394_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_394` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_394_value_1(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -46659,16 +47784,19 @@ fn build_controls_winuicontrols_xaml_deferred_394_value_1(
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_394` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_394_value_2() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Stretch)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_394` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_394_value_3() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::input::KeyboardNavigationMode::Once)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_394` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_394_value_4(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -46677,56 +47805,67 @@ fn build_controls_winuicontrols_xaml_deferred_394_value_4(
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_394` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_394_value_5() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Top)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_394` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_394_value_6() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Right)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_394` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_394_value_7() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Bottom)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_394` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_394_value_8() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_394` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_394_value_9() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_394` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_394_value_10() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::TextWrapping::NoWrap)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_394` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_394_value_11() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_394` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_394_value_12() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_394` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_394_value_13() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_controls::PlacementMode::BottomEdgeAlignedLeft)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_394` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_394_value_14() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_394` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_394_value_15() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::TextWrapping::NoWrap)
 }
@@ -46805,11 +47944,13 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_396_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_396` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_396_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Stretch)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_396` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_396_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_controls::automation::AccessibilityView::Raw)
 }
@@ -46863,11 +48004,13 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_398_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_398` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_398_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_controls::automation::AccessibilityView::Raw)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_398` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_398_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
@@ -46885,16 +48028,19 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_400_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_400` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_400_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Stretch)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_400` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_400_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Stretch)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_400` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_400_value_2() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::input::KeyboardNavigationMode::Local)
 }
@@ -46941,16 +48087,19 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_401_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_401` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_401_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::input::KeyboardNavigationMode::Once)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_401` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_401_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_controls::primitives::ScrollBarVisibility::Hidden)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_401` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_401_value_2() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_controls::primitives::ScrollBarVisibility::Hidden)
 }
@@ -47029,6 +48178,7 @@ fn build_controls_winuicontrols_xaml_property_317() -> &'static ::ferroui_base::
 }
 
 /// The value of a property selector of `Controls/WinUIControls.xaml` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_selector_value_15() -> ::ferroui_base::BoxedValue {
     ::std::rc::Rc::new(::ferroui_controls::CommandBarDefaultLabelPosition::Collapsed)
 }
@@ -47040,6 +48190,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_440: &[rt::SelectorStep] = &[r
 static BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_441: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Grid as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("ContentRoot")];
 
 /// The value of a property selector of `Controls/WinUIControls.xaml` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_selector_value_16() -> ::ferroui_base::BoxedValue {
     ::std::rc::Rc::new(::ferroui_controls::CommandBarDefaultLabelPosition::Right)
 }
@@ -47371,16 +48522,19 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_404_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_404` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_404_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Left)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_404` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_404_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Top)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_404` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_404_value_2(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -47389,11 +48543,13 @@ fn build_controls_winuicontrols_xaml_deferred_404_value_2(
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_404` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_404_value_3() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::BackgroundSizing::InnerBorderEdge)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_404` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_404_value_4(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -47406,31 +48562,37 @@ fn build_controls_winuicontrols_xaml_deferred_404_value_4(
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_404` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_404_value_5() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_404` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_404_value_6() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_404` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_404_value_7() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::TextAlignment::Left)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_404` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_404_value_8() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_404` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_404_value_9() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::TextLineBounds::Tight)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_404` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_404_value_10() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Stretch)
 }
@@ -47447,6 +48609,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_407_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_407` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_407_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Stretch)
 }
@@ -48384,16 +49547,19 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_409_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_409` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_409_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Left)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_409` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_409_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Top)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_409` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_409_value_2(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -48402,11 +49568,13 @@ fn build_controls_winuicontrols_xaml_deferred_409_value_2(
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_409` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_409_value_3() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::BackgroundSizing::InnerBorderEdge)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_409` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_409_value_4(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -48419,41 +49587,49 @@ fn build_controls_winuicontrols_xaml_deferred_409_value_4(
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_409` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_409_value_5() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_409` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_409_value_6() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_409` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_409_value_7() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::TextAlignment::Left)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_409` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_409_value_8() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_409` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_409_value_9() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::TextLineBounds::Tight)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_409` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_409_value_10() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Stretch)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_409` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_409_value_11() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::BackgroundSizing::OuterBorderEdge)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_409` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_409_value_12(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -48463,6 +49639,7 @@ fn build_controls_winuicontrols_xaml_deferred_409_value_12(
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_409` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_409_value_13(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -48483,6 +49660,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_412_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_412` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_412_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Stretch)
 }
@@ -48566,16 +49744,19 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_414_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_414` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_414_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Top)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_414` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_414_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Stretch)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_414` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_414_value_2() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Stretch)
 }
@@ -48695,26 +49876,31 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_417_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_417` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_417_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Stretch)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_417` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_417_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_417` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_417_value_2() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Stretch)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_417` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_417_value_3() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_417` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_417_value_4(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -48752,16 +49938,19 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_419_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_419` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_419_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_controls::primitives::ScrollBarVisibility::Disabled)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_419` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_419_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_controls::primitives::ScrollBarVisibility::Auto)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_419` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_419_value_2() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::input::KeyboardNavigationMode::Once)
 }
@@ -48878,16 +50067,19 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_421_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_421` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_421_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Top)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_421` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_421_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Stretch)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_421` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_421_value_2(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -48897,6 +50089,7 @@ fn build_controls_winuicontrols_xaml_deferred_421_value_2(
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_421` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_421_value_3() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Stretch)
 }
@@ -48934,16 +50127,19 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_426_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_426` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_426_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Top)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_426` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_426_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Left)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_426` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_426_value_2() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_controls::CommandBarDefaultLabelPosition::Collapsed)
 }
@@ -49115,26 +50311,31 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_427_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_427` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_427_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_427` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_427_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_427` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_427_value_2() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Left)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_427` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_427_value_3() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_427` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_427_value_4(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -49143,11 +50344,13 @@ fn build_controls_winuicontrols_xaml_deferred_427_value_4(
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_427` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_427_value_5() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::BackgroundSizing::InnerBorderEdge)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_427` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_427_value_6(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -49240,31 +50443,37 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_431_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_431` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_431_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_431` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_431_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_431` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_431_value_2() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(16777215_u32))
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_431` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_431_value_3() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Left)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_431` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_431_value_4() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_431` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_431_value_5(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -49273,6 +50482,7 @@ fn build_controls_winuicontrols_xaml_deferred_431_value_5(
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_431` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_431_value_6(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -49285,6 +50495,7 @@ fn build_controls_winuicontrols_xaml_deferred_431_value_6(
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_431` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_431_value_7() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(16777215_u32))
 }
@@ -49718,26 +50929,31 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_434_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_434` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_434_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_434` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_434_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_434` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_434_value_2() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Left)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_434` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_434_value_3() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_434` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_434_value_4(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -49746,6 +50962,7 @@ fn build_controls_winuicontrols_xaml_deferred_434_value_4(
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_434` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_434_value_5(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -49758,16 +50975,19 @@ fn build_controls_winuicontrols_xaml_deferred_434_value_5(
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_434` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_434_value_6() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(16777215_u32))
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_434` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_434_value_7() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(16777215_u32))
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_434` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_434_value_8() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(16777215_u32))
 }
@@ -49851,21 +51071,25 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_438_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_438` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_438_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(16777215_u32))
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_438` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_438_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Left)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_438` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_438_value_2() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_438` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_438_value_3(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -49874,6 +51098,7 @@ fn build_controls_winuicontrols_xaml_deferred_438_value_3(
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_438` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_438_value_4(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -50295,26 +51520,31 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_441_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_441` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_441_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_441` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_441_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Left)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_441` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_441_value_2() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Top)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_441` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_441_value_3() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Right)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_441` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_441_value_4(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -50323,6 +51553,7 @@ fn build_controls_winuicontrols_xaml_deferred_441_value_4(
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_441` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_441_value_5(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -50335,6 +51566,7 @@ fn build_controls_winuicontrols_xaml_deferred_441_value_5(
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_441` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_441_value_6(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -50344,6 +51576,7 @@ fn build_controls_winuicontrols_xaml_deferred_441_value_6(
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_441` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_441_value_7(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -50772,26 +52005,31 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_444_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_444` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_444_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Left)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_444` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_444_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_444` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_444_value_2() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Left)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_444` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_444_value_3() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_444` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_444_value_4(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -50804,6 +52042,7 @@ fn build_controls_winuicontrols_xaml_deferred_444_value_4(
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_444` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_444_value_5(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -50819,11 +52058,13 @@ fn build_controls_winuicontrols_xaml_deferred_444_value_5(
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_444` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_444_value_6() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Left)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_444` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_444_value_7() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Right)
 }
@@ -50897,6 +52138,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_448_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_448` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_448_value_0(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -50905,6 +52147,7 @@ fn build_controls_winuicontrols_xaml_deferred_448_value_0(
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_448` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_448_value_1(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -50913,6 +52156,7 @@ fn build_controls_winuicontrols_xaml_deferred_448_value_1(
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_448` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_448_value_2(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -51120,11 +52364,13 @@ fn build_controls_winuicontrols_xaml_property_349() -> &'static ::ferroui_base::
 }
 
 /// The value of a property selector of `Controls/WinUIControls.xaml` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_selector_value_17() -> ::ferroui_base::BoxedValue {
     ::std::rc::Rc::new(::ferroui_controls::TickPlacement::TopLeft)
 }
 
 /// The value of a property selector of `Controls/WinUIControls.xaml` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_selector_value_18() -> ::ferroui_base::BoxedValue {
     ::std::rc::Rc::new(::ferroui_controls::TickPlacement::Outside)
 }
@@ -51133,6 +52379,7 @@ fn build_controls_winuicontrols_xaml_selector_value_18() -> ::ferroui_base::Boxe
 static BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_493: &[rt::SelectorStep] = &[rt::SelectorStep::Or { alternatives: &[&[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: build_controls_winuicontrols_xaml_property_349, value: build_controls_winuicontrols_xaml_selector_value_17 }, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::TickBar as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("TopTickBar")], &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: build_controls_winuicontrols_xaml_property_349, value: build_controls_winuicontrols_xaml_selector_value_18 }, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::TickBar as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("TopTickBar")]] }];
 
 /// The value of a property selector of `Controls/WinUIControls.xaml` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_selector_value_19() -> ::ferroui_base::BoxedValue {
     ::std::rc::Rc::new(::ferroui_controls::TickPlacement::BottomRight)
 }
@@ -51397,6 +52644,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_456_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_456` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_456_value_0(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -51457,6 +52705,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_461_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_461` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_461_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_controls::CommandBarDefaultLabelPosition::Collapsed)
 }
@@ -51474,6 +52723,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_462_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_462` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_462_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_controls::CommandBarDefaultLabelPosition::Collapsed)
 }
@@ -51745,11 +52995,13 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_464_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_464` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_464_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(16777215_u32))
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_464` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_464_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::FlowDirection::LeftToRight)
 }
@@ -51780,6 +53032,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_467_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_467` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_467_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Stretch)
 }
@@ -51950,6 +53203,7 @@ fn build_controls_winuicontrols_xaml_property_351() -> &'static ::ferroui_base::
 }
 
 /// The value of a property selector of `Controls/WinUIControls.xaml` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_selector_value_20() -> ::ferroui_base::BoxedValue {
     ::std::rc::Rc::new(rt::string_object("SpinButtonsVisible"))
 }
@@ -51958,6 +53212,7 @@ fn build_controls_winuicontrols_xaml_selector_value_20() -> ::ferroui_base::Boxe
 static BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_522: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: build_controls_winuicontrols_xaml_property_351, value: build_controls_winuicontrols_xaml_selector_value_20 }, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Border as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("SpinButtonsSpace")];
 
 /// The value of a property selector of `Controls/WinUIControls.xaml` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_selector_value_21() -> ::ferroui_base::BoxedValue {
     ::std::rc::Rc::new(rt::string_object("SpinButtonsVisibleLeft"))
 }
@@ -51966,6 +53221,7 @@ fn build_controls_winuicontrols_xaml_selector_value_21() -> ::ferroui_base::Boxe
 static BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_523: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: build_controls_winuicontrols_xaml_property_351, value: build_controls_winuicontrols_xaml_selector_value_21 }, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Border as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("SpinButtonsSpaceLeft")];
 
 /// The value of a property selector of `Controls/WinUIControls.xaml` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_selector_value_22() -> ::ferroui_base::BoxedValue {
     ::std::rc::Rc::new(rt::string_object("SpinButtonsPopup"))
 }
@@ -52039,6 +53295,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_472_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_472` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_472_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Left)
 }
@@ -52145,6 +53402,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_468: &[rt::TemplateBindingRow]
 static BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_525: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: build_controls_winuicontrols_xaml_property_355, value: build_controls_winuicontrols_xaml_selector_value_0 }, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::TextBox as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_TextBox")];
 
 /// The value of a property selector of `Controls/WinUIControls.xaml` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_selector_value_23() -> ::ferroui_base::BoxedValue {
     ::std::rc::Rc::new(::ferroui_controls::Location::Left)
 }
@@ -52735,16 +53993,19 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_479_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_479` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_479_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_479` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_479_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_479` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_479_value_2(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -52753,6 +54014,7 @@ fn build_controls_winuicontrols_xaml_deferred_479_value_2(
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_479` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_479_value_3(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -52765,16 +54027,19 @@ fn build_controls_winuicontrols_xaml_deferred_479_value_3(
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_479` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_479_value_4() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Left)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_479` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_479_value_5() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::BackgroundSizing::InnerBorderEdge)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_479` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_479_value_6(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -52836,11 +54101,13 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_482_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_482` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_482_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Left)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_482` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_482_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::BackgroundSizing::InnerBorderEdge)
 }
@@ -52873,6 +54140,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_484_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_484` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_484_value_0(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -52881,6 +54149,7 @@ fn build_controls_winuicontrols_xaml_deferred_484_value_0(
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_484` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_484_value_1(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -52916,6 +54185,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_485_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_485` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_485_value_0(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -52924,6 +54194,7 @@ fn build_controls_winuicontrols_xaml_deferred_485_value_0(
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_485` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_485_value_1(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -53142,36 +54413,43 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_486_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_486` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_486_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::BackgroundSizing::InnerBorderEdge)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_486` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_486_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Left)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_486` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_486_value_2() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_486` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_486_value_3() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_486` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_486_value_4() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_486` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_486_value_5() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_controls::Dock::Bottom)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_486` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_486_value_6(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -53186,16 +54464,19 @@ fn build_controls_winuicontrols_xaml_deferred_486_value_6(
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_486` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_486_value_7() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_controls::Dock::Right)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_486` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_486_value_8() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Stretch)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_486` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_486_value_9(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -53210,16 +54491,19 @@ fn build_controls_winuicontrols_xaml_deferred_486_value_9(
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_486` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_486_value_10() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_controls::Dock::Left)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_486` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_486_value_11() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Stretch)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_486` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_486_value_12(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -53234,6 +54518,7 @@ fn build_controls_winuicontrols_xaml_deferred_486_value_12(
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_486` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_486_value_13(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -53248,6 +54533,7 @@ fn build_controls_winuicontrols_xaml_deferred_486_value_13(
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_486` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_486_value_14(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -53262,6 +54548,7 @@ fn build_controls_winuicontrols_xaml_deferred_486_value_14(
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_486` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_486_value_15(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -53276,6 +54563,7 @@ fn build_controls_winuicontrols_xaml_deferred_486_value_15(
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_486` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_486_value_16(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -53445,6 +54733,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_489_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_489` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_489_value_0(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -53457,21 +54746,25 @@ fn build_controls_winuicontrols_xaml_deferred_489_value_0(
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_489` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_489_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_489` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_489_value_2() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_489` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_489_value_3() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_489` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_489_value_4(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -53646,16 +54939,19 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_494_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_494` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_494_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_494` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_494_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_494` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_494_value_2(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -53843,16 +55139,19 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_499_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_499` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_499_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_499` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_499_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_499` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_499_value_2(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -53877,6 +55176,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_502_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_502` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_502_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(16777215_u32))
 }
@@ -54009,26 +55309,31 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_504_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_504` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_504_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(16777215_u32))
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_504` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_504_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Left)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_504` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_504_value_2() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Top)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_504` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_504_value_3() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::Orientation::Horizontal)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_504` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_504_value_4(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -54196,6 +55501,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_507_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_507` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_507_value_0(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -54204,11 +55510,13 @@ fn build_controls_winuicontrols_xaml_deferred_507_value_0(
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_507` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_507_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_controls::automation::AccessibilityView::Raw)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_507` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_507_value_2(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -54226,6 +55534,7 @@ fn build_controls_winuicontrols_xaml_deferred_507_value_2(
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_507` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_507_value_3(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -54244,6 +55553,7 @@ fn build_controls_winuicontrols_xaml_deferred_507_value_3(
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_507` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_507_value_4(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -54394,21 +55704,25 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_510_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_510` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_510_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(16777215_u32))
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_510` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_510_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_510` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_510_value_2() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_510` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_510_value_3(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -54487,6 +55801,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_513_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_513` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_513_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(16777215_u32))
 }
@@ -54833,6 +56148,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_515_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_515` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_515_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_controls::automation::peers::AutomationLandmarkType::Navigation)
 }
@@ -54923,21 +56239,25 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_521_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_521` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_521_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Stretch)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_521` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_521_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Stretch)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_521` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_521_value_2() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_controls::primitives::ScrollBarVisibility::Auto)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_521` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_521_value_3() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_controls::primitives::ScrollBarVisibility::Auto)
 }
@@ -54993,11 +56313,13 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_524_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_524` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_524_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_controls::primitives::ScrollBarVisibility::Disabled)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_524` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_524_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_controls::primitives::ScrollBarVisibility::Auto)
 }
@@ -55025,6 +56347,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_527_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_527` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_527_value_0(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -55711,6 +57034,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_530_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_530` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_530_value_0(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -55720,6 +57044,7 @@ fn build_controls_winuicontrols_xaml_deferred_530_value_0(
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_530` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_530_value_1(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -55745,11 +57070,13 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_533_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_533` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_533_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_controls::MenuItemToggleType::CheckBox)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_533` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_533_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(16777215_u32))
 }
@@ -55765,6 +57092,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_534_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_534` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_534_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_controls::MenuItemToggleType::Radio)
 }
@@ -55908,6 +57236,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_538_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_538` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_538_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(16777215_u32))
 }
@@ -56059,6 +57388,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_540_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_540` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_540_value_0(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -56098,6 +57428,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_543_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_543` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_543_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::input::KeyboardNavigationMode::Once)
 }
@@ -56292,26 +57623,31 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_546_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_546` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_546_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_546` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_546_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(16777215_u32))
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_546` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_546_value_2() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::input::KeyboardNavigationMode::Local)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_546` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_546_value_3() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Left)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_546` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_546_value_4() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(16777215_u32))
 }
@@ -56583,21 +57919,25 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_549_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_549` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_549_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::input::KeyboardNavigationMode::Local)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_549` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_549_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Stretch)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_549` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_549_value_2() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_549` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_549_value_3(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -56610,6 +57950,7 @@ fn build_controls_winuicontrols_xaml_deferred_549_value_3(
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_549` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_549_value_4(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -56809,21 +58150,25 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_552_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_552` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_552_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(16777215_u32))
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_552` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_552_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::input::KeyboardNavigationMode::Local)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_552` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_552_value_2() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Left)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_552` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_552_value_3() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
@@ -56878,21 +58223,25 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_554_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_554` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_554_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_controls::primitives::ScrollBarVisibility::Disabled)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_554` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_554_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_controls::primitives::ScrollBarVisibility::Auto)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_554` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_554_value_2() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::input::KeyboardNavigationMode::Once)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_554` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_554_value_3(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -56983,21 +58332,25 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_558_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_558` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_558_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::input::KeyboardNavigationMode::Once)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_558` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_558_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_controls::primitives::ScrollBarVisibility::Disabled)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_558` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_558_value_2() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_controls::primitives::ScrollBarVisibility::Auto)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_558` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_558_value_3(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -57231,11 +58584,13 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_564_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_564` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_564_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Left)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_564` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_564_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Top)
 }
@@ -57349,6 +58704,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_568_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_568` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_568_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Top)
 }
@@ -57412,26 +58768,31 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_570_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_570` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_570_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Top)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_570` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_570_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::input::KeyboardNavigationMode::Once)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_570` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_570_value_2() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_controls::primitives::ScrollBarVisibility::Auto)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_570` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_570_value_3() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_controls::primitives::ScrollBarVisibility::Disabled)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_570` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_570_value_4(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -57852,16 +59213,19 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_573_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_573` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_573_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Left)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_573` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_573_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_573` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_573_value_2(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -57870,6 +59234,7 @@ fn build_controls_winuicontrols_xaml_deferred_573_value_2(
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_573` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_573_value_3(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -57934,21 +59299,25 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_575_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_575` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_575_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::input::KeyboardNavigationMode::Once)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_575` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_575_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_controls::primitives::ScrollBarVisibility::Disabled)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_575` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_575_value_2() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_controls::primitives::ScrollBarVisibility::Auto)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_575` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_575_value_3(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -58121,21 +59490,25 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_579_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_579` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_579_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::input::KeyboardNavigationMode::Local)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_579` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_579_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_579` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_579_value_2() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_579` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_579_value_3(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -58333,11 +59706,13 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_584_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_584` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_584_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Left)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_584` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_584_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Top)
 }
@@ -58362,11 +59737,13 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_586_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_586` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_586_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Left)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_586` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_586_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::RelativePoint::__markup_new_1(0.5_f64, 0.5_f64, ::ferroui_base::RelativeUnit::Relative))
 }
@@ -58609,21 +59986,25 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_587_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_587` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_587_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_587` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_587_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::input::KeyboardNavigationMode::Local)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_587` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_587_value_2() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Stretch)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_587` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_587_value_3(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -58636,6 +60017,7 @@ fn build_controls_winuicontrols_xaml_deferred_587_value_3(
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_587` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_587_value_4(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -59203,41 +60585,49 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_593_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_593` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_593_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_593` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_593_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::input::KeyboardNavigationMode::Once)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_593` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_593_value_2() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_controls::primitives::ScrollBarVisibility::Disabled)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_593` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_593_value_3() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_controls::primitives::ScrollBarVisibility::Auto)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_593` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_593_value_4() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Stretch)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_593` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_593_value_5() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Left)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_593` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_593_value_6() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Top)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_593` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_593_value_7() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::input::KeyboardNavigationMode::Local)
 }
@@ -59304,11 +60694,13 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_597_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_597` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_597_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(16777215_u32))
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_597` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_597_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Stretch)
 }
@@ -59703,11 +61095,13 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_599_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_599` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_599_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::input::KeyboardNavigationMode::Local)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_599` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_599_value_1(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -59767,16 +61161,19 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_603_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_603` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_603_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::input::KeyboardNavigationMode::Once)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_603` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_603_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_controls::primitives::ScrollBarVisibility::Disabled)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_603` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_603_value_2() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_controls::primitives::ScrollBarVisibility::Auto)
 }
@@ -60042,11 +61439,13 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_608_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_608` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_608_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_controls::primitives::ScrollBarVisibility::Hidden)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_608` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_608_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_controls::primitives::ScrollBarVisibility::Hidden)
 }
@@ -60174,6 +61573,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_610_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_610` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_610_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Stretch)
 }
@@ -60339,6 +61739,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_617_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_617` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_617_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Stretch)
 }
@@ -60393,11 +61794,13 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_619_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_619` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_619_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::input::KeyboardNavigationMode::Once)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_619` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_619_value_1(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -60630,16 +62033,19 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_624_THEME: rt::ControlThemeTab
 };
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_624` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_624_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::media::TextWrapping::Wrap)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_624` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_624_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_controls::primitives::ScrollBarVisibility::Auto)
 }
 
 /// A setter value of the control theme built by `build_controls_winuicontrols_xaml_deferred_624` (#568).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_624_value_2() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_controls::primitives::ScrollBarVisibility::Auto)
 }
@@ -60654,6 +62060,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_626_THEME: rt::ControlThemeTab
 };
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(16,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_0(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -60663,6 +62070,7 @@ fn build_controls_winuicontrols_xaml_deferred_0(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(19,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_1(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -60692,6 +62100,7 @@ fn build_controls_winuicontrols_xaml_deferred_1(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(13,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_2(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -60701,6 +62110,7 @@ fn build_controls_winuicontrols_xaml_deferred_2(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(23,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_3(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -60753,6 +62163,7 @@ fn build_controls_winuicontrols_xaml_deferred_3(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(12,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_4(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -60762,6 +62173,7 @@ fn build_controls_winuicontrols_xaml_deferred_4(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(22,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_5(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -60796,6 +62208,7 @@ fn build_controls_winuicontrols_xaml_deferred_5(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(14,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_6(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -60805,6 +62218,7 @@ fn build_controls_winuicontrols_xaml_deferred_6(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(27,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_7(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -60857,6 +62271,7 @@ fn build_controls_winuicontrols_xaml_deferred_7(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(11,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_8(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -60866,6 +62281,7 @@ fn build_controls_winuicontrols_xaml_deferred_8(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(16,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_9(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -60875,6 +62291,7 @@ fn build_controls_winuicontrols_xaml_deferred_9(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(26,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_10(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -60941,6 +62358,7 @@ fn build_controls_winuicontrols_xaml_deferred_10(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(15,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_11(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -60950,6 +62368,7 @@ fn build_controls_winuicontrols_xaml_deferred_11(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(22,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_12(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -61016,6 +62435,7 @@ fn build_controls_winuicontrols_xaml_deferred_12(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(29,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_13(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -61025,6 +62445,7 @@ fn build_controls_winuicontrols_xaml_deferred_13(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(34,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_14(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -61045,6 +62466,7 @@ fn build_controls_winuicontrols_xaml_deferred_14(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(26,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_15(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -61054,6 +62476,7 @@ fn build_controls_winuicontrols_xaml_deferred_15(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(34,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_16(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -61078,6 +62501,7 @@ fn build_controls_winuicontrols_xaml_deferred_16(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(26,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_17(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -61087,6 +62511,7 @@ fn build_controls_winuicontrols_xaml_deferred_17(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(29,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_18(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -61121,6 +62546,7 @@ fn build_controls_winuicontrols_xaml_deferred_18(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(38,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_19(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -61130,6 +62556,7 @@ fn build_controls_winuicontrols_xaml_deferred_19(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(43,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_20(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -61150,6 +62577,7 @@ fn build_controls_winuicontrols_xaml_deferred_20(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(24,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_21(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -61159,6 +62587,7 @@ fn build_controls_winuicontrols_xaml_deferred_21(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(27,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_22(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -61189,6 +62618,7 @@ fn build_controls_winuicontrols_xaml_deferred_22(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(32,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_23(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -61198,6 +62628,7 @@ fn build_controls_winuicontrols_xaml_deferred_23(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(35,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_24(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -61283,6 +62714,7 @@ fn build_controls_winuicontrols_xaml_deferred_24(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(52,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_25(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -61292,6 +62724,7 @@ fn build_controls_winuicontrols_xaml_deferred_25(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(62,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_26(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -61414,6 +62847,7 @@ fn build_controls_winuicontrols_xaml_deferred_26(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(30,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_27(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -61423,6 +62857,7 @@ fn build_controls_winuicontrols_xaml_deferred_27(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(32,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_28(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -61432,6 +62867,7 @@ fn build_controls_winuicontrols_xaml_deferred_28(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(35,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_29(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -61468,6 +62904,7 @@ fn build_controls_winuicontrols_xaml_deferred_29(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(30,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_30(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -61477,6 +62914,7 @@ fn build_controls_winuicontrols_xaml_deferred_30(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(34,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_31(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -61561,6 +62999,7 @@ fn build_controls_winuicontrols_xaml_deferred_31(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(24,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_32(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -61570,6 +63009,7 @@ fn build_controls_winuicontrols_xaml_deferred_32(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(31,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_33(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -61586,6 +63026,7 @@ fn build_controls_winuicontrols_xaml_deferred_33(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(36,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_34(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -61608,6 +63049,7 @@ fn build_controls_winuicontrols_xaml_deferred_34(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(51,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_35(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -61617,6 +63059,7 @@ fn build_controls_winuicontrols_xaml_deferred_35(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(74,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_36(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -61752,6 +63195,7 @@ fn build_controls_winuicontrols_xaml_deferred_36(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(132,12)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_37(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -61916,6 +63360,7 @@ fn build_controls_winuicontrols_xaml_deferred_37(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(40,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_38(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -61925,6 +63370,7 @@ fn build_controls_winuicontrols_xaml_deferred_38(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(61,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_39(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -62018,6 +63464,7 @@ fn build_controls_winuicontrols_xaml_deferred_39(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(44,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_40(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -62027,6 +63474,7 @@ fn build_controls_winuicontrols_xaml_deferred_40(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(53,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_41(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -62378,6 +63826,7 @@ fn build_controls_winuicontrols_xaml_deferred_41(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(40,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_42(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -62387,6 +63836,7 @@ fn build_controls_winuicontrols_xaml_deferred_42(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(54,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_43(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -62472,6 +63922,7 @@ fn build_controls_winuicontrols_xaml_deferred_43(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(27,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_44(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -62481,6 +63932,7 @@ fn build_controls_winuicontrols_xaml_deferred_44(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(30,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_45(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -62524,6 +63976,7 @@ fn build_controls_winuicontrols_xaml_deferred_45(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(35,16)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_46(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -62640,6 +64093,7 @@ fn build_controls_winuicontrols_xaml_deferred_46(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(56,16)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_47(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -62674,6 +64128,7 @@ fn build_controls_winuicontrols_xaml_deferred_47(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(21,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_48(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -62683,6 +64138,7 @@ fn build_controls_winuicontrols_xaml_deferred_48(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(31,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_49(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -62715,6 +64171,7 @@ fn build_controls_winuicontrols_xaml_deferred_49(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(31,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_50(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -62724,6 +64181,7 @@ fn build_controls_winuicontrols_xaml_deferred_50(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(42,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_51(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -62833,6 +64291,7 @@ fn build_controls_winuicontrols_xaml_deferred_51(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(67,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_52(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -62842,6 +64301,7 @@ fn build_controls_winuicontrols_xaml_deferred_52(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(78,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_53(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -63183,6 +64643,7 @@ fn build_controls_winuicontrols_xaml_deferred_53(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(271,12)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_54(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -63378,6 +64839,7 @@ fn build_controls_winuicontrols_xaml_deferred_54(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(400,12)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_55(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -63573,6 +65035,7 @@ fn build_controls_winuicontrols_xaml_deferred_55(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(22,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_56(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -63582,6 +65045,7 @@ fn build_controls_winuicontrols_xaml_deferred_56(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(27,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_57(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -63641,6 +65105,7 @@ fn build_controls_winuicontrols_xaml_deferred_57(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(27,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_58(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -63650,6 +65115,7 @@ fn build_controls_winuicontrols_xaml_deferred_58(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(33,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_59(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -63668,6 +65134,7 @@ fn build_controls_winuicontrols_xaml_deferred_59(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(29,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_60(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -63677,6 +65144,7 @@ fn build_controls_winuicontrols_xaml_deferred_60(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(33,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_61(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -63699,6 +65167,7 @@ fn build_controls_winuicontrols_xaml_deferred_61(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(12,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_62(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -63708,6 +65177,7 @@ fn build_controls_winuicontrols_xaml_deferred_62(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(15,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_63(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -63828,6 +65298,7 @@ fn build_controls_winuicontrols_xaml_deferred_63(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(35,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_64(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -63837,6 +65308,7 @@ fn build_controls_winuicontrols_xaml_deferred_64(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(52,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_65(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -64001,6 +65473,7 @@ fn build_controls_winuicontrols_xaml_deferred_65(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(60,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_66(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -64010,6 +65483,7 @@ fn build_controls_winuicontrols_xaml_deferred_66(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(66,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_67(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -64041,6 +65515,7 @@ fn build_controls_winuicontrols_xaml_deferred_67(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(78,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_68(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -64175,6 +65650,7 @@ fn build_controls_winuicontrols_xaml_deferred_68(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(29,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_69(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -64184,6 +65660,7 @@ fn build_controls_winuicontrols_xaml_deferred_69(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(37,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_70(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -64274,6 +65751,7 @@ fn build_controls_winuicontrols_xaml_deferred_70(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(26,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_71(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -64283,6 +65761,7 @@ fn build_controls_winuicontrols_xaml_deferred_71(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(41,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_72(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -64647,6 +66126,7 @@ fn build_controls_winuicontrols_xaml_deferred_72(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(84,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_73(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -64667,6 +66147,7 @@ fn build_controls_winuicontrols_xaml_deferred_73(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(38,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_74(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -64676,6 +66157,7 @@ fn build_controls_winuicontrols_xaml_deferred_74(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(42,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_75(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -64685,6 +66167,7 @@ fn build_controls_winuicontrols_xaml_deferred_75(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(63,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_76(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -64751,6 +66234,7 @@ fn build_controls_winuicontrols_xaml_deferred_76(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(39,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_77(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -64760,6 +66244,7 @@ fn build_controls_winuicontrols_xaml_deferred_77(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(47,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_78(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -64769,6 +66254,7 @@ fn build_controls_winuicontrols_xaml_deferred_78(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(51,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_79(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -64778,6 +66264,7 @@ fn build_controls_winuicontrols_xaml_deferred_79(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(55,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_80(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -64787,6 +66274,7 @@ fn build_controls_winuicontrols_xaml_deferred_80(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(58,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_81(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -64796,6 +66284,7 @@ fn build_controls_winuicontrols_xaml_deferred_81(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(62,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_82(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -64805,6 +66294,7 @@ fn build_controls_winuicontrols_xaml_deferred_82(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(65,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_83(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -64814,6 +66304,7 @@ fn build_controls_winuicontrols_xaml_deferred_83(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(68,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_84(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -64823,6 +66314,7 @@ fn build_controls_winuicontrols_xaml_deferred_84(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(72,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_85(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -64832,6 +66324,7 @@ fn build_controls_winuicontrols_xaml_deferred_85(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(76,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_86(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -64841,6 +66334,7 @@ fn build_controls_winuicontrols_xaml_deferred_86(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(81,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_87(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -64850,6 +66344,7 @@ fn build_controls_winuicontrols_xaml_deferred_87(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(85,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_88(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -64859,6 +66354,7 @@ fn build_controls_winuicontrols_xaml_deferred_88(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(32,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_89(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -64868,6 +66364,7 @@ fn build_controls_winuicontrols_xaml_deferred_89(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(51,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_90(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -64899,6 +66396,7 @@ fn build_controls_winuicontrols_xaml_deferred_90(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(63,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_91(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -64931,6 +66429,7 @@ fn build_controls_winuicontrols_xaml_deferred_91(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(133,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_92(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -64940,6 +66439,7 @@ fn build_controls_winuicontrols_xaml_deferred_92(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(141,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_93(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -64972,6 +66472,7 @@ fn build_controls_winuicontrols_xaml_deferred_93(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(183,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_94(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -64981,6 +66482,7 @@ fn build_controls_winuicontrols_xaml_deferred_94(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(220,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_95(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -64990,6 +66492,7 @@ fn build_controls_winuicontrols_xaml_deferred_95(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(227,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_96(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -65019,6 +66522,7 @@ fn build_controls_winuicontrols_xaml_deferred_96(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(258,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_97(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -65028,6 +66532,7 @@ fn build_controls_winuicontrols_xaml_deferred_97(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(22,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_98(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -65037,6 +66542,7 @@ fn build_controls_winuicontrols_xaml_deferred_98(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(41,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_99(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -65068,6 +66574,7 @@ fn build_controls_winuicontrols_xaml_deferred_99(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(53,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_100(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -65100,6 +66607,7 @@ fn build_controls_winuicontrols_xaml_deferred_100(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(95,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_101(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -65109,6 +66617,7 @@ fn build_controls_winuicontrols_xaml_deferred_101(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(27,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_102(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -65118,6 +66627,7 @@ fn build_controls_winuicontrols_xaml_deferred_102(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(46,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_103(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -65149,6 +66659,7 @@ fn build_controls_winuicontrols_xaml_deferred_103(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(58,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_104(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -65181,6 +66692,7 @@ fn build_controls_winuicontrols_xaml_deferred_104(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(175,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_105(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -65190,6 +66702,7 @@ fn build_controls_winuicontrols_xaml_deferred_105(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(35,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_106(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -65199,6 +66712,7 @@ fn build_controls_winuicontrols_xaml_deferred_106(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(51,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_107(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -65230,6 +66744,7 @@ fn build_controls_winuicontrols_xaml_deferred_107(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(63,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_108(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -65260,6 +66775,7 @@ fn build_controls_winuicontrols_xaml_deferred_108(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(106,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_109(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -65269,6 +66785,7 @@ fn build_controls_winuicontrols_xaml_deferred_109(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(122,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_110(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -65300,6 +66817,7 @@ fn build_controls_winuicontrols_xaml_deferred_110(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(134,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_111(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -65330,6 +66848,7 @@ fn build_controls_winuicontrols_xaml_deferred_111(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(177,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_112(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -65339,6 +66858,7 @@ fn build_controls_winuicontrols_xaml_deferred_112(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(193,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_113(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -65370,6 +66890,7 @@ fn build_controls_winuicontrols_xaml_deferred_113(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(205,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_114(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -65400,6 +66921,7 @@ fn build_controls_winuicontrols_xaml_deferred_114(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(23,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_115(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -65409,6 +66931,7 @@ fn build_controls_winuicontrols_xaml_deferred_115(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(43,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_116(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -65440,6 +66963,7 @@ fn build_controls_winuicontrols_xaml_deferred_116(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(55,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_117(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -65472,6 +66996,7 @@ fn build_controls_winuicontrols_xaml_deferred_117(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(96,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_118(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -65481,6 +67006,7 @@ fn build_controls_winuicontrols_xaml_deferred_118(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(33,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_119(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -65490,6 +67016,7 @@ fn build_controls_winuicontrols_xaml_deferred_119(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(50,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_120(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -65521,6 +67048,7 @@ fn build_controls_winuicontrols_xaml_deferred_120(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(62,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_121(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -65674,6 +67202,7 @@ fn build_controls_winuicontrols_xaml_deferred_121(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(313,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_122(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -65683,6 +67212,7 @@ fn build_controls_winuicontrols_xaml_deferred_122(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(33,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_123(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -65692,6 +67222,7 @@ fn build_controls_winuicontrols_xaml_deferred_123(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(49,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_124(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -65723,6 +67254,7 @@ fn build_controls_winuicontrols_xaml_deferred_124(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(61,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_125(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -65930,6 +67462,7 @@ fn build_controls_winuicontrols_xaml_deferred_125(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(228,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_126(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -65939,6 +67472,7 @@ fn build_controls_winuicontrols_xaml_deferred_126(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(52,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_127(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -65952,6 +67486,7 @@ fn build_controls_winuicontrols_xaml_deferred_127(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(57,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_128(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -65961,6 +67496,7 @@ fn build_controls_winuicontrols_xaml_deferred_128(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(60,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_129(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -65979,6 +67515,7 @@ fn build_controls_winuicontrols_xaml_deferred_129(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(66,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_130(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -65988,6 +67525,7 @@ fn build_controls_winuicontrols_xaml_deferred_130(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(69,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_131(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -66038,6 +67576,7 @@ fn build_controls_winuicontrols_xaml_deferred_131(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(98,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_132(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -66047,6 +67586,7 @@ fn build_controls_winuicontrols_xaml_deferred_132(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(101,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_133(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -66097,6 +67637,7 @@ fn build_controls_winuicontrols_xaml_deferred_133(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(130,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_134(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -66106,6 +67647,7 @@ fn build_controls_winuicontrols_xaml_deferred_134(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(133,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_135(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -66156,6 +67698,7 @@ fn build_controls_winuicontrols_xaml_deferred_135(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(162,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_136(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -66165,6 +67708,7 @@ fn build_controls_winuicontrols_xaml_deferred_136(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(165,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_137(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -66215,6 +67759,7 @@ fn build_controls_winuicontrols_xaml_deferred_137(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(194,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_138(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -66224,6 +67769,7 @@ fn build_controls_winuicontrols_xaml_deferred_138(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(197,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_139(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -66277,6 +67823,7 @@ fn build_controls_winuicontrols_xaml_deferred_139(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(219,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_140(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -66286,6 +67833,7 @@ fn build_controls_winuicontrols_xaml_deferred_140(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(222,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_141(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -66339,6 +67887,7 @@ fn build_controls_winuicontrols_xaml_deferred_141(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(242,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_142(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -66348,6 +67897,7 @@ fn build_controls_winuicontrols_xaml_deferred_142(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(257,12)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_143(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -66641,6 +68191,7 @@ fn build_controls_winuicontrols_xaml_deferred_143(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(357,12)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_144(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -66934,6 +68485,7 @@ fn build_controls_winuicontrols_xaml_deferred_144(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(494,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_145(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -66943,6 +68495,7 @@ fn build_controls_winuicontrols_xaml_deferred_145(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(66,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_146(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -66952,6 +68505,7 @@ fn build_controls_winuicontrols_xaml_deferred_146(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(76,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_147(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -67181,6 +68735,7 @@ fn build_controls_winuicontrols_xaml_deferred_147(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(167,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_148(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -67190,6 +68745,7 @@ fn build_controls_winuicontrols_xaml_deferred_148(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(169,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_149(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -67206,6 +68762,7 @@ fn build_controls_winuicontrols_xaml_deferred_149(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(170,6)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_150(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -67293,6 +68850,7 @@ fn build_controls_winuicontrols_xaml_deferred_150(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(69,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_151(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -67302,6 +68860,7 @@ fn build_controls_winuicontrols_xaml_deferred_151(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(72,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_152(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -67352,6 +68911,7 @@ fn build_controls_winuicontrols_xaml_deferred_152(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(119,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_153(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -67361,6 +68921,7 @@ fn build_controls_winuicontrols_xaml_deferred_153(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(122,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_154(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -67411,6 +68972,7 @@ fn build_controls_winuicontrols_xaml_deferred_154(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(169,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_155(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -67424,6 +68986,7 @@ fn build_controls_winuicontrols_xaml_deferred_155(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(219,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_156(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -67437,6 +69000,7 @@ fn build_controls_winuicontrols_xaml_deferred_156(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(237,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_157(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -67456,6 +69020,7 @@ fn build_controls_winuicontrols_xaml_deferred_157(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(257,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_158(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -67475,6 +69040,7 @@ fn build_controls_winuicontrols_xaml_deferred_158(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(269,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_159(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -67484,6 +69050,7 @@ fn build_controls_winuicontrols_xaml_deferred_159(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(296,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_160(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -67757,6 +69324,7 @@ fn build_controls_winuicontrols_xaml_deferred_160(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(466,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_161(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -67766,6 +69334,7 @@ fn build_controls_winuicontrols_xaml_deferred_161(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(479,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_162(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -67775,6 +69344,7 @@ fn build_controls_winuicontrols_xaml_deferred_162(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(35,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_163(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -67784,6 +69354,7 @@ fn build_controls_winuicontrols_xaml_deferred_163(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(59,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_164(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -67819,6 +69390,7 @@ fn build_controls_winuicontrols_xaml_deferred_164(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(85,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_165(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -67828,6 +69400,7 @@ fn build_controls_winuicontrols_xaml_deferred_165(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(71,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_166(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -67837,6 +69410,7 @@ fn build_controls_winuicontrols_xaml_deferred_166(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(73,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_167(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -68936,6 +70510,7 @@ fn build_controls_winuicontrols_xaml_deferred_167(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(84,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_168(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -69137,6 +70712,7 @@ fn build_controls_winuicontrols_xaml_deferred_168(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(311,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_169(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -69146,6 +70722,7 @@ fn build_controls_winuicontrols_xaml_deferred_169(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(37,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_170(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -69160,6 +70737,7 @@ fn build_controls_winuicontrols_xaml_deferred_170(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(38,6)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_171(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -69186,6 +70764,7 @@ fn build_controls_winuicontrols_xaml_deferred_171(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(45,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_172(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -69195,6 +70774,7 @@ fn build_controls_winuicontrols_xaml_deferred_172(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(52,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_173(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -69231,6 +70811,7 @@ fn build_controls_winuicontrols_xaml_deferred_173(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(26,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_174(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -69240,6 +70821,7 @@ fn build_controls_winuicontrols_xaml_deferred_174(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(29,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_175(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -69309,6 +70891,7 @@ fn build_controls_winuicontrols_xaml_deferred_175(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(51,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_176(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -69339,6 +70922,7 @@ fn build_controls_winuicontrols_xaml_deferred_176(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(64,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_177(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -69348,6 +70932,7 @@ fn build_controls_winuicontrols_xaml_deferred_177(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(67,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_178(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -69415,6 +71000,7 @@ fn build_controls_winuicontrols_xaml_deferred_178(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(88,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_179(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -69505,6 +71091,7 @@ fn build_controls_winuicontrols_xaml_deferred_179(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(66,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_180(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -69514,6 +71101,7 @@ fn build_controls_winuicontrols_xaml_deferred_180(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(80,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_181(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -69543,6 +71131,7 @@ fn build_controls_winuicontrols_xaml_deferred_181(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(91,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_182(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -69576,6 +71165,7 @@ fn build_controls_winuicontrols_xaml_deferred_182(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(128,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_183(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -69585,6 +71175,7 @@ fn build_controls_winuicontrols_xaml_deferred_183(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(138,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_184(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -69624,6 +71215,7 @@ fn build_controls_winuicontrols_xaml_deferred_184(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(179,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_185(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -69633,6 +71225,7 @@ fn build_controls_winuicontrols_xaml_deferred_185(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(194,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_186(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -69679,6 +71272,7 @@ fn build_controls_winuicontrols_xaml_deferred_186(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(207,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_187(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -69688,6 +71282,7 @@ fn build_controls_winuicontrols_xaml_deferred_187(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(222,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_188(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -69734,6 +71329,7 @@ fn build_controls_winuicontrols_xaml_deferred_188(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(235,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_189(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -69743,6 +71339,7 @@ fn build_controls_winuicontrols_xaml_deferred_189(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(248,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_190(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -69782,6 +71379,7 @@ fn build_controls_winuicontrols_xaml_deferred_190(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(50,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_191(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -69791,6 +71389,7 @@ fn build_controls_winuicontrols_xaml_deferred_191(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(68,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_192(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -69800,6 +71399,7 @@ fn build_controls_winuicontrols_xaml_deferred_192(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(87,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_193(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -69831,6 +71431,7 @@ fn build_controls_winuicontrols_xaml_deferred_193(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(99,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_194(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -69854,6 +71455,7 @@ fn build_controls_winuicontrols_xaml_deferred_194(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(132,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_195(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -69863,6 +71465,7 @@ fn build_controls_winuicontrols_xaml_deferred_195(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(148,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_196(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -69894,6 +71497,7 @@ fn build_controls_winuicontrols_xaml_deferred_196(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(160,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_197(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -69917,6 +71521,7 @@ fn build_controls_winuicontrols_xaml_deferred_197(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(203,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_198(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -69926,6 +71531,7 @@ fn build_controls_winuicontrols_xaml_deferred_198(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(207,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_199(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -69947,6 +71553,7 @@ fn build_controls_winuicontrols_xaml_deferred_199(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(212,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_200(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -70471,6 +72078,7 @@ fn build_controls_winuicontrols_xaml_deferred_200(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(37,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_201(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -70480,6 +72088,7 @@ fn build_controls_winuicontrols_xaml_deferred_201(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(48,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_202(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -70507,6 +72116,7 @@ fn build_controls_winuicontrols_xaml_deferred_202(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(61,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_203(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -70516,6 +72126,7 @@ fn build_controls_winuicontrols_xaml_deferred_203(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(58,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_204(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -70525,6 +72136,7 @@ fn build_controls_winuicontrols_xaml_deferred_204(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(74,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_205(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -70673,6 +72285,7 @@ fn build_controls_winuicontrols_xaml_deferred_205(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(138,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_206(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -70682,6 +72295,7 @@ fn build_controls_winuicontrols_xaml_deferred_206(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(148,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_207(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -70700,6 +72314,7 @@ fn build_controls_winuicontrols_xaml_deferred_207(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(158,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_208(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -70709,6 +72324,7 @@ fn build_controls_winuicontrols_xaml_deferred_208(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(174,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_209(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -70740,6 +72356,7 @@ fn build_controls_winuicontrols_xaml_deferred_209(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(188,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_210(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -70929,6 +72546,7 @@ fn build_controls_winuicontrols_xaml_deferred_210(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(297,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_211(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -70938,6 +72556,7 @@ fn build_controls_winuicontrols_xaml_deferred_211(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(73,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_212(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -70947,6 +72566,7 @@ fn build_controls_winuicontrols_xaml_deferred_212(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(76,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_213(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -70982,6 +72602,7 @@ fn build_controls_winuicontrols_xaml_deferred_213(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(111,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_214(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -70991,6 +72612,7 @@ fn build_controls_winuicontrols_xaml_deferred_214(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(129,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_215(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -71022,6 +72644,7 @@ fn build_controls_winuicontrols_xaml_deferred_215(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(143,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_216(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -71227,6 +72850,7 @@ fn build_controls_winuicontrols_xaml_deferred_216(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(229,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_217(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -71236,6 +72860,7 @@ fn build_controls_winuicontrols_xaml_deferred_217(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(231,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_218(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -71245,6 +72870,7 @@ fn build_controls_winuicontrols_xaml_deferred_218(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(248,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_219(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -71758,6 +73384,7 @@ fn build_controls_winuicontrols_xaml_deferred_219(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(383,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_220(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -71767,6 +73394,7 @@ fn build_controls_winuicontrols_xaml_deferred_220(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(67,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_221(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -71776,6 +73404,7 @@ fn build_controls_winuicontrols_xaml_deferred_221(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(70,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_222(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -71811,6 +73440,7 @@ fn build_controls_winuicontrols_xaml_deferred_222(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(105,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_223(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -71820,6 +73450,7 @@ fn build_controls_winuicontrols_xaml_deferred_223(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(120,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_224(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -71851,6 +73482,7 @@ fn build_controls_winuicontrols_xaml_deferred_224(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(134,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_225(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -72113,6 +73745,7 @@ fn build_controls_winuicontrols_xaml_deferred_225(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(242,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_226(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -72122,6 +73755,7 @@ fn build_controls_winuicontrols_xaml_deferred_226(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(258,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_227(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -72732,6 +74366,7 @@ fn build_controls_winuicontrols_xaml_deferred_227(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(53,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_228(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -72741,6 +74376,7 @@ fn build_controls_winuicontrols_xaml_deferred_228(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(64,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_229(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -72776,6 +74412,7 @@ fn build_controls_winuicontrols_xaml_deferred_229(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(103,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_230(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -72785,6 +74422,7 @@ fn build_controls_winuicontrols_xaml_deferred_230(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(120,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_231(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -72794,6 +74432,7 @@ fn build_controls_winuicontrols_xaml_deferred_231(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(131,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_232(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -72834,6 +74473,7 @@ fn build_controls_winuicontrols_xaml_deferred_232(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(171,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_233(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -72843,6 +74483,7 @@ fn build_controls_winuicontrols_xaml_deferred_233(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(182,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_234(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -72883,6 +74524,7 @@ fn build_controls_winuicontrols_xaml_deferred_234(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(222,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_235(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -72892,6 +74534,7 @@ fn build_controls_winuicontrols_xaml_deferred_235(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(225,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_236(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -72910,6 +74553,7 @@ fn build_controls_winuicontrols_xaml_deferred_236(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(234,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_237(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -72919,6 +74563,7 @@ fn build_controls_winuicontrols_xaml_deferred_237(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(241,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_238(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -73347,6 +74992,7 @@ fn build_controls_winuicontrols_xaml_deferred_238(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(429,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_239(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -73356,6 +75002,7 @@ fn build_controls_winuicontrols_xaml_deferred_239(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(58,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_240(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -73365,6 +75012,7 @@ fn build_controls_winuicontrols_xaml_deferred_240(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(96,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_241(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -73624,6 +75272,7 @@ fn build_controls_winuicontrols_xaml_deferred_241(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(107,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_242(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -73835,6 +75484,7 @@ fn build_controls_winuicontrols_xaml_deferred_242(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(19,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_243(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -73844,6 +75494,7 @@ fn build_controls_winuicontrols_xaml_deferred_243(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(28,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_244(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -74082,6 +75733,7 @@ fn build_controls_winuicontrols_xaml_deferred_244(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(173,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_245(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -74091,6 +75743,7 @@ fn build_controls_winuicontrols_xaml_deferred_245(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(35,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_246(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -74100,6 +75753,7 @@ fn build_controls_winuicontrols_xaml_deferred_246(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(45,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_247(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -74202,6 +75856,7 @@ fn build_controls_winuicontrols_xaml_deferred_247(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(84,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_248(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -74211,6 +75866,7 @@ fn build_controls_winuicontrols_xaml_deferred_248(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(86,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_249(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -74220,6 +75876,7 @@ fn build_controls_winuicontrols_xaml_deferred_249(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(89,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_250(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -74229,6 +75886,7 @@ fn build_controls_winuicontrols_xaml_deferred_250(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(90,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_251(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -74238,6 +75896,7 @@ fn build_controls_winuicontrols_xaml_deferred_251(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(97,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_252(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -74247,6 +75906,7 @@ fn build_controls_winuicontrols_xaml_deferred_252(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(100,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_253(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -74256,6 +75916,7 @@ fn build_controls_winuicontrols_xaml_deferred_253(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(101,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_254(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -74265,6 +75926,7 @@ fn build_controls_winuicontrols_xaml_deferred_254(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(108,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_255(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -74274,6 +75936,7 @@ fn build_controls_winuicontrols_xaml_deferred_255(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(111,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_256(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -74283,6 +75946,7 @@ fn build_controls_winuicontrols_xaml_deferred_256(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(112,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_257(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -74292,6 +75956,7 @@ fn build_controls_winuicontrols_xaml_deferred_257(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(118,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_258(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -74301,6 +75966,7 @@ fn build_controls_winuicontrols_xaml_deferred_258(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(121,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_259(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -74310,6 +75976,7 @@ fn build_controls_winuicontrols_xaml_deferred_259(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(122,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_260(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -74319,6 +75986,7 @@ fn build_controls_winuicontrols_xaml_deferred_260(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(128,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_261(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -74328,6 +75996,7 @@ fn build_controls_winuicontrols_xaml_deferred_261(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(131,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_262(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -74337,6 +76006,7 @@ fn build_controls_winuicontrols_xaml_deferred_262(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(132,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_263(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -74346,6 +76016,7 @@ fn build_controls_winuicontrols_xaml_deferred_263(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(55,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_264(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -74362,6 +76033,7 @@ fn build_controls_winuicontrols_xaml_deferred_264(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(56,6)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_265(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -74406,6 +76078,7 @@ fn build_controls_winuicontrols_xaml_deferred_265(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(72,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_266(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -74422,6 +76095,7 @@ fn build_controls_winuicontrols_xaml_deferred_266(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(73,6)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_267(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -74466,6 +76140,7 @@ fn build_controls_winuicontrols_xaml_deferred_267(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(91,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_268(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -74475,6 +76150,7 @@ fn build_controls_winuicontrols_xaml_deferred_268(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(111,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_269(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -74484,6 +76160,7 @@ fn build_controls_winuicontrols_xaml_deferred_269(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(129,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_270(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -74493,6 +76170,7 @@ fn build_controls_winuicontrols_xaml_deferred_270(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(135,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_271(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -74508,6 +76186,7 @@ fn build_controls_winuicontrols_xaml_deferred_271(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(146,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_272(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -74517,6 +76196,7 @@ fn build_controls_winuicontrols_xaml_deferred_272(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(152,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_273(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -74526,6 +76206,7 @@ fn build_controls_winuicontrols_xaml_deferred_273(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(159,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_274(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -74539,6 +76220,7 @@ fn build_controls_winuicontrols_xaml_deferred_274(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(164,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_275(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -74857,6 +76539,7 @@ fn build_controls_winuicontrols_xaml_deferred_275(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(264,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_276(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -74866,6 +76549,7 @@ fn build_controls_winuicontrols_xaml_deferred_276(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(266,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_277(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -74875,6 +76559,7 @@ fn build_controls_winuicontrols_xaml_deferred_277(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(275,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_278(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -74899,6 +76584,7 @@ fn build_controls_winuicontrols_xaml_deferred_278(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(288,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_279(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -74908,6 +76594,7 @@ fn build_controls_winuicontrols_xaml_deferred_279(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(290,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_280(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -74917,6 +76604,7 @@ fn build_controls_winuicontrols_xaml_deferred_280(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(303,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_281(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -75001,6 +76689,7 @@ fn build_controls_winuicontrols_xaml_deferred_281(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(374,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_282(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -75010,6 +76699,7 @@ fn build_controls_winuicontrols_xaml_deferred_282(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(38,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_283(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -75019,6 +76709,7 @@ fn build_controls_winuicontrols_xaml_deferred_283(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(48,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_284(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -75105,6 +76796,7 @@ fn build_controls_winuicontrols_xaml_deferred_284(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(82,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_285(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -75114,6 +76806,7 @@ fn build_controls_winuicontrols_xaml_deferred_285(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(89,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_286(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -75183,6 +76876,7 @@ fn build_controls_winuicontrols_xaml_deferred_286(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(112,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_287(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -75192,6 +76886,7 @@ fn build_controls_winuicontrols_xaml_deferred_287(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(34,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_288(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -75201,6 +76896,7 @@ fn build_controls_winuicontrols_xaml_deferred_288(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(54,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_289(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -75334,6 +77030,7 @@ fn build_controls_winuicontrols_xaml_deferred_289(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(101,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_290(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -75343,6 +77040,7 @@ fn build_controls_winuicontrols_xaml_deferred_290(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(31,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_291(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -75352,6 +77050,7 @@ fn build_controls_winuicontrols_xaml_deferred_291(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(43,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_292(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -75372,6 +77071,7 @@ fn build_controls_winuicontrols_xaml_deferred_292(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(69,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_293(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -75381,6 +77081,7 @@ fn build_controls_winuicontrols_xaml_deferred_293(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(74,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_294(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -75425,6 +77126,7 @@ fn build_controls_winuicontrols_xaml_deferred_294(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(87,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_295(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -75697,6 +77399,7 @@ fn build_controls_winuicontrols_xaml_deferred_295(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(119,26)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_296(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -75736,6 +77439,7 @@ fn build_controls_winuicontrols_xaml_deferred_296(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(167,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_297(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -75745,6 +77449,7 @@ fn build_controls_winuicontrols_xaml_deferred_297(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(55,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_298(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -75754,6 +77459,7 @@ fn build_controls_winuicontrols_xaml_deferred_298(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(67,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_299(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -75781,6 +77487,7 @@ fn build_controls_winuicontrols_xaml_deferred_299(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(100,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_300(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -75790,6 +77497,7 @@ fn build_controls_winuicontrols_xaml_deferred_300(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(115,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_301(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -75819,6 +77527,7 @@ fn build_controls_winuicontrols_xaml_deferred_301(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(126,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_302(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -76050,6 +77759,7 @@ fn build_controls_winuicontrols_xaml_deferred_302(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(308,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_303(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -76059,6 +77769,7 @@ fn build_controls_winuicontrols_xaml_deferred_303(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(313,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_304(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -76075,6 +77786,7 @@ fn build_controls_winuicontrols_xaml_deferred_304(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(41,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_305(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -76084,6 +77796,7 @@ fn build_controls_winuicontrols_xaml_deferred_305(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(47,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_306(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -76430,6 +78143,7 @@ fn build_controls_winuicontrols_xaml_deferred_306(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(229,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_307(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -76439,6 +78153,7 @@ fn build_controls_winuicontrols_xaml_deferred_307(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(54,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_308(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -76448,6 +78163,7 @@ fn build_controls_winuicontrols_xaml_deferred_308(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(57,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_309(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -76699,6 +78415,7 @@ fn build_controls_winuicontrols_xaml_deferred_309(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(138,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_310(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -76708,6 +78425,7 @@ fn build_controls_winuicontrols_xaml_deferred_310(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(156,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_311(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -76777,6 +78495,7 @@ fn build_controls_winuicontrols_xaml_deferred_311(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(196,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_312(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -76786,6 +78505,7 @@ fn build_controls_winuicontrols_xaml_deferred_312(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(208,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_313(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -76859,6 +78579,7 @@ fn build_controls_winuicontrols_xaml_deferred_313(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(43,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_314(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -76868,6 +78589,7 @@ fn build_controls_winuicontrols_xaml_deferred_314(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(48,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_315(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -76912,6 +78634,7 @@ fn build_controls_winuicontrols_xaml_deferred_315(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(73,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_316(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -76921,6 +78644,7 @@ fn build_controls_winuicontrols_xaml_deferred_316(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(87,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_317(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -77017,6 +78741,7 @@ fn build_controls_winuicontrols_xaml_deferred_317(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(47,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_318(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -77026,6 +78751,7 @@ fn build_controls_winuicontrols_xaml_deferred_318(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(69,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_319(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -77035,6 +78761,7 @@ fn build_controls_winuicontrols_xaml_deferred_319(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(78,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_320(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -77077,6 +78804,7 @@ fn build_controls_winuicontrols_xaml_deferred_320(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(108,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_321(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -77086,6 +78814,7 @@ fn build_controls_winuicontrols_xaml_deferred_321(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(122,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_322(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -77117,6 +78846,7 @@ fn build_controls_winuicontrols_xaml_deferred_322(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(134,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_323(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -77184,6 +78914,7 @@ fn build_controls_winuicontrols_xaml_deferred_323(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(220,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_324(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -77193,6 +78924,7 @@ fn build_controls_winuicontrols_xaml_deferred_324(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(226,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_325(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -77855,6 +79587,7 @@ fn build_controls_winuicontrols_xaml_deferred_325(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(243,20)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_326(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -78029,6 +79762,7 @@ fn build_controls_winuicontrols_xaml_deferred_326(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(352,26)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_327(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -78060,6 +79794,7 @@ fn build_controls_winuicontrols_xaml_deferred_327(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(377,22)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_328(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -78363,6 +80098,7 @@ fn build_controls_winuicontrols_xaml_deferred_328(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(434,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_329(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -78517,6 +80253,7 @@ fn build_controls_winuicontrols_xaml_deferred_329(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(443,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_330(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -78739,6 +80476,7 @@ fn build_controls_winuicontrols_xaml_deferred_330(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(541,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_331(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -78748,6 +80486,7 @@ fn build_controls_winuicontrols_xaml_deferred_331(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(35,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_332(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -78757,6 +80496,7 @@ fn build_controls_winuicontrols_xaml_deferred_332(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(43,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_333(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -78772,6 +80512,7 @@ fn build_controls_winuicontrols_xaml_deferred_333(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(48,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_334(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -78802,6 +80543,7 @@ fn build_controls_winuicontrols_xaml_deferred_334(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(60,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_335(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -78811,6 +80553,7 @@ fn build_controls_winuicontrols_xaml_deferred_335(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(57,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_336(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -78820,6 +80563,7 @@ fn build_controls_winuicontrols_xaml_deferred_336(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(75,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_337(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -78851,6 +80595,7 @@ fn build_controls_winuicontrols_xaml_deferred_337(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(87,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_338(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -79015,6 +80760,7 @@ fn build_controls_winuicontrols_xaml_deferred_338(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(210,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_339(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -79024,6 +80770,7 @@ fn build_controls_winuicontrols_xaml_deferred_339(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(82,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_340(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -79033,6 +80780,7 @@ fn build_controls_winuicontrols_xaml_deferred_340(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(98,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_341(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -79051,6 +80799,7 @@ fn build_controls_winuicontrols_xaml_deferred_341(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(146,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_342(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -79060,6 +80809,7 @@ fn build_controls_winuicontrols_xaml_deferred_342(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(162,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_343(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -79078,6 +80828,7 @@ fn build_controls_winuicontrols_xaml_deferred_343(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(199,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_344(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -79087,6 +80838,7 @@ fn build_controls_winuicontrols_xaml_deferred_344(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(215,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_345(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -79105,6 +80857,7 @@ fn build_controls_winuicontrols_xaml_deferred_345(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(248,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_346(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -79114,6 +80867,7 @@ fn build_controls_winuicontrols_xaml_deferred_346(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(251,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_347(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -79657,6 +81411,7 @@ fn build_controls_winuicontrols_xaml_deferred_347(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(356,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_348(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -79666,6 +81421,7 @@ fn build_controls_winuicontrols_xaml_deferred_348(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(365,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_349(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -79682,6 +81438,7 @@ fn build_controls_winuicontrols_xaml_deferred_349(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(371,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_350(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -79916,6 +81673,7 @@ fn build_controls_winuicontrols_xaml_deferred_350(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(452,12)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_351(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -79931,6 +81689,7 @@ fn build_controls_winuicontrols_xaml_deferred_351(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(484,12)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_352(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -79946,6 +81705,7 @@ fn build_controls_winuicontrols_xaml_deferred_352(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(514,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_353(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -79955,6 +81715,7 @@ fn build_controls_winuicontrols_xaml_deferred_353(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(53,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_354(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -79964,6 +81725,7 @@ fn build_controls_winuicontrols_xaml_deferred_354(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(65,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_355(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -80115,6 +81877,7 @@ fn build_controls_winuicontrols_xaml_deferred_355(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(136,12)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_356(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -80268,6 +82031,7 @@ fn build_controls_winuicontrols_xaml_deferred_356(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(202,12)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_357(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -80419,6 +82183,7 @@ fn build_controls_winuicontrols_xaml_deferred_357(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(267,12)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_358(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -80572,6 +82337,7 @@ fn build_controls_winuicontrols_xaml_deferred_358(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(419,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_359(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -80581,6 +82347,7 @@ fn build_controls_winuicontrols_xaml_deferred_359(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(59,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_360(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -80590,6 +82357,7 @@ fn build_controls_winuicontrols_xaml_deferred_360(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(68,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_361(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -80605,6 +82373,7 @@ fn build_controls_winuicontrols_xaml_deferred_361(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(73,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_362(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -80709,6 +82478,7 @@ fn build_controls_winuicontrols_xaml_deferred_362(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(140,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_363(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -80718,6 +82488,7 @@ fn build_controls_winuicontrols_xaml_deferred_363(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(149,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_364(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -80742,6 +82513,7 @@ fn build_controls_winuicontrols_xaml_deferred_364(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(158,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_365(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -80916,6 +82688,7 @@ fn build_controls_winuicontrols_xaml_deferred_365(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(271,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_366(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -80925,6 +82698,7 @@ fn build_controls_winuicontrols_xaml_deferred_366(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(275,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_367(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -80964,6 +82738,7 @@ fn build_controls_winuicontrols_xaml_deferred_367(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(51,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_368(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -80973,6 +82748,7 @@ fn build_controls_winuicontrols_xaml_deferred_368(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(67,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_369(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -81002,6 +82778,7 @@ fn build_controls_winuicontrols_xaml_deferred_369(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(78,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_370(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -81072,6 +82849,7 @@ fn build_controls_winuicontrols_xaml_deferred_370(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(151,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_371(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -81081,6 +82859,7 @@ fn build_controls_winuicontrols_xaml_deferred_371(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(155,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_372(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -81090,6 +82869,7 @@ fn build_controls_winuicontrols_xaml_deferred_372(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(185,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_373(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -81475,6 +83255,7 @@ fn build_controls_winuicontrols_xaml_deferred_373(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(85,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_374(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -81484,6 +83265,7 @@ fn build_controls_winuicontrols_xaml_deferred_374(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(91,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_375(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -81493,6 +83275,7 @@ fn build_controls_winuicontrols_xaml_deferred_375(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(99,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_376(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -81502,6 +83285,7 @@ fn build_controls_winuicontrols_xaml_deferred_376(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(115,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_377(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -81596,6 +83380,7 @@ fn build_controls_winuicontrols_xaml_deferred_377(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(189,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_378(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -81605,6 +83390,7 @@ fn build_controls_winuicontrols_xaml_deferred_378(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(192,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_379(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -81699,6 +83485,7 @@ fn build_controls_winuicontrols_xaml_deferred_379(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(229,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_380(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -81708,6 +83495,7 @@ fn build_controls_winuicontrols_xaml_deferred_380(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(243,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_381(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -81818,6 +83606,7 @@ fn build_controls_winuicontrols_xaml_deferred_381(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(338,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_382(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -81827,6 +83616,7 @@ fn build_controls_winuicontrols_xaml_deferred_382(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(351,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_383(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -81840,6 +83630,7 @@ fn build_controls_winuicontrols_xaml_deferred_383(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(356,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_384(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -81880,6 +83671,7 @@ fn build_controls_winuicontrols_xaml_deferred_384(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(374,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_385(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -81889,6 +83681,7 @@ fn build_controls_winuicontrols_xaml_deferred_385(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(378,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_386(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -82295,6 +84088,7 @@ fn build_controls_winuicontrols_xaml_deferred_386(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(112,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_387(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -82304,6 +84098,7 @@ fn build_controls_winuicontrols_xaml_deferred_387(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(118,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_388(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -82313,6 +84108,7 @@ fn build_controls_winuicontrols_xaml_deferred_388(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(130,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_389(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -82344,6 +84140,7 @@ fn build_controls_winuicontrols_xaml_deferred_389(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(161,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_390(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -82353,6 +84150,7 @@ fn build_controls_winuicontrols_xaml_deferred_390(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(172,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_391(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -82400,6 +84198,7 @@ fn build_controls_winuicontrols_xaml_deferred_391(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(206,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_392(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -82409,6 +84208,7 @@ fn build_controls_winuicontrols_xaml_deferred_392(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(213,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_393(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -83511,6 +85311,7 @@ fn build_controls_winuicontrols_xaml_deferred_393(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(585,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_394(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -83520,6 +85321,7 @@ fn build_controls_winuicontrols_xaml_deferred_394(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(602,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_395(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -83886,6 +85688,7 @@ fn build_controls_winuicontrols_xaml_deferred_395(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(1014,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_396(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -83895,6 +85698,7 @@ fn build_controls_winuicontrols_xaml_deferred_396(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(1023,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_397(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -83952,6 +85756,7 @@ fn build_controls_winuicontrols_xaml_deferred_397(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(1058,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_398(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -83961,6 +85766,7 @@ fn build_controls_winuicontrols_xaml_deferred_398(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(1065,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_399(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -83990,6 +85796,7 @@ fn build_controls_winuicontrols_xaml_deferred_399(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(45,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_400(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -83999,6 +85806,7 @@ fn build_controls_winuicontrols_xaml_deferred_400(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(52,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_401(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -84008,6 +85816,7 @@ fn build_controls_winuicontrols_xaml_deferred_401(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(63,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_402(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -84052,6 +85861,7 @@ fn build_controls_winuicontrols_xaml_deferred_402(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(82,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_403(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -84061,6 +85871,7 @@ fn build_controls_winuicontrols_xaml_deferred_403(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(105,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_404(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -84070,6 +85881,7 @@ fn build_controls_winuicontrols_xaml_deferred_404(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(119,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_405(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -84101,6 +85913,7 @@ fn build_controls_winuicontrols_xaml_deferred_405(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(131,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_406(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -84277,6 +86090,7 @@ fn build_controls_winuicontrols_xaml_deferred_406(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(304,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_407(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -84286,6 +86100,7 @@ fn build_controls_winuicontrols_xaml_deferred_407(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(309,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_408(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -84295,6 +86110,7 @@ fn build_controls_winuicontrols_xaml_deferred_408(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(312,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_409(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -84304,6 +86120,7 @@ fn build_controls_winuicontrols_xaml_deferred_409(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(327,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_410(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -84335,6 +86152,7 @@ fn build_controls_winuicontrols_xaml_deferred_410(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(339,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_411(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -84541,6 +86359,7 @@ fn build_controls_winuicontrols_xaml_deferred_411(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(708,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_412(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -84550,6 +86369,7 @@ fn build_controls_winuicontrols_xaml_deferred_412(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(713,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_413(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -84559,6 +86379,7 @@ fn build_controls_winuicontrols_xaml_deferred_413(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(716,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_414(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -84568,6 +86389,7 @@ fn build_controls_winuicontrols_xaml_deferred_414(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(722,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_415(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -84611,6 +86433,7 @@ fn build_controls_winuicontrols_xaml_deferred_415(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(752,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_416(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -84620,6 +86443,7 @@ fn build_controls_winuicontrols_xaml_deferred_416(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(755,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_417(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -84629,6 +86453,7 @@ fn build_controls_winuicontrols_xaml_deferred_417(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(773,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_418(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -84670,6 +86495,7 @@ fn build_controls_winuicontrols_xaml_deferred_418(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(822,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_419(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -84679,6 +86505,7 @@ fn build_controls_winuicontrols_xaml_deferred_419(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(833,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_420(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -84728,6 +86555,7 @@ fn build_controls_winuicontrols_xaml_deferred_420(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(851,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_421(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -84737,6 +86565,7 @@ fn build_controls_winuicontrols_xaml_deferred_421(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(865,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_422(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -85039,6 +86868,7 @@ fn build_controls_winuicontrols_xaml_deferred_422(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(892,24)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_423(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -85054,6 +86884,7 @@ fn build_controls_winuicontrols_xaml_deferred_423(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(944,22)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_424(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -85067,6 +86898,7 @@ fn build_controls_winuicontrols_xaml_deferred_424(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(973,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_425(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -85076,6 +86908,7 @@ fn build_controls_winuicontrols_xaml_deferred_425(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(980,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_426(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -85085,6 +86918,7 @@ fn build_controls_winuicontrols_xaml_deferred_426(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(32,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_427(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -85094,6 +86928,7 @@ fn build_controls_winuicontrols_xaml_deferred_427(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(51,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_428(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -85125,6 +86960,7 @@ fn build_controls_winuicontrols_xaml_deferred_428(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(63,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_429(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -85226,6 +87062,7 @@ fn build_controls_winuicontrols_xaml_deferred_429(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(142,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_430(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -85235,6 +87072,7 @@ fn build_controls_winuicontrols_xaml_deferred_430(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(63,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_431(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -85244,6 +87082,7 @@ fn build_controls_winuicontrols_xaml_deferred_431(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(78,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_432(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -85275,6 +87114,7 @@ fn build_controls_winuicontrols_xaml_deferred_432(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(90,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_433(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -85306,6 +87146,7 @@ fn build_controls_winuicontrols_xaml_deferred_433(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(118,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_434(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -85315,6 +87156,7 @@ fn build_controls_winuicontrols_xaml_deferred_434(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(134,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_435(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -85346,6 +87188,7 @@ fn build_controls_winuicontrols_xaml_deferred_435(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(150,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_436(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -85616,6 +87459,7 @@ fn build_controls_winuicontrols_xaml_deferred_436(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(379,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_437(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -85625,6 +87469,7 @@ fn build_controls_winuicontrols_xaml_deferred_437(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(383,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_438(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -85634,6 +87479,7 @@ fn build_controls_winuicontrols_xaml_deferred_438(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(394,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_439(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -85665,6 +87511,7 @@ fn build_controls_winuicontrols_xaml_deferred_439(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(406,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_440(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -85696,6 +87543,7 @@ fn build_controls_winuicontrols_xaml_deferred_440(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(436,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_441(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -85705,6 +87553,7 @@ fn build_controls_winuicontrols_xaml_deferred_441(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(452,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_442(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -85736,6 +87585,7 @@ fn build_controls_winuicontrols_xaml_deferred_442(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(469,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_443(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -85942,6 +87792,7 @@ fn build_controls_winuicontrols_xaml_deferred_443(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(49,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_444(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -85951,6 +87802,7 @@ fn build_controls_winuicontrols_xaml_deferred_444(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(60,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_445(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -85982,6 +87834,7 @@ fn build_controls_winuicontrols_xaml_deferred_445(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(80,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_446(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -86426,6 +88279,7 @@ fn build_controls_winuicontrols_xaml_deferred_446(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(343,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_447(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -86435,6 +88289,7 @@ fn build_controls_winuicontrols_xaml_deferred_447(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(59,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_448(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -86444,6 +88299,7 @@ fn build_controls_winuicontrols_xaml_deferred_448(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(64,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_449(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -86502,6 +88358,7 @@ fn build_controls_winuicontrols_xaml_deferred_449(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(102,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_450(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -86511,6 +88368,7 @@ fn build_controls_winuicontrols_xaml_deferred_450(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(105,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_451(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -86564,6 +88422,7 @@ fn build_controls_winuicontrols_xaml_deferred_451(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(118,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_452(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -86573,6 +88432,7 @@ fn build_controls_winuicontrols_xaml_deferred_452(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(121,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_453(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -86626,6 +88486,7 @@ fn build_controls_winuicontrols_xaml_deferred_453(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(135,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_454(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -86635,6 +88496,7 @@ fn build_controls_winuicontrols_xaml_deferred_454(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(138,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_455(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -86650,6 +88512,7 @@ fn build_controls_winuicontrols_xaml_deferred_455(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(143,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_456(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -86659,6 +88522,7 @@ fn build_controls_winuicontrols_xaml_deferred_456(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(152,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_457(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -86690,6 +88554,7 @@ fn build_controls_winuicontrols_xaml_deferred_457(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(169,12)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_458(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -86978,6 +88843,7 @@ fn build_controls_winuicontrols_xaml_deferred_458(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(266,12)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_459(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -87266,6 +89132,7 @@ fn build_controls_winuicontrols_xaml_deferred_459(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(432,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_460(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -87275,6 +89142,7 @@ fn build_controls_winuicontrols_xaml_deferred_460(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(46,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_461(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -87284,6 +89152,7 @@ fn build_controls_winuicontrols_xaml_deferred_461(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(60,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_462(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -87293,6 +89162,7 @@ fn build_controls_winuicontrols_xaml_deferred_462(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(66,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_463(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -87302,6 +89172,7 @@ fn build_controls_winuicontrols_xaml_deferred_463(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(72,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_464(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -87311,6 +89182,7 @@ fn build_controls_winuicontrols_xaml_deferred_464(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(82,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_465(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -88131,6 +90003,7 @@ fn build_controls_winuicontrols_xaml_deferred_465(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(320,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_466(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -88140,6 +90013,7 @@ fn build_controls_winuicontrols_xaml_deferred_466(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(67,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_467(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -88149,6 +90023,7 @@ fn build_controls_winuicontrols_xaml_deferred_467(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(79,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_468(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -88158,6 +90033,7 @@ fn build_controls_winuicontrols_xaml_deferred_468(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(93,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_469(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -88167,6 +90043,7 @@ fn build_controls_winuicontrols_xaml_deferred_469(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(124,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_470(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -88176,6 +90053,7 @@ fn build_controls_winuicontrols_xaml_deferred_470(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(129,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_471(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -88477,6 +90355,7 @@ fn build_controls_winuicontrols_xaml_deferred_471(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(253,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_472(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -88486,6 +90365,7 @@ fn build_controls_winuicontrols_xaml_deferred_472(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(258,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_473(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -88618,6 +90498,7 @@ fn build_controls_winuicontrols_xaml_deferred_473(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(301,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_474(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -88627,6 +90508,7 @@ fn build_controls_winuicontrols_xaml_deferred_474(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(315,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_475(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -88710,6 +90592,7 @@ fn build_controls_winuicontrols_xaml_deferred_475(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(68,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_476(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -88719,6 +90602,7 @@ fn build_controls_winuicontrols_xaml_deferred_476(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(97,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_477(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -88728,6 +90612,7 @@ fn build_controls_winuicontrols_xaml_deferred_477(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(107,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_478(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -89134,6 +91019,7 @@ fn build_controls_winuicontrols_xaml_deferred_478(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(63,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_479(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -89143,6 +91029,7 @@ fn build_controls_winuicontrols_xaml_deferred_479(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(74,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_480(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -89174,6 +91061,7 @@ fn build_controls_winuicontrols_xaml_deferred_480(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(90,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_481(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -89293,6 +91181,7 @@ fn build_controls_winuicontrols_xaml_deferred_481(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(193,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_482(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -89302,6 +91191,7 @@ fn build_controls_winuicontrols_xaml_deferred_482(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(201,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_483(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -89421,6 +91311,7 @@ fn build_controls_winuicontrols_xaml_deferred_483(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(253,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_484(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -89430,6 +91321,7 @@ fn build_controls_winuicontrols_xaml_deferred_484(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(263,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_485(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -89439,6 +91331,7 @@ fn build_controls_winuicontrols_xaml_deferred_485(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(272,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_486(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -89448,6 +91341,7 @@ fn build_controls_winuicontrols_xaml_deferred_486(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(291,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_487(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -89568,6 +91462,7 @@ fn build_controls_winuicontrols_xaml_deferred_487(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(386,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_488(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -89577,6 +91472,7 @@ fn build_controls_winuicontrols_xaml_deferred_488(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(60,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_489(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -89586,6 +91482,7 @@ fn build_controls_winuicontrols_xaml_deferred_489(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(68,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_490(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -89617,6 +91514,7 @@ fn build_controls_winuicontrols_xaml_deferred_490(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(86,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_491(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -89663,6 +91561,7 @@ fn build_controls_winuicontrols_xaml_deferred_491(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(141,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_492(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -89672,6 +91571,7 @@ fn build_controls_winuicontrols_xaml_deferred_492(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(148,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_493(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -89681,6 +91581,7 @@ fn build_controls_winuicontrols_xaml_deferred_493(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(154,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_494(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -89690,6 +91591,7 @@ fn build_controls_winuicontrols_xaml_deferred_494(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(163,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_495(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -89721,6 +91623,7 @@ fn build_controls_winuicontrols_xaml_deferred_495(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(178,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_496(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -89773,6 +91676,7 @@ fn build_controls_winuicontrols_xaml_deferred_496(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(235,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_497(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -89782,6 +91686,7 @@ fn build_controls_winuicontrols_xaml_deferred_497(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(243,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_498(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -89791,6 +91696,7 @@ fn build_controls_winuicontrols_xaml_deferred_498(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(252,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_499(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -89800,6 +91706,7 @@ fn build_controls_winuicontrols_xaml_deferred_499(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(261,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_500(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -89831,6 +91738,7 @@ fn build_controls_winuicontrols_xaml_deferred_500(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(281,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_501(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -89873,6 +91781,7 @@ fn build_controls_winuicontrols_xaml_deferred_501(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(343,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_502(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -89882,6 +91791,7 @@ fn build_controls_winuicontrols_xaml_deferred_502(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(349,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_503(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -89914,6 +91824,7 @@ fn build_controls_winuicontrols_xaml_deferred_503(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(359,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_504(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -89923,6 +91834,7 @@ fn build_controls_winuicontrols_xaml_deferred_504(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(368,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_505(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -90029,6 +91941,7 @@ fn build_controls_winuicontrols_xaml_deferred_505(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(388,18)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_506(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -90051,6 +91964,7 @@ fn build_controls_winuicontrols_xaml_deferred_506(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(41,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_507(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -90060,6 +91974,7 @@ fn build_controls_winuicontrols_xaml_deferred_507(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(52,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_508(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -90204,6 +92119,7 @@ fn build_controls_winuicontrols_xaml_deferred_508(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(134,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_509(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -90213,6 +92129,7 @@ fn build_controls_winuicontrols_xaml_deferred_509(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(50,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_510(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -90222,6 +92139,7 @@ fn build_controls_winuicontrols_xaml_deferred_510(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(59,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_511(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -90251,6 +92169,7 @@ fn build_controls_winuicontrols_xaml_deferred_511(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(70,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_512(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -90279,6 +92198,7 @@ fn build_controls_winuicontrols_xaml_deferred_512(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(113,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_513(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -90288,6 +92208,7 @@ fn build_controls_winuicontrols_xaml_deferred_513(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(119,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_514(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -90306,6 +92227,7 @@ fn build_controls_winuicontrols_xaml_deferred_514(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(151,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_515(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -90315,6 +92237,7 @@ fn build_controls_winuicontrols_xaml_deferred_515(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(159,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_516(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -90611,6 +92534,7 @@ fn build_controls_winuicontrols_xaml_deferred_516(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(201,18)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_517(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -90628,6 +92552,7 @@ fn build_controls_winuicontrols_xaml_deferred_517(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(18,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_518(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -90637,6 +92562,7 @@ fn build_controls_winuicontrols_xaml_deferred_518(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(24,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_519(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -90681,6 +92607,7 @@ fn build_controls_winuicontrols_xaml_deferred_519(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(42,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_520(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -90690,6 +92617,7 @@ fn build_controls_winuicontrols_xaml_deferred_520(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(39,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_521(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -90699,6 +92627,7 @@ fn build_controls_winuicontrols_xaml_deferred_521(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(62,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_522(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -90755,6 +92684,7 @@ fn build_controls_winuicontrols_xaml_deferred_522(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(86,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_523(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -90764,6 +92694,7 @@ fn build_controls_winuicontrols_xaml_deferred_523(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(44,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_524(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -90773,6 +92704,7 @@ fn build_controls_winuicontrols_xaml_deferred_524(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(63,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_525(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -90839,6 +92771,7 @@ fn build_controls_winuicontrols_xaml_deferred_525(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(87,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_526(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -90848,6 +92781,7 @@ fn build_controls_winuicontrols_xaml_deferred_526(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(93,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_527(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -90857,6 +92791,7 @@ fn build_controls_winuicontrols_xaml_deferred_527(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(99,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_528(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -90872,6 +92807,7 @@ fn build_controls_winuicontrols_xaml_deferred_528(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(78,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_529(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -90881,6 +92817,7 @@ fn build_controls_winuicontrols_xaml_deferred_529(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(80,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_530(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -90890,6 +92827,7 @@ fn build_controls_winuicontrols_xaml_deferred_530(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(93,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_531(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -91223,6 +93161,7 @@ fn build_controls_winuicontrols_xaml_deferred_531(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(396,12)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_532(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -91250,6 +93189,7 @@ fn build_controls_winuicontrols_xaml_deferred_532(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(407,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_533(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -91259,6 +93199,7 @@ fn build_controls_winuicontrols_xaml_deferred_533(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(412,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_534(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -91268,6 +93209,7 @@ fn build_controls_winuicontrols_xaml_deferred_534(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(416,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_535(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -91277,6 +93219,7 @@ fn build_controls_winuicontrols_xaml_deferred_535(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(425,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_536(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -91286,6 +93229,7 @@ fn build_controls_winuicontrols_xaml_deferred_536(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(453,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_537(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -91295,6 +93239,7 @@ fn build_controls_winuicontrols_xaml_deferred_537(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(457,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_538(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -91304,6 +93249,7 @@ fn build_controls_winuicontrols_xaml_deferred_538(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(465,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_539(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -91341,6 +93287,7 @@ fn build_controls_winuicontrols_xaml_deferred_539(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(60,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_540(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -91350,6 +93297,7 @@ fn build_controls_winuicontrols_xaml_deferred_540(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(70,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_541(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -91381,6 +93329,7 @@ fn build_controls_winuicontrols_xaml_deferred_541(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(82,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_542(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -91556,6 +93505,7 @@ fn build_controls_winuicontrols_xaml_deferred_542(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(174,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_543(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -91565,6 +93515,7 @@ fn build_controls_winuicontrols_xaml_deferred_543(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(182,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_544(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -91605,6 +93556,7 @@ fn build_controls_winuicontrols_xaml_deferred_544(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(200,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_545(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -91614,6 +93566,7 @@ fn build_controls_winuicontrols_xaml_deferred_545(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(69,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_546(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -91623,6 +93576,7 @@ fn build_controls_winuicontrols_xaml_deferred_546(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(79,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_547(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -91691,6 +93645,7 @@ fn build_controls_winuicontrols_xaml_deferred_547(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(157,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_548(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -91700,6 +93655,7 @@ fn build_controls_winuicontrols_xaml_deferred_548(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(162,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_549(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -91709,6 +93665,7 @@ fn build_controls_winuicontrols_xaml_deferred_549(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(175,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_550(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -91740,6 +93697,7 @@ fn build_controls_winuicontrols_xaml_deferred_550(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(187,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_551(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -91837,6 +93795,7 @@ fn build_controls_winuicontrols_xaml_deferred_551(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(302,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_552(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -91846,6 +93805,7 @@ fn build_controls_winuicontrols_xaml_deferred_552(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(317,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_553(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -91918,6 +93878,7 @@ fn build_controls_winuicontrols_xaml_deferred_553(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(31,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_554(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -91927,6 +93888,7 @@ fn build_controls_winuicontrols_xaml_deferred_554(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(46,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_555(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -91940,6 +93902,7 @@ fn build_controls_winuicontrols_xaml_deferred_555(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(51,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_556(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -91982,6 +93945,7 @@ fn build_controls_winuicontrols_xaml_deferred_556(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(77,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_557(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -91991,6 +93955,7 @@ fn build_controls_winuicontrols_xaml_deferred_557(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(42,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_558(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -92000,6 +93965,7 @@ fn build_controls_winuicontrols_xaml_deferred_558(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(52,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_559(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -92015,6 +93981,7 @@ fn build_controls_winuicontrols_xaml_deferred_559(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(57,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_560(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -92080,6 +94047,7 @@ fn build_controls_winuicontrols_xaml_deferred_560(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(82,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_561(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -92089,6 +94057,7 @@ fn build_controls_winuicontrols_xaml_deferred_561(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(85,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_562(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -92098,6 +94067,7 @@ fn build_controls_winuicontrols_xaml_deferred_562(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(97,12)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_563(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -92209,6 +94179,7 @@ fn build_controls_winuicontrols_xaml_deferred_563(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(187,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_564(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -92218,6 +94189,7 @@ fn build_controls_winuicontrols_xaml_deferred_564(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(198,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_565(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -92266,6 +94238,7 @@ fn build_controls_winuicontrols_xaml_deferred_565(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(72,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_566(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -92275,6 +94248,7 @@ fn build_controls_winuicontrols_xaml_deferred_566(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(75,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_567(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -92668,6 +94642,7 @@ fn build_controls_winuicontrols_xaml_deferred_567(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(158,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_568(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -92677,6 +94652,7 @@ fn build_controls_winuicontrols_xaml_deferred_568(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(165,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_569(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -92894,6 +94870,7 @@ fn build_controls_winuicontrols_xaml_deferred_569(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(234,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_570(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -92903,6 +94880,7 @@ fn build_controls_winuicontrols_xaml_deferred_570(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(245,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_571(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -92918,6 +94896,7 @@ fn build_controls_winuicontrols_xaml_deferred_571(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(250,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_572(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -93042,6 +95021,7 @@ fn build_controls_winuicontrols_xaml_deferred_572(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(295,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_573(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -93051,6 +95031,7 @@ fn build_controls_winuicontrols_xaml_deferred_573(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(306,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_574(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -93374,6 +95355,7 @@ fn build_controls_winuicontrols_xaml_deferred_574(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(52,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_575(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -93383,6 +95365,7 @@ fn build_controls_winuicontrols_xaml_deferred_575(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(63,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_576(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -93398,6 +95381,7 @@ fn build_controls_winuicontrols_xaml_deferred_576(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(68,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_577(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -93463,6 +95447,7 @@ fn build_controls_winuicontrols_xaml_deferred_577(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(93,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_578(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -93472,6 +95457,7 @@ fn build_controls_winuicontrols_xaml_deferred_578(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(95,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_579(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -93481,6 +95467,7 @@ fn build_controls_winuicontrols_xaml_deferred_579(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(108,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_580(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -93512,6 +95499,7 @@ fn build_controls_winuicontrols_xaml_deferred_580(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(120,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_581(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -93574,6 +95562,7 @@ fn build_controls_winuicontrols_xaml_deferred_581(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(181,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_582(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -93583,6 +95572,7 @@ fn build_controls_winuicontrols_xaml_deferred_582(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(193,12)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_583(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -93702,6 +95692,7 @@ fn build_controls_winuicontrols_xaml_deferred_583(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(284,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_584(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -93711,6 +95702,7 @@ fn build_controls_winuicontrols_xaml_deferred_584(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(295,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_585(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -93759,6 +95751,7 @@ fn build_controls_winuicontrols_xaml_deferred_585(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(40,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_586(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -93768,6 +95761,7 @@ fn build_controls_winuicontrols_xaml_deferred_586(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(49,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_587(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -93777,6 +95771,7 @@ fn build_controls_winuicontrols_xaml_deferred_587(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(61,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_588(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -93808,6 +95803,7 @@ fn build_controls_winuicontrols_xaml_deferred_588(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(73,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_589(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -93886,6 +95882,7 @@ fn build_controls_winuicontrols_xaml_deferred_589(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(175,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_590(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -93895,6 +95892,7 @@ fn build_controls_winuicontrols_xaml_deferred_590(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(82,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_591(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -93904,6 +95902,7 @@ fn build_controls_winuicontrols_xaml_deferred_591(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(85,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_592(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -94033,6 +96032,7 @@ fn build_controls_winuicontrols_xaml_deferred_592(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(179,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_593(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -94042,6 +96042,7 @@ fn build_controls_winuicontrols_xaml_deferred_593(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(204,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_594(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -94428,6 +96429,7 @@ fn build_controls_winuicontrols_xaml_deferred_594(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(434,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_595(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -94437,6 +96439,7 @@ fn build_controls_winuicontrols_xaml_deferred_595(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(59,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_596(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -94450,6 +96453,7 @@ fn build_controls_winuicontrols_xaml_deferred_596(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(62,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_597(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -94459,6 +96463,7 @@ fn build_controls_winuicontrols_xaml_deferred_597(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(70,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_598(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -94539,6 +96544,7 @@ fn build_controls_winuicontrols_xaml_deferred_598(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(107,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_599(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -94548,6 +96554,7 @@ fn build_controls_winuicontrols_xaml_deferred_599(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(123,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_600(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -94579,6 +96586,7 @@ fn build_controls_winuicontrols_xaml_deferred_600(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(135,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_601(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -94747,6 +96755,7 @@ fn build_controls_winuicontrols_xaml_deferred_601(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(299,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_602(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -94756,6 +96765,7 @@ fn build_controls_winuicontrols_xaml_deferred_602(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(38,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_603(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -94765,6 +96775,7 @@ fn build_controls_winuicontrols_xaml_deferred_603(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(47,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_604(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -94805,6 +96816,7 @@ fn build_controls_winuicontrols_xaml_deferred_604(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(67,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_605(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -94814,6 +96826,7 @@ fn build_controls_winuicontrols_xaml_deferred_605(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(53,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_606(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -94823,6 +96836,7 @@ fn build_controls_winuicontrols_xaml_deferred_606(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(56,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_607(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -94879,6 +96893,7 @@ fn build_controls_winuicontrols_xaml_deferred_607(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(104,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_608(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -94888,6 +96903,7 @@ fn build_controls_winuicontrols_xaml_deferred_608(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(120,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_609(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -95129,6 +97145,7 @@ fn build_controls_winuicontrols_xaml_deferred_609(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(246,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_610(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -95138,6 +97155,7 @@ fn build_controls_winuicontrols_xaml_deferred_610(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(262,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_611(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -95263,6 +97281,7 @@ fn build_controls_winuicontrols_xaml_deferred_611(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(317,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_612(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -95272,6 +97291,7 @@ fn build_controls_winuicontrols_xaml_deferred_612(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(67,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_613(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -95281,6 +97301,7 @@ fn build_controls_winuicontrols_xaml_deferred_613(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(70,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_614(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -95310,6 +97331,7 @@ fn build_controls_winuicontrols_xaml_deferred_614(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(107,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_615(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -95326,6 +97348,7 @@ fn build_controls_winuicontrols_xaml_deferred_615(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(108,6)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_616(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -95358,6 +97381,7 @@ fn build_controls_winuicontrols_xaml_deferred_616(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(121,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_617(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -95367,6 +97391,7 @@ fn build_controls_winuicontrols_xaml_deferred_617(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(137,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_618(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -95575,6 +97600,7 @@ fn build_controls_winuicontrols_xaml_deferred_618(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(47,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_619(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -95584,6 +97610,7 @@ fn build_controls_winuicontrols_xaml_deferred_619(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(52,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_620(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -95600,6 +97627,7 @@ fn build_controls_winuicontrols_xaml_deferred_620(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(58,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_621(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -95640,6 +97668,7 @@ fn build_controls_winuicontrols_xaml_deferred_621(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(76,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_622(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -95649,6 +97678,7 @@ fn build_controls_winuicontrols_xaml_deferred_622(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(26,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_623(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -95662,6 +97692,7 @@ fn build_controls_winuicontrols_xaml_deferred_623(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(50,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_624(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -95671,6 +97702,7 @@ fn build_controls_winuicontrols_xaml_deferred_624(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(71,10)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_625(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -95806,6 +97838,7 @@ fn build_controls_winuicontrols_xaml_deferred_625(
 }
 
 /// Builds the deferred content at `Controls/WinUIControls.xaml(159,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_626(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -95815,6 +97848,7 @@ fn build_controls_winuicontrols_xaml_deferred_626(
 }
 
 /// Adds the content of the object at `Controls/WinUIControls.xaml(169,4)` when somebody first reads it.
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_content_0(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
     resources: &rt::HeldResources,
@@ -96086,6 +98120,7 @@ fn build_controls_winuicontrols_xaml_content_0(
 }
 
 /// Adds the content of the object at `Controls/WinUIControls.xaml(219,4)` when somebody first reads it.
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_content_1(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
     resources: &rt::HeldResources,
@@ -96175,6 +98210,7 @@ fn build_controls_winuicontrols_xaml_content_1(
 }
 
 /// Adds the content of the object at `Controls/WinUIControls.xaml(237,4)` when somebody first reads it.
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_content_2(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
     _resources: &rt::HeldResources,
@@ -96319,6 +98355,7 @@ fn build_controls_winuicontrols_xaml_content_2(
 }
 
 /// Adds the content of the object at `Controls/WinUIControls.xaml(257,4)` when somebody first reads it.
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_content_3(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
     _resources: &rt::HeldResources,
@@ -96395,6 +98432,7 @@ fn build_controls_winuicontrols_xaml_content_3(
 }
 
 /// Adds the content of the object at `Controls/WinUIControls.xaml(26,4)` when somebody first reads it.
+#[optimize(size)]
 fn build_controls_winuicontrols_xaml_content_4(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
     _resources: &rt::HeldResources,
@@ -96739,6 +98777,7 @@ fn build_controls_winuicontrols_xaml_content_4(
 static BUILD_DENSITYSTYLES_COMPACT_XAML_DOCUMENT: rt::DocumentInfo = rt::DocumentInfo { base_uri: ::core::option::Option::Some("ferres://ferroui.themes.winui/DensityStyles/Compact.xaml"), namespaces: XML_NAMESPACES_1 };
 
 /// Generated from `DensityStyles/Compact.xaml`.
+#[optimize(size)]
 pub fn build_densitystyles_compact_xaml(
     service_provider: ::core::option::Option<::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>>,
 ) -> ::core::result::Result<::ferroui_base::Ref<::ferroui_base::controls::ResourceDictionary>, ::ferroui_markup_xaml::XamlLoadError> {
@@ -96862,6 +98901,7 @@ static BUILD_DENSITYSTYLES_COMPACT_XAML_DEFERRED_0_THEME: rt::ControlThemeTable 
 };
 
 /// Builds the deferred content at `DensityStyles/Compact.xaml(14,4)` (a template or a deferred resource).
+#[optimize(size)]
 fn build_densitystyles_compact_xaml_deferred_0(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -97467,6 +99507,7 @@ pub static THEME_UNIT_TYPE_KEYS: &[&[&str]] = &[&["AdornerLayer", "EmbeddableCon
 /// public document with the URI `uri` (compared as upstream's `OrdinalIgnoreCase`,
 /// `rt::uri_equals`); `Ok(None)` if this file has no such document, the load error of the build
 /// if it fails.
+#[optimize(size)]
 pub fn try_load(
     service_provider: ::core::option::Option<&::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>>,
     uri: &str,

@@ -3,7 +3,7 @@ pub use ferroui_rendering_contracts::media::{ISceneBrush, ISceneBrushContent, Im
 use crate::media::ref_adapter::RefAdapter;
 use crate::media::{Brush, DrawingBrush, VisualBrush};
 use crate::reactive::Subscription;
-use crate::{ObjectType, Ref, Upcast, Visual};
+use crate::{Ref, Upcast, Visual};
 use std::rc::Rc;
 
 /// Extension trait providing [`Visual`] access on [`ISceneBrush`].
@@ -20,16 +20,23 @@ impl SceneBrushExt for dyn ISceneBrush {
     }
 }
 
-impl<T: ObjectType + Upcast<Brush>> ISceneBrush for RefAdapter<T> {
+impl ISceneBrush for RefAdapter<VisualBrush> {
     fn create_content(&self) -> Option<Rc<dyn ISceneBrushContent>> {
-        match self.object().downcast_ref::<VisualBrush>() {
-            Some(visual_brush) => visual_brush.create_content(),
-            None => self.class::<DrawingBrush>().create_content(),
-        }
+        self.0.create_content()
+    }
+
+    fn subscribe_content_changed(&self, _handler: Rc<dyn Fn()>) -> Option<Subscription> {
+        None
+    }
+}
+
+impl ISceneBrush for RefAdapter<DrawingBrush> {
+    fn create_content(&self) -> Option<Rc<dyn ISceneBrushContent>> {
+        self.0.create_content()
     }
 
     fn subscribe_content_changed(&self, handler: Rc<dyn Fn()>) -> Option<Subscription> {
-        let drawing = self.object().downcast_ref::<DrawingBrush>()?.drawing()?;
+        let drawing = self.0.drawing()?;
         Some(drawing.invalidated(move || handler()))
     }
 }

@@ -58,8 +58,8 @@ use ferroui_base::media::{
 use ferroui_base::utilities::Locale;
 use ferroui_base::{
     ferro_class, ferro_impl_classes, ferro_overrides, instantiate, FerroObject, FerroObjectImpl, FerroObjectImplExt,
-    FerroObjectVTable, FerroProperty, FerroPropertyChangedEventArgs, FerroPropertyRegistry, Matrix, ObjectType, Point,
-    Rect, Ref, RoundedRect, Size, StyledElementImpl, StyledPropertyOptions, TypeIdentity, TypeInfo, Upcast, VisualImpl,
+    FerroProperty, FerroPropertyChangedEventArgs, FerroPropertyRegistry, Matrix, ObjectType, Point, Rect, Ref,
+    RoundedRect, Size, StyledElementImpl, StyledPropertyOptions, TypeIdentity, TypeInfo, Upcast, VisualImpl,
     VisualImplExt, VisualTreeAttachmentEventArgs,
 };
 #[cfg(feature = "input")]
@@ -226,9 +226,6 @@ struct OwnProperty {
 pub(crate) struct ForeignClass {
     pub(crate) name: &'static str,
     type_info: &'static TypeInfo,
-    /// The virtual table of the instances: the one of the Rust class of the base, with the type
-    /// of the object replaced.
-    vtable: *const (),
     base: i32,
     class_data: Cell<*mut c_void>,
     pub(crate) callbacks: Callbacks,
@@ -429,6 +426,7 @@ macro_rules! foreign_class {
         ferro_impl_classes!($name: StyledElementImpl, InteractiveImpl $(, $defaults)*);
 
         #[cfg(feature = "accessibility")]
+        #[ferroui_base::ferro_override]
         impl ControlImpl for $name {
             fn on_create_automation_peer(this: &Self) -> Ref<ferroui_controls::automation::peers::AutomationPeer> {
                 if let Some(class) = this.class() {
@@ -925,10 +923,9 @@ fn construct(index: usize) -> Ref<FerroObject> {
         FERRO_BASE_CONTENT_CONTROL => ForeignContentControl::construct_instance(),
         _ => ForeignControl::construct_instance(),
     };
-    // SAFETY: the table is a copy of the table of the Rust class of the base, the most-derived
-    // class of the object, with only its type slot changed; the self reference is set already
-    // (`instantiate`), so the weak reference given here is not kept.
-    unsafe { (*object).attach(std::rc::Weak::<()>::new(), class.vtable) };
+    // SAFETY: `class.type_info` is the static `TypeInfo` registered for this foreign subclass of
+    // `object`'s concrete Rust base class; its virtual table is already the base's static vtable.
+    unsafe { (*object).set_type_info(class.type_info) };
     if let Some((instance, _)) = instance_of(&object) {
         instance.class.set(Some(class));
         if let Some(create) = class.callbacks.create.get() {
@@ -957,15 +954,6 @@ static CONSTRUCTORS: [fn() -> Ref<FerroObject>; MAX_CLASSES] = constructors!(
     0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31 32 33 34 35 36 37 38 39
     40 41 42 43 44 45 46 47 48 49 50 51 52 53 54 55 56 57 58 59 60 61 62 63
 );
-
-/// The virtual table of the instances of a class on the base `T`: a copy of `T`'s with the type.
-fn table_of<T: ObjectType>(type_info: &'static TypeInfo) -> *const () {
-    let table: &'static mut T::VTable = Box::leak(Box::new(*T::vtable()));
-    let root = table as *mut T::VTable as *mut FerroObjectVTable;
-    // SAFETY: the table of a class starts with the table of the root class (`ObjectType`).
-    unsafe { (*root).type_info = type_info };
-    root as *const ()
-}
 
 /// Registers the class `name` (UTF-8, `length` bytes, negative for NUL-terminated) on the base
 /// `base` (`FERRO_BASE_CONTROL`, `_PANEL`, `_DECORATOR`, `_CONTENT_CONTROL`) and returns its type
@@ -1010,16 +998,9 @@ pub unsafe extern "C" fn ferro_class_register(name: *const c_char, length: i64, 
         // Without the tables of types the type carries no constructor (the by-use mode,
         // docs/c-abi.md, section 16): it is registered beside it.
         TypeInfo::register_constructor_of(type_info, CONSTRUCTORS[index]);
-        let vtable = match base {
-            FERRO_BASE_PANEL => table_of::<ForeignPanel>(type_info),
-            FERRO_BASE_DECORATOR => table_of::<ForeignDecorator>(type_info),
-            FERRO_BASE_CONTENT_CONTROL => table_of::<ForeignContentControl>(type_info),
-            _ => table_of::<ForeignControl>(type_info),
-        };
         let class: &'static ForeignClass = Box::leak(Box::new(ForeignClass {
             name,
             type_info,
-            vtable,
             base,
             class_data: Cell::new(std::ptr::null_mut()),
             callbacks: Callbacks::default(),

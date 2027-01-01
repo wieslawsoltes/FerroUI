@@ -39,6 +39,7 @@ impl OwnerEnabledButton {
         })
     }
 }
+#[ferroui_base::ferro_override]
 impl crate::ButtonImpl for OwnerEnabledButton {
     fn uses_default_command_enablement(_this: &Self) -> bool {
         false

@@ -27,7 +27,7 @@ pub mod dawn;
 pub mod dispatching;
 #[cfg(unix)]
 pub use ferroui_freedesktop::event;
-#[cfg(unix)]
+#[cfg(all(unix, feature = "opengl"))]
 pub mod glx;
 #[cfg(unix)]
 pub mod ice_lib;
@@ -49,11 +49,11 @@ pub mod selections;
 pub mod sm_lib;
 #[cfg(unix)]
 pub mod transparency_helper;
-#[cfg(unix)]
+#[cfg(all(unix, feature = "vulkan"))]
 mod vulkan;
 #[cfg(unix)]
 pub mod x11_active_window_tracker;
-#[cfg(unix)]
+#[cfg(all(unix, feature = "dbus"))]
 pub(crate) mod x11_at_spi_accessibility;
 #[cfg(unix)]
 pub mod x11_atoms;
@@ -61,7 +61,7 @@ pub mod x11_atoms;
 pub mod x11_cursor_factory;
 #[cfg(unix)]
 pub mod x11_deferred_display_dispatcher;
-#[cfg(unix)]
+#[cfg(all(unix, feature = "opengl"))]
 pub mod x11_egl_helper;
 #[cfg(unix)]
 pub mod x11_enum_extensions;

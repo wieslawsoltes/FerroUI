@@ -30,6 +30,7 @@ ferro_class! {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for Model3D {
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         Self::parent_on_property_changed(this, change);
@@ -40,6 +41,7 @@ impl FerroObjectImpl for Model3D {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl Model3DImpl for Model3D {
     fn bounds_core(_this: &Self) -> Rect3D {
         Rect3D::EMPTY
@@ -109,6 +111,7 @@ ferro_class_info!(GeometryModel3D {
     },
 });
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for GeometryModel3D {
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         Self::parent_on_property_changed(this, change);
@@ -126,6 +129,7 @@ impl FerroObjectImpl for GeometryModel3D {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl Model3DImpl for GeometryModel3D {
     fn bounds_core(this: &Self) -> Rect3D {
         this.geometry().map_or(Rect3D::EMPTY, |geometry| geometry.bounds())
@@ -214,6 +218,7 @@ ferro_class_info!(Model3DGroup {
     },
 });
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for Model3DGroup {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
@@ -230,6 +235,7 @@ impl FerroObjectImpl for Model3DGroup {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl Model3DImpl for Model3DGroup {
     fn bounds_core(this: &Self) -> Rect3D {
         let mut bounds = Rect3D::EMPTY;

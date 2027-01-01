@@ -89,6 +89,7 @@ ferro_class_info!(SettingsPage {
 });
 xaml_class!(SettingsPage, "/Pages/SettingsPage.xaml");
 
+#[ferroui_base::ferro_override]
 impl VisualImpl for SettingsPage {
     fn on_attached_to_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
         Self::parent_on_attached_to_visual_tree(this, e);

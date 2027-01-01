@@ -40,6 +40,7 @@ ferroui_base::ferro_impl_classes!(
     StyledElementBehaviorImpl,
 );
 
+#[ferroui_base::ferro_override]
 impl ItemsControlContainerEventsBehaviorImpl for ItemsControlContainerEventsBehavior {
     fn on_preparing_container(_this: &Self, _sender: &ItemsControl, _e: &ContainerPreparedEventArgs) {}
 

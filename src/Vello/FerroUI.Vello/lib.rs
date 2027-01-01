@@ -21,7 +21,7 @@ pub mod active_tile_region;
 mod effect_uniforms;
 #[cfg(any(feature = "hybrid", feature = "gpu"))]
 pub mod gpu;
-#[cfg(not(target_family = "wasm"))]
+#[cfg(all(feature = "opengl", not(target_family = "wasm")))]
 pub mod gl_window;
 pub mod helpers;
 pub mod perf;

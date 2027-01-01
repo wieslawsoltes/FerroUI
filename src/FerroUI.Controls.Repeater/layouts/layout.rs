@@ -42,6 +42,7 @@ ferro_class! {
 }
 ferro_class_info!(Layout {});
 ferro_impl_classes!(Layout: FerroObjectImpl);
+#[ferroui_base::ferro_override]
 impl LayoutImpl for Layout {
     fn create_default_item_transition_provider(
         _this: &Self,
@@ -190,6 +191,7 @@ ferro_class_info!(VirtualizingLayout {
     new: VirtualizingLayout::new
 });
 ferro_impl_classes!(VirtualizingLayout: FerroObjectImpl, LayoutImpl);
+#[ferroui_base::ferro_override]
 impl VirtualizingLayoutImpl for VirtualizingLayout {
     fn initialize_for_context_core(_this: &Self, _context: &Ref<VirtualizingLayoutContext>) {}
     fn uninitialize_for_context_core(_this: &Self, _context: &Ref<VirtualizingLayoutContext>) {}
@@ -242,6 +244,7 @@ ferro_class_info!(NonVirtualizingLayout {
     new: NonVirtualizingLayout::new
 });
 ferro_impl_classes!(NonVirtualizingLayout: FerroObjectImpl, LayoutImpl);
+#[ferroui_base::ferro_override]
 impl NonVirtualizingLayoutImpl for NonVirtualizingLayout {
     fn initialize_for_context_core(_this: &Self, _context: &Ref<NonVirtualizingLayoutContext>) {}
     fn uninitialize_for_context_core(_this: &Self, _context: &Ref<NonVirtualizingLayoutContext>) {}

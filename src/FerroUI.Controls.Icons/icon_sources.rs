@@ -22,6 +22,7 @@ ferro_class!(BitmapIconSource: IconSource);
 ferro_class_info!(BitmapIconSource { new: BitmapIconSource::new });
 ferro_impl_classes!(BitmapIconSource: FerroObjectImpl);
 
+#[ferroui_base::ferro_override]
 impl IconSourceImpl for BitmapIconSource {
     fn create_icon_element_core(this: &Self) -> Option<Ref<IconElement>> {
         let icon = BitmapIcon::new();
@@ -98,6 +99,7 @@ ferro_class!(ImageIconSource: IconSource);
 ferro_class_info!(ImageIconSource { new: ImageIconSource::new });
 ferro_impl_classes!(ImageIconSource: FerroObjectImpl);
 
+#[ferroui_base::ferro_override]
 impl IconSourceImpl for ImageIconSource {
     fn create_icon_element_core(this: &Self) -> Option<Ref<IconElement>> {
         let icon = ImageIcon::new();

@@ -125,6 +125,7 @@ ferro_class!(VirtualizingStackPanel: VirtualizingPanel);
 ferroui_base::ferro_class_info!(VirtualizingStackPanel { new: VirtualizingStackPanel::new });
 ferro_impl_classes!(VirtualizingStackPanel: StyledElementImpl, InteractiveImpl, ControlImpl, PanelImpl);
 
+#[ferroui_base::ferro_override]
 impl InputElementImpl for VirtualizingStackPanel {
     /// The realized elements in the order of their items: the visual children of a panel that recycles
     /// its elements are in the order they were made or taken from the pool, which is not the order Tab
@@ -203,7 +204,9 @@ ferroui_base::ferro_overrides! { impl FerroObjectImpl for VirtualizingStackPanel
     }
 } }
 
+#[ferroui_base::ferro_override]
 impl LayoutableImpl for VirtualizingStackPanel {
+    #[optimize(speed)]
     fn measure_override(this: &Self, available_size: Size) -> Size {
         let items = this.items();
         let item_count = items.count() as i32;
@@ -287,6 +290,7 @@ impl LayoutableImpl for VirtualizingStackPanel {
         this.calculate_desired_size(orientation, item_count, &viewport)
     }
 
+    #[optimize(speed)]
     fn arrange_override(this: &Self, final_size: Size) -> Size {
         let Some(realized_elements) = this.realized_elements.borrow().clone() else {
             return Size::default();
@@ -403,6 +407,7 @@ impl LayoutableImpl for VirtualizingStackPanel {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl VisualImpl for VirtualizingStackPanel {
     fn on_attached_to_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
         Self::parent_on_attached_to_visual_tree(this, e);
@@ -439,6 +444,7 @@ struct PooledElement {
     element: Ref<Control>,
 }
 
+#[ferroui_base::ferro_override]
 impl VirtualizingPanelImpl for VirtualizingStackPanel {
     fn on_items_changed(this: &Self, _items: &Rc<ItemsSourceView>, e: &ItemsChangedEventArgs<'_>) {
         this.invalidate_measure();

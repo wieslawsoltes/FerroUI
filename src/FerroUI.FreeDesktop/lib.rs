@@ -18,27 +18,33 @@
 
 pub mod event;
 
-#[cfg(unix)]
+/// The environment variable that chooses the input method module of an application of this
+/// framework, before the ones of the other toolkits.
+pub const IM_MODULE_VARIABLE: &str = "FERROUI_IM_MODULE";
+
+#[cfg(all(unix, feature = "zbus"))]
 pub mod at_spi;
-#[cfg(unix)]
+#[cfg(all(unix, feature = "zbus"))]
 pub mod dbus_app_notification_manager;
-#[cfg(unix)]
+#[cfg(all(unix, feature = "zbus"))]
 pub mod dbus_badge_notification_manager;
-#[cfg(unix)]
+#[cfg(all(unix, feature = "zbus"))]
 pub mod dbus_call_queue;
-#[cfg(unix)]
+#[cfg(all(unix, feature = "zbus"))]
 pub mod dbus_helper;
-#[cfg(unix)]
+#[cfg(all(unix, feature = "zbus"))]
 pub mod dbus_ime;
-#[cfg(unix)]
+#[cfg(all(unix, feature = "zbus"))]
 pub mod dbus_menu_exporter;
-#[cfg(unix)]
+#[cfg(all(unix, feature = "zbus"))]
 pub mod dbus_platform_settings;
-#[cfg(unix)]
+#[cfg(all(unix, feature = "zbus"))]
 pub mod dbus_system_dialog;
-#[cfg(unix)]
+#[cfg(all(unix, feature = "zbus"))]
 pub mod dbus_tray_icon_impl;
 #[cfg(unix)]
+pub(crate) mod dbus_wire;
+#[cfg(all(unix, feature = "zbus"))]
 mod desktop_entry;
 #[cfg(unix)]
 pub mod i_portal_parent_lease;
@@ -50,27 +56,31 @@ pub mod linux_mounted_volume_info_listener;
 pub mod linux_mounted_volume_info_provider;
 #[cfg(unix)]
 pub mod native_methods;
-#[cfg(unix)]
+#[cfg(all(unix, feature = "zbus"))]
 pub mod signal_watch;
-#[cfg(unix)]
+#[cfg(all(unix, feature = "zbus"))]
 pub mod ui_thread_object;
 
-#[cfg(unix)]
+#[cfg(all(unix, feature = "zbus"))]
 pub use dbus_app_notification_manager::DBusAppNotificationManager;
-#[cfg(unix)]
+#[cfg(all(unix, feature = "zbus"))]
 pub use dbus_badge_notification_manager::DBusBadgeNotificationManager;
-#[cfg(unix)]
+#[cfg(all(unix, feature = "zbus"))]
 pub use dbus_call_queue::{DBusCallError, DBusCallQueue, DBusResult};
-#[cfg(unix)]
+#[cfg(all(unix, feature = "zbus"))]
 pub use dbus_helper::DBusHelper;
-#[cfg(unix)]
+#[cfg(all(unix, feature = "zbus"))]
 pub use dbus_menu_exporter::{DBusMenuExporter, DBusMenuExporterImpl};
-#[cfg(unix)]
+#[cfg(all(unix, feature = "zbus"))]
 pub use dbus_platform_settings::DBusPlatformSettings;
-#[cfg(unix)]
+#[cfg(all(unix, not(feature = "zbus")))]
+pub use dbus_wire::ThinDBusPlatformSettings as DBusPlatformSettings;
+#[cfg(all(unix, feature = "zbus"))]
 pub use dbus_tray_icon_impl::DBusTrayIconImpl;
-#[cfg(unix)]
+#[cfg(all(unix, feature = "zbus"))]
 pub use dbus_system_dialog::DBusSystemDialog;
+#[cfg(unix)]
+pub use dbus_wire::ThinDBusPlatformSettings;
 #[cfg(unix)]
 pub use i_portal_parent_lease::{IPortalParentLease, IPortalParentWindow, TrivialPortalParentLease};
 #[cfg(unix)]
@@ -79,5 +89,5 @@ pub use event::Event;
 #[cfg(unix)]
 pub use ix11_input_method::{IX11InputMethodControl, IX11InputMethodFactory, X11InputMethodForwardedKey};
 
-#[cfg(all(test, unix))]
+#[cfg(all(test, unix, feature = "zbus"))]
 mod test_support;

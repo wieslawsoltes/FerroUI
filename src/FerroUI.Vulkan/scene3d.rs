@@ -662,12 +662,8 @@ impl Scene3DVkExecutor {
 
         // SAFETY: the entry points of the device, resolved by name from its instance.
         let api = unsafe {
-            ash::Device::load_with(
-                |name| {
-                    name.to_str().map_or(std::ptr::null(), |name| {
-                        instance.get_device_proc_address(device_handle, name) as *const c_void
-                    })
-                },
+            crate::unmanaged_interop::vulkan_global_api::load_device_with(
+                &|name| instance.get_device_proc_address(device_handle, name),
                 vk::Device::from_raw(device_handle as u64),
             )
         };

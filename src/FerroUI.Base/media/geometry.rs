@@ -44,6 +44,7 @@ ferro_class! {
 
 crate::ferro_impl_classes!(Geometry: FerroObjectImpl);
 
+#[crate::ferro_override]
 impl GeometryImpl for Geometry {
     fn clone_geometry(_this: &Self) -> Ref<Geometry> {
         panic!("Geometry is abstract: 'clone_geometry' must be implemented by the deriving class")
@@ -784,6 +785,7 @@ pub(crate) mod tests {
     ferro_class!(TestGeometry: Geometry);
     ferro_impl_classes!(TestGeometry: FerroObjectImpl);
 
+    #[crate::ferro_override]
     impl GeometryImpl for TestGeometry {
         fn clone_geometry(this: &Self) -> Ref<Geometry> {
             Self::parent_clone_geometry(this)

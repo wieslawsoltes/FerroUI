@@ -254,6 +254,7 @@ impl<T: ?Sized> fmt::Display for RoutedEvent<T> {
     }
 }
 
+#[optimize(size)]
 fn create_inner<TEventArgs: IRoutedEventArgs>(
     name: &str,
     routing_strategies: RoutingStrategies,
@@ -296,6 +297,7 @@ impl RoutedEvent {
     }
 
     /// Registers a routed event owned by the given type.
+    #[optimize(size)]
     pub fn register_with_owner<TEventArgs: IRoutedEventArgs>(
         name: &str,
         routing_strategy: RoutingStrategies,
@@ -514,17 +516,20 @@ macro_rules! ferro_routed_event {
             }
             CELL.with(|cell| match cell.get() {
                 ::std::option::Option::Some(routed_event) => routed_event,
-                ::std::option::Option::None => $crate::__property_first_use(cell, || $crate::__FirstUse::<$ty> {
-                    owner: ::std::option::Option::None,
-                    register: || {
-                        let routed_event: &'static $ty = $body;
-                        routed_event
-                    },
-                    value_type: $crate::__UsedValueType {
-                        markup: ::std::option::Option::None,
-                        conversions: ::std::option::Option::None,
-                    },
-                }),
+                ::std::option::Option::None => {
+                    ::core::hint::cold_path();
+                    $crate::__property_first_use(cell, || $crate::__FirstUse::<$ty> {
+                        owner: ::std::option::Option::None,
+                        register: || {
+                            let routed_event: &'static $ty = $body;
+                            routed_event
+                        },
+                        value_type: $crate::__UsedValueType {
+                            markup: ::std::option::Option::None,
+                            conversions: ::std::option::Option::None,
+                        },
+                    })
+                }
             })
         }
     };

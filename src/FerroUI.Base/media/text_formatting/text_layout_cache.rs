@@ -90,6 +90,7 @@ pub(crate) fn holder_left() {
 }
 
 #[cold]
+#[optimize(size)]
 #[inline(never)]
 fn holders_left() {
     use crate::LocatorExtensions;

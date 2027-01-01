@@ -47,6 +47,7 @@ fn is_element(content: Option<BoxedValue>, element: &Ref<Control>) -> bool {
     content.as_ref().and_then(Control::from_boxed).is_some_and(|content| content.ptr_eq(element))
 }
 
+#[ferroui_base::ferro_override]
 impl StyledElementActionImpl for RemoveElementAction {
     fn execute(this: &Self, sender: Option<&BoxedValue>, _parameter: Option<&BoxedValue>) -> Option<BoxedValue> {
         if !this.is_enabled() {

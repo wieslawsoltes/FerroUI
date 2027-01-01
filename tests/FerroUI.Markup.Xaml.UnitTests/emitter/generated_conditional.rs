@@ -39,6 +39,7 @@ const XML_NAMESPACES_2: rt::XmlNamespaceTable = &[
 static BUILD_ELEMENT_XAML_DOCUMENT: rt::DocumentInfo = rt::DocumentInfo { base_uri: ::core::option::Option::Some("ferres://FerroUI.Markup.Xaml.UnitTests/Emitter/element.xaml"), namespaces: XML_NAMESPACES_0 };
 
 /// Generated from `element.xaml`.
+#[optimize(size)]
 pub fn build_element_xaml(
     service_provider: ::core::option::Option<::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>>,
 ) -> ::core::result::Result<::ferroui_base::Ref<::ferroui_controls::StackPanel>, ::ferroui_markup_xaml::XamlLoadError> {
@@ -70,6 +71,7 @@ pub fn build_element_xaml(
     ::core::result::Result::Ok(stack_panel_0)
 }
 
+#[optimize(size)]
 fn build_element_xaml_untyped(
     service_provider: ::core::option::Option<::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>>,
 ) -> ::core::result::Result<::ferroui_base::BoxedValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -81,6 +83,7 @@ fn build_element_xaml_untyped(
 static BUILD_UNKNOWN_TYPE_XAML_DOCUMENT: rt::DocumentInfo = rt::DocumentInfo { base_uri: ::core::option::Option::Some("ferres://FerroUI.Markup.Xaml.UnitTests/Emitter/unknown_type.xaml"), namespaces: XML_NAMESPACES_1 };
 
 /// Generated from `unknown_type.xaml`.
+#[optimize(size)]
 pub fn build_unknown_type_xaml(
     service_provider: ::core::option::Option<::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>>,
 ) -> ::core::result::Result<::ferroui_base::Ref<::ferroui_controls::StackPanel>, ::ferroui_markup_xaml::XamlLoadError> {
@@ -103,6 +106,7 @@ pub fn build_unknown_type_xaml(
     ::core::result::Result::Ok(stack_panel_0)
 }
 
+#[optimize(size)]
 fn build_unknown_type_xaml_untyped(
     service_provider: ::core::option::Option<::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>>,
 ) -> ::core::result::Result<::ferroui_base::BoxedValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -114,6 +118,7 @@ fn build_unknown_type_xaml_untyped(
 static BUILD_ATTRIBUTE_XAML_DOCUMENT: rt::DocumentInfo = rt::DocumentInfo { base_uri: ::core::option::Option::Some("ferres://FerroUI.Markup.Xaml.UnitTests/Emitter/attribute.xaml"), namespaces: XML_NAMESPACES_0 };
 
 /// Generated from `attribute.xaml`.
+#[optimize(size)]
 pub fn build_attribute_xaml(
     service_provider: ::core::option::Option<::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>>,
 ) -> ::core::result::Result<::ferroui_base::Ref<::ferroui_controls::Button>, ::ferroui_markup_xaml::XamlLoadError> {
@@ -129,6 +134,7 @@ pub fn build_attribute_xaml(
     ::core::result::Result::Ok(button_0)
 }
 
+#[optimize(size)]
 fn build_attribute_xaml_untyped(
     service_provider: ::core::option::Option<::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>>,
 ) -> ::core::result::Result<::ferroui_base::BoxedValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -140,6 +146,7 @@ fn build_attribute_xaml_untyped(
 static BUILD_PROPERTY_ELEMENT_XAML_DOCUMENT: rt::DocumentInfo = rt::DocumentInfo { base_uri: ::core::option::Option::Some("ferres://FerroUI.Markup.Xaml.UnitTests/Emitter/property_element.xaml"), namespaces: XML_NAMESPACES_0 };
 
 /// Generated from `property_element.xaml`.
+#[optimize(size)]
 pub fn build_property_element_xaml(
     service_provider: ::core::option::Option<::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>>,
 ) -> ::core::result::Result<::ferroui_base::Ref<::ferroui_controls::Button>, ::ferroui_markup_xaml::XamlLoadError> {
@@ -155,6 +162,7 @@ pub fn build_property_element_xaml(
     ::core::result::Result::Ok(button_0)
 }
 
+#[optimize(size)]
 fn build_property_element_xaml_untyped(
     service_provider: ::core::option::Option<::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>>,
 ) -> ::core::result::Result<::ferroui_base::BoxedValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -166,6 +174,7 @@ fn build_property_element_xaml_untyped(
 static BUILD_NESTING_XAML_DOCUMENT: rt::DocumentInfo = rt::DocumentInfo { base_uri: ::core::option::Option::Some("ferres://FerroUI.Markup.Xaml.UnitTests/Emitter/nesting.xaml"), namespaces: XML_NAMESPACES_0 };
 
 /// Generated from `nesting.xaml`.
+#[optimize(size)]
 pub fn build_nesting_xaml(
     service_provider: ::core::option::Option<::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>>,
 ) -> ::core::result::Result<::ferroui_base::Ref<::ferroui_controls::StackPanel>, ::ferroui_markup_xaml::XamlLoadError> {
@@ -201,6 +210,7 @@ pub fn build_nesting_xaml(
     ::core::result::Result::Ok(stack_panel_0)
 }
 
+#[optimize(size)]
 fn build_nesting_xaml_untyped(
     service_provider: ::core::option::Option<::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>>,
 ) -> ::core::result::Result<::ferroui_base::BoxedValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -212,6 +222,7 @@ fn build_nesting_xaml_untyped(
 static BUILD_CUSTOM_XAML_DOCUMENT: rt::DocumentInfo = rt::DocumentInfo { base_uri: ::core::option::Option::Some("ferres://FerroUI.Markup.Xaml.UnitTests/Emitter/custom.xaml"), namespaces: XML_NAMESPACES_2 };
 
 /// Generated from `custom.xaml`.
+#[optimize(size)]
 pub fn build_custom_xaml(
     service_provider: ::core::option::Option<::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>>,
 ) -> ::core::result::Result<::ferroui_base::Ref<::ferroui_controls::StackPanel>, ::ferroui_markup_xaml::XamlLoadError> {
@@ -296,6 +307,7 @@ pub fn build_custom_xaml(
     ::core::result::Result::Ok(stack_panel_0)
 }
 
+#[optimize(size)]
 fn build_custom_xaml_untyped(
     service_provider: ::core::option::Option<::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>>,
 ) -> ::core::result::Result<::ferroui_base::BoxedValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -307,6 +319,7 @@ fn build_custom_xaml_untyped(
 static BUILD_STYLE_SETTERS_XAML_DOCUMENT: rt::DocumentInfo = rt::DocumentInfo { base_uri: ::core::option::Option::Some("ferres://FerroUI.Markup.Xaml.UnitTests/Emitter/style_setters.xaml"), namespaces: XML_NAMESPACES_2 };
 
 /// Generated from `style_setters.xaml`.
+#[optimize(size)]
 pub fn build_style_setters_xaml(
     service_provider: ::core::option::Option<::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>>,
 ) -> ::core::result::Result<::ferroui_base::Ref<::ferroui_controls::Border>, ::ferroui_markup_xaml::XamlLoadError> {
@@ -338,6 +351,7 @@ pub fn build_style_setters_xaml(
     ::core::result::Result::Ok(border_0)
 }
 
+#[optimize(size)]
 fn build_style_setters_xaml_untyped(
     service_provider: ::core::option::Option<::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>>,
 ) -> ::core::result::Result<::ferroui_base::BoxedValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -360,6 +374,7 @@ pub const DOCUMENTS: &[(&str, BuildDocument)] = &[
 /// `uri` (compared as upstream's `OrdinalIgnoreCase`, `rt::uri_equals`); `Ok(None)` if this
 /// file has no such document,
 /// the load error of the build if it fails.
+#[optimize(size)]
 pub fn try_load(
     service_provider: ::core::option::Option<&::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>>,
     uri: &str,
@@ -374,6 +389,7 @@ pub fn try_load(
 }
 
 /// Registers the documents of this file as the compiled markup of the assembly.
+#[optimize(size)]
 pub fn register_compiled_xaml() {
     ::ferroui_markup_xaml::FerroXamlLoader::register_compiled_xaml(ASSEMBLY_NAME, try_load);
 }

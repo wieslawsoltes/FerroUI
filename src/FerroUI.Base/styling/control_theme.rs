@@ -18,8 +18,10 @@ pub struct ControlTheme {
 ferro_class!(ControlTheme: StyleBase);
 crate::ferro_class_info!(ControlTheme { new: ControlTheme::new });
 
+#[crate::ferro_override]
 impl FerroObjectImpl for ControlTheme {}
 
+#[crate::ferro_override]
 impl StyleBaseImpl for ControlTheme {
     fn set_parent(_this: &Self, _parent: Option<&Ref<StyleBase>>) {
         crate::refuse!(State, return, "ControlThemes cannot be added as a nested style.");

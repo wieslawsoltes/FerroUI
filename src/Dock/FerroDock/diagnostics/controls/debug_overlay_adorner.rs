@@ -31,12 +31,14 @@ ferro_class_info!(DebugOverlayAdorner {
     new: DebugOverlayAdorner::new,
     markup: { methods: [fn SetPointerOver(Option<Ref<Control>>) => |this: &Ref<DebugOverlayAdorner>, control| this.set_pointer_over(control)] },
 });
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for DebugOverlayAdorner {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
         this.set_is_hit_test_visible(false);
     }
 }
+#[ferroui_base::ferro_override]
 impl VisualImpl for DebugOverlayAdorner {
     fn render(this: &Self, context: &mut DrawingContext<'_>) {
         Self::parent_render(this, context);

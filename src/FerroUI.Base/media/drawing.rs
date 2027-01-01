@@ -30,6 +30,7 @@ ferro_class! {
     }
 }
 
+#[crate::ferro_override]
 impl FerroObjectImpl for Drawing {
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         Self::parent_on_property_changed(this, change);
@@ -44,6 +45,7 @@ impl FerroObjectImpl for Drawing {
     }
 }
 
+#[crate::ferro_override]
 impl DrawingImpl for Drawing {
     fn draw_core(_this: &Self, _context: &mut DrawingContext) {
         crate::refuse!(NotSupported, return, "Drawing is abstract: 'draw_core' must be implemented by the deriving class")

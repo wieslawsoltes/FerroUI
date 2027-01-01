@@ -58,6 +58,7 @@ ferro_impl_classes!(
     InputElementImpl
 );
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for ValidatedStyledPropertyClass {
     fn update_data_validation(
         this: &Self,
@@ -101,6 +102,7 @@ ferro_impl_classes!(
     InputElementImpl
 );
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for ValidatedDirectPropertyClass {
     fn update_data_validation(
         this: &Self,
