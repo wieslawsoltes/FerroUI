@@ -5463,6 +5463,7 @@ dependencies = [
  "ferroui-metafile",
  "ferroui-openxml",
  "ferroui-openxml-charts",
+ "ferroui-openxml-diagram",
  "ferroui-openxml-math",
  "ferroui-platform-core",
  "ferroui-render",

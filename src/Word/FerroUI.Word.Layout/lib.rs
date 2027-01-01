@@ -30,5 +30,8 @@ pub use locate::{
     TableEdge, TextHit,
 };
 pub use page::{Layout, PageEdge};
-pub use paint::{document_colors, DocumentChart, PagePainter, PaintOptions, Pale, BORDER_PICTURES};
+pub use paint::{
+    document_colors, read_diagram, write_diagram, DocumentChart, PagePainter, PaintOptions, Pale,
+    BORDER_PICTURES,
+};
 pub use shape::author_color;

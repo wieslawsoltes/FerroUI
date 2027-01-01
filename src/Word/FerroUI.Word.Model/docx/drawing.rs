@@ -10,7 +10,7 @@ use std::sync::Arc;
 
 /// In the identifiers of a diagram, the resource with its shapes. A file has only its relationship,
 /// which is not where the others are, so the model keeps it with them.
-pub(super) const DIAGRAM_DRAWING: &str = "drawing";
+pub(crate) const DIAGRAM_DRAWING: &str = "drawing";
 
 pub(super) fn drawing_attribute(attribute: &ferroui_openxml::xml::Attribute) -> bool {
     attribute.ns == Ns::R && &*attribute.local == DIAGRAM_DRAWING

@@ -2,6 +2,7 @@
 
 mod art;
 mod chart;
+mod diagram;
 mod drawing;
 mod effects;
 mod ink;
@@ -20,6 +21,7 @@ use crate::shape::Live;
 use crate::table::{Edge, TableBox};
 pub use art::PICTURES as BORDER_PICTURES;
 pub use chart::DocumentChart;
+pub use diagram::{read_diagram, write_diagram};
 pub use drawing::document_colors;
 pub(crate) use drawing::BoxAt;
 use ferroui_drawingml::color::ColorMap;
@@ -183,10 +185,14 @@ impl Sheet<'_> {
             render: &*self.ink.render,
             images: &self.painter.images,
             source,
-            context: ThemeContext {
-                theme: &self.theme.0,
-                map: &self.theme.1,
-            },
+            context: self.theme_context(),
+        }
+    }
+
+    fn theme_context(&self) -> ThemeContext<'_> {
+        ThemeContext {
+            theme: &self.theme.0,
+            map: &self.theme.1,
         }
     }
 

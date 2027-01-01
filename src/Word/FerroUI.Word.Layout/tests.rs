@@ -719,3 +719,64 @@ fn words_are_divided_when_the_document_says_so() {
     let layout = laid_out(&with_parts(&not_here, on, &[]));
     assert!(!hyphens(&layout).contains(&true));
 }
+
+#[test]
+fn diagrams_are_laid_out_and_keep_their_shapes() {
+    use crate::{read_diagram, write_diagram};
+    use ferroui_openxml::Relationships;
+    use ferroui_openxml_diagram::{Diagram, LayoutKind, NodePlace};
+    use ferroui_word_model::edit::{DiagramParts, Editor};
+
+    let renderer = platform();
+    let painter = PagePainter::new(renderer.render_interface().clone());
+    let empty = laid_out(&document("<w:p/>"));
+    let size = (3_000_000, 2_000_000);
+    let write = |diagram: &Diagram| {
+        let layout = painter.lay_out_diagram(&empty, diagram, size);
+        write_diagram(diagram, &layout, Relationships::default())
+    };
+    let mut diagram = Diagram::create(LayoutKind::BasicProcess, &[(0, "One"), (0, "Two")]);
+    let mut editor = Editor::new(Document::blank());
+    assert!(editor.insert_diagram(&write(&diagram), size, "Process"));
+    let at = editor.selected_object().expect("it is selected");
+    let shapes = |parts: &DiagramParts| {
+        let drawing = parts.shapes.as_ref().expect("the shapes");
+        ferroui_openxml_diagram::drawing::read(drawing).len()
+    };
+    let first = editor.document().diagram_at(&at).unwrap();
+    assert_eq!(shapes(&first), 3, "two boxes and an arrow");
+
+    // A change has parts of its own, so the one before comes back.
+    diagram.add_node(None, NodePlace::After, "Three");
+    assert!(editor.set_diagram(&at, &write(&diagram)));
+    assert_eq!(shapes(&editor.document().diagram_at(&at).unwrap()), 5);
+    assert!(editor.undo());
+    assert_eq!(editor.document().diagram_at(&at).unwrap(), first);
+    assert!(editor.redo());
+
+    // The file has the shapes too, and only the parts that are used.
+    let data = ferroui_word_model::docx::write_bytes(editor.document(), Default::default());
+    let document = read_bytes(data.unwrap()).unwrap();
+    let mut parts = document.diagram_at(&at).unwrap();
+    assert_eq!(shapes(&parts), 5);
+    let count = |kind: &str| {
+        let parts = document.package().parts().iter();
+        parts.filter(|part| part.uri().contains(kind)).count()
+    };
+    assert_eq!((count("diagrams/data"), count("diagrams/layout")), (1, 1));
+    let known = read_diagram(&parts).unwrap().outline();
+    let texts: Vec<&str> = known.iter().map(|entry| &*entry.text).collect();
+    assert_eq!(texts, ["One", "Two", "Three"]);
+
+    // Without the saved shapes, those of the layout are drawn.
+    let drawn = |document: &Document| {
+        let scene = laid_out(document).paint(0, &painter, PaintOptions::default());
+        let scene = scene.unwrap();
+        (scene.count(), scene.bounds())
+    };
+    let with = drawn(editor.document());
+    assert!(with.0 > 5, "{with:?}");
+    parts.shapes = None;
+    assert!(editor.set_diagram(&at, &parts));
+    assert_eq!(drawn(editor.document()), with);
+}
