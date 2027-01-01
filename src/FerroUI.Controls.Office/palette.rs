@@ -1,5 +1,6 @@
 //! The palette of colors, and the button that opens it.
 
+use crate::icons::OfficeIcon;
 use crate::palette_color::{PaletteColor, STANDARD_COLORS, THEME_COLORS};
 use crate::tiles::{line, solid, subscribe, Tile, TileGallery, TileGroup};
 use ferroui_base::input::InputElementImpl;
@@ -66,6 +67,7 @@ pub struct ColorPalette {
     gallery: Ref<TileGallery>,
     none: Ref<Button>,
     more: Ref<Button>,
+    dropper: Ref<Button>,
     chooser: Ref<StackPanel>,
     /// Made when other colors are asked for.
     view: RefCell<Option<Ref<ColorView>>>,
@@ -74,6 +76,7 @@ pub struct ColorPalette {
     selected: Cell<Option<PaletteColor>>,
     picked: Rc<HandlerList<dyn Fn(PaletteColor)>>,
     previewed: Rc<HandlerList<dyn Fn(Option<PaletteColor>)>>,
+    drops: Rc<HandlerList<dyn Fn()>>,
 }
 
 ferro_class!(ColorPalette: Decorator);
@@ -122,6 +125,10 @@ impl ColorPalette {
             gallery: TileGallery::new(),
             none: flyout_row("None", None),
             more: flyout_row("More Colors…", None),
+            dropper: flyout_row(
+                "Eyedropper",
+                OfficeIcon::of("Eyedropper").map(|icon| icon.upcast::<Control>()).as_deref(),
+            ),
             chooser: StackPanel::new(),
             view: RefCell::default(),
             scheme: RefCell::new((ColorScheme::default(), ColorMap::default())),
@@ -129,6 +136,7 @@ impl ColorPalette {
             selected: Cell::new(None),
             picked: Rc::new(HandlerList::new()),
             previewed: Rc::new(HandlerList::new()),
+            drops: Rc::new(HandlerList::new()),
         }
     }
 
@@ -141,6 +149,7 @@ impl ColorPalette {
             this.gallery.clone().upcast(),
             this.none.clone().upcast(),
             this.more.clone().upcast(),
+            this.dropper.clone().upcast(),
             this.chooser.clone().upcast(),
         ] {
             stack.children().add(child);
@@ -149,6 +158,7 @@ impl ColorPalette {
         this.automatic.set_is_visible(false);
         this.none.set_is_visible(false);
         this.chooser.set_is_visible(false);
+        this.dropper.set_is_visible(false);
         this.gallery.set_tile_size(TILE, TILE);
         this.gallery.set_tile_spacing(SPACING);
         this.gallery.set_columns(THEME_COLORS.len() as i32);
@@ -184,6 +194,13 @@ impl ColorPalette {
                 this.show_all_colors();
             }
         });
+        let weak = this.downgrade();
+        this.dropper.click(move |_, _| {
+            let Some(this) = weak.upgrade() else { return };
+            for (_, handler) in this.drops.snapshot().iter() {
+                handler();
+            }
+        });
         this.update();
         this
     }
@@ -212,6 +229,17 @@ impl ColorPalette {
         if let Some(name) = name {
             self.none.set_content(Some(Rc::new(name.to_owned())));
         }
+    }
+
+    /// Offers to take a color from what is on the screen. What the palette is for finds it, and gives
+    /// it to [`pick`](Self::pick).
+    pub fn set_has_eyedropper(&self, value: bool) {
+        self.dropper.set_is_visible(value);
+    }
+
+    /// Calls a handler when a color is to be taken from the screen.
+    pub fn eyedropper_requested(&self, handler: impl Fn() + 'static) -> Subscription {
+        subscribe(&self.drops, Rc::new(handler))
     }
 
     pub fn selected(&self) -> Option<PaletteColor> {
@@ -370,6 +398,14 @@ impl ColorButton {
                 if let Some(this) = weak.upgrade() {
                     this.flyout.hide();
                     this.show(Some(color));
+                }
+            })
+            .detach();
+        let weak = this.downgrade();
+        this.palette
+            .eyedropper_requested(move || {
+                if let Some(this) = weak.upgrade() {
+                    this.flyout.hide();
                 }
             })
             .detach();
