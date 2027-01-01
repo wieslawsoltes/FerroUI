@@ -177,7 +177,7 @@ function spawnAndWaitForLines(bin, args, options, matchers, optionalMatchers = {
     cwd: options.cwd,
     env,
     detached: process.platform !== "win32",
-    stdio: ["ignore", "pipe", "pipe"],
+    stdio: [options.keepStdinOpen ? "pipe" : "ignore", "pipe", "pipe"],
   });
   registerExitCleanup();
   liveChildren.add(child);
@@ -278,10 +278,12 @@ async function stopProcess(child) {
   }
   await new Promise((resolveStop) => {
     let done = false;
+    let termTimer = null;
     const finish = () => {
       if (done) return;
       done = true;
       clearTimeout(forceTimer);
+      if (termTimer) clearTimeout(termTimer);
       liveChildren.delete(child);
       resolveStop();
     };
@@ -290,7 +292,18 @@ async function stopProcess(child) {
       finish();
     }, 5_000);
     child.once("close", finish);
-    killProcessTree(child, "SIGTERM");
+    if (child.stdin && !child.stdin.destroyed) {
+      try {
+        child.stdin.end();
+      } catch {
+        // ignore
+      }
+      termTimer = setTimeout(() => {
+        if (!done) killProcessTree(child, "SIGTERM");
+      }, 3_000);
+    } else {
+      killProcessTree(child, "SIGTERM");
+    }
   });
 }
 
@@ -341,7 +354,7 @@ export async function launchApp(appPath, options = {}) {
  */
 export async function startBridge(options = {}) {
   const bin = resolveFerroAutoBin(options.ferrouiAutoBin, options);
-  const args = ["bridge", "--port", String(options.port ?? 0)];
+  const args = ["bridge", "--port", String(options.port ?? 0), "--shutdown-on-stdin-eof"];
   if (options.upstream) {
     args.push("--upstream", options.upstream);
   } else if (options.app) {
@@ -361,7 +374,7 @@ export async function startBridge(options = {}) {
   if (options.syncIntervalMs !== undefined) {
     args.push("--sync-ms", String(options.syncIntervalMs));
   }
-  return spawnAndWaitForLines(bin, args, options, {
+  return spawnAndWaitForLines(bin, args, { ...options, keepStdinOpen: true }, {
     httpUrl: "FERROUI_CDP_BRIDGE_URL=",
     wsUrl: "FERROUI_CDP_BRIDGE_WS=",
   });

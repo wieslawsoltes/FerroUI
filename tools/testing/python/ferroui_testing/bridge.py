@@ -188,6 +188,16 @@ def _terminate(proc: subprocess.Popen[str] | None) -> None:
     _unregister_live_proc(proc)
     try:
         if proc.poll() is None:
+            if proc.stdin is not None:
+                try:
+                    proc.stdin.close()
+                except OSError:
+                    pass
+                try:
+                    proc.wait(timeout=3.0)
+                    return
+                except subprocess.TimeoutExpired:
+                    pass
             if sys.platform == "win32":
                 # Give Rust Drop cleanup a brief chance to remove temp profile dirs before taskkill /F.
                 ctrl_break = getattr(signal, "CTRL_BREAK_EVENT", None)
@@ -234,6 +244,7 @@ def _spawn_and_wait(
     cwd: str | os.PathLike[str] | None = None,
     env: Mapping[str, str] | None = None,
     timeout: float = 30.0,
+    keep_stdin_open: bool = False,
 ) -> tuple[subprocess.Popen[str], dict[str, str]]:
     merged_env = os.environ.copy()
     if env:
@@ -242,7 +253,7 @@ def _spawn_and_wait(
     popen_kwargs: dict[str, Any] = {
         "cwd": str(cwd) if cwd else None,
         "env": merged_env,
-        "stdin": subprocess.DEVNULL,
+        "stdin": subprocess.PIPE if keep_stdin_open else subprocess.DEVNULL,
         "stdout": subprocess.PIPE,
         "stderr": subprocess.PIPE,
         "text": True,
@@ -464,7 +475,7 @@ class FerroBridge:
     def start(self) -> "FerroBridge":
         if self.process is not None and self.process.poll() is None:
             return self
-        cmd = [self.ferroui_auto_bin, "bridge", "--port", str(self.port)]
+        cmd = [self.ferroui_auto_bin, "bridge", "--port", str(self.port), "--shutdown-on-stdin-eof"]
         if self.upstream:
             cmd.extend(["--upstream", self.upstream])
         elif self.app:
@@ -487,6 +498,7 @@ class FerroBridge:
             cwd=self.cwd,
             env=self.env,
             timeout=self.timeout,
+            keep_stdin_open=True,
         )
         self.process = proc
         self.http_url = found["http_url"]
