@@ -4,7 +4,7 @@ use crate::content::*;
 use crate::props::*;
 use crate::resources::Resource;
 use crate::{AbstractList, Comment, Document, Note, Str, Style, StyleKind};
-use ferroui_openxml::{Element, Ns};
+use ferroui_openxml::{rel, Element, Ns};
 use rustc_hash::FxHashMap;
 use std::sync::Arc;
 
@@ -542,10 +542,13 @@ impl<'d> Importer<'d> {
         let refers = |attribute: &ferroui_openxml::xml::Attribute| {
             attribute.ns == Ns::R || (attribute.ns == Ns::O && &*attribute.local == "relid")
         };
+        // Each chart has a part of its own, also the copy of one in the same document.
+        let is_chart = |element: &Element| element.is(Ns::C, "chart");
         let mut needs = false;
         element.visit(&mut |element| {
             needs = needs
                 || element_story(element).is_some()
+                || is_chart(element)
                 || (!self.same && element.attributes.iter().any(&refers));
         });
         if !needs {
@@ -557,7 +560,7 @@ impl<'d> Importer<'d> {
                 *element = story_element(self.story(story));
                 return;
             }
-            if self.same {
+            if self.same && !is_chart(element) {
                 return;
             }
             for index in 0..element.attributes.len() {
@@ -593,7 +596,8 @@ impl<'d> Importer<'d> {
         let source = self.source;
         let part = source.package().part(&resource.target)?;
         let data = part.data().ok()?;
-        if source.package().rels(&resource.target).is_empty() {
+        let is_chart = *resource.relationship == *rel::CHART;
+        if source.package().rels(&resource.target).is_empty() && !is_chart {
             // A picture that is here already is used again.
             let (stem, extension) = stem_of(&resource.target);
             let content_type = part.content_type().to_owned();

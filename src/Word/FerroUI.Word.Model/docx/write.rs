@@ -1,5 +1,6 @@
 //! The content of a story as markup.
 
+use super::drawing::{drawing_attribute, DIAGRAM_DRAWING};
 use super::props_write::revision_name;
 use super::W;
 use crate::chars;
@@ -24,6 +25,8 @@ pub struct Names {
     pub comments: FxHashMap<StoryId, u32>,
     /// The number of the last annotation.
     pub annotation: i64,
+    /// The data of diagrams, with the relationship each has to name for its shapes.
+    pub diagrams: Vec<(Str, Str)>,
 }
 
 /// Writes one part of a file.
@@ -125,6 +128,9 @@ impl<'d> PartWriter<'d> {
             attributes: element.attributes.clone(),
             children: Vec::new(),
         };
+        if shell.is(Ns::DGM, "relIds") {
+            self.diagram(&mut shell);
+        }
         for attribute in &mut shell.attributes {
             let refers =
                 attribute.ns == Ns::R || (attribute.ns == Ns::O && &*attribute.local == "relid");
@@ -145,6 +151,19 @@ impl<'d> PartWriter<'d> {
             }
         }
         self.out.end();
+    }
+
+    /// The part with the shapes of a diagram has a relationship, and the data names it.
+    fn diagram(&mut self, ids: &mut Element) {
+        let resources = &self.document.resources;
+        let resource = |name: &str| resources.of_attribute(ids.attr_ns(Ns::R, name)?).cloned();
+        let (data, drawing) = (resource("dm"), resource(DIAGRAM_DRAWING));
+        ids.attributes
+            .retain(|attribute| !drawing_attribute(attribute));
+        if let (Some(data), Some(drawing)) = (data, drawing) {
+            let id = self.relationship(&drawing);
+            self.names.diagrams.push((data.target, id));
+        }
     }
 
     /// Ends and starts elements so that those around the next content are `wrap` and its

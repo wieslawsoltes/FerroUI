@@ -3,10 +3,29 @@
 use super::W;
 use crate::content::*;
 use crate::props::AnchorAlign;
-use crate::Str;
+use crate::{Document, Str};
 use ferroui_openxml::units::{on_off, EMU_PER_POINT, EMU_PER_TWIP};
 use ferroui_openxml::{compatibility, Element, Ns};
 use std::sync::Arc;
+
+/// In the identifiers of a diagram, the resource with its shapes. A file has only its relationship,
+/// which is not where the others are, so the model keeps it with them.
+pub(super) const DIAGRAM_DRAWING: &str = "drawing";
+
+pub(super) fn drawing_attribute(attribute: &ferroui_openxml::xml::Attribute) -> bool {
+    attribute.ns == Ns::R && &*attribute.local == DIAGRAM_DRAWING
+}
+
+impl Document {
+    /// The shapes that a diagram was saved with, from its identifiers (`dgm:relIds`): the name of
+    /// their part, and what is in it.
+    pub fn diagram_shapes(&self, ids: &Element) -> Option<(&str, Element)> {
+        let index = ids.attr_ns(Ns::R, DIAGRAM_DRAWING)?;
+        let resource = self.resources.of_attribute(index)?;
+        let part = self.package.part(&resource.target)?;
+        Some((&resource.target, part.element().ok()?))
+    }
+}
 
 impl Drawing {
     /// Reads a drawing. Its relationships have to be resources of the document, and its text

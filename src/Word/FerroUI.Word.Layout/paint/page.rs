@@ -127,6 +127,7 @@ impl Layout {
             theme: painter.theme(&self.context),
             changes: Default::default(),
             boxes: Default::default(),
+            chart: Default::default(),
             depth: Default::default(),
         }
     }

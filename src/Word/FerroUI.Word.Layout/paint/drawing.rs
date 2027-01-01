@@ -1,7 +1,7 @@
 //! Pictures, shapes, groups and text boxes.
 
 use super::ink::Ground;
-use super::Sheet;
+use super::{DocumentChart, Sheet};
 use crate::context::Rgb;
 use crate::flow::Content;
 use crate::units::emu;
@@ -35,6 +35,7 @@ pub(crate) struct DrawingScene {
     stories: Vec<Option<Arc<Story>>>,
     scene: Rc<Scene>,
     pub boxes: Rc<Vec<BoxAt>>,
+    pub chart: Option<Rc<DocumentChart>>,
 }
 
 /// The text of a shape at its place in the drawing.
@@ -117,6 +118,14 @@ impl crate::page::Layout {
     }
 }
 
+impl super::PagePainter {
+    /// The chart in a drawing as it was painted the last time.
+    pub fn chart(&self, object: &Arc<Object>) -> Option<Rc<DocumentChart>> {
+        let drawings = self.drawings.borrow();
+        drawings.get(&(Arc::as_ptr(object) as usize))?.chart.clone()
+    }
+}
+
 impl Sheet<'_> {
     /// Draws a drawing with its corner at a place.
     pub fn drawing(
@@ -162,9 +171,10 @@ impl Sheet<'_> {
             .filter(|known| same(known))
             .map(|known| known.scene.clone());
         let drawn = known.unwrap_or_else(|| {
-            let around = self.boxes.take();
+            let around = (self.boxes.take(), self.chart.take());
             let made = Rc::new(self.draw(drawing, size, ground));
-            let boxes = Rc::new(self.boxes.replace(around));
+            let boxes = Rc::new(self.boxes.replace(around.0));
+            let chart = self.chart.replace(around.1);
             let mut drawings = self.painter.drawings.borrow_mut();
             if drawings.len() > 2_000 {
                 drawings.clear();
@@ -180,6 +190,7 @@ impl Sheet<'_> {
                     stories: stories().collect(),
                     scene: made.clone(),
                     boxes,
+                    chart,
                 },
             );
             made
@@ -320,6 +331,32 @@ impl Sheet<'_> {
                     .filter(|child| !matches!(&*child.local, "bg" | "whole" | "extLst"))
                 {
                     self.graphic(scene, child, Some(&canvas), size, None);
+                }
+            }
+            "chart" if item.ns == Ns::C => {
+                let (size, matrix) = match outer {
+                    Some(frame) => (frame.size(), frame.matrix()),
+                    None => (Size::new(size.0, size.1), Matrix::IDENTITY),
+                };
+                self.chart(scene, item, size, matrix);
+            }
+            "relIds" => {
+                let bounds = EmuRect::from_pixels(Rect::new(0.0, 0.0, size.0, size.1));
+                let frame = outer.copied().unwrap_or(Transform2D::new(bounds));
+                self.diagram(scene, item, &frame);
+            }
+            // A chart or a diagram in a group.
+            "graphicFrame" => {
+                let own = props("xfrm").map(Transform2D::read);
+                let frame = Transform2D {
+                    children: None,
+                    ..place(own)
+                };
+                let data = item
+                    .child(Ns::A, "graphic")
+                    .and_then(|graphic| graphic.child(Ns::A, "graphicData"));
+                for child in data.into_iter().flat_map(Element::elements) {
+                    self.graphic(scene, child, Some(&frame), size, None);
                 }
             }
             "AlternateContent" => {
