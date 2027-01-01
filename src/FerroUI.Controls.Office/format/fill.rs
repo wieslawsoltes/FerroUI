@@ -1,49 +1,67 @@
 //! The rows for a fill: of shapes, of a text, and of the background.
 
 use super::form::{button, Form, Number};
-use super::gradient_bar::GradientBar;
+use super::gradient_bar::{GradientBar, StopChange};
+use super::{solid, words, FormatSession};
+use crate::{PaletteColor, Tile, TileGallery};
+use ferroui_base::media::Color;
 use ferroui_base::threading::{Dispatcher, DispatcherPriority};
-use ferroui_controls_office::{PaletteColor, TileGallery};
+use ferroui_base::Rect;
 use ferroui_drawingml::color::{DrawingColor, Rgba, SchemeColor, SchemeSlot, TransformKind};
 use ferroui_drawingml::fill::{
     Fill, GradientFill, GradientKind, GradientPath, GradientStop, PatternFill, PatternKind, RelativeInsets,
 };
 use ferroui_drawingml::xml::Named;
-use ferroui_presentation::edit::Editor;
 use std::cell::Cell;
 use std::rc::Rc;
 
 /// A fill with the color that it has from a style.
-pub(super) type SeenFill = (Fill, Option<Rgba>);
+pub type SeenFill = (Fill, Option<Rgba>);
 
-/// Where a fill is read and written.
-#[derive(Clone)]
-pub(super) struct FillPlace {
-    #[allow(clippy::type_complexity)]
-    pub get: Rc<dyn Fn(&Editor) -> Option<SeenFill>>,
-    #[allow(clippy::type_complexity)]
-    pub set: Rc<dyn Fn(&mut Editor, Fill)>,
+type GetFill<E> = Rc<dyn Fn(&E) -> Option<SeenFill>>;
+type SetFill<E> = Rc<dyn Fn(&mut E, Fill)>;
+
+/// Where a fill is read and written in an editor.
+pub struct FillPlace<E> {
+    pub get: GetFill<E>,
+    pub set: SetFill<E>,
     /// Asks for the file of a picture, where a fill can be one.
     pub pick_picture: Option<Rc<dyn Fn()>>,
 }
 
-pub(super) const ACCENT: PaletteColor = PaletteColor::Theme(SchemeColor::Slot(SchemeSlot::Accent1), 0);
+impl<E> FillPlace<E> {
+    pub fn new(get: impl Fn(&E) -> Option<SeenFill> + 'static, set: impl Fn(&mut E, Fill) + 'static) -> Self {
+        Self { get: Rc::new(get), set: Rc::new(set), pick_picture: None }
+    }
+
+    /// The same for a fill that can be a picture from a file.
+    pub fn with_pictures(self, pick: Option<Rc<dyn Fn()>>) -> Self {
+        Self { pick_picture: pick, ..self }
+    }
+}
+
+impl<E> Clone for FillPlace<E> {
+    fn clone(&self) -> Self {
+        Self { get: Rc::clone(&self.get), set: Rc::clone(&self.set), pick_picture: self.pick_picture.clone() }
+    }
+}
+
+/// The color that something without one gets.
+pub const ACCENT: PaletteColor = PaletteColor::Theme(SchemeColor::Slot(SchemeSlot::Accent1), 0);
 
 /// A color for a palette. One that is not in the palette is there by its value.
-pub(super) fn palette_color(editor: &Editor, color: &DrawingColor, style: Option<Rgba>) -> PaletteColor {
-    PaletteColor::from_drawing(color).unwrap_or_else(|| {
-        let context = editor.document().context(&editor.sheet());
-        PaletteColor::of_color(color.resolve(&context.theme_context().colors(style)).to_color())
-    })
+pub fn palette_color<S: FormatSession>(editor: &S::Editor, color: &DrawingColor, style: Option<Rgba>) -> PaletteColor {
+    PaletteColor::from_drawing(color).unwrap_or_else(|| PaletteColor::of_color(S::resolve(editor, color, style)))
 }
 
 /// The opacity in percent.
-pub(super) fn opacity(color: &DrawingColor) -> f64 {
+pub fn opacity(color: &DrawingColor) -> f64 {
     let alpha = color.transforms.iter().rev().find(|change| change.kind == TransformKind::Alpha);
     alpha.map_or(100.0, |alpha| f64::from(alpha.value) / 1_000.0)
 }
 
-pub(super) fn with_opacity(mut color: DrawingColor, percent: f64) -> DrawingColor {
+/// A color with another opacity, in percent.
+pub fn with_opacity(mut color: DrawingColor, percent: f64) -> DrawingColor {
     color.transforms.retain(|change| change.kind != TransformKind::Alpha);
     if percent < 100.0 {
         color = color.with(TransformKind::Alpha, (percent.max(0.0) * 1_000.0).round() as i32);
@@ -52,7 +70,7 @@ pub(super) fn with_opacity(mut color: DrawingColor, percent: f64) -> DrawingColo
 }
 
 /// The color of a palette with the opacity of the one before.
-pub(super) fn recolored(new: PaletteColor, old: Option<&DrawingColor>) -> Option<DrawingColor> {
+pub fn recolored(new: PaletteColor, old: Option<&DrawingColor>) -> Option<DrawingColor> {
     let color = new.to_drawing()?;
     Some(with_opacity(color, old.map_or(100.0, opacity)))
 }
@@ -105,30 +123,12 @@ fn pattern(fill: Option<SeenFill>) -> Option<PatternFill> {
     }
 }
 
-/// `LightDownwardDiagonal` as “Light downward diagonal”.
-pub(super) fn words(name: &str) -> String {
-    let mut words = String::new();
-    for (index, letter) in name.chars().enumerate() {
-        if index > 0
-            && (letter.is_uppercase() || letter.is_ascii_digit())
-            && !words.ends_with(|c: char| c.is_ascii_digit())
-        {
-            words.push(' ');
-        }
-        if index > 0 {
-            words.extend(letter.to_lowercase())
-        } else {
-            words.push(letter)
-        }
-    }
-    words
-}
-
-pub(super) fn add_fill(form: &Form, place: &FillPlace, kinds: usize) {
+/// The rows for a fill, of the first `kinds` of the kinds of fills.
+pub fn add_fill<S: FormatSession>(form: &Form<S>, place: &FillPlace<S::Editor>, kinds: usize) {
     let FillPlace { get, set, pick_picture } = place.clone();
     let is = |kind: usize| {
         let get = Rc::clone(&get);
-        move |editor: &Editor| get(editor).is_some_and(|(fill, _)| kind_of(&fill) == kind)
+        move |editor: &S::Editor| get(editor).is_some_and(|(fill, _)| kind_of(&fill) == kind)
     };
     let (read, write) = (Rc::clone(&get), Rc::clone(&set));
     form.choice("Fill", &KINDS[..kinds], move |editor| read(editor).map(|(fill, _)| kind_of(&fill)), {
@@ -176,7 +176,7 @@ pub(super) fn add_fill(form: &Form, place: &FillPlace, kinds: usize) {
     let part = form.group(is(2));
     let change = {
         let (get, set) = (Rc::clone(&get), Rc::clone(&set));
-        Rc::new(move |editor: &mut Editor, change: &dyn Fn(&mut GradientFill)| {
+        Rc::new(move |editor: &mut S::Editor, change: &dyn Fn(&mut GradientFill)| {
             if let Some(mut gradient) = gradient(get(editor)) {
                 change(&mut gradient);
                 set(editor, Fill::Gradient(Box::new(gradient)));
@@ -232,7 +232,7 @@ pub(super) fn add_fill(form: &Form, place: &FillPlace, kinds: usize) {
     let part = form.group(is(3));
     let change = {
         let (get, set) = (Rc::clone(&get), Rc::clone(&set));
-        Rc::new(move |editor: &mut Editor, change: &dyn Fn(&mut PatternFill)| {
+        Rc::new(move |editor: &mut S::Editor, change: &dyn Fn(&mut PatternFill)| {
             if let Some(mut pattern) = pattern(get(editor)) {
                 change(&mut pattern);
                 set(editor, Fill::Pattern(Box::new(pattern)));
@@ -247,7 +247,7 @@ pub(super) fn add_fill(form: &Form, place: &FillPlace, kinds: usize) {
             None,
             move |editor| {
                 let pattern = pattern(read(editor))?;
-                Some(palette_color(editor, if is_front { &pattern.foreground } else { &pattern.background }, None))
+                Some(palette_color::<S>(editor, if is_front { &pattern.foreground } else { &pattern.background }, None))
             },
             move |editor, color| {
                 let Some(color) = color.to_drawing() else { return };
@@ -283,7 +283,7 @@ pub(super) fn add_fill(form: &Form, place: &FillPlace, kinds: usize) {
 }
 
 /// The color and the transparency of a solid fill.
-pub(super) fn add_solid(form: &Form, place: &FillPlace, name: &str) {
+pub fn add_solid<S: FormatSession>(form: &Form<S>, place: &FillPlace<S::Editor>, name: &str) {
     let FillPlace { get, set, .. } = place.clone();
     let (read, write) = (Rc::clone(&get), Rc::clone(&set));
     form.color(
@@ -292,7 +292,7 @@ pub(super) fn add_solid(form: &Form, place: &FillPlace, name: &str) {
         {
             let read = Rc::clone(&get);
             move |editor| match read(editor)? {
-                (Fill::Solid(color), style) => Some(palette_color(editor, &color, style)),
+                (Fill::Solid(color), style) => Some(palette_color::<S>(editor, &color, style)),
                 _ => None,
             }
         },
@@ -322,16 +322,15 @@ pub(super) fn add_solid(form: &Form, place: &FillPlace, name: &str) {
     );
 }
 
-type ChangeGradient = Rc<dyn Fn(&mut Editor, &dyn Fn(&mut GradientFill))>;
+type ChangeGradient<E> = Rc<dyn Fn(&mut E, &dyn Fn(&mut GradientFill))>;
 
 /// The bar with the stops of a gradient, and the values of the one that is chosen.
-#[allow(clippy::type_complexity)]
-fn add_stops(
-    form: &Form,
-    get: &Rc<dyn Fn(&Editor) -> Option<SeenFill>>,
-    change: &Rc<impl Fn(&mut Editor, &dyn Fn(&mut GradientFill)) + 'static>,
+fn add_stops<S: FormatSession>(
+    form: &Form<S>,
+    get: &GetFill<S::Editor>,
+    change: &Rc<impl Fn(&mut S::Editor, &dyn Fn(&mut GradientFill)) + 'static>,
 ) {
-    let change: ChangeGradient = Rc::clone(change) as _;
+    let change: ChangeGradient<S::Editor> = Rc::clone(change) as _;
     let bar = GradientBar::new();
     form.row("Stops", bar.clone());
     let selected = Rc::new(Cell::new(0_usize));
@@ -340,7 +339,8 @@ fn add_stops(
     form.on_update(move |editor| {
         let stops = gradient(read(editor)).map(|gradient| gradient.stops).unwrap_or_default();
         shown.set(shown.get().min(stops.len().saturating_sub(1)));
-        let stops = stops.iter().map(|stop| (f64::from(stop.position) / 100_000.0, editor.color_of(&stop.color)));
+        let stops =
+            stops.iter().map(|stop| (f64::from(stop.position) / 100_000.0, S::resolve(editor, &stop.color, None)));
         own.set_stops(stops.collect(), shown.get());
     });
     let (own, index) = (form.clone(), Rc::clone(&selected));
@@ -354,19 +354,19 @@ fn add_stops(
         let Some(session) = own.session() else { return };
         session.edit(|editor| {
             write(editor, &|gradient| match change {
-                super::gradient_bar::StopChange::Move(stop, position) => {
+                StopChange::Move(stop, position) => {
                     if let Some(stop) = gradient.stops.get_mut(stop) {
                         stop.position = (position * 100_000.0).round() as i32;
                     }
                 }
-                super::gradient_bar::StopChange::Add(position) => {
+                StopChange::Add(position) => {
                     let position = (position * 100_000.0).round() as i32;
                     let near = gradient.stops.iter().min_by_key(|stop| (stop.position - position).abs()).cloned();
                     if let Some(near) = near {
                         gradient.stops.push(GradientStop { position, ..near });
                     }
                 }
-                super::gradient_bar::StopChange::Remove(stop) => {
+                StopChange::Remove(stop) => {
                     if gradient.stops.len() > 2 && stop < gradient.stops.len() {
                         gradient.stops.remove(stop);
                     }
@@ -381,7 +381,7 @@ fn add_stops(
         None,
         move |editor| {
             let gradient = gradient(read(editor))?;
-            Some(palette_color(editor, &gradient.stops.get(index.get())?.color, None))
+            Some(palette_color::<S>(editor, &gradient.stops.get(index.get())?.color, None))
         },
         move |editor, color| {
             write(editor, &|gradient| {
@@ -422,25 +422,18 @@ fn add_stops(
 }
 
 /// The gallery of patterns.
-#[allow(clippy::type_complexity)]
-fn add_patterns(
-    form: &Form,
-    get: &Rc<dyn Fn(&Editor) -> Option<SeenFill>>,
-    change: &Rc<impl Fn(&mut Editor, &dyn Fn(&mut PatternFill)) + 'static>,
+fn add_patterns<S: FormatSession>(
+    form: &Form<S>,
+    get: &GetFill<S::Editor>,
+    change: &Rc<impl Fn(&mut S::Editor, &dyn Fn(&mut PatternFill)) + 'static>,
 ) {
-    use ferroui_base::media::Color;
-    use ferroui_base::Rect;
-    use ferroui_controls_office::Tile;
     let gallery = TileGallery::new();
     gallery.set_tile_size(28.0, 28.0);
     let tile = |(kind, _): &(PatternKind, &str)| {
         let rows = kind.rows();
         Tile::new(words(&format!("{kind:?}")), move |context, rect| {
             let area = rect.inflate(-2.0);
-            let (front, back) = (
-                crate::util::solid(Color::from_rgb(0x40, 0x40, 0x40)),
-                crate::util::solid(Color::from_rgb(255, 255, 255)),
-            );
+            let (front, back) = (solid(Color::from_rgb(0x40, 0x40, 0x40)), solid(Color::from_rgb(255, 255, 255)));
             context.draw_rectangle(Some(&back), None, area, 0.0, 0.0, &Default::default());
             // The pattern three times beside each other, a pixel for each bit.
             for y in 0..area.height as usize {

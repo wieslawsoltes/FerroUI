@@ -25,6 +25,8 @@ ferroui-openxml.workspace = true
 ferroui-rendering-contracts.workspace = true
 # The number formats and dates of the labels.
 ferroui-spreadsheet-core = { workspace = true }
+# The workbook with the data of a chart.
+ferroui-spreadsheet-xlsx.workspace = true
 
 [dev-dependencies]
 # The tests draw with the pure-Rust backend, without a window.

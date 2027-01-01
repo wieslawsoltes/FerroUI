@@ -33,7 +33,7 @@ mod text;
 
 pub use animate::TextBuild;
 pub use arrange::{Alignment, Order};
-pub use chart::{ChartTable, ChartWorkbook};
+pub use ferroui_openxml_charts::{ChartTable, ChartWorkbook};
 pub use clipboard::{Clip, ClipKind, CopiedFormat};
 pub use connector::{ConnectorEnd, ConnectorKind};
 pub use correct::CorrectOptions;

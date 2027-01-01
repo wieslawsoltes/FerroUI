@@ -5,12 +5,14 @@ use super::rows::Rows;
 use super::Pane;
 use crate::commands::EditorCommand;
 use crate::editor::PresentationEditor;
+use crate::session::PresentationSession;
 use crate::util::solid;
 use ferroui_base::layout::{HorizontalAlignment, Orientation, VerticalAlignment};
 use ferroui_base::media::{Color, TextTrimming};
 use ferroui_base::reactive::Subscription;
 use ferroui_base::{CornerRadius, Ref, Thickness, WeakRef};
 use ferroui_controls::{Border, Control, Dock, DockPanel, StackPanel};
+use ferroui_controls_office::format::palette_color;
 use ferroui_presentation::edit::{Editor, Selection};
 use ferroui_presentation::timing::{Effect, EffectClass, Preset, Repeat, Target, Timing, Trigger};
 use std::cell::{Cell, RefCell};
@@ -375,7 +377,7 @@ fn add_details(form: &Form, chosen: &Rc<Cell<Option<usize>>>) {
     colored.color(
         "Color",
         None,
-        move |editor| Some(super::fill::palette_color(editor, read(editor)?.color()?, None)),
+        move |editor| Some(palette_color::<PresentationSession>(editor, read(editor)?.color()?, None)),
         move |editor, color| {
             if let Some(color) = color.to_drawing() {
                 write(editor, &|effect| effect.set_color(&color));
