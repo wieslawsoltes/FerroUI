@@ -150,6 +150,23 @@ pub(crate) fn evaluate_area(
     }
 }
 
+/// The cells a formula refers to, such as the one of a series of a chart: several areas for a
+/// union. `None` where the formula does not refer to cells.
+pub fn areas_of(
+    workbook: &Workbook,
+    environment: &Environment,
+    expression: &Expression,
+    sheet: SheetId,
+) -> Option<Vec<AreaRef>> {
+    let mut shared = Shared::new(environment.seed);
+    let cell = CellRef::new(0, 0);
+    match Evaluator::new(workbook, environment, &mut shared, &Complete, sheet, cell, cell).evaluate(expression) {
+        Value::Area(area) => Some(vec![area]),
+        Value::Areas(areas) => Some(areas.to_vec()),
+        _ => None,
+    }
+}
+
 fn place_part(part: CellPart, offset: i64, limit: u32) -> u32 {
     if part.is_absolute || offset == 0 {
         part.index
