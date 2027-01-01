@@ -784,7 +784,7 @@ fn text_is_found_and_replaced_everywhere() {
 #[test]
 fn comments_are_in_both_forms() {
     let mut editor = deck(&["a", "b"]);
-    editor.set_now(Some(crate::render::DateTime { year: 2027, month: 1, day: 2, hour: 3, minute: 4, second: 5 }));
+    editor.set_now(Some(crate::render::SlideTime { year: 2027, month: 1, day: 2, hour: 3, minute: 4, second: 5 }));
     let id = add(&mut editor, place(100, 100, 100, 100));
     editor.add_comment("Ann Lee", "AL", "What is this?");
     editor.select_slides(&[0], 0);

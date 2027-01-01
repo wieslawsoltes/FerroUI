@@ -91,6 +91,7 @@ ferro_impl_classes!(
 );
 
 impl PaperPage {
+    #[ferroui_base::constructor]
     fn construct() -> Self {
         Self { base: Control::construct(), placed: RefCell::default(), lines: RefCell::default() }
     }

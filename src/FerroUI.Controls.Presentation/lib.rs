@@ -10,6 +10,7 @@ ferroui_markup_xaml::include_compiled_xaml!();
 
 #[cfg(any(test, feature = "document-assets"))]
 mod assets;
+mod automation;
 mod canvas;
 mod clipboard;
 mod commands;

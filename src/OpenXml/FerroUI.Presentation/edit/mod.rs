@@ -109,7 +109,7 @@ pub struct Editor {
     next_version: u64,
     saved: u64,
     laid: RefCell<Vec<Laid>>,
-    now: Option<crate::render::DateTime>,
+    now: Option<crate::render::SlideTime>,
     /// The shapes that were duplicated last, and the copies.
     duplicated: Option<(Vec<u32>, Vec<u32>)>,
 }
@@ -169,7 +169,7 @@ impl Editor {
     }
 
     /// The time for fields with the date.
-    pub fn set_now(&mut self, now: Option<crate::render::DateTime>) {
+    pub fn set_now(&mut self, now: Option<crate::render::SlideTime>) {
         if self.now != now {
             self.now = now;
             self.laid.get_mut().clear();

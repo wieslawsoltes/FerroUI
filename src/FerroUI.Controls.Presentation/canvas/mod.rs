@@ -37,6 +37,7 @@ use ferroui_base::{
     ferro_class, ferro_impl_classes, instantiate, FerroObjectImpl, Matrix, Point, Rect, Ref, RelativePoint, Size,
     StyledElementImpl, Vector, Visual, VisualImpl,
 };
+use ferroui_controls::automation::peers::AutomationPeer;
 use ferroui_controls::{ControlImpl, Panel, PanelImpl};
 use ferroui_presentation::edit::{Editor, TextPlace};
 use ferroui_presentation::render::LaidSheet;
@@ -100,7 +101,14 @@ ferroui_base::ferro_class_info!(SlideCanvas {
     new: SlideCanvas::new,
     markup: { namespace: "FerroUI.Controls" },
 });
-ferro_impl_classes!(SlideCanvas: StyledElementImpl, InteractiveImpl, PanelImpl, FerroObjectImpl, ControlImpl);
+ferro_impl_classes!(SlideCanvas: StyledElementImpl, InteractiveImpl, PanelImpl, FerroObjectImpl);
+
+#[ferroui_base::ferro_override]
+impl ControlImpl for SlideCanvas {
+    fn on_create_automation_peer(this: &Self) -> Ref<AutomationPeer> {
+        crate::automation::canvas_peer(this)
+    }
+}
 
 impl VisualImpl for SlideCanvas {
     fn render(this: &Self, context: &mut DrawingContext) {
@@ -263,6 +271,7 @@ impl SlideCanvas {
             self.notify_text_client(change);
         }
         self.update_cursor();
+        crate::automation::refresh(self);
     }
 
     /// Shows the sheet as it is now.

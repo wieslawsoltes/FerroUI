@@ -835,3 +835,91 @@ fn another_presentation_takes_the_place_of_one() {
         stage.close();
     });
 }
+
+#[test]
+fn a_screen_reader_finds_and_changes_what_is_on_a_slide() {
+    use ferroui_controls::automation::peers::{AutomationControlType, AutomationPeer, ControlAutomationPeer};
+    use ferroui_controls::automation::provider::{ISelectionItemProvider, ISelectionProvider, IValueProvider};
+
+    run(|| {
+        let stage = stage();
+        let one = stage.add("One");
+        let table = stage.session.edit(|editor| editor.insert_table(2, 3, None, BuiltInStyle::DEFAULT)).unwrap();
+        stage.session.edit(|editor| editor.select(Selection::default()));
+        settle();
+        let canvas = stage.control.slide_editor().canvas().clone();
+        let peer = ControlAutomationPeer::create_peer_for_element(&canvas);
+        assert_eq!(peer.get_automation_control_type(), AutomationControlType::Document);
+        assert!(peer.get_name().starts_with("Slide 1"), "{}", peer.get_name());
+
+        let told = Rc::new(Cell::new(0));
+        let count = Rc::clone(&told);
+        let changed = peer.children_changed(move || count.set(count.get() + 1));
+        let find = |kind: AutomationControlType, name: &str| -> Ref<AutomationPeer> {
+            let all = peer.get_children();
+            let named = |child: &&Ref<AutomationPeer>| {
+                child.get_automation_control_type() == kind && child.get_name().starts_with(name)
+            };
+            all.iter().find(named).cloned().unwrap_or_else(|| panic!("there is no {name}"))
+        };
+        let shape = find(AutomationControlType::Edit, "Rectangle");
+        let value = shape.get_provider::<dyn IValueProvider>().unwrap();
+        assert_eq!((value.value().as_deref(), value.is_read_only()), (Some("One"), false));
+        value.set_value(Some("Another\nText")).unwrap();
+        assert_eq!(value.value().as_deref(), Some("Another\nText"));
+        value.set_value(Some("")).unwrap();
+        assert_eq!(value.value().as_deref(), Some(""));
+        stage.execute(C::Undo);
+        stage.execute(C::Undo);
+        assert_eq!(value.value().as_deref(), Some("One"));
+
+        stage.select(&[]);
+
+        // Where it is in the window, and that it can be selected.
+        let bounds = stage.session.read(|editor| editor.laid().shape(one).unwrap().bounds());
+        let corner = canvas.translate_point(canvas.to_canvas(bounds.position()), &stage.window).unwrap();
+        let place = shape.get_bounding_rectangle();
+        assert!((place.x - corner.x).abs() < 1.0 && (place.y - corner.y).abs() < 1.0, "{place:?} {corner:?}");
+        let item = shape.get_provider::<dyn ISelectionItemProvider>().unwrap();
+        assert!(!item.is_selected());
+        item.select().unwrap();
+        assert!(item.is_selected());
+        let grid = find(AutomationControlType::Table, "Table");
+        grid.get_provider::<dyn ISelectionItemProvider>().unwrap().add_to_selection().unwrap();
+        assert_eq!(stage.session.read(|editor| editor.selection().shapes.clone()), [one, table]);
+        assert_eq!(
+            peer.get_provider::<dyn ISelectionProvider>().unwrap().get_selection(),
+            [shape.clone(), grid.clone()]
+        );
+
+        let cells = grid.get_children();
+        assert_eq!(cells.len(), 6);
+        assert_eq!(cells[4].get_name(), "Row 2, Column 2");
+        assert_eq!(cells[4].get_parent(), Some(grid));
+        cells[4].get_provider::<dyn IValueProvider>().unwrap().set_value(Some("42")).unwrap();
+        assert_eq!(cells[4].get_name(), "42");
+        cells[4].get_provider::<dyn ISelectionItemProvider>().unwrap().select().unwrap();
+        let selected = stage.session.read(|editor| editor.selection().cells).unwrap();
+        assert!(selected.contains(1, 1) && !selected.contains(0, 0));
+
+        // A shape that is gone has no more to say.
+        assert_eq!(told.get(), 0);
+        stage.select(&[one]);
+        stage.execute(C::Delete);
+        assert_eq!(told.get(), 1);
+        assert!(!shape.is_element_available());
+        assert_eq!(shape.get_provider::<dyn IValueProvider>().and_then(|value| value.value()), None);
+        drop(changed);
+
+        // The list has every slide.
+        stage.session.edit(|editor| editor.duplicate_slides());
+        settle();
+        let panel = stage.control.slide_list().panel().clone();
+        let slides = ControlAutomationPeer::create_peer_for_element(&panel).get_children();
+        assert_eq!(slides.len(), stage.session.read(|editor| editor.document().slide_count()));
+        assert!(slides[1].get_name().starts_with("Slide 2"));
+        slides[0].get_provider::<dyn ISelectionItemProvider>().unwrap().select().unwrap();
+        assert_eq!(stage.session.read(|editor| editor.view()), SheetRef::Slide(0));
+        stage.close();
+    });
+}

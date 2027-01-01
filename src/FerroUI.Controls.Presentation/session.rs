@@ -6,7 +6,7 @@ use ferroui_base::utilities::HandlerList;
 use ferroui_document_text::TextContext;
 use ferroui_presentation::edit::{Clip, CopiedFormat, CorrectOptions, Editor, SnapOptions};
 use ferroui_presentation::model::{Presentation, SheetRef};
-use ferroui_presentation::render::{DateTime, LaidSheet, SlideRenderer};
+use ferroui_presentation::render::{LaidSheet, SlideRenderer, SlideTime};
 use std::cell::{Cell, RefCell};
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
@@ -284,9 +284,9 @@ impl PresentationSession {
 }
 
 /// The local time, for fields with the date and for comments.
-pub(crate) fn now() -> DateTime {
+pub(crate) fn now() -> SlideTime {
     let now = ferroui_base::utilities::DateTime::now();
-    DateTime {
+    SlideTime {
         year: now.year(),
         month: now.month() as u8,
         day: now.day() as u8,
