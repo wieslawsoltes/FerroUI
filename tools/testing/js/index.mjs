@@ -287,10 +287,13 @@ async function stopProcess(child) {
       liveChildren.delete(child);
       resolveStop();
     };
+    const isWin = process.platform === "win32";
+    const forceMs = isWin ? 45_000 : 10_000;
+    const termMs = isWin ? 40_000 : 8_000;
     const forceTimer = setTimeout(() => {
       killProcessTree(child, "SIGKILL");
       finish();
-    }, 10_000);
+    }, forceMs);
     child.once("close", finish);
     if (child.stdin && !child.stdin.destroyed) {
       try {
@@ -300,7 +303,7 @@ async function stopProcess(child) {
       }
       termTimer = setTimeout(() => {
         if (!done) killProcessTree(child, "SIGTERM");
-      }, 8_000);
+      }, termMs);
     } else {
       killProcessTree(child, "SIGTERM");
     }

@@ -193,8 +193,13 @@ def _terminate(proc: subprocess.Popen[str] | None) -> None:
                     proc.stdin.close()
                 except OSError:
                     pass
+                # On Windows, headless Chromium teardown (Job Object termination and
+                # profile directory unlock) can take ~25-30s under Defender/kernel I/O;
+                # wait long enough for `ferroui-auto`'s Drop cleanup to finish so
+                # temporary profile directories are not leaked.
+                eof_timeout = 45.0 if sys.platform == "win32" else 10.0
                 try:
-                    proc.wait(timeout=10.0)
+                    proc.wait(timeout=eof_timeout)
                     return
                 except subprocess.TimeoutExpired:
                     pass
