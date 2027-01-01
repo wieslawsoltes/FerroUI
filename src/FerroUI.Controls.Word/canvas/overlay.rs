@@ -11,8 +11,8 @@ use ferroui_base::interactivity::InteractiveImpl;
 use ferroui_base::layout::LayoutableImpl;
 use ferroui_base::media::immutable::{ImmutableDashStyle, ImmutablePen, ImmutableSolidColorBrush};
 use ferroui_base::media::{
-    Color, DrawingContext, FlowDirection, FormattedText, IBrush, IImmutableBrush, IPen, PenLineCap,
-    PenLineJoin, Typeface,
+    Color, DrawingContext, FlowDirection, FontFamily, FormattedText, IBrush, IImmutableBrush, IPen,
+    PenLineCap, PenLineJoin, Typeface,
 };
 use ferroui_base::utilities::Locale;
 use ferroui_base::{
@@ -20,6 +20,7 @@ use ferroui_base::{
     StyledElementImpl, VisualImpl, WeakRef,
 };
 use ferroui_controls::{Control, ControlImpl};
+use ferroui_document_text::symbol_to_unicode;
 use ferroui_word_model::Object;
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
@@ -150,6 +151,41 @@ fn text(value: &str, size: f64, color: u32) -> FormattedText {
         size,
         Some(brush(color)),
     )
+}
+
+/// Draws a symbol of a font in the middle of an area, for the pictures of the dialogs.
+pub(crate) fn draw_symbol(
+    context: &mut DrawingContext,
+    value: &str,
+    font: Option<&str>,
+    area: Rect,
+) {
+    // As the pages show it when the symbol font is not there.
+    let known: Option<String> = font.and_then(|font| {
+        let units = value.encode_utf16();
+        let chars = units
+            .map(|unit| symbol_to_unicode(font, unit).and_then(|code| char::from_u32(code.into())));
+        chars.collect()
+    });
+    let font = font.filter(|_| known.is_none());
+    let value = known.as_deref().unwrap_or(value);
+    let typeface = font.map_or_else(Typeface::default_typeface, |font| {
+        Typeface::new(FontFamily::new(font))
+    });
+    let size = (area.height * 0.62).clamp(8.0, 28.0);
+    let text = FormattedText::new(
+        value,
+        Locale::UNKNOWN,
+        FlowDirection::LeftToRight,
+        typeface,
+        size,
+        Some(brush(0xFF20_2020)),
+    );
+    let at = Point::new(
+        area.x + (area.width - text.width()) / 2.0,
+        area.y + (area.height - text.height()) / 2.0,
+    );
+    context.draw_text(&text, at);
 }
 
 /// A small label with a border. Returns its place.

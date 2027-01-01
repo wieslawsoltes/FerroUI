@@ -7,6 +7,7 @@
 ferroui_base::ferro_rust_paths! {
     classes: [
         crate::WordCanvas,
+        crate::WordDialog,
         crate::WordEditor,
         crate::WordOverlay,
         crate::WordRuler,

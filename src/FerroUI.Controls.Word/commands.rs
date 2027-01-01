@@ -3,13 +3,16 @@
 
 use crate::canvas::WordCanvas;
 use crate::clipboard::PasteOption;
+use crate::dialogs::WrapStyle;
 use ferroui_base::input::{Key, KeyGesture, KeyModifiers};
 use ferroui_word_model::chars;
-use ferroui_word_model::edit::{Editor, Format, Toggle};
+use ferroui_word_model::edit::{Action, Editor, Format, Selection, Toggle};
 use ferroui_word_model::{
-    AbstractList, Justification, LineRule, NumberFormat, ParagraphProps, ProtectionKind,
-    SectionStart, UnderlineKind, VerticalPosition,
+    AbstractList, CellProps, ControlCheck, ControlDate, ControlKind, ControlList, Justification,
+    LineRule, Measure, NumberFormat, ParagraphProps, ProtectionKind, SectionStart, TableLayout,
+    TextDirection, UnderlineKind, VerticalAlign, VerticalPosition,
 };
+use std::sync::Arc;
 
 /// The key for commands, which is another one on a Mac.
 const C: u8 = 1;
@@ -46,6 +49,10 @@ macro_rules! commands {
 }
 
 commands! {
+    New = "New";
+    Open = "Open", C, O;
+    Save = "Save", C, S;
+    SaveAs = "Save As", 0, F12;
     Undo = "Undo", C, Z;
     Redo = "Redo", C, Y;
     Repeat = "Repeat", 0, F4;
@@ -153,7 +160,15 @@ commands! {
     DeleteTable = "Delete Table";
     MergeCells = "Merge Cells";
     SplitTable = "Split Table";
+    DistributeRows = "Distribute Rows";
     DistributeColumns = "Distribute Columns";
+    FitContents = "AutoFit Contents";
+    FitWindow = "AutoFit Window";
+    FixColumns = "Fixed Column Width";
+    CellTop = "Align Top";
+    CellMiddle = "Align Middle";
+    CellBottom = "Align Bottom";
+    TextDirection = "Text Direction";
     SelectCell = "Select Cell";
     SelectRow = "Select Row";
     SelectColumn = "Select Column";
@@ -178,6 +193,35 @@ commands! {
     SendBackward = "Send Backward";
     SendToBack = "Send to Back";
     Crop = "Crop";
+    WrapInline = "In Line with Text";
+    WrapSquare = "Square";
+    WrapTight = "Tight";
+    WrapThrough = "Through";
+    WrapTopBottom = "Top and Bottom";
+    WrapBehind = "Behind Text";
+    WrapFront = "In Front of Text";
+    RotateRight = "Rotate Right 90\u{B0}";
+    RotateLeft = "Rotate Left 90\u{B0}";
+    FlipHorizontal = "Flip Horizontal";
+    FlipVertical = "Flip Vertical";
+    ChangePicture = "Change Picture";
+    InsertPicture = "Picture from File";
+    ObjectDialog = "Size and Position";
+    FormatObjectDialog = "Format Object";
+    AltTextDialog = "Edit Alt Text";
+
+    RichTextControl = "Rich Text Content Control";
+    TextControl = "Plain Text Content Control";
+    PictureControl = "Picture Content Control";
+    CheckBoxControl = "Check Box Content Control";
+    ComboBoxControl = "Combo Box Content Control";
+    DropDownControl = "Drop-Down List Content Control";
+    DateControl = "Date Picker Content Control";
+    RepeatingControl = "Repeating Section Content Control";
+    RepeatItem = "Insert Item After";
+    OpenLink = "Open Link";
+    RemoveControl = "Remove Content Control";
+    ControlDialog = "Content Control Properties";
 
     Find = "Find", C, F;
     Replace = "Replace", C, H;
@@ -186,9 +230,46 @@ commands! {
     ParagraphDialog = "Paragraph";
     TabsDialog = "Tabs";
     PageSetupDialog = "Page Setup";
+    ColumnsDialog = "Columns";
+    LineNumbersDialog = "Line Numbers";
+    PageNumberDialog = "Format Page Numbers";
+    PageBordersDialog = "Page Borders";
+    WatermarkDialog = "Watermark";
+    BordersDialog = "Borders and Shading";
+    InsertTableDialog = "Insert Table";
+    TableDialog = "Table Properties";
+    SplitCellsDialog = "Split Cells";
+    InsertCellsDialog = "Insert Cells";
+    DeleteCellsDialog = "Delete Cells";
+    SortDialog = "Sort";
+    TextToTableDialog = "Convert Text to Table";
     LinkDialog = "Link", C, K;
+    RemoveLink = "Remove Link";
+    BookmarkDialog = "Bookmark", C | S, F5;
+    CrossReferenceDialog = "Cross-reference";
+    CaptionDialog = "Insert Caption";
+    SymbolDialog = "Symbol";
+    FieldDialog = "Field";
+    DateDialog = "Date and Time";
+    DropCapDialog = "Drop Cap";
+    ContentsDialog = "Table of Contents";
+    FiguresDialog = "Insert Table of Figures";
+    IndexDialog = "Insert Index";
+    IndexEntryDialog = "Mark Entry", A | S, X;
+    NotesDialog = "Footnotes and Endnotes";
+    BulletDialog = "Define New Bullet";
+    NumberDialog = "Define New Number Format";
+    MultilevelDialog = "Define New Multilevel List";
+    NumberValueDialog = "Set Numbering Value";
+    NewStyleDialog = "New Style";
+    PageColorDialog = "Page Color";
     WordCount = "Word Count", C | S, G;
+    PropertiesDialog = "Properties";
+    ProtectDialog = "Restrict Editing";
+    OptionsDialog = "Options";
     StylesPane = "Styles", C | A | S, S;
+    NavigationPane = "Navigation Pane";
+    ReviewPane = "Reviewing Pane";
 }
 
 /// Whether a command can run now, and whether what it turns on is on.
@@ -270,7 +351,106 @@ impl WordCommand {
                 | Find
                 | GoTo
                 | WordCount
+                | OpenLink
+                | New
+                | Open
+                | Save
+                | SaveAs
+                | OptionsDialog
+                | ProtectDialog
+                | StylesPane
+                | NavigationPane
+                | ReviewPane
         )
+    }
+
+    /// The command asks something or shows something, so doing it again is no use.
+    fn is_question(self) -> bool {
+        use WordCommand::*;
+        let name = format!("{self:?}");
+        name.ends_with("Dialog")
+            || matches!(
+                self,
+                Replace | NewComment | TableToText | ChangePicture | InsertPicture
+            )
+    }
+
+    /// The command opens a dialog, so its name ends with dots in a menu.
+    pub(crate) fn asks(self) -> bool {
+        self.is_question() && self != Self::NewComment
+    }
+
+    /// The command turns something on or off, or chooses one of several.
+    pub(crate) fn is_option(self) -> bool {
+        use WordCommand::*;
+        self.wrap().is_some()
+            || self.cell_align().is_some()
+            || self.toggle().is_some()
+            || self.justification().is_some()
+            || self.line().is_some()
+            || matches!(
+                self,
+                LeftToRight
+                    | RightToLeft
+                    | Bullets
+                    | Numbering
+                    | TrackChanges
+                    | DifferentFirstPage
+                    | DifferentOddEven
+                    | LinkToPrevious
+                    | RepeatHeader
+                    | ToggleFieldCodes
+                    | ShowMarks
+                    | ShowGridlines
+                    | ShowRulers
+                    | ShowComments
+                    | Crop
+            )
+    }
+
+    /// How text goes around the object after the command.
+    pub(crate) fn wrap(self) -> Option<WrapStyle> {
+        Some(match self {
+            Self::WrapInline => WrapStyle::Inline,
+            Self::WrapSquare => WrapStyle::Square,
+            Self::WrapTight => WrapStyle::Tight,
+            Self::WrapThrough => WrapStyle::Through,
+            Self::WrapTopBottom => WrapStyle::TopBottom,
+            Self::WrapBehind => WrapStyle::Behind,
+            Self::WrapFront => WrapStyle::Front,
+            _ => return None,
+        })
+    }
+
+    fn cell_align(self) -> Option<VerticalAlign> {
+        Some(match self {
+            Self::CellTop => VerticalAlign::Top,
+            Self::CellMiddle => VerticalAlign::Center,
+            Self::CellBottom => VerticalAlign::Bottom,
+            _ => return None,
+        })
+    }
+
+    /// The content control that the command inserts.
+    fn control(self) -> Option<ControlKind> {
+        let list = || ControlList {
+            items: vec![("Choose an item.".into(), "".into())],
+            ..ControlList::default()
+        };
+        Some(match self {
+            Self::RichTextControl => ControlKind::RichText,
+            Self::TextControl => ControlKind::Text { multi_line: false },
+            Self::PictureControl => ControlKind::Picture,
+            Self::CheckBoxControl => ControlKind::CheckBox(ControlCheck::default()),
+            Self::ComboBoxControl => ControlKind::ComboBox(list()),
+            Self::DropDownControl => ControlKind::DropDown(list()),
+            Self::DateControl => ControlKind::Date(ControlDate {
+                format: Some("M/d/yyyy".into()),
+                ..ControlDate::default()
+            }),
+            Self::RepeatingControl => ControlKind::RepeatingSection(None),
+            _ => return None,
+        })
     }
 
     fn toggle(self) -> Option<Toggle> {
@@ -327,6 +507,45 @@ fn paragraph(over: ParagraphProps) -> impl FnOnce(&mut Editor) -> bool {
     move |editor| editor.format_paragraphs(&over)
 }
 
+/// The properties of the first selected cell.
+fn cell_props(editor: &Editor) -> Option<Arc<CellProps>> {
+    let cells = editor.selected_cells()?;
+    let table = editor.document().story(cells.story)?.table(&cells.table)?;
+    let (row, cell) = *cells.cells(table).first()?;
+    Some(table.rows[row].cells[cell].props.clone())
+}
+
+/// Lets the columns of a table follow their text or the page, or stay as they are.
+fn fit_table(editor: &mut Editor, command: WordCommand) -> bool {
+    let fixed = command == WordCommand::FixColumns;
+    editor.change(Action::Table, |editor| {
+        let is_done = editor.change_table(|table| {
+            table.layout = Some(if fixed {
+                TableLayout::Fixed
+            } else {
+                TableLayout::Autofit
+            });
+            match command {
+                WordCommand::FitContents => table.width = Some(Measure::Auto),
+                WordCommand::FitWindow => table.width = Some(Measure::Percent(5000)),
+                _ => {}
+            }
+        });
+        if command == WordCommand::FitContents {
+            let selection = editor.selection().clone();
+            let all = editor.selected_cells().and_then(|cells| {
+                Selection::of_table(editor.document(), cells.story, &cells.table)
+            });
+            if let Some(all) = all {
+                editor.select(all);
+                editor.change_cells(|cell| cell.width = Some(Measure::Auto));
+                editor.select(selection);
+            }
+        }
+        is_done
+    })
+}
+
 impl WordCanvas {
     /// Runs a command. Returns whether it did something; one that needs a dialog asks the
     /// application for it.
@@ -337,7 +556,7 @@ impl WordCanvas {
         }
         let is_done = self.execute(command);
         let is_repeat = matches!(command, Is::Undo | Is::Redo | Is::Repeat | Is::Cut);
-        if is_done && !is_repeat && !command.is_harmless() {
+        if is_done && !is_repeat && !command.is_harmless() && !command.is_question() {
             self.remember(command);
         }
         is_done
@@ -505,6 +724,21 @@ impl WordCanvas {
             Is::MergeCells => edit(&mut |editor| editor.merge_cells()),
             Is::SplitTable => edit(&mut |editor| editor.split_table()),
             Is::DistributeColumns => edit(&mut |editor| editor.distribute_columns()),
+            Is::DistributeRows => self.distribute_rows(),
+            Is::FitContents | Is::FitWindow | Is::FixColumns => {
+                edit(&mut |editor| fit_table(editor, command))
+            }
+            Is::CellTop | Is::CellMiddle | Is::CellBottom => edit(&mut |editor| {
+                editor.change_cells(|cell| cell.vertical_align = command.cell_align())
+            }),
+            Is::TextDirection => edit(&mut |editor| {
+                let next = match cell_props(editor).and_then(|cell| cell.text_direction) {
+                    None | Some(TextDirection::LrTb) => TextDirection::TbRl,
+                    Some(TextDirection::TbRl) => TextDirection::BtLr,
+                    Some(_) => TextDirection::LrTb,
+                };
+                editor.change_cells(|cell| cell.text_direction = Some(next))
+            }),
             Is::SelectCell | Is::SelectRow | Is::SelectColumn | Is::SelectTable => {
                 self.select_table_part(command)
             }
@@ -512,9 +746,6 @@ impl WordCanvas {
                 let is_on = editor.repeats_header();
                 editor.change_rows(|row| row.header = Some(!is_on))
             }),
-            Is::TableToText => {
-                edit(&mut |editor| editor.table_to_text(ferroui_word_model::edit::Separator::Tab))
-            }
             Is::EditHeader => self.open_edge(self.current_page(), false),
             Is::EditFooter => self.open_edge(self.current_page(), true),
             Is::CloseHeader => self.leave_edge(),
@@ -536,16 +767,23 @@ impl WordCanvas {
                 self.order_object(command)
             }
             Is::Crop => self.toggle_crop(),
-            Is::NewComment
-            | Is::Find
-            | Is::Replace
-            | Is::GoTo
-            | Is::FontDialog
-            | Is::ParagraphDialog
-            | Is::LinkDialog
-            | Is::WordCount
-            | Is::StylesPane => self.request(command),
-            _ => false,
+            Is::RemoveLink => edit(&mut |editor| editor.remove_link()),
+            Is::OpenLink => self.open_link_here(),
+            Is::RemoveControl => edit(&mut |editor| match editor.control() {
+                Some(placed) => editor.remove_control(&placed),
+                None => false,
+            }),
+            Is::RepeatItem => edit(&mut |editor| editor.repeat_item()),
+            _ if command.control().is_some() => edit(&mut |editor| match command.control() {
+                Some(kind) => editor.insert_control(kind),
+                None => false,
+            }),
+            _ if command.wrap().is_some() => self.wrap_object(command),
+            Is::RotateRight | Is::RotateLeft | Is::FlipHorizontal | Is::FlipVertical => {
+                self.turn_object(command)
+            }
+            // The rest asks something first, or is shown beside the text.
+            _ => self.request(command),
         }
     }
 
@@ -619,9 +857,14 @@ impl WordCanvas {
             Is::ShowGridlines => view.shows_gridlines,
             Is::ShowRulers => view.shows_rulers,
             Is::ShowComments => view.shows_comments,
+            Is::CellTop | Is::CellMiddle | Is::CellBottom => session.read(|editor| {
+                let align = cell_props(editor).map(|cell| cell.vertical_align);
+                let align = align.map(|align| align.unwrap_or(VerticalAlign::Top));
+                align.is_some() && align == command.cell_align()
+            }),
             Is::Crop => self.is_cropping(),
             Is::PasteFormat => session.copied_format().is_some(),
-            _ => false,
+            _ => command.wrap().is_some() && self.object_wrap() == command.wrap(),
         };
         let has_selection = || session.read(|editor| !editor.selection().is_caret());
         let in_table = || session.read(|editor| editor.selected_cells().is_some());
@@ -638,12 +881,24 @@ impl WordCanvas {
             | Is::DeleteColumns
             | Is::DeleteTable
             | Is::SplitTable
+            | Is::DistributeRows
             | Is::DistributeColumns
+            | Is::FitContents
+            | Is::FitWindow
+            | Is::FixColumns
+            | Is::CellTop
+            | Is::CellMiddle
+            | Is::CellBottom
+            | Is::TextDirection
             | Is::SelectCell
             | Is::SelectRow
             | Is::SelectColumn
             | Is::SelectTable
             | Is::RepeatHeader
+            | Is::TableDialog
+            | Is::SplitCellsDialog
+            | Is::InsertCellsDialog
+            | Is::DeleteCellsDialog
             | Is::TableToText => in_table(),
             Is::MergeCells => session.read(|editor| {
                 editor
@@ -658,6 +913,26 @@ impl WordCanvas {
                 self.selected_object().is_some_and(|place| place.floating)
             }
             Is::Crop => self.can_crop(),
+            Is::ChangePicture => self.can_crop(),
+            Is::RotateRight
+            | Is::RotateLeft
+            | Is::FlipHorizontal
+            | Is::FlipVertical
+            | Is::ObjectDialog
+            | Is::FormatObjectDialog
+            | Is::AltTextDialog => self.selected_object().is_some(),
+            _ if command.wrap().is_some() => self.selected_object().is_some(),
+            Is::OpenLink | Is::RemoveLink => session.read(|editor| {
+                let at = editor.selection().range().start;
+                editor.document().link_at(&at).is_some()
+            }),
+            Is::RemoveControl | Is::ControlDialog => {
+                session.read(|editor| editor.control().is_some())
+            }
+            Is::RepeatItem => session.read(Editor::is_in_item),
+            Is::RestartList | Is::ContinueList | Is::NumberValueDialog | Is::RemoveList => {
+                matches!(format.list, Some(Some(_)))
+            }
             Is::DeleteComment => session.read(|editor| editor.comment_here().is_some()),
             Is::NextComment | Is::PreviousComment => {
                 session.read(|editor| !editor.document().comments.is_empty())

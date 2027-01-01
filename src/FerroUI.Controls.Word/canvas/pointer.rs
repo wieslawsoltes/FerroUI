@@ -260,20 +260,20 @@ impl WordCanvas {
             Target::Edge(page, footer) if clicks == 2 => {
                 self.open_edge_at(page, footer, at);
             }
-            Target::Body(_) if clicks == 2 => {
+            Target::Body if clicks == 2 => {
                 self.leave_edge();
                 if let Some((_, hit)) = self.text_at(at) {
                     self.select_to(hit.position, hit.trailing, false);
                 }
             }
-            Target::Body(_) | Target::Nothing => {}
+            Target::Body | Target::Nothing => {}
             Target::Edge(..) => {
                 if let Some((page, hit)) = self.text_at(at) {
                     self.press_text(page, &hit, at, clicks, keys);
                 }
             }
             Target::Text(page, hit) => self.press_text(page, &hit, at, clicks, keys),
-            Target::Margin(_, hit) => {
+            Target::Margin(hit) => {
                 let grain = match clicks {
                     _ if keys.control => return self.select_all(),
                     0 | 1 => Grain::Line,
@@ -405,7 +405,7 @@ impl WordCanvas {
             Target::Table(story, table) => {
                 self.select_table(*story, table);
             }
-            Target::Text(_, hit) | Target::Margin(_, hit) => {
+            Target::Text(_, hit) | Target::Margin(hit) => {
                 let is_selected = self.read(|editor| {
                     !editor.selection().is_caret()
                         && editor
@@ -424,6 +424,22 @@ impl WordCanvas {
         if let Some(handler) = handler {
             handler(at);
         }
+    }
+
+    /// Opens the menu for what is selected under it or under the caret.
+    pub(super) fn open_menu_at_caret(&self) -> bool {
+        let at = match (self.selected_object(), self.caret_line()) {
+            (Some(object), _) => {
+                let (rect, matrix) = (object.place.rect, object.place.matrix);
+                self.to_canvas(object.page, matrix.transform(rect.center()))
+            }
+            (None, Some((_, bottom))) => bottom,
+            (None, None) => return false,
+        };
+        let handler = self.menu_handler.borrow().clone();
+        let Some(handler) = handler else { return false };
+        handler(at);
+        true
     }
 
     fn drag_to(&self, at: Point, keys: Keys) {
@@ -637,16 +653,27 @@ impl WordCanvas {
                 .edit(|editor| editor.go_to_bookmark(anchor))
                 .unwrap_or(false),
             (Some(target), anchor) => {
+                let address = match anchor {
+                    Some(anchor) => format!("{target}#{anchor}"),
+                    None => target.to_string(),
+                };
                 let handler = self.link_handler.borrow().clone();
-                let Some(handler) = handler else { return false };
-                match anchor {
-                    Some(anchor) => handler(&format!("{target}#{anchor}")),
-                    None => handler(target),
+                match handler {
+                    Some(handler) => {
+                        handler(&address);
+                        true
+                    }
+                    None => crate::files::open_address(self, &address),
                 }
-                true
             }
             (None, None) => false,
         }
+    }
+
+    /// Follows the link at the caret.
+    pub(crate) fn open_link_here(&self) -> bool {
+        let at = self.read(|editor| editor.selection().range().start);
+        at.is_some_and(|at| self.follow_link(&at))
     }
 
     /// Puts the caret at a point, for what is dropped there.

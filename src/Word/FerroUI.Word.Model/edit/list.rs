@@ -486,6 +486,36 @@ impl Editor {
         true
     }
 
+    /// Lets styles number their paragraphs with levels of the list at the caret.
+    pub fn link_list_styles(&mut self, linked: &[(Str, u8)]) -> bool {
+        let position = self.selection.focus.clone();
+        let Some((number, _)) = self.list_of(position.story, &position.path) else {
+            return false;
+        };
+        self.change(Action::List, |editor| {
+            let styles = Arc::make_mut(&mut editor.document.styles);
+            let all: Vec<Arc<crate::Style>> = styles.iter().cloned().collect();
+            for style in all {
+                let level = linked.iter().find(|(id, _)| *id == style.id);
+                let old = style.props.paragraph.list;
+                let list = match level {
+                    Some((_, level)) => Some(ListRef {
+                        list: Some(number),
+                        level: Some(*level),
+                    }),
+                    None if old.is_some_and(|old| old.list == Some(number)) => None,
+                    None => continue,
+                };
+                if list != old {
+                    let mut style = (*style).clone();
+                    Arc::make_mut(&mut style.props.paragraph).list = list;
+                    styles.set(style);
+                }
+            }
+        });
+        true
+    }
+
     /// Numbers the headings of the document with a list, each style with its level.
     pub fn number_headings(&mut self, mut list: AbstractList) -> bool {
         self.change(Action::List, |editor| {

@@ -77,7 +77,7 @@ impl RowShape {
 
 impl Table {
     /// The places of the edges of the grid.
-    fn grid_edges(&self) -> Vec<i32> {
+    pub fn grid_edges(&self) -> Vec<i32> {
         let usual = self.grid.iter().copied().max().unwrap_or(1440).max(1);
         let mut edges = vec![0];
         let mut x = 0;

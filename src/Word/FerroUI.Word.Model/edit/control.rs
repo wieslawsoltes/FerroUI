@@ -57,6 +57,14 @@ fn is_within(wrap: Option<&Arc<Wrap>>, control: &Arc<Wrap>) -> bool {
     Wrap::chain(wrap).any(|wrap| Arc::ptr_eq(wrap, control))
 }
 
+/// The controls around something, from the inside out.
+fn controls_of(wrap: Option<&Arc<Wrap>>) -> impl Iterator<Item = (&Arc<Wrap>, &Control)> {
+    Wrap::chain(wrap).filter_map(|wrap| match &wrap.kind {
+        WrapKind::Control(control) => Some((wrap, control)),
+        _ => None,
+    })
+}
+
 /// The text of a control inside of a paragraph.
 fn inline_range(paragraph: &Paragraph, control: &Arc<Wrap>) -> Option<(usize, usize)> {
     let mut range = None;
@@ -72,14 +80,26 @@ fn inline_range(paragraph: &Paragraph, control: &Arc<Wrap>) -> Option<(usize, us
 impl Document {
     /// The innermost content control at a place.
     pub fn control_at(&self, position: &Position) -> Option<PlacedControl> {
-        let story = self.story(position.story)?;
-        let paragraph = story.paragraph(&position.path)?;
+        self.controls_at(position).into_iter().next()
+    }
+
+    /// The content controls around a place, from the inside out.
+    pub fn controls_at(&self, position: &Position) -> Vec<PlacedControl> {
+        let mut found: Vec<PlacedControl> = Vec::new();
+        let Some(story) = self.story(position.story) else {
+            return found;
+        };
+        let Some(paragraph) = story.paragraph(&position.path) else {
+            return found;
+        };
         let offset = position.offset as usize;
         let here = wrap_between(paragraph, offset)
             .or_else(|| paragraph.run_of(offset).and_then(|run| run.wrap.clone()));
-        if let Some((wrap, control)) = Wrap::control(here.as_ref()) {
-            let (start, end) = inline_range(paragraph, wrap)?;
-            return Some(PlacedControl {
+        for (wrap, control) in controls_of(here.as_ref()) {
+            let Some((start, end)) = inline_range(paragraph, wrap) else {
+                continue;
+            };
+            found.push(PlacedControl {
                 range: TextRange {
                     start: position.with_offset(start),
                     end: position.with_offset(end),
@@ -90,27 +110,36 @@ impl Document {
             });
         }
         // Around blocks; those in a cell can be in a control around their table.
-        (0..=position.path.steps.len()).rev().find_map(|depth| {
+        for depth in (0..=position.path.steps.len()).rev() {
             let path = position.path.at_depth(depth);
-            let blocks = story.blocks_beside(&path)?;
+            let Some(blocks) = story.blocks_beside(&path) else {
+                continue;
+            };
             let at = path.index();
-            let (wrap, control) = Wrap::control(blocks.get(at)?.wrap())?;
-            let inside = |block: &Arc<Block>| is_within(block.wrap(), wrap);
-            let first = at - blocks[..at].iter().rev().take_while(|b| inside(b)).count();
-            let last = at + blocks[at + 1..].iter().take_while(|b| inside(b)).count();
-            let start = story.first_in(&path.with_index(first))?;
-            let end = story.last_in(&path.with_index(last))?;
-            let length = story.paragraph(&end)?.len();
-            Some(PlacedControl {
-                range: TextRange {
-                    start: Position::new(position.story, start, 0),
-                    end: Position::new(position.story, end, length),
-                },
-                is_block: true,
-                control: control.clone(),
-                wrap: wrap.clone(),
-            })
-        })
+            let wraps = blocks.get(at).and_then(|block| block.wrap());
+            for (wrap, control) in controls_of(wraps) {
+                let inside = |block: &&Arc<Block>| is_within(block.wrap(), wrap);
+                let first = at - blocks[..at].iter().rev().take_while(inside).count();
+                let last = at + blocks[at + 1..].iter().take_while(inside).count();
+                let (Some(start), Some(end)) = (
+                    story.first_in(&path.with_index(first)),
+                    story.last_in(&path.with_index(last)),
+                ) else {
+                    continue;
+                };
+                let length = story.paragraph(&end).map_or(0, |last| last.len());
+                found.push(PlacedControl {
+                    range: TextRange {
+                        start: Position::new(position.story, start, 0),
+                        end: Position::new(position.story, end, length),
+                    },
+                    is_block: true,
+                    control: control.clone(),
+                    wrap: wrap.clone(),
+                });
+            }
+        }
+        found
     }
 
     /// The content controls of a story.
@@ -120,8 +149,9 @@ impl Document {
         };
         let mut found: Vec<PlacedControl> = Vec::new();
         for (path, paragraph) in story.paragraphs(&story.first(), &story.last()) {
-            let mut add = |placed: Option<PlacedControl>| {
-                if let Some(placed) = placed {
+            let mut add = |placed: Vec<PlacedControl>| {
+                // Those around others come first.
+                for placed in placed.into_iter().rev() {
                     if !found
                         .iter()
                         .rev()
@@ -140,29 +170,21 @@ impl Document {
                 }
             }
             if Wrap::control(paragraph.wrap.as_ref()).is_some() || !path.steps.is_empty() {
-                add(self.block_control_at(&place(0)));
+                add(self.block_controls_at(&place(0)));
             }
             for (start, run) in paragraph.spans() {
                 if Wrap::control(run.wrap.as_ref()).is_some() {
-                    add(self.control_at(&place(start + run.length as usize)));
+                    add(self.controls_at(&place(start + run.length as usize)));
                 }
             }
         }
         found
     }
 
-    fn block_control_at(&self, position: &Position) -> Option<PlacedControl> {
-        let story = self.story(position.story)?;
-        let paragraph = story.paragraph(&position.path)?;
-        if paragraph.runs.iter().all(|run| run.wrap.is_none()) {
-            return self.control_at(position);
-        }
-        let offset = paragraph
-            .spans()
-            .find(|(_, run)| Wrap::control(run.wrap.as_ref()).is_none())
-            .map(|(start, _)| start)?;
-        let placed = self.control_at(&position.with_offset(offset))?;
-        placed.is_block.then_some(placed)
+    fn block_controls_at(&self, position: &Position) -> Vec<PlacedControl> {
+        let mut placed = self.controls_at(position);
+        placed.retain(|placed| placed.is_block);
+        placed
     }
 }
 
@@ -239,6 +261,21 @@ impl Editor {
         let range = self.selection.range();
         if !self.can_edit_selection() {
             return false;
+        }
+        if matches!(kind, ControlKind::RepeatingSection(_)) {
+            // Around the paragraphs, which are its first item.
+            let id = self.free_control();
+            self.change(Action::Control, |editor| {
+                for (id, kind) in [(id, kind), (id + 1, ControlKind::RepeatingItem)] {
+                    let control = Control {
+                        kind,
+                        id: Some(id),
+                        ..Control::default()
+                    };
+                    editor.surround_blocks(&range, control);
+                }
+            });
+            return true;
         }
         let is_choice = !matches!(
             kind,
@@ -678,6 +715,25 @@ impl Editor {
 
     // ----- Repeated sections -----
 
+    /// Whether the caret is in an item of a repeating section.
+    pub fn is_in_item(&self) -> bool {
+        let position = self.selection.range().start;
+        let Some(story) = self.document.story(position.story) else {
+            return false;
+        };
+        (0..=position.path.steps.len()).any(|depth| {
+            let path = position.path.at_depth(depth);
+            let block = story.block(&path).and_then(|block| block.wrap());
+            let row = path.table().and_then(|(table, row, _)| {
+                let table = story.table(&table)?;
+                table.rows.get(row)?.wrap.as_ref()
+            });
+            Wrap::chain(block)
+                .chain(Wrap::chain(row))
+                .any(|wrap| is_item(&wrap.kind))
+        })
+    }
+
     /// Adds an item to a repeating section behind the one at the caret.
     pub fn repeat_item(&mut self) -> bool {
         let position = self.selection.range().start;
@@ -688,10 +744,6 @@ impl Editor {
         if !self.can_edit_selection() {
             return false;
         }
-        let is_item = |kind: &WrapKind| {
-            matches!(kind, WrapKind::Control(control)
-                if matches!(control.kind, ControlKind::RepeatingItem))
-        };
         for depth in (0..=position.path.steps.len()).rev() {
             let path = position.path.at_depth(depth);
             let Some(blocks) = story.blocks_beside(&path) else {
@@ -735,6 +787,11 @@ impl Editor {
         }
         false
     }
+}
+
+fn is_item(kind: &WrapKind) -> bool {
+    matches!(kind, WrapKind::Control(control)
+        if matches!(control.kind, ControlKind::RepeatingItem))
 }
 
 /// The elements that all runs of a range are in.

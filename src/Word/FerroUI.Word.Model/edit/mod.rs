@@ -47,7 +47,7 @@ pub use format::{Format, Toggle};
 pub use fragment::{Fragment, PasteMode};
 pub use history::Action;
 pub use list::Outline;
-pub use object::{Corner, ObjectOrder, Picture, ShapeLook};
+pub use object::{lies_across, Corner, ObjectOrder, Picture, ShapeLook};
 pub use refs::{is_bookmark_name, Bookmark, Shown, Target, TargetKind};
 pub use review::{Change, ChangeFilter, ChangeKind};
 pub use section::{PageNumberPlace, SectionScope, Watermark};

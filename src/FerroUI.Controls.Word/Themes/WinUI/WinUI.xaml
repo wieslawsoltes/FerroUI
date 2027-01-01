@@ -25,6 +25,11 @@
           </ControlTemplate>
         </Setter>
       </ControlTheme>
+      <ControlTheme x:Key="{x:Type WordDialog}" TargetType="WordDialog" BasedOn="{StaticResource {x:Type ContentDialog}}">
+        <Style Selector="^ /template/ Border#BackgroundElement">
+          <Setter Property="MaxWidth" Value="760" />
+        </Style>
+      </ControlTheme>
     </ResourceDictionary>
   </Styles.Resources>
 </Styles>

@@ -1220,6 +1220,24 @@ fn page_numbers_and_watermarks_go_into_the_headers() {
 }
 
 #[test]
+fn paragraphs_become_a_repeating_section() {
+    let mut editor = editor(&["One", "Two"]);
+    editor.set_caret(at(0, 1));
+    assert!(!editor.is_in_item());
+    assert!(editor.insert_control(ControlKind::RepeatingSection(None)));
+    assert!(editor.is_in_item());
+    assert!(editor.repeat_item());
+    assert_eq!(text(&editor), "One\nOne\nTwo\n");
+    let again = reread(&editor);
+    let kinds: Vec<_> = again
+        .controls(StoryId::BODY)
+        .into_iter()
+        .map(|placed| matches!(placed.control.kind, ControlKind::RepeatingItem))
+        .collect();
+    assert_eq!(kinds, [false, true, true]);
+}
+
+#[test]
 fn controls_hold_text_choices_and_ticks() {
     let mut editor = editor(&["name: ", "choice: ", "done: "]);
     editor.set_caret(at(0, 6));
@@ -1316,9 +1334,15 @@ fn objects_are_put_in_changed_and_moved() {
     let again = reread(&editor);
     let drawing = again.drawing_at(&at(1, 0)).unwrap();
     let anchor = drawing.anchor.as_ref().unwrap();
+    // The middle stays where it was, and the box that is placed lies across.
+    let half = (5_943_600 - 2_971_800) / 2;
     assert_eq!(
         anchor.horizontal,
-        (HorizontalBase::Column, Place::Offset(1000))
+        (HorizontalBase::Column, Place::Offset(1000 + half))
+    );
+    assert_eq!(
+        anchor.vertical,
+        (VerticalBase::Paragraph, Place::Offset(-500 - half))
     );
     assert_eq!(anchor.wrap, TextWrap::Square(WrapSide::Both));
     assert_eq!(drawing.rotation(), 90 * 60_000);
