@@ -334,6 +334,8 @@ pub struct SlideListPanel {
     viewport_changes: RefCell<Option<Subscription>>,
     timer: RefCell<Option<Subscription>>,
     is_sorter: Cell<bool>,
+    /// A click opens a slide, and the slides stay as they are.
+    is_chooser: Cell<bool>,
     item_width: Cell<f64>,
     viewport: Cell<Rect>,
     entries: RefCell<Vec<Entry>>,
@@ -477,6 +479,7 @@ impl SlideListPanel {
             viewport_changes: RefCell::default(),
             timer: RefCell::default(),
             is_sorter: Cell::new(false),
+            is_chooser: Cell::new(false),
             item_width: Cell::new(220.0),
             viewport: Cell::default(),
             entries: RefCell::default(),
@@ -812,18 +815,30 @@ impl SlideListPanel {
         items.iter().filter_map(|(identity, _)| index(identity)).collect()
     }
 
+    /// What is done with the slide that was chosen.
+    fn open(&self) {
+        let handler = self.open_handler.borrow().clone();
+        if let Some(handler) = handler {
+            handler();
+        }
+    }
+
     fn press(&self, at: Point, clicks: i32, keys: KeyModifiers) {
         let Some(session) = self.session() else { return };
         let Some(entry) = self.entry_at(at) else { return };
+        if self.is_chooser.get() {
+            if let Ok(SheetRef::Slide(index)) = entry.view {
+                session.edit(|editor| editor.select_slides(&[index], index));
+                self.open();
+            }
+            return;
+        }
         let is_toggle = keys.intersects(platform_keys().command_modifiers);
         let is_range = keys.contains(KeyModifiers::SHIFT);
         match entry.view {
             Ok(SheetRef::Slide(index) | SheetRef::Notes(index)) => {
                 if clicks == 2 && !is_toggle && !is_range {
-                    let handler = self.open_handler.borrow().clone();
-                    if let Some(handler) = handler {
-                        handler();
-                    }
+                    self.open();
                     return;
                 }
                 let selected = session.read(|editor| editor.selected_slides().to_vec());
@@ -1000,6 +1015,10 @@ impl SlideListPanel {
 
     fn key_down(&self, e: &KeyEventArgs) -> bool {
         let Some(session) = self.session() else { return false };
+        if self.is_chooser.get() && (e.key_modifiers != KeyModifiers::NONE || matches!(e.key, Key::Delete | Key::Back))
+        {
+            return false;
+        }
         let keys = platform_keys();
         let matches = |gestures: &[KeyGesture]| gestures.iter().any(|gesture| gesture.matches(Some(e)));
         if matches(&keys.copy) {
@@ -1052,10 +1071,7 @@ impl SlideListPanel {
             Key::End => count,
             Key::Delete | Key::Back => return session.edit(|editor| editor.delete_slides()),
             Key::Enter if self.is_sorter.get() => {
-                let handler = self.open_handler.borrow().clone();
-                if let Some(handler) = handler {
-                    handler();
-                }
+                self.open();
                 return true;
             }
             Key::Enter => return session.edit(|editor| editor.new_slide(None)),
@@ -1257,6 +1273,11 @@ impl SlideList {
     /// Closes all sections, or opens them.
     pub fn collapse_sections(&self, collapses: bool) {
         self.panel.collapse_all(collapses);
+    }
+
+    /// Makes the list one to choose a slide in: a click opens it, and nothing can be changed.
+    pub(crate) fn set_is_chooser(&self, value: bool) {
+        self.panel.is_chooser.set(value);
     }
 
     /// What a press with the right button does.

@@ -275,6 +275,7 @@ commands! {
     ShowFromStart, "From Beginning", "F5";
     ShowFromCurrent, "From Current Slide", "Shift+F5";
     PresenterView, "Presenter View", "Alt+F5";
+    RehearseTimings, "Rehearse Timings", "";
     CustomShows, "Custom Shows…", "";
     ShowSettings, "Set Up Slide Show…", "";
 }

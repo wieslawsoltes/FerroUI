@@ -41,6 +41,7 @@ impl<'a> RawAttribute<'a> {
     }
 }
 
+#[derive(Clone)]
 struct Binding<'a> {
     prefix: &'a str,
     ns: Ns,
@@ -52,6 +53,8 @@ struct Binding<'a> {
 /// skipped; a document type declaration is an error, as the packaging conventions require.
 ///
 /// The names of ISO/IEC 29500 Strict documents are reported as their Transitional counterparts.
+/// A clone reads ahead without moving the reader.
+#[derive(Clone)]
 pub struct Reader<'a> {
     text: &'a str,
     position: usize,

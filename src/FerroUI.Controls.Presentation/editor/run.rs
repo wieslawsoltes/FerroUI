@@ -543,6 +543,7 @@ impl PresentationEditor {
             C::ShowFromStart => self.start_show(true, false),
             C::ShowFromCurrent => self.start_show(false, false),
             C::PresenterView => self.start_show(false, true),
+            C::RehearseTimings => self.rehearse(),
             C::CustomShows => self.ask_for_custom_shows(),
             C::ShowSettings => self.ask_for_show_settings(),
         }
