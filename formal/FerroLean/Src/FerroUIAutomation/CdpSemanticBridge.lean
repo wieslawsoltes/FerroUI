@@ -23,13 +23,24 @@ inductive CdpRouteKind
   | chromiumPassthrough
   deriving DecidableEq, Repr
 
-/-- Canonical CDP domain/method categories handled by the Semantic CDP Projection Bridge. -/
+/-- Canonical CDP domain/method categories handled by the Semantic CDP Projection Bridge
+    (`classify_cdp_method` in `src/FerroUI.Automation/cdp_bridge.rs`).
+    - `inputDispatch`: the 5 native input methods (`dispatchMouseEvent`, `dispatchKeyEvent`,
+      `insertText`, `dispatchTouchEvent`, `emulateTouchFromMouseEvent`).
+    - `emulationOverride`: the 3 dual-routed methods (`setDeviceMetricsOverride`,
+      `clearDeviceMetricsOverride`, `setEmulatedMedia`).
+    - `pageReload` & `pageHistory`: `Page.reload`, `Page.getNavigationHistory`,
+      `Page.navigateToHistoryEntry`.
+    - `navigateFerroUi` vs `navigateExternal`: `Page.navigate` with `ferroui://` vs other URLs. -/
 inductive CdpMethodClass
   | ferroUiDomain
   | inputDispatch
   | captureScreenshot
   | bringToFront
+  | pageReload
+  | pageHistory
   | navigateFerroUi
+  | navigateExternal
   | emulationOverride
   | domRuntimeInspect
   | targetLifecycle
@@ -40,21 +51,29 @@ def routeForMethod : CdpMethodClass → CdpRouteKind
   | .inputDispatch     => .ferroUiOnly
   | .captureScreenshot => .ferroUiOnly
   | .bringToFront      => .ferroUiOnly
+  | .pageReload        => .ferroUiOnly
+  | .pageHistory       => .ferroUiOnly
   | .navigateFerroUi   => .ferroUiOnly
+  | .navigateExternal  => .chromiumPassthrough
   | .emulationOverride => .dualRoute
   | .domRuntimeInspect => .chromiumSynced
   | .targetLifecycle   => .chromiumPassthrough
 
-/-- Native input, screenshots, and `FerroUI.*` commands route exclusively to FerroUI, while
-    emulation commands dual-route to both FerroUI and Chromium. -/
+/-- Native input, screenshots, `FerroUI.*`, `Page.reload`, history navigation, and `ferroui://`
+    navigation route exclusively to FerroUI; external `Page.navigate` passes through to Chromium;
+    the 3 `Emulation.*` override methods dual-route; DOM/Runtime inspection syncs Chromium. -/
 theorem cdp_bridge_routing_sound (m : CdpMethodClass) :
-    (m = .ferroUiDomain ∨ m = .inputDispatch ∨ m = .captureScreenshot →
+    (m = .ferroUiDomain ∨ m = .inputDispatch ∨ m = .captureScreenshot ∨
+      m = .pageReload ∨ m = .pageHistory ∨ m = .navigateFerroUi →
       routeForMethod m = .ferroUiOnly) ∧
+    (m = .navigateExternal → routeForMethod m = .chromiumPassthrough) ∧
     (m = .emulationOverride → routeForMethod m = .dualRoute) ∧
     (m = .domRuntimeInspect → routeForMethod m = .chromiumSynced) := by
   cases m <;> decide
 
-/-- Canonical HTML tag families emitted by `classify_semantic_element`. -/
+/-- Canonical HTML tag families emitted by `classify_semantic_element`.
+    `divAtomic` models atomic `<div>` projections (`progressbar`, `img`, `separator`),
+    whereas `divContainer` models non-atomic container `<div>`s. -/
 inductive ProjectedTagKind
   | button
   | inputCheckbox
@@ -67,23 +86,30 @@ inductive ProjectedTagKind
   | heading
   | anchor
   | span
+  | divAtomic
   | divContainer
   deriving DecidableEq, Repr
 
 def isVoidOrAtomicTag : ProjectedTagKind → Bool
   | .inputCheckbox | .inputRadio | .inputText | .inputPassword
-  | .inputRange | .inputNumber | .textarea | .heading | .span => true
+  | .inputRange | .inputNumber | .textarea | .heading | .span | .divAtomic => true
   | .button | .anchor | .divContainer => false
 
-/-- Every HTML `<input>` and `<textarea>` projection is marked atomic so internal FerroUI control
-    templates never attach invalid child nodes inside HTML void/input elements. -/
+/-- Every HTML `<input>`, `<textarea>`, and atomic leaf `<div>` (`progressbar`/`img`/`separator`)
+    is marked atomic so internal FerroUI control templates never attach invalid child nodes. -/
 theorem projected_inputs_always_atomic (t : ProjectedTagKind) :
     (t = .inputCheckbox ∨ t = .inputRadio ∨ t = .inputText ∨
-      t = .inputPassword ∨ t = .inputRange ∨ t = .inputNumber ∨ t = .textarea) →
+      t = .inputPassword ∨ t = .inputRange ∨ t = .inputNumber ∨
+      t = .textarea ∨ t = .divAtomic) →
     isVoidOrAtomicTag t = true := by
   cases t <;> decide
 
-/-- Clamping arbitrary heading levels into standard HTML `<h1>..<h6>` bounds `[1, 6]`. -/
+/-- Exact heading level projection matching Rust `classify_semantic_element` & `PROJECTION_RUNTIME_JS`:
+    `level = 0` is NOT a heading (`none`), while `level ≥ 1` clamps into `[1, 6]` (`h1`..`h6`). -/
+def projectHeadingLevel (level : Nat) : Option Nat :=
+  if level == 0 then none else some (min 6 level)
+
+/-- Clamping positive heading levels into standard HTML `<h1>..<h6>` bounds `[1, 6]`. -/
 def clampHeadingLevel (level : Nat) : Nat :=
   min 6 (max 1 level)
 
@@ -93,5 +119,18 @@ theorem heading_level_clamp_bounds_and_idempotent (n : Nat) :
     clampHeadingLevel (clampHeadingLevel n) = clampHeadingLevel n := by
   unfold clampHeadingLevel
   omega
+
+/-- `projectHeadingLevel` ignores `0` (body text) and bounds all positive heading levels to `[1, 6]`. -/
+theorem projected_heading_level_zero_ignored_and_clamped (n : Nat) :
+    projectHeadingLevel 0 = none ∧
+    (n ≥ 1 → ∃ h, projectHeadingLevel n = some h ∧ 1 ≤ h ∧ h ≤ 6) := by
+  constructor
+  · rfl
+  · intro hn
+    refine ⟨min 6 n, ?_, by omega, by omega⟩
+    have hne : (n == 0) = false := by
+      simp only [beq_eq_false_iff_ne]
+      omega
+    simp [projectHeadingLevel, hne]
 
 end FerroLean.Src.FerroUIAutomation.CdpSemanticBridge

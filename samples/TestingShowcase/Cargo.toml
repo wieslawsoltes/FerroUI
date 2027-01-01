@@ -1,0 +1,28 @@
+[package]
+name = "testing-showcase"
+description = "Interactive FerroUI sample application for end-to-end testing with Playwright, Puppeteer, Selenium, WebdriverIO, Appium, Cypress, and Robot Framework"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+autotests = false
+autobenches = false
+autoexamples = false
+
+[[bin]]
+name = "testing-showcase"
+path = "main.rs"
+
+[dependencies]
+ferroui-base.workspace = true
+ferroui-controls.workspace = true
+ferroui-headless.workspace = true
+ferroui-vello.workspace = true
+ferroui-themes-simple.workspace = true
+ferroui-platform-integration = { workspace = true, features = ["vello", "headless", "headless-harfbuzz"] }
+ferroui-devtools = { workspace = true, features = ["server"] }
+ferroui-automation = { workspace = true, default-features = false, features = ["server"] }
+ferroui-inspect.workspace = true
+serde_json.workspace = true

@@ -1,0 +1,12 @@
+{
+  "name": "ferroui-testing-showcase-browser-wasm",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node test_accessibility_mirror.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0",
+    "playwright": "^1.50.0"
+  }
+}

@@ -365,6 +365,7 @@ members = [
     "samples/StandaloneWindowWgpu",
     "samples/StandaloneCanvas2D",
     "samples/StandaloneHeadlessPng",
+    "samples/TestingShowcase",
     # The components (docs/release-components.md, section 3): Ribbon and FerroBoard. The libraries
     # are published; the samples and the consumer tests are not (`publish = false`).
     "components/FerroRibbon/src/FerroRibbon.Core",

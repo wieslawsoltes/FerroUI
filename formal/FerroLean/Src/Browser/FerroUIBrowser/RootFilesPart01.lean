@@ -190,4 +190,22 @@ theorem browser_text_input_projection_buffer_capacity_and_subslice_safe (cur req
     FerroLean.Core.Models.FileInvariants.sliceSafe (off + subOff) subLen total :=
   ⟨FerroLean.Core.Models.FileInvariants.grow_cap_bounds hreq, FerroLean.Core.Models.FileInvariants.subslice_safe h1 h2⟩
 
+/-- `src/Browser/FerroUI.Browser/webapp/modules/ferroui/accessibility.ts` & `browser_accessibility.rs`:
+    auto-enable stays opt-in (false when neither query nor global flag is set), and same-frame
+    parent deletion preserves any child marked in `reparentedIds` while cascade-forgetting
+    non-reparented descendants. -/
+def shouldAutoEnableA11y (globalFlag queryFlag : Bool) : Bool :=
+  globalFlag || queryFlag
+
+def shouldForgetChildOnParentDelete (isReparented : Bool) : Bool :=
+  !isReparented
+
+theorem browser_a11y_opt_in_and_reparent_preserves_subtree :
+    shouldAutoEnableA11y false false = false ∧
+    shouldAutoEnableA11y true false = true ∧
+    shouldAutoEnableA11y false true = true ∧
+    shouldForgetChildOnParentDelete true = false ∧
+    shouldForgetChildOnParentDelete false = true := by
+  decide
+
 end FerroLean.Src.Browser.FerroUIBrowser.RootFilesPart01
