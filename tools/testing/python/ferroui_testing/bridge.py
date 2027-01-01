@@ -194,7 +194,7 @@ def _terminate(proc: subprocess.Popen[str] | None) -> None:
                 except OSError:
                     pass
                 try:
-                    proc.wait(timeout=5.0)
+                    proc.wait(timeout=10.0)
                     return
                 except subprocess.TimeoutExpired:
                     pass

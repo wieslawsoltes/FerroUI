@@ -290,7 +290,7 @@ async function stopProcess(child) {
     const forceTimer = setTimeout(() => {
       killProcessTree(child, "SIGKILL");
       finish();
-    }, 5_000);
+    }, 10_000);
     child.once("close", finish);
     if (child.stdin && !child.stdin.destroyed) {
       try {
@@ -300,7 +300,7 @@ async function stopProcess(child) {
       }
       termTimer = setTimeout(() => {
         if (!done) killProcessTree(child, "SIGTERM");
-      }, 3_000);
+      }, 8_000);
     } else {
       killProcessTree(child, "SIGTERM");
     }
