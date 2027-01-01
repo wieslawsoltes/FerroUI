@@ -159,6 +159,43 @@ fn tabs_stop_at_their_positions() {
 }
 
 #[test]
+fn a_tab_to_an_edge_needs_no_stop() {
+    with_context(|context| {
+        let text = units("a\tmid\tend");
+        let style = RunStyle::new("", 20.0);
+        let to = |align, indents| Run {
+            content: RunContent::TabTo(TabTo {
+                align,
+                indents,
+                leader: 1,
+            }),
+            ..run(context, 1, &style)
+        };
+        let runs = [
+            run(context, 1, &style),
+            to(TabAlign::Center, false),
+            run(context, 3, &style),
+            to(TabAlign::Right, true),
+            run(context, 3, &style),
+        ];
+        let source = ParagraphSource::new(&text, &runs, context.style(&style));
+        let paragraph = context.shape(&source);
+        let mut options = LineOptions::new(300.0);
+        options.origin = 20.0;
+        options.column = 400.0;
+        let [line] = &paragraph.break_lines(context, &options)[..] else {
+            panic!("one line expected");
+        };
+        // The middle of the column, seen from the start of the line, and the end of the line.
+        let middle = (paragraph.position(line, 2, false) + paragraph.position(line, 5, true)) / 2.0;
+        assert!((middle - 180.0).abs() < 0.01, "{middle}");
+        let end = paragraph.position(line, 9, true);
+        assert!((end - 300.0).abs() < 0.01, "{end}");
+        assert_eq!(line.tabs[0].leader, 1);
+    });
+}
+
+#[test]
 fn text_behind_a_tab_wraps_to_the_next_line() {
     with_context(|context| {
         let paragraph = shape(context, "a\tlonger words");
