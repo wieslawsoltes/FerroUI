@@ -1256,7 +1256,10 @@ check("the native controls of the Native Embed page are elements of the page in 
     // Both are in the content of the page, right of the drawer.
     assert(first.x >= DRAWER_EDGE && second.x >= DRAWER_EDGE && first.width > 1 && second.width > 1, `native controls at ${JSON.stringify([first, second])}`);
 
-    // The button of the page gets real pointer events.
+    // The button of the page gets real pointer events, from the frame on that shows it at its new place:
+    // the view tells the page with it where the pointer goes to the native controls.
+    await page.waitFor(`(button => { const r = button.getBoundingClientRect();
+        return document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) === button; })(document.querySelector("#out .ferroui-native-host button"))`, STATE_TIMEOUT);
     const button = JSON.parse(await page.evaluate(`JSON.stringify((r => ({ x: r.x + r.width / 2, y: r.y + r.height / 2 }))(document.querySelector("#out .ferroui-native-host button").getBoundingClientRect()))`));
     await page.click(Math.round(button.x), Math.round(button.y));
     await page.waitFor(`document.querySelector("#out .ferroui-native-host button").innerText === "Click count 1"`, STATE_TIMEOUT);
