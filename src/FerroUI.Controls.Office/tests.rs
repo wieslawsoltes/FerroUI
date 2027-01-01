@@ -2,7 +2,7 @@
 
 use crate::{
     recent_colors, ColorButton, ColorPalette, FontBox, FontSizeBox, OfficeIcon, PaletteColor, ShapeGallery,
-    TableSizePicker, THEME_COLORS,
+    TableSizePicker, Tile, TileGallery, TileGroup, THEME_COLORS,
 };
 use ferroui_base::input::{Key, MouseButton, PhysicalKey, RawInputModifiers};
 use ferroui_base::media::Color;
@@ -264,5 +264,36 @@ fn icons_are_on_their_grid() {
         names.dedup();
         assert_eq!(names.len(), count);
         assert!(OfficeIcon::of("Cut").is_some() && OfficeIcon::of("None").is_none());
+    });
+}
+
+#[test]
+fn a_screen_reader_finds_the_tiles_of_a_gallery() {
+    use ferroui_controls::automation::peers::{AutomationControlType, ControlAutomationPeer};
+    use ferroui_controls::automation::provider::{ISelectionItemProvider, ISelectionProvider};
+
+    run(|| {
+        let gallery = TileGallery::new();
+        let tile = |name: &str| Tile::new(name, |_, _| {});
+        gallery.set_groups(vec![
+            TileGroup::new("Lines", vec![tile("Line"), tile("Arrow")]),
+            TileGroup::new("Areas", vec![tile("Circle")]),
+        ]);
+        let window = window_with(gallery.clone());
+        let (picked, pick) = log();
+        gallery.picked(pick).detach();
+        let peer = ControlAutomationPeer::create_peer_for_element(&gallery);
+        let tiles = peer.get_children();
+        let names: Vec<String> = tiles.iter().map(|tile| tile.get_name()).collect();
+        assert_eq!(names, ["Line", "Arrow", "Circle"]);
+        assert_eq!(tiles[2].get_automation_control_type(), AutomationControlType::ListItem);
+        assert_eq!(tiles[2].get_full_description().as_deref(), Some("Areas"));
+        tiles[2].get_provider::<dyn ISelectionItemProvider>().unwrap().select().unwrap();
+        assert_eq!(*picked.borrow(), [2]);
+        let selection = peer.get_provider::<dyn ISelectionProvider>().unwrap();
+        assert_eq!(selection.get_selection(), [tiles[2].clone()]);
+        // The same tile keeps its peer.
+        assert_eq!(peer.get_children(), tiles);
+        window.close();
     });
 }
