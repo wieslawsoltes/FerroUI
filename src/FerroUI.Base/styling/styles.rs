@@ -40,6 +40,7 @@ crate::ferro_class_info!(Styles {
     interfaces: [Rc<dyn IStyle>, Rc<dyn IResourceProvider>],
 });
 
+#[crate::ferro_override]
 impl FerroObjectImpl for Styles {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);

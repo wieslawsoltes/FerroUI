@@ -75,6 +75,7 @@ impl IAddChild<String> for SpanAddChild {
 
 ferroui_base::ferro_impl_classes!(Span: StyledElementImpl);
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for Span {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
@@ -99,6 +100,7 @@ impl FerroObjectImpl for Span {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl TextElementImpl for Span {
     fn on_inline_host_changed(
         this: &Self,
@@ -111,6 +113,7 @@ impl TextElementImpl for Span {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl InlineImpl for Span {
     fn build_text_run(this: &Self, text_runs: &mut Vec<Rc<dyn TextRun>>) {
         for inline in this.inlines().snapshot().iter() {

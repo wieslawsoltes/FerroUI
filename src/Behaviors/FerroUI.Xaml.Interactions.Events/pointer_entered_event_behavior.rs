@@ -27,6 +27,7 @@ ferro_class! {
 
 ferroui_base::ferro_impl_classes!(PointerEnteredEventBehavior: FerroObjectImpl, StyledElementImpl);
 
+#[ferroui_base::ferro_override]
 impl PointerEnteredEventBehaviorImpl for PointerEnteredEventBehavior {
     fn on_pointer_enter(_this: &Self, _sender: &Interactive, _e: &PointerEventArgs) {}
 }

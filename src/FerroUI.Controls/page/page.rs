@@ -72,6 +72,7 @@ ferro_impl_classes!(
     TemplatedControlImpl
 );
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for Page {
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         Self::parent_on_property_changed(this, change);
@@ -90,6 +91,7 @@ impl FerroObjectImpl for Page {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl ControlImpl for Page {
     fn on_loaded(this: &Self, e: &RoutedEventArgs) {
         Self::parent_on_loaded(this, e);
@@ -97,6 +99,7 @@ impl ControlImpl for Page {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl PageImpl for Page {
     fn on_navigated_to(this: &Self, args: &NavigatedToEventArgs) {
         for (_, handler) in this.navigated_to.snapshot().iter() {

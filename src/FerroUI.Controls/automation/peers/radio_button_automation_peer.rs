@@ -28,6 +28,7 @@ ferroui_base::ferro_class_info!(RadioButtonAutomationPeer {
     interfaces: [Rc<dyn ISelectionItemProvider> => ProviderAdapter::as_selection_item_provider]
 });
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for RadioButtonAutomationPeer {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);

@@ -14,6 +14,7 @@ pub struct CarouselPageAutomationPeer {
 ferro_class!(CarouselPageAutomationPeer: ControlAutomationPeer);
 ferroui_base::ferro_class_info!(CarouselPageAutomationPeer {});
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for CarouselPageAutomationPeer {}
 ferroui_base::ferro_impl_classes!(CarouselPageAutomationPeer: ControlAutomationPeerImpl);
 

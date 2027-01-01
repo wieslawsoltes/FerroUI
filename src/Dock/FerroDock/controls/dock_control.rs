@@ -135,6 +135,7 @@ ferro_class_info!(DockControl {
     }
 });
 ferro_impl_classes!(DockControl:StyledElementImpl,LayoutableImpl,InteractiveImpl,InputElementImpl);
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for DockControl {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
@@ -219,6 +220,7 @@ impl FerroObjectImpl for DockControl {
         }
     }
 }
+#[ferroui_base::ferro_override]
 impl ControlImpl for DockControl {
     fn on_create_automation_peer(this: &Self) -> Ref<AutomationPeer> {
         DockControlAutomationPeer::new(this).upcast()
@@ -230,6 +232,7 @@ impl ControlImpl for DockControl {
         );
     }
 }
+#[ferroui_base::ferro_override]
 impl TemplatedControlImpl for DockControl {
     fn on_apply_template(this: &Self, e: &TemplateAppliedEventArgs) {
         Self::parent_on_apply_template(this, e);
@@ -255,6 +258,7 @@ impl TemplatedControlImpl for DockControl {
         this.initialize_command_bars();
     }
 }
+#[ferroui_base::ferro_override]
 impl VisualImpl for DockControl {
     fn on_attached_to_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
         Self::parent_on_attached_to_visual_tree(this, e);

@@ -18,6 +18,7 @@ ferro_class!(PolyBezierSegment: PathSegment);
 crate::ferro_class_info!(PolyBezierSegment { new: PolyBezierSegment::new });
 ferro_impl_classes!(PolyBezierSegment: FerroObjectImpl);
 
+#[crate::ferro_override]
 impl PathSegmentImpl for PolyBezierSegment {
     fn apply_to(this: &Self, ctx: &mut dyn IGeometryContext) {
         let is_stroked = this.is_stroked();

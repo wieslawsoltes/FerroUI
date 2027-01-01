@@ -34,6 +34,7 @@ ferro_class! {
 
 ferroui_base::ferro_impl_classes!(AttachedToVisualTreeTriggerBase: FerroObjectImpl, StyledElementImpl);
 
+#[ferroui_base::ferro_override]
 impl AttachedToVisualTreeTriggerBaseImpl for AttachedToVisualTreeTriggerBase {
     fn on_attached_to_visual_tree_override(_this: &Self) -> Rc<dyn IDisposable> {
         panic!(

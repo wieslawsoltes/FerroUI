@@ -111,6 +111,7 @@ impl NewApplication for Application {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for Application {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
@@ -129,6 +130,7 @@ impl FerroObjectImpl for Application {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl ApplicationImpl for Application {
     fn initialize(_this: &Self) {}
 

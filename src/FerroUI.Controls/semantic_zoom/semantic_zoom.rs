@@ -190,6 +190,7 @@ ferro_properties! { impl SemanticZoom {
     );
 } }
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for SemanticZoom {
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         Self::parent_on_property_changed(this, change);
@@ -213,12 +214,14 @@ impl FerroObjectImpl for SemanticZoom {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl ControlImpl for SemanticZoom {
     fn on_create_automation_peer(this: &Self) -> Ref<AutomationPeer> {
         SemanticZoomAutomationPeer::new(this).upcast()
     }
 }
 
+#[ferroui_base::ferro_override]
 impl TemplatedControlImpl for SemanticZoom {
     fn on_apply_template(this: &Self, args: &TemplateAppliedEventArgs) {
         this.transition.finish();
@@ -256,6 +259,7 @@ impl TemplatedControlImpl for SemanticZoom {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl InputElementImpl for SemanticZoom {
     fn on_key_down(this: &Self, e: &KeyEventArgs) {
         this.input.set(ViewChangeInput::Keyboard);

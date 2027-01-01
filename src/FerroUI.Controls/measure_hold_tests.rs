@@ -324,6 +324,7 @@ ferro_impl_classes!(
     ControlImpl
 );
 
+#[ferroui_base::ferro_override]
 impl LayoutableImpl for WidthTaker {
     /// Takes half of the width it is offered, whatever its child wants.
     fn measure_override(this: &Self, available_size: Size) -> Size {

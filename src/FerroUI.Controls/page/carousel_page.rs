@@ -57,6 +57,7 @@ ferro_class_info!(CarouselPage {
 
 ferro_impl_classes!(CarouselPage: LayoutableImpl, InteractiveImpl, PageImpl);
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for CarouselPage {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
@@ -100,6 +101,7 @@ ferroui_base::ferro_overrides! { impl StyledElementImpl for CarouselPage {
     }
 } }
 
+#[ferroui_base::ferro_override]
 impl VisualImpl for CarouselPage {
     fn on_attached_to_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
         Self::parent_on_attached_to_visual_tree(this, e);
@@ -129,6 +131,7 @@ impl VisualImpl for CarouselPage {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl InputElementImpl for CarouselPage {
     fn on_key_down(this: &Self, e: &KeyEventArgs) {
         Self::parent_on_key_down(this, e);
@@ -163,6 +166,7 @@ impl InputElementImpl for CarouselPage {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl TemplatedControlImpl for CarouselPage {
     fn on_apply_template(this: &Self, e: &TemplateAppliedEventArgs) {
         Self::parent_on_apply_template(this, e);
@@ -213,6 +217,7 @@ impl TemplatedControlImpl for CarouselPage {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl MultiPageImpl for CarouselPage {
     fn update_active_page_with(this: &Self, navigation_type: NavigationType) {
         if let Some(carousel) = this.carousel() {
@@ -237,6 +242,7 @@ impl MultiPageImpl for CarouselPage {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl SelectingMultiPageImpl for CarouselPage {
     fn apply_selected_index(this: &Self, index: i32) {
         if let Some(carousel) = this.carousel() {
@@ -260,6 +266,7 @@ impl SelectingMultiPageImpl for CarouselPage {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl ControlImpl for CarouselPage {
     fn on_create_automation_peer(this: &Self) -> Ref<crate::automation::peers::AutomationPeer> {
         crate::automation::peers::CarouselPageAutomationPeer::new(this).upcast()

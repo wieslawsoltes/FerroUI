@@ -45,6 +45,10 @@ impl DropShadowEffectBase {
         Self { base: Effect::construct() }
     }
 
+    pub(crate) fn construct_with_adapter(adapter: crate::media::effects::effect::EffectAdapterFn) -> Self {
+        Self { base: Effect::construct_with_adapter(adapter) }
+    }
+
     /// The blur radius of the shadow.
     pub fn blur_radius(&self) -> f64 {
         self.get_value(Self::blur_radius_property())
@@ -105,7 +109,11 @@ impl DropShadowEffect {
 
     /// Creates the class data.
     pub fn construct() -> Self {
-        Self { base: DropShadowEffectBase::construct() }
+        Self {
+            base: DropShadowEffectBase::construct_with_adapter(
+                crate::media::effects::i_effect::drop_shadow_effect_adapter,
+            ),
+        }
     }
 
     pub fn new() -> Ref<Self> {
@@ -174,7 +182,11 @@ impl DropShadowDirectionEffect {
 
     /// Creates the class data.
     pub fn construct() -> Self {
-        Self { base: DropShadowEffectBase::construct() }
+        Self {
+            base: DropShadowEffectBase::construct_with_adapter(
+                crate::media::effects::i_effect::drop_shadow_direction_effect_adapter,
+            ),
+        }
     }
 
     pub fn new() -> Ref<Self> {

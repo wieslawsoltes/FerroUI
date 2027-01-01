@@ -2,6 +2,7 @@
 //! framework (the port of `X11Window.cs`). The keyboard part of the class
 //! is in `x11_window_ime.rs`, the modes in `x11_window_modes/`.
 
+#[cfg(feature = "dbus")]
 use crate::x11_at_spi_accessibility::X11AtSpiAccessibility;
 use crate::activity_tracking_helper::WindowActivationTrackingHelper;
 use crate::raw_event_grouping::{IRawEventGrouperDispatchQueue, RawEventGrouper};
@@ -12,6 +13,7 @@ use crate::transparency_helper::TransparencyHelper;
 use crate::x11_cursor_factory::CursorImpl;
 use crate::x11_enum_extensions::X11EnumExtensions;
 use crate::x11_enums::{XEventMask, XModifierMask};
+#[cfg(feature = "opengl")]
 use crate::glx::GlxGlPlatformSurface;
 use crate::x11_framebuffer_surface::X11FramebufferSurface;
 use crate::x11_icon_loader::X11IconData;
@@ -30,13 +32,14 @@ use crate::xlib::{self, Atom, PropertyMode, XConfigureEvent, XDisplay, XEvent, X
 use crate::native_dialogs::GtkSystemDialog;
 use crate::x11_native_control_host::X11NativeControlHost;
 use ferroui_accessibility_contracts::IAccessibilityNode;
+#[cfg(feature = "dbus")]
 use ferroui_freedesktop::dbus_system_dialog::ParentLeaseProvider;
-use ferroui_freedesktop::{
-    DBusHelper, DBusMenuExporterImpl, DBusSystemDialog, IPortalParentLease, IX11InputMethodControl,
-    TrivialPortalParentLease,
-};
+#[cfg(feature = "dbus")]
+use ferroui_freedesktop::{DBusHelper, DBusMenuExporterImpl, DBusSystemDialog};
+use ferroui_freedesktop::{IPortalParentLease, IX11InputMethodControl, TrivialPortalParentLease};
 use ferroui_geometry::{Matrix, PixelPoint, PixelSize, Point, Rect, Size, Thickness, Vector};
 use ferroui_graphics_contracts::platform::surfaces::{IPlatformRenderSurface, PlatformTextRenderingParameters};
+#[cfg(feature = "opengl")]
 use ferroui_opengl::egl::{
     EglGlPlatformSurface, IEglWindowGlPlatformSurfaceInfo, IEglWindowGlPlatformSurfaceInfoWithWaitPolicy,
 };
@@ -56,9 +59,11 @@ use ferroui_windowing_contracts::input::text_input::ITextInputMethodImpl;
 use ferroui_windowing_contracts::input::{
     DragDropEffects, LocalBoxFuture, RawInputModifiers, WindowDecorationsElementRole, WindowDragTrigger,
 };
+#[cfg(feature = "dbus")]
+use ferroui_windowing_contracts::platform::ITopLevelNativeMenuExporter;
 use ferroui_windowing_contracts::platform::{
     AcrylicPlatformCompensationLevels, ICursorImpl, INativeControlHostImpl, INativePlatformHandleSurface, IPopupImpl,
-    IScreenImpl, ITopLevelImpl, ITopLevelNativeMenuExporter, IWindowBaseImpl, IWindowIconImpl, IWindowImpl,
+    IScreenImpl, ITopLevelImpl, IWindowBaseImpl, IWindowIconImpl, IWindowImpl,
     IX11OptionsToplevelImplFeature, PlatformAllowedWindowActions, PlatformRequestedDrawnDecoration,
     PlatformThemeVariant, WindowCloseReason, WindowDecorations, WindowEdge, WindowResizeReason, WindowState,
     WindowTransparencyLevel, X11NetWmWindowType,
@@ -159,6 +164,7 @@ impl WindowShared {
 /// What a surface of EGL or GLX reads of the window (`SurfaceInfo`), on the
 /// thread that renders: the render window, the size of its parent (which
 /// the render window is given on the way) and the scaling.
+#[cfg(feature = "opengl")]
 struct SurfaceInfo {
     shared: Arc<WindowShared>,
     display: XDisplay,
@@ -168,6 +174,7 @@ struct SurfaceInfo {
     last_resized_height: AtomicI32,
 }
 
+#[cfg(feature = "opengl")]
 impl IEglWindowGlPlatformSurfaceInfo for SurfaceInfo {
     fn handle(&self) -> isize {
         self.handle as isize
@@ -210,6 +217,7 @@ impl IEglWindowGlPlatformSurfaceInfo for SurfaceInfo {
     }
 }
 
+#[cfg(feature = "opengl")]
 impl IEglWindowGlPlatformSurfaceInfoWithWaitPolicy for SurfaceInfo {
     fn skip_waits(&self) -> bool {
         true
@@ -499,6 +507,7 @@ pub struct X11Window {
     storage_provider: RefCell<Option<Rc<dyn IStorageProvider>>>,
     native_control_host: RefCell<Option<Rc<X11NativeControlHost>>>,
     overlay_surface_provider: RefCell<Option<Rc<crate::overlay_surface_provider::X11OverlaySurfaceProvider>>>,
+    #[cfg(feature = "dbus")]
     native_menu_exporter: RefCell<Option<Rc<DBusMenuExporterImpl>>>,
     position: Cell<Option<PixelPoint>>,
     real_size: Cell<PixelSize>,
@@ -583,6 +592,7 @@ impl X11Window {
         Self::with_mode(platform, popup_parent, mode, override_redirect)
     }
 
+    #[optimize(size)]
     pub fn with_mode(
         platform: &Rc<FerroX11Platform>,
         popup_parent: Option<Rc<dyn IWindowImpl>>,
@@ -620,10 +630,14 @@ impl X11Window {
         // platform graphics of the port are a contract without a way to
         // ask for the type, so the platform remembers which of its own it
         // registered.
+        #[cfg(feature = "opengl")]
         let glx = platform.glx_graphics();
+        #[cfg(feature = "opengl")]
         let egl = platform.egl_graphics();
+        #[allow(unused_mut)]
         let mut use_compositor_driven_render_window_resize = false;
         let mut visual_info = None;
+        #[cfg(feature = "opengl")]
         if let Some(glx) = &glx {
             visual_info = Some(glx.display().visual_info());
             // TODO: We should use this for all backends, but need to actually test the change
@@ -632,6 +646,10 @@ impl X11Window {
         } else if let Some(egl) = &egl {
             visual_info = egl.visual_info();
         } else if glfeature.is_none() {
+            visual_info = x11.transparent_visual_info();
+        }
+        #[cfg(not(feature = "opengl"))]
+        if glfeature.is_none() {
             visual_info = x11.transparent_visual_info();
         }
 
@@ -650,9 +668,11 @@ impl X11Window {
         let mut initial_scaling = 1.0;
 
         if !popup {
-            let mut screens = platform.screens().all_screens();
-            screens.sort_by(|a, b| a.scaling().total_cmp(&b.scaling()));
-            let monitor = screens.iter().find(|m| m.bounds().contains(PixelPoint::default()));
+            let screens = platform.screens().all_screens();
+            let monitor = screens
+                .iter()
+                .filter(|m| m.bounds().contains(PixelPoint::default()))
+                .min_by(|a, b| a.scaling().total_cmp(&b.scaling()));
 
             if let Some(monitor) = monitor {
                 // Emulate Window 7+'s default window size behavior.
@@ -738,6 +758,7 @@ impl X11Window {
             storage_provider: RefCell::new(None),
             native_control_host: RefCell::new(None),
             overlay_surface_provider: RefCell::new(None),
+            #[cfg(feature = "dbus")]
             native_menu_exporter: RefCell::new(None),
             position: Cell::new(None),
             real_size: Cell::new(PixelSize::new(default_width, default_height)),
@@ -871,6 +892,7 @@ impl X11Window {
             );
         }
 
+        #[cfg(feature = "opengl")]
         if egl.is_some() {
             surfaces.insert(
                 0,
@@ -887,6 +909,7 @@ impl X11Window {
                 ),
             );
         }
+        #[cfg(feature = "opengl")]
         if glx.is_some() {
             surfaces.insert(
                 0,
@@ -960,6 +983,7 @@ impl X11Window {
             let positioner: Rc<dyn IPopupPositioner> = Rc::new(ManagedPopupPositioner::new(Rc::new(helper)));
             *window.popup_positioner.borrow_mut() = Some(positioner);
         }
+        #[cfg(feature = "dbus")]
         if window.platform.options().use_d_bus_menu {
             if let Some(conn) = DBusHelper::default_connection() {
                 let exporter = DBusMenuExporterImpl::new_top_level(conn, window.handle.get() as usize);
@@ -999,20 +1023,26 @@ impl X11Window {
         // chooser of the desktop portal over D-Bus, the GTK dialogs and
         // an optional host-injected fallback provider (e.g. managed dialogs).
         let storage_window = weak.clone();
-        let use_d_bus_file_picker = platform.options().use_d_bus_file_picker;
-        let portal_provider: StorageProviderFactory = Rc::new(move || {
-            if !use_d_bus_file_picker {
-                return Box::pin(std::future::ready(None));
-            }
-            let parent_lease_provider: ParentLeaseProvider = Rc::new(move || {
-                let lease: Rc<dyn IPortalParentLease> = Rc::new(TrivialPortalParentLease::new(format!("x11:{handle:X}")));
-                Box::pin(std::future::ready(Some(lease)))
+        let mut storage_factories: Vec<StorageProviderFactory> = Vec::new();
+        #[cfg(feature = "dbus")]
+        {
+            let use_d_bus_file_picker = platform.options().use_d_bus_file_picker;
+            let portal_provider: StorageProviderFactory = Rc::new(move || {
+                if !use_d_bus_file_picker {
+                    return Box::pin(std::future::ready(None));
+                }
+                let parent_lease_provider: ParentLeaseProvider = Rc::new(move || {
+                    let lease: Rc<dyn IPortalParentLease> =
+                        Rc::new(TrivialPortalParentLease::new(format!("x11:{handle:X}")));
+                    Box::pin(std::future::ready(Some(lease)))
+                });
+                Box::pin(DBusSystemDialog::try_create_async(Some(parent_lease_provider)))
             });
-            Box::pin(DBusSystemDialog::try_create_async(Some(parent_lease_provider)))
-        });
+            storage_factories.push(portal_provider);
+        }
         let gtk_provider: StorageProviderFactory =
             Rc::new(move || Box::pin(GtkSystemDialog::try_create(handle as usize)));
-        let mut storage_factories: Vec<StorageProviderFactory> = vec![portal_provider, gtk_provider];
+        storage_factories.push(gtk_provider);
         if let Some(fallback_factory) = platform.options().fallback_storage_provider_factory.clone() {
             storage_factories.push(Rc::new(move || {
                 let provider = storage_window
@@ -1145,6 +1175,7 @@ impl X11Window {
         }
     }
 
+    #[cfg(feature = "dbus")]
     pub(crate) fn accessibility_root_node(&self) -> Option<Rc<dyn IAccessibilityNode>> {
         if let Some(cached) = self.cached_accessibility_root.borrow().clone() {
             return Some(cached);
@@ -1156,6 +1187,7 @@ impl X11Window {
         node
     }
 
+    #[cfg(feature = "dbus")]
     pub(crate) fn existing_accessibility_root_node(&self) -> Option<Rc<dyn IAccessibilityNode>> {
         self.cached_accessibility_root.borrow().clone()
     }
@@ -1550,12 +1582,12 @@ impl X11Window {
         let new_scaling = match self.scaling_override.get() {
             Some(scaling_override) => scaling_override,
             None => {
-                let mut screens = self.platform.x11_screens().all_screens();
-                screens.sort_by(|a, b| a.scaling().total_cmp(&b.scaling()));
+                let screens = self.platform.x11_screens().all_screens();
                 let position = self.position_or_default();
                 screens
                     .iter()
-                    .find(|m| m.bounds().contains(position))
+                    .filter(|m| m.bounds().contains(position))
+                    .min_by(|a, b| a.scaling().total_cmp(&b.scaling()))
                     .map_or(self.scaling(), |monitor| monitor.scaling())
             }
         };
@@ -1774,6 +1806,7 @@ impl X11Window {
 
         // Remove from AT-SPI tree before closing
         self.platform.untrack_window(self);
+        #[cfg(feature = "dbus")]
         if let Some(at_spi_server) = self.platform.at_spi_server() {
             if let Some(at_spi_node) = X11AtSpiAccessibility::existing_window_node(self) {
                 at_spi_server.remove_window(&at_spi_node);
@@ -1808,6 +1841,7 @@ impl X11Window {
             }
         }
 
+        #[cfg(feature = "dbus")]
         if let Some(native_menu_exporter) = &*self.native_menu_exporter.borrow() {
             native_menu_exporter.dispose();
         }
@@ -2136,6 +2170,7 @@ impl ferroui_freedesktop::IPortalParentWindow for X11PortalParentWindow {
 
 impl IOptionalFeatureProvider for X11Window {
     fn try_get_feature(&self, feature_type: TypeId) -> Option<Rc<dyn Any>> {
+        #[cfg(feature = "dbus")]
         if feature_type == TypeId::of::<dyn ITopLevelNativeMenuExporter>() {
             let exporter: Rc<dyn ITopLevelNativeMenuExporter> = self.native_menu_exporter.borrow().clone()?;
             return Some(Rc::new(exporter));
@@ -2395,6 +2430,7 @@ impl IWindowBaseImpl for X11Window {
         self.mode.show(self, activate, is_dialog);
 
         self.platform.track_window(self);
+        #[cfg(feature = "dbus")]
         if let Some(server) = self.platform.at_spi_server() {
             if let Some(root_node) = X11AtSpiAccessibility::try_get_window_node(self) {
                 server.add_window(&root_node);
@@ -2445,16 +2481,15 @@ impl IWindowBaseImpl for X11Window {
     }
 
     fn max_auto_size_hint(&self) -> Size {
-        let mut sizes: Vec<Size> = self
-            .platform
+        // Reversed `min_by` keeps the first screen on ties, matching the reference's stable
+        // descending sort without allocating or instantiating `slice::sort`.
+        self.platform
             .x11_screens()
             .all_screens()
             .iter()
             .map(|s| s.bounds().size().to_size(s.scaling()))
-            .collect();
-        // A stable sort, descending, as the ordering of the reference.
-        sizes.sort_by(|a, b| (b.width + b.height).total_cmp(&(a.width + a.height)));
-        sizes.first().copied().unwrap_or_default()
+            .min_by(|a, b| (b.width + b.height).total_cmp(&(a.width + a.height)))
+            .unwrap_or_default()
     }
 
     fn set_topmost(&self, value: bool) {

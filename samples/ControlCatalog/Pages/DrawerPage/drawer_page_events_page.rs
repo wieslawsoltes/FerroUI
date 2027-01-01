@@ -62,6 +62,7 @@ ferro_class_info!(DrawerPageEventsPage {
 });
 xaml_class!(DrawerPageEventsPage, "/Pages/DrawerPage/DrawerPageEventsPage.xaml");
 
+#[ferroui_base::ferro_override]
 impl ControlImpl for DrawerPageEventsPage {
     fn on_loaded(this: &Self, e: &RoutedEventArgs) {
         Self::parent_on_loaded(this, e);

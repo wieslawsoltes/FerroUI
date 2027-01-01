@@ -67,6 +67,7 @@ impl SideCell {
     }
 
     #[cold]
+    #[optimize(size)]
     #[inline(never)]
     fn make(&self) -> &ValueStoreRareExt {
         let rare = Box::<ValueStoreRareExt>::default();

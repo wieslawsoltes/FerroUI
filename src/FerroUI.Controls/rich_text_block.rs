@@ -164,6 +164,7 @@ ferroui_base::ferro_class_info!(RichTextBlock {
 
 ferroui_base::ferro_impl_classes!(RichTextBlock: StyledElementImpl, InteractiveImpl);
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for RichTextBlock {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
@@ -220,6 +221,7 @@ impl FerroObjectImpl for RichTextBlock {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl ControlImpl for RichTextBlock {
     fn on_create_automation_peer(this: &Self) -> Ref<crate::automation::peers::AutomationPeer> {
         crate::automation::peers::RichTextBlockAutomationPeer::new(this).upcast()
@@ -230,6 +232,7 @@ impl ControlImpl for RichTextBlock {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl VisualImpl for RichTextBlock {
     fn on_attached_to_visual_tree(this: &Self, event: &ferroui_base::VisualTreeAttachmentEventArgs) {
         this.invalidate_context_menu_request();
@@ -273,6 +276,7 @@ impl VisualImpl for RichTextBlock {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl RichTextBlockImpl for RichTextBlock {
     fn render_text(this: &Self, context: &mut DrawingContext) {
         let overlay = this.selected_text_overlay();
@@ -343,6 +347,7 @@ impl RichTextBlockImpl for RichTextBlock {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl LayoutableImpl for RichTextBlock {
     fn measure_override(this: &Self, available_size: Size) -> Size {
         if this.styles_left.replace(false) {
@@ -542,6 +547,7 @@ impl RichTextBlock {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl InputElementImpl for RichTextBlock {
     fn on_got_focus(this: &Self, e: &FocusChangedEventArgs) {
         Self::parent_on_got_focus(this, e);

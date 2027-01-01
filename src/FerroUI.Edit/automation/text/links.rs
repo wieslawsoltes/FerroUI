@@ -254,6 +254,7 @@ ferroui_base::ferro_class_info!(EditorHyperlinkAutomationPeer {
     ]
 });
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for EditorHyperlinkAutomationPeer {}
 
 impl EditorHyperlinkAutomationPeer {
@@ -315,6 +316,7 @@ impl EditorHyperlinkAutomationPeer {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl AutomationPeerImpl for EditorHyperlinkAutomationPeer {
     fn is_element_available_core(this: &Self) -> bool {
         this.current().is_ok()

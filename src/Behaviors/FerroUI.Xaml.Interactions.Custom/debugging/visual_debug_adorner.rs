@@ -31,6 +31,7 @@ ferro_impl_classes!(
     ControlImpl
 );
 
+#[ferroui_base::ferro_override]
 impl VisualImpl for VisualDebugAdorner {
     fn render(this: &Self, context: &mut DrawingContext) {
         let _rect = this.adorned_element.bounds();

@@ -278,6 +278,7 @@ ferroui_base::ferro_overrides! { impl FerroObjectImpl for Calendar {
     }
 } }
 
+#[ferroui_base::ferro_override]
 impl InputElementImpl for Calendar {
     fn on_pointer_released(this: &Self, e: &PointerReleasedEventArgs) {
         Self::parent_on_pointer_released(this, e);
@@ -369,6 +370,7 @@ impl InputElementImpl for Calendar {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl TemplatedControlImpl for Calendar {
     /// Builds the visual tree for the [`Calendar`] when a new template is
     /// applied.
@@ -389,6 +391,7 @@ impl TemplatedControlImpl for Calendar {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl ControlImpl for Calendar {
     fn on_create_automation_peer(this: &Self) -> Ref<crate::automation::peers::AutomationPeer> {
         crate::automation::peers::CalendarAutomationPeer::new(this).upcast()

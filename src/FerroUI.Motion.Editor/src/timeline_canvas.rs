@@ -275,6 +275,7 @@ impl MotionTimelineCanvas {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl InputElementImpl for MotionTimelineCanvas {
     fn on_pointer_pressed(this: &Self, event: &PointerPressedEventArgs) {
         let pos = event.get_position(Some(this));
@@ -655,6 +656,7 @@ impl InputElementImpl for MotionTimelineCanvas {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl VisualImpl for MotionTimelineCanvas {
     fn render(this: &Self, context: &mut DrawingContext) {
         let bounds = Rect::from_size(this.bounds().size());

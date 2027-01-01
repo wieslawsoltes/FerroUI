@@ -533,6 +533,7 @@ struct SetupTestApplication {
 ferro_class!(SetupTestApplication: UnitTestApplication);
 ferro_impl_classes!(SetupTestApplication: FerroObjectImpl);
 
+#[ferroui_base::ferro_override]
 impl ApplicationImpl for SetupTestApplication {
     fn register_services(this: &Self) {
         if this.services_registered.get() {

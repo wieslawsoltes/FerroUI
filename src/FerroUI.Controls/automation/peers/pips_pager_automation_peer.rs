@@ -22,6 +22,7 @@ ferroui_base::ferro_class_info!(PipsPagerAutomationPeer {
     interfaces: [Rc<dyn ISelectionProvider> => ProviderAdapter::as_selection_provider]
 });
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for PipsPagerAutomationPeer {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);

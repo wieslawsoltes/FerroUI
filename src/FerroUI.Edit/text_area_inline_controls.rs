@@ -16,6 +16,7 @@ ferro_class!(InlineControlLayer: Panel);
 ferro_impl_classes!(InlineControlLayer: FerroObjectImpl, StyledElementImpl, VisualImpl,
     InteractiveImpl, InputElementImpl, ControlImpl, PanelImpl);
 
+#[ferroui_base::ferro_override]
 impl LayoutableImpl for InlineControlLayer {
     fn measure_override(this: &Self, _available: Size) -> Size {
         for child in this.children().snapshot().iter() {

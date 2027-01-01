@@ -24,8 +24,11 @@ pub struct MarkdownTextBlockAutomationPeer {
 ferro_class!(MarkdownTextBlockAutomationPeer: RichTextBlockAutomationPeer);
 ferroui_base::ferro_class_info!(MarkdownTextBlockAutomationPeer {});
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for MarkdownTextBlockAutomationPeer {}
+#[ferroui_base::ferro_override]
 impl ControlAutomationPeerImpl for MarkdownTextBlockAutomationPeer {}
+#[ferroui_base::ferro_override]
 impl AutomationPeerImpl for MarkdownTextBlockAutomationPeer {
     fn get_or_create_children_core(this: &Self) -> Rc<Vec<Ref<AutomationPeer>>> {
         let children = Self::parent_get_or_create_children_core(this);
@@ -82,8 +85,10 @@ pub struct MarkdownHeadingAutomationPeer {
 ferro_class!(MarkdownHeadingAutomationPeer: AutomationPeer);
 ferroui_base::ferro_class_info!(MarkdownHeadingAutomationPeer {});
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for MarkdownHeadingAutomationPeer {}
 
+#[ferroui_base::ferro_override]
 impl AutomationPeerImpl for MarkdownHeadingAutomationPeer {
     fn bring_into_view_core(this: &Self) {
         if let Some(owner) = this.owner.upgrade() {

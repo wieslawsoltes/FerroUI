@@ -14,6 +14,13 @@ categories.workspace = true
 [lib]
 path = "lib.rs"
 
+[features]
+default = ["zbus"]
+# Full FreeDesktop D-Bus integration via `zbus` (AT-SPI, IME, portals, menus, tray icon, notifications).
+zbus = ["dep:zbus", "dep:futures-util", "dep:uuid"]
+# Thin non-generic Unix-socket D-Bus wire client (`dbus_wire`) with zero `zbus`/`zvariant` dependency.
+thin-dbus = []
+
 [dependencies]
 ferroui-accessibility-contracts.workspace = true
 ferroui-geometry.workspace = true
@@ -28,12 +35,12 @@ bitflags.workspace = true
 # D-Bus (docs/porting/x11-platform.md, section 3). The services of a FreeDesktop session exist on
 # Unix systems only; the crate has only its event type elsewhere.
 [target.'cfg(unix)'.dependencies]
-zbus.workspace = true
+zbus = { workspace = true, optional = true }
 # The file URLs of the results of the file chooser portal (C5 of #423).
 url.workspace = true
 # The random part of the object path of a menu (`Guid.NewGuid`).
-uuid = { workspace = true, features = ["v4"] }
-futures-util.workspace = true
+uuid = { workspace = true, features = ["v4"], optional = true }
+futures-util = { workspace = true, optional = true }
 
 # The tests talk to doubles of the input method services over a socket pair, without a bus.
 [target.'cfg(unix)'.dev-dependencies]

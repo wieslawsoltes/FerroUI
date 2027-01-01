@@ -37,12 +37,14 @@ ferroui_base::ferro_overrides! { impl StyledElementImpl for MaterialTextFieldBor
         <Border as StaticType>::TYPE
     }
 } }
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for MaterialTextFieldBorder {
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         Self::parent_on_property_changed(this, change);
         this.invalidate_visual();
     }
 }
+#[ferroui_base::ferro_override]
 impl VisualImpl for MaterialTextFieldBorder {
     fn render(this: &Self, dc: &mut DrawingContext) {
         let size = this.bounds().size();

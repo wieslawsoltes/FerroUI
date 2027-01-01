@@ -95,6 +95,7 @@ ferro_class_info!(MaterialExtendedFab {
 ferro_impl_classes!(MaterialExtendedFab: StyledElementImpl, VisualImpl, InteractiveImpl,
     InputElementImpl, LayoutableImpl, ControlImpl, TemplatedControlImpl, ContentControlImpl, ButtonImpl);
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for MaterialExtendedFab {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
@@ -209,6 +210,7 @@ ferro_class_info!(MaterialExtendedFabLayout {
 });
 ferro_impl_classes!(MaterialExtendedFabLayout: StyledElementImpl, InteractiveImpl, InputElementImpl, ControlImpl, PanelImpl);
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for MaterialExtendedFabLayout {
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         Self::parent_on_property_changed(this, change);
@@ -240,6 +242,7 @@ impl FerroObjectImpl for MaterialExtendedFabLayout {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl VisualImpl for MaterialExtendedFabLayout {
     fn on_attached_to_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
         Self::parent_on_attached_to_visual_tree(this, e);
@@ -264,6 +267,7 @@ impl VisualImpl for MaterialExtendedFabLayout {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl LayoutableImpl for MaterialExtendedFabLayout {
     fn measure_override(this: &Self, available: Size) -> Size {
         let metrics = this.size_variant().metrics();

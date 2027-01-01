@@ -39,6 +39,7 @@ ferro_impl_classes!(
     SelectingItemsControlImpl
 );
 
+#[ferroui_base::ferro_override]
 impl VisualImpl for Menu {
     fn on_attached_to_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
         Self::parent_on_attached_to_visual_tree(this, e);
@@ -65,6 +66,7 @@ impl VisualImpl for Menu {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl ItemsControlImpl for Menu {
     fn prepare_container_for_item_override(this: &Self, element: &Ref<Control>, item: &Option<BoxedValue>, index: i32) {
         Self::parent_prepare_container_for_item_override(this, element, item, index);
@@ -79,6 +81,7 @@ impl ItemsControlImpl for Menu {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl MenuBaseImpl for Menu {
     fn close(this: &Self) {
         if !this.is_open() {

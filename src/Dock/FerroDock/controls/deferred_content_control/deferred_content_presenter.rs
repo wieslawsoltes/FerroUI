@@ -33,6 +33,7 @@ ferro_class_info!(DeferredContentPresenter {
     new: DeferredContentPresenter::new
 });
 ferro_impl_classes!(DeferredContentPresenter:StyledElementImpl,InteractiveImpl,InputElementImpl,ControlImpl);
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for DeferredContentPresenter {
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         if change.property() == ContentPresenter::content_property().as_property()
@@ -58,6 +59,7 @@ impl FerroObjectImpl for DeferredContentPresenter {
         }
     }
 }
+#[ferroui_base::ferro_override]
 impl VisualImpl for DeferredContentPresenter {
     fn on_attached_to_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
         Self::parent_on_attached_to_visual_tree(this, e);
@@ -68,6 +70,7 @@ impl VisualImpl for DeferredContentPresenter {
         this.remove_queued_presentation();
     }
 }
+#[ferroui_base::ferro_override]
 impl LayoutableImpl for DeferredContentPresenter {
     fn measure_override(this: &Self, available: Size) -> Size {
         if this.should_defer_measure() {

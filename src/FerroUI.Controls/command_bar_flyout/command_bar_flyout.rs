@@ -59,6 +59,7 @@ ferro_class_info!(CommandBarFlyout {
     },
 });
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for CommandBarFlyout {}
 
 ferro_properties! { impl CommandBarFlyout {
@@ -69,6 +70,7 @@ ferro_properties! { impl CommandBarFlyout {
     }
 } }
 
+#[ferroui_base::ferro_override]
 impl FlyoutBaseImpl for CommandBarFlyout {
     // The Opened handler of the constructor.
     fn on_opened(this: &Self) {
@@ -86,6 +88,7 @@ impl FlyoutBaseImpl for CommandBarFlyout {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl PopupFlyoutBaseImpl for CommandBarFlyout {
     // CommandBarFlyout::CreatePresenter: a flyout presenter without chrome around a new command bar
     // with the flyout's elements.

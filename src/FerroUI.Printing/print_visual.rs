@@ -56,6 +56,7 @@ ferro_impl_classes!(
     ControlImpl
 );
 
+#[ferroui_base::ferro_override]
 impl VisualImpl for PrintVisualPresenter {
     fn render(this: &Self, context: &mut DrawingContext) {
         let Some(source) = this.source.borrow().clone() else { return };

@@ -49,6 +49,7 @@ impl MaterialAppBarLayout {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl LayoutableImpl for MaterialAppBarLayout {
     fn measure_override(this: &Self, available: Size) -> Size {
         let Some(owner) = this.owner() else {

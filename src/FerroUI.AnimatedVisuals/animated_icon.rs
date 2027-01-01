@@ -136,6 +136,7 @@ ferro_properties! { impl AnimatedIcon {
     );
 } }
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for AnimatedIcon {
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         Self::parent_on_property_changed(this, change);
@@ -156,6 +157,7 @@ impl FerroObjectImpl for AnimatedIcon {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl VisualImpl for AnimatedIcon {
     fn bypass_flow_direction_policies(this: &Self) -> bool {
         !this.mirrored_when_right_to_left()
@@ -184,6 +186,7 @@ impl VisualImpl for AnimatedIcon {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl LayoutableImpl for AnimatedIcon {
     fn measure_override(this: &Self, available_size: Size) -> Size {
         let visual_size = this.visual.borrow().as_ref().map(|v| v.size());
@@ -770,6 +773,7 @@ ferro_class_info!(AnimatedIconSource {
 });
 ferro_impl_classes!(AnimatedIconSource: FerroObjectImpl);
 
+#[ferroui_base::ferro_override]
 impl IconSourceImpl for AnimatedIconSource {
     fn create_icon_element_core(this: &Self) -> Option<Ref<IconElement>> {
         let icon = AnimatedIcon::new();

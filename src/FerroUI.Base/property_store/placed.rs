@@ -88,6 +88,7 @@ impl<T> Placed<T> {
 
     /// Goes to a block with room for `room` items, more than there are.
     #[cold]
+    #[optimize(size)]
     #[inline(never)]
     fn take_room(&mut self, room: usize) {
         let mut block = ManuallyDrop::new(Vec::<T>::with_capacity(room));

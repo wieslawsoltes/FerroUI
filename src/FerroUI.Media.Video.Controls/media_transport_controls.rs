@@ -689,6 +689,7 @@ ferro_properties! { impl MediaTransportControls {
     pub fn fast_play_fallback_behaviour_property()->StyledProperty<FastPlayFallbackBehaviour> { FerroProperty::register::<Self,_>("FastPlayFallbackBehaviour",FastPlayFallbackBehaviour::Skip) }
     pub fn show_and_hide_automatically_property()->StyledProperty<bool> { FerroProperty::register::<Self,_>("ShowAndHideAutomatically",true) }
 }}
+#[ferroui_base::ferro_override]
 impl LayoutableImpl for MediaTransportControls {
     fn measure_override(this: &Self, available: Size) -> Size {
         // Choose compact content from the parent's constraint before measuring.
@@ -698,6 +699,7 @@ impl LayoutableImpl for MediaTransportControls {
         Self::parent_measure_override(this, available)
     }
 }
+#[ferroui_base::ferro_override]
 impl VisualImpl for MediaTransportControls {
     fn on_detached_from_visual_tree(this: &Self, args: &VisualTreeAttachmentEventArgs) {
         this.hide_menu();
@@ -713,6 +715,7 @@ impl VisualImpl for MediaTransportControls {
         this.refresh();
     }
 }
+#[ferroui_base::ferro_override]
 impl InputElementImpl for MediaTransportControls {
     fn on_pointer_entered(this: &Self, e: &PointerEventArgs) {
         Self::parent_on_pointer_entered(this, e);
@@ -727,6 +730,7 @@ impl InputElementImpl for MediaTransportControls {
         this.start_hide_timer();
     }
 }
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for MediaTransportControls {
     fn on_property_changed(this: &Self, args: &FerroPropertyChangedEventArgs<'_>) {
         Self::parent_on_property_changed(this, args);
@@ -794,6 +798,7 @@ impl FerroObjectImpl for MediaTransportControls {
         }
     }
 }
+#[ferroui_base::ferro_override]
 impl ferroui_controls::primitives::TemplatedControlImpl for MediaTransportControls {
     fn on_template_changed(this: &Self, args: &FerroPropertyChangedEventArgs<'_>) {
         this.template_generation
@@ -2259,6 +2264,7 @@ fn is_playing(player: &MediaPlayer) -> bool {
         )
 }
 
+#[ferroui_base::ferro_override]
 impl ControlImpl for MediaTransportControls {
     fn on_create_automation_peer(
         this: &Self,

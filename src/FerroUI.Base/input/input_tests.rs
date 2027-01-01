@@ -37,12 +37,14 @@ struct TestControl {
 ferro_class!(TestControl: InputElement);
 ferro_impl_classes!(TestControl: FerroObjectImpl, VisualImpl, LayoutableImpl, InteractiveImpl);
 
+#[crate::ferro_override]
 impl StyledElementImpl for TestControl {
     fn is_logical_root(this: &Self) -> bool {
         this.logical_root
     }
 }
 
+#[crate::ferro_override]
 impl InputElementImpl for TestControl {
     fn is_enabled_core(this: &Self) -> bool {
         this.is_enabled() && this.should_enable.get()
@@ -4254,6 +4256,7 @@ ferro_impl_classes!(TestGestureRecognizer: FerroObjectImpl, StyledElementImpl);
 
 use gesture_recognizers::{GestureRecognizer, GestureRecognizerImpl};
 
+#[crate::ferro_override]
 impl GestureRecognizerImpl for TestGestureRecognizer {
     fn pointer_pressed(this: &Self, _e: &PointerPressedEventArgs) {
         this.log.borrow_mut().push("pressed");
@@ -4382,6 +4385,7 @@ struct LoggedControl {
 ferro_class!(LoggedControl: InputElement);
 ferro_impl_classes!(LoggedControl: FerroObjectImpl, StyledElementImpl, VisualImpl, LayoutableImpl, InteractiveImpl);
 
+#[crate::ferro_override]
 impl InputElementImpl for LoggedControl {
     fn on_pointer_moved(this: &Self, e: &PointerEventArgs) {
         this.calls.borrow_mut().push((this.label, "member"));
@@ -4409,6 +4413,7 @@ struct LoggedRecognizer {
 ferro_class!(LoggedRecognizer: GestureRecognizer);
 ferro_impl_classes!(LoggedRecognizer: FerroObjectImpl, StyledElementImpl);
 
+#[crate::ferro_override]
 impl GestureRecognizerImpl for LoggedRecognizer {
     fn pointer_pressed(this: &Self, _e: &PointerPressedEventArgs) {
         this.calls.borrow_mut().push((this.label, "recognizer"));

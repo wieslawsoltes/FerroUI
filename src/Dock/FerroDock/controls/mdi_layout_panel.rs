@@ -25,6 +25,7 @@ ferro_class_info!(MdiLayoutPanel {
     new: MdiLayoutPanel::new
 });
 ferro_impl_classes!(MdiLayoutPanel:StyledElementImpl,VisualImpl,InteractiveImpl,InputElementImpl,ControlImpl,PanelImpl);
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for MdiLayoutPanel {
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         Self::parent_on_property_changed(this, change);
@@ -33,6 +34,7 @@ impl FerroObjectImpl for MdiLayoutPanel {
         }
     }
 }
+#[ferroui_base::ferro_override]
 impl LayoutableImpl for MdiLayoutPanel {
     fn measure_override(this: &Self, available: Size) -> Size {
         let children = this.children();

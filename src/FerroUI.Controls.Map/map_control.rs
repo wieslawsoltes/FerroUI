@@ -218,6 +218,7 @@ ferroui_base::ferro_class_info!(MapControl {
 });
 ferro_impl_classes!(MapControl: StyledElementImpl, InteractiveImpl, LayoutableImpl);
 
+#[ferroui_base::ferro_override]
 impl ControlImpl for MapControl {
     fn on_create_automation_peer(this: &Self) -> Ref<AutomationPeer> {
         crate::automation::MapControlAutomationPeer::new(this).upcast()
@@ -296,6 +297,7 @@ ferro_properties! { impl MapControl {
     );
 } }
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for MapControl {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
@@ -336,6 +338,7 @@ impl FerroObjectImpl for MapControl {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl VisualImpl for MapControl {
     fn render(this: &Self, context: &mut DrawingContext) {
         let size = this.bounds().size();
@@ -357,6 +360,7 @@ impl VisualImpl for MapControl {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl InputElementImpl for MapControl {
     fn on_pointer_pressed(this: &Self, e: &PointerPressedEventArgs) {
         Self::parent_on_pointer_pressed(this, e);

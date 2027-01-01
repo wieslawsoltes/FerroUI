@@ -171,6 +171,7 @@ ferro_impl_classes!(
     ControlImpl
 );
 
+#[ferroui_base::ferro_override]
 impl StyledElementImpl for TestControl {
     fn on_data_context_begin_update(this: &Self) {
         this.data_context_begin_update.set(this.data_context_begin_update.get() + 1);

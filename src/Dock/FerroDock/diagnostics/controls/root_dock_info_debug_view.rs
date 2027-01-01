@@ -18,6 +18,7 @@ ferro_class_info!(RootDockInfoDebugView {
     new: RootDockInfoDebugView::new
 });
 ferro_impl_classes!(RootDockInfoDebugView:StyledElementImpl,VisualImpl,LayoutableImpl,InteractiveImpl,InputElementImpl,ControlImpl,TemplatedControlImpl,ContentControlImpl);
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for RootDockInfoDebugView {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);

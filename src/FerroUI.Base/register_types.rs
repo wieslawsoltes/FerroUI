@@ -89,6 +89,7 @@ macro_rules! types {
 /// Registers the namespaces and the types of this crate with the table of
 /// known types ([`TypeInfo::find`]). Cheap and idempotent; nothing is
 /// initialised until a type is used or looked into.
+#[optimize(size)]
 pub fn register_types() {
     static ONCE: std::sync::Once = std::sync::Once::new();
     ONCE.call_once(|| {

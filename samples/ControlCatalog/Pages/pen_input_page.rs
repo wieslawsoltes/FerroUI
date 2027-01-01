@@ -113,6 +113,7 @@ impl PenDiagnosticsPad {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl VisualImpl for PenDiagnosticsPad {
     fn render(this: &Self, context: &mut DrawingContext) {
         let bounds = Rect::from_size(this.bounds().size());

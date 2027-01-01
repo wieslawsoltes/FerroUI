@@ -14172,7 +14172,7 @@
       "id": "src.ferro_ui_controls.primitives_popup_bounded_clamp_order_safe",
       "file": "src/FerroUI.Controls/primitives/popup.rs",
       "law": "FerroLean.Src.FerroUIControls.PrimitivesFilesPart01.primitives_popup_bounded_clamp_order_safe",
-      "pattern": "\\.fetch_update\\(Ordering::Relaxed,\\ Ordering::Relaxed,\\ \\|value\\|\\ value\\.checked_add\\(1\\)\\)"
+      "pattern": "\\.try_update\\(Ordering::Relaxed,\\ Ordering::Relaxed,\\ \\|value\\|\\ value\\.checked_add\\(1\\)\\)"
     },
     {
       "id": "src.ferro_ui_controls.primitives_popup_hosts_module_exports_contract",
@@ -48128,6 +48128,18 @@
       "file": "src/FerroUI.FreeDesktop/dbus_tray_icon_impl.rs",
       "law": "FerroLean.Src.FerroUIFreeDesktop.RootFiles.dbus_tray_icon_impl_bounded_clamp_order_safe",
       "pattern": "let\\ pix_length\\ =\\ usize::try_from\\(w\\)\\.ok\\(\\)\\?\\.checked_mul\\(usize::try_from\\(h\\)\\.ok\\(\\)\\?\\)\\?;"
+    },
+    {
+      "id": "src.ferro_ui_free_desktop.dbus_wire_frame_budget_bounded",
+      "file": "src/FerroUI.FreeDesktop/dbus_wire.rs",
+      "law": "FerroLean.Src.FerroUIFreeDesktop.DbusWire.dbus_wire_frame_budget_bounded",
+      "pattern": "const\\ MAX_DBUS_MESSAGE_BYTES:\\ usize\\ =\\ 16\\ \\*\\ 1024\\ \\*\\ 1024;"
+    },
+    {
+      "id": "src.ferro_ui_free_desktop.dbus_wire_array_progress_strictly_decreases_remaining",
+      "file": "src/FerroUI.FreeDesktop/dbus_wire.rs",
+      "law": "FerroLean.Src.FerroUIFreeDesktop.DbusWire.dbus_wire_array_progress_strictly_decreases_remaining",
+      "pattern": "if\\ self\\.pos\\ <=\\ before\\ \\{"
     },
     {
       "id": "src.ferro_ui_free_desktop.event_event_type_contract",

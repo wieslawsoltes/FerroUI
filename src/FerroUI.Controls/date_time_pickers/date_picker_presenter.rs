@@ -108,6 +108,7 @@ ferro_impl_classes!(
     PickerPresenterBaseImpl
 );
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for DatePickerPresenter {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
@@ -143,6 +144,7 @@ impl FerroObjectImpl for DatePickerPresenter {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl TemplatedControlImpl for DatePickerPresenter {
     fn on_apply_template(this: &Self, e: &TemplateAppliedEventArgs) {
         Self::parent_on_apply_template(this, e);
@@ -232,6 +234,7 @@ impl TemplatedControlImpl for DatePickerPresenter {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl InputElementImpl for DatePickerPresenter {
     fn on_key_down(this: &Self, e: &KeyEventArgs) {
         if !e.handled() {

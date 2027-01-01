@@ -21,6 +21,7 @@ pub struct TopLevelGroup {
 ferro_class!(TopLevelGroup: FerroObject);
 ferro_class_info!(TopLevelGroup {});
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for TopLevelGroup {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);

@@ -66,6 +66,7 @@ ferro_properties! {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl InputElementImpl for CustomDrawingExampleControl {
     fn on_pointer_moved(this: &Self, e: &PointerEventArgs) {
         Self::parent_on_pointer_moved(this, e);
@@ -138,6 +139,7 @@ impl InputElementImpl for CustomDrawingExampleControl {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl VisualImpl for CustomDrawingExampleControl {
     fn render(this: &Self, context: &mut DrawingContext) {
         let bounds = this.bounds();

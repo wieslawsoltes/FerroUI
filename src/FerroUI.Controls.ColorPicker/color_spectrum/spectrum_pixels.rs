@@ -69,6 +69,7 @@ fn third_values(third: usize) -> &'static [f64] {
 /// We'll then blend between whichever colors our hue exists between - e.g., an orange color would use red and yellow with an opacity of 50%.
 /// This optimization does incur slightly more startup time initially since we have to generate multiple bitmaps at once instead of only one,
 /// but the running time savings after that are *huge* when we can just set an opacity instead of generating a brand new bitmap.
+#[optimize(speed)]
 pub(super) fn spectrum_pixels(
     shape: ColorSpectrumShape,
     components: ColorSpectrumComponents,
@@ -129,6 +130,7 @@ pub(super) fn spectrum_pixels(
 }
 
 /// The place of a pixel in a ring: its angle as a part of the whole one, and how far it is from the edge as a part of the radius.
+#[optimize(speed)]
 fn place_in_ring(x: f64, y: f64, radius: f64) -> (f64, f64) {
     let mut distance_from_radius = ((x - radius).powf(2.0) + (y - radius).powf(2.0)).sqrt();
 

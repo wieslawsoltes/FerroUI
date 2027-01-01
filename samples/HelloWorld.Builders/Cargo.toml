@@ -28,6 +28,8 @@ default = ["skia"]
 # (`--no-default-features --features vello-gpu`; `vello` is its CPU mode, `vello-hybrid` and
 # `vello-gpu` its GPU modes), so that a Vello build links no Skia.
 skia = ["ferroui-view/desktop"]
+skia-thin-dbus = ["ferroui-view/desktop-thin-dbus"]
+linux-thin-dbus = ["ferroui-view/linux-thin-dbus"]
 vello = ["ferroui-view/vello"]
 vello-hybrid = ["ferroui-view/vello-hybrid"]
 vello-gpu = ["ferroui-view/vello-gpu"]
@@ -35,7 +37,7 @@ vello-gpu = ["ferroui-view/vello-gpu"]
 [dependencies]
 ferroui-base = { workspace = true }
 ferroui-view = { workspace = true, features = ["desktop-platform"] }
-ferroui-themes-winui = { workspace = true }
+ferroui-themes-winui = { path = "../../src/FerroUI.Themes.WinUI", default-features = false }
 ferroui-markup-xaml = { workspace = true }
 
 [build-dependencies]

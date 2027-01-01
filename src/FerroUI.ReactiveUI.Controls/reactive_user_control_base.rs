@@ -46,6 +46,7 @@ ferro_impl_classes!(
     ContentControlImpl
 );
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for ReactiveUserControlBase {
     /// The constructor body: the view's activation is forwarded to its view model
     /// (`ViewModelPropertySync.ForwardActivation`).

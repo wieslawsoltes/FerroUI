@@ -55,6 +55,7 @@ ferro_class_info!(Viewport3D {
 });
 ferro_impl_classes!(Viewport3D: StyledElementImpl, InteractiveImpl, ControlImpl);
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for Viewport3D {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
@@ -75,6 +76,7 @@ impl FerroObjectImpl for Viewport3D {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl LayoutableImpl for Viewport3D {
     fn arrange_override(this: &Self, final_size: Size) -> Size {
         // The viewport of the scene is the arranged area: the camera takes its aspect ratio.
@@ -83,6 +85,7 @@ impl LayoutableImpl for Viewport3D {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl VisualImpl for Viewport3D {
     fn render(this: &Self, context: &mut DrawingContext) {
         let size = this.bounds().size();
@@ -96,6 +99,7 @@ impl VisualImpl for Viewport3D {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl InputElementImpl for Viewport3D {
     fn on_pointer_entered(this: &Self, e: &PointerEventArgs) {
         Self::parent_on_pointer_entered(this, e);

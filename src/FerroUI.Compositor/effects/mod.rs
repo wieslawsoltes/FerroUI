@@ -18,14 +18,16 @@ mod custom_effect_painting;
 pub use composition_effect_factory::CompositionEffectFactory;
 pub use custom_effect_painting::{
     custom_effect_graph_padding, pop_custom_effect_graph, push_custom_effect_graph,
+    try_pop_custom_effect_graph, try_push_custom_effect_graph,
 };
 pub(crate) use custom_effect_painting::{
-    pop_custom_effect_graph_impl, pop_custom_effect_graph_with, push_custom_effect_graph_impl,
-    push_custom_effect_graph_with,
+    install_custom_effect_graph_hooks, pop_custom_effect_graph_impl,
+    push_custom_effect_graph_impl, try_pop_custom_effect_graph_with,
+    try_push_custom_effect_graph_with,
 };
 pub use ferroui_rendering_contracts::rendering::composition::effects::{
     blur_amount_to_radius, effect_prewarm_names,
-    register_effect_prewarm, AlphaMaskEffect, ArithmeticCompositeEffect, BlendEffect, BlendEffectMode, BorderEffect,
+    AlphaMaskEffect, ArithmeticCompositeEffect, BlendEffect, BlendEffectMode, BorderEffect,
     CanvasComposite, CanvasEdgeBehavior, ColorMatrixEffect, ColorSourceEffect, CompositeEffect,
     CompositionEffectFactoryError, CompositionEffectFactoryLoadStatus, CompositionEffectSourceParameter,
     ConvolveMatrixEffect, CrossFadeEffect, EffectBorderMode, EffectOptimization, GaussianBlurEffect, GraphicsEffect,
@@ -45,3 +47,25 @@ pub(crate) use ferroui_rendering_contracts::rendering::composition::effects::{
     effect_prewarm_since, EffectColor, EffectMatrix,
     EffectNode, EffectNodeKind, EffectPropertyValue, EffectScalar, PixelOp,
 };
+
+/// Registers a composition effect for GPU program prewarming and installs the compositor's
+/// effect-graph prewarm painter lazily so applications that never prewarm effect graphs do not
+/// link [`crate::brushes::ServerCompositionEffectBrush`].
+pub fn register_effect_prewarm(
+    name: &str,
+    effect: impl Into<GraphicsEffect>,
+    animatable_properties: &[&str],
+) -> Result<(), CompositionEffectFactoryError> {
+    install_effect_graph_prewarm_hook();
+    ferroui_rendering_contracts::rendering::composition::effects::register_effect_prewarm(
+        name,
+        effect,
+        animatable_properties,
+    )
+}
+
+/// Ensures the compositor's effect-graph prewarm painter is installed for `ServerCompositionTarget::prewarm_effects`.
+#[doc(hidden)]
+pub fn install_effect_graph_prewarm_hook() {
+    crate::server::install_effect_graph_prewarm_hook();
+}

@@ -17,6 +17,7 @@ pub struct ToggleButtonAutomationPeer {
 ferro_class!(ToggleButtonAutomationPeer: ContentControlAutomationPeer);
 ferroui_base::ferro_class_info!(ToggleButtonAutomationPeer { interfaces: [Rc<dyn IToggleProvider> => ProviderAdapter::as_toggle_provider] });
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for ToggleButtonAutomationPeer {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);

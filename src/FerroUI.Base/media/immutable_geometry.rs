@@ -12,6 +12,7 @@ pub struct ImmutableGeometry {
 ferro_class!(ImmutableGeometry: Geometry);
 ferro_impl_classes!(ImmutableGeometry: FerroObjectImpl);
 
+#[crate::ferro_override]
 impl GeometryImpl for ImmutableGeometry {
     fn clone_geometry(this: &Self) -> Ref<Geometry> {
         ImmutableGeometry::new(this.platform_impl()).upcast()

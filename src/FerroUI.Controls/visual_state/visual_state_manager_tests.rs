@@ -255,6 +255,7 @@ ferro_class!(RecordingVisualStateManager: VisualStateManager);
 ferro_class_info!(RecordingVisualStateManager {});
 ferroui_base::ferro_impl_classes!(RecordingVisualStateManager: ferroui_base::FerroObjectImpl);
 
+#[ferroui_base::ferro_override]
 impl VisualStateManagerImpl for RecordingVisualStateManager {
     fn go_to_state_core(
         this: &Self,

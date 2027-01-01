@@ -36,6 +36,7 @@ ferro_class! {
 
 ferroui_base::ferro_impl_classes!(StyledElementAction: FerroObjectImpl, StyledElementImpl);
 
+#[ferroui_base::ferro_override]
 impl StyledElementActionImpl for StyledElementAction {
     fn execute(_this: &Self, _sender: Option<&BoxedValue>, _parameter: Option<&BoxedValue>) -> Option<BoxedValue> {
         panic!("StyledElementAction is abstract: 'execute' must be implemented by the deriving class")

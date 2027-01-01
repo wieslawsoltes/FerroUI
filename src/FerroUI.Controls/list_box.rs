@@ -40,6 +40,7 @@ ferro_impl_classes!(
 
 ferroui_base::ferro_impl_classes!(ListBox: FerroObjectImpl);
 
+#[ferroui_base::ferro_override]
 impl InputElementImpl for ListBox {
     fn on_key_down(this: &Self, e: &KeyEventArgs) {
         let hotkeys = this.get_platform_settings().map(|settings| settings.hotkey_configuration());
@@ -61,6 +62,7 @@ impl InputElementImpl for ListBox {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl TemplatedControlImpl for ListBox {
     fn on_apply_template(this: &Self, e: &TemplateAppliedEventArgs) {
         Self::parent_on_apply_template(this, e);
@@ -73,6 +75,7 @@ impl TemplatedControlImpl for ListBox {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl ItemsControlImpl for ListBox {
     fn create_container_for_item_override(
         _this: &Self,
@@ -88,6 +91,7 @@ impl ItemsControlImpl for ListBox {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl ControlImpl for ListBox {
     fn on_create_automation_peer(this: &Self) -> Ref<crate::automation::peers::AutomationPeer> {
         crate::automation::peers::ListBoxAutomationPeer::new(this).upcast()

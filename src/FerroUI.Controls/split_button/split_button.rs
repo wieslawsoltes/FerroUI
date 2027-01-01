@@ -79,12 +79,14 @@ ferroui_base::ferro_class_info!(SplitButton { new: SplitButton::new });
 
 ferro_impl_classes!(SplitButton: VisualImpl, LayoutableImpl, InteractiveImpl, ContentControlImpl);
 
+#[ferroui_base::ferro_override]
 impl ControlImpl for SplitButton {
     fn on_create_automation_peer(this: &Self) -> Ref<crate::automation::peers::AutomationPeer> {
         crate::automation::peers::SplitButtonAutomationPeer::new(this).upcast()
     }
 }
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for SplitButton {
     fn on_property_changed(this: &Self, e: &FerroPropertyChangedEventArgs<'_>) {
         if e.property() == Self::command_property().as_property() {
@@ -168,6 +170,7 @@ ferroui_base::ferro_overrides! { impl StyledElementImpl for SplitButton {
     }
 } }
 
+#[ferroui_base::ferro_override]
 impl InputElementImpl for SplitButton {
     fn is_enabled_core(this: &Self) -> bool {
         Self::parent_is_enabled_core(this) && this.command_can_execute.get()
@@ -215,6 +218,7 @@ impl InputElementImpl for SplitButton {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl TemplatedControlImpl for SplitButton {
     fn on_apply_template(this: &Self, e: &TemplateAppliedEventArgs) {
         Self::parent_on_apply_template(this, e);
@@ -264,6 +268,7 @@ impl TemplatedControlImpl for SplitButton {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl SplitButtonImpl for SplitButton {
     fn internal_is_checked(_this: &Self) -> bool {
         false

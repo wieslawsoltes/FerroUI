@@ -57,6 +57,7 @@ ferro_impl_classes!(
     SelectingItemsControlImpl
 );
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for FlipView {
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         Self::parent_on_property_changed(this, change);
@@ -70,6 +71,7 @@ impl FerroObjectImpl for FlipView {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl VisualImpl for FlipView {
     fn on_detached_from_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
         Self::parent_on_detached_from_visual_tree(this, e);
@@ -77,6 +79,7 @@ impl VisualImpl for FlipView {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl InputElementImpl for FlipView {
     fn on_pointer_moved(this: &Self, e: &PointerEventArgs) {
         Self::parent_on_pointer_moved(this, e);
@@ -89,6 +92,7 @@ impl InputElementImpl for FlipView {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl TemplatedControlImpl for FlipView {
     fn on_apply_template(this: &Self, e: &TemplateAppliedEventArgs) {
         Self::parent_on_apply_template(this, e);

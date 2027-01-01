@@ -89,6 +89,7 @@ ferroui_base::ferro_overrides! {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl StyledElementActionImpl for ThrottleAction {
     /// Executes the child actions unless they ran less than [`interval`](ThrottleAction::interval)
     /// ago. Returns nothing.

@@ -33,6 +33,7 @@ ferro_class! {
 
 ferroui_base::ferro_impl_classes!(PointerEventsBehavior: FerroObjectImpl, StyledElementImpl);
 
+#[ferroui_base::ferro_override]
 impl PointerEventsBehaviorImpl for PointerEventsBehavior {
     fn on_pointer_pressed(_this: &Self, _sender: &Interactive, _e: &PointerPressedEventArgs) {}
 

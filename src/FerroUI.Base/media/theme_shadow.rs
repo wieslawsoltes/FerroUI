@@ -70,6 +70,7 @@ ferro_impl_classes!(ThemeShadow: FerroObjectImpl);
 impl ThemeShadow {
     /// Creates the class data.
     pub fn construct() -> Self {
+        crate::visual::theme_shadow_register_hooks();
         Self {
             base: Shadow::construct(),
             receivers: UIElementWeakCollection::new(true),

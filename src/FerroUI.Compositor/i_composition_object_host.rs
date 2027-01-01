@@ -112,6 +112,7 @@ pub(crate) fn start_property_animation(
 
 /// Starts the implicit animation of a property that was just set to `value`.
 #[cold]
+#[optimize(size)]
 #[inline(never)]
 pub(crate) fn start_implicit_animation(
     host: &dyn ICompositionObjectHost,

@@ -26,6 +26,7 @@ crate::ferro_overrides! { impl FerroObjectImpl for ScaleTransform {
     }
 } }
 
+#[crate::ferro_override]
 impl TransformImpl for ScaleTransform {
     fn value(this: &Self) -> Matrix {
         Matrix::create_scale(this.scale_x(), this.scale_y())

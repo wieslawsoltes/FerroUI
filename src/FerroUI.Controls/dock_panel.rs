@@ -46,6 +46,7 @@ ferro_impl_classes!(
 
 ferroui_base::ferro_impl_classes!(DockPanel: FerroObjectImpl);
 
+#[ferroui_base::ferro_override]
 impl LayoutableImpl for DockPanel {
     /// Updates the desired size of the panel. Called by parent elements; this
     /// is the first pass of layout.
@@ -55,6 +56,7 @@ impl LayoutableImpl for DockPanel {
     /// side on which it is docked; left/right docked children are granted all
     /// vertical space for their entire width, and top/bottom docked children
     /// are granted all horizontal space for their entire height.
+    #[optimize(speed)]
     fn measure_override(this: &Self, available_size: Size) -> Size {
         let mut parent_width = 0.0;
         let mut parent_height = 0.0;
@@ -141,6 +143,7 @@ impl LayoutableImpl for DockPanel {
 
     /// The dock panel computes a position and final size for each of its
     /// children based upon their dock and sizing properties.
+    #[optimize(speed)]
     fn arrange_override(this: &Self, final_size: Size) -> Size {
         let children = this.children().snapshot();
         if children.is_empty() {

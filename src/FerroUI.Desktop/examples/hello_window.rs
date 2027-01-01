@@ -51,6 +51,7 @@ impl NewApplication for App {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl ApplicationImpl for App {
     fn initialize(this: &Self) {
         Self::parent_initialize(this);

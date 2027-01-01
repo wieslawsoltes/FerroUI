@@ -15,6 +15,7 @@ ferro_class!(ReleasePointerCaptureAction: StyledElementAction);
 ferro_class_info!(ReleasePointerCaptureAction { new: ReleasePointerCaptureAction::new });
 ferroui_base::ferro_impl_classes!(ReleasePointerCaptureAction: FerroObjectImpl, StyledElementImpl);
 
+#[ferroui_base::ferro_override]
 impl StyledElementActionImpl for ReleasePointerCaptureAction {
     /// Executes the action: the pointer of the pointer event args given as the parameter releases
     /// its capture.

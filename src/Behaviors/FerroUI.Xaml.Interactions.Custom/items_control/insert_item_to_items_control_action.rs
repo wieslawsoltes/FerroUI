@@ -56,6 +56,7 @@ ferro_properties! {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl StyledElementActionImpl for InsertItemToItemsControlAction {
     /// Executes the action.
     ///

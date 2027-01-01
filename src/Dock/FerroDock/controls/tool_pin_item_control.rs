@@ -32,11 +32,13 @@ ferro_class_info!(ToolPinItemControl {
     new: ToolPinItemControl::new
 });
 ferro_impl_classes!(ToolPinItemControl:FerroObjectImpl,StyledElementImpl,LayoutableImpl,InteractiveImpl,InputElementImpl,TemplatedControlImpl);
+#[ferroui_base::ferro_override]
 impl ControlImpl for ToolPinItemControl {
     fn on_create_automation_peer(this: &Self) -> Ref<AutomationPeer> {
         ToolPinItemControlAutomationPeer::new(this).upcast()
     }
 }
+#[ferroui_base::ferro_override]
 impl VisualImpl for ToolPinItemControl {
     fn on_attached_to_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
         Self::parent_on_attached_to_visual_tree(this, e);

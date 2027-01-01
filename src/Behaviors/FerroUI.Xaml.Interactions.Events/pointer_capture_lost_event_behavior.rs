@@ -27,6 +27,7 @@ ferro_class! {
 
 ferroui_base::ferro_impl_classes!(PointerCaptureLostEventBehavior: FerroObjectImpl, StyledElementImpl);
 
+#[ferroui_base::ferro_override]
 impl PointerCaptureLostEventBehaviorImpl for PointerCaptureLostEventBehavior {
     fn on_pointer_capture_lost(_this: &Self, _sender: &Interactive, _e: &PointerCaptureLostEventArgs) {}
 }

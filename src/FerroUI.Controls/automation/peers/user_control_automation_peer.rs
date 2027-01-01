@@ -11,6 +11,7 @@ pub struct UserControlAutomationPeer {
 ferro_class!(UserControlAutomationPeer: ControlAutomationPeer);
 ferroui_base::ferro_class_info!(UserControlAutomationPeer {});
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for UserControlAutomationPeer {}
 ferroui_base::ferro_impl_classes!(UserControlAutomationPeer: ControlAutomationPeerImpl);
 

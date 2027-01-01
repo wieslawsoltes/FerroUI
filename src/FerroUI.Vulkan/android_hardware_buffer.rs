@@ -238,8 +238,7 @@ pub fn context_ahb_capabilities(context: &dyn IVulkanPlatformGraphicsContext) ->
 #[cfg(target_os = "android")]
 pub mod android_live {
     use super::*;
-    use std::ffi::{c_void, CStr};
-    use std::ptr;
+    use std::ffi::c_void;
 
     /// Imported Vulkan `VkImage` + `VkDeviceMemory` backed by an Android `AHardwareBuffer`.
     pub struct ImportedAndroidHardwareBuffer {
@@ -326,12 +325,8 @@ pub mod android_live {
 
             // SAFETY: device handle and proc loader belong to `context`.
             let api = unsafe {
-                ash::Device::load_with(
-                    |name: &CStr| {
-                        name.to_str().map_or(ptr::null(), |n| {
-                            instance.get_device_proc_address(device_handle, n) as *const c_void
-                        })
-                    },
+                crate::unmanaged_interop::vulkan_global_api::load_device_with(
+                    &|n| instance.get_device_proc_address(device_handle, n),
                     context.device_handle(),
                 )
             };
@@ -410,7 +405,7 @@ pub mod android_live {
 mod android_importer {
     use crate::IVulkanPlatformGraphicsContext;
     use ash::vk::{self, Handle};
-    use std::ffi::{c_void, CStr};
+    use std::ffi::c_void;
     use std::sync::atomic::{AtomicBool, Ordering};
     use std::sync::{Arc, Mutex};
 
@@ -566,12 +561,8 @@ mod android_importer {
             }
             // SAFETY: device entry points resolved from the instance that owns `device_handle`.
             let api = unsafe {
-                ash::Device::load_with(
-                    |name: &CStr| {
-                        name.to_str().map_or(std::ptr::null(), |name| {
-                            instance.get_device_proc_address(device_handle, name) as *const c_void
-                        })
-                    },
+                crate::unmanaged_interop::vulkan_global_api::load_device_with(
+                    &|name| instance.get_device_proc_address(device_handle, name),
                     vk::Device::from_raw(device_handle as u64),
                 )
             };

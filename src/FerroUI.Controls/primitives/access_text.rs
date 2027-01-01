@@ -30,6 +30,7 @@ ferroui_base::ferro_impl_classes!(AccessText: StyledElementImpl);
 ferroui_base::ferro_impl_classes!(AccessText: LayoutableImpl);
 ferroui_base::ferro_impl_classes!(AccessText: InteractiveImpl);
 ferroui_base::ferro_impl_classes!(AccessText: InputElementImpl);
+#[ferroui_base::ferro_override]
 impl ControlImpl for AccessText {
     fn on_create_automation_peer(this: &Self) -> Ref<crate::automation::peers::AutomationPeer> {
         crate::automation::peers::NoneAutomationPeer::new(this).upcast()
@@ -49,6 +50,7 @@ ferroui_base::ferro_overrides! { impl FerroObjectImpl for AccessText {
     }
 } }
 
+#[ferroui_base::ferro_override]
 impl VisualImpl for AccessText {
     fn on_attached_to_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
         Self::parent_on_attached_to_visual_tree(this, e);
@@ -75,6 +77,7 @@ impl VisualImpl for AccessText {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl TextBlockImpl for AccessText {
     /// Renders the `AccessText` to a drawing context.
     fn render_core(this: &Self, context: &mut DrawingContext) {

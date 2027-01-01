@@ -85,6 +85,7 @@ ferro_impl_classes!(
     SelectingItemsControlImpl
 );
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for TestSelector {
     fn constructed(this: &Self) {
         ferroui_base::ferro_thread_local! {
@@ -173,6 +174,7 @@ ferro_impl_classes!(
     SelectingItemsControlImpl
 );
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for AlwaysSelectedTestSelectorHidingFirstContainers {
     fn constructed(this: &Self) {
         ferroui_base::ferro_thread_local! {
@@ -183,6 +185,7 @@ impl FerroObjectImpl for AlwaysSelectedTestSelectorHidingFirstContainers {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl ItemsControlImpl for AlwaysSelectedTestSelectorHidingFirstContainers {
     fn prepare_container_for_item_override(
         this: &Self,
@@ -224,6 +227,7 @@ ferro_impl_classes!(
     SelectingItemsControlImpl
 );
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for AlwaysSelectedTestSelectorDisablingFirstContainers {
     fn constructed(this: &Self) {
         ferroui_base::ferro_thread_local! {
@@ -234,6 +238,7 @@ impl FerroObjectImpl for AlwaysSelectedTestSelectorDisablingFirstContainers {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl ItemsControlImpl for AlwaysSelectedTestSelectorDisablingFirstContainers {
     fn prepare_container_for_item_override(
         this: &Self,

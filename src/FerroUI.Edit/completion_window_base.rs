@@ -74,7 +74,9 @@ ferroui_base::ferro_class_info!(CompletionWindowBase {
 ferro_impl_classes!(CompletionWindowBase:
     StyledElementImpl, VisualImpl, LayoutableImpl, InteractiveImpl, ControlImpl
 );
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for CompletionWindowBase {}
+#[ferroui_base::ferro_override]
 impl InputElementImpl for CompletionWindowBase {
     fn on_key_down(this: &Self, event: &KeyEventArgs) {
         Self::parent_on_key_down(this, event);
@@ -84,6 +86,7 @@ impl InputElementImpl for CompletionWindowBase {
         }
     }
 }
+#[ferroui_base::ferro_override]
 impl CompletionWindowBaseImpl for CompletionWindowBase {
     fn on_editor_updated(_this: &Self) {}
     fn close_on_focus_lost(_this: &Self) -> bool {

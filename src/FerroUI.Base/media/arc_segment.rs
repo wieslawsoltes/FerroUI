@@ -16,6 +16,7 @@ ferro_class!(ArcSegment: PathSegment);
 crate::ferro_class_info!(ArcSegment { new: ArcSegment::new });
 ferro_impl_classes!(ArcSegment: FerroObjectImpl);
 
+#[crate::ferro_override]
 impl PathSegmentImpl for ArcSegment {
     fn apply_to(this: &Self, ctx: &mut dyn IGeometryContext) {
         ctx.arc_to(

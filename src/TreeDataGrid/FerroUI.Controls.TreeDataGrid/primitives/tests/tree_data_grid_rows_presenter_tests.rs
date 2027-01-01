@@ -150,6 +150,7 @@ ferroui_base::ferro_impl_classes!(
     ControlImpl
 );
 
+#[ferroui_base::ferro_override]
 impl LayoutableImpl for CountingRowsPresenter {
     fn measure_override(this: &Self, available_size: Size) -> Size {
         this.measure_count.set(this.measure_count.get() + 1);

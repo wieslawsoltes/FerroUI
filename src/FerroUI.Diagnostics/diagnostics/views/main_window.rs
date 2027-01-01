@@ -80,6 +80,7 @@ ferroui_base::ferro_overrides! { impl StyledElementImpl for MainWindow {
     }
 } }
 
+#[ferroui_base::ferro_override]
 impl TopLevelImpl for MainWindow {
     fn on_closed(this: &Self) {
         Self::parent_on_closed(this);

@@ -237,6 +237,7 @@ struct MutableKey {
 }
 ferro_class!(MutableKey: Class1);
 ferro_impl_classes!(MutableKey: FerroObjectImpl, VisualImpl, crate::layout::LayoutableImpl);
+#[crate::ferro_override]
 impl StyledElementImpl for MutableKey {
     fn style_key_override(this: &Self) -> &'static TypeInfo {
         let callback = this.on_key.borrow_mut().take();
@@ -498,6 +499,7 @@ struct Keyed {
 }
 ferro_class!(Keyed: Class1);
 ferro_impl_classes!(Keyed: FerroObjectImpl, VisualImpl, crate::layout::LayoutableImpl);
+#[crate::ferro_override]
 impl StyledElementImpl for Keyed {
     fn style_key_override(this: &Self) -> &'static TypeInfo {
         this.key.get()

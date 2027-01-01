@@ -159,6 +159,7 @@ ferro_impl_classes!(
     TemplatedControlImpl
 );
 
+#[ferroui_base::ferro_override]
 impl ControlImpl for TreeView {
     fn on_create_automation_peer(this: &Self) -> Ref<crate::automation::peers::AutomationPeer> {
         TreeViewAutomationPeer::new(this).upcast()
@@ -167,6 +168,7 @@ impl ControlImpl for TreeView {
 
 ferroui_base::ferro_impl_classes!(TreeView: FerroObjectImpl);
 
+#[ferroui_base::ferro_override]
 impl InputElementImpl for TreeView {
     fn as_custom_keyboard_navigation(this: &Self) -> Option<&dyn ICustomKeyboardNavigation> {
         Some(this)
@@ -212,6 +214,7 @@ impl InputElementImpl for TreeView {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl ItemsControlImpl for TreeView {
     fn create_container_for_item_override(
         _this: &Self,
@@ -273,6 +276,7 @@ impl ItemsControlImpl for TreeView {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl TreeViewImpl for TreeView {
     fn should_trigger_selection(_this: &Self, selectable: &Visual, event_args: &PointerEventArgs) -> bool {
         ItemSelectionEventTriggers::should_trigger_selection(selectable, event_args)

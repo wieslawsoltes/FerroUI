@@ -71,6 +71,7 @@ struct Item {
 ferro_class!(Item: Control);
 ferro_impl_classes!(Item: StyledElementImpl, VisualImpl, LayoutableImpl, InteractiveImpl, InputElementImpl, ControlImpl);
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for Item {
     fn constructed(this: &Self) {
         register_selectable::<Item>();
@@ -1815,6 +1816,7 @@ mod list_box_tests {
         ControlImpl
     );
 
+    #[ferroui_base::ferro_override]
     impl StyledElementImpl for RootWithItems {
         fn is_logical_root(_this: &Self) -> bool {
             true

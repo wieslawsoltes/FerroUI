@@ -357,6 +357,7 @@ struct Drawn {
 crate::ferro_class!(Drawn: Visual);
 crate::ferro_impl_classes!(Drawn: FerroObjectImpl, StyledElementImpl);
 
+#[crate::ferro_override]
 impl crate::VisualImpl for Drawn {
     fn render(_this: &Self, _context: &mut crate::media::DrawingContext) {}
 }

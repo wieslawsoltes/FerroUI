@@ -62,6 +62,7 @@ ferroui_base::ferro_overrides! { impl StyledElementImpl for RoutedViewHost {
     }
 } }
 
+#[ferroui_base::ferro_override]
 impl VisualImpl for RoutedViewHost {
     /// `OnAttachedToVisualTree`: creates the navigation subscriptions once (`??=`); the base
     /// handler runs when they are created.

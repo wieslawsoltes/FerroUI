@@ -41,6 +41,7 @@ enum ArcFigure {
     Partial { start_point: Point, end_point: Point, radius: Size, is_large_arc: bool },
 }
 
+#[ferroui_base::ferro_override]
 impl ShapeImpl for Arc {
     fn create_defining_geometry(this: &Self) -> Option<Ref<Geometry>> {
         Some(match this.figure() {

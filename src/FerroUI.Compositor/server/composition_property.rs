@@ -38,6 +38,7 @@ impl CompositionProperty {
     }
 
     #[cold]
+    #[optimize(size)]
     #[inline(never)]
     fn give_id(&self) -> i32 {
         let id = NEXT_ID.fetch_add(1, Ordering::Relaxed);

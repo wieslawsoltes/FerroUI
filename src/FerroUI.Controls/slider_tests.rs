@@ -61,6 +61,7 @@ impl AdapterSlider {
         })
     }
 }
+#[ferroui_base::ferro_override]
 impl SliderImpl for AdapterSlider {
     fn snap_to_tick(c: &Self, v: f64) -> f64 {
         c.snaps.set(c.snaps.get() + 1);

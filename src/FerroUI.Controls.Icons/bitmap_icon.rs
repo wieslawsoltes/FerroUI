@@ -50,6 +50,7 @@ ferro_class!(BitmapIcon: IconElement);
 ferroui_base::ferro_class_info!(BitmapIcon { new: BitmapIcon::new });
 ferro_impl_classes!(BitmapIcon: StyledElementImpl, InteractiveImpl, InputElementImpl, ControlImpl, TemplatedControlImpl);
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for BitmapIcon {
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         Self::parent_on_property_changed(this, change);
@@ -64,6 +65,7 @@ impl FerroObjectImpl for BitmapIcon {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl LayoutableImpl for BitmapIcon {
     fn measure_override(this: &Self, available_size: Size) -> Size {
         this.displayed_bitmap().map_or_else(Size::default, |source| placement::measure(available_size, source.size()))
@@ -74,6 +76,7 @@ impl LayoutableImpl for BitmapIcon {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl VisualImpl for BitmapIcon {
     fn on_detached_from_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
         this.cancel_pending_load();

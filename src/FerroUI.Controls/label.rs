@@ -29,6 +29,7 @@ ferro_impl_classes!(
     ContentControlImpl
 );
 
+#[ferroui_base::ferro_override]
 impl ControlImpl for Label {
     fn on_create_automation_peer(this: &Self) -> Ref<crate::automation::peers::AutomationPeer> {
         crate::automation::peers::LabelAutomationPeer::new(this).upcast()
@@ -37,6 +38,7 @@ impl ControlImpl for Label {
 
 ferroui_base::ferro_impl_classes!(Label: FerroObjectImpl);
 
+#[ferroui_base::ferro_override]
 impl InputElementImpl for Label {
     fn on_access_key(this: &Self, e: &dyn IRoutedEventArgs) {
         this.label_activated(e);

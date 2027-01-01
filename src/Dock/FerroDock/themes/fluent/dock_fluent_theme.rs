@@ -31,6 +31,7 @@ pub struct DockFluentTheme {
 }
 ferro_class!(DockFluentTheme:Styles);
 ferro_class_info!(DockFluentTheme{new:DockFluentTheme::new,interfaces:[Rc<dyn IStyle> =>DockFluentTheme::style_of,Rc<dyn IResourceProvider> =>DockFluentTheme::resource_provider_of],markup:{constructors:[(Option<Rc<dyn IServiceProvider>>)=>DockFluentTheme::with_service_provider]}});
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for DockFluentTheme {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);

@@ -22,6 +22,7 @@ pub(crate) struct MdiDocumentControlAutomationPeer {
 ferro_class!(MdiDocumentControlAutomationPeer:ControlAutomationPeer);
 ferro_class_info!(MdiDocumentControlAutomationPeer{interfaces:[Rc<dyn IInvokeProvider> => MdiDocumentControlAutomationPeer::as_invoke_provider]});
 ferro_impl_classes!(MdiDocumentControlAutomationPeer:FerroObjectImpl,ControlAutomationPeerImpl);
+#[ferroui_base::ferro_override]
 impl AutomationPeerImpl for MdiDocumentControlAutomationPeer {
     fn get_class_name_core(_this: &Self) -> String {
         "MdiDocumentControl".into()

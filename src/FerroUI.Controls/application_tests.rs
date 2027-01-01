@@ -598,6 +598,7 @@ struct CountingApplication {
 ferroui_base::ferro_class!(CountingApplication: Application);
 ferroui_base::ferro_impl_classes!(CountingApplication: ferroui_base::FerroObjectImpl);
 
+#[ferroui_base::ferro_override]
 impl ApplicationImpl for CountingApplication {
     fn initialize(this: &Self) {
         Self::parent_initialize(this);

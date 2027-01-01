@@ -36,6 +36,7 @@ ferro_impl_classes!(
 );
 ferro_class_info!(ScreenPage { new: ScreenPage::new });
 
+#[ferroui_base::ferro_override]
 impl VisualImpl for ScreenPage {
     fn bypass_flow_direction_policies(_this: &Self) -> bool {
         true
@@ -135,6 +136,7 @@ fn flag(value: bool) -> &'static str {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl VisualImpl for ScreensPagePresenter {
     fn render(this: &Self, context: &mut DrawingContext) {
         Self::parent_render(this, context);

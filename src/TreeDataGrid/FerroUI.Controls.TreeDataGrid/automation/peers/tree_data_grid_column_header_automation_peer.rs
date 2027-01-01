@@ -16,10 +16,13 @@ pub struct TreeDataGridColumnHeaderAutomationPeer {
 ferro_class!(TreeDataGridColumnHeaderAutomationPeer: ContentControlAutomationPeer);
 ferroui_base::ferro_class_info!(TreeDataGridColumnHeaderAutomationPeer {});
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for TreeDataGridColumnHeaderAutomationPeer {}
 
+#[ferroui_base::ferro_override]
 impl ControlAutomationPeerImpl for TreeDataGridColumnHeaderAutomationPeer {}
 
+#[ferroui_base::ferro_override]
 impl AutomationPeerImpl for TreeDataGridColumnHeaderAutomationPeer {
     fn get_automation_control_type_core(_this: &Self) -> AutomationControlType {
         AutomationControlType::HeaderItem

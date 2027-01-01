@@ -59,8 +59,11 @@ fn has_memory_of_its_own<S: StyledValue>() -> bool {
 /// What a value type has of its own, for the code that is compiled once for its storage type `S`:
 /// a constant for each value type.
 pub(crate) struct ValueForm<S: 'static> {
-    /// The value type and its name.
-    value_type: fn() -> (TypeId, &'static str),
+    /// The value type's runtime identifier.
+    type_id: TypeId,
+    /// The Rust type name when `original-names` is disabled.
+    #[cfg(not(feature = "original-names"))]
+    type_name: fn() -> &'static str,
     /// The members of the value type, when it is an enumeration ([`StyledValue::MEMBERS`]).
     members: fn() -> Option<&'static EnumMembers>,
     // The way between the value type and a storage type `S` that is another type. There is none for a type that is its own storage type,
@@ -89,7 +92,9 @@ impl<T: StyledValue> FormOf<T> {
     /// A storage type that is not shared has one value type, itself.
     const IS_KEPT_AS_ANOTHER: bool = T::Storage::SHARED_STORAGE && !T::HAS_MEMBERS;
     const FORM: ValueForm<T::Storage> = ValueForm {
-        value_type: || (TypeId::of::<T>(), crate::type_names::stored_name::<T>()),
+        type_id: TypeId::of::<T>(),
+        #[cfg(not(feature = "original-names"))]
+        type_name: crate::type_names::stored_name::<T>,
         members: T::members,
         store: if Self::IS_KEPT_AS_ANOTHER {
             Some(|value, target| {
@@ -122,6 +127,18 @@ impl<S: 'static> ValueForm<S> {
     /// The form of the value type `T`.
     pub(crate) const fn of<T: StyledValue<Storage = S>>() -> &'static Self {
         const { &FormOf::<T>::FORM }
+    }
+
+    #[inline]
+    fn type_name(&self) -> &'static str {
+        #[cfg(feature = "original-names")]
+        {
+            ""
+        }
+        #[cfg(not(feature = "original-names"))]
+        {
+            (self.type_name)()
+        }
     }
 }
 
@@ -179,12 +196,12 @@ impl<S: StyledValue> StoredProperty<S> {
             }
         }
         debug_assert!(
-            S::SHARED_STORAGE || (form.value_type)().0 == TypeId::of::<S>(),
+            S::SHARED_STORAGE || form.type_id == TypeId::of::<S>(),
             "a storage type that is not shared has one value type"
         );
         let init = FerroPropertyInit { inherits, is_attached, is_direct: false, is_read_only: false };
         let property: &'static Self = Box::leak(Box::new(Self {
-            base: styled_base(name, owner_type, init, notifying, form.value_type, form.members, validate.is_some()),
+            base: styled_base(name, owner_type, init, notifying, form.type_id, form.type_name(), form.members, validate.is_some()),
             routes: StyledRoutes::new(),
             form,
             metadata: MetadataTable::new(host_type, metadata),
@@ -538,12 +555,14 @@ impl<T: StyledValue> StyledProperty<T> {
 // type.
 
 #[cold]
+#[optimize(size)]
 #[inline(never)]
 fn default_not_valid(name: &str) -> ! {
     panic!("default value is not valid for property '{name}'")
 }
 
 #[cold]
+#[optimize(size)]
 #[inline(never)]
 fn routes_already_set() -> ! {
     panic!("property routes are already set")
@@ -599,11 +618,11 @@ fn styled_base(
     owner_type: &'static TypeInfo,
     init: FerroPropertyInit,
     notifying: Option<NotifyingCallback>,
-    value_type: fn() -> (TypeId, &'static str),
+    property_type: TypeId,
+    property_type_name: &'static str,
     members: fn() -> Option<&'static EnumMembers>,
     validates: bool,
 ) -> FerroProperty {
-    let (property_type, property_type_name) = value_type();
     FerroProperty::new_core(name, owner_type, init, notifying, property_type, property_type_name)
         .with_members(members())
         .with_validation(validates)
@@ -922,6 +941,7 @@ impl PropertyRoutes for StyledRoutes {
 /// The untyped write of a value that is not of the value type: a marker, or a value to convert.
 /// Compiled once, and out of the way of the write of a value of the value type.
 #[cold]
+#[optimize(size)]
 #[inline(never)]
 fn set_other_styled_value(
     property: &'static FerroProperty,

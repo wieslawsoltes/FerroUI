@@ -60,7 +60,12 @@ ferro_class! {
 
 crate::ferro_impl_classes!(XamlCompositionBrushBase: FerroObjectImpl);
 
+#[crate::ferro_override]
 impl BrushImpl for XamlCompositionBrushBase {
+    fn to_brush_interface(this: &Self) -> std::rc::Rc<dyn crate::media::IBrush> {
+        std::rc::Rc::new(crate::media::ref_adapter::RefAdapter(this.to_ref()))
+    }
+
     fn factory(_this: &Self) -> Option<ServerBrushFactory> {
         Some(|c| ServerXamlCompositionBrush::new(c))
     }
@@ -107,6 +112,7 @@ impl BrushImpl for XamlCompositionBrushBase {
     }
 }
 
+#[crate::ferro_override]
 impl XamlCompositionBrushBaseImpl for XamlCompositionBrushBase {
     fn on_connected(_this: &Self) {}
 

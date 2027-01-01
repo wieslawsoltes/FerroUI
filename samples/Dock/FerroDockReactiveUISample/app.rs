@@ -35,6 +35,7 @@ impl NewApplication for App {
         Self::new()
     }
 }
+#[ferroui_base::ferro_override]
 impl ApplicationImpl for App {
     fn initialize(this: &Self) {
         Self::set_theme_manager(Some(DockFluentThemeManager::new()));

@@ -32,6 +32,7 @@ ferro_class! {
 
 ferroui_base::ferro_impl_classes!(RoutedEventTrigger: FerroObjectImpl, StyledElementImpl, StyledElementBehaviorImpl, DisposingTriggerImpl);
 
+#[ferroui_base::ferro_override]
 impl RoutedEventTriggerImpl for RoutedEventTrigger {
     fn routed_event(_this: &Self) -> RoutedEvent {
         panic!("RoutedEventTrigger is abstract: 'routed_event' must be implemented by the deriving class")

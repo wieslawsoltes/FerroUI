@@ -11,6 +11,7 @@ pub struct NativeMenuBarAutomationPeer {
 ferro_class!(NativeMenuBarAutomationPeer: ControlAutomationPeer);
 ferroui_base::ferro_class_info!(NativeMenuBarAutomationPeer {});
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for NativeMenuBarAutomationPeer {}
 ferroui_base::ferro_impl_classes!(NativeMenuBarAutomationPeer: ControlAutomationPeerImpl);
 

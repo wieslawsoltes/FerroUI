@@ -61,6 +61,7 @@ impl LayerWrapper {
 
 const POPOVER_TRIGGER_ZONE_HEIGHT: f64 = 1.0;
 
+#[ferroui_base::ferro_override]
 impl InputElementImpl for TopLevelHost {
     fn on_pointer_moved(this: &Self, e: &PointerEventArgs) {
         Self::parent_on_pointer_moved(this, e);

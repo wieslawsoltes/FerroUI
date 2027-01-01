@@ -114,6 +114,7 @@ pub struct StateTrigger {
 ferro_class!(StateTrigger: StateTriggerBase);
 ferro_class_info!(StateTrigger { new: StateTrigger::new, markup: { namespace: "FerroUI.Controls" } });
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for StateTrigger {
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         Self::parent_on_property_changed(this, change);
@@ -163,6 +164,7 @@ pub struct AdaptiveTrigger {
 ferro_class!(AdaptiveTrigger: StateTriggerBase);
 ferro_class_info!(AdaptiveTrigger { new: AdaptiveTrigger::new, markup: { namespace: "FerroUI.Controls" } });
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for AdaptiveTrigger {
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         Self::parent_on_property_changed(this, change);

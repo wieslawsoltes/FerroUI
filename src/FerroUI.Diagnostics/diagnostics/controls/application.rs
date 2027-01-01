@@ -44,6 +44,7 @@ ferro_properties! {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for Application {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);

@@ -15,6 +15,7 @@ ferro_class!(ChartLegend: FerroObject);
 ferro_class_info!(ChartLegend {
     new: ChartLegend::new
 });
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for ChartLegend {}
 impl ChartLegend {
     pub fn construct() -> Self {
@@ -48,6 +49,7 @@ ferro_class!(HeatLegend: ChartLegend);
 ferro_class_info!(HeatLegend {
     new: HeatLegend::new
 });
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for HeatLegend {}
 impl HeatLegend {
     pub fn construct() -> Self {

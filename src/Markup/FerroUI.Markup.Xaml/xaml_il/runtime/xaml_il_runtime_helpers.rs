@@ -145,6 +145,7 @@ pub(crate) struct DeferredCapture {
 
 /// The error of a provider without a service that deferred content needs (#567).
 #[cold]
+#[optimize(size)]
 #[inline(never)]
 pub(super) fn service_missing(service: &str) -> XamlLoadError {
     XamlLoadError::with_message(format!("Service {service} hasn't been registered"))

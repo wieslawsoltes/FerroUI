@@ -81,6 +81,7 @@ ferro_properties! { impl InfoBarPanel {
     );
 } }
 
+#[ferroui_base::ferro_override]
 impl LayoutableImpl for InfoBarPanel {
     fn measure_override(this: &Self, available_size: Size) -> Size {
         let mut total_width = 0.0_f64;

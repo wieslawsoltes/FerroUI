@@ -19,6 +19,7 @@ macro_rules! define_dock_tab_strip_item_peer {
             fn build_state_text(_this:&Self,_dockable:Option<Rc<dyn IDockable>>)->String {panic!("abstract typed peer dispatch requires a concrete peer")}
             fn invoke(this:&Self) {Helper::try_activate_dockable(model_projection::dockable(this.owner.data_context().as_ref()));this.owner.set_is_selected(true);this.owner.focus();}
         }
+        #[ferroui_base::ferro_override]
         impl AutomationPeerImpl for $name {
             fn get_class_name_core(this:&Self)->String {this.class_name()}
             fn get_automation_control_type_core(_this:&Self)->AutomationControlType {AutomationControlType::TabItem}

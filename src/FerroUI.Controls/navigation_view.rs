@@ -921,6 +921,7 @@ impl NavigationView {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for NavigationView {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
@@ -999,12 +1000,14 @@ impl FerroObjectImpl for NavigationView {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl ControlImpl for NavigationView {
     fn on_create_automation_peer(this: &Self) -> Ref<AutomationPeer> {
         NavigationViewAutomationPeer::new(this).upcast()
     }
 }
 
+#[ferroui_base::ferro_override]
 impl LayoutableImpl for NavigationView {
     fn apply_template(this: &Self) {
         let template = this.template();
@@ -1042,6 +1045,7 @@ impl LayoutableImpl for NavigationView {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl InputElementImpl for NavigationView {
     fn on_got_focus(this: &Self, e: &FocusChangedEventArgs) {
         Self::parent_on_got_focus(this, e);
@@ -1095,6 +1099,7 @@ impl InputElementImpl for NavigationView {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl TemplatedControlImpl for NavigationView {
     fn on_apply_template(this: &Self, args: &TemplateAppliedEventArgs) {
         this.indicator_animation.clear();
@@ -2867,6 +2872,7 @@ impl NavigationView {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl VisualImpl for NavigationView {
     fn on_attached_to_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
         Self::parent_on_attached_to_visual_tree(this, e);

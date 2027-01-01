@@ -215,6 +215,7 @@ impl IChildIndexProvider for PanelIndexProvider {
 ferro_class!(TestPanel: Layoutable);
 ferro_impl_classes!(TestPanel: VisualImpl, LayoutableImpl);
 
+#[crate::ferro_override]
 impl FerroObjectImpl for TestPanel {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);

@@ -14,6 +14,7 @@ pub struct TabbedPageAutomationPeer {
 ferro_class!(TabbedPageAutomationPeer: ControlAutomationPeer);
 ferroui_base::ferro_class_info!(TabbedPageAutomationPeer {});
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for TabbedPageAutomationPeer {}
 ferroui_base::ferro_impl_classes!(TabbedPageAutomationPeer: ControlAutomationPeerImpl);
 

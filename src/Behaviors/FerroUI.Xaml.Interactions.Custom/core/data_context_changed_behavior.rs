@@ -31,6 +31,7 @@ ferro_class! {
 
 ferroui_base::ferro_impl_classes!(DataContextChangedBehavior: FerroObjectImpl, StyledElementImpl);
 
+#[ferroui_base::ferro_override]
 impl DataContextChangedBehaviorImpl for DataContextChangedBehavior {
     fn on_data_context_changed_event_override(_this: &Self) -> Rc<dyn IDisposable> {
         panic!("DataContextChangedBehavior is abstract: 'on_data_context_changed_event_override' must be implemented by the deriving class")

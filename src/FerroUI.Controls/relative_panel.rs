@@ -34,6 +34,7 @@ ferro_impl_classes!(
 
 ferroui_base::ferro_impl_classes!(RelativePanel: FerroObjectImpl);
 
+#[ferroui_base::ferro_override]
 impl LayoutableImpl for RelativePanel {
     fn measure_override(this: &Self, available_size: Size) -> Size {
         // The graph is taken out of its cell for the duration of the pass:

@@ -176,6 +176,7 @@ impl ProbedControl {
         })
     }
 }
+#[ferroui_base::ferro_override]
 impl VisualImpl for ProbedControl {
     fn on_attached_to_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
         Self::parent_on_attached_to_visual_tree(this, e);
@@ -211,6 +212,7 @@ impl ProbedBorder {
         })
     }
 }
+#[ferroui_base::ferro_override]
 impl VisualImpl for ProbedBorder {
     fn on_attached_to_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
         Self::parent_on_attached_to_visual_tree(this, e);

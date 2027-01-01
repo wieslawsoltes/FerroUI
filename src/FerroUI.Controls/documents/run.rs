@@ -20,6 +20,7 @@ ferroui_base::ferro_class_info!(Run { new: Run::new });
 ferroui_base::ferro_impl_classes!(Run: StyledElementImpl);
 ferroui_base::ferro_impl_classes!(Run: TextElementImpl);
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for Run {
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         Self::parent_on_property_changed(this, change);
@@ -32,6 +33,7 @@ impl FerroObjectImpl for Run {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl InlineImpl for Run {
     fn build_text_run(this: &Self, text_runs: &mut Vec<Rc<dyn TextRun>>) {
         let text = this.text().unwrap_or_default();

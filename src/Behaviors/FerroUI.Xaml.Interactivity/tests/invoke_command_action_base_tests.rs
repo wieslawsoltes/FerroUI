@@ -16,6 +16,7 @@ struct TestInvokeCommandAction {
 ferro_class!(TestInvokeCommandAction: InvokeCommandActionBase);
 ferroui_base::ferro_impl_classes!(TestInvokeCommandAction: FerroObjectImpl, StyledElementImpl);
 
+#[ferroui_base::ferro_override]
 impl StyledElementActionImpl for TestInvokeCommandAction {
     fn execute(_this: &Self, _sender: Option<&BoxedValue>, _parameter: Option<&BoxedValue>) -> Option<BoxedValue> {
         None

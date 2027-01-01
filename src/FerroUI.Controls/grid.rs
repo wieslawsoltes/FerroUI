@@ -307,6 +307,7 @@ ferroui_base::ferro_impl_classes!(Grid: FerroObjectImpl);
 /// layout can see.
 const STAR_SHARE_SLACK: f64 = 1.0 / 65536.0;
 
+#[ferroui_base::ferro_override]
 impl LayoutableImpl for Grid {
     /// Content measurement.
     /// The measure hold of a grid (desktop-performance.md section 9.15), in two shapes:
@@ -439,6 +440,7 @@ impl LayoutableImpl for Grid {
         hold.contains(constraint).then_some(hold)
     }
 
+    #[optimize(speed)]
     fn measure_override(this: &Self, constraint: Size) -> Size {
         let padding = this.padding();
         let constraint = constraint.deflate(padding);
@@ -748,6 +750,7 @@ impl LayoutableImpl for Grid {
     }
 
     /// Content arrangement.
+    #[optimize(speed)]
     fn arrange_override(this: &Self, arrange_size: Size) -> Size {
         this.set_flags(true, FLAG_ARRANGE_OVERRIDE_IN_PROGRESS);
         let _in_progress = FlagGuard(this, FLAG_ARRANGE_OVERRIDE_IN_PROGRESS);
@@ -812,6 +815,7 @@ impl LayoutableImpl for Grid {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl PanelImpl for Grid {
     fn children_changed(this: &Self, e: &NotifyCollectionChangedEventArgs<'_, Ref<Control>>) {
         this.set_cells_structure_dirty(true);
@@ -2993,7 +2997,9 @@ ferro_impl_classes!(
     ControlImpl
 );
 
+#[ferroui_base::ferro_override]
 impl VisualImpl for GridLinesRenderer {
+    #[optimize(speed)]
     fn render(this: &Self, drawing_context: &mut ferroui_base::media::DrawingContext) {
         let Some(grid) = this.get_visual_parent_of_type::<Grid>() else { return };
 

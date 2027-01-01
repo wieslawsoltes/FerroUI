@@ -497,6 +497,7 @@ impl ValueStore {
 
     /// The bits of the properties that still have the value of the state the element comes from.
     #[cold]
+    #[optimize(size)]
     #[inline(never)]
     fn untold_presence(&self) -> u64 {
         let Some(going) = self.going() else { return 0 };
@@ -514,6 +515,7 @@ impl ValueStore {
     }
 
     #[cold]
+    #[optimize(size)]
     #[inline(never)]
     fn with_told_winner<R>(&self, id: u32, read: impl FnOnce(&Winner) -> R) -> Option<R> {
         let going = self.going()?;
@@ -2028,6 +2030,7 @@ impl ValueStore {
     /// Of two properties that frames of the element give at one place, whether the first is told before the second: the one of the stronger frame, and of one
     /// frame as its entries are.
     #[cold]
+    #[optimize(size)]
     fn is_before_in_frames(&self, first: &FerroProperty, second: &FerroProperty) -> bool {
         let Some(rare) = self.rare.get() else { return false };
         let at = |property: &FerroProperty| {
@@ -2158,6 +2161,7 @@ impl ValueStore {
     }
 
     #[cold]
+    #[optimize(size)]
     #[inline(never)]
     fn value_changes_on_the_way(&self, owner: &FerroObject) {
         let Some(going) = self.going() else { return };

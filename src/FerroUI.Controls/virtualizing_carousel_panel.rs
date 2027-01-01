@@ -107,6 +107,7 @@ ferro_class!(VirtualizingCarouselPanel: VirtualizingPanel);
 ferroui_base::ferro_class_info!(VirtualizingCarouselPanel { new: VirtualizingCarouselPanel::new });
 ferro_impl_classes!(VirtualizingCarouselPanel: StyledElementImpl, InteractiveImpl, ControlImpl, PanelImpl);
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for VirtualizingCarouselPanel {
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         Self::parent_on_property_changed(this, change);
@@ -159,6 +160,7 @@ impl FerroObjectImpl for VirtualizingCarouselPanel {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl VisualImpl for VirtualizingCarouselPanel {
     fn on_attached_to_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
         Self::parent_on_attached_to_visual_tree(this, e);
@@ -172,6 +174,7 @@ impl VisualImpl for VirtualizingCarouselPanel {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl LayoutableImpl for VirtualizingCarouselPanel {
     fn measure_override(this: &Self, available_size: Size) -> Size {
         if this.uses_viewport_fraction_layout() {
@@ -212,12 +215,14 @@ impl LayoutableImpl for VirtualizingCarouselPanel {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl InputElementImpl for VirtualizingCarouselPanel {
     fn as_scrollable(this: &Self) -> Option<&dyn IScrollable> {
         Some(this)
     }
 }
 
+#[ferroui_base::ferro_override]
 impl VirtualizingPanelImpl for VirtualizingCarouselPanel {
     fn on_items_control_changed(this: &Self, old_value: Option<&Ref<ItemsControl>>) {
         Self::parent_on_items_control_changed(this, old_value);

@@ -145,7 +145,7 @@ fn to_premul_rgba(pixels: &[u8], channels: usize) -> Vec<u8> {
     rgba
 }
 
-fn decode_png(bytes: &[u8]) -> io::Result<Decoded> {
+pub(crate) fn decode_png(bytes: &[u8]) -> io::Result<Decoded> {
     let mut decoder = png::Decoder::new(io::Cursor::new(bytes));
     // Palettes, low bit depths and transparency chunks are expanded and
     // sixteen bits a channel are reduced to eight.

@@ -23,6 +23,7 @@ ferro_impl_classes!(CompletionTipContentControl:
     StyledElementImpl, VisualImpl, LayoutableImpl, InteractiveImpl, InputElementImpl,
     ControlImpl, TemplatedControlImpl, ContentControlImpl
 );
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for CompletionTipContentControl {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);

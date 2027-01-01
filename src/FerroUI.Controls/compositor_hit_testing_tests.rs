@@ -59,6 +59,7 @@ ferro_impl_classes!(
     ControlImpl
 );
 
+#[ferroui_base::ferro_override]
 impl VisualImpl for CustomHitTestBorder {
     fn custom_hit_test(this: &Self, point: Point) -> Option<bool> {
         Some(this.hit_test(point))

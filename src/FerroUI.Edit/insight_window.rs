@@ -36,6 +36,7 @@ ferro_properties! { impl InsightWindow {
         FerroProperty::register::<InsightWindow, _>("Content", None)
     }
 } }
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for InsightWindow {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
@@ -59,6 +60,7 @@ impl FerroObjectImpl for InsightWindow {
         }
     }
 }
+#[ferroui_base::ferro_override]
 impl CompletionWindowBaseImpl for InsightWindow {
     fn on_editor_updated(this: &Self) {
         Self::parent_on_editor_updated(this);
