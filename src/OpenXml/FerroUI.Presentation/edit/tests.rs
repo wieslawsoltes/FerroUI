@@ -11,7 +11,7 @@ use ferroui_platform_core::FerroLocator;
 use ferroui_render::Renderer;
 use ferroui_rendering_contracts::platform::{IFontManagerImpl, IPlatformRenderInterface, ITextShaperImpl};
 
-fn editor() -> Editor {
+pub(super) fn editor() -> Editor {
     let backend = Renderer::new().unwrap();
     let locator = FerroLocator::current_mutable();
     locator.bind::<dyn IFontManagerImpl>().to_constant(backend.font_manager().clone());
@@ -53,7 +53,7 @@ fn text_of(editor: &Editor, id: u32) -> String {
 /// Checks that what was made can be saved, that every part is valid, and that nothing leads to a
 /// part that is not there.
 #[track_caller]
-fn check(editor: &Editor) -> Presentation {
+pub(super) fn check(editor: &Editor) -> Presentation {
     let bytes = editor.document().save().unwrap();
     let back = Presentation::open(bytes).unwrap();
     let package = back.package();

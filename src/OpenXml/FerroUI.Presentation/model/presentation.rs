@@ -110,6 +110,8 @@ pub struct Presentation {
     /// The properties of the document: the title, the author and so on.
     pub properties: Arc<CoreProperties>,
     are_properties_changed: bool,
+    /// The parts that were added since the file was opened.
+    added: Vec<Arc<str>>,
 }
 
 /// The lists of `p:presentation` that are not kept in its element.
@@ -197,6 +199,7 @@ impl Presentation {
             default_text: Arc::new(default_text),
             properties: Arc::new(CoreProperties::read(&package).unwrap_or_default()),
             are_properties_changed: false,
+            added: Vec::new(),
             root: Arc::new(root),
             is_root_changed: false,
             package: Arc::new(package),
@@ -719,12 +722,31 @@ impl Presentation {
         let stem = if content_type.starts_with("image/") { "/ppt/media/image" } else { "/ppt/media/media" };
         let uri = self.package.free_uri(stem, extension);
         Arc::make_mut(&mut self.package).add_part(&uri, content_type, data);
+        self.added.push(uri.as_str().into());
         uri
+    }
+
+    /// How many relationships of sheets and of other parts lead to a part.
+    pub fn uses_of_part(&self, uri: &str) -> usize {
+        let count = |source: &str, relationships: &Relationships| {
+            let leads = |known: &&ferroui_openxml::Relationship| {
+                !known.external && resolve_target(source, &known.target).eq_ignore_ascii_case(uri)
+            };
+            relationships.iter().filter(leads).count()
+        };
+        let changed: Vec<&Arc<SheetEntry>> = self.entries().filter(|entry| entry.is_changed).collect();
+        let is_changed = |uri: &str| changed.iter().any(|entry| entry.uri.eq_ignore_ascii_case(uri));
+        let others = self.package.parts().iter().map(|part| part.uri()).filter(|uri| !is_changed(uri));
+        others.map(|source| count(source, self.package.rels(source))).sum::<usize>()
+            + changed.iter().map(|entry| count(&entry.uri, &entry.get(&self.package).relationships)).sum::<usize>()
     }
 
     /// Adds a part with its relationships, or replaces one.
     pub fn add_part(&mut self, uri: &str, content_type: &str, data: Vec<u8>, relationships: Option<Relationships>) {
         let package = Arc::make_mut(&mut self.package);
+        if package.part(uri).is_none() {
+            self.added.push(uri.into());
+        }
         package.add_part(uri, content_type, data);
         if let Some(relationships) = relationships {
             *package.rels_mut(uri) = relationships;
@@ -873,7 +895,8 @@ impl Presentation {
         }
         self.write_root(&mut package);
         let after = reachable(&package);
-        let gone: Vec<String> = before.into_iter().filter(|uri| !after.contains(uri)).collect();
+        let added = self.added.iter().map(|uri| uri.to_ascii_lowercase());
+        let gone: Vec<String> = before.into_iter().chain(added).filter(|uri| !after.contains(uri)).collect();
         for uri in gone {
             package.remove_part(&uri);
         }
@@ -979,9 +1002,34 @@ pub(super) fn rebase(sheet: &mut Sheet, uri: &str) {
     (sheet.relationships, sheet.uri) = (Arc::new(relationships), uri.into());
 }
 
+/// The relationships that an element of the sheet names.
+const NAMED: [&str; 13] = [
+    rel::IMAGE,
+    rel::CHART,
+    rel::EXTENDED_CHART,
+    rel::HYPERLINK,
+    rel::VIDEO,
+    rel::AUDIO,
+    rel::MEDIA,
+    rel::EMBEDDED_OBJECT,
+    rel::EMBEDDED_PACKAGE,
+    rel::DIAGRAM_DATA,
+    rel::DIAGRAM_LAYOUT_DEFINITION,
+    rel::DIAGRAM_STYLE,
+    rel::DIAGRAM_COLORS,
+];
+
 fn write_sheet(package: &mut Package, sheet: &Sheet) {
-    package.add_part(&sheet.uri, sheet.kind.content_type(), sheet.write().to_part());
-    *package.rels_mut(&sheet.uri) = Relationships::clone(&sheet.relationships);
+    let element = sheet.write();
+    let mut used = FxHashSet::default();
+    element.visit(&mut |element| {
+        used.extend(element.attributes.iter().filter(|known| known.ns == Ns::R).map(|known| known.value.clone()));
+    });
+    let mut relationships = Relationships::clone(&sheet.relationships);
+    // What was deleted does not stay in the file. Other relationships say something on their own.
+    relationships.retain(|known| used.contains(&known.id) || !NAMED.contains(&&*known.rel_type));
+    package.add_part(&sheet.uri, sheet.kind.content_type(), element.to_part());
+    *package.rels_mut(&sheet.uri) = relationships;
 }
 
 /// Writes the list of the layouts to a master, when it is not the same as in the file.
