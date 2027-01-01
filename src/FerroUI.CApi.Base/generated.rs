@@ -4984,6 +4984,23 @@ pub mod enums {
         }
     }
 
+    /// The member of `ferroui_base::platform::notifications::AppNotificationActivationType` with the value `value`.
+    pub fn app_notification_activation_type_from(value: i32) -> Outcome<::ferroui_base::platform::notifications::AppNotificationActivationType> {
+        match value {
+            0 => Ok(::ferroui_base::platform::notifications::AppNotificationActivationType::Foreground),
+            1 => Ok(::ferroui_base::platform::notifications::AppNotificationActivationType::Background),
+            _ => Err(shim::fault(shim::FERRO_INVALID_ARGUMENT, "the value is not a member of the enumeration")),
+        }
+    }
+
+    /// The value of a member of `ferroui_base::platform::notifications::AppNotificationActivationType`.
+    pub fn app_notification_activation_type_to(value: ::ferroui_base::platform::notifications::AppNotificationActivationType) -> i32 {
+        match value {
+            ::ferroui_base::platform::notifications::AppNotificationActivationType::Foreground => 0,
+            ::ferroui_base::platform::notifications::AppNotificationActivationType::Background => 1,
+        }
+    }
+
     /// The member of `ferroui_base::platform::notifications::AppNotificationButtonStyle` with the value `value`.
     pub fn app_notification_button_style_from(value: i32) -> Outcome<::ferroui_base::platform::notifications::AppNotificationButtonStyle> {
         match value {
@@ -5000,6 +5017,27 @@ pub mod enums {
             ::ferroui_base::platform::notifications::AppNotificationButtonStyle::Default => 0,
             ::ferroui_base::platform::notifications::AppNotificationButtonStyle::Success => 1,
             ::ferroui_base::platform::notifications::AppNotificationButtonStyle::Critical => 2,
+        }
+    }
+
+    /// The member of `ferroui_base::platform::notifications::AppNotificationChannelImportance` with the value `value`.
+    pub fn app_notification_channel_importance_from(value: i32) -> Outcome<::ferroui_base::platform::notifications::AppNotificationChannelImportance> {
+        match value {
+            0 => Ok(::ferroui_base::platform::notifications::AppNotificationChannelImportance::Min),
+            1 => Ok(::ferroui_base::platform::notifications::AppNotificationChannelImportance::Low),
+            2 => Ok(::ferroui_base::platform::notifications::AppNotificationChannelImportance::Default),
+            3 => Ok(::ferroui_base::platform::notifications::AppNotificationChannelImportance::High),
+            _ => Err(shim::fault(shim::FERRO_INVALID_ARGUMENT, "the value is not a member of the enumeration")),
+        }
+    }
+
+    /// The value of a member of `ferroui_base::platform::notifications::AppNotificationChannelImportance`.
+    pub fn app_notification_channel_importance_to(value: ::ferroui_base::platform::notifications::AppNotificationChannelImportance) -> i32 {
+        match value {
+            ::ferroui_base::platform::notifications::AppNotificationChannelImportance::Min => 0,
+            ::ferroui_base::platform::notifications::AppNotificationChannelImportance::Low => 1,
+            ::ferroui_base::platform::notifications::AppNotificationChannelImportance::Default => 2,
+            ::ferroui_base::platform::notifications::AppNotificationChannelImportance::High => 3,
         }
     }
 
@@ -102332,6 +102370,36 @@ pub extern "C" fn ferro_i_app_notification_manager_impl_remove_all(this: FerroHa
     })
 }
 
+/// Calls `ferroui_base::platform::notifications::IAppNotificationManagerImpl::create_channel` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_i_app_notification_manager_impl_create_channel(this: FerroHandle, channel: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        shim::ui()?;
+        crate::opaque::with_dyn::<dyn ::ferroui_base::platform::notifications::IAppNotificationManagerImpl, _>(this, |receiver| {
+            crate::opaque::with::<::ferroui_base::platform::notifications::AppNotificationChannel, _>(channel, |channel| {
+                ::ferroui_base::platform::notifications::IAppNotificationManagerImpl::create_channel(receiver, channel);
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::notifications::IAppNotificationManagerImpl::delete_channel` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_i_app_notification_manager_impl_delete_channel(this: FerroHandle, id: *const c_char, id_length: i64) -> FerroStatus {
+    shim::run(|| {
+        shim::ui()?;
+        let id = unsafe { shim::text(id, id_length) }?;
+        crate::opaque::with_dyn::<dyn ::ferroui_base::platform::notifications::IAppNotificationManagerImpl, _>(this, |receiver| {
+            ::ferroui_base::platform::notifications::IAppNotificationManagerImpl::delete_channel(receiver, id);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_base::platform::notifications::IAppNotificationManagerImpl::unregister_all` (generated; see `include/ferroui_base.h`). UI thread only.
 #[no_mangle]
 pub extern "C" fn ferro_i_app_notification_manager_impl_unregister_all(this: FerroHandle) -> FerroStatus {
@@ -107219,6 +107287,19 @@ pub unsafe extern "C" fn ferro_app_notification_button_style_toast_button_style(
     })
 }
 
+/// Calls `ferroui_base::platform::notifications::AppNotificationActivationType::toast_activation_type` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_app_notification_activation_type_toast_activation_type(this: i32, buffer: *mut c_char, capacity: i64, length: *mut i64, present: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let present = unsafe { shim::optional_out(present) };
+        let receiver = crate::enums::app_notification_activation_type_from(this)?;
+        let result = ::ferroui_base::platform::notifications::AppNotificationActivationType::toast_activation_type(receiver);
+        buffer.set_optional(result, present)?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_base::platform::notifications::AppNotificationButton::new` (generated; see `include/ferroui_base.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_app_notification_button_new(content: *const c_char, content_length: i64, out: *mut FerroHandle) -> FerroStatus {
@@ -107322,6 +107403,18 @@ pub unsafe extern "C" fn ferro_app_notification_button_set_button_style(this: Fe
     })
 }
 
+/// Calls `ferroui_base::platform::notifications::AppNotificationButton::set_activation_type` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_app_notification_button_set_activation_type(this: FerroHandle, activation_type: i32, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = crate::opaque::clone_value::<::ferroui_base::platform::notifications::AppNotificationButton>(this)?;
+        let result = ::ferroui_base::platform::notifications::AppNotificationButton::set_activation_type(receiver, crate::enums::app_notification_activation_type_from(activation_type)?);
+        out.set(crate::opaque::insert_value::<::ferroui_base::platform::notifications::AppNotificationButton>(result));
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_base::platform::notifications::AppNotificationButton::content` (generated; see `include/ferroui_base.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_app_notification_button_content(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
@@ -107418,6 +107511,89 @@ pub unsafe extern "C" fn ferro_app_notification_button_button_style(this: FerroH
         crate::opaque::with::<::ferroui_base::platform::notifications::AppNotificationButton, _>(this, |receiver| {
             let result = ::ferroui_base::platform::notifications::AppNotificationButton::button_style(receiver);
             out.set(crate::enums::app_notification_button_style_to(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::notifications::AppNotificationButton::activation_type` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_app_notification_button_activation_type(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        crate::opaque::with::<::ferroui_base::platform::notifications::AppNotificationButton, _>(this, |receiver| {
+            let result = ::ferroui_base::platform::notifications::AppNotificationButton::activation_type(receiver);
+            out.set(crate::enums::app_notification_activation_type_to(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::notifications::AppNotificationHeader::new` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_app_notification_header_new(id: *const c_char, id_length: i64, title: *const c_char, title_length: i64, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let id = unsafe { shim::text(id, id_length) }?;
+        let title = unsafe { shim::text(title, title_length) }?;
+        let result = ::ferroui_base::platform::notifications::AppNotificationHeader::new(id, title);
+        out.set(crate::opaque::insert_value::<::ferroui_base::platform::notifications::AppNotificationHeader>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::notifications::AppNotificationHeader::add_argument` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_app_notification_header_add_argument(this: FerroHandle, key: *const c_char, key_length: i64, value: *const c_char, value_length_: i64, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = crate::opaque::clone_value::<::ferroui_base::platform::notifications::AppNotificationHeader>(this)?;
+        let key = unsafe { shim::text(key, key_length) }?;
+        let value = unsafe { shim::text(value, value_length_) }?;
+        let result = ::ferroui_base::platform::notifications::AppNotificationHeader::add_argument(receiver, key, value);
+        out.set(crate::opaque::insert_value::<::ferroui_base::platform::notifications::AppNotificationHeader>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::notifications::AppNotificationHeader::id` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_app_notification_header_id(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        crate::opaque::with::<::ferroui_base::platform::notifications::AppNotificationHeader, _>(this, |receiver| {
+            let result = ::ferroui_base::platform::notifications::AppNotificationHeader::id(receiver);
+            buffer.set(result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::notifications::AppNotificationHeader::title` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_app_notification_header_title(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        crate::opaque::with::<::ferroui_base::platform::notifications::AppNotificationHeader, _>(this, |receiver| {
+            let result = ::ferroui_base::platform::notifications::AppNotificationHeader::title(receiver);
+            buffer.set(result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::notifications::AppNotificationHeader::argument_string` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_app_notification_header_argument_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        crate::opaque::with::<::ferroui_base::platform::notifications::AppNotificationHeader, _>(this, |receiver| {
+            let result = ::ferroui_base::platform::notifications::AppNotificationHeader::argument_string(receiver);
+            buffer.set(&result)?;
             Ok(())
         })?;
         Ok(())
@@ -107696,6 +107872,345 @@ pub unsafe extern "C" fn ferro_app_notification_progress_bar_status(this: FerroH
     })
 }
 
+/// Calls `ferroui_base::platform::notifications::AppNotificationPerson::new` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_app_notification_person_new(id: *const c_char, id_length: i64, name: *const c_char, name_length: i64, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let id = unsafe { shim::text(id, id_length) }?;
+        let name = unsafe { shim::text(name, name_length) }?;
+        let result = ::ferroui_base::platform::notifications::AppNotificationPerson::new(id, name);
+        out.set(crate::opaque::insert_value::<::ferroui_base::platform::notifications::AppNotificationPerson>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::notifications::AppNotificationPerson::set_image` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_app_notification_person_set_image(this: FerroHandle, uri: *const c_char, uri_length: i64, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = crate::opaque::clone_value::<::ferroui_base::platform::notifications::AppNotificationPerson>(this)?;
+        let uri = unsafe { shim::text(uri, uri_length) }?;
+        let result = ::ferroui_base::platform::notifications::AppNotificationPerson::set_image(receiver, uri);
+        out.set(crate::opaque::insert_value::<::ferroui_base::platform::notifications::AppNotificationPerson>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::notifications::AppNotificationPerson::id` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_app_notification_person_id(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        crate::opaque::with::<::ferroui_base::platform::notifications::AppNotificationPerson, _>(this, |receiver| {
+            let result = ::ferroui_base::platform::notifications::AppNotificationPerson::id(receiver);
+            buffer.set(result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::notifications::AppNotificationPerson::name` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_app_notification_person_name(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        crate::opaque::with::<::ferroui_base::platform::notifications::AppNotificationPerson, _>(this, |receiver| {
+            let result = ::ferroui_base::platform::notifications::AppNotificationPerson::name(receiver);
+            buffer.set(result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::notifications::AppNotificationPerson::image` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_app_notification_person_image(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64, present: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let present = unsafe { shim::optional_out(present) };
+        crate::opaque::with::<::ferroui_base::platform::notifications::AppNotificationPerson, _>(this, |receiver| {
+            let result = ::ferroui_base::platform::notifications::AppNotificationPerson::image(receiver);
+            buffer.set_optional(result, present)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::notifications::AppNotificationMessage::new` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_app_notification_message_new(text: *const c_char, text_length: i64, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let text = unsafe { shim::text(text, text_length) }?;
+        let result = ::ferroui_base::platform::notifications::AppNotificationMessage::new(text);
+        out.set(crate::opaque::insert_value::<::ferroui_base::platform::notifications::AppNotificationMessage>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::notifications::AppNotificationMessage::set_time_stamp` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_app_notification_message_set_time_stamp(this: FerroHandle, time: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = crate::opaque::clone_value::<::ferroui_base::platform::notifications::AppNotificationMessage>(this)?;
+        let time = crate::opaque::clone_value::<::ferroui_base::utilities::DateTime>(time)?;
+        let result = ::ferroui_base::platform::notifications::AppNotificationMessage::set_time_stamp(receiver, time);
+        out.set(crate::opaque::insert_value::<::ferroui_base::platform::notifications::AppNotificationMessage>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::notifications::AppNotificationMessage::set_time_stamp` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_app_notification_message_set_time_stamp_by_value(this: FerroHandle, time: crate::FerroBaseDateTime, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = crate::opaque::clone_value::<::ferroui_base::platform::notifications::AppNotificationMessage>(this)?;
+        let result = ::ferroui_base::platform::notifications::AppNotificationMessage::set_time_stamp(receiver, time.into_rust()?);
+        out.set(crate::opaque::insert_value::<::ferroui_base::platform::notifications::AppNotificationMessage>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::notifications::AppNotificationMessage::set_sender` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_app_notification_message_set_sender(this: FerroHandle, sender: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = crate::opaque::clone_value::<::ferroui_base::platform::notifications::AppNotificationMessage>(this)?;
+        let sender = crate::opaque::clone_value::<::ferroui_base::platform::notifications::AppNotificationPerson>(sender)?;
+        let result = ::ferroui_base::platform::notifications::AppNotificationMessage::set_sender(receiver, sender);
+        out.set(crate::opaque::insert_value::<::ferroui_base::platform::notifications::AppNotificationMessage>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::notifications::AppNotificationMessage::text` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_app_notification_message_text(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        crate::opaque::with::<::ferroui_base::platform::notifications::AppNotificationMessage, _>(this, |receiver| {
+            let result = ::ferroui_base::platform::notifications::AppNotificationMessage::text(receiver);
+            buffer.set(result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::notifications::AppNotificationMessage::time_stamp` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_app_notification_message_time_stamp(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        crate::opaque::with::<::ferroui_base::platform::notifications::AppNotificationMessage, _>(this, |receiver| {
+            let result = ::ferroui_base::platform::notifications::AppNotificationMessage::time_stamp(receiver);
+            out.set(crate::opaque::optional_insert_value::<::ferroui_base::utilities::DateTime>(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::notifications::AppNotificationMessage::time_stamp` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_app_notification_message_time_stamp_by_value(this: FerroHandle, out: *mut crate::FerroBaseDateTime, present: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let present = unsafe { shim::out(present) }?;
+        crate::opaque::with::<::ferroui_base::platform::notifications::AppNotificationMessage, _>(this, |receiver| {
+            let result = ::ferroui_base::platform::notifications::AppNotificationMessage::time_stamp(receiver);
+            match result { Some(result) => { present.set(true); out.set(crate::FerroBaseDateTime::from_rust(&result)); } None => present.set(false), }
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::notifications::AppNotificationMessage::sender` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_app_notification_message_sender(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        crate::opaque::with::<::ferroui_base::platform::notifications::AppNotificationMessage, _>(this, |receiver| {
+            let result = ::ferroui_base::platform::notifications::AppNotificationMessage::sender(receiver);
+            out.set(crate::opaque::optional_insert_cloned_value::<::ferroui_base::platform::notifications::AppNotificationPerson>(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::notifications::AppNotificationConversation::new` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_app_notification_conversation_new(id: *const c_char, id_length: i64, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let id = unsafe { shim::text(id, id_length) }?;
+        let result = ::ferroui_base::platform::notifications::AppNotificationConversation::new(id);
+        out.set(crate::opaque::insert_value::<::ferroui_base::platform::notifications::AppNotificationConversation>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::notifications::AppNotificationConversation::set_title` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_app_notification_conversation_set_title(this: FerroHandle, title: *const c_char, title_length: i64, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = crate::opaque::clone_value::<::ferroui_base::platform::notifications::AppNotificationConversation>(this)?;
+        let title = unsafe { shim::text(title, title_length) }?;
+        let result = ::ferroui_base::platform::notifications::AppNotificationConversation::set_title(receiver, title);
+        out.set(crate::opaque::insert_value::<::ferroui_base::platform::notifications::AppNotificationConversation>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::notifications::AppNotificationConversation::set_group_conversation` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_app_notification_conversation_set_group_conversation(this: FerroHandle, value: bool, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = crate::opaque::clone_value::<::ferroui_base::platform::notifications::AppNotificationConversation>(this)?;
+        let result = ::ferroui_base::platform::notifications::AppNotificationConversation::set_group_conversation(receiver, value);
+        out.set(crate::opaque::insert_value::<::ferroui_base::platform::notifications::AppNotificationConversation>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::notifications::AppNotificationConversation::set_image` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_app_notification_conversation_set_image(this: FerroHandle, uri: *const c_char, uri_length: i64, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = crate::opaque::clone_value::<::ferroui_base::platform::notifications::AppNotificationConversation>(this)?;
+        let uri = unsafe { shim::text(uri, uri_length) }?;
+        let result = ::ferroui_base::platform::notifications::AppNotificationConversation::set_image(receiver, uri);
+        out.set(crate::opaque::insert_value::<::ferroui_base::platform::notifications::AppNotificationConversation>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::notifications::AppNotificationConversation::set_user_name` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_app_notification_conversation_set_user_name(this: FerroHandle, name: *const c_char, name_length: i64, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = crate::opaque::clone_value::<::ferroui_base::platform::notifications::AppNotificationConversation>(this)?;
+        let name = unsafe { shim::text(name, name_length) }?;
+        let result = ::ferroui_base::platform::notifications::AppNotificationConversation::set_user_name(receiver, name);
+        out.set(crate::opaque::insert_value::<::ferroui_base::platform::notifications::AppNotificationConversation>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::notifications::AppNotificationConversation::add_message` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_app_notification_conversation_add_message(this: FerroHandle, message: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = crate::opaque::clone_value::<::ferroui_base::platform::notifications::AppNotificationConversation>(this)?;
+        let message = crate::opaque::clone_value::<::ferroui_base::platform::notifications::AppNotificationMessage>(message)?;
+        let result = ::ferroui_base::platform::notifications::AppNotificationConversation::add_message(receiver, message);
+        out.set(crate::opaque::insert_value::<::ferroui_base::platform::notifications::AppNotificationConversation>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::notifications::AppNotificationConversation::id` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_app_notification_conversation_id(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        crate::opaque::with::<::ferroui_base::platform::notifications::AppNotificationConversation, _>(this, |receiver| {
+            let result = ::ferroui_base::platform::notifications::AppNotificationConversation::id(receiver);
+            buffer.set(result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::notifications::AppNotificationConversation::title` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_app_notification_conversation_title(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64, present: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let present = unsafe { shim::optional_out(present) };
+        crate::opaque::with::<::ferroui_base::platform::notifications::AppNotificationConversation, _>(this, |receiver| {
+            let result = ::ferroui_base::platform::notifications::AppNotificationConversation::title(receiver);
+            buffer.set_optional(result, present)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::notifications::AppNotificationConversation::is_group_conversation` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_app_notification_conversation_is_group_conversation(this: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        crate::opaque::with::<::ferroui_base::platform::notifications::AppNotificationConversation, _>(this, |receiver| {
+            let result = ::ferroui_base::platform::notifications::AppNotificationConversation::is_group_conversation(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::notifications::AppNotificationConversation::image` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_app_notification_conversation_image(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64, present: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let present = unsafe { shim::optional_out(present) };
+        crate::opaque::with::<::ferroui_base::platform::notifications::AppNotificationConversation, _>(this, |receiver| {
+            let result = ::ferroui_base::platform::notifications::AppNotificationConversation::image(receiver);
+            buffer.set_optional(result, present)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::notifications::AppNotificationConversation::user_name` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_app_notification_conversation_user_name(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64, present: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let present = unsafe { shim::optional_out(present) };
+        crate::opaque::with::<::ferroui_base::platform::notifications::AppNotificationConversation, _>(this, |receiver| {
+            let result = ::ferroui_base::platform::notifications::AppNotificationConversation::user_name(receiver);
+            buffer.set_optional(result, present)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::notifications::AppNotificationConversation::messages` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_app_notification_conversation_messages(this: FerroHandle, buffer: *mut FerroHandle, capacity: i64, count: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
+        crate::opaque::with::<::ferroui_base::platform::notifications::AppNotificationConversation, _>(this, |receiver| {
+            let result = ::ferroui_base::platform::notifications::AppNotificationConversation::messages(receiver);
+            buffer.set(result.iter().cloned().map(crate::opaque::insert_value::<::ferroui_base::platform::notifications::AppNotificationMessage>))?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_base::platform::notifications::AppNotification::id` (generated; see `include/ferroui_base.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_app_notification_id(this: FerroHandle, out: *mut u32) -> FerroStatus {
@@ -107911,6 +108426,21 @@ pub unsafe extern "C" fn ferro_app_notification_audio_event(this: FerroHandle, o
     })
 }
 
+/// Calls `ferroui_base::platform::notifications::AppNotification::audio_uri` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_app_notification_audio_uri(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64, present: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let present = unsafe { shim::optional_out(present) };
+        crate::opaque::with::<::ferroui_base::platform::notifications::AppNotification, _>(this, |receiver| {
+            let result = ::ferroui_base::platform::notifications::AppNotification::audio_uri(receiver);
+            buffer.set_optional(result, present)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_base::platform::notifications::AppNotification::is_audio_muted` (generated; see `include/ferroui_base.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_app_notification_is_audio_muted(this: FerroHandle, out: *mut bool) -> FerroStatus {
@@ -107947,6 +108477,49 @@ pub unsafe extern "C" fn ferro_app_notification_argument_string(this: FerroHandl
         crate::opaque::with::<::ferroui_base::platform::notifications::AppNotification, _>(this, |receiver| {
             let result = ::ferroui_base::platform::notifications::AppNotification::argument_string(receiver);
             buffer.set(&result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::notifications::AppNotification::header` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_app_notification_header(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        crate::opaque::with::<::ferroui_base::platform::notifications::AppNotification, _>(this, |receiver| {
+            let result = ::ferroui_base::platform::notifications::AppNotification::header(receiver);
+            out.set(crate::opaque::optional_insert_cloned_value::<::ferroui_base::platform::notifications::AppNotificationHeader>(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::notifications::AppNotification::channel_id` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_app_notification_channel_id(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64, present: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let present = unsafe { shim::optional_out(present) };
+        crate::opaque::with::<::ferroui_base::platform::notifications::AppNotification, _>(this, |receiver| {
+            let result = ::ferroui_base::platform::notifications::AppNotification::channel_id(receiver);
+            buffer.set_optional(result, present)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::notifications::AppNotification::conversation` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_app_notification_conversation(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        crate::opaque::with::<::ferroui_base::platform::notifications::AppNotification, _>(this, |receiver| {
+            let result = ::ferroui_base::platform::notifications::AppNotification::conversation(receiver);
+            out.set(crate::opaque::optional_insert_cloned_value::<::ferroui_base::platform::notifications::AppNotificationConversation>(result));
             Ok(())
         })?;
         Ok(())
@@ -108325,6 +108898,19 @@ pub unsafe extern "C" fn ferro_app_notification_builder_set_audio_event(this: Fe
     })
 }
 
+/// Calls `ferroui_base::platform::notifications::AppNotificationBuilder::set_audio_uri` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_app_notification_builder_set_audio_uri(this: FerroHandle, uri: *const c_char, uri_length: i64, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = crate::opaque::clone_value::<::ferroui_base::platform::notifications::AppNotificationBuilder>(this)?;
+        let uri = unsafe { shim::text(uri, uri_length) }?;
+        let result = ::ferroui_base::platform::notifications::AppNotificationBuilder::set_audio_uri(receiver, uri);
+        out.set(crate::opaque::insert_value::<::ferroui_base::platform::notifications::AppNotificationBuilder>(result));
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_base::platform::notifications::AppNotificationBuilder::mute_audio` (generated; see `include/ferroui_base.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_app_notification_builder_mute_audio(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
@@ -108371,6 +108957,45 @@ pub unsafe extern "C" fn ferro_app_notification_builder_add_encoded_arguments(th
         let receiver = crate::opaque::clone_value::<::ferroui_base::platform::notifications::AppNotificationBuilder>(this)?;
         let arguments = unsafe { shim::text(arguments, arguments_length) }?;
         let result = ::ferroui_base::platform::notifications::AppNotificationBuilder::add_encoded_arguments(receiver, arguments);
+        out.set(crate::opaque::insert_value::<::ferroui_base::platform::notifications::AppNotificationBuilder>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::notifications::AppNotificationBuilder::add_header` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_app_notification_builder_add_header(this: FerroHandle, header: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = crate::opaque::clone_value::<::ferroui_base::platform::notifications::AppNotificationBuilder>(this)?;
+        let header = crate::opaque::clone_value::<::ferroui_base::platform::notifications::AppNotificationHeader>(header)?;
+        let result = ::ferroui_base::platform::notifications::AppNotificationBuilder::add_header(receiver, header);
+        out.set(crate::opaque::insert_value::<::ferroui_base::platform::notifications::AppNotificationBuilder>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::notifications::AppNotificationBuilder::set_channel_id` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_app_notification_builder_set_channel_id(this: FerroHandle, id: *const c_char, id_length: i64, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = crate::opaque::clone_value::<::ferroui_base::platform::notifications::AppNotificationBuilder>(this)?;
+        let id = unsafe { shim::text(id, id_length) }?;
+        let result = ::ferroui_base::platform::notifications::AppNotificationBuilder::set_channel_id(receiver, id);
+        out.set(crate::opaque::insert_value::<::ferroui_base::platform::notifications::AppNotificationBuilder>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::notifications::AppNotificationBuilder::set_conversation` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_app_notification_builder_set_conversation(this: FerroHandle, conversation: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = crate::opaque::clone_value::<::ferroui_base::platform::notifications::AppNotificationBuilder>(this)?;
+        let conversation = crate::opaque::clone_value::<::ferroui_base::platform::notifications::AppNotificationConversation>(conversation)?;
+        let result = ::ferroui_base::platform::notifications::AppNotificationBuilder::set_conversation(receiver, conversation);
         out.set(crate::opaque::insert_value::<::ferroui_base::platform::notifications::AppNotificationBuilder>(result));
         Ok(())
     })
@@ -108468,6 +109093,169 @@ pub unsafe extern "C" fn ferro_app_notification_builder_build_notification(this:
     })
 }
 
+/// Calls `ferroui_base::platform::notifications::AppNotificationChannel::new` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_app_notification_channel_new(id: *const c_char, id_length: i64, name: *const c_char, name_length: i64, importance: i32, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let id = unsafe { shim::text(id, id_length) }?;
+        let name = unsafe { shim::text(name, name_length) }?;
+        let result = ::ferroui_base::platform::notifications::AppNotificationChannel::new(id, name, crate::enums::app_notification_channel_importance_from(importance)?);
+        out.set(crate::opaque::insert_value::<::ferroui_base::platform::notifications::AppNotificationChannel>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::notifications::AppNotificationChannel::set_description` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_app_notification_channel_set_description(this: FerroHandle, description: *const c_char, description_length: i64, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = crate::opaque::clone_value::<::ferroui_base::platform::notifications::AppNotificationChannel>(this)?;
+        let description = unsafe { shim::text(description, description_length) }?;
+        let result = ::ferroui_base::platform::notifications::AppNotificationChannel::set_description(receiver, description);
+        out.set(crate::opaque::insert_value::<::ferroui_base::platform::notifications::AppNotificationChannel>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::notifications::AppNotificationChannel::set_sound` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_app_notification_channel_set_sound(this: FerroHandle, uri: *const c_char, uri_length: i64, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = crate::opaque::clone_value::<::ferroui_base::platform::notifications::AppNotificationChannel>(this)?;
+        let uri = unsafe { shim::text(uri, uri_length) }?;
+        let result = ::ferroui_base::platform::notifications::AppNotificationChannel::set_sound(receiver, uri);
+        out.set(crate::opaque::insert_value::<::ferroui_base::platform::notifications::AppNotificationChannel>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::notifications::AppNotificationChannel::set_vibration` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_app_notification_channel_set_vibration(this: FerroHandle, value: bool, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = crate::opaque::clone_value::<::ferroui_base::platform::notifications::AppNotificationChannel>(this)?;
+        let result = ::ferroui_base::platform::notifications::AppNotificationChannel::set_vibration(receiver, value);
+        out.set(crate::opaque::insert_value::<::ferroui_base::platform::notifications::AppNotificationChannel>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::notifications::AppNotificationChannel::set_shows_badge` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_app_notification_channel_set_shows_badge(this: FerroHandle, value: bool, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = crate::opaque::clone_value::<::ferroui_base::platform::notifications::AppNotificationChannel>(this)?;
+        let result = ::ferroui_base::platform::notifications::AppNotificationChannel::set_shows_badge(receiver, value);
+        out.set(crate::opaque::insert_value::<::ferroui_base::platform::notifications::AppNotificationChannel>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::notifications::AppNotificationChannel::id` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_base_app_notification_channel_id(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        crate::opaque::with::<::ferroui_base::platform::notifications::AppNotificationChannel, _>(this, |receiver| {
+            let result = ::ferroui_base::platform::notifications::AppNotificationChannel::id(receiver);
+            buffer.set(result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::notifications::AppNotificationChannel::name` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_app_notification_channel_name(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        crate::opaque::with::<::ferroui_base::platform::notifications::AppNotificationChannel, _>(this, |receiver| {
+            let result = ::ferroui_base::platform::notifications::AppNotificationChannel::name(receiver);
+            buffer.set(result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::notifications::AppNotificationChannel::description` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_app_notification_channel_description(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64, present: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let present = unsafe { shim::optional_out(present) };
+        crate::opaque::with::<::ferroui_base::platform::notifications::AppNotificationChannel, _>(this, |receiver| {
+            let result = ::ferroui_base::platform::notifications::AppNotificationChannel::description(receiver);
+            buffer.set_optional(result, present)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::notifications::AppNotificationChannel::importance` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_app_notification_channel_importance(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        crate::opaque::with::<::ferroui_base::platform::notifications::AppNotificationChannel, _>(this, |receiver| {
+            let result = ::ferroui_base::platform::notifications::AppNotificationChannel::importance(receiver);
+            out.set(crate::enums::app_notification_channel_importance_to(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::notifications::AppNotificationChannel::sound` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_app_notification_channel_sound(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64, present: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let present = unsafe { shim::optional_out(present) };
+        crate::opaque::with::<::ferroui_base::platform::notifications::AppNotificationChannel, _>(this, |receiver| {
+            let result = ::ferroui_base::platform::notifications::AppNotificationChannel::sound(receiver);
+            buffer.set_optional(result, present)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::notifications::AppNotificationChannel::vibration` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_app_notification_channel_vibration(this: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        crate::opaque::with::<::ferroui_base::platform::notifications::AppNotificationChannel, _>(this, |receiver| {
+            let result = ::ferroui_base::platform::notifications::AppNotificationChannel::vibration(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::notifications::AppNotificationChannel::shows_badge` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_app_notification_channel_shows_badge(this: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        crate::opaque::with::<::ferroui_base::platform::notifications::AppNotificationChannel, _>(this, |receiver| {
+            let result = ::ferroui_base::platform::notifications::AppNotificationChannel::shows_badge(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_base::platform::notifications::AppNotificationError::to_string` (generated; see `include/ferroui_base.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_app_notification_error_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
@@ -108476,6 +109264,30 @@ pub unsafe extern "C" fn ferro_app_notification_error_to_string(this: FerroHandl
         crate::opaque::with::<::ferroui_base::platform::notifications::AppNotificationError, _>(this, |receiver| {
             let result = ::ferroui_base::platform::notifications::AppNotificationError::to_string(receiver);
             buffer.set(&result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::notifications::AppNotificationDeferral::complete` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_app_notification_deferral_complete(this: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let receiver = crate::opaque::take::<::ferroui_base::platform::notifications::AppNotificationDeferral>(this)?;
+        ::ferroui_base::platform::notifications::AppNotificationDeferral::complete(receiver);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::notifications::AppNotificationActivatedEventArgs::get_deferral` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_app_notification_activated_event_args_get_deferral(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        crate::opaque::with::<::ferroui_base::platform::notifications::AppNotificationActivatedEventArgs, _>(this, |receiver| {
+            let result = ::ferroui_base::platform::notifications::AppNotificationActivatedEventArgs::get_deferral(receiver);
+            out.set(crate::opaque::insert::<::ferroui_base::platform::notifications::AppNotificationDeferral>(result));
             Ok(())
         })?;
         Ok(())
@@ -108553,6 +109365,34 @@ pub extern "C" fn ferro_app_notification_manager_unregister_all(this: FerroHandl
     shim::run(|| {
         crate::opaque::with::<::ferroui_base::platform::notifications::AppNotificationManager, _>(this, |receiver| {
             ::ferroui_base::platform::notifications::AppNotificationManager::unregister_all(receiver);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::notifications::AppNotificationManager::create_channel` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_app_notification_manager_create_channel(this: FerroHandle, channel: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        crate::opaque::with::<::ferroui_base::platform::notifications::AppNotificationManager, _>(this, |receiver| {
+            crate::opaque::with::<::ferroui_base::platform::notifications::AppNotificationChannel, _>(channel, |channel| {
+                ::ferroui_base::platform::notifications::AppNotificationManager::create_channel(receiver, channel);
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::notifications::AppNotificationManager::delete_channel` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_app_notification_manager_delete_channel(this: FerroHandle, id: *const c_char, id_length: i64) -> FerroStatus {
+    shim::run(|| {
+        let id = unsafe { shim::text(id, id_length) }?;
+        crate::opaque::with::<::ferroui_base::platform::notifications::AppNotificationManager, _>(this, |receiver| {
+            ::ferroui_base::platform::notifications::AppNotificationManager::delete_channel(receiver, id);
             Ok(())
         })?;
         Ok(())
@@ -110593,6 +111433,48 @@ pub unsafe extern "C" fn ferro_platform_key_info_value_default(out: *mut FerroHa
         let out = unsafe { shim::out(out) }?;
         let result = ::std::default::Default::default();
         out.set(crate::opaque::insert::<::ferroui_base::input::PlatformKeyInfo>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::notifications::AppNotificationPerson::value_equals` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_app_notification_person_value_equals(this: FerroHandle, other: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        crate::opaque::with::<::ferroui_base::platform::notifications::AppNotificationPerson, _>(this, |receiver| {
+            crate::opaque::with::<::ferroui_base::platform::notifications::AppNotificationPerson, _>(other, |other| {
+                let result = ::std::cmp::PartialEq::eq(receiver, other);
+                out.set(result);
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::notifications::AppNotificationPerson::value_hash` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_app_notification_person_value_hash(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        crate::opaque::with::<::ferroui_base::platform::notifications::AppNotificationPerson, _>(this, |receiver| {
+            let result = shim::hash(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::notifications::AppNotificationPerson::value_default` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_app_notification_person_value_default(out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::std::default::Default::default();
+        out.set(crate::opaque::insert_value::<::ferroui_base::platform::notifications::AppNotificationPerson>(result));
         Ok(())
     })
 }

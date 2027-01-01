@@ -27,6 +27,8 @@ pub mod at_spi;
 #[cfg(all(unix, feature = "zbus"))]
 pub mod dbus_app_notification_manager;
 #[cfg(all(unix, feature = "zbus"))]
+pub mod dbus_badge_notification_manager;
+#[cfg(all(unix, feature = "zbus"))]
 pub mod dbus_call_queue;
 #[cfg(all(unix, feature = "zbus"))]
 pub mod dbus_helper;
@@ -42,6 +44,8 @@ pub mod dbus_system_dialog;
 pub mod dbus_tray_icon_impl;
 #[cfg(unix)]
 pub(crate) mod dbus_wire;
+#[cfg(all(unix, feature = "zbus"))]
+mod desktop_entry;
 #[cfg(unix)]
 pub mod i_portal_parent_lease;
 #[cfg(unix)]
@@ -59,6 +63,8 @@ pub mod ui_thread_object;
 
 #[cfg(all(unix, feature = "zbus"))]
 pub use dbus_app_notification_manager::DBusAppNotificationManager;
+#[cfg(all(unix, feature = "zbus"))]
+pub use dbus_badge_notification_manager::DBusBadgeNotificationManager;
 #[cfg(all(unix, feature = "zbus"))]
 pub use dbus_call_queue::{DBusCallError, DBusCallQueue, DBusResult};
 #[cfg(all(unix, feature = "zbus"))]

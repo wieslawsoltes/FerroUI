@@ -28,9 +28,9 @@ def flags (s : Scenario) (high muted suppress hasTime hasInputs : Bool) : Nat :=
   bit (s != .default || high) flagHigh + bit muted flagSilent + bit suppress flagSuppressDisplay +
     bit hasTime flagShowWhen + bit (s != .default || hasInputs) flagStays
 
-/-- `Notification.CATEGORY_*` of a scenario. -/
-def category : Scenario → Option String
-  | .default => none
+/-- `Notification.CATEGORY_*` of a scenario; a notification of a conversation is a message. -/
+def category (conversation : Bool) : Scenario → Option String
+  | .default => if conversation then some "msg" else none
   | .reminder => some "reminder"
   | .alarm => some "alarm"
   | .incomingCall => some "call"
@@ -40,8 +40,8 @@ def hasFlag (fl flag : Nat) : Bool := (fl / flag) % 2 == 1
 
 /-- `android_app_notification_manager.rs` (L21-L27, L140-L162): every scenario but the default,
     and the high priority, is high importance and stays after a tap, as a notification with text
-    boxes does; each other flag is set exactly by its own setting; the flags stay below 32; only
-    the default scenario has no category. -/
+    boxes does; each other flag is set exactly by its own setting; these five flags stay below 32;
+    only the default scenario has no category, and a conversation gives it the one of messages. -/
 theorem android_flags_and_category :
     ∀ s ∈ allScenarios, ∀ high ∈ [false, true], ∀ muted ∈ [false, true],
       ∀ suppress ∈ [false, true], ∀ t ∈ [false, true], ∀ inputs ∈ [false, true],
@@ -51,7 +51,7 @@ theorem android_flags_and_category :
         hasFlag (flags s high muted suppress t inputs) flagSuppressDisplay = suppress ∧
         hasFlag (flags s high muted suppress t inputs) flagShowWhen = t ∧
         hasFlag (flags s high muted suppress t inputs) flagStays = (s != .default || inputs) ∧
-        ((category s).isNone = (s == .default)) := by
+        ((category false s).isNone = (s == .default)) ∧ (category true s).isSome = true := by
   decide
 
 /-- The ticks of a millisecond. -/
@@ -119,5 +119,58 @@ theorem android_inputs_removals_setting (r1 r2 : Removal) (id : String) (boxes :
   | tag t g => cases g <;> cases r2 <;> simp_all [removalArgs] <;> (try split at h) <;> simp_all
   | group g => cases r2 <;> simp_all [removalArgs] <;> split at h <;> simp_all
   | all => cases r2 <;> simp_all [removalArgs] <;> split at h <;> simp_all
+
+def flagRoundIcon : Nat := 32
+def flagGroupConversation : Nat := 64
+
+/-- `android_app_notification_manager.rs` (`notification_spec`): the two flags of the logo and the
+    conversation are added to the five above without touching them, and each is read back as it was
+    set. -/
+theorem android_round_and_group_flags (five : Nat) (h : five < 32) (round group : Bool) :
+    (five + bit round flagRoundIcon + bit group flagGroupConversation) % 32 = five ∧
+    hasFlag (five + bit round flagRoundIcon + bit group flagGroupConversation) flagRoundIcon = round ∧
+    hasFlag (five + bit round flagRoundIcon + bit group flagGroupConversation) flagGroupConversation =
+      group := by
+  cases round <;> cases group <;>
+    simp [bit, hasFlag, flagRoundIcon, flagGroupConversation] <;> omega
+
+/-- A shown notification and its group (not the summary of a group). -/
+structure Shown where
+  key : Nat
+  group : Option String
+  deriving DecidableEq, Repr
+
+/-- `summarise` of `NotificationHelper`: a summary is posted when another one of the group is
+    shown beside the one just posted. -/
+def postsSummary (shown : List Shown) (posted : Shown) (g : String) : Bool :=
+  shown.any (fun s => s.group == some g && s.key != posted.key)
+
+/-- `cancel` of `NotificationHelper`: the summary of a group goes when a notification of the group
+    was removed and none is left. -/
+def cancelsSummary (shown : List Shown) (removes : Shown → Bool) (g : String) : Bool :=
+  (shown.filter removes).any (fun s => s.group == some g) &&
+    !(shown.filter (fun s => !removes s)).any (fun s => s.group == some g)
+
+/-- `NotificationHelper.java` (`summarise`, `cancel`): one notification alone has no summary; the
+    summary goes exactly when a removal took the last notifications of its group, never while one
+    of them stays, and a removal of other groups leaves it. -/
+theorem android_summary_follows_its_group (shown : List Shown) (removes : Shown → Bool)
+    (posted : Shown) (g : String) :
+    postsSummary [] posted g = false ∧ postsSummary [posted] posted g = false ∧
+    (cancelsSummary shown removes g = true ↔
+      (∃ s ∈ shown, s.group = some g) ∧ ∀ s ∈ shown, s.group = some g → removes s = true) := by
+  refine ⟨rfl, by simp [postsSummary], ?_⟩
+  simp only [cancelsSummary, Bool.and_eq_true, Bool.not_eq_true', List.any_eq_true,
+    List.any_eq_false, List.mem_filter, beq_iff_eq]
+  constructor
+  · rintro ⟨⟨s, ⟨hs, _⟩, hg⟩, none_left⟩
+    refine ⟨⟨s, hs, hg⟩, fun t ht htg => ?_⟩
+    cases hr : removes t with
+    | true => rfl
+    | false => exact absurd htg (none_left t ⟨ht, by simp [hr]⟩)
+  · rintro ⟨⟨s, hs, hg⟩, all⟩
+    refine ⟨⟨s, ⟨hs, all s hs hg⟩, hg⟩, ?_⟩
+    rintro t ⟨ht, hr⟩ htg
+    simp [all t ht htg] at hr
 
 end FerroLean.Src.Android.FerroUIAndroid.AppNotifications
