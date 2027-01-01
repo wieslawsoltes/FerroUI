@@ -518,15 +518,12 @@ macro_rules! ferro_routed_event {
                 ::std::option::Option::Some(routed_event) => routed_event,
                 ::std::option::Option::None => {
                     ::core::hint::cold_path();
-                    #[cold]
-                    #[inline(never)]
-                    #[optimize(size)]
-                    fn register() -> &'static $ty {
-                        $body
-                    }
                     $crate::__property_first_use(cell, || $crate::__FirstUse::<$ty> {
                         owner: ::std::option::Option::None,
-                        register,
+                        register: || {
+                            let routed_event: &'static $ty = $body;
+                            routed_event
+                        },
                         value_type: $crate::__UsedValueType {
                             markup: ::std::option::Option::None,
                             conversions: ::std::option::Option::None,
