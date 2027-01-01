@@ -223,7 +223,7 @@ impl Expression {
     }
 
     /// The formula with each of its references replaced.
-    pub(super) fn map_references(&self, map: &mut impl FnMut(&Reference) -> Self) -> Self {
+    pub(crate) fn map_references(&self, map: &mut impl FnMut(&Reference) -> Self) -> Self {
         self.map(&mut |expression| if let Self::Reference(reference) = expression { Some(map(reference)) } else { None })
     }
 

@@ -173,6 +173,13 @@ impl RangeRef {
         self.contains(other.start) && self.contains(other.end)
     }
 
+    pub const fn intersects(&self, other: &Self) -> bool {
+        self.start.row <= other.end.row
+            && other.start.row <= self.end.row
+            && self.start.column <= other.end.column
+            && other.start.column <= self.end.column
+    }
+
     /// The cells both ranges hold.
     pub fn intersection(&self, other: &Self) -> Option<Self> {
         let start = CellRef::new(self.start.row.max(other.start.row), self.start.column.max(other.start.column));

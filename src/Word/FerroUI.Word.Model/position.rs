@@ -417,4 +417,26 @@ impl Document {
         let length = content.paragraph(&path).map_or(0, Paragraph::len);
         Position::new(story, path, length)
     }
+
+    /// The text of a range that can be read, with a line feed after each paragraph but the last.
+    pub fn text_of(&self, range: &TextRange) -> String {
+        let Some(story) = self.story(range.start.story) else {
+            return String::new();
+        };
+        let mut text = String::new();
+        for (path, paragraph) in story.paragraphs(&range.start.path, &range.end.path) {
+            let Some((from, to, mark)) = range.in_paragraph(&path, paragraph.len()) else {
+                continue;
+            };
+            if (from, to) == (0, paragraph.len()) {
+                text.push_str(&paragraph.plain_text());
+            } else {
+                text.push_str(&paragraph.slice(from..to).plain_text());
+            }
+            if mark {
+                text.push('\n');
+            }
+        }
+        text
+    }
 }

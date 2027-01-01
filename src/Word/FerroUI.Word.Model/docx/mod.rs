@@ -1,6 +1,7 @@
 //! Reading and writing of Word files.
 
 mod drawing;
+mod fragment;
 mod package;
 mod parts;
 mod props_read;

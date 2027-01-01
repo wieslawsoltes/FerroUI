@@ -281,6 +281,7 @@ pub(crate) fn lines(
         }
     }
     drop(known);
+    node.set_column(context, Some(room.width));
     let shape = node.shape(context, room.live);
     let breaker = Breaker {
         context,
@@ -688,6 +689,7 @@ pub(crate) fn widths(context: &Context, node: &Rc<ParagraphNode>, live: &Live) -
     if let Some((least, most)) = node.widths.get() {
         return (f64::from(least), f64::from(most));
     }
+    node.set_column(context, None);
     let shape = node.shape(context, live);
     let metrics = node.metrics(context);
     let sides = metrics.start.max(0.0) + metrics.end.max(0.0);

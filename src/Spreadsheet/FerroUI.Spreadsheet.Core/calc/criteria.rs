@@ -18,12 +18,25 @@ enum Token {
 /// A text in which `?` stands for one character and `*` for any number of them; `~` before one of
 /// these means the sign itself. The case of letters does not count.
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) struct Pattern(Vec<Token>);
+pub(crate) struct Pattern {
+    tokens: Vec<Token>,
+    /// The case of letters counts after all.
+    is_exact: bool,
+}
 
 impl Pattern {
     pub fn new(text: &str) -> Self {
+        Self { tokens: Self::tokens(text.chars().flat_map(char::to_lowercase)), is_exact: false }
+    }
+
+    /// A pattern for which the case of letters counts.
+    pub fn exact(text: &str) -> Self {
+        Self { tokens: Self::tokens(text.chars()), is_exact: true }
+    }
+
+    fn tokens(characters: impl Iterator<Item = char>) -> Vec<Token> {
         let mut tokens = Vec::new();
-        let mut characters = text.chars().flat_map(char::to_lowercase).peekable();
+        let mut characters = characters.peekable();
         while let Some(character) = characters.next() {
             tokens.push(match character {
                 '?' => Token::One,
@@ -35,7 +48,7 @@ impl Pattern {
                 other => Token::Character(other),
             });
         }
-        Self(tokens)
+        tokens
     }
 
     pub fn has_wildcards(text: &str) -> bool {
@@ -44,7 +57,8 @@ impl Pattern {
 
     /// Whether all of the text fits.
     pub fn matches(&self, text: &str) -> bool {
-        let text: Vec<char> = text.chars().flat_map(char::to_lowercase).collect();
+        let text: Vec<char> =
+            if self.is_exact { text.chars().collect() } else { text.chars().flat_map(char::to_lowercase).collect() };
         self.end_in(&text, true).is_some()
     }
 
@@ -53,7 +67,7 @@ impl Pattern {
         let (mut token, mut at) = (0, 0);
         let mut retry = None;
         loop {
-            let fits = match self.0.get(token) {
+            let fits = match self.tokens.get(token) {
                 None if !is_whole || at == text.len() => return Some(at),
                 None => false,
                 Some(Token::Any) => {
@@ -82,9 +96,19 @@ impl Pattern {
 
     /// Where the pattern is first found from `begin` on, in characters.
     pub fn find(&self, text: &str, begin: usize) -> Option<usize> {
+        self.find_span(text, begin).map(|(start, _)| start)
+    }
+
+    /// The characters of the first place that fits. A `*` at the end takes all that follows.
+    pub fn find_span(&self, text: &str, begin: usize) -> Option<(usize, usize)> {
         // Each character is one place, whatever its lower case is.
-        let text: Vec<char> = text.chars().map(|c| c.to_lowercase().next().unwrap_or(c)).collect();
-        (begin..=text.len()).find(|&at| self.end_in(&text[at..], false).is_some())
+        let one = |c: char| if self.is_exact { c } else { c.to_lowercase().next().unwrap_or(c) };
+        let text: Vec<char> = text.chars().map(one).collect();
+        (begin..=text.len()).find_map(|at| {
+            let length = self.end_in(&text[at..], false)?;
+            let is_open = self.tokens.last() == Some(&Token::Any);
+            Some((at, if is_open { text.len() } else { at + length }))
+        })
     }
 }
 
