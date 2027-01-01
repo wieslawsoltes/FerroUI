@@ -1,6 +1,7 @@
 //! The bar on which the stops of a gradient are moved.
 
-use crate::util::{solid, subscribe};
+use super::solid;
+use crate::tiles::subscribe;
 use ferroui_base::input::{
     InputElement, InputElementImpl, InputElementImplExt, Key, KeyEventArgs, PointerEventArgs, PointerPressedEventArgs,
     PointerReleasedEventArgs,

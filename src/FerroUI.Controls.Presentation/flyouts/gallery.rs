@@ -355,7 +355,7 @@ pub(super) fn palette(
 }
 
 /// Lets a palette take a color from the slide.
-pub(crate) fn connect_eyedropper(
+fn connect_eyedropper(
     palette: &Ref<ColorPalette>,
     session: impl Fn() -> Option<Rc<PresentationSession>> + 'static,
 ) {

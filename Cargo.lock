@@ -4269,6 +4269,7 @@ dependencies = [
  "ferroui-render",
  "ferroui-rendering-contracts",
  "ferroui-spreadsheet-core",
+ "ferroui-spreadsheet-xlsx",
 ]
 
 [[package]]

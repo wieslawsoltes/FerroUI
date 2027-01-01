@@ -7,7 +7,11 @@
 //!
 //! [`edit::create`] makes a new chart from a table of cells, and [`edit::ChartEditor`] changes one:
 //! its kind, its data, its elements and how they look. It changes the markup of the part, so what is
-//! not understood here stays in the file. [`data::refresh`] takes new values from the cells.
+//! not understood here stays in the file. [`data::refresh`] takes new values from the cells, and a
+//! [`ChartWorkbook`] is the workbook that a presentation or a text document has for a chart.
+//!
+//! [`ChartDrawing::next_part`], [`ChartDrawing::places`] and [`ChartSpace::properties_of`] are for
+//! editors in which the parts are selected and formatted.
 //!
 //! [`figure`] draws shapes and pictures that are not on a slide, such as those in a chart.
 
@@ -20,8 +24,10 @@ pub mod figure;
 mod kind;
 mod looks;
 pub mod model;
+mod parts;
 mod read;
 mod sample;
+mod workbook;
 
 pub use draw::{draw, ChartDrawing, DrawnPart, Part, Region};
 pub use kind::{ChartFamily, ChartKind, ScatterLines, Stacking};
@@ -29,3 +35,4 @@ pub use looks::{ChartColors, Place};
 pub use model::ChartSpace;
 pub use read::Defaults;
 pub use sample::sample_workbook;
+pub use workbook::{ChartTable, ChartWorkbook};

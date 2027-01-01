@@ -43,7 +43,7 @@ pub use editor::{
 pub use export::ExportOptions;
 pub use flyouts::{slide_tile, EditorFlyout, FlyoutChoices, FlyoutRow};
 pub use outline::OutlineView;
-pub use panes::{GradientBar, StopChange};
+pub use ferroui_controls_office::{GradientBar, StopChange};
 pub use print::{PresentationPrintOptions, PrintLayout};
 pub use register_types::{register_classes, register_types, ASSEMBLY};
 pub use ruler::SlideRuler;
