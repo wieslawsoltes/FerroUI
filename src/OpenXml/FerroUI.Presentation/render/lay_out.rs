@@ -2,6 +2,7 @@
 
 use super::{Behind, RenderOptions, SlideRenderer};
 use crate::model::{PlaceholderKind, Shape, ShapeContent, Sheet, SheetContext, SheetKind};
+use ferroui_drawingml::diagram::drawing_part;
 use ferroui_drawingml::drawing::{Image, ImageSource, Scene};
 use ferroui_drawingml::fill::Fill;
 use ferroui_drawingml::geometry::ShapeGeometry;
@@ -499,7 +500,7 @@ impl Frame<'_> {
     /// The shapes of SmartArt, from the drawing that was saved with it.
     fn diagram(&self, ids: &Element, frame: &Transform2D, to_sheet: Matrix) -> Option<Vec<Rc<LaidShape>>> {
         let context = &self.context;
-        let uri = diagram_drawing(context, ids)?;
+        let uri = drawing_part(&context.package, &context.sheet.uri, ids)?;
         let drawing = context.package.part(&uri)?.element().ok()?;
         let shapes = Shape::read_all(drawing.child_local("spTree")?);
         let frame_of_part = Frame {
@@ -624,19 +625,4 @@ impl Frame<'_> {
         };
         Some(TextBody::new(text))
     }
-}
-
-/// The part with the drawing of SmartArt, which the data of it names.
-pub(crate) fn diagram_drawing(context: &SheetContext, ids: &Element) -> Option<String> {
-    use ferroui_openxml::{rel, Ns};
-    let sheet = &context.sheet;
-    let data = sheet.resolve(ids.attr_ns(Ns::R, "dm")?)?;
-    let data = context.package.part(&data)?.element().ok()?;
-    let mut relationship = None;
-    data.visit(&mut |element| {
-        if element.local == "dataModelExt" {
-            relationship = element.attr("relId").map(str::to_owned);
-        }
-    });
-    relationship.and_then(|id| sheet.resolve(&id)).or_else(|| sheet.related(rel::DIAGRAM_PERSIST_LAYOUT))
 }
