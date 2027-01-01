@@ -29,6 +29,22 @@ ferroui-platform-core.workspace = true
 ferroui-render = { workspace = true, features = ["vello-cpu", "harfbuzz"] }
 ferroui-rendering-contracts.workspace = true
 
+[[test]]
+name = "broken"
+path = "tests/broken.rs"
+
+[[test]]
+name = "edit"
+path = "tests/edit.rs"
+
+[[test]]
+name = "gallery"
+path = "tests/gallery.rs"
+
+[[test]]
+name = "layout"
+path = "tests/layout.rs"
+
 [[example]]
 name = "render"
 path = "examples/render.rs"
