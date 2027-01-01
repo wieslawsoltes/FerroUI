@@ -13,6 +13,7 @@ pub mod edit;
 pub mod filter;
 pub mod formula;
 pub mod input;
+pub mod navigate;
 pub mod number_format;
 pub mod page;
 pub mod store;

@@ -235,18 +235,47 @@ named_enum! {
 /// A kind of chart.
 #[derive(Clone, Debug, PartialEq)]
 pub enum GroupKind {
-    Bar { is_horizontal: bool, grouping: Grouping, shape: BarShape },
-    Line { grouping: Grouping, has_markers: bool },
-    Area { grouping: Grouping },
-    Pie { first_angle: f64 },
-    Doughnut { first_angle: f64, hole: f64 },
+    Bar {
+        is_horizontal: bool,
+        grouping: Grouping,
+        shape: BarShape,
+    },
+    Line {
+        grouping: Grouping,
+        has_markers: bool,
+    },
+    Area {
+        grouping: Grouping,
+    },
+    Pie {
+        first_angle: f64,
+    },
+    Doughnut {
+        first_angle: f64,
+        hole: f64,
+    },
     /// A pie with a second plot for some of its values.
-    PieOfPie { is_bar: bool, split: PieSplit, position: f64, custom: Vec<u32>, second_size: f64 },
+    PieOfPie {
+        is_bar: bool,
+        split: PieSplit,
+        position: f64,
+        custom: Vec<u32>,
+        second_size: f64,
+    },
     Scatter,
-    Bubble { scale: f64, shows_negative: bool, size_is_width: bool },
-    Radar { style: RadarStyle },
+    Bubble {
+        scale: f64,
+        shows_negative: bool,
+        size_is_width: bool,
+    },
+    Radar {
+        style: RadarStyle,
+    },
     Stock,
-    Surface { is_wireframe: bool, bands: Vec<(u32, ShapeProperties)> },
+    Surface {
+        is_wireframe: bool,
+        bands: Vec<(u32, ShapeProperties)>,
+    },
 }
 
 /// Series of one kind on the same axes.
@@ -439,6 +468,15 @@ pub struct LabelFormat {
     pub text: Option<Arc<TextBody>>,
 }
 
+impl LabelFormat {
+    /// Whether the labels have something to show.
+    pub fn is_shown(&self) -> bool {
+        let parts =
+            [self.shows_value, self.shows_category, self.shows_series, self.shows_percent, self.shows_size, self.shows_range];
+        !self.is_deleted && parts.contains(&Some(true))
+    }
+}
+
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct DataLabels {
     pub format: LabelFormat,
@@ -618,13 +656,15 @@ pub struct Axis {
 impl ChartSpace {
     /// The series of every group in the order of the part, with the place of their group.
     pub fn series(&self) -> impl Iterator<Item = (usize, &Series)> {
-        self.chart.plot.groups.iter().enumerate().flat_map(|(group, content)| {
-            content.series.iter().map(move |series| (group, series))
-        })
+        self.chart
+            .plot
+            .groups
+            .iter()
+            .enumerate()
+            .flat_map(|(group, content)| content.series.iter().map(move |series| (group, series)))
     }
 
     pub fn axis(&self, id: u32) -> Option<&Axis> {
         self.chart.plot.axes.iter().find(|axis| axis.id == id)
     }
 }
-
