@@ -19,7 +19,13 @@ autoexamples = false
 [lib]
 path = "lib.rs"
 
+[features]
+default = ["regex"]
+# REGEXTEST, REGEXEXTRACT and REGEXREPLACE.
+regex = ["dep:fancy-regex"]
+
 [dependencies]
+fancy-regex = { version = "=0.19.2", optional = true }
 rustc-hash = { workspace = true }
 
 # The group of the crate in the table of the README (docs/release.md).

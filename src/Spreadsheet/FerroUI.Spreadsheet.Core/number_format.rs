@@ -495,6 +495,17 @@ impl NumberFormat {
         }
     }
 
+    /// The number that the digits of the format show. Formats without places for digits keep it.
+    pub fn rounded(&self, number: f64) -> f64 {
+        let Some((section, _)) = self.section_for(number) else { return number };
+        let scale = 100f64.powi(section.percents as i32) / 1000f64.powi(section.scale as i32);
+        let (places, decimals) = digit_places(&section.tokens);
+        if section.kind != SectionKind::Number || places + decimals == 0 {
+            return number;
+        }
+        round_to_text(number.abs() * scale, decimals).parse::<f64>().map_or(number, |shown| (shown / scale).copysign(number))
+    }
+
     fn format_text(&self, text: &str) -> FormattedText {
         let section = match self.sections.as_slice() {
             [_, _, _, section] => Some(section),

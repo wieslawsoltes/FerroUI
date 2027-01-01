@@ -3,6 +3,7 @@
 use super::expression::{
     Area, BinaryOperator, CellPart, Expression, Reference, SheetPrefix, UnaryOperator, PERCENT_PRECEDENCE, SIGN_PRECEDENCE,
 };
+use super::table::TableReference;
 use crate::address::{parse_column_name, MAX_ROWS};
 use crate::value::ErrorKind;
 use std::fmt;
@@ -319,7 +320,14 @@ impl<'a> Parser<'a> {
         }
         self.at += word.len();
         if self.take("(") {
-            return Ok(Expression::Call { name: function_name(word), arguments: self.list()? });
+            let name = function_name(word);
+            let mut arguments = self.list()?;
+            // Files have functions for two operators.
+            return Ok(match (&*name, arguments.len()) {
+                ("SINGLE", 1) => Expression::Unary(UnaryOperator::Intersect, Box::new(arguments.remove(0))),
+                ("ANCHORARRAY", 1) => Expression::Spill(Box::new(arguments.remove(0))),
+                _ => Expression::Call { name, arguments },
+            });
         }
         if after.starts_with('[') {
             return self.table_or_workbook(Some(word.into()));
@@ -377,8 +385,9 @@ impl<'a> Parser<'a> {
                 return self.after_sheet(sheet);
             }
         }
+        let reference = TableReference::parse(table, inside).ok_or_else(|| self.error("unknown part of a table"))?;
         self.at += end + 1;
-        Ok(Expression::Table { table, specifier: inside.into() })
+        Ok(Expression::Table(reference))
     }
 
     /// The arguments up to the closing parenthesis; the opening one is read already.
@@ -518,6 +527,11 @@ mod tests {
             "Table1[Amount]",
             "Table1[[#Totals],[Amount]]",
             "[@Price]*[@Count]",
+            "Table1[@[Unit price]:[Count]]",
+            "Table1[[A]:[B 2]]",
+            "Table1[#All]",
+            "Table1[[#Headers],[#Data],[A'#1]]",
+            "Table1[a ''b]",
             "A1#",
             "SUM(A1#)",
             "@A1:A10",
@@ -562,6 +576,22 @@ mod tests {
             ("=Sheet1!#REF!", "#REF!"),
         ] {
             assert_eq!(text(formula), written, "{formula}");
+        }
+    }
+
+    #[test]
+    fn a_file_has_prefixes_and_functions_for_new_operators() {
+        for (formula, file) in [
+            ("FILTER(A1:A3,B1:B3)", "_xlfn._xlws.FILTER(A1:A3,B1:B3)"),
+            ("LET(x,1,x+y)", "_xlfn.LET(_xlpm.x,1,_xlpm.x+y)"),
+            ("LAMBDA(a,b,a+b)(1,x)", "_xlfn.LAMBDA(_xlpm.a,_xlpm.b,_xlpm.a+_xlpm.b)(1,x)"),
+            ("SUM(A1#)+@B1:B3", "SUM(_xlfn.ANCHORARRAY(A1))+_xlfn.SINGLE(B1:B3)"),
+            ("T[@Price]", "T[[#This Row],[Price]]"),
+            ("IFERROR(1,STDEV.S(A1:A3))", "IFERROR(1,_xlfn.STDEV.S(A1:A3))"),
+        ] {
+            let expression = parse_formula(formula).unwrap();
+            assert_eq!(expression.to_file_text(), file);
+            assert_eq!(parse_formula(file), Ok(expression));
         }
     }
 

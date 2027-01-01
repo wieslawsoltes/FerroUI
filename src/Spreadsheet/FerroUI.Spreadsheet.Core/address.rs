@@ -110,6 +110,10 @@ pub struct RangeRef {
 }
 
 impl RangeRef {
+    /// Every cell of a worksheet.
+    pub const ALL: Self =
+        Self { start: CellRef::new(0, 0), end: CellRef::new(MAX_ROWS - 1, MAX_COLUMNS - 1) };
+
     /// The rectangle between two opposite corners, in any order.
     pub fn new(a: CellRef, b: CellRef) -> Self {
         Self {

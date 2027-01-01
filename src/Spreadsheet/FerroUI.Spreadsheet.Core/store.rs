@@ -2,12 +2,17 @@
 //!
 //! A column is a list of blocks of [`BLOCK_ROWS`] rows, and a block exists only where a cell was
 //! written. In a block the kind of a value is one byte and its content eight, so a million numbers
-//! take about nine megabytes, and a sum over a column reads memory in order. Styles and formulas
-//! have arrays of their own that a block gets with the first cell that needs one.
+//! take about nine megabytes, and a sum over a column reads memory in order. Texts, styles and
+//! formulas have lists of their own that a block gets with the first cell that needs one.
+//!
+//! A clone shares its columns and blocks with the original until one of them writes to a block.
+//! That is how an undo step keeps the worksheet from before an edit: it costs the blocks that the
+//! edit changed.
 
 use crate::address::{CellRef, RangeRef, MAX_COLUMNS, MAX_ROWS};
+use crate::formula::Formula;
 use crate::value::{CellValue, ErrorKind};
-use rustc_hash::FxHashMap;
+use crate::worksheet::TextRun;
 use std::sync::Arc;
 
 /// The rows of a block.
@@ -17,26 +22,20 @@ pub const BLOCK_ROWS: usize = 256;
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct StyleId(pub u32);
 
-/// The number of a formula in the formula table of the worksheet.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
-pub struct FormulaId(pub u32);
-
-/// The texts of the cells, each kept once.
-#[derive(Debug, Default)]
-struct TextPool {
-    texts: Vec<Arc<str>>,
-    numbers: FxHashMap<Arc<str>, u32>,
+/// Everything a cell holds.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Cell {
+    /// The constant, or the last result of the formula.
+    pub value: CellValue,
+    pub formula: Option<Arc<Formula>>,
+    pub style: StyleId,
+    /// The formatted parts of a text.
+    pub runs: Option<Arc<[TextRun]>>,
 }
 
-impl TextPool {
-    fn number_of(&mut self, text: &Arc<str>) -> u32 {
-        if let Some(&number) = self.numbers.get(text) {
-            return number;
-        }
-        let number = u32::try_from(self.texts.len()).expect("fewer texts than cells of a worksheet");
-        self.texts.push(text.clone());
-        self.numbers.insert(text.clone(), number);
-        number
+impl Cell {
+    pub fn is_empty(&self) -> bool {
+        self.value.is_empty() && self.formula.is_none() && self.style == StyleId::default()
     }
 }
 
@@ -50,29 +49,109 @@ enum Kind {
     Error,
 }
 
-/// What a formula array holds for a cell without one.
-const NO_FORMULA: u32 = u32::MAX;
+#[derive(Clone, Debug)]
+struct Text {
+    text: Arc<str>,
+    runs: Option<Arc<[TextRun]>>,
+}
 
-#[derive(Debug)]
+#[derive(Clone, Debug)]
 struct Block {
     kinds: [Kind; BLOCK_ROWS],
+    /// The bits of a number, the number of an error, or the place of a text in `texts`.
     contents: [u64; BLOCK_ROWS],
+    texts: Vec<Text>,
     styles: Option<Box<[u32; BLOCK_ROWS]>>,
-    formulas: Option<Box<[u32; BLOCK_ROWS]>>,
+    formulas: Option<Box<[Option<Arc<Formula>>; BLOCK_ROWS]>>,
+}
+
+impl Default for Block {
+    fn default() -> Self {
+        Self {
+            kinds: [Kind::Empty; BLOCK_ROWS],
+            contents: [0; BLOCK_ROWS],
+            texts: Vec::new(),
+            styles: None,
+            formulas: None,
+        }
+    }
 }
 
 impl Block {
-    fn new() -> Box<Self> {
-        Box::new(Self { kinds: [Kind::Empty; BLOCK_ROWS], contents: [0; BLOCK_ROWS], styles: None, formulas: None })
+    fn style(&self, row: usize) -> StyleId {
+        StyleId(self.styles.as_ref().map_or(0, |styles| styles[row]))
     }
 
-    fn style(&self, row: usize) -> u32 {
-        self.styles.as_ref().map_or(0, |styles| styles[row])
+    fn set_style(&mut self, row: usize, style: StyleId) {
+        if style != StyleId::default() || self.styles.is_some() {
+            self.styles.get_or_insert_with(|| Box::new([0; BLOCK_ROWS]))[row] = style.0;
+        }
     }
 
-    fn formula(&self, row: usize) -> Option<FormulaId> {
-        let number = self.formulas.as_ref()?[row];
-        (number != NO_FORMULA).then_some(FormulaId(number))
+    fn formula(&self, row: usize) -> Option<&Arc<Formula>> {
+        self.formulas.as_ref()?[row].as_ref()
+    }
+
+    fn set_formula(&mut self, row: usize, formula: Option<Arc<Formula>>) {
+        if formula.is_some() || self.formulas.is_some() {
+            self.formulas.get_or_insert_with(|| Box::new([const { None }; BLOCK_ROWS]))[row] = formula;
+        }
+    }
+
+    fn value(&self, row: usize) -> CellValue {
+        let content = self.contents[row];
+        match self.kinds[row] {
+            Kind::Empty => CellValue::Empty,
+            Kind::Number => CellValue::Number(f64::from_bits(content)),
+            Kind::Text => CellValue::Text(self.texts[content as usize].text.clone()),
+            Kind::Boolean => CellValue::Boolean(content != 0),
+            Kind::Error => CellValue::Error(ErrorKind::ALL[content as usize]),
+        }
+    }
+
+    fn set_value(&mut self, row: usize, value: &CellValue, runs: Option<Arc<[TextRun]>>) {
+        let was_text = self.kinds[row] == Kind::Text;
+        let (kind, content) = match value {
+            CellValue::Text(text) => {
+                let text = Text { text: text.clone(), runs };
+                if was_text {
+                    self.texts[self.contents[row] as usize] = text;
+                    return;
+                }
+                self.texts.push(text);
+                (Kind::Text, self.texts.len() as u64 - 1)
+            }
+            CellValue::Empty => (Kind::Empty, 0),
+            CellValue::Number(number) => (Kind::Number, number.to_bits()),
+            CellValue::Boolean(value) => (Kind::Boolean, u64::from(*value)),
+            CellValue::Error(error) => (Kind::Error, *error as u64),
+        };
+        if was_text {
+            self.remove_text(self.contents[row]);
+        }
+        self.kinds[row] = kind;
+        self.contents[row] = content;
+    }
+
+    /// Removes a text; the last one takes its place.
+    fn remove_text(&mut self, place: u64) {
+        let last = self.texts.len() as u64 - 1;
+        self.texts.swap_remove(place as usize);
+        let moved = (0..BLOCK_ROWS).find(|&row| self.kinds[row] == Kind::Text && self.contents[row] == last);
+        if let Some(row) = moved {
+            self.contents[row] = place;
+        }
+    }
+
+    fn cell(&self, row: usize) -> Cell {
+        let runs = if self.kinds[row] == Kind::Text { self.texts[self.contents[row] as usize].runs.clone() } else { None };
+        Cell { value: self.value(row), formula: self.formula(row).cloned(), style: self.style(row), runs }
+    }
+
+    fn set_cell(&mut self, row: usize, cell: Cell) {
+        self.set_value(row, &cell.value, cell.runs);
+        self.set_style(row, cell.style);
+        self.set_formula(row, cell.formula);
     }
 
     /// Whether the cell has a value or a formula; a format alone does not count.
@@ -80,16 +159,22 @@ impl Block {
         self.kinds[row] != Kind::Empty || self.formula(row).is_some()
     }
 
+    fn is_used(&self, row: usize) -> bool {
+        self.has_content(row) || self.style(row) != StyleId::default()
+    }
+
     fn is_unused(&self) -> bool {
-        (0..BLOCK_ROWS).all(|row| !self.has_content(row) && self.style(row) == 0)
+        !(0..BLOCK_ROWS).any(|row| self.is_used(row))
     }
 }
 
+/// The blocks of a column, from the top.
+type Column = Vec<Option<Arc<Block>>>;
+
 /// The cells of a worksheet.
-#[derive(Debug, Default)]
+#[derive(Clone, Debug, Default)]
 pub struct CellStore {
-    columns: Vec<Vec<Option<Box<Block>>>>,
-    texts: TextPool,
+    columns: Vec<Arc<Column>>,
 }
 
 const fn split(row: u32) -> (usize, usize) {
@@ -112,95 +197,185 @@ impl CellStore {
         let (block, row) = split(cell.row);
         let column = cell.column as usize;
         if self.columns.len() <= column {
-            self.columns.resize_with(column + 1, Vec::new);
+            self.columns.resize_with(column + 1, Arc::default);
         }
-        let blocks = &mut self.columns[column];
+        let blocks = Arc::make_mut(&mut self.columns[column]);
         if blocks.len() <= block {
             blocks.resize_with(block + 1, || None);
         }
-        (blocks[block].get_or_insert_with(Block::new), row)
-    }
-
-    fn read(&self, block: &Block, row: usize) -> CellValue {
-        let content = block.contents[row];
-        match block.kinds[row] {
-            Kind::Empty => CellValue::Empty,
-            Kind::Number => CellValue::Number(f64::from_bits(content)),
-            Kind::Text => CellValue::Text(self.texts.texts[content as usize].clone()),
-            Kind::Boolean => CellValue::Boolean(content != 0),
-            Kind::Error => CellValue::Error(ErrorKind::ALL[content as usize]),
-        }
+        (Arc::make_mut(blocks[block].get_or_insert_with(Arc::default)), row)
     }
 
     pub fn value(&self, cell: CellRef) -> CellValue {
-        self.block(cell).map_or(CellValue::Empty, |(block, row)| self.read(block, row))
+        self.block(cell).map_or(CellValue::Empty, |(block, row)| block.value(row))
     }
 
     /// Sets the value; the format and the formula of the cell stay as they are.
     pub fn set_value(&mut self, cell: CellRef, value: &CellValue) {
-        let (kind, content) = match value {
-            CellValue::Empty => (Kind::Empty, 0),
-            CellValue::Number(number) => (Kind::Number, number.to_bits()),
-            CellValue::Text(text) => (Kind::Text, u64::from(self.texts.number_of(text))),
-            CellValue::Boolean(value) => (Kind::Boolean, u64::from(*value)),
-            CellValue::Error(error) => (Kind::Error, *error as u64),
-        };
-        if kind == Kind::Empty && self.block(cell).is_none() {
-            return;
+        if !value.is_empty() || self.block(cell).is_some_and(|(block, row)| block.kinds[row] != Kind::Empty) {
+            let (block, row) = self.block_mut(cell);
+            block.set_value(row, value, None);
         }
-        let (block, row) = self.block_mut(cell);
-        block.kinds[row] = kind;
-        block.contents[row] = content;
     }
 
     pub fn style(&self, cell: CellRef) -> StyleId {
-        StyleId(self.block(cell).map_or(0, |(block, row)| block.style(row)))
+        self.block(cell).map_or(StyleId::default(), |(block, row)| block.style(row))
     }
 
     pub fn set_style(&mut self, cell: CellRef, style: StyleId) {
-        if style == StyleId::default() && self.block(cell).is_none_or(|(block, _)| block.styles.is_none()) {
-            return;
+        if self.style(cell) != style {
+            let (block, row) = self.block_mut(cell);
+            block.set_style(row, style);
         }
-        let (block, row) = self.block_mut(cell);
-        block.styles.get_or_insert_with(|| Box::new([0; BLOCK_ROWS]))[row] = style.0;
     }
 
-    pub fn formula(&self, cell: CellRef) -> Option<FormulaId> {
+    pub fn formula(&self, cell: CellRef) -> Option<&Arc<Formula>> {
         self.block(cell).and_then(|(block, row)| block.formula(row))
     }
 
-    pub fn set_formula(&mut self, cell: CellRef, formula: Option<FormulaId>) {
-        if formula.is_none() && self.block(cell).is_none_or(|(block, _)| block.formulas.is_none()) {
-            return;
+    pub fn set_formula(&mut self, cell: CellRef, formula: Option<Arc<Formula>>) {
+        if formula.is_some() || self.formula(cell).is_some() {
+            let (block, row) = self.block_mut(cell);
+            block.set_formula(row, formula);
         }
-        let (block, row) = self.block_mut(cell);
-        block.formulas.get_or_insert_with(|| Box::new([NO_FORMULA; BLOCK_ROWS]))[row] =
-            formula.map_or(NO_FORMULA, |formula| formula.0);
+    }
+
+    pub fn cell(&self, cell: CellRef) -> Cell {
+        self.block(cell).map_or_else(Cell::default, |(block, row)| block.cell(row))
+    }
+
+    pub fn set_cell(&mut self, cell: CellRef, content: Cell) {
+        if !content.is_empty() || self.block(cell).is_some_and(|(block, row)| block.is_used(row)) {
+            let (block, row) = self.block_mut(cell);
+            block.set_cell(row, content);
+        }
+    }
+
+    /// Calls `change` for the blocks of a range, and frees those that it empties.
+    fn change_blocks(&mut self, range: RangeRef, mut change: impl FnMut(&mut Block, std::ops::Range<usize>)) {
+        let first = range.start.column as usize;
+        let last = (range.end.column as usize + 1).min(self.columns.len());
+        for blocks in self.columns.get_mut(first..last).unwrap_or_default() {
+            if blocks.iter().all(Option::is_none) {
+                continue;
+            }
+            for (index, slot) in Arc::make_mut(blocks).iter_mut().enumerate() {
+                let (Some(rows), Some(block)) = (rows_in_block(index, range.start.row, range.end.row), slot.as_mut()) else {
+                    continue;
+                };
+                if rows.len() == BLOCK_ROWS || rows.clone().any(|row| block.is_used(row)) {
+                    let block = Arc::make_mut(block);
+                    change(block, rows);
+                    if block.is_unused() {
+                        *slot = None;
+                    }
+                }
+            }
+        }
     }
 
     /// Removes the values, formulas and formats of a range, and the memory of blocks it empties.
     pub fn clear(&mut self, range: RangeRef) {
-        let first = range.start.column as usize;
-        let last = (range.end.column as usize + 1).min(self.columns.len());
-        for blocks in self.columns.get_mut(first..last).unwrap_or_default() {
-            for (index, slot) in blocks.iter_mut().enumerate() {
-                let Some(rows) = rows_in_block(index, range.start.row, range.end.row) else { continue };
-                let Some(block) = slot else { continue };
-                for row in rows {
-                    block.kinds[row] = Kind::Empty;
-                    block.contents[row] = 0;
-                    if let Some(styles) = &mut block.styles {
-                        styles[row] = 0;
-                    }
-                    if let Some(formulas) = &mut block.formulas {
-                        formulas[row] = NO_FORMULA;
+        self.change_blocks(range, |block, rows| {
+            if rows.len() == BLOCK_ROWS {
+                *block = Block::default();
+            } else {
+                rows.for_each(|row| block.set_cell(row, Cell::default()));
+            }
+        });
+    }
+
+    /// Removes the values and formulas of a range; the formats stay.
+    pub fn clear_contents(&mut self, range: RangeRef) {
+        self.change_blocks(range, |block, rows| {
+            for row in rows {
+                block.set_value(row, &CellValue::Empty, None);
+                block.set_formula(row, None);
+            }
+        });
+    }
+
+    /// Replaces the format of every cell of a range that has a value, a formula or a format.
+    pub fn map_styles(&mut self, range: RangeRef, mut map: impl FnMut(StyleId) -> StyleId) {
+        self.change_blocks(range, |block, rows| {
+            for row in rows {
+                if block.is_used(row) {
+                    block.set_style(row, map(block.style(row)));
+                }
+            }
+        });
+    }
+
+    /// Replaces the formulas for which `map` has a new one.
+    pub fn map_formulas(&mut self, mut map: impl FnMut(CellRef, &Arc<Formula>) -> Option<Arc<Formula>>) {
+        for column in 0..self.columns.len() {
+            for index in 0..self.columns[column].len() {
+                let Some(block) = &self.columns[column][index] else { continue };
+                let Some(formulas) = &block.formulas else { continue };
+                let first_row = (index * BLOCK_ROWS) as u32;
+                let mut changed = None;
+                for (row, formula) in formulas.iter().enumerate() {
+                    let at = CellRef::new(first_row + row as u32, column as u32);
+                    if let Some(formula) = formula.as_ref().and_then(|formula| map(at, formula)) {
+                        changed.get_or_insert_with(|| formulas.clone())[row] = Some(formula);
                     }
                 }
-                if block.is_unused() {
-                    *slot = None;
+                if let (Some(_), Some(block)) = (&changed, &mut Arc::make_mut(&mut self.columns[column])[index]) {
+                    Arc::make_mut(block).formulas = changed;
                 }
             }
         }
+    }
+
+    /// Moves the cells of a range with everything they hold. What was at the new place is lost, and
+    /// what would leave the worksheet, too.
+    pub fn move_range(&mut self, range: RangeRef, rows: i64, columns: i64) {
+        if rows == 0 && range.is_whole_columns() {
+            let first = range.start.column as usize;
+            let last = (range.end.column as usize + 1).min(self.columns.len());
+            let moved: Vec<_> = self.columns.get_mut(first..last).unwrap_or_default().iter_mut().map(std::mem::take).collect();
+            let target = first as i64 + columns;
+            self.clear_target(range, 0, columns);
+            for (at, column) in moved.into_iter().enumerate() {
+                let Ok(at) = usize::try_from(target + at as i64) else { continue };
+                if at >= MAX_COLUMNS as usize || column.iter().all(Option::is_none) {
+                    continue;
+                }
+                if self.columns.len() <= at {
+                    self.columns.resize_with(at + 1, Arc::default);
+                }
+                self.columns[at] = column;
+            }
+            return;
+        }
+        let mut moved = Vec::new();
+        self.for_each_block(range, |column, first_row, block, rows| {
+            for row in rows {
+                if block.is_used(row) {
+                    moved.push((CellRef::new(first_row + row as u32, column), block.cell(row)));
+                }
+            }
+        });
+        self.clear(range);
+        self.clear_target(range, rows, columns);
+        for (cell, content) in moved {
+            if let Some(cell) = cell.offset(rows, columns) {
+                self.set_cell(cell, content);
+            }
+        }
+    }
+
+    fn clear_target(&mut self, range: RangeRef, rows: i64, columns: i64) {
+        let limit = |index: u32, by: i64, limit: u32| (i64::from(index) + by).clamp(-1, i64::from(limit));
+        let first = (limit(range.start.row, rows, MAX_ROWS), limit(range.start.column, columns, MAX_COLUMNS));
+        let last = (limit(range.end.row, rows, MAX_ROWS), limit(range.end.column, columns, MAX_COLUMNS));
+        if last.0 < 0 || last.1 < 0 || first.0 >= i64::from(MAX_ROWS) || first.1 >= i64::from(MAX_COLUMNS) {
+            return;
+        }
+        let corner = |row: i64, column: i64| {
+            CellRef::new(row.clamp(0, i64::from(MAX_ROWS) - 1) as u32, column.clamp(0, i64::from(MAX_COLUMNS) - 1) as u32)
+        };
+        self.clear(RangeRef::new(corner(first.0, first.1), corner(last.0, last.1)));
     }
 
     /// Calls `visit` for the cells of a range that have a value or a formula, column by column.
@@ -209,21 +384,49 @@ impl CellStore {
         self.for_each_block(range, |column, first_row, block, rows| {
             for row in rows {
                 if block.has_content(row) {
-                    visit(CellRef::new(first_row + row as u32, column), self.read(block, row));
+                    visit(CellRef::new(first_row + row as u32, column), block.value(row));
                 }
             }
         });
     }
 
-    /// Calls `visit` for the numbers of a range alone, which is what a sum over a range reads.
-    pub fn for_each_number(&self, range: RangeRef, mut visit: impl FnMut(f64)) {
-        self.for_each_block(range, |_, _, block, rows| {
+    /// Calls `visit` for the cells of a range that have a value, a formula or a format.
+    pub fn for_each_cell(&self, range: RangeRef, mut visit: impl FnMut(CellRef, Cell)) {
+        self.for_each_block(range, |column, first_row, block, rows| {
             for row in rows {
-                if block.kinds[row] == Kind::Number {
-                    visit(f64::from_bits(block.contents[row]));
+                if block.is_used(row) {
+                    visit(CellRef::new(first_row + row as u32, column), block.cell(row));
                 }
             }
         });
+    }
+
+    pub fn for_each_formula(&self, range: RangeRef, mut visit: impl FnMut(CellRef, &Arc<Formula>)) {
+        self.for_each_block(range, |column, first_row, block, rows| {
+            if block.formulas.is_some() {
+                for row in rows {
+                    if let Some(formula) = block.formula(row) {
+                        visit(CellRef::new(first_row + row as u32, column), formula);
+                    }
+                }
+            }
+        });
+    }
+
+    /// Calls `visit` for the numbers of a range alone, which is what a sum over a range reads. An
+    /// error in the range is the result.
+    pub fn for_each_number(&self, range: RangeRef, mut visit: impl FnMut(f64)) -> Result<(), ErrorKind> {
+        let mut result = Ok(());
+        self.for_each_block(range, |_, _, block, rows| {
+            for row in rows {
+                match block.kinds[row] {
+                    Kind::Number => visit(f64::from_bits(block.contents[row])),
+                    Kind::Error if result.is_ok() => result = Err(ErrorKind::ALL[block.contents[row] as usize]),
+                    _ => {}
+                }
+            }
+        });
+        result
     }
 
     fn for_each_block(&self, range: RangeRef, mut visit: impl FnMut(u32, u32, &Block, std::ops::Range<usize>)) {
@@ -241,18 +444,83 @@ impl CellStore {
         }
     }
 
-    /// The smallest range that holds every cell with a value or a formula.
-    pub fn used_range(&self) -> Option<RangeRef> {
+    /// Calls `visit` with the cells of each block in which this store and `other` may differ. Two
+    /// stores of which one began as a clone of the other are compared without reading their cells.
+    pub fn for_each_difference(&self, other: &Self, mut visit: impl FnMut(RangeRef)) {
+        for column in 0..self.columns.len().max(other.columns.len()) {
+            let (a, b) = (self.columns.get(column), other.columns.get(column));
+            if matches!((a, b), (Some(a), Some(b)) if Arc::ptr_eq(a, b)) {
+                continue;
+            }
+            let rows = a.map_or(0, |a| a.len()).max(b.map_or(0, |b| b.len()));
+            for index in 0..rows {
+                let block = |blocks: Option<&Arc<Column>>| blocks.and_then(|blocks| blocks.get(index)?.as_ref().map(Arc::as_ptr));
+                if block(a) != block(b) {
+                    let first = (index * BLOCK_ROWS) as u32;
+                    let last = (first + BLOCK_ROWS as u32).min(MAX_ROWS) - 1;
+                    visit(RangeRef::new(CellRef::new(first, column as u32), CellRef::new(last, column as u32)));
+                }
+            }
+        }
+    }
+
+    /// Calls `visit` for each cell whose content is not the one in `before`: with the formula it had,
+    /// the one it has, and whether the value is another one. Shared blocks are not looked at.
+    pub fn for_each_change(
+        &self,
+        before: &Self,
+        mut visit: impl FnMut(CellRef, Option<&Arc<Formula>>, Option<&Arc<Formula>>, bool),
+    ) {
+        let empty = Block::default();
+        self.for_each_difference(before, |range| {
+            let old = before.block(range.start).map_or(&empty, |(block, _)| block);
+            let new = self.block(range.start).map_or(&empty, |(block, _)| block);
+            for row in 0..BLOCK_ROWS {
+                let has_new_value = match (old.kinds[row], new.kinds[row]) {
+                    (Kind::Text, Kind::Text) => {
+                        let (a, b) = (&old.texts[old.contents[row] as usize], &new.texts[new.contents[row] as usize]);
+                        !Arc::ptr_eq(&a.text, &b.text) && a.text != b.text
+                    }
+                    (a, b) => a != b || old.contents[row] != new.contents[row],
+                };
+                let (was, is) = (old.formula(row), new.formula(row));
+                let is_same_formula = match (was, is) {
+                    (Some(a), Some(b)) => Arc::ptr_eq(a, b),
+                    (None, None) => true,
+                    _ => false,
+                };
+                if has_new_value || !is_same_formula {
+                    visit(CellRef::new(range.start.row + row as u32, range.start.column), was, is, has_new_value);
+                }
+            }
+        });
+    }
+
+    fn bounds(&self, range: RangeRef, counts: impl Fn(&Block, usize) -> bool) -> Option<RangeRef> {
         let mut used: Option<RangeRef> = None;
-        let sheet = RangeRef::rows(0, MAX_ROWS - 1);
-        self.for_each_block(sheet, |column, first_row, block, mut rows| {
-            let Some(first) = rows.clone().find(|&row| block.has_content(row)) else { return };
-            let last = rows.rfind(|&row| block.has_content(row)).unwrap_or(first);
+        self.for_each_block(range, |column, first_row, block, mut rows| {
+            let Some(first) = rows.clone().find(|&row| counts(block, row)) else { return };
+            let last = rows.rfind(|&row| counts(block, row)).unwrap_or(first);
             let cells =
                 RangeRef::new(CellRef::new(first_row + first as u32, column), CellRef::new(first_row + last as u32, column));
             used = Some(used.map_or(cells, |used| used.union(&cells)));
         });
         used
+    }
+
+    /// The smallest range that holds every cell with a value or a formula.
+    pub fn used_range(&self) -> Option<RangeRef> {
+        self.used_range_in(RangeRef::ALL)
+    }
+
+    /// The smallest range that holds every cell of `range` with a value or a formula.
+    pub fn used_range_in(&self, range: RangeRef) -> Option<RangeRef> {
+        self.bounds(range, Block::has_content)
+    }
+
+    /// The smallest range that holds every cell with a value, a formula or a format.
+    pub fn formatted_range(&self) -> Option<RangeRef> {
+        self.bounds(RangeRef::ALL, Block::is_used)
     }
 }
 
@@ -298,23 +566,62 @@ mod tests {
     }
 
     #[test]
-    fn the_same_text_is_kept_once() {
+    fn texts_that_are_replaced_free_their_place() {
+        let mut store = CellStore::new();
+        for round in 0..3 {
+            for row in 0..200 {
+                store.set_value(CellRef::new(row, 0), &CellValue::text(format!("text {row} {round}")));
+            }
+            for row in (0..200).step_by(3) {
+                store.set_value(CellRef::new(row, 0), &CellValue::Number(1.0));
+            }
+        }
+        assert_eq!(store.columns[0][0].as_ref().unwrap().texts.len(), 133);
+        assert_eq!(store.value(cell("A5")), CellValue::from("text 4 2"));
+        assert_eq!(store.value(cell("A200")), CellValue::from("text 199 2"));
+    }
+
+    #[test]
+    fn a_clone_shares_what_neither_changed() {
         let mut store = CellStore::new();
         for row in 0..1000 {
-            store.set_value(CellRef::new(row, 0), &CellValue::text(format!("text {}", row % 3)));
+            store.set_value(CellRef::new(row, 0), &CellValue::Number(1.0));
+            store.set_value(CellRef::new(row, 1), &CellValue::Number(2.0));
         }
-        assert_eq!(store.texts.texts.len(), 3);
-        assert_eq!(store.value(cell("A5")), CellValue::from("text 1"));
+        let before = store.clone();
+        store.set_value(cell("A300"), &CellValue::Number(5.0));
+        store.set_value(cell("D1"), &CellValue::Number(5.0));
+        assert_eq!(before.value(cell("A300")), CellValue::Number(1.0));
+        let mut differences = Vec::new();
+        store.for_each_difference(&before, |range| differences.push(range.to_string()));
+        assert_eq!(differences, ["A257:A512", "D1:D256"]);
+    }
+
+    #[test]
+    fn a_moved_range_takes_everything_with_it() {
+        let mut store = CellStore::new();
+        store.set_style(cell("A1"), StyleId(3));
+        store.set_value(cell("A2"), &CellValue::from("two"));
+        store.set_value(cell("B3"), &CellValue::Number(3.0));
+        store.move_range(range("A1:B2"), 1, 1);
+        assert_eq!((store.style(cell("A1")), store.style(cell("B2"))), (StyleId(0), StyleId(3)));
+        assert_eq!((store.value(cell("A2")), store.value(cell("B3"))), (CellValue::Empty, CellValue::from("two")));
+        store.move_range(range("B:B"), 0, 2);
+        assert_eq!((store.style(cell("D2")), store.value(cell("D3"))), (StyleId(3), CellValue::from("two")));
+        assert_eq!(store.used_range(), Some(range("D3:D3")));
+        store.move_range(range("D:D"), 0, -4);
+        assert_eq!(store.formatted_range(), None);
     }
 
     #[test]
     fn value_style_and_formula_of_a_cell_are_independent() {
         let mut store = CellStore::new();
         store.set_style(cell("B2"), StyleId(7));
-        store.set_formula(cell("B2"), Some(FormulaId(0)));
+        let formula = Arc::new(Formula::parse("1+1", cell("B2")).unwrap());
+        store.set_formula(cell("B2"), Some(formula.clone()));
         store.set_value(cell("B2"), &CellValue::Number(4.0));
         store.set_value(cell("B2"), &CellValue::Empty);
-        assert_eq!((store.style(cell("B2")), store.formula(cell("B2"))), (StyleId(7), Some(FormulaId(0))));
+        assert_eq!((store.style(cell("B2")), store.formula(cell("B2"))), (StyleId(7), Some(&formula)));
         assert_eq!((store.style(cell("B3")), store.formula(cell("B3"))), (StyleId(0), None));
         store.set_formula(cell("B2"), None);
         assert_eq!(store.formula(cell("B2")), None);
@@ -339,12 +646,12 @@ mod tests {
         }
         store.clear(range("A11:B990"));
         let mut sum = 0.0;
-        store.for_each_number(range("A:A"), |number| sum += number);
+        store.for_each_number(range("A:A"), |number| sum += number).unwrap();
         assert_eq!(sum, 20.0);
         assert_eq!((store.style(cell("B10")), store.style(cell("B11"))), (StyleId(1), StyleId(0)));
         assert!(store.columns[0][1].is_none() && store.columns[1][2].is_none());
         store.clear(range("1:1048576"));
-        assert!(store.columns.iter().flatten().all(Option::is_none));
+        assert!(store.columns.iter().flat_map(|column| column.iter()).all(Option::is_none));
     }
 
     #[test]
@@ -354,7 +661,7 @@ mod tests {
             store.set_value(cell(text), &CellValue::from(text));
         }
         store.set_style(cell("B3"), StyleId(1));
-        store.set_formula(cell("B4"), Some(FormulaId(1)));
+        store.set_formula(cell("B4"), Some(Arc::new(Formula::parse("1", cell("B4")).unwrap())));
         let mut visited = Vec::new();
         store.for_each(range("A2:C400"), |cell, _| visited.push(cell.to_string()));
         assert_eq!(visited, ["A300", "B2", "B4", "C3"]);
