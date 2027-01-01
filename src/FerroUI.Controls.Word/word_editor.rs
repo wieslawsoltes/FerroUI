@@ -226,9 +226,14 @@ impl WordEditor {
     pub fn new() -> Ref<Self> {
         let this = instantiate!(Self::construct());
         let weak = this.downgrade();
+        let seen = Cell::new(0);
         this.canvas.moved(move || {
             if let Some(this) = weak.upgrade() {
                 this.invalidate_rulers();
+                let page = this.canvas.current_page();
+                if seen.replace(page) != page {
+                    this.raise_status();
+                }
             }
         });
         let weak = this.downgrade();
@@ -243,7 +248,8 @@ impl WordEditor {
     }
 
     /// Calls a handler each time the buttons of an application can show something else: after a
-    /// change of the document, the selection, the options, the zoom or the tool.
+    /// change of the document, the selection, the options, the zoom, the tool or the page that is
+    /// seen.
     pub fn status_changed(&self, handler: impl Fn() + 'static) -> Subscription {
         let handlers = Rc::clone(&self.status_handlers);
         let token = handlers.add(Rc::new(handler));

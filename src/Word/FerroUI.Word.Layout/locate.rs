@@ -41,6 +41,17 @@ impl Patch {
             .is_some_and(|inverse| self.rect.contains(inverse.transform(point)))
     }
 
+    /// The quarter turns of the text, clockwise: 1 for lines from top to bottom, 3 for lines from
+    /// bottom to top.
+    pub fn turns(&self) -> i32 {
+        let (across, down) = (self.matrix.m11, self.matrix.m12);
+        match down {
+            _ if across.abs() >= down.abs() => 0,
+            _ if down > 0.0 => 1,
+            _ => 3,
+        }
+    }
+
     fn moved(mut self, matrix: Matrix) -> Self {
         self.matrix *= matrix;
         self
@@ -54,6 +65,19 @@ pub struct Caret {
     pub place: Patch,
     /// The paragraph runs from right to left.
     pub right_to_left: bool,
+}
+
+impl Caret {
+    /// Where the caret is along its line, as [`Locator::beside_line`] wants it: from the left side
+    /// of the page, or from its top for turned text.
+    pub fn along(&self) -> f64 {
+        let bounds = self.place.bounds();
+        if self.place.turns() == 0 {
+            bounds.x
+        } else {
+            bounds.y
+        }
+    }
 }
 
 /// An object on a page.
@@ -274,9 +298,20 @@ impl Spot {
     fn float(&self, float: &FloatBox, content: &Rc<Content>) -> Self {
         Self {
             content: content.clone(),
-            matrix: Matrix::create_translation(float.left, float.top) * self.matrix,
+            matrix: float.matrix() * self.matrix,
             ..self.clone()
         }
+    }
+
+    /// The place of a drawing beside the text, which stands upright in turned text too.
+    fn beside(&self, float: &FloatBox) -> (Self, Rect) {
+        let mut spot = self.clone();
+        if float.turn.is_none() {
+            let rect = Rect::new(float.left, float.top, float.width, float.height);
+            return (spot, rect);
+        }
+        spot.matrix = float.matrix() * self.matrix;
+        (spot, Rect::new(0.0, 0.0, float.width, float.height))
     }
 
     fn inward(&self, point: Point) -> Point {
@@ -363,7 +398,7 @@ impl Locator<'_> {
             story: part.story,
             base: Base::Story(moved),
             content: part.content.clone(),
-            matrix: Matrix::create_translation(part.left, part.top),
+            matrix: part.matrix(),
         }
     }
 
@@ -576,9 +611,9 @@ impl Locator<'_> {
                     self.search(page, &inner, position, trailing, &mut Vec::new())
                 }
                 FloatContent::Drawing(object) => {
-                    let rect = Rect::new(float.left, float.top, float.width, float.height);
+                    let (spot, rect) = spot.beside(float);
                     (!is_story)
-                        .then(|| self.search_boxes(page, spot, object, rect, position, trailing))
+                        .then(|| self.search_boxes(page, &spot, object, rect, position, trailing))
                         .flatten()
                 }
             };
@@ -758,14 +793,13 @@ impl Locator<'_> {
         }
         let distance = |part: &&&Part| {
             let area = &part.area;
+            let (x, y) = part
+                .turn
+                .map_or((point.x, point.y), |turn| turn.inward((point.x, point.y)));
             // The notes and the columns: first the one at the same height.
             (
-                away(
-                    point.y,
-                    area.top,
-                    area.bottom.max(part.top + part.content.height),
-                ),
-                away(point.x, area.left, area.right),
+                away(y, area.top, area.bottom.max(part.top + part.content.height)),
+                away(x, area.left, area.right),
             )
         };
         let order = |one: (f64, f64), other: (f64, f64)| {
@@ -808,19 +842,18 @@ impl Locator<'_> {
             .filter(|float| float.behind == behind)
             .collect();
         floats.sort_by_key(|float| std::cmp::Reverse(float.order));
-        floats.into_iter().find_map(|float| {
-            let rect = Rect::new(float.left, float.top, float.width, float.height);
-            match &float.content {
-                FloatContent::Blocks(content) => {
-                    let inside = rect.contains(spot.inward(point));
-                    inside
-                        .then(|| self.hit_content(page, &spot.float(float, content), point))
-                        .flatten()
-                }
-                FloatContent::Drawing(object) => {
-                    let position = self.anchor(spot, float.block, object)?;
-                    self.hit_drawing(page, spot, object, rect, position, true, point)
-                }
+        floats.into_iter().find_map(|float| match &float.content {
+            FloatContent::Blocks(content) => {
+                let rect = Rect::new(float.left, float.top, float.width, float.height);
+                let inside = rect.contains(spot.inward(point));
+                inside
+                    .then(|| self.hit_content(page, &spot.float(float, content), point))
+                    .flatten()
+            }
+            FloatContent::Drawing(object) => {
+                let position = self.anchor(spot, float.block, object)?;
+                let (spot, rect) = spot.beside(float);
+                self.hit_drawing(page, &spot, object, rect, position, true, point)
             }
         })
     }
@@ -1113,12 +1146,13 @@ impl Locator<'_> {
         visit: &mut dyn FnMut(&Spot),
     ) {
         visit(spot);
-        let in_boxes = |object: &Arc<Object>, rect: Rect, visit: &mut dyn FnMut(&Spot)| {
-            let matrix = Matrix::create_translation(rect.x, rect.y) * spot.matrix;
-            for (text, _) in self.boxes(page, object, (rect.width, rect.height), matrix) {
-                self.visit_contents(page, &text, story, visit);
-            }
-        };
+        let in_boxes =
+            |spot: &Spot, object: &Arc<Object>, rect: Rect, visit: &mut dyn FnMut(&Spot)| {
+                let matrix = Matrix::create_translation(rect.x, rect.y) * spot.matrix;
+                for (text, _) in self.boxes(page, object, (rect.width, rect.height), matrix) {
+                    self.visit_contents(page, &text, story, visit);
+                }
+            };
         for fragment in &spot.content.blocks {
             match &fragment.kind {
                 FragmentKind::Table(table) => {
@@ -1129,7 +1163,7 @@ impl Locator<'_> {
                 }
                 FragmentKind::Paragraph(paragraph) if spot.story != story => {
                     self.inline_drawings(page, paragraph, &mut |_, object, rect| {
-                        in_boxes(object, rect, visit);
+                        in_boxes(spot, object, rect, visit);
                     });
                 }
                 FragmentKind::Paragraph(_) => {}
@@ -1141,8 +1175,8 @@ impl Locator<'_> {
                     self.visit_contents(page, &spot.float(float, content), story, visit);
                 }
                 FloatContent::Drawing(object) if spot.story != story => {
-                    let rect = Rect::new(float.left, float.top, float.width, float.height);
-                    in_boxes(object, rect, visit);
+                    let (spot, rect) = spot.beside(float);
+                    in_boxes(&spot, object, rect, visit);
                 }
                 FloatContent::Drawing(_) => {}
             }
@@ -1177,7 +1211,12 @@ impl Locator<'_> {
     ) -> Option<TextHit> {
         let (page, trace) = self.find(position, trailing, near)?;
         let caret = self.caret(position, trailing, page)?;
-        let goal = Point::new(x, caret.place.bounds().center().y);
+        let middle = caret.place.bounds().center();
+        let goal = if caret.place.turns() == 0 {
+            Point::new(x, middle.y)
+        } else {
+            Point::new(middle.x, x)
+        };
         let (spot, paragraph) = trace.inner();
         let local = spot.inward(goal).x;
         // A line of the same paragraph; lines beside each other count as one.
@@ -1449,18 +1488,18 @@ impl Locator<'_> {
                 if spot.story != position.story || found.is_some() {
                     return;
                 }
-                let place = |rect: Rect, floating: bool| ObjectPlace {
+                let place = |matrix: Matrix, rect: Rect, floating: bool| ObjectPlace {
                     page,
                     position: position.clone(),
                     object: object.clone(),
-                    place: self.object_patch(&object, rect).moved(spot.matrix),
+                    place: self.object_patch(&object, rect).moved(matrix),
                     floating,
                 };
                 for float in &spot.content.floats {
                     if let FloatContent::Drawing(other) = &float.content {
                         if Arc::ptr_eq(other, &object) {
-                            let rect = Rect::new(float.left, float.top, float.width, float.height);
-                            found = Some(place(rect, true));
+                            let (spot, rect) = spot.beside(float);
+                            found = Some(place(spot.matrix, rect, true));
                         }
                     }
                 }
@@ -1471,7 +1510,7 @@ impl Locator<'_> {
                         }
                         self.inline_drawings(page, paragraph, &mut |_, other, rect| {
                             if Arc::ptr_eq(other, &object) {
-                                found = Some(place(rect, false));
+                                found = Some(place(spot.matrix, rect, false));
                             }
                         });
                     }
@@ -1888,8 +1927,8 @@ impl Locator<'_> {
     pub fn line_number(&self, position: &Position, near: usize) -> Option<usize> {
         let (page, trace) = self.find(position, false, near)?;
         let caret = self.caret(position, false, page)?;
-        let at = caret.place.bounds().center().y;
-        let mut tops: Vec<f64> = Vec::new();
+        let at = caret.place.bounds().center();
+        let mut count = 0;
         for part in &self.layout.pages[page].page.parts {
             let in_part = trace
                 .part
@@ -1897,19 +1936,17 @@ impl Locator<'_> {
             if !in_part {
                 continue;
             }
+            let y = self.spot(page, part).inward(at).y;
             for fragment in &part.content.blocks {
                 if let FragmentKind::Paragraph(paragraph) = &fragment.kind {
-                    tops.extend(
-                        paragraph
-                            .boxes()
-                            .iter()
-                            .filter(|line| !line.beside)
-                            .map(|line| part.top + paragraph.origin + line.top),
-                    );
+                    let lines = paragraph.boxes().iter().filter(|line| !line.beside);
+                    count += lines
+                        .filter(|line| paragraph.origin + line.top <= y)
+                        .count();
                 }
             }
         }
-        Some(tops.iter().filter(|top| **top <= at).count().max(1))
+        Some(count.max(1))
     }
 }
 

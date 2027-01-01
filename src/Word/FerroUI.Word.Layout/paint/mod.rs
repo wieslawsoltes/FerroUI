@@ -7,12 +7,14 @@ mod effects;
 mod ink;
 mod page;
 mod text;
+mod upright;
 mod vml;
 
 pub(crate) use text::LinesScene;
 
 use crate::context::Context;
 use crate::flow::{Content, FragmentKind};
+use crate::node::is_upright;
 use crate::objects::{Area, FloatBox, FloatContent};
 use crate::shape::Live;
 use crate::table::{Edge, TableBox};
@@ -165,6 +167,8 @@ pub(crate) struct Sheet<'a> {
     chart: RefCell<Option<Rc<DocumentChart>>>,
     /// How many text boxes are around the content.
     depth: std::cell::Cell<usize>,
+    /// East Asian characters stand upright in the lines, which go from top to bottom.
+    upright: std::cell::Cell<bool>,
 }
 
 impl Sheet<'_> {
@@ -190,7 +194,14 @@ impl Sheet<'_> {
         let at = (corner.0 + float.left, corner.1 + float.top);
         match &float.content {
             FloatContent::Drawing(object) => {
-                self.drawing(scene, object, at, (float.width, float.height), ground)
+                let size = (float.width, float.height);
+                if float.turn.is_none() {
+                    return self.drawing(scene, object, at, size, ground);
+                }
+                let mut upright = Scene::new();
+                self.drawing(&mut upright, object, (0.0, 0.0), size, ground);
+                let moved = Matrix::create_translation(corner.0, corner.1);
+                scene.transformed(&Rc::new(upright), float.matrix() * moved);
             }
             FloatContent::Blocks(content) => self.content(scene, content, at, ground),
         }
@@ -299,7 +310,10 @@ impl Sheet<'_> {
                 self.content(&mut inner, &cell.content, at, *ground);
             } else {
                 let mut text = Scene::new();
+                let upright = is_upright(cell.node.props.text_direction, false);
+                let outer = self.upright.replace(upright);
                 self.content(&mut text, &cell.content, (0.0, 0.0), *ground);
+                self.upright.set(outer);
                 self.changes.borrow_mut().truncate(changes);
                 let turn = if cell.turns == 1 {
                     Matrix::new(0.0, 1.0, -1.0, 0.0, at.0, at.1)

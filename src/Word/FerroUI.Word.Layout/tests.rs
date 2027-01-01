@@ -441,6 +441,89 @@ fn the_caret_goes_down_through_a_table() {
 }
 
 #[test]
+fn lines_go_from_top_to_bottom() {
+    let renderer = platform();
+    let drawing = concat!(
+        r#"<w:r><w:pict><v:rect style="position:absolute;margin-left:30pt;margin-top:60pt;"#,
+        r#"width:60pt;height:30pt;z-index:5;mso-position-horizontal-relative:page;"#,
+        r#"mso-position-vertical-relative:page"/></w:pict></w:r>"#,
+    );
+    let text = "word ".repeat(30);
+    let body = format!("<w:p>{drawing}<w:r><w:t>{text}</w:t></w:r></w:p>");
+    let section = format!(r#"<w:sectPr>{PAGE}<w:textDirection w:val="tbRl"/></w:sectPr>"#);
+    let layout = laid_out(&with_parts(&format!("{body}{section}"), "", &[]));
+    let painter = PagePainter::new(renderer.render_interface().clone());
+    let locator = layout.locator(&painter);
+    // The page is 600 by 400 with margins of 100: the first line is at the right side.
+    let start = Position::new(StoryId::BODY, Path::top(0), 1);
+    let first = locator.caret(&start, false, 0).unwrap();
+    assert_eq!(first.place.turns(), 1);
+    let bounds = first.place.bounds();
+    assert!((first.along() - 100.0).abs() < 1.0, "{bounds:?}");
+    assert!(bounds.x >= 480.0 && bounds.right() <= 500.5, "{bounds:?}");
+    // One character on is further down, and the next line is further left.
+    let next = locator
+        .caret(&start.with_offset(2), false, 0)
+        .unwrap()
+        .place
+        .bounds();
+    assert!(next.y > bounds.y && (next.x - bounds.x).abs() < 0.1);
+    let below = locator
+        .beside_line(&start, false, first.along(), false, 0)
+        .unwrap();
+    let below = locator.caret(&below.position, below.trailing, 0).unwrap();
+    let under = below.place.bounds();
+    assert!((bounds.x - under.x - 20.0).abs() < 1.0, "{under:?}");
+    assert!((below.along() - first.along()).abs() < 1.0);
+    // A click finds the place again, and the shape stands upright where the page has it.
+    let point = (under.center().x, under.y + 0.5);
+    let hit = locator.hit(0, point, crate::Reach::Body).unwrap();
+    let again = locator.caret(&hit.position, hit.trailing, 0).unwrap();
+    assert_eq!(again.place.bounds(), under);
+    let object = Position::new(StoryId::BODY, Path::top(0), 0);
+    let place = locator.object(&object, 0).unwrap().place.bounds();
+    assert_eq!(
+        (place.x, place.y, place.width, place.height),
+        (40.0, 80.0, 80.0, 40.0)
+    );
+    let (wrong, count) = walk(&layout, &painter, 1_000);
+    assert!(wrong.is_empty(), "{wrong:#?}");
+    assert_eq!(count, 150);
+    let options = PaintOptions::default();
+    assert!(layout.paint(0, &painter, options).is_some());
+}
+
+#[test]
+fn east_asian_text_can_fit_and_stand_in_two_lines() {
+    let renderer = platform();
+    let body = concat!(
+        r#"<w:p><w:r><w:rPr><w:fitText w:val="3000" w:id="1"/></w:rPr><w:t>abcd</w:t></w:r>"#,
+        r#"<w:r><w:t>x</w:t></w:r></w:p>"#,
+        r#"<w:p><w:r><w:rPr><w:eastAsianLayout w:id="2" w:combine="1"/></w:rPr>"#,
+        r#"<w:t xml:space="preserve">wide wide </w:t></w:r><w:r><w:rPr><w:b/><w:eastAsianLayout w:id="2" w:combine="1"/>"#,
+        r#"</w:rPr><w:t>wide wide</w:t></w:r><w:r><w:t>x</w:t></w:r></w:p>"#,
+        r#"<w:p><w:r><w:t>wide wide wide wide</w:t></w:r></w:p>"#,
+    );
+    let layout = laid_out(&document(body));
+    let painter = PagePainter::new(renderer.render_interface().clone());
+    let locator = layout.locator(&painter);
+    let x = |paragraph: usize, offset: usize| {
+        let at = Position::new(StoryId::BODY, Path::top(paragraph), offset);
+        locator.caret(&at, false, 0).unwrap().place.bounds().x
+    };
+    // 3000 twips are 200 pixels.
+    assert!((x(0, 4) - x(0, 0) - 200.0).abs() < 0.5);
+    // Half the size and half the length.
+    let (small, large) = (x(1, 19) - x(1, 0), x(2, 19) - x(2, 0));
+    assert!(
+        small > large * 0.2 && small < large * 0.35,
+        "{small} {large}"
+    );
+    let (wrong, _) = walk(&layout, &painter, 1_000);
+    assert!(wrong.is_empty(), "{wrong:#?}");
+}
+
+#[test]
 fn words_are_found() {
     let renderer = platform();
     let layout = laid_out(&document(&paragraph("", "It's a small, old house.")));

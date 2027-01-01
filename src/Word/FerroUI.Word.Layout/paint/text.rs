@@ -1,7 +1,7 @@
 //! The lines of a paragraph: grounds, glyphs, and the lines under and through them.
 
 use super::ink::{Ground, Side};
-use super::{PaintOptions, Sheet};
+use super::{upright, PaintOptions, Sheet};
 use crate::context::{Look, Rgb};
 use crate::flow::ParagraphBox;
 use crate::lines::LineBox;
@@ -24,6 +24,7 @@ pub(crate) struct LinesScene {
     last: usize,
     options: PaintOptions,
     ground: Ground,
+    upright: bool,
     scene: Rc<Scene>,
     /// The heights of lines with revisions, from the origin of the paragraph.
     changes: Rc<Vec<(f64, f64)>>,
@@ -203,10 +204,12 @@ impl Sheet<'_> {
         shape: &Shape,
         ground: Ground,
     ) -> (Rc<Scene>, Rc<Vec<(f64, f64)>>) {
+        let upright = self.upright.get();
         let wanted = (paragraph.first, paragraph.last, self.options, ground);
         let mut known = paragraph.lines.scenes.borrow_mut();
         let found = known
             .iter()
+            .filter(|known| known.upright == upright)
             .find(|known| (known.first, known.last, known.options, known.ground) == wanted);
         if let Some(found) = found {
             return (found.scene.clone(), found.changes.clone());
@@ -254,6 +257,7 @@ impl Sheet<'_> {
             last: paragraph.last,
             options: self.options,
             ground,
+            upright,
             scene: scene.clone(),
             changes: changes.clone(),
         });
@@ -342,7 +346,12 @@ impl Sheet<'_> {
             };
             let origin = (line.left, baseline);
             match run.kind {
-                ItemKind::Text { .. } => self.glyphs(scene, run, origin, color, look),
+                ItemKind::Text { .. } => {
+                    self.glyphs(scene, run, origin, color, look);
+                    if let Some(mark) = look.props.emphasis {
+                        self.emphasis(scene, shape.text.text(), run, origin, color, mark);
+                    }
+                }
                 ItemKind::Tab | ItemKind::TabTo(_) => self.leader(scene, run, origin, color),
                 ItemKind::Object(size) => {
                     if let Some((object, inline)) = shape_run.and_then(|run| run.object.as_ref()) {
@@ -449,15 +458,22 @@ impl Sheet<'_> {
                 .effects
                 .as_ref()
                 .is_some_and(|effects| !effects.is_empty());
-        if scale == 1.0 && !special {
-            self.ink.letters(scene, &glyphs, color);
+        let draw = |scene: &mut Scene, glyphs: &Rc<GlyphRun>| {
+            if special {
+                self.effects(scene, glyphs, color, look);
+            } else {
+                self.ink.letters(scene, glyphs, color);
+            }
+        };
+        if scale == 1.0 && !special && !self.upright.get() {
+            draw(scene, &glyphs);
             return;
         }
         let mut text = Scene::new();
-        if special {
-            self.effects(&mut text, &glyphs, color, look);
+        if self.upright.get() {
+            upright::glyphs(&mut text, &glyphs, run.size, draw);
         } else {
-            self.ink.letters(&mut text, &glyphs, color);
+            draw(&mut text, &glyphs);
         }
         if scale == 1.0 {
             scene.append(&text);
@@ -712,6 +728,16 @@ impl Sheet<'_> {
     ) {
         match inline {
             Inline::Ruby(ruby) => self.ruby(scene, ruby, (x, baseline), color),
+            Inline::Small(small) => {
+                let at = Matrix::create_translation(x, baseline);
+                let outer = self.upright.replace(self.upright.get() && !small.is_level);
+                for (piece, place) in &small.pieces {
+                    let mut text = Scene::new();
+                    self.piece(&mut text, piece, (0.0, 0.0), color);
+                    scene.transformed(&Rc::new(text), *place * at);
+                }
+                self.upright.set(outer);
+            }
             Inline::Equation(equation, piece) => {
                 if let Some(piece) = equation.piece(self.context, *piece, color) {
                     let at = Matrix::create_translation(x, baseline);

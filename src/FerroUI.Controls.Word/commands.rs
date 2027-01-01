@@ -293,6 +293,9 @@ commands! {
     NumberValueDialog = "Set Numbering Value";
     NewStyleDialog = "New Style";
     PageColorDialog = "Page Color";
+    Spelling = "Spelling", 0, F7;
+    CheckSpelling = "Check Spelling as You Type";
+    LanguageDialog = "Set Proofing Language";
     WordCount = "Word Count", C | S, G;
     PropertiesDialog = "Properties";
     ProtectDialog = "Restrict Editing";
@@ -373,6 +376,8 @@ impl WordCommand {
             Is::RejectAllChanges => "RejectChange",
             Is::UpdateFields | Is::UpdateAllFields => "Update",
             Is::ToggleFieldCodes | Is::UnlinkFields | Is::FieldDialog => "Field",
+            Is::CheckSpelling => "Spelling",
+            Is::LanguageDialog => "Language",
             Is::FitContents | Is::FitWindow | Is::FixColumns => "FitTable",
             Is::CellTop => "TextTop",
             Is::CellMiddle => "TextMiddle",
@@ -521,6 +526,7 @@ impl WordCommand {
                 | ShowGridlines
                 | ShowRulers
                 | ShowComments
+                | CheckSpelling
                 | Find
                 | FindNext
                 | FindPrevious
@@ -594,6 +600,8 @@ impl WordCommand {
                     | ShowGridlines
                     | ShowRulers
                     | ShowComments
+                    | CheckSpelling
+                    | Spelling
                     | StylesPane
                     | NavigationPane
                     | CommentsPane
@@ -774,7 +782,7 @@ fn paragraph(over: ParagraphProps) -> impl FnOnce(&mut Editor) -> bool {
 }
 
 /// The properties of the first selected cell.
-fn cell_props(editor: &Editor) -> Option<Arc<CellProps>> {
+pub(crate) fn cell_props(editor: &Editor) -> Option<Arc<CellProps>> {
     let cells = editor.selected_cells()?;
     let table = editor.document().story(cells.story)?.table(&cells.table)?;
     let (row, cell) = *cells.cells(table).first()?;
@@ -1099,7 +1107,8 @@ impl WordCanvas {
             | Is::ShowMarks
             | Is::ShowGridlines
             | Is::ShowRulers
-            | Is::ShowComments => self.toggle_view(command),
+            | Is::ShowComments
+            | Is::CheckSpelling => self.toggle_view(command),
             Is::BringForward | Is::BringToFront | Is::SendBackward | Is::SendToBack => {
                 self.order_object(command)
             }
@@ -1135,6 +1144,7 @@ impl WordCanvas {
             WordCommand::ShowMarks => &mut view.shows_marks,
             WordCommand::ShowGridlines => &mut view.shows_gridlines,
             WordCommand::ShowRulers => &mut view.shows_rulers,
+            WordCommand::CheckSpelling => &mut view.checks_spelling,
             _ => &mut view.shows_comments,
         };
         *option = !*option;
@@ -1219,6 +1229,7 @@ impl WordCanvas {
             Is::ShowGridlines => view.shows_gridlines,
             Is::ShowRulers => view.shows_rulers,
             Is::ShowComments => view.shows_comments,
+            Is::CheckSpelling => view.checks_spelling,
             _ if WordPane::of(command).is_some() => {
                 WordPane::of(command).is_some_and(|pane| view.is_pane_open(pane))
             }

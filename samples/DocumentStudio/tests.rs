@@ -223,11 +223,11 @@ fn every_command_of_the_editor_is_somewhere() {
         // The galleries and menus have the rest of what is not a button.
         assert!(on_ribbon.len() > 100, "only {} commands", on_ribbon.len());
         let flyouts: Vec<WordFlyout> = ribbon.flyouts().collect();
-        for flyout in WordFlyout::ALL {
-            let is_known = flyouts.contains(&flyout);
-            let is_alone = matches!(flyout, WordFlyout::CellShading | WordFlyout::Borders);
-            assert!(is_known || is_alone, "{flyout:?} has no button");
-        }
+        // Both are in the menu of a button with more of them.
+        let inside = [WordFlyout::CellShading, WordFlyout::Borders];
+        let mut missing = WordFlyout::ALL.to_vec();
+        missing.retain(|flyout| !flyouts.contains(flyout) && !inside.contains(flyout));
+        assert_eq!(missing, []);
         stage.close();
     });
 }

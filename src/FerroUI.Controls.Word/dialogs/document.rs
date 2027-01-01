@@ -358,6 +358,7 @@ pub(super) fn open_options(form: &Rc<Form>) -> bool {
         "Show comments beside the text",
         Some(view_now.shows_comments),
     );
+    let spelling = form.check("Check spelling as you type", Some(view_now.checks_spelling));
     let codes = form.check("Show field codes", Some(view_now.layout.field_codes));
     let hidden = form.check("Show hidden text", Some(view_now.layout.hidden_text));
     let metric = form.choice(
@@ -385,6 +386,7 @@ pub(super) fn open_options(form: &Rc<Form>) -> bool {
                 gridlines.view(),
                 rulers.view(),
                 comments.view(),
+                spelling.view(),
                 codes.view(),
                 hidden.view(),
             ],
@@ -479,6 +481,7 @@ pub(super) fn open_options(form: &Rc<Form>) -> bool {
         view.shows_gridlines = gridlines.is_on();
         view.shows_rulers = rulers.is_on();
         view.shows_comments = comments.is_on();
+        view.checks_spelling = spelling.is_on();
         view.layout.field_codes = codes.is_on();
         view.layout.hidden_text = hidden.is_on();
         session.set_view_options(view);

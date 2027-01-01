@@ -2,10 +2,7 @@
 
 use super::{flat_button, tools, Pane};
 use crate::dialogs::form::{Choice, View};
-use crate::equations::{
-    equation_structures, equation_symbols, equation_tiles, known_equations, EquationGroup,
-    EquationItem,
-};
+use crate::equations::equation_tiles;
 use crate::session::SessionChange;
 use crate::WordCommand;
 use ferroui_base::layout::HorizontalAlignment;
@@ -14,7 +11,10 @@ use ferroui_base::styling::ThemeVariant;
 use ferroui_base::{Ref, Thickness};
 use ferroui_controls::automation::AutomationProperties;
 use ferroui_controls::{Dock, ScrollViewer};
-use ferroui_controls_office::TileGallery;
+use ferroui_controls_office::{
+    equation_structures, equation_symbols, known_equations, EquationGroup, EquationItem,
+    TileGallery,
+};
 use ferroui_word_layout::equations::Alphabet;
 use std::cell::{Cell, RefCell};
 use std::rc::{Rc, Weak};

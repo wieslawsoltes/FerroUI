@@ -79,6 +79,25 @@ copies.
 What the model does not know is kept and written again at its place, so that a document that was made
 by another program loses nothing when it is saved here.
 
+## What the layout knows
+
+Beside the lines, tables, columns, floating objects, footnotes and endnotes of every document, the
+layout has what only some documents use:
+
+- Hyphenation by the patterns of each language, with the zone and the limit of the settings.
+- Right-to-left and complex text, East Asian rules for the ends of lines, emphasis marks, fitted
+  text, two lines in one, and text above text (ruby).
+- Text from top to bottom in sections, cells and text boxes: East Asian characters stand upright,
+  and the keys with arrows follow the lines.
+- Borders of pages with pictures, line numbers, watermarks, and headers for first and even pages.
+
+## Spelling
+
+The editor checks the text with the checker of the platform, or with any other
+`ISpellChecker` that an application registers. Wrong words get a wave, suggestions are in the
+context menu, and the Spelling pane (F7) goes through the document. Each run is checked in its own
+language.
+
 ## Printing and PDF
 
 `WordSession::print_pages` gives the pages to `ferroui-printing`, with the page sizes of each

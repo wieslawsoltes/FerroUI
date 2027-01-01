@@ -124,7 +124,7 @@ mod tests {
         );
         assert_eq!(
             divided("h\u{f8}yesterett", Some("nb-NO")),
-            "h\u{f8}-yeste-rett"
+            "h\u{f8}y-este-rett"
         );
         assert_eq!(divided("HYPHENATION", None), "HYPHENATION");
         assert_eq!(divided("hyphenation", Some("xx")), "hyphenation");

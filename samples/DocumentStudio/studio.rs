@@ -49,8 +49,16 @@ impl Studio {
                 command: Some(C::WordCount),
             },
             StatusText {
+                text: |word, _| match word.session().misspellings() {
+                    None | Some(0) => String::new(),
+                    Some(1) => "1 spelling error".to_owned(),
+                    Some(count) => format!("{count} spelling errors"),
+                },
+                command: Some(C::Spelling),
+            },
+            StatusText {
                 text: |word, format| word.language(format),
-                command: None,
+                command: Some(C::LanguageDialog),
             },
             StatusText {
                 text: |word, _| {

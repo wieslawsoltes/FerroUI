@@ -4,7 +4,8 @@
 use crate::context::{Context, Look, Markup, Rgb};
 use crate::math::{stands_alone, MathBox};
 use crate::node::{is_removed, OpenField, ParagraphNode};
-use crate::objects::Inline;
+use crate::objects::{Inline, SmallText};
+use crate::units::twips;
 use ferroui_document_text::{
     InlineObject, Kinsoku, Line, LineOptions, ParagraphSource, Run, RunContent, ShapedParagraph,
     TabAlign, TabTo, TextStyle,
@@ -223,6 +224,56 @@ impl Builder<'_> {
 }
 
 impl Builder<'_> {
+    /// Shows one object in the place of `length` characters.
+    fn object(&mut self, length: usize, size: InlineObject, run: ShapeRun) {
+        let shown = self.text.len();
+        self.text.push(u16::from(b'x'));
+        self.changes.push(Change {
+            text: self.at as u32,
+            text_length: length as u32,
+            shown: shown as u32,
+            shown_length: 1,
+        });
+        self.at += length;
+        let style = run.look.style.clone();
+        self.push(1, style, RunContent::Object(size), run);
+    }
+
+    /// Gives text that fits in a width of its own the room between its characters.
+    fn fit(&mut self) {
+        let fitted = |look: &ShapeRun| look.look.props.fit_text;
+        let (mut first, mut start) = (0, 0);
+        while first < self.looks.len() {
+            let Some(fit) = fitted(&self.looks[first]) else {
+                start += self.runs[first].length;
+                first += 1;
+                continue;
+            };
+            let same = self.looks[first..]
+                .iter()
+                .take_while(|look| fitted(look).is_some_and(|other| other.id == fit.id));
+            let last = first + same.count();
+            let length: usize = self.runs[first..last].iter().map(|run| run.length).sum();
+            let text = &self.text[start..start + length];
+            let runs = &self.runs[first..last];
+            let source = ParagraphSource::new(text, runs, runs[0].style.clone());
+            let shape = self.context.text.shape(&source);
+            let line = shape.break_line(&self.context.text, 0, &LineOptions::new(1e6));
+            let free = twips(fit.width) - line.map_or(0.0, |line| line.width);
+            let count = text.iter().filter(|unit| !is_low_half(**unit)).count();
+            if free.abs() > 0.5 && count > 0 {
+                let more = (free / count as f64) as f32;
+                for run in &mut self.runs[first..last] {
+                    let mut style = run.style.style().clone();
+                    style.spacing += more;
+                    run.style = self.context.text.style(&style);
+                }
+            }
+            start += length;
+            first = last;
+        }
+    }
+
     /// Shows an equation as the pieces of it. They are letters for what is beside them.
     fn equation(&mut self, equation: Rc<MathBox>, run: impl Fn(Inline) -> ShapeRun) {
         let count = equation.pieces.len();
@@ -247,6 +298,48 @@ impl Builder<'_> {
         }
         self.at += 1;
     }
+}
+
+/// The second half of a character that takes two units.
+fn is_low_half(unit: u16) -> bool {
+    (0xDC00..0xE000).contains(&unit)
+}
+
+/// The text of the runs from one on that stand in the line like one character: two lines in one,
+/// or level text in a line from top to bottom. Returns it with the number of the runs.
+fn small_text(
+    context: &Context,
+    node: &ParagraphNode,
+    first: usize,
+    start: usize,
+) -> Option<(SmallText, InlineObject, usize)> {
+    let paragraph = node.paragraph();
+    let layout = paragraph.runs[first].props.east_asian_layout.as_ref()?;
+    if !layout.combine && !(layout.vertical && node.upright) {
+        return None;
+    }
+    let mut parts = Vec::new();
+    let mut end = start;
+    for run in &paragraph.runs[first..] {
+        let is_same = run
+            .props
+            .east_asian_layout
+            .as_ref()
+            .is_some_and(|other| other.id == layout.id && other.combine == layout.combine);
+        if !is_same || !matches!(run.content, Content::Text) {
+            break;
+        }
+        let text = &paragraph.text[end..end + run.length as usize];
+        parts.push((Arc::from(String::from_utf16_lossy(text)), run.props.clone()));
+        end += run.length as usize;
+    }
+    let (small, size) = if layout.combine {
+        let brackets = layout.combine_brackets.as_deref();
+        SmallText::two_lines(context, &parts, brackets, &node.format)?
+    } else {
+        SmallText::level(context, &parts, layout.vertical_compress, &node.format)?
+    };
+    Some((small, size, parts.len()))
 }
 
 /// A field while the text is collected.
@@ -301,6 +394,7 @@ impl Shape {
         let mut floats = SmallVec::new();
         let mut has_objects = false;
         let mut room = None;
+        let mut small_until = 0;
         for (index, run) in paragraph.runs.iter().enumerate() {
             let length = run.length as usize;
             let units = &paragraph.text[builder.at..builder.at + length];
@@ -343,7 +437,19 @@ impl Shape {
                     };
                     builder.plain(units, content, shape_run(None));
                 }
+                Content::Text if index < small_until => {
+                    builder.instead(length, "", shape_run(None));
+                }
                 Content::Text => {
+                    let small = (!hidden && fields.is_empty())
+                        .then(|| small_text(context, node, index, builder.at))
+                        .flatten();
+                    if let Some((small, size, count)) = small {
+                        small_until = index + count;
+                        let object = (Arc::new(Object::Separator), Inline::Small(Rc::new(small)));
+                        builder.object(length, size, shape_run(Some(object)));
+                        continue;
+                    }
                     // The value of a field takes the place of its result, in its formatting.
                     let value = fields
                         .last_mut()
@@ -528,6 +634,7 @@ impl Shape {
             }
         }
 
+        builder.fit();
         let props = node.props();
         let rules = |at_end: bool, on: Option<bool>| -> Vec<u16> {
             let rules = (on != Some(false))

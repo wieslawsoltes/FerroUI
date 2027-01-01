@@ -237,6 +237,7 @@ impl WordEditor {
             WordCommand::ControlDialog => control::open(&form),
             WordCommand::PageColorDialog => document::open_background(&form),
             WordCommand::WordCount => document::open_count(&form),
+            WordCommand::LanguageDialog => font::open_language(&form),
             WordCommand::PropertiesDialog => document::open_properties(&form),
             WordCommand::ProtectDialog => document::open_protect(&form),
             WordCommand::OptionsDialog => document::open_options(&form),

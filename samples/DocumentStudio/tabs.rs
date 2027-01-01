@@ -116,7 +116,7 @@ const INSERT: Groups = &[
         "InsertLink",
         30,
         &[
-            Command(C::LinkDialog, Medium),
+            Split(C::LinkDialog, F::Links, Medium),
             Command(C::BookmarkDialog, Medium),
             Command(C::CrossReferenceDialog, Medium),
         ],
@@ -202,6 +202,7 @@ const LAYOUT: Groups = &[
         "PageSize",
         40,
         &[
+            Flyout(F::TextDirection, Large),
             Flyout(F::Margins, Large),
             Flyout(F::Orientation, Large),
             Flyout(F::PageSize, Large),
@@ -271,7 +272,17 @@ const REFERENCES: Groups = &[
 ];
 
 const REVIEW: Groups = &[
-    group("Proofing", "WordCount", 10, &[Command(C::WordCount, Large)]),
+    group(
+        "Proofing",
+        "Spelling",
+        50,
+        &[
+            Command(C::Spelling, Large),
+            Command(C::WordCount, Medium),
+            Command(C::LanguageDialog, Medium),
+            Check(C::CheckSpelling),
+        ],
+    ),
     group(
         "Comments",
         "Comments",

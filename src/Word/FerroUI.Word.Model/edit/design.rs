@@ -508,6 +508,14 @@ impl Editor {
         })
     }
 
+    /// Gives all text properties that has none of its own and none of its styles.
+    pub fn set_text_defaults(&mut self, over: &RunProps) -> bool {
+        self.change_document(Action::Format, |document| {
+            let styles = Arc::make_mut(&mut document.styles);
+            Arc::make_mut(&mut styles.run_defaults).apply(over);
+        })
+    }
+
     /// The name of the colors and the one of the fonts of the theme.
     pub fn theme_names(&self) -> (Option<&str>, Option<&str>) {
         let element = &self.document.theme.element;

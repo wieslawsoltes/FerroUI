@@ -1,15 +1,17 @@
 //! The font: what characters look like.
 
 use super::form::{
-    above, column, grid, heading, named, nothing, tabs, Check, Choice, Font, FontSize, Form,
-    Number, Picked, Swatch, View,
+    above, column, grid, heading, named, nothing, tabs, wide, Check, Choice, Font, FontSize, Form,
+    List, Number, Picked, Swatch, View,
 };
 use super::measure::Unit;
 use super::preview::{select_paragraph, Preview};
 use super::DialogButtons;
 use crate::canvas::pen;
+use crate::languages::{Letters, LANGUAGES};
 use ferroui_base::media::DrawingContext;
 use ferroui_base::{Point, Rect};
+use ferroui_controls::automation::AutomationProperties;
 use ferroui_word_model::edit::{Editor, Format};
 use ferroui_word_model::*;
 use std::cell::Cell;
@@ -449,6 +451,56 @@ pub(super) fn open(form: &Rc<Form>) -> bool {
         let run = fields.props(&form);
         if !run.is_empty() {
             form.session.edit(|editor| editor.format_text(&run));
+        }
+        true
+    })
+}
+
+/// Which language the selected text is in, and whether its spelling is checked.
+pub(super) fn open_language(form: &Rc<Form>) -> bool {
+    let session = form.session.clone();
+    let now = session.ask(|editor| editor.format().run);
+    let names: Vec<String> = LANGUAGES
+        .iter()
+        .map(|(_, name)| (*name).to_owned())
+        .collect();
+    let known = now.language.as_deref();
+    let chosen = LANGUAGES.iter().position(|(tag, _)| Some(*tag) == known);
+    let list = form.list(&names, chosen, 260.0);
+    AutomationProperties::set_name(&list.view(), Some("Language"));
+    let skips = form.check("Do not check spelling", now.no_proof);
+    let view = wide(
+        column([heading("Mark selected text as"), list.view(), skips.view()]),
+        340.0,
+    );
+    let wanted = move |list: &List| {
+        let index = list.get().filter(|index| Some(*index) != chosen)?;
+        let (tag, _) = LANGUAGES.get(index)?;
+        let mut run = RunProps::default();
+        let language = match Letters::of(tag) {
+            Letters::Latin => &mut run.language,
+            Letters::EastAsian => &mut run.language_east_asia,
+            Letters::Complex => &mut run.language_complex,
+        };
+        *language = Some((*tag).into());
+        Some(run)
+    };
+    let (own, other) = (list.clone(), session.clone());
+    form.on_other(move || {
+        if let Some(run) = wanted(&own) {
+            other.edit(|editor| editor.set_text_defaults(&run));
+        }
+        true
+    });
+    let buttons = DialogButtons {
+        other: Some("Set As Default"),
+        ..DialogButtons::default()
+    };
+    form.show("Language", view, buttons, move || {
+        let mut run = wanted(&list).unwrap_or_default();
+        run.no_proof = skips.changed();
+        if !run.is_empty() {
+            session.edit(|editor| editor.format_text(&run));
         }
         true
     })

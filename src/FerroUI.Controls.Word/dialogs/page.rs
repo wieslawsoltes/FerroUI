@@ -180,6 +180,14 @@ pub(super) fn open(form: &Rc<Form>) -> bool {
         &[(false, "Left-to-right"), (true, "Right-to-left")],
         Some(&format.right_to_left.unwrap_or(false)),
     );
+    let direction = form.choice(
+        &[
+            (0, "Horizontal"),
+            (1, "From top to bottom"),
+            (3, "From bottom to top"),
+        ],
+        Some(&format.text_direction.map_or(0, TextDirection::turns)),
+    );
     let scope = scopes(form);
     let preview = Preview::sized(&session, 180.0, 220.0);
 
@@ -224,7 +232,7 @@ pub(super) fn open(form: &Rc<Form>) -> bool {
                 above("Header from edge", header.view()),
                 above("Footer from edge", footer.view()),
                 above("Vertical alignment", vertical.view()),
-                nothing(),
+                above("Text direction", direction.view()),
             ],
         ),
         odd_even.view(),
@@ -266,6 +274,7 @@ pub(super) fn open(form: &Rc<Form>) -> bool {
         ];
         let (width, height) = (width.clone(), height.clone());
         let (start, vertical, side) = (start.clone(), vertical.clone(), side.clone());
+        let direction = direction.clone();
         Rc::new(move |section: &mut SectionProps| {
             let mut margins = section.page_margins();
             let places = [
@@ -305,6 +314,13 @@ pub(super) fn open(form: &Rc<Form>) -> bool {
             }
             if let Some(align) = vertical.changed() {
                 section.vertical_align = Some(align);
+            }
+            if let Some(turns) = direction.changed() {
+                section.text_direction = match turns {
+                    1 => Some(TextDirection::TbRl),
+                    3 => Some(TextDirection::BtLr),
+                    _ => None,
+                };
             }
             if let Some(side) = side.changed() {
                 section.right_gutter = usual(Some(side));

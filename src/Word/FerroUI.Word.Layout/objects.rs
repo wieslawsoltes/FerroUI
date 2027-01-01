@@ -5,13 +5,14 @@ use crate::exclusion::{Exclusion, FloatKey};
 use crate::flow::Content;
 use crate::math::MathBox;
 use crate::shape::NO_ROOM;
+use crate::turn::Turn;
 use crate::units::{emu, half_points};
 use ferroui_document_text::{
     InlineObject, Line, LineOptions, ParagraphSource, Run, RunContent, ShapedParagraph,
 };
 use ferroui_drawingml::properties::{Geometry, ShapeProperties};
 use ferroui_drawingml::text::{Autofit, BodyProperties, VerticalText};
-use ferroui_geometry::{Rect, Size};
+use ferroui_geometry::{Matrix, Rect, Size};
 use ferroui_openxml::Ns;
 use ferroui_word_model::edit::lies_across;
 use ferroui_word_model::resolve::ParagraphFormat;
@@ -26,13 +27,151 @@ pub(crate) enum Inline {
     Ruby(Rc<RubyBox>),
     /// A piece of an equation.
     Equation(Rc<MathBox>, usize),
+    /// Text in the place of a character: two lines in one, or level text in an upright line.
+    Small(Rc<SmallText>),
 }
 
 /// Text on one line.
 pub(crate) struct Piece {
-    pub shape: ShapedParagraph,
+    pub shape: Rc<ShapedParagraph>,
     pub line: Line,
     pub looks: Vec<Rc<Look>>,
+}
+
+/// Text that stands in a line like one character.
+pub(crate) struct SmallText {
+    /// Each piece with what leads from it to the start of the character on the baseline.
+    pub pieces: Vec<(Piece, Matrix)>,
+    /// The text is level where the line goes from top to bottom.
+    pub is_level: bool,
+}
+
+/// How far the middle of a letter is above the baseline, for a font size of 1.
+pub(crate) const MIDDLE: f64 = 0.38;
+
+impl SmallText {
+    /// Text in two lines of half the size, in brackets if wanted.
+    pub fn two_lines(
+        context: &Context,
+        parts: &[(Arc<str>, Arc<RunProps>)],
+        brackets: Option<&str>,
+        format: &Arc<ParagraphFormat>,
+    ) -> Option<(Self, InlineObject)> {
+        let whole = piece(context, parts, format)?;
+        let halves: Vec<(Arc<str>, Arc<RunProps>)> = parts
+            .iter()
+            .zip(&whole.looks)
+            .map(|((text, _), look)| {
+                let mut props = RunProps::clone(&look.props);
+                props.size = Some((props.size.unwrap_or(20) + 1) / 2);
+                props.size_complex = props.size_complex.map(|size| (size + 1) / 2);
+                (text.clone(), Arc::new(props))
+            })
+            .collect();
+        let mut first = piece(context, &halves, format)?;
+        let total = first.line.width;
+        let step = (total / 40.0).max(0.5);
+        let mut width = total / 2.0;
+        let mut second = None;
+        // The first line is as short as it can be with the rest in the second one.
+        while width < total {
+            let options = LineOptions::new(width);
+            let line = first.shape.break_line(&context.text, 0, &options)?;
+            let rest =
+                first
+                    .shape
+                    .break_line(&context.text, line.end as usize, &LineOptions::new(1e6));
+            if rest.as_ref().is_some_and(|rest| rest.width <= width) {
+                first.line = line;
+                second = rest;
+                break;
+            }
+            width += step;
+        }
+        let (ascent, descent) = (f64::from(whole.line.ascent), f64::from(whole.line.descent));
+        let (above, below) = (f64::from(first.line.ascent), f64::from(first.line.descent));
+        let lower = descent - below;
+        let upper = lower - above - below;
+        let wide = first
+            .line
+            .width
+            .max(second.as_ref().map_or(0.0, |line| line.width));
+        let mut pieces = Vec::new();
+        let mut x = 0.0;
+        let marks = match brackets {
+            Some("round") => Some(("(", ")")),
+            Some("square") => Some(("[", "]")),
+            Some("angle") => Some(("\u{2329}", "\u{232A}")),
+            Some("curly") => Some(("{", "}")),
+            _ => None,
+        };
+        let props = &parts.first()?.1;
+        let bracket = |text: &str| piece(context, &[(Arc::from(text), props.clone())], format);
+        if let Some(mark) = marks.and_then(|(open, _)| bracket(open)) {
+            let width = mark.line.width;
+            pieces.push((mark, Matrix::create_translation(x, 0.0)));
+            x += width;
+        }
+        let middle = |line: &Line| x + (wide - line.width) / 2.0;
+        let other = second.map(|line| Piece {
+            shape: first.shape.clone(),
+            looks: first.looks.clone(),
+            line,
+        });
+        let at = Matrix::create_translation(middle(&first.line), upper);
+        let below = other.map(|other| {
+            let at = Matrix::create_translation(middle(&other.line), lower);
+            (other, at)
+        });
+        pieces.push((first, at));
+        pieces.extend(below);
+        x += wide;
+        if let Some(mark) = marks.and_then(|(_, close)| bracket(close)) {
+            let width = mark.line.width;
+            pieces.push((mark, Matrix::create_translation(x, 0.0)));
+            x += width;
+        }
+        let size = InlineObject {
+            width: x,
+            ascent: ascent.max(above - upper),
+            descent,
+        };
+        let is_level = false;
+        Some((Self { pieces, is_level }, size))
+    }
+
+    /// Text that is level in a line from top to bottom.
+    pub fn level(
+        context: &Context,
+        parts: &[(Arc<str>, Arc<RunProps>)],
+        fits: bool,
+        format: &Arc<ParagraphFormat>,
+    ) -> Option<(Self, InlineObject)> {
+        let text = piece(context, parts, format)?;
+        let size = text.looks.first()?.size;
+        let (ascent, descent) = (f64::from(text.line.ascent), f64::from(text.line.descent));
+        let height = ascent + descent;
+        let scale = if fits {
+            (size * 1.1 / text.line.width.max(0.1)).min(1.0)
+        } else {
+            1.0
+        };
+        let half = text.line.width * scale / 2.0;
+        // The line goes down the page, so what is right there is up here.
+        let middle = -size * MIDDLE;
+        let place = Matrix::create_scale(scale, 1.0)
+            * Matrix::new(0.0, -1.0, 1.0, 0.0, ascent, middle + half);
+        let size = InlineObject {
+            width: height,
+            ascent: half - middle,
+            descent: (half + middle).max(0.0),
+        };
+        let small = Self {
+            pieces: vec![(text, place)],
+            is_level: true,
+        };
+        Some((small, size))
+    }
 }
 
 /// Text with small text over it.
@@ -118,7 +257,11 @@ fn piece(
         .text
         .shape(&ParagraphSource::new(&text, &runs, mark));
     let line = shape.break_line(&context.text, 0, &LineOptions::new(1e6))?;
-    Some(Piece { shape, line, looks })
+    Some(Piece {
+        shape: Rc::new(shape),
+        line,
+        looks,
+    })
 }
 
 fn ruby_box(
@@ -173,7 +316,19 @@ pub(crate) struct FloatBox {
     pub height: f64,
     pub behind: bool,
     pub order: u32,
+    /// The text around the object is turned, and the object is not.
+    pub turn: Option<Turn>,
     pub content: FloatContent,
+}
+
+impl FloatBox {
+    /// Leads from the object to the text around it.
+    pub fn matrix(&self) -> Matrix {
+        let stands = self.turn.map_or(Matrix::IDENTITY, |turn| {
+            turn.stands((self.width, self.height))
+        });
+        stands * Matrix::create_translation(self.left, self.top)
+    }
 }
 
 #[derive(Clone)]
@@ -352,6 +507,8 @@ pub(crate) struct Place {
     pub cell: bool,
     /// Other text stands above the content, so an object that reaches up concerns it.
     pub above: bool,
+    /// The text is turned on the page. All areas are as the text sees them.
+    pub turn: Option<Turn>,
 }
 
 impl Place {
@@ -369,6 +526,7 @@ impl Place {
             odd: true,
             cell: true,
             above: false,
+            turn: None,
         }
     }
 
@@ -432,7 +590,7 @@ pub(crate) struct Placed {
 
 /// Places a floating drawing whose paragraph is in `column`, with the top of the paragraph and of
 /// the line of the anchor, and the position of the anchor on the line.
-pub(crate) fn place(
+fn place(
     context: &Context,
     drawing: &Drawing,
     anchor: &Anchor,
@@ -555,8 +713,71 @@ impl Placed {
 
 use ferroui_word_model::Place as Place_;
 
+/// The place of a floating drawing and the room that it takes from the text, as the text sees them.
+#[allow(clippy::too_many_arguments)] // What a drawing can be placed by.
+pub(crate) fn settle(
+    context: &Context,
+    drawing: &Drawing,
+    anchor: &Anchor,
+    place: &Place,
+    column: (f64, f64),
+    tops: (f64, f64),
+    character: f64,
+    key: FloatKey,
+) -> (Placed, Option<Exclusion>) {
+    let Some(turn) = &place.turn else {
+        let placed = self::place(context, drawing, anchor, place, column, tops, character);
+        let exclusion = exclusion(anchor, &placed, key);
+        return (placed, exclusion);
+    };
+    // In turned text the object is placed by the upright page, where a column has its lines
+    // side by side.
+    let upright = turn.upright(place);
+    let (start, end) = (
+        turn.outward((column.0, tops.0)),
+        turn.outward((column.1, tops.0)),
+    );
+    let at = turn.outward((character, tops.1));
+    let mut placed = self::place(
+        context,
+        drawing,
+        anchor,
+        &upright,
+        (upright.margins.left, upright.margins.right),
+        (start.1.min(end.1), at.1),
+        at.0,
+    );
+    let exclusion = exclusion(anchor, &placed, key).map(|room| {
+        let area = turn.area_inward(Area {
+            left: room.left,
+            top: room.top,
+            right: room.right,
+            bottom: room.bottom,
+        });
+        let turned = |contour: Rc<Vec<(f64, f64)>>| {
+            Rc::new(contour.iter().map(|point| turn.inward(*point)).collect())
+        };
+        Exclusion {
+            left: area.left,
+            top: area.top,
+            right: area.right,
+            bottom: area.bottom,
+            contour: room.contour.map(turned),
+            ..room
+        }
+    });
+    let area = turn.area_inward(Area {
+        left: placed.left,
+        top: placed.top,
+        right: placed.left + placed.width,
+        bottom: placed.top + placed.height,
+    });
+    (placed.left, placed.top) = (area.left, area.top);
+    (placed, exclusion)
+}
+
 /// The room a floating drawing takes from the text.
-pub(crate) fn exclusion(anchor: &Anchor, place: &Placed, key: FloatKey) -> Option<Exclusion> {
+fn exclusion(anchor: &Anchor, place: &Placed, key: FloatKey) -> Option<Exclusion> {
     let [left, top, right, bottom] = anchor.distance.map(emu);
     let (around_left, around_top, width, height) = place.around();
     let (side, contour) = match &anchor.wrap {

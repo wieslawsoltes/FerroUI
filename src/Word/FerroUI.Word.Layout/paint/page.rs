@@ -3,6 +3,7 @@
 use super::ink::{Ground, Side};
 use super::{PagePainter, PaintOptions, Pale, Sheet};
 use crate::flow::FragmentKind;
+use crate::node::is_upright;
 use crate::objects::Area;
 use crate::page::{Layout, Part};
 use crate::units::{points, twips};
@@ -64,6 +65,9 @@ impl Layout {
             options.pale == Some(Pale::HeadersAndFooters),
         );
 
+        sheet
+            .upright
+            .set(is_upright(section.props.text_direction, true));
         let mut body = Scene::new();
         let text: Vec<&Part> = page.parts.iter().filter(|part| !is_edge(part)).collect();
         for part in &text {
@@ -95,7 +99,9 @@ impl Layout {
             );
         }
         let changes = sheet.changes.take();
-        let x = (page.place.margins.left - 16.0).max(4.0);
+        let margins = page.place.margins;
+        let margins = page.turn.map_or(margins, |turn| turn.area_inward(margins));
+        let x = (margins.left - 16.0).max(4.0);
         for (top, bottom) in joined(changes) {
             let area = Area {
                 left: x,
@@ -104,6 +110,10 @@ impl Layout {
                 bottom,
             };
             sheet.ink.fill(&mut body, area, [0xA0, 0x30, 0x30]);
+        }
+        if let Some(turn) = &page.turn {
+            let text = std::mem::take(&mut body);
+            body.transformed(&Rc::new(text), turn.matrix());
         }
         add_part(&mut scene, body, options.pale == Some(Pale::Body));
         if let Some(borders) = borders.filter(|borders| borders.in_front) {
@@ -129,6 +139,7 @@ impl Layout {
             boxes: Default::default(),
             chart: Default::default(),
             depth: Default::default(),
+            upright: Default::default(),
         }
     }
 

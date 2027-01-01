@@ -1,6 +1,7 @@
 //! The document that is edited, shared by all controls that show a part of it.
 
 use crate::panes::WordPane;
+use crate::spelling::Spelling;
 use ferroui_base::reactive::{Disposable, IDisposable, Subscription};
 use ferroui_base::threading::{Dispatcher, DispatcherPriority};
 use ferroui_base::utilities::HandlerList;
@@ -33,6 +34,8 @@ pub struct SessionChange {
     pub options: bool,
     /// What is looked for.
     pub search: bool,
+    /// More is known of the spelling.
+    pub spelling: bool,
     /// The whole document was replaced by another one.
     pub reset: bool,
 }
@@ -45,6 +48,7 @@ impl SessionChange {
         pages: true,
         options: true,
         search: true,
+        spelling: true,
         reset: true,
     };
 
@@ -56,6 +60,7 @@ impl SessionChange {
             pages: self.pages || other.pages,
             options: self.options || other.options,
             search: self.search || other.search,
+            spelling: self.spelling || other.spelling,
             reset: self.reset || other.reset,
         }
     }
@@ -87,6 +92,8 @@ pub struct ViewOptions {
     pub shows_rulers: bool,
     /// The text that has comments is marked.
     pub shows_comments: bool,
+    /// Wrong words are looked for and marked, where the application has a spell checker.
+    pub checks_spelling: bool,
     pub flow: PageFlow,
     /// The pane on the left of the pages.
     pub left_pane: Option<WordPane>,
@@ -122,6 +129,7 @@ impl Default for ViewOptions {
             shows_gridlines: true,
             shows_rulers: false,
             shows_comments: true,
+            checks_spelling: true,
             flow: PageFlow::Column,
             left_pane: None,
             right_pane: None,
@@ -156,6 +164,7 @@ pub struct WordSession {
     correct: Cell<CorrectOptions>,
     search: RefCell<Option<Rc<Search>>>,
     path: RefCell<Option<PathBuf>>,
+    spelling: Spelling,
     /// What a choice would do is in the document, as a gesture that is not finished.
     is_previewing: Cell<bool>,
     /// Pages are made in the background.
@@ -191,13 +200,23 @@ impl WordSession {
             correct: Cell::new(CorrectOptions::default()),
             search: RefCell::default(),
             path: RefCell::default(),
+            spelling: Spelling::default(),
             is_previewing: Cell::new(false),
             is_making: Cell::new(false),
             last_news: Cell::new(None),
             own: own.clone(),
         });
         session.make_pages();
+        session.spelling_changed(SessionChange::ALL);
         session
+    }
+
+    pub(crate) fn downgrade(&self) -> Weak<Self> {
+        self.own.clone()
+    }
+
+    pub(crate) fn spelling(&self) -> &Spelling {
+        &self.spelling
     }
 
     /// The fonts, and how text is laid out with them.
@@ -282,6 +301,7 @@ impl WordSession {
     }
 
     pub(crate) fn raise(&self, change: SessionChange) {
+        self.spelling_changed(change);
         for (_, handler) in self.handlers.snapshot().iter() {
             handler(change);
         }

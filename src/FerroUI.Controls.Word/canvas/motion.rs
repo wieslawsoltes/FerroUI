@@ -135,8 +135,7 @@ impl WordCanvas {
         let near = self.focus_page.get();
         let column = self.column.get();
         let (hit, x) = self.session()?.locate(|_, locator| {
-            let x =
-                column.or_else(|| Some(locator.caret(from, trailing, near)?.place.bounds().x))?;
+            let x = column.or_else(|| Some(locator.caret(from, trailing, near)?.along()))?;
             Some((locator.beside_line(from, trailing, x, up, near)?, x))
         })?;
         self.column.set(Some(x));
@@ -148,7 +147,9 @@ impl WordCanvas {
         let near = self.focus_page.get();
         let caret = session.locate(|_, locator| locator.caret(from, trailing, near))?;
         let bounds = caret.place.bounds();
-        let x = self.column.get().unwrap_or(bounds.x);
+        let is_turned = caret.place.turns() != 0;
+        let column = self.column.get().filter(|_| !is_turned);
+        let x = column.unwrap_or(bounds.x);
         let at = self.to_canvas(caret.page, Point::new(x, bounds.center().y));
         // A little of what was seen stays.
         let step = (self.viewport.get().height - bounds.height * self.zoom.get() * 2.0).max(40.0);
@@ -164,7 +165,7 @@ impl WordCanvas {
             Reach::Body
         };
         let hit = session.locate(|_, locator| locator.hit(page, (x, point.y), reach))?;
-        self.column.set(Some(x));
+        self.column.set((!is_turned).then_some(x));
         Some((hit.position, hit.trailing))
     }
 

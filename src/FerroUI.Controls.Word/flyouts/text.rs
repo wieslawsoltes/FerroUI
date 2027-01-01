@@ -7,10 +7,7 @@ use crate::canvas::{brush, draw_symbol};
 use crate::colors::Colors;
 use crate::commands::WordCommand as C;
 use crate::dialogs::list::BULLETS;
-use crate::equations::{
-    equation_structures, equation_symbols, equation_tiles as equation_tile_group, known_equations,
-    EquationItem,
-};
+use crate::equations::equation_tiles as equation_tile_group;
 use crate::panes::shown_name;
 use crate::session::WordSession;
 use crate::word_editor::WordEditor;
@@ -18,7 +15,10 @@ use ferroui_base::media;
 use ferroui_base::{Rect, Ref, Thickness};
 use ferroui_controls::primitives::ScrollBarVisibility;
 use ferroui_controls::{Control, ScrollViewer, StackPanel};
-use ferroui_controls_office::{DrawTile, PaletteColor, TileGallery, TileLabels};
+use ferroui_controls_office::{
+    equation_structures, equation_symbols, known_equations, DrawTile, EquationItem, PaletteColor,
+    TileGallery, TileLabels,
+};
 use ferroui_drawingml::effect::Effects;
 use ferroui_drawingml::looks::{EffectGroup, EffectPreset, TextLook};
 use ferroui_openxml::{Element, Ns};
