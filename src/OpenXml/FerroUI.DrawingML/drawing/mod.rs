@@ -14,7 +14,7 @@ mod stroke;
 #[cfg(test)]
 mod tests;
 
-pub use images::{Image, ImageCache, ImageContent, ImageSource, NoImages};
+pub use images::{Image, ImageCache, ImageContent, ImageSource, NoImages, VectorReader};
 pub use paint::{fill_brush, solid_brush, PaintArea};
 pub use print::SceneRecorder;
 pub use scene::{DrawCommand, DrawTarget, Group, ImmediateTarget, Layer, Scene};

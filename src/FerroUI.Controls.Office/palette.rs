@@ -100,6 +100,11 @@ pub fn flyout_row(text: &str, picture: Option<&Control>) -> Ref<Button> {
     button.set_background(Some(solid(Color::from_argb(0, 0, 0, 0))));
     button.set_border_thickness(Thickness::uniform(0.0));
     button.set_padding(Thickness::new(4.0, 4.0, 4.0, 4.0));
+    // One that is off is flat too.
+    let resources = button.resources();
+    for name in ["ButtonBackgroundDisabled", "ButtonBorderBrushDisabled"] {
+        resources.add_value(name, solid(Color::from_argb(0, 0, 0, 0)));
+    }
     button
 }
 
