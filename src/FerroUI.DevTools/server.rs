@@ -14,7 +14,7 @@ use tungstenite::protocol::WebSocketConfig;
 use tungstenite::{Message, WebSocket};
 
 const MAX_CLIENTS: usize = 16;
-const MAX_MESSAGE: usize = 1024 * 1024;
+const MAX_MESSAGE: usize = 16 * 1024 * 1024;
 const REQUEST_TIMEOUT: Duration = Duration::from_secs(5);
 enum Operation {
     List,
@@ -47,7 +47,7 @@ impl Transport {
             return Err(io::Error::other("UI dispatcher unavailable"));
         }
         loop {
-            if self.stop.load(Ordering::Relaxed) || Instant::now() >= deadline {
+            if self.stop.load(Ordering::Acquire) || Instant::now() >= deadline {
                 return Err(io::Error::new(
                     io::ErrorKind::TimedOut,
                     "UI dispatcher unavailable",
@@ -78,7 +78,7 @@ fn run(server: u64, port: u16, request: Request) {
     let Some(browser) = BROWSERS.with(|b| b.borrow().get(&server).and_then(Weak::upgrade)) else {
         return;
     };
-    let Ok(mut browser) = browser.try_borrow_mut() else {
+    if browser.try_borrow_mut().is_err() {
         let request = RefCell::new(Some(request));
         DispatcherTimer::run_once(
             move || {
@@ -91,18 +91,54 @@ fn run(server: u64, port: u16, request: Request) {
         )
         .detach();
         return;
+    }
+    let (is_message, is_poll, req_id, req_session) = match &request.operation {
+        Operation::Message(_, raw) => {
+            let parsed = serde_json::from_str::<Value>(raw).ok();
+            let id = parsed
+                .as_ref()
+                .map(|v| v["id"].clone())
+                .unwrap_or(Value::Null);
+            let session = parsed
+                .as_ref()
+                .and_then(|v| v["sessionId"].as_str())
+                .filter(|s| !s.is_empty())
+                .map(str::to_owned);
+            (true, false, id, session)
+        }
+        Operation::Poll(_) => (false, true, Value::Null, None),
+        _ => (false, false, Value::Null, None),
     };
-    let value = match request.operation {
-        Operation::List => browser.discovery(port),
-        Operation::Connect(target) => match browser.connect(target.as_deref()) {
+    let outcome = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| match request.operation {
+        Operation::List => browser.borrow_mut().discovery(port),
+        Operation::Connect(target) => match browser.borrow_mut().connect(target.as_deref()) {
             Ok(id) => json!({"connection":id}),
             Err(e) => json!({"error":e}),
         },
-        Operation::Message(id, message) => json!(browser.handle(id, &message)),
-        Operation::Poll(id) => json!(browser.poll(id)),
+        Operation::Message(id, message) => {
+            json!(Browser::handle_reentrant(&browser, id, &message))
+        }
+        Operation::Poll(id) => json!(browser.borrow_mut().poll(id)),
         Operation::Disconnect(id) => {
-            browser.disconnect(id);
+            browser.borrow_mut().disconnect(id);
             Value::Null
+        }
+    }));
+    let value = match outcome {
+        Ok(v) => v,
+        Err(_) => {
+            if is_message {
+                let mut err =
+                    json!({"id":req_id,"error":{"code":-32603,"message":"Internal UI thread error"}});
+                if let Some(session) = req_session {
+                    err["sessionId"] = json!(session);
+                }
+                Value::Array(vec![err])
+            } else if is_poll {
+                json!([])
+            } else {
+                json!({"error":"Internal UI thread error","status":500})
+            }
         }
     };
     let _ = request.reply.send(value);
@@ -124,6 +160,22 @@ impl DevToolsServer {
     /// platform setup; windows opened later are discovered automatically.
     pub fn start(port: u16) -> io::Result<Self> {
         Self::with_browser(port, Browser::new())
+    }
+    /// Starts a [`DevToolsServer`] when `FERROUI_CDP_PORT` is set in the environment (`0` selects
+    /// a free loopback port). Returns `None` when the variable is unset or empty.
+    pub fn start_from_env() -> Option<io::Result<Self>> {
+        let value = std::env::var("FERROUI_CDP_PORT").ok()?;
+        let trimmed = value.trim();
+        if trimmed.is_empty() {
+            return None;
+        }
+        match trimmed.parse::<u16>() {
+            Ok(port) => Some(Self::start(port)),
+            Err(e) => Some(Err(io::Error::new(
+                io::ErrorKind::InvalidInput,
+                format!("FERROUI_CDP_PORT must be a valid port (0..=65535): {e}"),
+            ))),
+        }
     }
     pub fn with_browser(port: u16, browser: Browser) -> io::Result<Self> {
         let dispatcher = Dispatcher::ui_thread();
@@ -153,7 +205,7 @@ impl DevToolsServer {
             .spawn(move || {
                 let mut workers: Vec<JoinHandle<()>> = Vec::new();
                 let mut next = 1;
-                while !transport.stop.load(Ordering::Relaxed) {
+                while !transport.stop.load(Ordering::Acquire) {
                     let mut index = 0;
                     while index < workers.len() {
                         if workers[index].is_finished() {
@@ -164,6 +216,7 @@ impl DevToolsServer {
                     }
                     match listener.accept() {
                         Ok((stream, _)) => {
+                            let _ = stream.set_nodelay(true);
                             if workers.len() >= MAX_CLIENTS {
                                 let _ = stream.shutdown(Shutdown::Both);
                                 continue;
@@ -171,7 +224,18 @@ impl DevToolsServer {
                             let id = next;
                             next += 1;
                             if let Ok(clone) = stream.try_clone() {
-                                active.lock().unwrap().insert(id, clone);
+                                active
+                                    .lock()
+                                    .unwrap_or_else(|e| e.into_inner())
+                                    .insert(id, clone);
+                            }
+                            if transport.stop.load(Ordering::Acquire) {
+                                active
+                                    .lock()
+                                    .unwrap_or_else(|e| e.into_inner())
+                                    .remove(&id);
+                                let _ = stream.shutdown(Shutdown::Both);
+                                break;
                             }
                             let active = active.clone();
                             let transport = transport.clone();
@@ -181,7 +245,10 @@ impl DevToolsServer {
                                         eprintln!("CDP connection: {error}");
                                     }
                                 }
-                                active.lock().unwrap().remove(&id);
+                                active
+                                    .lock()
+                                    .unwrap_or_else(|e| e.into_inner())
+                                    .remove(&id);
                             }));
                         }
                         // A connection reset before it was accepted, or descriptors running out,
@@ -212,9 +279,14 @@ impl DevToolsServer {
 }
 impl Drop for DevToolsServer {
     fn drop(&mut self) {
-        self.stop.store(true, Ordering::Relaxed);
+        self.stop.store(true, Ordering::Release);
         BROWSERS.with(|b| b.borrow_mut().remove(&self.id));
-        for socket in self.sockets.lock().unwrap().values() {
+        for socket in self
+            .sockets
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .values()
+        {
             let _ = socket.shutdown(Shutdown::Both);
         }
         if let Some(worker) = self.worker.take() {
@@ -245,15 +317,30 @@ impl Write for PrefixedStream {
     }
 }
 
+fn find_header_end(buf: &[u8]) -> Option<usize> {
+    buf.windows(4)
+        .position(|w| w == b"\r\n\r\n")
+        .map(|pos| pos + 4)
+}
+
 fn serve(mut stream: TcpStream, port: u16, transport: &Transport) -> io::Result<()> {
     stream.set_nonblocking(false)?;
-    stream.set_read_timeout(Some(Duration::from_secs(2)))?;
+    stream.set_read_timeout(Some(Duration::from_millis(200)))?;
     stream.set_write_timeout(Some(Duration::from_secs(2)))?;
-    let mut header = Vec::new();
-    let mut byte = [0];
-    // The whole head within a deadline, not only each byte, so slow clients cannot hold the slots.
+    let mut header = Vec::with_capacity(512);
+    let mut chunk = [0u8; 4096];
+    // The whole head within a deadline, not only each read, so slow clients cannot hold slots.
     let started = Instant::now();
-    while !header.ends_with(b"\r\n\r\n") {
+    let header_end = loop {
+        if let Some(end) = find_header_end(&header) {
+            break end;
+        }
+        if transport.stop.load(Ordering::Acquire) {
+            return Err(io::Error::new(
+                io::ErrorKind::Interrupted,
+                "Server stopping",
+            ));
+        }
         if header.len() >= 16 * 1024 {
             return http(&mut stream, 431, json!({"error":"Headers too large"}));
         }
@@ -263,34 +350,62 @@ fn serve(mut stream: TcpStream, port: u16, transport: &Transport) -> io::Result<
                 "Request head too slow",
             ));
         }
-        stream.read_exact(&mut byte)?;
-        header.push(byte[0]);
-    }
-    let text = std::str::from_utf8(&header).map_err(io::Error::other)?;
+        let max_read = (16 * 1024 - header.len()).min(chunk.len());
+        match stream.read(&mut chunk[..max_read]) {
+            Ok(0) => {
+                return Err(io::Error::new(
+                    io::ErrorKind::UnexpectedEof,
+                    "EOF while reading request head",
+                ));
+            }
+            Ok(n) => header.extend_from_slice(&chunk[..n]),
+            Err(e)
+                if matches!(
+                    e.kind(),
+                    io::ErrorKind::WouldBlock | io::ErrorKind::TimedOut
+                ) => {}
+            Err(e) => return Err(e),
+        }
+    };
+    let text = std::str::from_utf8(&header[..header_end]).map_err(io::Error::other)?;
     let mut lines = text.split("\r\n");
     let mut start = lines.next().unwrap_or("").split_whitespace();
     let method = start.next().unwrap_or("");
-    let path = start.next().unwrap_or("").trim_end_matches('/');
+    let raw_target = start.next().unwrap_or("");
+    let path = raw_target
+        .split('?')
+        .next()
+        .unwrap_or("")
+        .trim_end_matches('/');
     if method != "GET" {
         return http(&mut stream, 405, json!({"error":"GET required"}));
     }
-    let mut headers = HashMap::new();
+    let mut headers: HashMap<String, String> = HashMap::new();
     for line in lines.filter(|l| !l.is_empty()) {
         let (name, value) = line
             .split_once(':')
             .ok_or_else(|| io::Error::other("Malformed header"))?;
-        if headers
-            .insert(name.trim().to_ascii_lowercase(), value.trim().to_owned())
-            .is_some()
-        {
-            return http(&mut stream, 400, json!({"error":"Duplicate header"}));
+        let key = name.trim().to_ascii_lowercase();
+        let val = value.trim();
+        if let Some(existing) = headers.get_mut(&key) {
+            if key == "host" || key == "content-length" {
+                return http(&mut stream, 400, json!({"error":"Duplicate header"}));
+            }
+            existing.push_str(", ");
+            existing.push_str(val);
+        } else {
+            headers.insert(key, val.to_owned());
         }
     }
     // Reject DNS rebinding and browser pages attempting to operate a local UI.
-    let allowed_hosts = [format!("127.0.0.1:{port}"), format!("localhost:{port}")];
+    let allowed_hosts = [
+        format!("127.0.0.1:{port}"),
+        format!("localhost:{port}"),
+        format!("[::1]:{port}"),
+    ];
     if !headers
         .get("host")
-        .is_some_and(|h| allowed_hosts.contains(h))
+        .is_some_and(|h| allowed_hosts.iter().any(|a| h.eq_ignore_ascii_case(a)))
     {
         return http(&mut stream, 403, json!({"error":"Invalid Host"}));
     }
@@ -320,7 +435,29 @@ fn serve(mut stream: TcpStream, port: u16, transport: &Transport) -> io::Result<
         };
         let result = transport.request(Operation::Connect(target))?;
         let Some(connection) = result["connection"].as_u64() else {
-            return http(&mut stream, 404, result);
+            let status = if result["status"].as_u64() == Some(500) {
+                500
+            } else {
+                404
+            };
+            return http(&mut stream, status, result);
+        };
+        struct DisconnectGuard<'a> {
+            connection: u64,
+            transport: &'a Transport,
+        }
+        impl Drop for DisconnectGuard<'_> {
+            fn drop(&mut self) {
+                // Always release UI-side session state, even after an unsuccessful handshake or
+                // socket configuration error.
+                let _ = self
+                    .transport
+                    .request(Operation::Disconnect(self.connection));
+            }
+        }
+        let _disconnect_guard = DisconnectGuard {
+            connection,
+            transport,
         };
         let stream = PrefixedStream {
             prefix: Cursor::new(header),
@@ -329,7 +466,7 @@ fn serve(mut stream: TcpStream, port: u16, transport: &Transport) -> io::Result<
         let config = WebSocketConfig::default()
             .max_message_size(Some(MAX_MESSAGE))
             .max_frame_size(Some(MAX_MESSAGE));
-        let result = match tungstenite::accept_with_config(stream, Some(config)) {
+        match tungstenite::accept_with_config(stream, Some(config)) {
             Ok(mut socket) => {
                 socket
                     .get_mut()
@@ -338,14 +475,12 @@ fn serve(mut stream: TcpStream, port: u16, transport: &Transport) -> io::Result<
                 websocket(&mut socket, connection, transport)
             }
             Err(e) => Err(io::Error::other(e.to_string())),
-        };
-        // Always release UI-side session state, even after an unsuccessful handshake.
-        let _ = transport.request(Operation::Disconnect(connection));
-        result
+        }
     } else {
         match path {
-            "/json" | "/json/" | "/json/list" => match transport.request(Operation::List) {
-                Ok(list) => http(&mut stream, 200, list),
+            "/json" | "/json/list" => match transport.request(Operation::List) {
+                Ok(list) if list.is_array() => http(&mut stream, 200, list),
+                Ok(err) => http(&mut stream, 500, err),
                 Err(_) => http(
                     &mut stream,
                     503,
@@ -353,17 +488,12 @@ fn serve(mut stream: TcpStream, port: u16, transport: &Transport) -> io::Result<
                 ),
             },
             "/json/version" => http(&mut stream, 200, Browser::version(port)),
-            "/json/protocol" => http(
-                &mut stream,
-                200,
-                serde_json::from_str(include_str!("protocol.json"))
-                    .expect("embedded protocol is valid"),
-            ),
+            "/json/protocol" => http_raw(&mut stream, 200, include_str!("protocol.json")),
             _ => http(&mut stream, 404, json!({"error":"Unknown endpoint"})),
         }
     }
 }
-fn http(stream: &mut TcpStream, status: u16, body: Value) -> io::Result<()> {
+fn http_raw(stream: &mut TcpStream, status: u16, body: &str) -> io::Result<()> {
     let reason = match status {
         200 => "OK",
         400 => "Bad Request",
@@ -371,12 +501,19 @@ fn http(stream: &mut TcpStream, status: u16, body: Value) -> io::Result<()> {
         404 => "Not Found",
         405 => "Method Not Allowed",
         431 => "Request Header Fields Too Large",
+        500 => "Internal Server Error",
         503 => "Service Unavailable",
         _ => "Error",
     };
-    let body = body.to_string();
-    write!(stream,"HTTP/1.1 {status} {reason}\r\nContent-Type: application/json; charset=UTF-8\r\nContent-Length: {}\r\nConnection: close\r\nCache-Control: no-store\r\n\r\n{body}",body.len())?;
+    write!(
+        stream,
+        "HTTP/1.1 {status} {reason}\r\nContent-Type: application/json; charset=UTF-8\r\nContent-Length: {}\r\nConnection: close\r\nCache-Control: no-store\r\n\r\n{body}",
+        body.len()
+    )?;
     stream.flush()
+}
+fn http(stream: &mut TcpStream, status: u16, body: Value) -> io::Result<()> {
+    http_raw(stream, status, &body.to_string())
 }
 fn send(socket: &mut WebSocket<PrefixedStream>, messages: Value) -> io::Result<()> {
     if let Some(messages) = messages.as_array() {
@@ -394,7 +531,7 @@ fn websocket(
     transport: &Transport,
 ) -> io::Result<()> {
     let mut last_poll = Instant::now();
-    while !transport.stop.load(Ordering::Relaxed) {
+    while !transport.stop.load(Ordering::Acquire) {
         match socket.read() {
             Ok(Message::Text(message)) => send(
                 socket,
@@ -418,7 +555,7 @@ fn websocket(
                 ) => {}
             Err(e) => return Err(io::Error::other(e.to_string())),
         }
-        if last_poll.elapsed() >= Duration::from_millis(250) {
+        if last_poll.elapsed() >= Duration::from_millis(100) {
             send(socket, transport.request(Operation::Poll(connection))?)?;
             last_poll = Instant::now();
         }

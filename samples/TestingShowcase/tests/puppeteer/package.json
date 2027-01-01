@@ -1,0 +1,14 @@
+{
+  "name": "ferroui-testing-showcase-puppeteer",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test:cdp": "node cdp.test.mjs",
+    "test:bidi": "node bidi.test.mjs",
+    "test": "node cdp.test.mjs && node bidi.test.mjs"
+  },
+  "dependencies": {
+    "@ferroui/testing": "file:../../../../tools/testing/js",
+    "puppeteer-core": "^24.0.0"
+  }
+}

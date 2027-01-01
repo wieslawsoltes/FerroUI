@@ -1,0 +1,34 @@
+{
+  "name": "@ferroui/testing",
+  "version": "0.7.0-preview.1",
+  "private": true,
+  "description": "Zero-dependency helpers for testing FerroUI apps with Playwright, Puppeteer, Selenium, WebdriverIO, Cypress, and Browser WASM",
+  "type": "module",
+  "main": "./index.mjs",
+  "types": "./index.d.mts",
+  "exports": {
+    ".": {
+      "types": "./index.d.mts",
+      "import": "./index.mjs"
+    },
+    "./playwright": {
+      "types": "./playwright.d.mts",
+      "import": "./playwright.mjs"
+    },
+    "./puppeteer": {
+      "types": "./puppeteer.d.mts",
+      "import": "./puppeteer.mjs"
+    },
+    "./webdriverio": {
+      "types": "./webdriverio.d.mts",
+      "import": "./webdriverio.mjs"
+    },
+    "./browser": {
+      "types": "./browser.d.mts",
+      "import": "./browser.mjs"
+    }
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

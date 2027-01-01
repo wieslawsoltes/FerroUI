@@ -14,13 +14,15 @@
 //!   Actions API supporting mouse, multi-touch, pen/stylus (pressure/tilt/twist), wheel, and keyboard.
 
 pub mod actions;
+pub mod bidi;
 pub mod client;
 pub mod server;
 pub mod source_xml;
 
 pub use actions::{ActionChains, ActionSequence, KeyInput, Origin, PointerInput, PointerKind, WheelInput};
+pub use bidi::{BidiConnection, BidiErrorCode, BIDI_MODULES};
 pub use client::{AppiumDriver, WebElement};
-pub use server::{AppiumDispatcher, AppiumServer};
+pub use server::{AppiumDispatcher, AppiumServer, DriverFactory};
 
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Map, Value};
@@ -341,6 +343,26 @@ impl Capabilities {
         self
     }
 
+    /// Requests W3C WebDriver BiDi WebSocket session negotiation (`webSocketUrl: true`).
+    pub fn web_socket_url(mut self, enable: bool) -> Self {
+        self.always_match
+            .insert("webSocketUrl".to_owned(), Value::Bool(enable));
+        self
+    }
+
+    /// Sets the W3C vendor extension capability object `ferroui:options`.
+    pub fn ferroui_options(mut self, options: Value) -> Self {
+        self.always_match.insert("ferroui:options".to_owned(), options);
+        self
+    }
+
+    /// Advertises a CDP endpoint (`ferroui:cdpEndpoint`) surfaced as `se:cdp` for Selenium 4.
+    pub fn ferroui_cdp_endpoint(mut self, url: impl Into<String>) -> Self {
+        self.always_match
+            .insert("ferroui:cdpEndpoint".to_owned(), Value::String(url.into()));
+        self
+    }
+
     pub fn set(mut self, key: impl Into<String>, value: Value) -> Self {
         self.always_match.insert(key.into(), value);
         self
@@ -369,25 +391,25 @@ pub struct Timeouts {
     #[serde(rename = "pageLoad", default = "default_pageload_ms")]
     pub page_load: u64,
     #[serde(default = "default_script_ms")]
-    pub script: u64,
+    pub script: Option<u64>,
 }
 
 fn default_implicit_ms() -> u64 {
     0
 }
 fn default_pageload_ms() -> u64 {
-    30_000
+    300_000
 }
-fn default_script_ms() -> u64 {
-    30_000
+fn default_script_ms() -> Option<u64> {
+    Some(30_000)
 }
 
 impl Default for Timeouts {
     fn default() -> Self {
         Self {
             implicit: 0,
-            page_load: 30_000,
-            script: 30_000,
+            page_load: 300_000,
+            script: Some(30_000),
         }
     }
 }
@@ -421,7 +443,12 @@ pub struct SessionStatus {
 pub struct ScreenRecordingOptions {
     #[serde(rename = "timeLimit", skip_serializing_if = "Option::is_none")]
     pub time_limit_secs: Option<u64>,
-    #[serde(rename = "frameRate", skip_serializing_if = "Option::is_none")]
+    #[serde(
+        rename = "frameRate",
+        alias = "fps",
+        alias = "videoFps",
+        skip_serializing_if = "Option::is_none"
+    )]
     pub frame_rate: Option<u32>,
     #[serde(rename = "videoFormat", skip_serializing_if = "Option::is_none")]
     pub video_format: Option<String>,

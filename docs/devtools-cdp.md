@@ -14,7 +14,7 @@ FERROUI_CDP_PORT=9222 cargo run -p control-catalog-desktop --features cdp
 The feature alone does not open a listener. `FERROUI_CDP_PORT` opts in at runtime; `0` selects
 a free port and prints its address. `FERROUI_CDP_TRACE=1` prints connection errors for debugging.
 The listener is always on `127.0.0.1`. It accepts at most 16 clients, 16 KiB HTTP headers and
-1 MiB incoming WebSocket messages. It rejects other Host headers and ordinary web-page Origins.
+16 MiB incoming WebSocket messages. It rejects other Host headers and ordinary web-page Origins.
 Native clients without an Origin and the Chrome DevTools frontend are allowed. Local clients
 can inspect and operate the application; only start the endpoint in applications you intend to debug.
 
@@ -57,13 +57,18 @@ values and active value frames (including themes and local setters). The highlig
 picker use the adorner layer and framework hit testing. Console displays framework log messages;
 Accessibility reads automation peers. Browser-only panels may report unsupported commands.
 
-## Playwright
+## Playwright and Puppeteer
 
-Use `chromium.connectOverCDP`, then a **CDP session** to query and drive controls. Playwright's
-HTML locators, `page.evaluate`, navigation, script injection and browser contexts are not supported:
-those APIs depend on browser DOM and JavaScript semantics. Empty script registration and inert
-browser setup commands are accepted so clients can attach; nonempty scripts and evaluation fail
-explicitly. The server never evaluates client JavaScript.
+For **full unmodified Playwright & Puppeteer APIs** (`getByRole`, `getByTestId`, `getByPlaceholder`,
+`fill`, `click`, `check`, `expect(...)`, `emulateMedia`, `setViewportSize`, `page.screenshot`,
+and `locator.screenshot`), connect through the **Semantic CDP Projection Bridge**
+(`ferroui-auto bridge`). See [Testing FerroUI with Web Testing Tools](testing-with-web-tools.md)
+for setup instructions, helper SDKs (`@ferroui/testing`, `ferroui-testing`), and complete examples.
+
+When connecting directly to `ferroui-devtools` without the bridge, use `chromium.connectOverCDP`
+and a **CDP session** to query and drive controls (direct connections do not embed a browser JS
+engine; empty script registration and inert browser setup commands are accepted so clients can
+attach, while nonempty script evaluation fails explicitly):
 
 ```js
 import { chromium } from 'playwright';
@@ -101,27 +106,31 @@ Closing a target detaches its sessions. Unknown methods return `-32601`; invalid
 
 | Domain | Commands and behavior |
 |---|---|
-| DOM | `getDocument`, `requestChildNodes`, `describeNode`, `getAttributes`, `pushNodesByBackendIdsToFrontend`, `pushNodeByPathToFrontend`, `querySelector`, `querySelectorAll`, `setAttributeValue`, `getBoxModel`, `getContentQuads`, `getNodeForLocation`, `focus` |
-| CSS | `getComputedStyleForNode`, `getMatchedStylesForNode`, `getInlineStylesForNode`; property names and values use FerroUI semantics, not browser CSS. Styles are read-only; use `DOM.setAttributeValue` to set a local property value. |
-| Overlay | `highlightNode`, `hideHighlight`, `setInspectMode` (`none` or `searchForNode`); nodes need an adorner layer for highlights. |
-| Page | `captureScreenshot` (full-window PNG, 96 DPI, no clip), `getLayoutMetrics`, `getFrameTree`, `getResourceTree`; one frame per target. |
-| Input | `dispatchMouseEvent` (move, left/right/middle press/release, wheel), `dispatchKeyEvent`, `insertText`, `dispatchTouchEvent`; window-relative DIPs. Wheel pixels are converted to platform notches at 120 pixels per notch. |
-| Accessibility | `getFullAXTree`, `queryAXTree`; names, roles, state and relationships from control automation peers. |
-| Log / Runtime | `Log.entryAdded` and `Runtime.consoleAPICalled` for information, warning and error logs. A virtual console context is announced; it has no scripting engine. |
-| Target / Browser | Discovery, flattened attachment/detachment, browser-session attachment and auto-attachment to top-levels; no target creation, navigation or browser-context creation. |
+| DOM | `enable`, `disable`, `getDocument`, `getFlattenedDocument`, `requestChildNodes`, `describeNode`, `getAttributes`, `pushNodesByBackendIdsToFrontend`, `pushNodeByPathToFrontend`, `querySelector`, `querySelectorAll`, `setAttributeValue`, `getBoxModel`, `getContentQuads`, `getNodeForLocation`, `focus`, `scrollIntoViewIfNeeded`, `getOuterHTML`, `resolveNode`, `requestNode`, `performSearch`, `getSearchResults`, `discardSearchResults`. |
+| CSS | `enable`, `disable`, `getComputedStyleForNode`, `getMatchedStylesForNode`, `getInlineStylesForNode`; property names and values use FerroUI semantics, not browser CSS. Styles are read-only; use `DOM.setAttributeValue` to set a local property value. |
+| Overlay | `enable`, `disable`, `highlightNode`, `hideHighlight`, `setInspectMode` (`none` or `searchForNode`); nodes need an adorner layer for highlights. |
+| Page | `enable`, `disable`, `captureScreenshot` (full-window or clipped PNG/JPEG, 96 DPI), `getLayoutMetrics`, `getFrameTree`, `getResourceTree`, `setLifecycleEventsEnabled`, `setInterceptFileChooserDialog`, `addScriptToEvaluateOnNewDocument` (empty script only), `getNavigationHistory`, `navigateToHistoryEntry`, `bringToFront`, `navigate` (`ferroui://` URLs), `reload`, `close`; one frame per target. |
+| Emulation | `enable`, `disable`, `setDeviceMetricsOverride` (window resize), `clearDeviceMetricsOverride`, `setEmulatedMedia` (`prefers-color-scheme: dark\|light` mapped to `ThemeVariant`), `setFocusEmulationEnabled`. |
+| Input | `dispatchMouseEvent` (move, left/right/middle press/release with `clickCount`, wheel), `dispatchKeyEvent`, `insertText`, `dispatchTouchEvent`, `emulateTouchFromMouseEvent`; window-relative DIPs. Wheel pixels are converted to platform notches at 120 pixels per notch. |
+| Accessibility | `enable`, `disable`, `getFullAXTree`, `getRootAXNode`, `getPartialAXTree`, `queryAXTree`; names, roles, state and relationships from control automation peers (including open `PopupRoot` peers). |
+| Log / Runtime / Network / Schema | `Log.{enable,disable}`, `Runtime.{enable,disable,runIfWaitingForDebugger}`, `Network.{enable,disable}`, `Schema.getDomains`; `Log.entryAdded` and `Runtime.consoleAPICalled` stream information, warning and error logs. A virtual console context is announced; direct connections have no JS engine. |
+| Target / Browser | `Target.{getTargets,getBrowserContexts,getTargetInfo,setDiscoverTargets,setAutoAttach,attachToTarget,detachFromTarget,attachToBrowserTarget,activateTarget,closeTarget}`, `Browser.{getVersion,setDownloadBehavior,getWindowForTarget,getWindowBounds,setWindowBounds,close}`. |
 | Performance | `enable`, `disable`, `getMetrics`: the labelled memory counters (`MemoryDiagnostics`, #1909) and the visual tree of the target, each named `category.name` (`Bitmaps.Live bitmaps`, `Bitmaps.Decoded bytes`, `Vello.Image texture bytes`, `Visual tree.Visuals`, `Visual tree.TextBlock`, ...). No timeline. |
+| FerroUI | `enable`, `disable`, `getSnapshot`, `getProperties`, `setProperty`, `invokePattern`, `invokeAction`, `listActions`, `getFrameStats`, `visualAudit` — structured semantic snapshots, property read/write, UIA pattern invocation, custom UI-thread test actions, live frame telemetry, and visual layout audit. |
 
 `DOM.getDocument` has a FerroUI extension, `tree: "visual" | "logical"` (default `visual`).
-Queries use the framework selector parser, including type, `.class`, `#Name`, `:pseudo`, and `>`;
+Queries use the framework selector parser, including type, `.class`, `#Name`, `:pseudo`, `>`, and
+standard CSS attribute selectors (`[data-testid="..."]`, `[role="..."]`, `[aria-label="..."]`);
 its identifiers and ancestry follow FerroUI rules (combinators use logical parents). Attributes
 include `id`/`Name`, classes including pseudo-classes, Text and visibility/enabled state when
 registered. Names and pseudo-classes are read-only; class edits preserve pseudo-classes.
 Tree structure changes issue `DOM.documentUpdated`; clients should reacquire the tree. Attribute changes issue `DOM.attributeModified`/`DOM.attributeRemoved`, preserving the selected element during hover and focus changes.
 Depth `-1` is bounded to 256 levels. Box quads are axis-aligned bounds in target coordinates.
 
-Performance timelines and Tracing, a script language, arbitrary browser CSS editing, DOM mutation beyond local
-property/class values, and JavaScript-based Playwright locators are outside this implementation.
-The exact advertised command schema ships in `src/FerroUI.DevTools/protocol.json`.
+Performance timelines and Tracing, arbitrary browser CSS editing, and DOM mutation beyond local
+property/class values are outside the direct `ferroui-devtools` listener (use `ferroui-auto bridge`
+for full Playwright/Puppeteer DOM/JS workflows). The exact advertised command schema ships in
+`src/FerroUI.DevTools/protocol.json`.
 
 ## Browser platform bridge
 

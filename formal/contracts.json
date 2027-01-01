@@ -66753,6 +66753,90 @@
       "file": "src/FerroUI.Host.CApi/src/renderer.rs",
       "law": "FerroLean.Src.FerroUIHostCApi.Root.host_capi_ttc_face_offset_alignment",
       "pattern": "opts\\.gpu_backend = ferroui_render::skia::SkiaGpuBackendPreference::Ganesh;"
+    },
+    {
+      "id": "src.ferro_ui_inspect.target_semantic_snapshot_and_aria_role",
+      "file": "src/FerroUI.Inspect/target.rs",
+      "law": "FerroLean.Src.FerroUIInspect.Root.semantic_snapshot_password_redacted_and_bounds_nonneg",
+      "pattern": "pub fn semantic_snapshot\\(&mut self\\) -> InspectResult<SemanticSnapshot>"
+    },
+    {
+      "id": "src.ferro_ui_inspect.screenshot_clipped_bounds",
+      "file": "src/FerroUI.Inspect/lib.rs",
+      "law": "FerroLean.Src.FerroUIInspect.Root.screenshot_clipped_bounds_within_viewport",
+      "pattern": "pub fn screenshot_clipped\\("
+    },
+    {
+      "id": "src.ferro_ui_dev_tools.cdp_ferroui_get_snapshot",
+      "file": "src/FerroUI.DevTools/protocol.rs",
+      "law": "FerroLean.Src.FerroUIDevTools.Root.devtools_reentrant_dispatch_and_snapshot_bounded",
+      "pattern": "\\\"FerroUI\\.getSnapshot\\\" =>"
+    },
+    {
+      "id": "src.ferro_ui_dev_tools.server_start_from_env",
+      "file": "src/FerroUI.DevTools/server.rs",
+      "law": "FerroLean.Src.FerroUIDevTools.Root.devtools_server_env_port_and_shutdown_sound",
+      "pattern": "pub fn start_from_env\\(\\) -> Option<io::Result<Self>>"
+    },
+    {
+      "id": "src.ferro_ui_c_api_frameworks.inspect_generated_screenshot_clipped_and_aria_role",
+      "file": "src/FerroUI.CApi.Frameworks/generated/inspect.rs",
+      "law": "FerroLean.Src.FerroUICApiFrameworks.Include.capi_frameworks_header_inspect_contract",
+      "pattern": "pub unsafe extern \"C\" fn ferro_inspector_screenshot_clipped\\("
+    },
+    {
+      "id": "src.ferro_ui_c_api_frameworks.inspect_header_semantic_bounds_and_clipped_screenshot",
+      "file": "src/FerroUI.CApi.Frameworks/include/ferroui_inspect.h",
+      "law": "FerroLean.Src.FerroUICApiFrameworks.Include.capi_frameworks_header_inspect_contract",
+      "pattern": "typedef struct FerroInspectSemanticBounds"
+    },
+    {
+      "id": "src.ferro_ui_automation.bidi_modules_and_connection",
+      "file": "src/FerroUI.Automation/appium/bidi.rs",
+      "law": "FerroLean.Src.FerroUIAutomation.W3cWebDriverBiDi.bidi_subscription_context_filter_and_cap_sound",
+      "pattern": "pub const BIDI_MODULES: \\[&str; 8\\] ="
+    },
+    {
+      "id": "src.ferro_ui_automation.bidi_error_code_enum",
+      "file": "src/FerroUI.Automation/appium/bidi.rs",
+      "law": "FerroLean.Src.FerroUIAutomation.W3cWebDriverBiDi.bidi_error_code_count_exact",
+      "pattern": "pub enum BidiErrorCode \\{"
+    },
+    {
+      "id": "src.ferro_ui_automation.server_bidi_websocket_upgrade",
+      "file": "src/FerroUI.Automation/appium/server.rs",
+      "law": "FerroLean.Src.FerroUIAutomation.W3cWebDriverBiDi.bidi_origin_and_host_policy_sound",
+      "pattern": "crate::appium::bidi::serve_bidi_websocket\\("
+    },
+    {
+      "id": "src.ferro_ui_automation.selector_css_attribute_predicate",
+      "file": "src/FerroUI.Automation/selector.rs",
+      "law": "FerroLean.Src.FerroUIAutomation.AppiumLocatorsAndXml.selector_algebra_and_negation_sound",
+      "pattern": "fn parse_css_attribute_predicate\\(inner: &str\\) -> crate::Result<Selector>"
+    },
+    {
+      "id": "src.ferro_ui_automation.cdp_bridge_route_classifier",
+      "file": "src/FerroUI.Automation/cdp_bridge.rs",
+      "law": "FerroLean.Src.FerroUIAutomation.CdpSemanticBridge.cdp_bridge_routing_sound",
+      "pattern": "pub fn classify_cdp_method\\(method: &str, params: &Value\\) -> CdpRoute"
+    },
+    {
+      "id": "src.ferro_ui_automation.cdp_bridge_semantic_element_classifier",
+      "file": "src/FerroUI.Automation/cdp_bridge.rs",
+      "law": "FerroLean.Src.FerroUIAutomation.CdpSemanticBridge.projected_heading_level_zero_ignored_and_clamped",
+      "pattern": "pub fn classify_semantic_element\\(node: &Value\\) -> ProjectedElement"
+    },
+    {
+      "id": "src.ferro_ui_browser.a11y_auto_enable_opt_in",
+      "file": "src/Browser/FerroUI.Browser/webapp/modules/ferroui/accessibility.ts",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.RootFilesPart01.browser_a11y_opt_in_and_reparent_preserves_subtree",
+      "pattern": "export function shouldAutoEnableAccessibility\\("
+    },
+    {
+      "id": "src.ferro_ui_browser.a11y_heading_and_switch_roles",
+      "file": "src/Browser/FerroUI.Browser/browser_accessibility.rs",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.RootFilesPart01.browser_a11y_opt_in_and_reparent_preserves_subtree",
+      "pattern": "else if class_name == \"ToggleSwitch\" \\{"
     }
   ]
 }

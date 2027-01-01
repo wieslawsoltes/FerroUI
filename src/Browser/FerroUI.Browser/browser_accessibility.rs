@@ -149,9 +149,26 @@ pub(crate) struct NodeState {
 pub(crate) fn read_attributes(node: &dyn IAccessibilityNode, state: &mut NodeState) {
     let control_type = node.role();
     let toggle = node.as_toggle();
+    let level = node.heading_level();
+    let class_name = node.class_name();
+    let is_password = node.is_password() || class_name.contains("Password");
+    let is_radio_menu_item = control_type == AccessibilityRole::MenuItem
+        && (node.as_selection_item().is_some()
+            || node
+                .item_type()
+                .is_some_and(|t| t.to_ascii_lowercase().contains("radio"))
+            || class_name.to_ascii_lowercase().contains("radio"));
     // A landmark (AutomationProperties.LandmarkType) names the region a container is.
     let role = if node.is_dialog() {
         "dialog"
+    } else if level > 0 && matches!(control_type, AccessibilityRole::Text | AccessibilityRole::None) {
+        "heading"
+    } else if class_name == "ToggleSwitch" {
+        "switch"
+    } else if class_name.eq_ignore_ascii_case("toggleswitch") {
+        "switch"
+    } else if is_radio_menu_item {
+        "menuitemradio"
     } else {
         match (aria_role(control_type, toggle.is_some()), node.landmark_type()) {
             (None | Some("group" | "region"), Some(landmark)) => landmark_role(landmark),
@@ -162,26 +179,52 @@ pub(crate) fn read_attributes(node: &dyn IAccessibilityNode, state: &mut NodeSta
     let value = node.as_value();
     let range = node.as_range_value();
 
-    state.role = role.to_owned();
+    state.role.clear();
+    state.role.push_str(role);
     // An element without a role (a text) is read by its text; one with a role by its name.
+    // Headings expose both accessible name and text content so ARIA queries and text locators match.
     if role.is_empty() {
         state.name.clear();
         state.text = name;
+    } else if role == "heading" {
+        state.text = name.clone();
+        state.name = name;
     } else {
-        state.text = match (&value, control_type) {
-            (Some(value), AccessibilityRole::Edit | AccessibilityRole::ComboBox) => {
-                value.value().unwrap_or_default()
+        state.text = if is_password {
+            String::new()
+        } else {
+            match (&value, control_type) {
+                (Some(value), AccessibilityRole::Edit | AccessibilityRole::ComboBox | AccessibilityRole::Spinner) => {
+                    value.value().unwrap_or_default()
+                }
+                (None, AccessibilityRole::Spinner) => range
+                    .as_ref()
+                    .map(|r| r.value())
+                    .filter(|v| v.is_finite())
+                    .map(|v| v.to_string())
+                    .unwrap_or_default(),
+                _ => String::new(),
             }
-            _ => String::new(),
         };
         state.name = name;
     }
-    state.help = node.help_text().unwrap_or_default();
+    // Merge FullDescription and HelpText into a single `aria-description` channel (`h`)
+    // so neither attribute clobbers the other in the browser DOM.
+    state.help = match (
+        node.full_description().filter(|s| !s.is_empty()),
+        node.help_text().filter(|s| !s.is_empty()),
+    ) {
+        (Some(full), Some(help)) if full != help => format!("{full} {help}"),
+        (Some(full), _) => full,
+        (None, Some(help)) => help,
+        (None, None) => String::new(),
+    };
     state.placeholder = node.placeholder_text().unwrap_or_default();
-    state.class_name = node.class_name();
+    state.class_name = class_name;
     state.automation_id = node.automation_id().unwrap_or_default();
 
-    let mut states: Vec<(&'static str, String)> = Vec::new();
+    state.states.clear();
+    let states = &mut state.states;
     let flag = |on: bool| if on { "true".to_owned() } else { String::new() };
     states.push(("aria-disabled", flag(!node.is_enabled())));
     let toggle_value = toggle.map(|toggle| match toggle.toggle_state() {
@@ -189,14 +232,17 @@ pub(crate) fn read_attributes(node: &dyn IAccessibilityNode, state: &mut NodeSta
         ToggleState::Off => "false",
         ToggleState::Indeterminate => "mixed",
     });
+    let selected = node.as_selection_item().map(|provider| provider.is_selected());
     let (checked, pressed) = match (role, toggle_value) {
         ("button", Some(value)) => (None, Some(value)),
+        ("radio" | "menuitemradio", None) => (selected.map(|s| if s { "true" } else { "false" }), None),
         (_, Some(value)) => (Some(value), None),
         _ => (None, None),
     };
     states.push(("aria-checked", checked.unwrap_or_default().to_owned()));
     states.push(("aria-pressed", pressed.unwrap_or_default().to_owned()));
-    let expanded = node.as_expand_collapse().and_then(|provider| {
+    let expand_collapse = node.as_expand_collapse();
+    let expanded = expand_collapse.as_ref().and_then(|provider| {
         match provider.expand_collapse_state() {
             ExpandCollapseState::Expanded | ExpandCollapseState::PartiallyExpanded => Some("true"),
             ExpandCollapseState::Collapsed => Some("false"),
@@ -204,18 +250,42 @@ pub(crate) fn read_attributes(node: &dyn IAccessibilityNode, state: &mut NodeSta
         }
     });
     states.push(("aria-expanded", expanded.unwrap_or_default().to_owned()));
-    let selected = node.as_selection_item().map(|provider| provider.is_selected());
-    states.push(("aria-selected", selected.map(|selected| selected.to_string()).unwrap_or_default()));
-    let read_only = value.as_ref().map(|value| value.is_read_only()).or(range.as_ref().map(|range| range.is_read_only()));
+    let aria_selected = if role == "radio" || role == "menuitemradio" {
+        String::new()
+    } else {
+        selected.map(|selected| selected.to_string()).unwrap_or_default()
+    };
+    states.push(("aria-selected", aria_selected));
+    let read_only = value
+        .as_ref()
+        .map(|value| value.is_read_only())
+        .or(range.as_ref().map(|range| range.is_read_only()));
     states.push(("aria-readonly", flag(read_only == Some(true) && role != "progressbar")));
+    states.push(("aria-required", flag(node.is_required_for_form())));
+    states.push(("aria-modal", flag(node.is_dialog())));
+    let has_popup = if role == "combobox" {
+        "listbox"
+    } else if expand_collapse.as_ref().is_some_and(|p| p.shows_menu())
+        || (role == "button" && expanded.is_some())
+    {
+        "menu"
+    } else {
+        ""
+    };
+    states.push(("aria-haspopup", has_popup.to_owned()));
+    let multiselectable = node
+        .as_selection()
+        .is_some_and(|selection| selection.can_select_multiple());
+    states.push(("aria-multiselectable", flag(multiselectable)));
     let multiline = role == "textbox"
         && node.as_text().is_some_and(|text| text.is_multiline());
     states.push(("aria-multiline", flag(multiline)));
+    let fmt_finite = |v: f64| if v.is_finite() { v.to_string() } else { String::new() };
     match &range {
         Some(range) => {
-            states.push(("aria-valuemin", range.minimum().to_string()));
-            states.push(("aria-valuemax", range.maximum().to_string()));
-            states.push(("aria-valuenow", range.value().to_string()));
+            states.push(("aria-valuemin", fmt_finite(range.minimum())));
+            states.push(("aria-valuemax", fmt_finite(range.maximum())));
+            states.push(("aria-valuenow", fmt_finite(range.value())));
         }
         None => {
             states.push(("aria-valuemin", String::new()));
@@ -223,8 +293,34 @@ pub(crate) fn read_attributes(node: &dyn IAccessibilityNode, state: &mut NodeSta
             states.push(("aria-valuenow", String::new()));
         }
     }
-    let level = node.heading_level();
-    states.push(("aria-level", if level > 0 { level.to_string() } else { String::new() }));
+    states.push((
+        "aria-level",
+        if role == "heading" && level > 0 {
+            level.clamp(1, 6).to_string()
+        } else {
+            String::new()
+        },
+    ));
+    states.push((
+        "aria-posinset",
+        node.position_in_set()
+            .filter(|&p| p > 0)
+            .map(|p| p.to_string())
+            .unwrap_or_default(),
+    ));
+    states.push((
+        "aria-setsize",
+        node.size_of_set()
+            .filter(|&s| s > 0)
+            .map(|s| s.to_string())
+            .unwrap_or_default(),
+    ));
+    states.push((
+        "aria-keyshortcuts",
+        node.accelerator_key()
+            .or_else(|| node.access_key())
+            .unwrap_or_default(),
+    ));
     states.push((
         "aria-live",
         match node.live_setting() {
@@ -233,11 +329,9 @@ pub(crate) fn read_attributes(node: &dyn IAccessibilityNode, state: &mut NodeSta
             _ => String::new(),
         },
     ));
-    // AutomationProperties.FullDescription, and the name the application gives a landmark.
-    states.push(("aria-description", node.full_description().unwrap_or_default()));
     let landmark_name = node.landmark_type().and_then(|_| node.localized_landmark_type());
     states.push(("aria-roledescription", landmark_name.unwrap_or_default()));
-    state.states = states;
+    states.push(("tabindex", if node.is_keyboard_focusable() { "0".to_owned() } else { String::new() }));
 }
 
 /// The change of an element from `old` (what the page has, `None` for a
@@ -294,7 +388,11 @@ pub(crate) fn change_json(id: u32, place: Option<(u32, usize)>, old: Option<&Nod
 }
 
 fn round(value: f64) -> f64 {
-    (value * 100.0).round() / 100.0
+    if value.is_finite() {
+        (value * 100.0).round() / 100.0
+    } else {
+        0.0
+    }
 }
 
 fn push_json_string(out: &mut String, value: &str) {
@@ -346,9 +444,10 @@ pub struct BrowserAccessibility {
     layout_subscriber: Option<AccessibilityLayoutSubscriber>,
     top_level_id: i32,
     host: JsObject,
-    // The enable button is shown while the mirror is off.
-    on_demand: bool,
+    // Configured accessibility activation mode (Enabled, OnDemand, or Disabled).
+    mode: BrowserAccessibilityMode,
     enabled: Cell<bool>,
+    initial_sync_pending: Cell<bool>,
     root: RefCell<Option<Rc<dyn IAccessibilityNode>>>,
     nodes: RefCell<HashMap<u64, Node>>,
     ids: RefCell<HashMap<u32, u64>>,
@@ -392,8 +491,9 @@ impl BrowserAccessibility {
             layout_subscriber,
             top_level_id,
             host,
-            on_demand: mode == BrowserAccessibilityMode::OnDemand,
+            mode,
             enabled: Cell::new(false),
+            initial_sync_pending: Cell::new(false),
             root: RefCell::new(None),
             nodes: RefCell::new(HashMap::new()),
             ids: RefCell::new(HashMap::new()),
@@ -451,11 +551,12 @@ impl BrowserAccessibility {
         if self.enabled.replace(enabled) == enabled {
             return;
         }
+        let show_on_demand = self.mode == BrowserAccessibilityMode::OnDemand;
         if enabled {
             accessibility_helper::set_enable_button(&self.host, false);
             let Some(root) = (self.root_factory)() else {
                 self.enabled.set(false);
-                accessibility_helper::set_enable_button(&self.host, self.on_demand);
+                accessibility_helper::set_enable_button(&self.host, show_on_demand);
                 return;
             };
             let mut subscriptions: Vec<Subscription> = Vec::new();
@@ -479,11 +580,13 @@ impl BrowserAccessibility {
             *self.subscriptions.borrow_mut() = subscriptions;
             let key = node_key(&*root);
             *self.root.borrow_mut() = Some(root);
+            self.initial_sync_pending.set(true);
             self.structure_dirty.borrow_mut().insert(key);
             self.layout_dirty.set(true);
             self.focus_dirty.set(true);
             self.request();
         } else {
+            self.initial_sync_pending.set(false);
             drop(self.subscriptions.take());
             drop(self.nodes.take());
             self.ids.borrow_mut().clear();
@@ -495,7 +598,7 @@ impl BrowserAccessibility {
             self.focused.set(0);
             self.requested.set(false);
             accessibility_helper::clear(&self.host);
-            accessibility_helper::set_enable_button(&self.host, self.on_demand);
+            accessibility_helper::set_enable_button(&self.host, show_on_demand);
         }
         // A screen reader reads the named input element, which the text of a text box then goes
         // through instead of the `EditContext` of the view (#1871, `uses_edit_context`).
@@ -538,7 +641,8 @@ impl BrowserAccessibility {
         let root = self.root.borrow().clone()?;
         // A frame in which nothing changed does no work (#2215): without this, it would go through
         // every node of the tree to find that nothing is to be sent.
-        if self.structure_dirty.borrow().is_empty()
+        if !self.initial_sync_pending.get()
+            && self.structure_dirty.borrow().is_empty()
             && self.attributes_dirty.borrow().is_empty()
             && !self.layout_dirty.get()
             && self.bounds_queue.borrow().is_empty()
@@ -619,8 +723,16 @@ impl BrowserAccessibility {
         let layout = self.layout_dirty.replace(false);
         let mut order: Vec<u64> = Vec::new();
         let mut nodes = self.nodes.borrow_mut();
-        if layout || !placed.is_empty() || !attributes_dirty.is_empty() {
+        if layout || !placed.is_empty() {
             self.tree_order_from(&nodes, root_key, &mut order);
+        } else if !attributes_dirty.is_empty() {
+            // Attribute-only updates touch only the dirty nodes in O(k) without an O(N) full-tree DFS.
+            order.extend(
+                attributes_dirty
+                    .iter()
+                    .copied()
+                    .filter(|key| *key != root_key && nodes.contains_key(key)),
+            );
         }
         let ids = self.ids.borrow();
         let root_bounds = root.bounding_rectangle();
@@ -636,6 +748,8 @@ impl BrowserAccessibility {
         }
         let mut near_layout: Vec<u64> = Vec::new();
         let mut far_layout: Vec<u64> = Vec::new();
+        let mut shifted_children: Vec<u64> = Vec::new();
+        let mut scratch = NodeState::default();
         for key in order {
             if key == root_key {
                 continue;
@@ -671,7 +785,11 @@ impl BrowserAccessibility {
                 let absolute = node.node.bounding_rectangle();
                 #[cfg(test)]
                 self.bounds_refreshed.set(self.bounds_refreshed.get() + 1);
+                let origin_shifted = node.absolute.x != absolute.x || node.absolute.y != absolute.y;
                 node.absolute = absolute;
+                if origin_shifted && !layout {
+                    shifted_children.extend_from_slice(&node.children);
+                }
                 let new_bounds = [
                     round(absolute.x - parent_absolute.x),
                     round(absolute.y - parent_absolute.y),
@@ -687,16 +805,24 @@ impl BrowserAccessibility {
                 }
                 continue;
             }
-            let mut state = node.sent.clone().unwrap_or_default();
             if read_attributes_now {
-                read_attributes(&*node.node, &mut state);
+                read_attributes(&*node.node, &mut scratch);
+                scratch.bounds = node.sent.as_ref().map(|s| s.bounds).unwrap_or_default();
+            } else if let Some(sent) = &node.sent {
+                scratch.clone_from(sent);
+            } else {
+                scratch = NodeState::default();
             }
             if layout || is_new || is_placed {
                 let absolute = node.node.bounding_rectangle();
                 #[cfg(test)]
                 self.bounds_refreshed.set(self.bounds_refreshed.get() + 1);
+                let origin_shifted = node.absolute.x != absolute.x || node.absolute.y != absolute.y;
                 node.absolute = absolute;
-                state.bounds = [
+                if origin_shifted && !layout {
+                    shifted_children.extend_from_slice(&node.children);
+                }
+                scratch.bounds = [
                     round(absolute.x - parent_absolute.x),
                     round(absolute.y - parent_absolute.y),
                     round(absolute.width.max(0.0)),
@@ -704,16 +830,26 @@ impl BrowserAccessibility {
                 ];
             }
             let place = is_placed.then_some((node.parent, node.index));
-            if let Some(change) = change_json(node.id, place, node.sent.as_ref(), &state) {
+            if let Some(change) = change_json(node.id, place, node.sent.as_ref(), &scratch) {
                 changes.push(change);
+                match node.sent.as_mut() {
+                    Some(sent) => sent.clone_from(&scratch),
+                    None => node.sent = Some(scratch.clone()),
+                }
+            } else if node.sent.is_none() {
+                node.sent = Some(scratch.clone());
             }
-            node.sent = Some(state);
         }
         if layout {
             for key in near_layout.into_iter().chain(far_layout) {
                 if bounds_queued.insert(key) {
                     bounds_queue.push_back(key);
                 }
+            }
+        }
+        for child_key in shifted_children {
+            if nodes.contains_key(&child_key) && bounds_queued.insert(child_key) {
+                bounds_queue.push_back(child_key);
             }
         }
         let budget = self.layout_bounds_budget.get().max(1);
@@ -737,7 +873,13 @@ impl BrowserAccessibility {
             #[cfg(test)]
             self.bounds_refreshed.set(self.bounds_refreshed.get() + 1);
             refreshed_in_budget += 1;
+            let origin_shifted = node.absolute.x != absolute.x || node.absolute.y != absolute.y;
             node.absolute = absolute;
+            let children_to_requeue = if origin_shifted && !node.children.is_empty() {
+                Some(node.children.clone())
+            } else {
+                None
+            };
             let new_bounds = [
                 round(absolute.x - parent_absolute.x),
                 round(absolute.y - parent_absolute.y),
@@ -749,6 +891,13 @@ impl BrowserAccessibility {
                     sent.bounds = new_bounds;
                     let [x, y, width, height] = new_bounds;
                     changes.push(format!("{{\"i\":{},\"b\":[{x},{y},{width},{height}]}}", node.id));
+                }
+            }
+            if let Some(children) = children_to_requeue {
+                for child_key in children {
+                    if nodes.contains_key(&child_key) && bounds_queued.insert(child_key) {
+                        bounds_queue.push_back(child_key);
+                    }
                 }
             }
         }
@@ -768,7 +917,8 @@ impl BrowserAccessibility {
                 let _ = write!(focus, ",\"f\":{focused}");
             }
         }
-        if changes.is_empty() && focus.is_empty() {
+        let initial_sync = self.initial_sync_pending.replace(false);
+        if changes.is_empty() && focus.is_empty() && !initial_sync {
             return None;
         }
         let mut batch = String::with_capacity(changes.iter().map(String::len).sum::<usize>() + 16);
@@ -939,14 +1089,18 @@ impl BrowserAccessibility {
         }
     }
 
-    /// An action of the page on the element of a node: a click, what a
-    /// screen reader does to activate it.
+    /// An action of the page on the element of a node: `enable`, `disable`, `click`,
+    /// `focus`, `scrollIntoView`, `setValue:<text>`, or `setRangeValue:<number>`.
     pub(crate) fn on_action(&self, id: u32, action: &str) {
         if action == "enable" {
+            if self.mode == BrowserAccessibilityMode::Disabled {
+                return;
+            }
             self.set_enabled(true);
             return;
         }
-        if action != "click" {
+        if action == "disable" {
+            self.set_enabled(false);
             return;
         }
         let node = {
@@ -957,7 +1111,38 @@ impl BrowserAccessibility {
         let Some(node) = node else {
             return;
         };
+        if action == "scrollIntoView" {
+            node.bring_into_view();
+            return;
+        }
         if !node.is_enabled() {
+            return;
+        }
+        if action == "focus" {
+            node.set_focus();
+            return;
+        }
+        if let Some(new_val) = action.strip_prefix("setValue:") {
+            if let Some(value) = node.as_value() {
+                if !value.is_read_only() {
+                    let _ = value.set_value(Some(new_val));
+                }
+            }
+            return;
+        }
+        if let Some(raw_num) = action.strip_prefix("setRangeValue:") {
+            if let Ok(parsed) = raw_num.trim().parse::<f64>() {
+                if parsed.is_finite() {
+                    if let Some(range) = node.as_range_value() {
+                        if !range.is_read_only() {
+                            let _ = range.set_value(parsed);
+                        }
+                    }
+                }
+            }
+            return;
+        }
+        if action != "click" {
             return;
         }
         if let Some(invoke) = node.as_invoke() {
@@ -1019,17 +1204,24 @@ impl Drop for BrowserAccessibility {
     fn drop(&mut self) {
         TREES.with(|trees| {
             if let Ok(mut trees) = trees.try_borrow_mut() {
-                trees.remove(&self.top_level_id);
+                if trees
+                    .get(&self.top_level_id)
+                    .is_some_and(|weak| weak.ptr_eq(&self.this))
+                {
+                    trees.remove(&self.top_level_id);
+                }
             }
         });
         drop(std::mem::take(self.subscriptions.get_mut()));
         drop(std::mem::take(self.nodes.get_mut()));
+        accessibility_helper::detach(&self.host);
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use ferroui_accessibility_contracts::{AccessibilityState, IValuePattern, ProviderError};
 
     #[test]
     fn aria_roles_map_controls_and_leave_text_without_role() {
@@ -1042,15 +1234,25 @@ mod tests {
     }
 
     #[test]
-    fn change_json_emits_only_changed_fields() {
-        let mut state = NodeState::default();
-        state.role = "button".into();
-        state.name = "Save".into();
-        state.bounds = [10.0, 20.0, 80.0, 30.0];
+    fn change_json_emits_only_changed_fields_and_guards_non_finite_bounds() {
+        let state = NodeState {
+            role: "button".into(),
+            name: "Save".into(),
+            bounds: [10.0, 20.0, 80.0, 30.0],
+            ..Default::default()
+        };
         let created = change_json(1, Some((0, 0)), None, &state).expect("new node emits json");
         assert!(created.contains("\"r\":\"button\""));
         assert!(created.contains("\"n\":\"Save\""));
         assert!(change_json(1, None, Some(&state), &state).is_none());
+
+        // NaN/Infinity bounds must serialize as 0.0 so browser JSON.parse never crashes.
+        let nan_state = NodeState {
+            bounds: [f64::NAN, f64::INFINITY, f64::NEG_INFINITY, 12.345],
+            ..Default::default()
+        };
+        let encoded = change_json(2, None, None, &nan_state).expect("non-finite bounds serialize");
+        assert!(encoded.contains("\"b\":[0,0,0,12.35]"), "unexpected json: {encoded}");
     }
 
     #[test]
@@ -1072,5 +1274,225 @@ mod tests {
         assert!(is_near_viewport(Rect::new(0.0, 700.0, 50.0, 20.0), viewport, 128.0));
         assert!(!is_near_viewport(Rect::new(0.0, 1200.0, 50.0, 20.0), viewport, 128.0));
         assert!(is_near_viewport(Rect::default(), viewport, 128.0));
+    }
+
+    struct StubValue {
+        value: String,
+        owner: Rc<dyn IAccessibilityNode>,
+    }
+    impl IValuePattern for StubValue {
+        fn node(&self) -> Rc<dyn IAccessibilityNode> { self.owner.clone() }
+        fn is_read_only(&self) -> bool { false }
+        fn value(&self) -> Option<String> { Some(self.value.clone()) }
+        fn set_value(&self, _value: Option<&str>) -> Result<(), ProviderError> { Ok(()) }
+    }
+
+    struct TestA11yNode {
+        id: u64,
+        role: AccessibilityRole,
+        class_name: &'static str,
+        name: Option<&'static str>,
+        automation_id: Option<&'static str>,
+        heading_level: i32,
+        help_text: Option<&'static str>,
+        full_description: Option<&'static str>,
+        item_type: Option<&'static str>,
+        state_flags: AccessibilityState,
+        value_text: Option<&'static str>,
+        pos_in_set: Option<i32>,
+        size_of_set: Option<i32>,
+    }
+
+    impl TestA11yNode {
+        fn basic(
+            id: u64,
+            role: AccessibilityRole,
+            class_name: &'static str,
+            name: Option<&'static str>,
+            automation_id: Option<&'static str>,
+            heading_level: i32,
+        ) -> Self {
+            Self {
+                id,
+                role,
+                class_name,
+                name,
+                automation_id,
+                heading_level,
+                help_text: None,
+                full_description: None,
+                item_type: None,
+                state_flags: AccessibilityState::ENABLED
+                    | AccessibilityState::CONTROL_ELEMENT
+                    | AccessibilityState::CONTENT_ELEMENT
+                    | AccessibilityState::ELEMENT_AVAILABLE,
+                value_text: None,
+                pos_in_set: None,
+                size_of_set: None,
+            }
+        }
+    }
+
+    impl IAccessibilityNode for TestA11yNode {
+        fn node_id(&self) -> ferroui_accessibility_contracts::AccessibilityNodeId {
+            ferroui_accessibility_contracts::AccessibilityNodeId(self.id)
+        }
+        fn as_any(&self) -> &(dyn std::any::Any + 'static) { self }
+        fn parent(&self) -> Option<Rc<dyn IAccessibilityNode>> { None }
+        fn children(&self) -> Vec<Rc<dyn IAccessibilityNode>> { Vec::new() }
+        fn role(&self) -> AccessibilityRole { self.role }
+        fn class_name(&self) -> String { self.class_name.to_owned() }
+        fn name(&self) -> Option<String> { self.name.map(str::to_owned) }
+        fn automation_id(&self) -> Option<String> { self.automation_id.map(str::to_owned) }
+        fn heading_level(&self) -> i32 { self.heading_level }
+        fn help_text(&self) -> Option<String> { self.help_text.map(str::to_owned) }
+        fn full_description(&self) -> Option<String> { self.full_description.map(str::to_owned) }
+        fn item_type(&self) -> Option<String> { self.item_type.map(str::to_owned) }
+        fn state(&self) -> AccessibilityState { self.state_flags }
+        fn position_in_set(&self) -> Option<i32> { self.pos_in_set }
+        fn size_of_set(&self) -> Option<i32> { self.size_of_set }
+        fn as_value(&self) -> Option<Rc<dyn IValuePattern>> {
+            self.value_text.map(|s| {
+                let owner: Rc<dyn IAccessibilityNode> = Rc::new(TestA11yNode::basic(
+                    self.id,
+                    self.role,
+                    self.class_name,
+                    self.name,
+                    self.automation_id,
+                    self.heading_level,
+                ));
+                Rc::new(StubValue {
+                    value: s.to_owned(),
+                    owner,
+                }) as Rc<dyn IValuePattern>
+            })
+        }
+    }
+
+    #[test]
+    fn read_attributes_maps_headings_toggle_switches_passwords_and_merged_descriptions() {
+        let heading = TestA11yNode::basic(
+            1,
+            AccessibilityRole::Text,
+            "TextBlock",
+            Some("Showcase Title"),
+            Some("TitleHeading"),
+            1,
+        );
+        let mut heading_state = NodeState::default();
+        read_attributes(&heading, &mut heading_state);
+        assert_eq!(heading_state.role, "heading");
+        assert_eq!(heading_state.name, "Showcase Title");
+        assert_eq!(heading_state.text, "Showcase Title");
+        assert_eq!(heading_state.automation_id, "TitleHeading");
+        assert!(heading_state.states.iter().any(|(k, v)| *k == "aria-level" && v == "1"));
+
+        let plain_text = TestA11yNode::basic(
+            2,
+            AccessibilityRole::Text,
+            "TextBlock",
+            Some("Fluent theme"),
+            None,
+            0,
+        );
+        let mut plain_state = NodeState::default();
+        read_attributes(&plain_text, &mut plain_state);
+        assert_eq!(plain_state.role, "");
+        assert_eq!(plain_state.name, "");
+        assert_eq!(plain_state.text, "Fluent theme");
+
+        let toggle_switch = TestA11yNode::basic(
+            3,
+            AccessibilityRole::CheckBox,
+            "ToggleSwitch",
+            Some("Dark mode"),
+            Some("DarkModeToggle"),
+            0,
+        );
+        let mut switch_state = NodeState::default();
+        read_attributes(&toggle_switch, &mut switch_state);
+        assert_eq!(switch_state.role, "switch");
+        assert_eq!(switch_state.name, "Dark mode");
+        assert_eq!(switch_state.class_name, "ToggleSwitch");
+
+        // Case-insensitive ToggleSwitch, radio MenuItem -> menuitemradio, and heading aria-level alignment
+        let lower_switch = TestA11yNode::basic(
+            5,
+            AccessibilityRole::CheckBox,
+            "toggleswitch",
+            Some("Mute"),
+            None,
+            0,
+        );
+        let mut lower_switch_state = NodeState::default();
+        read_attributes(&lower_switch, &mut lower_switch_state);
+        assert_eq!(lower_switch_state.role, "switch");
+
+        let mut radio_menu = TestA11yNode::basic(
+            6,
+            AccessibilityRole::MenuItem,
+            "MenuItem",
+            Some("Dark"),
+            None,
+            0,
+        );
+        radio_menu.item_type = Some("radio");
+        let mut radio_menu_state = NodeState::default();
+        read_attributes(&radio_menu, &mut radio_menu_state);
+        assert_eq!(radio_menu_state.role, "menuitemradio");
+
+        // Non-heading controls must not emit aria-level even if heading_level > 0, and heading clamps to 1..=6.
+        let btn_with_level = TestA11yNode::basic(
+            7,
+            AccessibilityRole::Button,
+            "Button",
+            Some("Submit"),
+            None,
+            3,
+        );
+        let mut btn_state = NodeState::default();
+        read_attributes(&btn_with_level, &mut btn_state);
+        assert_eq!(btn_state.role, "button");
+        assert!(btn_state.states.iter().any(|(k, v)| *k == "aria-level" && v.is_empty()));
+
+        let clamped_heading = TestA11yNode::basic(
+            8,
+            AccessibilityRole::Text,
+            "TextBlock",
+            Some("Deep"),
+            None,
+            9,
+        );
+        let mut clamped_state = NodeState::default();
+        read_attributes(&clamped_heading, &mut clamped_state);
+        assert_eq!(clamped_state.role, "heading");
+        assert!(clamped_state.states.iter().any(|(k, v)| *k == "aria-level" && v == "6"));
+
+        // Password values must never leak into mirrored text, and full_description + help_text merge cleanly.
+        let mut password = TestA11yNode::basic(
+            4,
+            AccessibilityRole::Edit,
+            "TextBox",
+            Some("Password"),
+            Some("SecretInput"),
+            0,
+        );
+        password.state_flags |= AccessibilityState::PASSWORD
+            | AccessibilityState::REQUIRED_FOR_FORM
+            | AccessibilityState::KEYBOARD_FOCUSABLE;
+        password.value_text = Some("s3cr3t");
+        password.full_description = Some("Must be 12+ chars.");
+        password.help_text = Some("Use letters and numbers.");
+        password.pos_in_set = Some(2);
+        password.size_of_set = Some(5);
+        let mut pwd_state = NodeState::default();
+        read_attributes(&password, &mut pwd_state);
+        assert_eq!(pwd_state.text, "", "password text must be redacted");
+        assert_eq!(pwd_state.help, "Must be 12+ chars. Use letters and numbers.");
+        assert!(pwd_state.states.iter().all(|(k, _)| *k != "aria-description"));
+        assert!(pwd_state.states.iter().any(|(k, v)| *k == "aria-required" && v == "true"));
+        assert!(pwd_state.states.iter().any(|(k, v)| *k == "aria-posinset" && v == "2"));
+        assert!(pwd_state.states.iter().any(|(k, v)| *k == "aria-setsize" && v == "5"));
+        assert!(pwd_state.states.iter().any(|(k, v)| *k == "tabindex" && v == "0"));
     }
 }

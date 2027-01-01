@@ -48,9 +48,21 @@ typedef struct FerroInspectPermissions {
     bool allow_input;
 } FerroInspectPermissions;
 
+/* `ferroui_inspect::target::SemanticBounds` as a C struct. */
+typedef struct FerroInspectSemanticBounds {
+    double x;
+    double y;
+    double width;
+    double height;
+} FerroInspectSemanticBounds;
+
 #ifdef __cplusplus
 extern "C" {
 #endif
+
+// Calls `ferroui_inspect::unregister_action`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_inspect_unregister_action(const char* name, int64_t name_length);
 
 // Calls `ferroui_inspect::property_name`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
@@ -71,6 +83,10 @@ FerroStatus ferro_inspect_keyboard_input(FerroHandle scope, FerroHandle action, 
 // Calls `ferroui_inspect::display_property_value`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_inspect_display_property_value(FerroHandle value, char* buffer, int64_t capacity, int64_t* length, bool* present);
+
+// Calls `ferroui_inspect::target::aria_role_for_peer`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_inspect_aria_role_for_peer(FerroHandle peer, char* buffer, int64_t capacity, int64_t* length);
 
 // Calls `ferroui_inspect::check_visual`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
@@ -155,6 +171,10 @@ FerroStatus ferro_inspector_box_model(FerroHandle visual, FerroHandle relative_t
 // Calls `ferroui_inspect::Inspector::screenshot`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_inspector_screenshot(FerroHandle visual, double scale, FerroHandle* out);
+
+// Calls `ferroui_inspect::Inspector::screenshot_clipped`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_inspector_screenshot_clipped(FerroHandle visual, bool has_clip, FerroBaseRect clip, double scale, FerroHandle* out);
 
 // Calls `ferroui_inspect::Inspector::highlight`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.

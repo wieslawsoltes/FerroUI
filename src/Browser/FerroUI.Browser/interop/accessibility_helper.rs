@@ -29,6 +29,10 @@ extern "C" {
     /// Shows or removes the visually hidden button that builds the mirror.
     #[wasm_bindgen(js_namespace = FerroAccessibility, js_name = setEnableButton)]
     pub fn set_enable_button(host: &JsObject, shown: bool);
+
+    /// Detaches listeners and removes this host from the page accessibility registry.
+    #[wasm_bindgen(js_namespace = FerroAccessibility, js_name = detach)]
+    pub fn detach(host: &JsObject);
 }
 
 /// The animation frame a view asked for: it sends what changed.
