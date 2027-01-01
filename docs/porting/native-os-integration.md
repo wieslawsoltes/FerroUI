@@ -1285,10 +1285,34 @@ the platforms implement its contract, `IAppNotificationManagerImpl`, registered 
   `register_with`, `unregister_all` and `take_launch_activation`, each with a default, so a
   platform implements what it has.
 
+#2667 adds what a messenger needs:
+
+- **Sounds.** `set_audio_uri` (`SetAudioUri`) plays a sound of the application: a file of the
+  bundle or another one on iOS and macOS, a file on Linux, a sound of the package or the system on
+  Windows. The sound of Android belongs to the channel, and a browser has none to choose.
+- **Buttons in the background.** `AppNotificationButton::set_activation_type(Background)`: the
+  click reaches `notification_invoked`, and the application stays where it is ("Mark as read", a
+  reply). iOS and Android let an application that is not in front run until the handlers return;
+  `AppNotificationActivatedEventArgs::get_deferral` extends that until the work is done
+  (`AppNotificationDeferral::complete`), within the seconds the platform allows.
+- **Headers.** `add_header(AppNotificationHeader::new(id, title))` puts the notifications of one
+  header together: under its title in the notification center of Windows and in the summary of
+  Android, as a thread on iOS and macOS. Elsewhere, and for the removals, the group is what counts.
+- **Conversations.** `set_conversation(AppNotificationConversation)` says which conversation the
+  notification is of, who wrote (`AppNotificationPerson`: id, name, picture) and the last messages
+  (`AppNotificationMessage`). Android shows it as messages among the conversations, iOS and macOS
+  as a communication notification with the round picture of the sender. Everywhere else the texts
+  and the images of the notification are shown, so the application gives both.
+- **Channels.** `AppNotificationManager::create_channel(&AppNotificationChannel)` and
+  `delete_channel` make kinds of notifications the user sets apart in the settings of Android, with
+  an importance, a sound, a vibration and the dot on the icon; `set_channel_id` posts to one. The
+  other platforms have no channels and ignore both.
+
 The manager and the builder are code-only, as in the Windows App SDK. Markup shows a system
 notification with `ShowAppNotificationAction` of the behaviors library, next to the actions of the
 in-app notifications; it builds the notification with `AppNotificationBuilder` and shows it through
-`AppNotificationManager`, and `AppNotificationScenario` and `AppNotificationButtonStyle` are in the
+`AppNotificationManager`, and `AppNotificationScenario`, `AppNotificationButtonStyle` and
+`AppNotificationActivationType` are in the
 default XML namespace (registered by the behaviors library, so an application without it links none
 of their markup):
 
@@ -1300,7 +1324,7 @@ of their markup):
                                  Arguments="meeting=42" Tag="meeting-42" Scenario="Reminder">
         <AppNotificationButtonDefinition Content="Open" Arguments="action=open" />
         <AppNotificationButtonDefinition Content="Dismiss" Arguments="action=dismiss"
-                                         ButtonStyle="Critical" />
+                                         ActivationType="Background" ButtonStyle="Critical" />
       </ShowAppNotificationAction>
     </EventTriggerBehavior>
   </Interaction.Behaviors>
@@ -1320,7 +1344,10 @@ of their markup):
   `Reminder`, `Alarm`, `IncomingCall` and `Urgent` scenarios, which also set the category
   `reminder`, `alarm`, `call` or `msg`). Each channel is named after the application (its label),
   as the channels of #1276 are. `unregister_all` removes the notifications and deletes the
-  channels.
+  channels. The channels of the application (`create_channel`, #2667) are made and deleted by the
+  application alone: a notification that names one is posted to it, and `show` fails with `Failed`
+  for one that was not made. The channel decides on the sound and the banner; a muted notification
+  makes no sound there either (its group leaves the alert to a summary).
 - **Content.** The first text is the title, the other texts and the status of the progress bar the
   body (big text style); the attribution text is the sub text; the time stamp is shown; the
   expiration is `setTimeoutAfter` (an Android notification is always removed on reboot); the
@@ -1328,11 +1355,34 @@ of their markup):
   image) of a `file:` or `content:` URI are the large icon and the big picture. The small icon is a
   drawable named `ferroui_notification` when the application has one, else the application icon.
   A notification with a scenario or inputs stays when it is tapped; another is removed (auto
-  cancel).
+  cancel). A logo with the circle crop is cut by the helper.
+- **Conversations (#2667).** A notification of a conversation has the messaging style with the
+  messages, their times and their senders with the pictures (from Android 9 on; the names before),
+  and the category `msg`. From Android 11 on the conversation becomes a long-lived dynamic
+  shortcut (`org.ferroui.conversation.<id>`, `pushDynamicShortcut`), which the system wants for the
+  conversations of its shade: its name is the title, else the last sender, and a tap on it is a tap
+  on the last notification. The system drops the shortcut with the lowest rank when there are too
+  many, and a jump list that is saved replaces them until the next notification. The picture of the
+  last message is shown for a `content:` URI, which the system reads itself; for a `file:` URI the
+  notification is a big picture.
+- **Groups (#2667).** The group, else the id of the header, is the group of the system. From the
+  second shown notification of a group on, the helper posts a summary without a sound, by which the
+  system shows them as one: its title is the one of the header, else the application's name, and a
+  tap on it has the arguments of the header, or brings the application to the front without one. It
+  goes with the last notification of the group.
 - **Buttons.** Each button is an action, and the system shows the first three; a button with an
   `input_id` sends the text box of that ID as a `RemoteInput` reply, and a button with an invoke
   URI opens the URI (`ACTION_VIEW`) without activating the application. Text boxes that no button
-  sends, combo boxes, button styles, icons and tool tips, and sound events are not shown.
+  sends, combo boxes, button styles, icons and tool tips, and the sound of a notification are not
+  shown. A button of the `Background` activation type (#2667) goes to
+  `org.ferroui.android.NotificationReceiver`: no activity is shown, the system starts the process
+  when it does not run, and it lets it run until the activation and its deferrals are done (ten
+  seconds at most). The manifest of the application declares the receiver, as `scripts/android/apk.sh`
+  does; without the declaration such a button starts the activity:
+
+  ```xml
+  <receiver android:name="org.ferroui.android.NotificationReceiver" android:exported="false" />
+  ```
 - **Activation.** A notification and each button carry a `PendingIntent` to the launch activity
   (`NEW_TASK`, `CLEAR_TOP`, `SINGLE_TOP`) with the encoded arguments. `FerroActivity` hands every
   intent to `NotificationHelper.handleIntent`, next to `ShortcutHelper.received`: while the service
@@ -1370,7 +1420,9 @@ opened on first use; the crate does not link it).
   group. A notification with a tag has a request identifier of its tag and group, so a
   notification with the same tag and group replaces it; one without a tag has an identifier of its
   ID in the session of the process, as the IDs start again in every process. The sound is the
-  default one unless the notification is muted or its display is suppressed. On iOS 15 and later
+  default one, or the file of `set_audio_uri` (#2667: one of the bundle by its name; another
+  `file:` is copied into the `Library/Sounds` folder of the container, where the system looks for
+  sounds), and none when the notification is muted or its display is suppressed. On iOS 15 and later
   the `Alarm`, `IncomingCall` and `Urgent` scenarios and the `High` priority are time sensitive
   only when the application has the time-sensitive entitlement
   (`com.apple.developer.usernotifications.time-sensitive`); without it the system ignores the
@@ -1380,9 +1432,17 @@ opened on first use; the crate does not link it).
   given a copy under a name of its own in the temporary directory of the application and the
   application's file stays; a copy the framework does not take (an image it refuses, a request it
   does not schedule) is removed. Other URIs are left out.
+- **Conversations (#2667).** On iOS 15 and later a notification of a conversation is a
+  communication notification (`app_notification_conversation.rs`): an `INSendMessageIntent` with the
+  sender of the last message, the picture and, for a group, the title and the picture of the group
+  is donated and applied to the content. The system wants `INSendMessageIntent` among the
+  `NSUserActivityTypes` of the information property list, without which the service does not open the
+  Intents framework, and the entitlement `com.apple.developer.usernotifications.communication`.
+  Without them, and for a notification of no conversation, a logo is attached when there is no other
+  image.
 - **Buttons.** Each set of actions is a category registered with the center the first time it is
-  used. Each button is an action that brings the application to the front, destructive for
-  `Critical`. A button whose `input_id` names a text box is a text input action (the placeholder of
+  used. Each button is an action, destructive for `Critical`, that brings the application to the
+  front unless its activation type is `Background` (#2667). A button whose `input_id` names a text box is a text input action (the placeholder of
   the text box, else its title); when no button names a text box, the first button sends the first
   one, as #1276 does. A button with an invoke URI opens the URI (`openURL:`) without activating the
   application. The arguments of the notification and of its buttons, the IDs of the text boxes the
@@ -1391,6 +1451,8 @@ opened on first use; the crate does not link it).
   the application is in front (banner, list, sound; a suppressed one in the list only). It turns a
   response into `AppNotificationActivatedEventArgs` on the UI thread: the notification's arguments
   for a tap, the button's for a button, and the typed text under the ID of the button's text box.
+  The center's completion handler is called when the handlers returned and the deferrals they took
+  are complete (#2667), until which the system lets the application run.
   While the service is registered, the activation raises
   `AppNotificationManager::raise_notification_invoked`; the one before the first `register` of the
   process waits for `take_launch_activation`, which `AppNotificationManager::register` reads.
@@ -1414,8 +1476,9 @@ opened on first use; the crate does not link it).
   group, through the notifications the center shows, which it lists in the background, so they
   also reach those of an earlier run. `remove_all` removes every delivered and pending
   notification. The removals return nothing.
-- **Not shown.** Combo boxes, sound events, the time stamp, the expiration, the expiry on reboot,
-  and the icons, tool tips and `Success` style of the buttons.
+- **Not shown.** Combo boxes, sound events, the channel, the time stamp (the center shows when the
+  notification arrived), the expiration, the expiry on reboot, and the icons, tool tips and
+  `Success` style of the buttons.
 
 Tests: `app_notification_manager.rs` (the text, the identifiers, the actions and categories, the
 text boxes the buttons send, the user info, the responses and invoke URIs, the images and their
@@ -1433,8 +1496,9 @@ on first use, and the crate does not link it.
 - **Show.** As on iOS: a request with no trigger; the first text is the title, the attribution
   text the subtitle, the other texts and the status of the progress bar the body, the group the
   thread identifier; a request identifier of the tag and group for a notification with a tag, else
-  of its ID in the session of the process; the default sound unless the notification is muted or
-  its display suppressed. On macOS 12 and later the `Alarm`, `IncomingCall` and `Urgent` scenarios
+  of its ID in the session of the process; the default sound, or the file of `set_audio_uri`, unless
+  the notification is muted or its display suppressed (#2667: a file of the bundle; another one in
+  a sandboxed application only, whose container has the `Library/Sounds` folder). On macOS 12 and later the `Alarm`, `IncomingCall` and `Urgent` scenarios
   and the `High` priority are time sensitive only when the application has the time-sensitive
   entitlement (`com.apple.developer.usernotifications.time-sensitive`); without it the system
   ignores the level. A suppressed display is passive.
@@ -1443,8 +1507,10 @@ on first use, and the crate does not link it.
   given a copy under a name of its own in the temporary directory of the application and the
   application's file stays; a copy the framework does not take (an image it refuses, a request it
   does not schedule) is removed. Other URIs are left out.
-- **Buttons.** As on iOS: the actions of a category for each set of actions, all bringing the
-  application to the front, destructive for `Critical`; a text input action for the text box a
+- **Conversations (#2667).** As on iOS, on macOS 12 and later, with the same two declarations.
+- **Buttons.** As on iOS: the actions of a category for each set of actions, which bring the
+  application to the front unless they activate it in the background, destructive for `Critical`; a
+  text input action for the text box a
   button's `input_id` names (the first button the first text box when no button names one); a
   button with an invoke URI opens the URI (`NSWorkspace`) without activating the application. The
   arguments, the IDs of the text boxes the buttons send, the invoke URIs and the tag are in the user
@@ -1455,7 +1521,8 @@ on first use, and the crate does not link it.
   `AppNotificationActivatedEventArgs` on the UI thread. While the service is registered, the
   activation raises `AppNotificationManager::raise_notification_invoked`; the one before the first
   `register` of the process waits for `take_launch_activation`, which
-  `AppNotificationManager::register` reads.
+  `AppNotificationManager::register` reads. The completion handler waits for the deferrals, as on
+  iOS.
 - **Launch.** macOS delivers the response that launched the application to the delegate the
   center has when the launch ends. `register` records in the user defaults that the application
   registered; from then on the service sets the delegate when it is created, and
@@ -1478,8 +1545,8 @@ on first use, and the crate does not link it.
 - **Removal.** As on iOS: by ID, and by tag and group, through the request identifiers; by tag
   alone or by group, through the notifications the center shows, so they also reach those of an
   earlier run. The removals return nothing.
-- **Not shown.** Combo boxes, sound events, the logo override (the center shows the application's
-  icon), the time stamp, the expiration, the expiry on reboot, and the icons, tool tips and
+- **Not shown.** Combo boxes, sound events, the channel, the logo override beside another image (the
+  center shows the application's icon), the time stamp, the expiration, the expiry on reboot, and the icons, tool tips and
   `Success` style of the buttons.
 
 Tests: `app_notification_manager.rs` (the text, the identifiers, the actions and categories, the
@@ -1522,7 +1589,11 @@ application, without the Windows App SDK runtime.
 - **Content.** The XML of `payload()`, with the alternate texts of the images. The tag (one made
   from the ID for a notification without one), the group, the suppressed display, the priority
   (Windows 10 version 1709 and later), the expiration and the expiry on reboot (version 1903 and
-  later) are properties of the toast. A button with an invoke URI is a protocol button.
+  later) are properties of the toast. A button with an invoke URI is a protocol button, and one of
+  the `Background` activation type a background button (#2667), for which Windows does not let the
+  application take the foreground. The header groups the notifications in the notification center.
+  The sound of `set_audio_uri` is written for `ms-winsoundevent:`, `ms-appx:` and `ms-appdata:`, the
+  sounds Windows plays; a conversation shows its texts and images.
 - **Activation.** When the identity has an activator, `register` registers its class object
   (`INotificationActivationCallback`): the `ToastActivatorCLSID` the manifest of a package
   declares for the application, or the `CustomActivator` of the registry for an unpackaged one
@@ -1574,7 +1645,10 @@ stack extends it.
   (`urgent` on the portal), and so is the `High` priority (`high`); a suppressed display is of low
   urgency without a sound (`low`); reminders, alarms and calls are resident, and a notification
   with a scenario or inputs stays until it is closed. A muted notification plays no sound (`silent`
-  on version 2 of the portal).
+  on version 2 of the portal). The file of `set_audio_uri` is `sound-file`, the desktop entry of the
+  process `desktop-entry`, by which the server knows the application's name, icon and settings, and
+  a notification of a conversation has the category `im.received` (`im.message` on version 2 of the
+  portal) (#2667).
 - **Activation.** The body and the buttons are actions. The first button whose input id names a
   text box is the reply: `inline-reply`, with the placeholder of the text box, on servers that have
   it, `im.reply-with-text` on version 2 of the portal, and a plain button elsewhere; its text
@@ -1642,11 +1716,16 @@ stack extends it. The page side is `NotificationHelper` of the script module
   `timestamp`. The stack adds: the hero image, else the inline image, is the image; a suppressed
   display is `silent`; the icon of a button is the icon of its action; an image may also have a
   relative URI, which the page resolves against its address, besides `http:`, `https:`, `data:`
-  and `blob:` (an image of another URI is left out).
+  and `blob:` (an image of another URI is left out). A logo with the circle crop is cut to a circle
+  by the page before the notification is shown, when its address lets the page read it (#2667):
+  browsers show an icon as it is.
 - **Tags.** The tag of the browser is made from the tag and the group of the application
   (`ferroui:<group>:<tag>`, with `%` and `:` escaped, so that a group and a tag cannot run into each
   other), so a notification replaces the one with its tag and group, also one an earlier page
-  showed through the service worker. A notification without a tag has a tag of its id in the page
+  showed through the service worker. One that is not silent alerts the user again when it replaces
+  another (`renotify`, #2667). What waits for the browser (the service worker's notifications, a
+  round icon) happens in the order of the calls, so a removal finds what was shown before it. A
+  notification without a tag has a tag of its id in the page
   that shows it (`ferroui#<page>#<id>`), as the ids start again in every page: it never replaces a
   notification of an earlier page.
 - **Permission.** `setting` is `Notification.permission` (granted: `Enabled`; denied:
@@ -1664,7 +1743,9 @@ stack extends it. The page side is `NotificationHelper` of the script module
   `unregister` does not stop them, as #1276 did. A button
   with an invoke URI opens the URI (`clients.openWindow`) and activates nothing. The FerroUI
   service worker sends the clicks of its notifications to an open page of the application (a
-  message the page reports); with no page open it opens one at its scope with the arguments in the
+  message the page reports): one it controls, else one below its scope, the page in front first
+  (#2667; the origin may have pages of other applications). The page comes to the front unless the
+  button activates in the background; with no page open it opens one at its scope with the arguments in the
   fragment of the address (`#ferroui-notification=`, never sent to a server), which
   `take_launch_activation` reads once and removes from the address (`history.replaceState`), so
   `AppNotificationManager::register` raises it and keeps it in `launch_activated_event_args`. A
@@ -1675,7 +1756,7 @@ stack extends it. The page side is `NotificationHelper` of the script module
   tag or group also reaches the notifications of an earlier page. The removals return nothing.
   `unregister_all` removes every notification: a page cannot take its permission back.
 - **Not shown.** Text boxes and combo boxes (the Notifications API has no inputs), the progress
-  bar, sound events, the priority, the expiration, the expiry on reboot, the alternate texts of the
+  bar, sounds, the channel, the header and the conversation, the priority, the expiration, the expiry on reboot, the alternate texts of the
   images, and the styles and tool tips of the buttons.
 
 Tests: `browser_app_notification_manager_tests.rs` (the content, the images, the setting, the
