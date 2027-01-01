@@ -1,0 +1,29 @@
+[package]
+name = "ferroui-document-text"
+description = "Paragraph layout for documents on the FerroUI rendering contracts: font slots and fallback, bidi, line breaking, tabs, justification, inline objects, hit testing and glyph runs, shared by the Word, Excel and PowerPoint engines"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+
+[lib]
+path = "lib.rs"
+
+[dependencies]
+ferroui-geometry.workspace = true
+ferroui-platform-core.workspace = true
+ferroui-graphics-contracts.workspace = true
+ferroui-rendering-contracts.workspace = true
+rustc-hash.workspace = true
+smallvec.workspace = true
+
+[dev-dependencies]
+ferroui-render = { workspace = true, features = ["vello-cpu", "harfbuzz"] }
+
+[package.metadata.release]
+group = "documents"
