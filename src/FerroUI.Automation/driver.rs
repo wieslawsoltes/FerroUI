@@ -30,26 +30,81 @@ pub trait AutomationDriver {
         thread::sleep(Duration::from_millis(16));
     }
 
-    /// Captures a platform/OS-level screenshot (Chrome compositor, Android `screencap`, iOS `simctl`,
-    /// or falls back to in-app `Command::Screenshot`).
-    fn capture_screenshot(&mut self, scale: f64) -> Result<ImageBuffer> {
+    /// Captures a platform/OS-level screenshot as raw PNG bytes without unnecessary decode/re-encode.
+    fn capture_screenshot_png(
+        &mut self,
+        window_id: Option<crate::protocol::NodeId>,
+        scale: f64,
+    ) -> Result<Vec<u8>> {
         let value = self.send(Command::Screenshot {
-            window_id: None,
+            window_id,
             node_id: None,
             scale,
         })?;
-        decode_screenshot_payload(&value)
+        decode_screenshot_png_bytes(&value)
+    }
+
+    /// Captures a platform/OS-level screenshot (Chrome compositor, Android `screencap`, iOS `simctl`,
+    /// or falls back to in-app `Command::Screenshot`).
+    fn capture_screenshot(&mut self, scale: f64) -> Result<ImageBuffer> {
+        let bytes = self.capture_screenshot_png(None, scale)?;
+        ImageBuffer::from_png(&bytes)
     }
 }
 
-pub(crate) fn decode_screenshot_payload(value: &Value) -> Result<ImageBuffer> {
+pub(crate) fn decode_screenshot_png_bytes(value: &Value) -> Result<Vec<u8>> {
     let b64 = value["png_base64"]
         .as_str()
         .ok_or_else(|| AutomationError::protocol("screenshot response missing png_base64"))?;
-    let bytes = base64::engine::general_purpose::STANDARD
+    base64::engine::general_purpose::STANDARD
         .decode(b64)
-        .map_err(|e| AutomationError::protocol(format!("invalid screenshot base64: {e}")))?;
+        .map_err(|e| AutomationError::protocol(format!("invalid screenshot base64: {e}")))
+}
+
+pub(crate) fn decode_screenshot_payload(value: &Value) -> Result<ImageBuffer> {
+    let bytes = decode_screenshot_png_bytes(value)?;
     ImageBuffer::from_png(&bytes)
+}
+
+struct ChildCleanupGuard(Option<Child>);
+impl ChildCleanupGuard {
+    fn new(child: Child) -> Self {
+        Self(Some(child))
+    }
+    fn as_mut(&mut self) -> Option<&mut Child> {
+        self.0.as_mut()
+    }
+    fn disarm(mut self) -> Child {
+        self.0.take().expect("child guard still armed")
+    }
+}
+impl Drop for ChildCleanupGuard {
+    fn drop(&mut self) {
+        if let Some(mut child) = self.0.take() {
+            let _ = child.kill();
+            let _ = child.wait();
+        }
+    }
+}
+
+struct TempDirGuard(Option<PathBuf>);
+impl TempDirGuard {
+    fn new(path: PathBuf) -> Self {
+        Self(Some(path))
+    }
+    fn path(&self) -> &Path {
+        self.0.as_deref().expect("temp dir guard still armed")
+    }
+    fn disarm(mut self) -> PathBuf {
+        self.0.take().expect("temp dir guard still armed")
+    }
+}
+impl Drop for TempDirGuard {
+    fn drop(&mut self) {
+        if let Some(dir) = self.0.take() {
+            let _ = std::fs::remove_dir_all(dir);
+        }
+    }
 }
 
 // =================================================================================================
@@ -160,18 +215,18 @@ impl TcpDriver {
         for (k, v) in &config.env {
             cmd.env(k, v);
         }
-        let mut child = cmd.spawn().map_err(|e| {
+        let mut child_guard = ChildCleanupGuard::new(cmd.spawn().map_err(|e| {
             AutomationError::transport(format!(
                 "failed to spawn {}: {e}",
                 config.executable.display()
             ))
-        })?;
+        })?);
 
         let discovered_addr: Arc<Mutex<Option<String>>> = Arc::new(Mutex::new(None));
         let discovered_token: Arc<Mutex<Option<String>>> = Arc::new(Mutex::new(None));
         let logs: Arc<Mutex<Vec<String>>> = Arc::new(Mutex::new(Vec::new()));
 
-        if let Some(stdout) = child.stdout.take() {
+        if let Some(stdout) = child_guard.as_mut().and_then(|c| c.stdout.take()) {
             spawn_log_scanner(
                 stdout,
                 discovered_addr.clone(),
@@ -179,7 +234,7 @@ impl TcpDriver {
                 logs.clone(),
             );
         }
-        if let Some(stderr) = child.stderr.take() {
+        if let Some(stderr) = child_guard.as_mut().and_then(|c| c.stderr.take()) {
             spawn_log_scanner(
                 stderr,
                 discovered_addr.clone(),
@@ -190,10 +245,14 @@ impl TcpDriver {
 
         let started = Instant::now();
         let addr = loop {
-            if let Some(found) = discovered_addr.lock().unwrap_or_else(|e| e.into_inner()).clone() {
+            if let Some(found) = discovered_addr
+                .lock()
+                .unwrap_or_else(|e| e.into_inner())
+                .clone()
+            {
                 break found;
             }
-            if let Ok(Some(status)) = child.try_wait() {
+            if let Some(Ok(Some(status))) = child_guard.as_mut().map(Child::try_wait) {
                 let tail = logs
                     .lock()
                     .unwrap_or_else(|e| e.into_inner())
@@ -211,8 +270,6 @@ impl TcpDriver {
                 )));
             }
             if started.elapsed() >= config.startup_timeout {
-                let _ = child.kill();
-                let _ = child.wait();
                 let tail = logs
                     .lock()
                     .unwrap_or_else(|e| e.into_inner())
@@ -222,21 +279,57 @@ impl TcpDriver {
                     config.executable.display()
                 )));
             }
-            thread::sleep(Duration::from_millis(25));
+            thread::sleep(Duration::from_millis(10));
         };
 
-        // Brief grace period so token line printed immediately after addr is also captured.
-        thread::sleep(Duration::from_millis(30));
+        // Wait briefly for the auto-generated FERROUI_AUTOMATION_TOKEN line unless auth is
+        // explicitly disabled via FERROUI_AUTOMATION_NO_AUTH.
+        let is_truthy = |v: &str| {
+            matches!(
+                v.trim().to_ascii_lowercase().as_str(),
+                "1" | "true" | "yes" | "on"
+            )
+        };
+        let no_auth = config
+            .env
+            .get("FERROUI_AUTOMATION_NO_AUTH")
+            .is_some_and(|v| is_truthy(v))
+            || std::env::var("FERROUI_AUTOMATION_NO_AUTH")
+                .ok()
+                .is_some_and(|v| is_truthy(&v));
+        if !no_auth
+            && discovered_token
+                .lock()
+                .unwrap_or_else(|e| e.into_inner())
+                .is_none()
+        {
+            for _ in 0..400 {
+                if discovered_token
+                    .lock()
+                    .unwrap_or_else(|e| e.into_inner())
+                    .is_some()
+                {
+                    break;
+                }
+                thread::sleep(Duration::from_millis(5));
+            }
+        }
         let token = discovered_token
             .lock()
             .unwrap_or_else(|e| e.into_inner())
-            .clone();
+            .clone()
+            .or_else(|| config.env.get("FERROUI_AUTOMATION_TOKEN").cloned())
+            .or_else(|| {
+                std::env::var("FERROUI_AUTOMATION_TOKEN")
+                    .ok()
+                    .filter(|s| !s.trim().is_empty())
+            });
 
         let mut driver = Self::connect(&addr, token)?;
-        driver.child = Some(child);
+        driver.child = Some(child_guard.disarm());
         driver.stderr_log = logs;
         driver.label = format!("desktop-tcp({addr})");
-        // Verify ping responds cleanly.
+        // Verify ping responds cleanly (if it fails, `driver` Drop terminates `child`).
         let _ = driver.send(Command::Ping)?;
         Ok(driver)
     }
@@ -421,8 +514,9 @@ impl CdpConnection {
                 .map_err(|e| AutomationError::transport(format!("CDP read failed: {e}")))?;
             let text = match msg {
                 tungstenite::Message::Text(t) => t.to_string(),
-                tungstenite::Message::Ping(p) => {
-                    let _ = self.ws.send(tungstenite::Message::Pong(p));
+                tungstenite::Message::Ping(_) => {
+                    // tungstenite automatically queues Pong on Ping; just flush.
+                    let _ = self.ws.flush();
                     continue;
                 }
                 tungstenite::Message::Close(_) => {
@@ -437,7 +531,9 @@ impl CdpConnection {
                 }
                 return Ok(val.get("result").cloned().unwrap_or(Value::Null));
             }
-            if val.get("method").and_then(Value::as_str) == Some("Runtime.exceptionThrown") {
+            if val.get("method").and_then(Value::as_str) == Some("Runtime.exceptionThrown")
+                && self.console_errors.len() < 256
+            {
                 self.console_errors.push(val.to_string());
             }
         }
@@ -486,18 +582,23 @@ impl BrowserCdpDriver {
             .or_else(find_chrome_executable)
             .ok_or_else(|| {
                 AutomationError::unsupported(
-                    "Chrome/Chromium executable not found; set CHROME or BrowserLaunchConfig::browser_executable",
+                    "Chrome/Chromium executable not found; set FERROUI_CHROME, CHROME_PATH, CHROME, or BrowserLaunchConfig::browser_executable",
                 )
             })?;
 
-        let (site_addr, server_stop) = start_static_server(config.site_dir.clone(), config.cross_origin_isolated)?;
+        let (site_addr, server_stop) =
+            start_static_server(config.site_dir.clone(), config.cross_origin_isolated)?;
+        struct StopGuard(Option<Arc<AtomicBool>>);
+        impl Drop for StopGuard {
+            fn drop(&mut self) {
+                if let Some(flag) = self.0.take() {
+                    flag.store(true, Ordering::Release);
+                }
+            }
+        }
+        let mut stop_guard = StopGuard(Some(server_stop.clone()));
         let debug_port = pick_free_port()?;
-        let user_data_dir = std::env::temp_dir().join(format!(
-            "ferroui-auto-chrome-{}-{}",
-            std::process::id(),
-            debug_port
-        ));
-        let _ = std::fs::create_dir_all(&user_data_dir);
+        let user_data_dir = TempDirGuard::new(create_secure_temp_dir("ferroui-auto-chrome")?);
 
         let mut cmd = ProcessCommand::new(&chrome);
         if config.headless {
@@ -505,7 +606,7 @@ impl BrowserCdpDriver {
         }
         cmd.args([
             &format!("--remote-debugging-port={debug_port}"),
-            &format!("--user-data-dir={}", user_data_dir.display()),
+            &format!("--user-data-dir={}", user_data_dir.path().display()),
             &format!("--window-size={},{}", config.width, config.height),
             "--no-first-run",
             "--no-default-browser-check",
@@ -525,18 +626,19 @@ impl BrowserCdpDriver {
             cmd.arg("--disable-dev-shm-usage");
         }
 
-        let child = cmd.spawn().map_err(|e| {
-            server_stop.store(true, Ordering::Release);
+        let mut child_guard = ChildCleanupGuard::new(cmd.spawn().map_err(|e| {
             AutomationError::transport(format!("failed to launch Chrome {}: {e}", chrome.display()))
-        })?;
+        })?);
 
-        let ws_url = wait_for_cdp_page_ws(debug_port, Duration::from_secs(20)).inspect_err(|_| {
-            server_stop.store(true, Ordering::Release);
-        })?;
+        let ws_url = wait_for_cdp_page_ws(debug_port, Duration::from_secs(20), child_guard.as_mut())?;
         let (ws, _) = tungstenite::connect(&ws_url).map_err(|e| {
-            server_stop.store(true, Ordering::Release);
             AutomationError::transport(format!("CDP WebSocket connect to {ws_url} failed: {e}"))
         })?;
+        if let tungstenite::stream::MaybeTlsStream::Plain(tcp) = ws.get_ref() {
+            let _ = tcp.set_nodelay(true);
+            let _ = tcp.set_read_timeout(Some(Duration::from_secs(30)));
+            let _ = tcp.set_write_timeout(Some(Duration::from_secs(30)));
+        }
 
         let mut driver = Self {
             cdp: Arc::new(Mutex::new(CdpConnection {
@@ -547,9 +649,9 @@ impl BrowserCdpDriver {
             viewport_width: config.width,
             viewport_height: config.height,
             next_wire_id: 1,
-            chrome_child: Some(child),
-            user_data_dir: Some(user_data_dir),
-            server_stop,
+            chrome_child: Some(child_guard.disarm()),
+            user_data_dir: Some(user_data_dir.disarm()),
+            server_stop: stop_guard.0.take().expect("stop guard armed"),
         };
 
         driver.cdp_call("Page.enable", json!({}))?;
@@ -585,7 +687,7 @@ impl BrowserCdpDriver {
                     "timed out waiting for window.ferroui.automation at {url}; console errors: {errs:?}"
                 )));
             }
-            thread::sleep(Duration::from_millis(100));
+            thread::sleep(Duration::from_millis(50));
         }
 
         Ok(driver)
@@ -678,47 +780,169 @@ impl AutomationDriver for BrowserCdpDriver {
         }
     }
 
-    fn capture_screenshot(&mut self, _scale: f64) -> Result<ImageBuffer> {
+    fn capture_screenshot_png(
+        &mut self,
+        _window_id: Option<crate::protocol::NodeId>,
+        _scale: f64,
+    ) -> Result<Vec<u8>> {
         let res = self.cdp_call("Page.captureScreenshot", json!({ "format": "png" }))?;
         let b64 = res["data"]
             .as_str()
             .ok_or_else(|| AutomationError::protocol("CDP Page.captureScreenshot returned no data"))?;
-        let bytes = base64::engine::general_purpose::STANDARD
+        base64::engine::general_purpose::STANDARD
             .decode(b64)
-            .map_err(|e| AutomationError::protocol(format!("invalid CDP screenshot base64: {e}")))?;
+            .map_err(|e| AutomationError::protocol(format!("invalid CDP screenshot base64: {e}")))
+    }
+
+    fn capture_screenshot(&mut self, scale: f64) -> Result<ImageBuffer> {
+        let bytes = self.capture_screenshot_png(None, scale)?;
         ImageBuffer::from_png(&bytes)
     }
 }
 
-fn pick_free_port() -> Result<u16> {
+pub(crate) fn pick_free_port() -> Result<u16> {
     let listener = TcpListener::bind("127.0.0.1:0")?;
     Ok(listener.local_addr()?.port())
 }
 
-fn find_chrome_executable() -> Option<PathBuf> {
-    if let Ok(env_path) = std::env::var("CHROME") {
-        let p = PathBuf::from(env_path);
-        if p.is_file() {
-            return Some(p);
+pub(crate) fn find_chrome_executable() -> Option<PathBuf> {
+    for env_key in ["FERROUI_CHROME", "CHROME_PATH", "CHROME"] {
+        if let Ok(env_path) = std::env::var(env_key) {
+            let trimmed = env_path.trim();
+            if !trimmed.is_empty() {
+                let p = PathBuf::from(trimmed);
+                if p.is_file() {
+                    return Some(p);
+                }
+            }
         }
     }
-    let candidates: &[&str] = &[
+    let mut candidates: Vec<PathBuf> = [
         "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+        "/Applications/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing",
         "/Applications/Chromium.app/Contents/MacOS/Chromium",
+        "/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge",
         "/usr/bin/google-chrome",
         "/usr/bin/google-chrome-stable",
         "/usr/bin/chromium",
         "/usr/bin/chromium-browser",
         r"C:\Program Files\Google\Chrome\Application\chrome.exe",
         r"C:\Program Files (x86)\Google\Chrome\Application\chrome.exe",
+        r"C:\Program Files\Microsoft\Edge\Application\msedge.exe",
         r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
-    ];
-    candidates.iter().map(PathBuf::from).find(|p| p.is_file())
+    ]
+    .iter()
+    .map(PathBuf::from)
+    .collect();
+    if let Ok(local_app_data) = std::env::var("LOCALAPPDATA") {
+        let base = PathBuf::from(local_app_data);
+        candidates.push(base.join(r"Google\Chrome\Application\chrome.exe"));
+        candidates.push(base.join(r"Chromium\Application\chrome.exe"));
+        candidates.push(base.join(r"Microsoft\Edge\Application\msedge.exe"));
+    }
+    if let Some(found) = candidates.into_iter().find(|p| p.is_file()) {
+        return Some(found);
+    }
+    if let Some(path_env) = std::env::var_os("PATH") {
+        let names: &[&str] = if cfg!(windows) {
+            &["chrome.exe", "chromium.exe", "msedge.exe"]
+        } else {
+            &[
+                "google-chrome",
+                "google-chrome-stable",
+                "chromium",
+                "chromium-browser",
+                "microsoft-edge",
+            ]
+        };
+        for dir in std::env::split_paths(&path_env) {
+            for name in names {
+                let candidate = dir.join(name);
+                if candidate.is_file() {
+                    return Some(candidate);
+                }
+            }
+        }
+    }
+    // Check Playwright's installed Chromium / headless shell caches across Linux, macOS, Windows.
+    let mut cache_roots: Vec<PathBuf> = Vec::new();
+    if let Ok(custom) = std::env::var("PLAYWRIGHT_BROWSERS_PATH") {
+        let trimmed = custom.trim();
+        if !trimmed.is_empty() && trimmed != "0" {
+            cache_roots.push(PathBuf::from(trimmed));
+        }
+    }
+    if let Ok(home) = std::env::var("HOME") {
+        let h = PathBuf::from(&home);
+        cache_roots.push(h.join(".cache/ms-playwright"));
+        cache_roots.push(h.join("Library/Caches/ms-playwright"));
+    }
+    if let Ok(local_app_data) = std::env::var("LOCALAPPDATA") {
+        cache_roots.push(PathBuf::from(local_app_data).join("ms-playwright"));
+    }
+    for root in cache_roots {
+        if let Ok(entries) = std::fs::read_dir(&root) {
+            let mut dirs: Vec<PathBuf> = entries
+                .filter_map(|e| e.ok().map(|e| e.path()))
+                .filter(|p| {
+                    p.file_name()
+                        .and_then(|n| n.to_str())
+                        .is_some_and(|n| n.starts_with("chromium"))
+                })
+                .collect();
+            // Prefer full `chromium-*` builds over `chromium_headless_shell-*`, newest revision first.
+            dirs.sort_by(|a, b| {
+                let key = |p: &PathBuf| {
+                    let name = p.file_name().and_then(|n| n.to_str()).unwrap_or("");
+                    let is_headless_shell = name.starts_with("chromium_headless_shell");
+                    let rev = name
+                        .rsplit_once('-')
+                        .and_then(|(_, r)| r.parse::<u64>().ok())
+                        .unwrap_or(0);
+                    (is_headless_shell, std::cmp::Reverse(rev), std::cmp::Reverse(name.to_owned()))
+                };
+                key(a).cmp(&key(b))
+            });
+            for dir in dirs {
+                for rel in [
+                    "chrome-linux/chrome",
+                    "chrome-linux64/chrome",
+                    "chrome-mac/Chromium.app/Contents/MacOS/Chromium",
+                    "chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing",
+                    "chrome-mac-x64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing",
+                    "chrome-win/chrome.exe",
+                    "chrome-win64/chrome.exe",
+                    "chrome-headless-shell-linux64/chrome-headless-shell",
+                    "chrome-linux/headless_shell",
+                    "chrome-headless-shell-mac-arm64/chrome-headless-shell",
+                    "chrome-headless-shell-mac-x64/chrome-headless-shell",
+                    "chrome-headless-shell-win64/chrome-headless-shell.exe",
+                ] {
+                    let candidate = dir.join(rel);
+                    if candidate.is_file() {
+                        return Some(candidate);
+                    }
+                }
+            }
+        }
+    }
+    None
 }
 
-fn wait_for_cdp_page_ws(port: u16, timeout: Duration) -> Result<String> {
+fn wait_for_cdp_page_ws(
+    port: u16,
+    timeout: Duration,
+    mut child: Option<&mut Child>,
+) -> Result<String> {
     let started = Instant::now();
     loop {
+        if let Some(c) = child.as_deref_mut() {
+            if let Ok(Some(status)) = c.try_wait() {
+                return Err(AutomationError::transport(format!(
+                    "Chrome exited early ({status}) before DevTools endpoint became ready"
+                )));
+            }
+        }
         if let Ok(body) = http_get_localhost(port, "/json/list") {
             if let Ok(Value::Array(targets)) = serde_json::from_str::<Value>(&body) {
                 for t in targets {
@@ -735,11 +959,11 @@ fn wait_for_cdp_page_ws(port: u16, timeout: Duration) -> Result<String> {
                 "Chrome DevTools endpoint on 127.0.0.1:{port} did not become ready"
             )));
         }
-        thread::sleep(Duration::from_millis(100));
+        thread::sleep(Duration::from_millis(50));
     }
 }
 
-fn http_get_localhost(port: u16, path: &str) -> Result<String> {
+pub(crate) fn http_get_localhost(port: u16, path: &str) -> Result<String> {
     let mut stream = TcpStream::connect(("127.0.0.1", port))?;
     let _ = stream.set_nonblocking(false);
     let _ = stream.set_read_timeout(Some(Duration::from_secs(2)));
@@ -945,6 +1169,34 @@ impl AndroidAdbDriver {
             return Err(AutomationError::transport("adb forward returned non-zero status"));
         }
 
+        struct AdbForwardGuard {
+            adb_bin: PathBuf,
+            serial: String,
+            local_port: u16,
+            active: bool,
+        }
+        impl Drop for AdbForwardGuard {
+            fn drop(&mut self) {
+                if self.active {
+                    let _ = ProcessCommand::new(&self.adb_bin)
+                        .args([
+                            "-s",
+                            &self.serial,
+                            "forward",
+                            "--remove",
+                            &format!("tcp:{}", self.local_port),
+                        ])
+                        .status();
+                }
+            }
+        }
+        let mut forward_guard = AdbForwardGuard {
+            adb_bin: adb_bin.clone(),
+            serial: serial.clone(),
+            local_port,
+            active: true,
+        };
+
         let started = Instant::now();
         let tcp = loop {
             if let Ok(mut drv) = TcpDriver::connect(format!("127.0.0.1:{local_port}"), token.clone()) {
@@ -959,6 +1211,7 @@ impl AndroidAdbDriver {
             }
             thread::sleep(Duration::from_millis(250));
         };
+        forward_guard.active = false;
         Ok(Self {
             adb_bin,
             serial,
@@ -995,8 +1248,8 @@ impl AndroidAdbDriver {
         self.adb_shell(&["input", "keyevent", keycode])
     }
 
-    /// Captures the real Android device framebuffer via `adb exec-out screencap -p`.
-    pub fn os_screencap(&self) -> Result<ImageBuffer> {
+    /// Captures the raw PNG bytes of the Android device framebuffer via `adb exec-out screencap -p`.
+    pub fn os_screencap_png(&self) -> Result<Vec<u8>> {
         let output = ProcessCommand::new(&self.adb_bin)
             .args(["-s", &self.serial, "exec-out", "screencap", "-p"])
             .output()
@@ -1004,7 +1257,13 @@ impl AndroidAdbDriver {
         if !output.status.success() || output.stdout.is_empty() {
             return Err(AutomationError::transport("adb screencap returned empty output"));
         }
-        ImageBuffer::from_png(&output.stdout)
+        Ok(output.stdout)
+    }
+
+    /// Captures the real Android device framebuffer via `adb exec-out screencap -p`.
+    pub fn os_screencap(&self) -> Result<ImageBuffer> {
+        let bytes = self.os_screencap_png()?;
+        ImageBuffer::from_png(&bytes)
     }
 
     fn adb_shell(&self, args: &[&str]) -> Result<()> {
@@ -1046,6 +1305,15 @@ impl AutomationDriver for AndroidAdbDriver {
 
     fn send(&mut self, command: Command) -> Result<Value> {
         self.tcp.send(command)
+    }
+
+    fn capture_screenshot_png(
+        &mut self,
+        window_id: Option<crate::protocol::NodeId>,
+        scale: f64,
+    ) -> Result<Vec<u8>> {
+        self.os_screencap_png()
+            .or_else(|_| self.tcp.capture_screenshot_png(window_id, scale))
     }
 
     fn capture_screenshot(&mut self, scale: f64) -> Result<ImageBuffer> {
@@ -1100,11 +1368,12 @@ impl IosSimDriver {
     }
 
     /// Captures a native iOS Simulator screenshot via `xcrun simctl io <udid> screenshot`.
-    pub fn os_screenshot(&self) -> Result<ImageBuffer> {
+    pub fn os_screenshot_png(&self) -> Result<Vec<u8>> {
+        static SHOT_SEQ: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
+        let seq = SHOT_SEQ.fetch_add(1, Ordering::Relaxed);
         let tmp = std::env::temp_dir().join(format!(
-            "ferroui-ios-shot-{}-{}.png",
+            "ferroui-ios-shot-{}-{seq}.png",
             std::process::id(),
-            Instant::now().elapsed().as_nanos()
         ));
         let status = ProcessCommand::new("xcrun")
             .args(["simctl", "io", &self.udid, "screenshot"])
@@ -1119,6 +1388,12 @@ impl IosSimDriver {
         }
         let bytes = std::fs::read(&tmp)?;
         let _ = std::fs::remove_file(&tmp);
+        Ok(bytes)
+    }
+
+    /// Captures a native iOS Simulator screenshot via `xcrun simctl io <udid> screenshot`.
+    pub fn os_screenshot(&self) -> Result<ImageBuffer> {
+        let bytes = self.os_screenshot_png()?;
         ImageBuffer::from_png(&bytes)
     }
 
@@ -1183,7 +1458,54 @@ impl AutomationDriver for IosSimDriver {
         self.tcp.send(command)
     }
 
+    fn capture_screenshot_png(
+        &mut self,
+        window_id: Option<crate::protocol::NodeId>,
+        scale: f64,
+    ) -> Result<Vec<u8>> {
+        self.os_screenshot_png()
+            .or_else(|_| self.tcp.capture_screenshot_png(window_id, scale))
+    }
+
     fn capture_screenshot(&mut self, scale: f64) -> Result<ImageBuffer> {
         self.os_screenshot().or_else(|_| self.tcp.capture_screenshot(scale))
     }
+}
+
+/// Creates a private, cryptographically random temporary directory (`0700` on Unix) using
+/// atomic `create_dir` so pre-existing symlinks in `/tmp` or `%TEMP%` cannot be followed.
+pub(crate) fn create_secure_temp_dir(prefix: &str) -> Result<PathBuf> {
+    let base = std::env::temp_dir();
+    for _ in 0..32 {
+        let mut bytes = [0u8; 16];
+        getrandom::fill(&mut bytes).map_err(|e| {
+            AutomationError::transport(format!("failed to obtain OS randomness for temp dir: {e}"))
+        })?;
+        let mut hex = String::with_capacity(32);
+        for b in bytes {
+            use std::fmt::Write as _;
+            let _ = write!(&mut hex, "{b:02x}");
+        }
+        let path = base.join(format!("{prefix}-{hex}"));
+        #[cfg_attr(not(unix), allow(unused_mut))]
+        let mut builder = std::fs::DirBuilder::new();
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::DirBuilderExt;
+            builder.mode(0o700);
+        }
+        match builder.create(&path) {
+            Ok(()) => return Ok(path),
+            Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => continue,
+            Err(e) => {
+                return Err(AutomationError::transport(format!(
+                    "failed to create secure temp directory {}: {e}",
+                    path.display()
+                )));
+            }
+        }
+    }
+    Err(AutomationError::transport(
+        "failed to create unique secure temp directory after retries",
+    ))
 }

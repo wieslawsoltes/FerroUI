@@ -1,0 +1,12 @@
+{
+  "name": "ferroui-testing-showcase-webdriverio",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node wdio.test.mjs"
+  },
+  "dependencies": {
+    "@ferroui/testing": "file:../../../../tools/testing/js",
+    "webdriverio": "^9.0.0"
+  }
+}

@@ -106,11 +106,12 @@ material-theme = ["control-catalog/material-theme"]
 hot-reload = ["control-catalog/hot-reload"]
 # In-process F12 inspector for development and diagnostics smoke runs.
 diagnostics = ["dep:ferroui-diagnostics"]
-mcp = ["dep:ferroui-mcp", "dep:ferroui-headless", "ferroui-platform-integration/headless"]
+headless = ["dep:ferroui-headless", "ferroui-platform-integration/headless"]
+mcp = ["dep:ferroui-mcp", "headless"]
 # Explicit opt-in to the local CDP endpoint; FERROUI_CDP_PORT starts it.
-cdp = ["dep:ferroui-devtools"]
+cdp = ["dep:ferroui-devtools", "headless"]
 # Explicit opt-in to the cross-platform automation server; FERROUI_AUTOMATION_PORT starts it.
-automation = ["control-catalog/automation", "dep:ferroui-automation"]
+automation = ["control-catalog/automation", "dep:ferroui-automation", "headless"]
 # The Vello render backend beside Skia: `--renderer vello` or `FERROUI_RENDERER=vello` (the default
 # order of its modes), `vello-hybrid`, `vello-gpu` or `vello-cpu` then chooses it at start.
 # With the 3D scenes of the pages of the section "3D", drawn on the GPU by its wgpu executor
