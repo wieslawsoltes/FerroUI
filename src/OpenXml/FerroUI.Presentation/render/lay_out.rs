@@ -181,6 +181,33 @@ impl LaidSheet {
         }
         find(&self.shapes, id)
     }
+
+    /// Whether laying out a sheet would give this one again.
+    pub fn is_of(&self, context: &SheetContext, size: (i64, i64), options: RenderOptions) -> bool {
+        self.options == options
+            && self.size == Size::new(emu_to_pixels(size.0), emu_to_pixels(size.1))
+            && self.slide_image.is_none()
+            && Arc::ptr_eq(&self.context.sheet, &context.sheet)
+            && self.context.is_same(context)
+    }
+
+    /// Whether two pages of notes show the slide in the same way. It is true for all other sheets.
+    pub fn has_same_slide_image(&self, other: &Self) -> bool {
+        match (&self.slide_image, &other.slide_image) {
+            (Some(one), Some(two)) => Rc::ptr_eq(&one.0, &two.0),
+            (one, two) => one.is_none() && two.is_none(),
+        }
+    }
+
+    /// Whether the same is behind the shapes of two sheets.
+    pub fn has_same_behind(&self, other: &Self) -> bool {
+        Rc::ptr_eq(&self.background, &other.background)
+            && self
+                .behind
+                .iter()
+                .zip(&other.behind)
+                .all(|(one, two)| Rc::ptr_eq(one, two) || one.is_empty() && two.is_empty())
+    }
 }
 
 /// What all shapes of a sheet are laid out with.

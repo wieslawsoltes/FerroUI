@@ -986,3 +986,42 @@ fn typing_is_corrected() {
     assert_eq!(text.paragraphs[2].properties.bullet, Some(Bullet::None));
     check(&editor);
 }
+
+#[test]
+fn a_freeform_is_saved_with_its_outline() {
+    use ferroui_drawingml::geometry::PathCommand;
+    let mut editor = editor();
+    let points = [(100.0, 100.0), (300.0, 140.0), (180.0, 260.0)].map(|(x, y)| Point::new(x, y));
+    let [first, second, third] = points;
+    let path = [
+        PathCommand::MoveTo(first),
+        PathCommand::LineTo(second),
+        PathCommand::CubicTo(second, third, third),
+        PathCommand::Close,
+    ];
+    let shape = Shape::drawn_path(&path).unwrap();
+    let id = editor.insert_shape("Freeform", shape, "Freeform").unwrap();
+    assert_eq!(on_sheet(&editor, id), [104, 104, 208, 167]);
+    let back = check(&editor);
+    let outline = |document: &Presentation| {
+        let sheet = document.slide(0);
+        let shape = sheet.shape(id).unwrap();
+        let size = shape.transform().unwrap().bounds.to_pixels().size();
+        shape.properties.geometry.as_ref().unwrap().evaluate(size).paths
+    };
+    assert_eq!(outline(&back)[0].commands.len(), 4);
+    assert_eq!(outline(&back), outline(editor.document()));
+}
+
+#[test]
+fn a_yellow_handle_follows_the_pointer() {
+    let mut editor = editor();
+    let shape = Shape::drawn(Geometry::of_name("roundRect"), place(100, 100, 200, 100));
+    let id = editor.insert_shape("Insert Shape", shape, "Rectangle").unwrap();
+    let laid = editor.laid();
+    let corner = laid.shape(id).unwrap().bounds().position();
+    drop(laid);
+    assert!(editor.drag_adjust(id, 0, Point::new(corner.x + 30.0, corner.y)));
+    let handle = editor.laid().shape(id).unwrap().geometry.handles[0].position;
+    assert!((handle.x - 30.0).abs() < 0.1, "{handle:?}");
+}

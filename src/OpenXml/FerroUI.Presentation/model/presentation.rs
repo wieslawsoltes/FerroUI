@@ -435,6 +435,14 @@ impl Presentation {
         self.masters.get(master).map_or(0, |master| master.layouts.len())
     }
 
+    /// The masters, each with its layouts after it.
+    pub fn master_views(&self) -> Vec<SheetRef> {
+        let layouts = |master| (0..self.layout_count(master)).map(move |index| SheetRef::Layout(master, index));
+        (0..self.master_count())
+            .flat_map(|master| std::iter::once(SheetRef::Master(master)).chain(layouts(master)))
+            .collect()
+    }
+
     pub fn layout(&self, master: usize, index: usize) -> Option<Arc<Sheet>> {
         Some(self.masters.get(master)?.layouts.get(index)?.get(&self.package))
     }

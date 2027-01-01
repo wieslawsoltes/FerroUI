@@ -21,13 +21,13 @@ impl ClipKind {
     pub const ALL: [Self; 4] = [Self::Slides, Self::Shapes, Self::Cells, Self::Text];
 
     /// The name of the format on the clipboard of the system. What is saved there is a small
-    /// presentation.
+    /// presentation. The name has only letters and hyphens, which every system takes.
     pub fn format(self) -> &'static str {
         match self {
-            ClipKind::Shapes => "application/x-ferroui-presentation-shapes",
-            ClipKind::Cells => "application/x-ferroui-presentation-cells",
-            ClipKind::Text => "application/x-ferroui-presentation-text",
-            ClipKind::Slides => "application/x-ferroui-presentation-slides",
+            ClipKind::Shapes => "ferroui-presentation-shapes",
+            ClipKind::Cells => "ferroui-presentation-cells",
+            ClipKind::Text => "ferroui-presentation-text",
+            ClipKind::Slides => "ferroui-presentation-slides",
         }
     }
 }
