@@ -62993,6 +62993,12 @@
       "law": "FerroLean.Src.Browser.FerroUIBrowser.AppNotifications.helper_permission_codes"
     },
     {
+      "id": "src.ferro_ui_browser.notification_function_kind",
+      "file": "src/Browser/FerroUI.Browser/browser_app_notification_manager.rs",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.AppNotifications.functions_of_one_kind_have_names_of_their_own",
+      "pattern": "type ActivatedFunction = Closure<dyn FnMut\\(String\\)>;"
+    },
+    {
       "id": "notifications.browser.show_buttons",
       "file": "src/Browser/FerroUI.Browser/browser_app_notification_manager.rs",
       "pattern": "button\\.content\\.clone\\(\\),\\s*button\\.argument\\.clone\\(\\),\\s*text\\(\\&button\\.icon\\),\\s*text\\(\\&button\\.invoke_uri\\),\\s*if button\\.background \\{ \"1\" \\} else \\{ \"\" \\}\\.to_string\\(\\),",
