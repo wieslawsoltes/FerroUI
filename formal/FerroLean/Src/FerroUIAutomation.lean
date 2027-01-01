@@ -1,5 +1,6 @@
 import FerroLean.Src.FerroUIAutomation.W3cWebDriverErrors
 import FerroLean.Src.FerroUIAutomation.W3cWebDriverProtocol
+import FerroLean.Src.FerroUIAutomation.W3cWebDriverBiDi
 import FerroLean.Src.FerroUIAutomation.W3cActionsStateMachine
 import FerroLean.Src.FerroUIAutomation.AppiumLocatorsAndXml
 import FerroLean.Src.FerroUIAutomation.WireProtocolAndHost

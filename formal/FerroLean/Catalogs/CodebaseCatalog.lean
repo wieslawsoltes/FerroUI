@@ -69,7 +69,7 @@ private def fcbChunk1 : List CodebaseUnit := [
 ]
 
 private def fcbChunk2 : List CodebaseUnit := [
-  ⟨"src/FerroUI.Automation", .designerAndDevTools, 30, "FerroLean.Src.FerroUIAutomation.W3cWebDriverErrors.w3c_error_code_count_exact"⟩,
+  ⟨"src/FerroUI.Automation", .designerAndDevTools, 31, "FerroLean.Src.FerroUIAutomation.W3cWebDriverErrors.w3c_error_code_count_exact"⟩,
   ⟨"src/FerroUI.Base", .coreFramework, 1021, "FerroLean.Src.FerroUIBase.PropertyStorePart01.init_well_formed"⟩,
   ⟨"src/FerroUI.Build.Scan", .coreFramework, 56, "FerroLean.Src.FerroUIBuildScan.Root.build_scan_names_collide_refl_symm"⟩,
   ⟨"src/FerroUI.Build.Tasks", .coreFramework, 19, "FerroLean.Src.FerroUIBuildTasks.Root.build_tasks_deterministic_ids_distinct_mod_u32"⟩,

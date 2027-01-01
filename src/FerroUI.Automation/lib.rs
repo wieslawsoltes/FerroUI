@@ -17,7 +17,8 @@
 //! let mut session = Session::launch_desktop(LaunchConfig::new("target/debug/my-app"))?;
 //! session.start_video("My Flow");
 //!
-//! session.find(by::id("SearchBox")).click()?.type_text("Buttons")?;
+//! session.find(by::id("SearchBox")).click()?;
+//! session.find(by::id("SearchBox")).type_text("Buttons")?;
 //! session.keyboard().press("Enter").perform()?;
 //! session.find(by::role("Button").with_text("Submit")).annotate("CTA", Rgba::BLUE)?;
 //! session.capture_video_frame("Submit button highlighted", 400)?;
@@ -107,10 +108,10 @@ pub mod prelude {
     pub use crate::os::{OsCapabilities, OsInteraction, OsScreenInfo, OsWindowInfo, OsWindowRect};
     #[cfg(all(feature = "appium", not(target_arch = "wasm32")))]
     pub use crate::appium::{
-        ActionChains, ActionSequence, AppiumDriver, AppiumServer, By, Capabilities, Cookie,
-        KeyInput, Keys, Origin, Orientation, PointerInput, PointerKind, Rect,
-        ScreenRecordingOptions, Timeouts, WebDriverErrorCode, WebElement, WheelInput,
-        W3C_ELEMENT_KEY, W3C_SHADOW_KEY,
+        ActionChains, ActionSequence, AppiumDriver, AppiumServer, BidiConnection, BidiErrorCode,
+        By, Capabilities, Cookie, DriverFactory, KeyInput, Keys, Origin, Orientation, PointerInput,
+        PointerKind, Rect, ScreenRecordingOptions, Timeouts, WebDriverErrorCode, WebElement,
+        WheelInput, BIDI_MODULES, W3C_ELEMENT_KEY, W3C_SHADOW_KEY,
     };
     #[cfg(all(feature = "client", not(target_arch = "wasm32")))]
     pub use crate::session::{Expect, Locator, Session};
