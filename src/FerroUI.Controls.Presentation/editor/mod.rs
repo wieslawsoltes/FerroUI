@@ -23,7 +23,7 @@ use crate::session::{PresentationSession, SessionChange};
 use crate::show::{ShowHost, ShowMedia};
 use crate::slide_editor::SlideEditor;
 use crate::slide_list::{ListTarget, SlideList};
-use chart_data::ChartData;
+use chart_data::OpenChart;
 use ferroui_base::input::{InputElementImpl, InputElementImplExt, Key, KeyEventArgs};
 use ferroui_base::interactivity::InteractiveImpl;
 use ferroui_base::layout::LayoutableImpl;
@@ -133,7 +133,7 @@ pub struct PresentationEditor {
     comment_handlers: Rc<HandlerList<dyn Fn()>>,
     source: RefCell<Option<Rc<SlideSource>>>,
     /// The cells of a chart, in the place of the notes.
-    chart_data: RefCell<Option<Rc<ChartData>>>,
+    chart_data: RefCell<Option<OpenChart>>,
     source_handlers: Rc<HandlerList<dyn Fn()>>,
     /// What the dialog is about, and what its button does.
     dialog: RefCell<Option<dialogs::Dialog>>,
