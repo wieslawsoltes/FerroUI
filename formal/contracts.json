@@ -67047,6 +67047,36 @@
       "pattern": "const BELOW_CANVAS = \\\"-2\\\";"
     },
     {
+      "id": "src.ferro_ui_native.native_region_in_points",
+      "file": "src/FerroUI.Native/overlay_surface_provider.rs",
+      "pattern": "if render_scaling\\.is_finite\\(\\) && render_scaling > 0\\.0 \\{ render_scaling \\} else \\{ 1\\.0 \\}",
+      "law": "FerroLean.Src.FerroUINative.NativeViewsBelow.a_pixel_comes_back_from_its_point"
+    },
+    {
+      "id": "src.ferro_ui_native.native_region_provider_has_the_host",
+      "file": "src/FerroUI.Native/top_level_impl.rs",
+      "pattern": "provider\\.set_native_host\\(self\\.native_control_host\\.borrow\\(\\)\\.as_ref\\(\\)\\.and_then\\(\\|host\\| host\\.native\\(\\)\\)\\);",
+      "law": "FerroLean.Src.FerroUINative.NativeViewsBelow.a_pixel_comes_back_from_its_point"
+    },
+    {
+      "id": "src.ferro_ui_native.native_control_is_told_its_place",
+      "file": "src/FerroUI.Native/native_control_host_impl.rs",
+      "pattern": "fn set_below_surface\\(&self, value: bool\\) \\{\\s*self\\.native\\(\\)\\.set_below_surface\\(value\\);",
+      "law": "FerroLean.Src.FerroUINative.NativeViewsBelow.the_last_word_reaches_the_native_side"
+    },
+    {
+      "id": "native.ferro_ui_native.pointer_leaves_over_native_views",
+      "file": "native/FerroUI.Native/src/OSX/FrnView.mm",
+      "pattern": "if\\(over != _pointerOverNative\\)\\s*\\{\\s*_pointerOverNative = over;\\s*if\\(over\\)\\s*\\{\\s*\\[self mouseEvent:event withType:LeaveWindow\\];",
+      "law": "FerroLean.Native.FerroUINative.OSXNativeViewsBelow.one_leave_for_each_stay"
+    },
+    {
+      "id": "native.ferro_ui_native.holder_below_the_view",
+      "file": "native/FerroUI.Native/src/OSX/controlhost.mm",
+      "pattern": "NSView\\* outer = _below \\? \\[top superview\\] : nil;\\s*NSView\\* parent = outer != nil \\? outer : top;",
+      "law": "FerroLean.Native.FerroUINative.OSXNativeViewsBelow.the_holder_follows_its_word"
+    },
+    {
       "id": "src.ferro_ui_browser.ts_native_control_above",
       "file": "src/Browser/FerroUI.Browser/webapp/modules/ferroui/nativeControlHost.ts",
       "law": "FerroLean.Src.Browser.FerroUIBrowser.NativeControls.ts_native_control_stacking",
