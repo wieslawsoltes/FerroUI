@@ -8,6 +8,11 @@
 //! (an interface pointer is used in the apartment that created it) and is
 //! released when the thread ends; a creation that failed is remembered
 //! and not tried again, as the reference remembers it.
+//!
+//! The overlay icon is also the badge of an application without a package
+//! identity (`Win32BadgeNotificationManager`), which the reference does not
+//! have: [`TaskBarList::restore_overlay_icon`] gives a window its badge back
+//! where the reference resets the icon to none.
 
 use std::ffi::c_void;
 
@@ -58,6 +63,8 @@ mod imp {
     use crate::interop::unmanaged_methods::co_create_instance;
     use crate::interop::unmanaged_methods::ShellIds;
     use std::cell::OnceCell;
+    use std::sync::atomic::{AtomicU32, Ordering};
+    use std::sync::{Mutex, PoisonError};
 
     /// `CLSCTX_INPROC_SERVER`.
     const CLSCTX_INPROC_SERVER: u32 = 1;
@@ -86,6 +93,15 @@ mod imp {
     ferroui_platform_core::ferro_thread_local! {
         static TASK_BAR_LIST: OnceCell<Option<Instance>> = const { OnceCell::new() };
     }
+
+    /// The `TaskbarButtonCreated` message of the shell, which a window gets when the task bar made
+    /// its button: an overlay icon set before it is lost. 0 until the application shows a badge
+    /// this way, so that an application that shows none has no message more to compare.
+    static BUTTON_CREATED: AtomicU32 = AtomicU32::new(0);
+
+    /// The badge every window shows as its overlay icon, with the description a screen reader
+    /// reads.
+    static BADGE: Mutex<Option<(isize, String)>> = Mutex::new(None);
 
     pub(crate) struct TaskBarList;
 
@@ -133,6 +149,38 @@ mod imp {
                 // that lives until the call returns.
                 unsafe { (instance.vtable().set_overlay_icon)(instance.0.cast(), hwnd, h_icon, pointer) };
             });
+        }
+
+        /// Makes the icon `h_icon` the badge of the windows, or none with `None`. The caller sets
+        /// it on the windows that are there ([`restore_overlay_icon`](Self::restore_overlay_icon))
+        /// and keeps the icon until it set another one; `button_created` is the number of the
+        /// `TaskbarButtonCreated` message.
+        pub(crate) fn set_badge(badge: Option<(isize, String)>, button_created: u32) {
+            *BADGE.lock().unwrap_or_else(PoisonError::into_inner) = badge;
+            BUTTON_CREATED.store(button_created, Ordering::Release);
+        }
+
+        /// Gives the button of the window the badge of the application, or no overlay icon when
+        /// there is none.
+        pub(crate) fn restore_overlay_icon(hwnd: isize) {
+            if BUTTON_CREATED.load(Ordering::Acquire) == 0 {
+                Self::set_overlay_icon(hwnd, 0, None);
+                return;
+            }
+            let badge = BADGE.lock().unwrap_or_else(PoisonError::into_inner).clone();
+            match badge {
+                Some((icon, description)) => Self::set_overlay_icon(hwnd, icon, Some(&description)),
+                None => Self::set_overlay_icon(hwnd, 0, None),
+            }
+        }
+
+        /// Gives a window whose button the task bar just made the badge of the application.
+        #[inline]
+        pub(crate) fn on_message(hwnd: isize, message: u32) {
+            let button_created = BUTTON_CREATED.load(Ordering::Acquire);
+            if button_created != 0 && message == button_created {
+                Self::restore_overlay_icon(hwnd);
+            }
         }
 
         /// Whether the thread has a task bar list (the shell created and

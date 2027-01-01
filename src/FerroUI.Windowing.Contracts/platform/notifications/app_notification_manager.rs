@@ -2,6 +2,7 @@
 //! contract of the platforms (`IAppNotificationManagerImpl`).
 
 use super::app_notification::{parse_arguments, AppNotification};
+use super::app_notification_channel::AppNotificationChannel;
 use ferroui_platform_core::{Disposable, Subscription};
 use ferroui_platform_core::{FerroLocator, LocatorExtensions};
 use std::cell::{Cell, RefCell};
@@ -10,6 +11,7 @@ use std::fmt;
 use std::future::Future;
 use std::pin::Pin;
 use std::rc::Rc;
+use std::sync::{Arc, Mutex, PoisonError};
 
 /// Why a notification was not shown.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -60,13 +62,77 @@ pub enum AppNotificationSetting {
 pub struct AppNotificationActivatedEventArgs {
     argument: String,
     user_input: BTreeMap<String, String>,
+    completion: Completion,
+}
+
+/// What the platform waits for after a click (see
+/// [`AppNotificationActivatedEventArgs::get_deferral`]). Two activations are equal when what was
+/// clicked is.
+#[derive(Clone, Default)]
+struct Completion(Option<Arc<CompletionGuard>>);
+
+/// Tells the platform that the activation was handled, when the last one that holds it goes.
+struct CompletionGuard(Mutex<Option<Box<dyn FnOnce() + Send>>>);
+
+impl Drop for CompletionGuard {
+    fn drop(&mut self) {
+        if let Some(completed) = self.0.get_mut().unwrap_or_else(PoisonError::into_inner).take() {
+            completed();
+        }
+    }
+}
+
+impl fmt::Debug for Completion {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(if self.0.is_some() { "awaited" } else { "none" })
+    }
+}
+
+impl PartialEq for Completion {
+    fn eq(&self, _other: &Self) -> bool {
+        true
+    }
+}
+
+impl Eq for Completion {}
+
+/// Keeps the application running for the work a click started (`Deferral` of Windows): until
+/// [`complete`](Self::complete), or until it is dropped.
+#[derive(Debug)]
+pub struct AppNotificationDeferral {
+    completion: Completion,
+}
+
+impl AppNotificationDeferral {
+    /// The work is done (`Complete`).
+    pub fn complete(self) {
+        drop(self.completion);
+    }
 }
 
 impl AppNotificationActivatedEventArgs {
     /// The arguments string of what was clicked (the notification's or the button's) and what the
     /// user entered in the notification's inputs, by the ids of the inputs.
     pub fn new(argument: impl Into<String>, user_input: BTreeMap<String, String>) -> Self {
-        Self { argument: argument.into(), user_input }
+        Self { argument: argument.into(), user_input, completion: Completion::default() }
+    }
+
+    /// Calls `completed` once, when the activation was handled: the handlers returned, and every
+    /// [deferral](Self::get_deferral) they took is complete. For a platform that lets the
+    /// application run only until then.
+    pub fn with_completion(mut self, completed: impl FnOnce() + Send + 'static) -> Self {
+        self.completion = Completion(Some(Arc::new(CompletionGuard(Mutex::new(Some(Box::new(completed)))))));
+        self
+    }
+
+    /// Asks the platform to let the application run until the deferral is complete
+    /// (`GetDeferral`): a click that does not bring the application to the front
+    /// ([`AppNotificationActivationType::Background`](super::AppNotificationActivationType::Background))
+    /// gives it time only until its handler returns, on iOS and Android. Take it in the handler,
+    /// and complete it when the work the click started is done, within the seconds those platforms
+    /// allow.
+    pub fn get_deferral(&self) -> AppNotificationDeferral {
+        AppNotificationDeferral { completion: self.completion.clone() }
     }
 
     /// The arguments string of what was clicked (`Argument`).
@@ -133,6 +199,19 @@ pub trait IAppNotificationManagerImpl {
 
     /// Removes every shown notification of the application.
     fn remove_all(&self);
+
+    /// Makes `channel`, or gives the one with its id its name and description, where the platform
+    /// has channels; the default is for one that has none (`CreateNotificationChannel` of
+    /// Android).
+    fn create_channel(&self, channel: &AppNotificationChannel) {
+        let _ = channel;
+    }
+
+    /// Removes the channel `id`, where the platform has channels (`DeleteNotificationChannel` of
+    /// Android).
+    fn delete_channel(&self, id: &str) {
+        let _ = id;
+    }
 
     /// Stops reporting clicks and removes what [`register`](Self::register) and
     /// [`register_with`](Self::register_with) set up with the platform for the application, such
@@ -269,6 +348,24 @@ impl AppNotificationManager {
         }
     }
 
+    /// Makes `channel` where the platform has channels (Android: `CreateNotificationChannel`),
+    /// for the notifications that name it; nothing happens elsewhere. Call it in every run, before
+    /// the first notification of the channel: for a channel that is there it updates the name and
+    /// the description and keeps the settings of the user.
+    pub fn create_channel(&self, channel: &AppNotificationChannel) {
+        if let Some(service) = supported() {
+            service.create_channel(channel);
+        }
+    }
+
+    /// Removes the channel `id` with its notifications (Android: `DeleteNotificationChannel`):
+    /// for a kind of notifications the application does not have any more.
+    pub fn delete_channel(&self, id: &str) {
+        if let Some(service) = supported() {
+            service.delete_channel(id);
+        }
+    }
+
     /// Whether the application may show notifications now (`Setting`).
     pub fn setting(&self) -> AppNotificationSetting {
         app_notification_manager_impl().map_or(AppNotificationSetting::Unsupported, |service| service.setting())
@@ -377,7 +474,9 @@ fn supported() -> Option<Rc<dyn IAppNotificationManagerImpl>> {
 /// Takes the click that started the application from `service`, keeps it and raises it.
 fn raise_launch_activation(service: &dyn IAppNotificationManagerImpl) {
     if let Some(args) = service.take_launch_activation() {
-        LAUNCH_ACTIVATION.with(|launch| launch.replace(Some(args.clone())));
+        // What is kept does not keep the platform waiting.
+        let kept = AppNotificationActivatedEventArgs { completion: Completion::default(), ..args.clone() };
+        LAUNCH_ACTIVATION.with(|launch| launch.replace(Some(kept)));
         AppNotificationManager::raise_notification_invoked(&args);
     }
 }

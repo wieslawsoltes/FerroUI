@@ -127,6 +127,31 @@ impl AppNotificationButtonStyle {
     }
 }
 
+/// What a click on a button of a notification does to the application (`ToastActivationType` of
+/// the Windows Community Toolkit, whose third member is
+/// [`AppNotificationButton::set_invoke_uri`]).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+pub enum AppNotificationActivationType {
+    /// The application comes to the front.
+    #[default]
+    Foreground,
+    /// The application handles the click where it is, without coming to the front: a reply, a
+    /// message marked as read. See
+    /// [`AppNotificationActivatedEventArgs::get_deferral`](super::AppNotificationActivatedEventArgs::get_deferral)
+    /// for work that outlasts the handler.
+    Background,
+}
+
+impl AppNotificationActivationType {
+    /// The `activationType` of a Windows notification; `None` for the default.
+    pub const fn toast_activation_type(self) -> Option<&'static str> {
+        match self {
+            Self::Foreground => None,
+            Self::Background => Some("background"),
+        }
+    }
+}
+
 /// The priority of a notification (`AppNotificationPriority`).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub enum AppNotificationPriority {
@@ -149,6 +174,7 @@ pub struct AppNotificationButton {
     icon: Option<String>,
     tool_tip: Option<String>,
     button_style: AppNotificationButtonStyle,
+    activation_type: AppNotificationActivationType,
 }
 
 impl AppNotificationButton {
@@ -202,6 +228,14 @@ impl AppNotificationButton {
         self
     }
 
+    /// Sets whether a click brings the application to the front (`ToastButton.ActivationType` of
+    /// the Windows Community Toolkit; the Windows App SDK leaves it to the application, as Windows
+    /// does for a desktop application).
+    pub fn set_activation_type(mut self, activation_type: AppNotificationActivationType) -> Self {
+        self.activation_type = activation_type;
+        self
+    }
+
     /// What the button shows.
     pub fn content(&self) -> &str {
         &self.content
@@ -241,6 +275,57 @@ impl AppNotificationButton {
     /// The look of the button.
     pub fn button_style(&self) -> AppNotificationButtonStyle {
         self.button_style
+    }
+
+    /// Whether a click brings the application to the front.
+    pub fn activation_type(&self) -> AppNotificationActivationType {
+        self.activation_type
+    }
+}
+
+/// The header notifications share (`ToastHeader` of the Windows Community Toolkit): the
+/// notifications with the same header id are shown under it, and a click on the header activates
+/// the application with its arguments.
+///
+/// Windows shows it in the notification center, Android as the summary of the notifications of a
+/// [`group`](AppNotification::group). The other platforms group by the group alone.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct AppNotificationHeader {
+    id: String,
+    title: String,
+    arguments: Vec<(String, String)>,
+}
+
+impl AppNotificationHeader {
+    /// A header that shows `title`.
+    pub fn new(id: impl Into<String>, title: impl Into<String>) -> Self {
+        Self { id: id.into(), title: title.into(), arguments: Vec::new() }
+    }
+
+    /// Adds an argument the application is given when the header is clicked.
+    pub fn add_argument(mut self, key: impl Into<String>, value: impl Into<String>) -> Self {
+        self.arguments.push((key.into(), value.into()));
+        self
+    }
+
+    /// The id the notifications under the header share.
+    pub fn id(&self) -> &str {
+        &self.id
+    }
+
+    /// What the header shows.
+    pub fn title(&self) -> &str {
+        &self.title
+    }
+
+    /// The arguments of the header, in the order they were added.
+    pub fn arguments(&self) -> &[(String, String)] {
+        &self.arguments
+    }
+
+    /// The arguments as one string (see [`AppNotificationButton::argument_string`]).
+    pub fn argument_string(&self) -> String {
+        argument_string(&self.arguments)
     }
 }
 
@@ -395,6 +480,174 @@ impl AppNotificationProgressBar {
     }
 }
 
+/// Someone who wrote a message of a conversation (`Person` of Android, `INPerson` of iOS and
+/// macOS): an id the application knows the person by, the name and the picture.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Hash)]
+pub struct AppNotificationPerson {
+    id: String,
+    name: String,
+    image: Option<String>,
+}
+
+impl AppNotificationPerson {
+    /// A person without a picture.
+    pub fn new(id: impl Into<String>, name: impl Into<String>) -> Self {
+        Self { id: id.into(), name: name.into(), image: None }
+    }
+
+    /// Sets the picture, which the platform shows as a circle: the URI of a file the platform can
+    /// read (`file:`, on Android `content:` too).
+    pub fn set_image(mut self, uri: impl Into<String>) -> Self {
+        self.image = Some(uri.into());
+        self
+    }
+
+    /// The id the application knows the person by.
+    pub fn id(&self) -> &str {
+        &self.id
+    }
+
+    /// The name.
+    pub fn name(&self) -> &str {
+        &self.name
+    }
+
+    /// The URI of the picture.
+    pub fn image(&self) -> Option<&str> {
+        self.image.as_deref()
+    }
+}
+
+/// A message of a conversation (`Notification.MessagingStyle.Message` of Android).
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct AppNotificationMessage {
+    text: String,
+    time_stamp: Option<DateTime>,
+    sender: Option<AppNotificationPerson>,
+}
+
+impl AppNotificationMessage {
+    /// A message of the user of the device, until [`set_sender`](Self::set_sender) names someone
+    /// else.
+    pub fn new(text: impl Into<String>) -> Self {
+        Self { text: text.into(), ..Self::default() }
+    }
+
+    /// Sets when the message was written.
+    pub fn set_time_stamp(mut self, time: DateTime) -> Self {
+        self.time_stamp = Some(time);
+        self
+    }
+
+    /// Sets who wrote the message.
+    pub fn set_sender(mut self, sender: AppNotificationPerson) -> Self {
+        self.sender = Some(sender);
+        self
+    }
+
+    /// The text.
+    pub fn text(&self) -> &str {
+        &self.text
+    }
+
+    /// When the message was written.
+    pub fn time_stamp(&self) -> Option<DateTime> {
+        self.time_stamp
+    }
+
+    /// Who wrote the message; `None` for the user of the device.
+    pub fn sender(&self) -> Option<&AppNotificationPerson> {
+        self.sender.as_ref()
+    }
+}
+
+/// The conversation a notification is about, for the platforms that show messages in a way of
+/// their own. Not in the Windows App SDK.
+///
+/// Android shows the messages with their senders and pictures (`Notification.MessagingStyle`) and
+/// the notification among the conversations (Android 11 and later); iOS 15, macOS 12 and later
+/// show the sender of the last message with the picture (a communication notification, which needs
+/// the entitlement of the application). Everywhere else, and there without the entitlement, the
+/// notification shows its texts and its images: give it both.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct AppNotificationConversation {
+    id: String,
+    title: Option<String>,
+    group_conversation: bool,
+    user_name: Option<String>,
+    image: Option<String>,
+    messages: Vec<AppNotificationMessage>,
+}
+
+impl AppNotificationConversation {
+    /// The conversation the application knows as `id`.
+    pub fn new(id: impl Into<String>) -> Self {
+        Self { id: id.into(), ..Self::default() }
+    }
+
+    /// Sets the title of the conversation (`SetConversationTitle`): the name of a group. A
+    /// conversation with one person has the name of the person and needs none.
+    pub fn set_title(mut self, title: impl Into<String>) -> Self {
+        self.title = Some(title.into());
+        self
+    }
+
+    /// Sets whether more than one other person takes part (`SetGroupConversation`).
+    pub fn set_group_conversation(mut self, value: bool) -> Self {
+        self.group_conversation = value;
+        self
+    }
+
+    /// Sets the picture of the conversation: of the group; that of the sender is the default.
+    pub fn set_image(mut self, uri: impl Into<String>) -> Self {
+        self.image = Some(uri.into());
+        self
+    }
+
+    /// Sets the name the messages of the user of the device are shown under, such as "You" in the
+    /// language of the application.
+    pub fn set_user_name(mut self, name: impl Into<String>) -> Self {
+        self.user_name = Some(name.into());
+        self
+    }
+
+    /// Adds a message (`AddMessage`), the oldest first.
+    pub fn add_message(mut self, message: AppNotificationMessage) -> Self {
+        self.messages.push(message);
+        self
+    }
+
+    /// The id the application knows the conversation by.
+    pub fn id(&self) -> &str {
+        &self.id
+    }
+
+    /// The title of the conversation.
+    pub fn title(&self) -> Option<&str> {
+        self.title.as_deref()
+    }
+
+    /// Whether more than one other person takes part.
+    pub fn is_group_conversation(&self) -> bool {
+        self.group_conversation
+    }
+
+    /// The URI of the picture of the conversation.
+    pub fn image(&self) -> Option<&str> {
+        self.image.as_deref()
+    }
+
+    /// The name the messages of the user of the device are shown under.
+    pub fn user_name(&self) -> Option<&str> {
+        self.user_name.as_deref()
+    }
+
+    /// The messages, the oldest first.
+    pub fn messages(&self) -> &[AppNotificationMessage] {
+        &self.messages
+    }
+}
+
 /// What a notification shows, built by an [`AppNotificationBuilder`] (`AppNotification`).
 ///
 /// The first text is the title, the others are the body. Each platform shows what its
@@ -425,6 +678,10 @@ pub struct AppNotification {
     expiration: Option<DateTime>,
     expires_on_reboot: bool,
     suppress_display: bool,
+    audio_uri: Option<String>,
+    header: Option<AppNotificationHeader>,
+    channel_id: Option<String>,
+    conversation: Option<AppNotificationConversation>,
 }
 
 impl AppNotification {
@@ -514,6 +771,11 @@ impl AppNotification {
         self.audio_event
     }
 
+    /// The URI of the sound the notification plays in place of the platform's.
+    pub fn audio_uri(&self) -> Option<&str> {
+        self.audio_uri.as_deref()
+    }
+
     /// Whether the notification plays no sound.
     pub fn is_audio_muted(&self) -> bool {
         self.mute_audio
@@ -532,6 +794,21 @@ impl AppNotification {
     /// The arguments as one string (see [`AppNotificationButton::argument_string`]).
     pub fn argument_string(&self) -> String {
         argument_string(&self.arguments)
+    }
+
+    /// The header the notification is shown under.
+    pub fn header(&self) -> Option<&AppNotificationHeader> {
+        self.header.as_ref()
+    }
+
+    /// The id of the channel the notification is posted to (`ChannelId` of Android).
+    pub fn channel_id(&self) -> Option<&str> {
+        self.channel_id.as_deref()
+    }
+
+    /// The conversation the notification is about.
+    pub fn conversation(&self) -> Option<&AppNotificationConversation> {
+        self.conversation.as_ref()
     }
 
     /// The buttons.
@@ -609,6 +886,8 @@ impl AppNotification {
     ///
     /// An image is in the XML only when Windows can load its URI (`file:`, `http:`, `https:`,
     /// `ms-appx:` and `ms-appdata:`): Windows shows no notification whose image it cannot load.
+    /// So is a sound (`ms-winsoundevent:`, `ms-appx:`, `ms-appdata:`): with another URI the
+    /// notification plays the default one.
     pub fn payload(&self) -> String {
         let mut xml = String::from("<toast");
         let launch = self.argument_string();
@@ -624,7 +903,15 @@ impl AppNotification {
         if self.buttons.iter().any(|button| button.button_style.toast_button_style().is_some()) {
             xml.push_str(" useButtonStyle=\"true\"");
         }
-        xml.push_str("><visual><binding template=\"ToastGeneric\">");
+        xml.push('>');
+        if let Some(header) = &self.header {
+            xml.push_str("<header");
+            attribute(&mut xml, "id", &header.id);
+            attribute(&mut xml, "title", &header.title);
+            attribute(&mut xml, "arguments", &header.argument_string());
+            xml.push_str("/>");
+        }
+        xml.push_str("<visual><binding template=\"ToastGeneric\">");
         for text in &self.texts {
             element_text(&mut xml, "text", "", text);
         }
@@ -707,7 +994,12 @@ impl AppNotification {
                         attribute(&mut xml, "arguments", uri);
                         xml.push_str(" activationType=\"protocol\"");
                     }
-                    None => attribute(&mut xml, "arguments", &button.argument_string()),
+                    None => {
+                        attribute(&mut xml, "arguments", &button.argument_string());
+                        if let Some(activation_type) = button.activation_type.toast_activation_type() {
+                            attribute(&mut xml, "activationType", activation_type);
+                        }
+                    }
                 }
                 if let Some(input_id) = &button.input_id {
                     attribute(&mut xml, "hint-inputId", input_id);
@@ -727,9 +1019,11 @@ impl AppNotification {
         }
         if self.mute_audio {
             xml.push_str("<audio silent=\"true\"/>");
-        } else if let Some(event) = self.audio_event {
+        } else if let Some(source) =
+            self.audio_event.map(AppNotificationSoundEvent::uri).or(self.audio_uri.as_deref().filter(|uri| is_toast_audio_uri(uri)))
+        {
             xml.push_str("<audio");
-            attribute(&mut xml, "src", event.uri());
+            attribute(&mut xml, "src", source);
             xml.push_str("/>");
         }
         xml.push_str("</toast>");
@@ -825,6 +1119,20 @@ impl AppNotificationBuilder {
     /// Sets the sound the notification plays (`SetAudioEvent`).
     pub fn set_audio_event(mut self, event: AppNotificationSoundEvent) -> Self {
         self.notification.audio_event = Some(event);
+        self.notification.audio_uri = None;
+        self.notification.mute_audio = false;
+        self
+    }
+
+    /// Plays the sound at `uri` in place of the platform's (`SetAudioUri`): on iOS and macOS a
+    /// sound file of the application's bundle, or another one (`file:`, at most 30 seconds), on
+    /// Linux a file, on Windows a sound of the system or of the application's package
+    /// (`ms-winsoundevent:`, `ms-appx:`, `ms-appdata:`). On Android the sound belongs to the
+    /// [channel](super::AppNotificationChannel::set_sound), and a browser plays the system's:
+    /// both ignore this.
+    pub fn set_audio_uri(mut self, uri: impl Into<String>) -> Self {
+        self.notification.audio_uri = Some(uri.into());
+        self.notification.audio_event = None;
         self.notification.mute_audio = false;
         self
     }
@@ -852,6 +1160,28 @@ impl AppNotificationBuilder {
     /// [`AppNotificationButton::add_encoded_arguments`]).
     pub fn add_encoded_arguments(mut self, arguments: &str) -> Self {
         self.notification.arguments.extend(parse_arguments(arguments));
+        self
+    }
+
+    /// Shows the notification under `header`, with the other notifications of the header
+    /// (`AddHeader` of the Windows Community Toolkit).
+    pub fn add_header(mut self, header: AppNotificationHeader) -> Self {
+        self.notification.header = Some(header);
+        self
+    }
+
+    /// Posts the notification to the channel `id` the application made with
+    /// [`AppNotificationManager::create_channel`](super::AppNotificationManager::create_channel)
+    /// (`SetChannelId` of Android); the other platforms have no channels and ignore it.
+    pub fn set_channel_id(mut self, id: impl Into<String>) -> Self {
+        self.notification.channel_id = Some(id.into());
+        self
+    }
+
+    /// Shows the notification as one of a conversation, where the platform has a way of its own
+    /// for messages (see [`AppNotificationConversation`]).
+    pub fn set_conversation(mut self, conversation: AppNotificationConversation) -> Self {
+        self.notification.conversation = Some(conversation);
         self
     }
 
@@ -945,10 +1275,16 @@ fn unescape_argument(value: &str) -> String {
 }
 
 fn is_toast_image_uri(uri: &str) -> bool {
+    has_scheme(uri, &["file", "http", "https", "ms-appx", "ms-appdata"])
+}
+
+fn is_toast_audio_uri(uri: &str) -> bool {
+    has_scheme(uri, &["ms-winsoundevent", "ms-appx", "ms-appdata"])
+}
+
+fn has_scheme(uri: &str, schemes: &[&str]) -> bool {
     let scheme = uri.split_once(':').map_or("", |(scheme, _)| scheme);
-    ["file", "http", "https", "ms-appx", "ms-appdata"]
-        .iter()
-        .any(|known| scheme.eq_ignore_ascii_case(known))
+    schemes.iter().any(|known| scheme.eq_ignore_ascii_case(known))
 }
 
 /// The time in UTC as ISO 8601 (`2026-11-27T10:30:00Z`).

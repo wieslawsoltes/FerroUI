@@ -15,13 +15,18 @@
 //! The first text is the title; the other texts and the attribution text are the body. The app
 //! logo is the icon, the hero image (else the inline image) the image, and the icon of a button
 //! the icon of its action, each for a URI the page can load: `http:`, `https:`, `data:`, `blob:`
-//! or a relative one, which the page resolves against its address. A scenario other than the
+//! or a relative one, which the page resolves against its address. A logo with the circle crop is
+//! cut by the page, where the address of the image lets the page read it, as browsers show an icon
+//! as it is. A scenario other than the
 //! default, or inputs, keep the notification until the user closes it (`requireInteraction`); a
 //! muted notification and one whose display is suppressed are `silent`; the time stamp is
 //! `timestamp`. The tag of the browser is made from the tag and the group, so that a notification
 //! replaces the one with its tag and group, also one an earlier page showed; a notification
 //! without a tag has a tag of its id in the page that shows it, as the ids start again in every
-//! page. Text boxes and combo boxes are not shown: the Notifications API has no inputs.
+//! page. A notification that replaces another one alerts the user again unless it is silent
+//! (`renotify`), and what the page waits for happens in the order of the calls, so a removal never
+//! overtakes the notification it removes. Text boxes and combo boxes are not shown, and the sound
+//! is the one of the system: the Notifications API has no inputs and no sounds.
 //!
 //! Browsers show notifications for secure pages whose user allowed them. `setting` is
 //! `Notification.permission`. `register` asks the user when the user was not asked yet;
@@ -35,7 +40,9 @@
 //! wording of the contract, the browser reports clicks from the first show without `register`,
 //! and `unregister` does not stop them, as #1276 did. A button with an invoke URI opens the URI
 //! and activates nothing. The FerroUI service worker (`ferroui-sw.ts`) sends the
-//! clicks of its notifications to an open page of the application; with no page open it opens
+//! clicks of its notifications to an open page of the application (one it controls, else one
+//! below its scope: the origin may have other applications), and the page comes to the front unless
+//! the button activates it in the background; with no page open it opens
 //! one with the arguments in the fragment of its address (`#ferroui-notification=`, never sent to
 //! a server), which `take_launch_activation` reads once and removes from the address.
 //!
@@ -45,8 +52,9 @@
 
 use crate::interop::{completion_helper, notification_helper};
 use ferroui_windowing_contracts::platform::notifications::{
-    AppNotification, AppNotificationActivatedEventArgs, AppNotificationError, AppNotificationManager,
-    AppNotificationScenario, AppNotificationSetting, IAppNotificationManagerImpl,
+    AppNotification, AppNotificationActivatedEventArgs, AppNotificationActivationType, AppNotificationError,
+    AppNotificationImageCrop, AppNotificationManager, AppNotificationScenario, AppNotificationSetting,
+    IAppNotificationManagerImpl,
 };
 use ferroui_platform_core::utilities::DateTime;
 use std::cell::{Cell, RefCell};
@@ -73,6 +81,8 @@ pub(crate) struct ShownButton {
     pub argument: String,
     pub icon: Option<String>,
     pub invoke_uri: Option<String>,
+    /// The page handles the click without coming to the front.
+    pub background: bool,
 }
 
 /// What the page shows of a notification.
@@ -86,6 +96,8 @@ pub(crate) struct ShownNotification {
     pub tag: String,
     pub group: String,
     pub icon: Option<String>,
+    /// The icon is cut to a circle.
+    pub round_icon: bool,
     pub image: Option<String>,
     pub silent: bool,
     pub require_interaction: bool,
@@ -111,6 +123,9 @@ impl ShownNotification {
             tag: notification.tag().to_string(),
             group: notification.group().to_string(),
             icon: notification.app_logo_override().and_then(|(uri, _)| web_image(uri)),
+            round_icon: notification
+                .app_logo_override()
+                .is_some_and(|(uri, crop)| crop == AppNotificationImageCrop::Circle && web_image(uri).is_some()),
             image: notification.hero_image().and_then(web_image).or_else(inline_image),
             silent: notification.is_audio_muted() || notification.suppress_display(),
             require_interaction: notification.scenario() != AppNotificationScenario::Default
@@ -127,6 +142,7 @@ impl ShownNotification {
                     argument: button.argument_string(),
                     icon: button.icon().and_then(web_image),
                     invoke_uri: button.invoke_uri().map(str::to_string),
+                    background: button.activation_type() == AppNotificationActivationType::Background,
                 })
                 .collect(),
         }
@@ -230,10 +246,18 @@ impl INotificationPage for Page {
             .buttons
             .iter()
             .flat_map(|button| {
-                [button.content.clone(), button.argument.clone(), text(&button.icon), text(&button.invoke_uri)]
+                [
+                    button.content.clone(),
+                    button.argument.clone(),
+                    text(&button.icon),
+                    text(&button.invoke_uri),
+                    if button.background { "1" } else { "" }.to_string(),
+                ]
             })
             .collect();
-        let flags = u32::from(notification.silent) | (u32::from(notification.require_interaction) << 1);
+        let flags = u32::from(notification.silent)
+            | (u32::from(notification.require_interaction) << 1)
+            | (u32::from(notification.round_icon) << 2);
         let error =
             notification_helper::show(notification.id, texts, flags, notification.timestamp.unwrap_or(-1.0), buttons);
         if error.is_empty() {

@@ -1,7 +1,7 @@
 <!-- Ported from the two pinned BadgeNotificationManager examples of WinUI Gallery (14061eea) and
      the handlers of BadgeNotificationManagerPage.xaml.cs (notification_samples.rs); see
      ../NOTICE.md. The handlers set the badge with FerroUI's BadgeNotificationManager: the system
-     shows it on the app's icon (the Dock tile, the taskbar button of a packaged app, the home
+     shows it on the app's icon (the Dock tile, the taskbar button, the icon of a Linux dock, the home
      screen icon or the icon of an installed web app) where the gallery's badge service can serve
      the app, and the first InfoBar says so; elsewhere the second InfoBar says that only the page
      shows it. In both cases the InfoBadge on the preview of the app's icon beside each example's
@@ -13,10 +13,10 @@
             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Spacing="24">
   <InfoBar x:Name="BadgeSystemInfoBar" Margin="0,10,0,0" IsOpen="False" IsClosable="False" Severity="Informational"
            Title="The badge is shown on the app's icon."
-           Message="The examples set the badge of the app's icon in the Dock, the taskbar or the home screen, which the system may ask the user to allow; the preview beside the buttons shows it too." />
+           Message="The examples set the badge of the app's icon in the dock, the taskbar or the home screen, which the system may ask the user to allow; the preview beside the buttons shows it too." />
   <InfoBar x:Name="BadgeServiceInfoBar" Margin="0,10,0,0" IsOpen="True" IsClosable="False" Severity="Warning"
            Title="The badge is shown on the preview of the app's icon."
-           Message="The app has no badge service of the system here (a Windows app needs a package identity): the examples set the badge of the icon on this page." />
+           Message="The app has no badge service of the system here: the examples set the badge of the icon on this page." />
 
   <StackPanel x:Name="BadgeNotificationExample1" Spacing="8">
     <TextBlock Text="Setting badge notifications with count" FontSize="18" />
