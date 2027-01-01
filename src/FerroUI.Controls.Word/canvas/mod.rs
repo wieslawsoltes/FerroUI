@@ -5,6 +5,7 @@
 
 mod caret;
 mod controls;
+mod equation;
 mod keyboard;
 mod marks;
 mod motion;
@@ -120,6 +121,9 @@ pub struct WordCanvas {
     /// Opens the dialog or the pane of a command.
     request_handler: RefCell<Option<RequestHandler>>,
     repeated: RefCell<keyboard::Repeated>,
+    /// The equation with the caret, and the one it was before an input method began.
+    equation: RefCell<Option<equation::EquationEdit>>,
+    composed: RefCell<Option<equation::EquationEdit>>,
 }
 
 ferro_class!(WordCanvas: Panel);
@@ -248,6 +252,8 @@ impl WordCanvas {
             control_handler: RefCell::default(),
             request_handler: RefCell::default(),
             repeated: RefCell::default(),
+            equation: RefCell::default(),
+            composed: RefCell::default(),
         }
     }
 
@@ -290,11 +296,15 @@ impl WordCanvas {
             return;
         };
         if change.reset {
+            self.forget_equation();
             self.cancel_drag();
             self.is_composing.set(false);
             self.extends.set(false);
             self.focus_page.set(0);
             self.column.set(None);
+        }
+        if change.document || change.selection {
+            self.check_equation(&session);
         }
         if change.selection && self.is_cropping.get() && self.selected_object().is_none() {
             self.is_cropping.set(false);

@@ -7,6 +7,7 @@ use crate::content::*;
 use crate::props::*;
 use crate::resolve::Resolver;
 use crate::{Document, Path, Position, TextRange};
+use ferroui_openxml::Element;
 use rustc_hash::FxHashMap;
 use std::sync::Arc;
 
@@ -68,6 +69,36 @@ impl Fragment {
             }),
         );
         Self::new(document, whole)
+    }
+
+    /// An equation alone.
+    pub fn from_equation(element: Arc<Element>) -> Self {
+        let mut document = Document::blank();
+        let object = Object::Equation(Equation { element });
+        let mut paragraph = Paragraph::default();
+        paragraph.push_object(object, &Arc::default(), None);
+        document.set_story(
+            StoryId::BODY,
+            Arc::new(Story {
+                kind: StoryKind::Body,
+                blocks: vec![Arc::new(Block::Paragraph(paragraph))],
+            }),
+        );
+        Self::new(document, false)
+    }
+
+    /// The equation that is all of the content.
+    pub fn equation(&self) -> Option<&Equation> {
+        let [block] = self.document.body().blocks.as_slice() else {
+            return None;
+        };
+        let Block::Paragraph(paragraph) = &**block else {
+            return None;
+        };
+        match &**paragraph.object_at(0).filter(|_| paragraph.len() == 1)? {
+            Object::Equation(equation) => Some(equation),
+            _ => None,
+        }
     }
 
     /// The document whose body is the content. It can have parts that the content does not use.

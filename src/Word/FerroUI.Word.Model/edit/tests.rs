@@ -1637,3 +1637,72 @@ fn places_are_gone_to_by_their_kind() {
     assert_eq!(*editor.selection(), Selection::at(at(0, 0)));
     assert!(!editor.go_to_numbered(PlaceKind::Table, 0));
 }
+
+/// A fraction with text in its parts, as Word writes it.
+const FRACTION: &str = concat!(
+    r#"<m:oMath xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math" "#,
+    r#"xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">"#,
+    r#"<m:f><m:fPr><m:ctrlPr><w:rPr><w:rFonts w:ascii="Cambria Math" w:hAnsi="Cambria Math"/></w:rPr></m:ctrlPr></m:fPr>"#,
+    r#"<m:num><m:r><w:rPr><w:rFonts w:ascii="Cambria Math" w:hAnsi="Cambria Math"/></w:rPr><m:t>a</m:t></m:r></m:num>"#,
+    r#"<m:den><m:r><m:t>b</m:t></m:r></m:den></m:f></m:oMath>"#,
+);
+
+#[test]
+fn an_equation_is_an_object_of_the_text() {
+    let mut editor = editor(&["some text"]);
+    let element = Arc::new(ferroui_openxml::Element::parse(FRACTION).unwrap());
+    editor.select(range((0, 5), (0, 9)));
+    let place = editor.insert_equation(element.clone()).expect("a place");
+    assert_eq!(place, at(0, 5));
+    assert_eq!(*editor.selection(), Selection::at(place.clone()));
+    assert!(editor.document().equation_at(&place).is_some());
+    assert!(editor.document().equation_at(&at(0, 4)).is_none());
+
+    // Letters typed in it are undone together, and what is typed elsewhere in it alone.
+    for (index, begins) in [true, false, false, true, false].into_iter().enumerate() {
+        let mut other = (*element).clone();
+        other.set_attr(ferroui_openxml::Ns::NONE, "n", index.to_string());
+        if index == 3 {
+            editor.interrupt_typing();
+        }
+        assert!(editor.set_equation(&place, Arc::new(other), Some(begins)));
+    }
+    let known = |editor: &Editor| {
+        let equation = editor.document().equation_at(&at(0, 5)).expect("it");
+        equation.element.attr("n").map(str::to_owned)
+    };
+    assert_eq!(known(&editor).as_deref(), Some("4"));
+    editor.undo();
+    assert_eq!(known(&editor).as_deref(), Some("2"));
+    editor.undo();
+    assert_eq!(known(&editor), None);
+
+    let place = editor.isolate_equation(&place).expect("a place");
+    assert_eq!(place, at(1, 0));
+    assert_eq!(top(&editor, 0).plain_text(), "some ");
+    assert!(editor.delete_equation(&place));
+    assert!(top(&editor, 1).is_empty());
+}
+
+#[test]
+fn formatting_reaches_into_equations() {
+    let mut editor = editor(&["x"]);
+    let element = ferroui_openxml::Element::parse(FRACTION).unwrap();
+    editor.insert_equation(Arc::new(element));
+    editor.select(range((0, 0), (0, 2)));
+    editor.toggle(Toggle::Bold);
+    editor.format_text(&RunProps {
+        size: Some(40),
+        font_ascii: Some(FontRef::Name("Arial".into())),
+        ..RunProps::default()
+    });
+    let equation = editor.document().equation_at(&at(0, 0)).expect("it");
+    let text = equation.element.to_xml();
+    // The fraction line and both letters.
+    assert_eq!(text.matches(r#"<w:sz w:val="40"/>"#).count(), 3, "{text}");
+    assert_eq!(text.matches(r#"<m:sty m:val="bi"/>"#).count(), 2, "{text}");
+    assert!(!text.contains("Arial"), "{text}");
+    let fragment = Fragment::from_equation(equation.element.clone());
+    assert!(fragment.equation().is_some());
+    assert!(Fragment::from_text("x").equation().is_none());
+}

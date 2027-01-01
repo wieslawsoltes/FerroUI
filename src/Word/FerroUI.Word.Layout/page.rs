@@ -567,6 +567,11 @@ impl Layout {
         self.next.is_none()
     }
 
+    /// The fonts that equations are laid out with, for those beside the document.
+    pub fn math_fonts(&self) -> Rc<ferroui_openxml_math::MathContext> {
+        crate::math::math_context(&self.context.text)
+    }
+
     /// The count of pages; while not all are made, as many as there were before.
     pub fn page_count(&self) -> usize {
         if self.is_complete() {

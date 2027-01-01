@@ -51,6 +51,9 @@ impl WordCanvas {
             self.select_to(edge(), false, false);
             return true;
         }
+        if !extends && motion == Motion::Character && self.enter_beside(&selection.focus, forward) {
+            return true;
+        }
         let from = if !extends && is_range && motion == Motion::Line {
             edge()
         } else {

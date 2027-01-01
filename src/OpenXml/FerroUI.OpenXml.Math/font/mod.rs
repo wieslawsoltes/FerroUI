@@ -626,29 +626,32 @@ impl MathFont {
             placed.push((part.glyph, at / self.em));
         }
         let total = at + pieces.last().map_or(0.0, |part| f64::from(part.length));
-        (!placed.is_empty()).then(|| (placed, total / self.em))
+        (!placed.is_empty()).then_some((placed, total / self.em))
     }
 }
 
-/// Glyphs at places around the origin, with the axis of the places going down.
+/// Glyphs on one line at places around the origin, from left to right, with the axis of the
+/// places going down.
 pub(crate) fn glyph_run(
     typeface: &Rc<GlyphTypeface>,
     size: f64,
     glyphs: &[(u16, f64, f64)],
 ) -> Rc<GlyphRun> {
-    let info = |((glyph, x, y), cluster): (&(u16, f64, f64), i32)| {
-        let mut info = GlyphInfo::new(*glyph, cluster, 0.0);
-        (info.glyph_offset.x, info.glyph_offset.y) = (*x, *y);
-        info
-    };
-    let infos: Vec<GlyphInfo> = glyphs.iter().zip(0..).map(info).collect();
+    let start = glyphs.first().map_or((0.0, 0.0), |(_, x, y)| (*x, *y));
+    let infos: Vec<GlyphInfo> = (0..glyphs.len())
+        .map(|index| {
+            let (glyph, x, _) = glyphs[index];
+            let end = glyphs.get(index + 1).map_or(x, |(_, next, _)| *next);
+            GlyphInfo::new(glyph, index as i32, end - x)
+        })
+        .collect();
     let text = vec![u16::from(b' '); glyphs.len()];
     GlyphRun::new(
         Rc::clone(typeface),
         size,
         text.into(),
         infos.into(),
-        Some(Point::new(0.0, 0.0)),
+        Some(Point::new(start.0, start.1)),
         0,
     )
 }

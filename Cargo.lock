@@ -5399,6 +5399,7 @@ dependencies = [
  "ferroui-graphics-contracts",
  "ferroui-metafile",
  "ferroui-openxml",
+ "ferroui-openxml-math",
  "ferroui-platform-core",
  "ferroui-render",
  "ferroui-rendering-contracts",

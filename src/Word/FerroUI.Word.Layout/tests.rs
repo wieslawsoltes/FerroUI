@@ -522,3 +522,79 @@ fn walk_files() {
     }
     println!("{places} places in {time:?}");
 }
+
+/// A fraction of `a` and `b` in `m:oMath`.
+fn fraction() -> String {
+    let run = |letter: &str| format!("<m:r><m:t>{letter}</m:t></m:r>");
+    format!(
+        "<m:oMath><m:f><m:num>{}</m:num><m:den>{}</m:den></m:f></m:oMath>",
+        run("a"),
+        run("b")
+    )
+}
+
+fn with_math(content: &str) -> Document {
+    const MATH: &str = r#"xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math""#;
+    document(&format!("<w:p {MATH}>{content}</w:p>"))
+}
+
+#[test]
+fn an_equation_stands_in_the_text() {
+    let renderer = platform();
+    let layout = laid_out(&with_math(&format!(
+        "<w:r><w:t>to</w:t></w:r>{}<w:r><w:t>go</w:t></w:r>",
+        fraction()
+    )));
+    let painter = PagePainter::new(renderer.render_interface().clone());
+    let (wrong, count) = walk(&layout, &painter, usize::MAX);
+    assert!(wrong.is_empty(), "{wrong:#?}");
+    assert_eq!(count, 6, "the equation is one letter");
+
+    let locator = layout.locator(&painter);
+    let at = Position::new(StoryId::BODY, Path::top(0), 2);
+    let place = locator.equation(&at, 0).expect("its place");
+    let [part] = place.parts.as_slice() else {
+        panic!("one part");
+    };
+    let math = crate::equations::Position::new(0, 0);
+    let (above, below) = (math.inside(0, 0), math.inside(1, 0));
+    let caret = |at| place.caret(at).expect("a caret").place.bounds();
+    assert!(caret(&above).bottom() <= caret(&below).y + 2.0);
+    let under = place.beside(&above, caret(&above).x, false);
+    assert_eq!(under.map(|under| under.path), Some(below.path.clone()));
+    assert_eq!(place.beside(&below, caret(&below).x, false), None);
+
+    // A click on the letter below the line finds it from the page.
+    let center = caret(&below).center();
+    let hit = locator
+        .hit(part.page, (center.x, center.y), crate::Reach::Body)
+        .and_then(|hit| hit.equation)
+        .expect("the equation");
+    assert_eq!((hit.position, hit.at), (at, below));
+    let whole = crate::equations::Selection {
+        anchor: math.clone(),
+        focus: math.at(1),
+    };
+    assert_eq!(place.selection(&whole).len(), 1);
+}
+
+#[test]
+fn an_equation_alone_is_in_the_middle() {
+    let renderer = platform();
+    let layout = laid_out(&with_math(&format!(
+        "<m:oMathPara>{}</m:oMathPara>",
+        fraction()
+    )));
+    let painter = PagePainter::new(renderer.render_interface().clone());
+    let locator = layout.locator(&painter);
+    let at = Position::new(StoryId::BODY, Path::top(0), 0);
+    let place = locator.equation(&at, 0).expect("its place");
+    let whole = crate::equations::Selection {
+        anchor: crate::equations::Position::new(0, 0),
+        focus: crate::equations::Position::new(0, 1),
+    };
+    let (_, patch) = place.selection(&whole)[0];
+    // The text is from 100 to 500.
+    let middle = patch.bounds().center().x;
+    assert!((middle - 300.0).abs() < 1.0, "{middle}");
+}

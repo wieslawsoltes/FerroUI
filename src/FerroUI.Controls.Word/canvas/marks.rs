@@ -41,6 +41,7 @@ impl WordCanvas {
             return;
         };
         self.find_marks(&session);
+        let in_equation = self.equation_marks();
         let known = self.marks.borrow();
         let shows_comments = session.view_options().shows_comments;
         for view in self.views.borrow().iter() {
@@ -73,6 +74,8 @@ impl WordCanvas {
                     add(FOUND, patches.collect());
                 }
                 add(SELECTED, self.selected_patches(editor, locator, page));
+                let here = in_equation.iter().filter(|(at, _)| *at == page);
+                add(SELECTED, here.map(|(_, patch)| *patch).collect());
                 all
             });
             view.set_marks(marks);

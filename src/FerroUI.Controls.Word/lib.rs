@@ -22,6 +22,7 @@ mod colors;
 mod commands;
 mod describe;
 mod dialogs;
+mod equations;
 mod files;
 mod menus;
 mod panes;
@@ -40,6 +41,10 @@ pub use canvas::{Motion, PageView, WordCanvas, WordOverlay, WordTool};
 pub use clipboard::PasteOption;
 pub use commands::{CommandState, WordCommand};
 pub use dialogs::WordDialog;
+pub use equations::{
+    equation_structures, equation_symbols, equation_tiles, known_equations, EquationContent,
+    EquationGroup, EquationItem,
+};
 pub use panes::WordPane;
 pub use register_types::{register_classes, register_types, ASSEMBLY};
 pub use ruler::WordRuler;

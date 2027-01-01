@@ -13,6 +13,7 @@ mod case;
 mod comment;
 mod control;
 mod convert;
+mod equation;
 mod fields;
 mod find;
 mod format;

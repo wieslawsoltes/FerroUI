@@ -217,6 +217,9 @@ impl WordCanvas {
         }
         self.draw_composed(context);
         self.draw_control(context);
+        for area in self.equation_frames() {
+            frame(context, None, &pen(CONTROL, 1.0), area);
+        }
         self.draw_object(context);
         if matches!(&*self.drag.borrow(), Drag::None) {
             if let Some((.., place)) = self.table_handle() {

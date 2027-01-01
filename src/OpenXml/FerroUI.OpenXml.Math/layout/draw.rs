@@ -207,8 +207,16 @@ impl MathLayout {
                 color,
                 glyphs,
             } => {
-                let run = glyph_run(typeface, *size, glyphs);
-                scene.glyphs(run.platform_impl_with(render), solid_brush(*color));
+                // A renderer takes the glyphs of a run to be on its baseline when it asks whether
+                // a part of the window has any of them, so each height gets a run of its own.
+                let mut glyphs = glyphs.clone();
+                glyphs.sort_by(|one, other| {
+                    (one.2.total_cmp(&other.2)).then(one.1.total_cmp(&other.1))
+                });
+                for line in glyphs.chunk_by(|one, other| one.2 == other.2) {
+                    let run = glyph_run(typeface, *size, line);
+                    scene.glyphs(run.platform_impl_with(render), solid_brush(*color));
+                }
             }
             Ink::Text {
                 run,

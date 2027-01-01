@@ -30,6 +30,8 @@ pub struct Options {
     pub hidden_text: bool,
     /// Shows the codes of fields and not their results.
     pub field_codes: bool,
+    /// Shows dotted boxes for the empty places of equations.
+    pub placeholders: bool,
 }
 
 pub(crate) type Rgb = [u8; 3];
