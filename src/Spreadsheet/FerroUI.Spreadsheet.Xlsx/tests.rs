@@ -1,0 +1,491 @@
+use crate::{read, write, write_as, DrawingObject, EmbeddedPart, FileFormat, PartContent, RelatedPart, RelatedTarget, Source};
+use ferroui_openxml::{ct, rel, schema, Element, Ns, Package};
+use ferroui_spreadsheet_core::conditional::{
+    ConditionKind, ConditionalFormat, Icon, IconSet, IconSetKind, TextCondition, Threshold,
+};
+use ferroui_spreadsheet_core::drawing::{Anchor, Drawing, DrawingContent, Marker, Picture, Sparkline, SparklineGroup, SparklineKind};
+use ferroui_spreadsheet_core::filter::{
+    AutoFilter, FilterColumn, FilterCondition, FilterCriteria, SortBy, SortKey, SortState, Table, TableColumn, TableStyleInfo,
+    TotalsFunction,
+};
+use ferroui_spreadsheet_core::formula::{parse_formula, FormulaKind};
+use ferroui_spreadsheet_core::style::{Fill, StyleChange};
+use ferroui_spreadsheet_core::validation::{ComparisonOperator, DataValidation, ValidationKind};
+use ferroui_spreadsheet_core::worksheet::{Comment, Hyperlink, RichText, TextRun, ThreadEntry};
+use ferroui_spreadsheet_core::{
+    Calculator, CellRef, CellValue, Color, DefinedName, Environment, Expression, Formula, RangeRef, SheetId, StructureChange,
+    StyleId, Workbook, Worksheet,
+};
+use std::sync::Arc;
+
+fn cell(text: &str) -> CellRef {
+    text.parse().unwrap()
+}
+
+fn range(text: &str) -> RangeRef {
+    text.parse().unwrap()
+}
+
+fn expression(text: &str) -> Arc<Expression> {
+    Arc::new(parse_formula(text).unwrap())
+}
+
+fn set(sheet: &mut Worksheet, at: &str, text: &str) {
+    let at = cell(at);
+    match text.strip_prefix('=') {
+        Some(formula) => sheet.cells.set_formula(at, Some(Arc::new(Formula::parse(formula, at).unwrap()))),
+        None => sheet.cells.set_value(at, &text.parse().map_or_else(|_| CellValue::text(text), CellValue::Number)),
+    }
+}
+
+/// All of a workbook as text, but for the numbers of worksheets and the order of names.
+fn describe(workbook: &Workbook) -> String {
+    let name_of = |id| workbook.sheet(id).map(|sheet| &sheet.name);
+    let mut names: Vec<String> = workbook
+        .names
+        .iter()
+        .map(|name| format!("{} {:?} {} {:?}", name.name, name.sheet.map(name_of), name.expression, name.comment))
+        .collect();
+    names.sort();
+    let mut text = format!(
+        "{:?}\n{:?}\n{:?}\n{:?}\n{:?}\n",
+        names, workbook.calculation, workbook.protection, workbook.palette, workbook.styles.named
+    );
+    for sheet in workbook.sheets() {
+        sheet.cells.for_each_by_row(RangeRef::ALL, |at, cell| {
+            let formula = cell.formula.map(|formula| (formula.text(at), formula.kind));
+            let style = workbook.styles.get(cell.style);
+            text += &format!("{at} {:?} {formula:?} {:?} {style:?}\n", cell.value.to_value(), cell.runs);
+        });
+        let drawings: Vec<String> = sheet
+            .drawings
+            .iter()
+            .map(|drawing| {
+                let kind = match &drawing.content {
+                    DrawingContent::Picture(picture) => format!("{picture:?}"),
+                    DrawingContent::Other(_) => "other".to_owned(),
+                };
+                format!("{} {} {:?} {} {kind}", drawing.id, drawing.name, drawing.anchor, drawing.rotation)
+            })
+            .collect();
+        let rest = Worksheet { id: SheetId(0), cells: Default::default(), drawings: Default::default(), ..sheet.clone() };
+        text += &format!("{rest:?}\n{drawings:?}\n");
+    }
+    text
+}
+
+fn assert_same(a: &Workbook, b: &Workbook) {
+    for (a, b) in describe(a).lines().zip(describe(b).lines()) {
+        let same = a.bytes().zip(b.bytes()).take_while(|(a, b)| a == b).count().saturating_sub(40);
+        let part = |text: &str| text.chars().skip(same).take(300).collect::<String>();
+        assert!(a == b, "\n{}\n{}", part(a), part(b));
+    }
+}
+
+/// Every part of the package has to be as the schema wants it, and has to be reachable.
+fn assert_valid(file: &[u8]) {
+    let package = Package::open(file.to_vec()).unwrap();
+    for part in package.parts().iter().filter(|part| part.content_type().ends_with("xml")) {
+        let issues = schema::validate(&part.element().unwrap(), 10);
+        assert!(issues.is_empty(), "{}: {issues:?}", part.uri());
+    }
+    for part in package.parts() {
+        for item in package.rels(part.uri()).iter().filter(|item| !item.external) {
+            let target = package.resolve(part.uri(), &item.id);
+            assert!(target.is_some_and(|target| package.part(&target).is_some()), "{} -> {}", part.uri(), item.target);
+        }
+    }
+}
+
+fn picture(data: &[u8]) -> Picture {
+    Picture { data: data.into(), content_type: ct::PNG.into(), crop: [0, 1000, 0, 2500] }
+}
+
+fn drawing(id: u32, content: DrawingContent) -> Drawing {
+    let marker = |row, column| Marker { cell: CellRef::new(row, column), column_offset: 100, row_offset: 200 };
+    Drawing {
+        id,
+        name: format!("Drawing {id}").into(),
+        description: "What it shows".into(),
+        anchor: Anchor::TwoCells { from: marker(1, 1), to: marker(9, 5), behavior: Default::default() },
+        rotation: 0,
+        flip_horizontal: false,
+        flip_vertical: false,
+        is_hidden: false,
+        is_locked: true,
+        is_printed: true,
+        content,
+    }
+}
+
+/// A chart with the values of a range.
+fn chart(formula: &str) -> DrawingContent {
+    let c = |local: &str| Element::new(Ns::C, local);
+    let values = c("val").with_child(c("numRef").with_child(c("f").with_text(formula)));
+    let series = c("ser")
+        .with_child(c("idx").with_attr("val", "0"))
+        .with_child(c("order").with_attr("val", "0"))
+        .with_child(values);
+    let bars = c("barChart")
+        .with_child(c("barDir").with_attr("val", "col"))
+        .with_child(series)
+        .with_child(c("axId").with_attr("val", "1"))
+        .with_child(c("axId").with_attr("val", "2"));
+    let axis = |kind: &str, id: &str, other: &str, place: &str| {
+        let scale = c("scaling").with_child(c("orientation").with_attr("val", "minMax"));
+        let attribute = |local: &str, value: &str| c(local).with_attr("val", value);
+        c(kind)
+            .with_child(attribute("axId", id))
+            .with_child(scale)
+            .with_child(attribute("delete", "0"))
+            .with_child(attribute("axPos", place))
+            .with_child(attribute("crossAx", other))
+    };
+    let plot = c("plotArea")
+        .with_child(c("layout"))
+        .with_child(bars)
+        .with_child(axis("catAx", "1", "2", "b"))
+        .with_child(axis("valAx", "2", "1", "l"));
+    let space = c("chartSpace").with_declaration(Ns::C).with_child(c("chart").with_child(plot));
+    let part = EmbeddedPart {
+        uri: "/xl/charts/chart1.xml".into(),
+        content_type: ct::CHART.into(),
+        content: PartContent::Markup(Arc::new(space)),
+        related: Vec::new(),
+    };
+    let related = vec![RelatedPart { id: "rId1".into(), rel_type: rel::CHART.into(), target: RelatedTarget::Part(Arc::new(part)) }];
+    let xdr = |local: &str| Element::new(Ns::XDR, local);
+    let a = |local: &str| Element::new(Ns::A, local);
+    let zero = |local: &str, x: &str, y: &str| a(local).with_attr(x, "0").with_attr(y, "0");
+    let properties = xdr("cNvPr").with_attr("id", "1").with_attr("name", "");
+    let data = a("graphicData")
+        .with_attr("uri", "http://schemas.openxmlformats.org/drawingml/2006/chart")
+        .with_child(c("chart").with_attr_ns(Ns::R, "id", "rId1"));
+    let frame = xdr("graphicFrame")
+        .with_attr("macro", "")
+        .with_child(xdr("nvGraphicFramePr").with_child(properties).with_child(xdr("cNvGraphicFramePr")))
+        .with_child(xdr("xfrm").with_child(zero("off", "x", "y")).with_child(zero("ext", "cx", "cy")))
+        .with_child(a("graphic").with_child(data));
+    DrawingContent::Other(Arc::new(DrawingObject::new(frame, related)))
+}
+
+fn chart_formulas(sheet: &Worksheet) -> Vec<String> {
+    let mut formulas = Vec::new();
+    for drawing in &*sheet.drawings {
+        let DrawingContent::Other(payload) = &drawing.content else { continue };
+        let object = payload.as_any().downcast_ref::<DrawingObject>().unwrap();
+        object.chart().unwrap().markup().unwrap().visit(&mut |element| {
+            if element.is(Ns::C, "f") {
+                formulas.push(element.text());
+            }
+        });
+    }
+    formulas
+}
+
+/// A workbook with something of everything.
+fn sample() -> Workbook {
+    let mut workbook = Workbook::default();
+    let first = workbook.active_sheet;
+    let second = workbook.push_sheet("Other data").unwrap();
+    let bold = StyleChange { bold: Some(true), fill: Some(Fill::solid(Color::rgb(0xFF_E0_00))), ..Default::default() };
+    let styles = Arc::make_mut(&mut workbook.styles);
+    let header = styles.changed(StyleId(0), &bold);
+    let date = styles.changed(StyleId(0), &StyleChange { number_format: Some("yyyy\\-mm\\-dd;@".into()), ..Default::default() });
+    let font = styles.get(header).font.clone();
+
+    let sheet = workbook.sheet_mut(first).unwrap();
+    for (column, name) in ["Name", "Count", "Price", "Total"].into_iter().enumerate() {
+        sheet.cells.set_value(CellRef::new(0, column as u32), &CellValue::text(name));
+        sheet.cells.set_style(CellRef::new(0, column as u32), header);
+    }
+    for (row, (name, count, price)) in [("Apples", "3", "1.25"), ("Pears", "5", "0.5"), ("Plums", "8", "0.1")].into_iter().enumerate() {
+        for (column, text) in [("A", name), ("B", count), ("C", price)] {
+            set(sheet, &format!("{column}{}", row + 2), text);
+        }
+    }
+    let total = Arc::new(Formula::parse("[@Count]*[@Price]", cell("D2")).unwrap());
+    for row in 1..4 {
+        sheet.cells.set_formula(CellRef::new(row, 3), Some(total.clone()));
+    }
+    let column = |id, name: &str| TableColumn { id, name: name.into(), ..Default::default() };
+    let filter = AutoFilter {
+        range: range("A1:D4"),
+        columns: vec![FilterColumn {
+            column: 1,
+            criteria: Some(FilterCriteria::Custom {
+                conditions: vec![FilterCondition { operator: ComparisonOperator::GreaterThan, value: "2".into() }],
+                all: false,
+            }),
+            show_button: true,
+        }],
+        sort: Some(SortState {
+            range: range("A2:D4"),
+            keys: vec![SortKey { range: range("B2:B4"), by: SortBy::Value, is_descending: false, custom_list: None }],
+            case_sensitive: false,
+            by_columns: false,
+        }),
+    };
+    sheet.tables = Arc::new(vec![Table {
+        id: 1,
+        name: "Fruit".into(),
+        comment: None,
+        range: range("A1:D5"),
+        has_header: true,
+        has_totals: true,
+        columns: vec![
+            TableColumn { totals_label: Some("Total".into()), ..column(1, "Name") },
+            column(2, "Count"),
+            column(3, "Price"),
+            TableColumn { totals_function: TotalsFunction::Sum, formula: Some(expression("Fruit[[#This Row],[Count]]*Fruit[[#This Row],[Price]]")), ..column(4, "Total") },
+        ],
+        filter: Some(filter),
+        style: TableStyleInfo { name: Some("TableStyleMedium2".into()), row_stripes: true, ..Default::default() },
+    }]);
+    set(sheet, "A5", "Total");
+    set(sheet, "D5", "=SUBTOTAL(109,[Total])");
+    for (at, text) in [
+        ("F1", "=SORT(A2:A4)"),
+        ("G1", "=LET( x, SUM(B2:B4),\n     x * 2 )"),
+        ("H1", "=\"<&>\"&'Other data'!A1&_xlfn.NOT.YET.KNOWN(1)"),
+        ("I1", "=IFERROR(1/0,\"none\")"),
+        ("J1", "line\r\nbreak _x0041_ \u{1}"),
+        ("K1", " spaces "),
+        ("L1", "=F1#"),
+    ] {
+        set(sheet, at, text);
+    }
+    let sum = Formula::new(Expression::clone(&expression("SUM(B2:B4*C2:C4)")), cell("F6"), FormulaKind::Array(range("F6:F6")));
+    sheet.cells.set_formula(cell("F6"), Some(Arc::new(sum)));
+    sheet.cells.set_value(cell("M1"), &CellValue::Number(45_000.0));
+    sheet.cells.set_style(cell("M1"), date);
+    sheet.cells.set_value(cell("N1"), &CellValue::text("plain and bold"));
+    let mut rich = sheet.cells.cell(cell("N1"));
+    rich.runs = Some([TextRun { length: 10, font: None }, TextRun { length: 4, font: Some(Arc::new(font)) }].into());
+    sheet.cells.set_cell(cell("N1"), rich);
+
+    sheet.merges = Arc::new(vec![range("F8:H9")]);
+    sheet.view.frozen = (1, 1);
+    sheet.view.top_left = cell("B2");
+    sheet.view.zoom = 125;
+    sheet.view.selection = vec![range("B3:C4")];
+    sheet.view.active_cell = cell("B3");
+    sheet.tab_color = Some(Color::theme(4, 0.4));
+    Arc::make_mut(&mut sheet.columns).change(5, 7, |column| (column.size, column.is_custom_size) = (Some(14.5), true));
+    Arc::make_mut(&mut sheet.rows).change(7, 7, |row| (row.size, row.is_custom_size) = (Some(30.0), true));
+    sheet.hyperlinks = Arc::new(vec![
+        Hyperlink {
+            range: range("I1"),
+            target: Some("https://example.com/?a=1&b=2".into()),
+            location: None,
+            tooltip: Some("Go \"there\"".into()),
+            display: None,
+        },
+        Hyperlink { range: range("I2:I3"), target: None, location: Some("'Other data'!A1".into()), tooltip: None, display: None },
+    ]);
+    let format = |ranges: &str, kind, style: StyleChange| ConditionalFormat {
+        ranges: vec![range(ranges)],
+        kind,
+        style,
+        stop_if_true: false,
+        is_pivot: false,
+    };
+    let red = StyleChange { font_color: Some(Color::rgb(0xC0_00_00)), ..Default::default() };
+    let custom = IconSet {
+        kind: IconSetKind::ThreeTrafficLights1,
+        thresholds: vec![(Threshold::Percent(0.0), true), (Threshold::Percent(33.0), true), (Threshold::Percent(67.0), false)],
+        show_value: false,
+        is_reversed: false,
+        custom: Some(vec![None, Some(Icon { set: IconSetKind::ThreeFlags, index: 1 }), None]),
+    };
+    sheet.conditional_formats = Arc::new(vec![
+        format("B2:B4", ConditionKind::DataBar(Box::default()), Default::default()),
+        format("C2:C4", ConditionKind::ColorScale(vec![(Threshold::Minimum, Color::rgb(0xFF_FF_FF)), (Threshold::Percentile(50.0), Color::rgb(0xFF_EB_84)), (Threshold::Maximum, Color::rgb(0x63_BE_7B))]), Default::default()),
+        format("D2:D4", ConditionKind::IconSet(Box::new(custom)), Default::default()),
+        format("A2:A4", ConditionKind::Text { condition: TextCondition::BeginsWith, text: "P\"".into(), formula: None }, red.clone()),
+        format("A2:D4", ConditionKind::Formula(expression("$B2>'Other data'!$A$1")), red.clone()),
+        format("A2:D4", ConditionKind::Top { rank: 10, is_percent: true, is_bottom: false }, red),
+    ]);
+    let validation = |ranges: &str, formula: &str| DataValidation {
+        ranges: vec![range(ranges)],
+        kind: ValidationKind::List,
+        formula1: Some(expression(formula)),
+        allow_blank: true,
+        prompt_title: "Fruit".into(),
+        prompt: "Pick one\nof the list".into(),
+        ..Default::default()
+    };
+    sheet.validations = Arc::new(vec![validation("A2:A4", "\"Apples,Pears\""), validation("B2:B4", "'Other data'!$A$1:$A$3")]);
+    let group = Arc::new(SparklineGroup { kind: SparklineKind::Column, show_high: true, ..Default::default() });
+    let source = |text: &str| match &*expression(text) {
+        Expression::Reference(reference) => Some(reference.clone()),
+        _ => None,
+    };
+    sheet.sparklines = Arc::new(vec![
+        Sparkline { cell: cell("E2"), source: source("Sheet1!B2:D2"), group: group.clone() },
+        Sparkline { cell: cell("E3"), source: source("Sheet1!B3:D3"), group },
+    ]);
+    let text = |text: &str| RichText { text: text.into(), runs: None };
+    let entry = |id: u32, author: &str, text: &str| ThreadEntry {
+        id: format!("{{00000000-0000-4000-8000-{id:012}}}").into(),
+        author: author.into(),
+        time: "2026-03-01T10:00:00.00".into(),
+        text: text.into(),
+    };
+    let note = Comment { author: "Ann".into(), text: text("A note <1>"), is_visible: true, bounds: Some([60.0, 3.0, 120.0, 75.0]), thread: Vec::new(), is_resolved: false };
+    let thread = Comment {
+        author: "Ann".into(),
+        text: text("Is this right?"),
+        is_visible: false,
+        bounds: None,
+        thread: vec![entry(1, "Ann", "Is this right?"), entry(2, "Ben", "Yes & no")],
+        is_resolved: true,
+    };
+    sheet.comments = Arc::new([(cell("B2"), note), (cell("C3"), thread)].into());
+    let picture = |id, data| drawing(id, DrawingContent::Picture(picture(data)));
+    sheet.drawings = Arc::new(vec![picture(2, b"one"), picture(3, b"two"), picture(4, b"one"), drawing(5, chart("Sheet1!$B$2:$B$4"))]);
+
+    let other = workbook.sheet_mut(second).unwrap();
+    for (at, text) in [("A1", "4"), ("A2", "x"), ("A3", "=Sheet1!B2"), ("B1", "=Limit*2")] {
+        set(other, at, text);
+    }
+    other.drawings = Arc::new(vec![drawing(2, chart("Sheet1!$C$2:$C$4")), drawing(3, chart("'Other data'!$A$1:$A$3"))]);
+    let name = |name: &str, sheet, text: &str| DefinedName {
+        name: name.into(),
+        sheet,
+        expression: expression(text),
+        comment: None,
+        is_hidden: false,
+    };
+    workbook.set_name(name("Limit", None, "'Other data'!$A$1")).unwrap();
+    workbook.set_name(name("_xlnm.Print_Area", Some(first), "Sheet1!$A$1:$H$20")).unwrap();
+    Calculator::new().calculate_all(&mut workbook, &Environment::default());
+    workbook
+}
+
+#[test]
+fn a_new_workbook_reads_as_it_was_written() {
+    let workbook = sample();
+    let file = write(&workbook, &Source::default()).unwrap();
+    if let Some(path) = std::env::var_os("XLSX_SAMPLE") {
+        std::fs::write(path, &file).unwrap();
+    }
+    assert_valid(&file);
+    let (again, source) = read(file.clone()).unwrap();
+    assert_eq!(source.format(), FileFormat::Workbook);
+    let sheet = again.active().unwrap();
+    assert_eq!(sheet.cells.formula(cell("F1")).unwrap().kind, FormulaKind::Dynamic);
+    assert_eq!(sheet.spills.get(&cell("F1")), Some(&range("F1:F3")));
+    assert_eq!(sheet.cells.formula(cell("G1")).unwrap().text(cell("G1")), "LET( x, SUM(B2:B4),\n     x * 2 )");
+    assert_same(&workbook, &again);
+
+    // One picture is in the file twice, and one chart for each drawing.
+    let package = Package::open(file).unwrap();
+    let count = |folder: &str| package.parts().iter().filter(|part| part.uri().starts_with(folder)).count();
+    assert_eq!((count("/xl/media/"), count("/xl/charts/")), (2, 3));
+}
+
+#[test]
+fn a_file_that_did_not_change_is_written_as_it_was() {
+    let file = write(&sample(), &Source::default()).unwrap();
+    let (workbook, source) = read(file.clone()).unwrap();
+    let (before, after) = (Package::open(file).unwrap(), Package::open(write(&workbook, &source).unwrap()).unwrap());
+    assert_eq!(before.parts().len(), after.parts().len());
+    for part in before.parts() {
+        assert_eq!(part.data().unwrap(), after.part(part.uri()).unwrap().data().unwrap(), "{}", part.uri());
+    }
+}
+
+#[test]
+fn only_the_changed_worksheet_is_written_again() {
+    let (mut workbook, source) = read(write(&sample(), &Source::default()).unwrap()).unwrap();
+    let second = workbook.sheet_named("Other data").unwrap().id;
+    set(workbook.sheet_mut(second).unwrap(), "A2", "changed");
+    let file = write(&workbook, &source).unwrap();
+    assert_valid(&file);
+    let after = Package::open(file.clone()).unwrap();
+    let same = |uri: &str| source.package().part(uri).unwrap().data().unwrap() == after.part(uri).unwrap().data().unwrap();
+    assert!(same("/xl/worksheets/sheet1.xml") && same("/xl/charts/chart1.xml") && !same("/xl/worksheets/sheet2.xml"));
+    let (again, _) = read(file).unwrap();
+    assert_same(&workbook, &again);
+    // The text that is not in the workbook any more is not in its file either.
+    let strings = after.part("/xl/sharedStrings.xml").unwrap().data().unwrap();
+    let strings = String::from_utf8_lossy(&strings);
+    assert!(strings.contains("<t>changed</t>") && !strings.contains("<t>x</t>"), "{strings}");
+}
+
+#[test]
+fn worksheets_come_go_and_get_other_names() {
+    let (mut workbook, source) = read(write(&sample(), &Source::default()).unwrap()).unwrap();
+    let (first, second) = (workbook.active_sheet, workbook.sheet_named("Other data").unwrap().id);
+    workbook.rename_sheet(first, "Fruit's").unwrap();
+    let copy = workbook.copy_sheet(second, 0).unwrap();
+    workbook.change_structure(first, StructureChange::InsertRows { at: 0, count: 2 }).unwrap();
+    assert_eq!(chart_formulas(workbook.sheet(second).unwrap()), ["'Fruit''s'!$C$4:$C$6", "'Other data'!$A$1:$A$3"]);
+    let file = write(&workbook, &source).unwrap();
+    assert_valid(&file);
+    let (again, source) = read(file).unwrap();
+    assert_same(&workbook, &again);
+    let position = |workbook: &Workbook, id: SheetId| workbook.sheet_position(id).unwrap();
+    assert_eq!(again.active().unwrap().name, workbook.active().unwrap().name);
+    assert_eq!(chart_formulas(again.sheet_at(position(&workbook, copy)).unwrap()).len(), 2);
+
+    let mut workbook = again;
+    let gone = workbook.sheet_named("Fruit's").unwrap().id;
+    workbook.remove_sheet(gone).unwrap();
+    let file = write(&workbook, &source).unwrap();
+    assert_valid(&file);
+    let package = Package::open(file.clone()).unwrap();
+    let left: Vec<&str> = package.parts().iter().map(|part| part.uri()).collect();
+    assert!(!left.iter().any(|uri| ["table", "media", "comments", "vml", "threaded"].iter().any(|part| uri.contains(part))), "{left:?}");
+    assert_eq!(left.iter().filter(|uri| uri.contains("/charts/")).count(), 4);
+    assert_same(&workbook, &read(file).unwrap().0);
+}
+
+#[test]
+fn a_style_of_a_changed_sheet_keeps_the_others() {
+    let (mut workbook, source) = read(write(&sample(), &Source::default()).unwrap()).unwrap();
+    let italic = StyleChange { italic: Some(true), ..Default::default() };
+    let style = Arc::make_mut(&mut workbook.styles).changed(StyleId(0), &italic);
+    let second = workbook.sheet_named("Other data").unwrap().id;
+    let sheet = workbook.sheet_mut(second).unwrap();
+    sheet.cells.set_style(cell("A1"), style);
+    // A cell without a format in a row that has one.
+    Arc::make_mut(&mut sheet.rows).change(0, 0, |row| row.style = Some(style));
+    let (again, source) = read(write(&workbook, &source).unwrap()).unwrap();
+    let sheet = again.sheet_named("Other data").unwrap();
+    let is_italic = |at: &str| again.styles.get(sheet.style(cell(at))).font.italic;
+    assert!(is_italic("A1") && is_italic("C1") && !is_italic("B1") && !is_italic("A2"));
+    let mut workbook = again.clone();
+    set(workbook.sheet_mut(second).unwrap(), "A2", "y");
+    let (again, _) = read(write(&workbook, &source).unwrap()).unwrap();
+    assert_same(&workbook, &again);
+}
+
+#[test]
+fn another_format_is_another_type_of_the_main_part() {
+    let (workbook, source) = read(write(&sample(), &Source::default()).unwrap()).unwrap();
+    for format in [FileFormat::MacroWorkbook, FileFormat::Template, FileFormat::MacroTemplate, FileFormat::AddIn] {
+        let (_, source) = read(write_as(&workbook, &source, format).unwrap()).unwrap();
+        assert_eq!(source.format(), format);
+        assert_eq!(FileFormat::from_extension(format.extension()), Some(format));
+    }
+}
+
+#[test]
+fn damaged_files_are_errors() {
+    let file = write(&sample(), &Source::default()).unwrap();
+    let package = Package::open(file.clone()).unwrap();
+    for part in package.parts() {
+        for data in [&b""[..], b"<", b"<a", b"<x:y/>", b"<worksheet/>", &part.data().unwrap()[..part.size() as usize / 2]] {
+            let mut package = package.clone();
+            package.part_mut(part.uri()).unwrap().set_data(data.to_vec());
+            // It may be read without that part, but must not stop the program.
+            let _ = read(package.save().unwrap());
+        }
+        let mut package = package.clone();
+        package.remove_part(part.uri());
+        let _ = read(package.save().unwrap());
+    }
+    assert!(read(b"no file".to_vec()).is_err());
+}

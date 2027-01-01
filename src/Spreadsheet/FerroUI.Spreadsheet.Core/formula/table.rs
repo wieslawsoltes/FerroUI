@@ -129,7 +129,8 @@ impl TableReference {
             ([], None) if is_file || self.table.is_none() => f.write_str("[]"),
             ([], None) => Ok(()),
             ([keyword], None) => f.write_str(keyword),
-            ([], Some((name, None))) => {
+            // Spaces around a name are part of it in brackets of its own only.
+            ([], Some((name, None))) if name.trim().len() == name.len() => {
                 f.write_str("[")?;
                 write_name(f, name)?;
                 f.write_str("]")

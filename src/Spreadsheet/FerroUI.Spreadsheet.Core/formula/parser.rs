@@ -5,6 +5,7 @@ use super::expression::{
 };
 use super::table::TableReference;
 use crate::address::{parse_column_name, MAX_ROWS};
+use crate::calc::file_prefix;
 use crate::value::ErrorKind;
 use std::fmt;
 use std::sync::Arc;
@@ -452,8 +453,16 @@ impl<'a> Parser<'a> {
 /// The name of a function as the model keeps it. Files write newer functions with a prefix.
 fn function_name(word: &str) -> Arc<str> {
     let upper = word.to_uppercase();
-    let name = upper.strip_prefix("_XLFN.").unwrap_or(&upper);
-    name.strip_prefix("_XLWS.").or_else(|| name.strip_prefix("_XLPM.")).unwrap_or(name).into()
+    if let Some(name) = upper.strip_prefix("_XLPM.") {
+        return name.into();
+    }
+    let Some(prefixed) = upper.strip_prefix("_XLFN.") else { return upper.into() };
+    let name = prefixed.strip_prefix("_XLWS.").unwrap_or(prefixed);
+    if matches!(name, "SINGLE" | "ANCHORARRAY") || !file_prefix(name).is_empty() {
+        return name.into();
+    }
+    // A function of a later version has to get the same name in a file again.
+    format!("{}{name}", if name.len() < prefixed.len() { "_xlfn._xlws." } else { "_xlfn." }).into()
 }
 
 /// Files write the parameters of `LET` and `LAMBDA` with a prefix.
@@ -571,6 +580,7 @@ mod tests {
             ("= sum( a1 , 2 ) ", "SUM(A1,2)"),
             ("=_xlfn._xlws.FILTER(A1:A3,B1:B3)", "FILTER(A1:A3,B1:B3)"),
             ("=_xlfn.LET(_xlpm.x,1,_xlpm.x+1)", "LET(x,1,x+1)"),
+            ("=_XLFN.NOT.YET.KNOWN(1)", "_xlfn.NOT.YET.KNOWN(1)"),
             ("=true", "TRUE"),
             ("=1.50", "1.5"),
             ("=Sheet1!#REF!", "#REF!"),

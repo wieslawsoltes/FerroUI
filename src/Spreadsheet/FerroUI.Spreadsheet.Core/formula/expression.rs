@@ -163,6 +163,8 @@ pub enum Expression {
     Invoke { function: Box<Expression>, arguments: Vec<Expression> },
     /// The rows of `{1,2;3,4}`.
     Array(Vec<Vec<Expression>>),
+    /// A formula of a file that this crate cannot read. It stays as it is and results in `#NAME?`.
+    Unknown(Arc<str>),
 }
 
 impl Expression {
@@ -395,6 +397,7 @@ impl Writer<'_, '_> {
             Expression::Boolean(value) => self.f.write_str(if *value { "TRUE" } else { "FALSE" }),
             Expression::Error(error) => error.fmt(self.f),
             Expression::Missing => Ok(()),
+            Expression::Unknown(text) => self.f.write_str(text),
             Expression::Reference(reference) => reference.fmt(self.f),
             Expression::Name { sheet, name } => {
                 if let Some(sheet) = sheet {

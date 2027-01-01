@@ -10,5 +10,6 @@ mod value;
 pub use calculator::{Calculator, Recalculation};
 pub use evaluate::{evaluate, Environment, Evaluator, Lambda};
 pub(crate) use functions::file_prefix;
-pub use functions::{function_names, is_known_function};
+pub(crate) use functions::with_intersections;
+pub use functions::{can_be_array, can_be_array_with, function_names, is_known_function, legacy_form};
 pub use value::{compare, AreaRef, Array, Value};

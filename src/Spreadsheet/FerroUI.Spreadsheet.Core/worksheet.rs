@@ -204,6 +204,17 @@ pub enum Visibility {
     VeryHidden,
 }
 
+/// What a tab of the workbook holds.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum SheetKind {
+    #[default]
+    Worksheet,
+    /// A chart that fills the window: the only one of the drawings. There are no cells.
+    Chart,
+    /// A sheet of Excel 4 macros or a dialog of Excel 5, which files keep and nothing shows.
+    Other,
+}
+
 /// A hyperlink on a range of cells.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Hyperlink {
@@ -372,6 +383,7 @@ pub struct Scenario {
 #[derive(Clone, Debug)]
 pub struct Worksheet {
     pub id: SheetId,
+    pub kind: SheetKind,
     pub name: Arc<str>,
     /// A name that stays when the worksheet is renamed; macros use it.
     pub code_name: Option<Arc<str>>,
@@ -412,6 +424,7 @@ impl Worksheet {
     pub fn new(id: SheetId, name: impl Into<Arc<str>>) -> Self {
         Self {
             id,
+            kind: SheetKind::Worksheet,
             name: name.into(),
             code_name: None,
             visibility: Visibility::Visible,

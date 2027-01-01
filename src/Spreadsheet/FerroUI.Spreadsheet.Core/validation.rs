@@ -75,6 +75,8 @@ pub struct DataValidation {
     pub prompt: Arc<str>,
     pub error_title: Arc<str>,
     pub error: Arc<str>,
+    /// How the input method for East Asian text is set while the cell is edited, such as `hiragana`.
+    pub input_method: Option<Arc<str>>,
 }
 
 impl Default for DataValidation {
@@ -94,6 +96,7 @@ impl Default for DataValidation {
             prompt: "".into(),
             error_title: "".into(),
             error: "".into(),
+            input_method: None,
         }
     }
 }

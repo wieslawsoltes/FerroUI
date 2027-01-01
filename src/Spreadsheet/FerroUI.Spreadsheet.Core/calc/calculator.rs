@@ -1251,7 +1251,7 @@ mod tests {
             row_input: Some(cell("A2").1),
             column_input: Some(cell("A1").1),
         };
-        let formula = Formula { expression: crate::formula::Expression::Missing, origin: anchor, kind };
+        let formula = Formula::new(crate::formula::Expression::Missing, anchor, kind);
         book.workbook.sheet_mut(sheet).unwrap().cells.set_formula(anchor, Some(Arc::new(formula)));
         book.calculate();
         let values: Vec<i64> = ["F2", "G2", "F3", "G3"].iter().map(|cell| book.number(cell).round() as i64).collect();

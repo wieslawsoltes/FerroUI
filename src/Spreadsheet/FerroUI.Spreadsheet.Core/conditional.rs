@@ -55,6 +55,26 @@ pub struct DataBar {
     pub direction: BarDirection,
 }
 
+impl Default for DataBar {
+    /// The blue bars that Excel makes.
+    fn default() -> Self {
+        Self {
+            minimum: Threshold::AutomaticMinimum,
+            maximum: Threshold::AutomaticMaximum,
+            color: Color::rgb(0x63_8E_C6),
+            border_color: None,
+            negative_color: Some(Color::rgb(0xFF_00_00)),
+            negative_border_color: None,
+            axis_color: Some(Color::BLACK),
+            is_gradient: true,
+            show_value: true,
+            lengths: (0, 100),
+            axis: BarAxis::default(),
+            direction: BarDirection::default(),
+        }
+    }
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum IconSetKind {
     ThreeArrows,
@@ -186,6 +206,8 @@ pub struct ConditionalFormat {
     /// What changes in a cell that fulfils the condition.
     pub style: StyleChange,
     pub stop_if_true: bool,
+    /// The cells are those of a field of a pivot table.
+    pub is_pivot: bool,
 }
 
 impl ConditionalFormat {
