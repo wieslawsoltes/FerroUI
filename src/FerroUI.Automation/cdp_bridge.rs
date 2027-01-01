@@ -919,6 +919,7 @@ impl CdpBridgeServer {
                 "--disable-gpu",
                 "about:blank",
             ])
+            .stdin(Stdio::null())
             .stdout(Stdio::null())
             .stderr(Stdio::null());
         #[cfg(target_os = "linux")]
@@ -1150,13 +1151,18 @@ impl CdpBridgeServer {
 impl Drop for CdpBridgeServer {
     fn drop(&mut self) {
         self.stop();
-        if let Some(mut child) = self.chrome_child.take() {
-            // Attempt a graceful `Browser.close` before falling back to process-group SIGKILL so
-            // Chromium flushes and releases its user-data-dir locks cleanly.
+        #[cfg(windows)]
+        let had_job = self._child_job.is_some();
+        #[cfg(not(windows))]
+        let had_job = false;
+
+        let mut chrome_child = self.chrome_child.take();
+        if let Some(ref mut child) = chrome_child {
+            // Attempt a graceful `Browser.close` so Chromium flushes and releases profile locks.
             if let Ok(mut ws) = connect_ws_configured(
                 &self.chrome_browser_ws,
-                Some(Duration::from_millis(300)),
-                Some(Duration::from_millis(300)),
+                Some(Duration::from_millis(200)),
+                Some(Duration::from_millis(200)),
             ) {
                 let _ = ws.send(Message::Text(
                     json!({ "id": 1, "method": "Browser.close", "params": {} })
@@ -1165,27 +1171,37 @@ impl Drop for CdpBridgeServer {
                 ));
                 let _ = ws.close(None);
             }
-            let deadline = Instant::now() + Duration::from_millis(400);
-            let mut exited = false;
+            let deadline = Instant::now() + Duration::from_millis(250);
             while Instant::now() < deadline {
                 if let Ok(Some(_)) = child.try_wait() {
-                    exited = true;
+                    chrome_child = None;
                     break;
                 }
                 thread::sleep(Duration::from_millis(20));
             }
-            if !exited {
+        }
+        // On Windows, closing the Job Object (`JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`) terminates
+        // both Chromium (with all GPU/renderer/crashpad helpers) and the launched app instantly
+        // in the kernel, avoiding slow `taskkill.exe` invocations that block shutdown.
+        #[cfg(windows)]
+        {
+            let _ = self._child_job.take();
+        }
+        if let Some(mut child) = chrome_child {
+            if had_job {
+                let _ = child.kill();
+                let _ = child.wait();
+            } else {
                 kill_child_tree(&mut child);
             }
         }
         if let Some(mut app) = self.app_child.take() {
-            kill_child_tree(&mut app);
-        }
-        // On Windows, close the Job Object before removing user_data_dir so Chromium helper
-        // processes (GPU/renderer/crashpad) are terminated and release file locks first.
-        #[cfg(windows)]
-        {
-            let _ = self._child_job.take();
+            if had_job {
+                let _ = app.kill();
+                let _ = app.wait();
+            } else {
+                kill_child_tree(&mut app);
+            }
         }
         if let Some(dir) = self.user_data_dir.take() {
             remove_dir_with_retries(&dir);
@@ -2895,6 +2911,7 @@ fn launch_ferroui_with_cdp(config: LaunchConfig, timeout: Duration) -> Result<(S
     let mut cmd = ProcessCommand::new(&config.executable);
     cmd.args(&config.args)
         .env("FERROUI_CDP_PORT", "0")
+        .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
     if let Some(dir) = &config.working_dir {
