@@ -75,6 +75,7 @@ impl PresentationSession {
 
     /// A session with a renderer that was made for it, such as one that draws charts of its own.
     pub fn with_renderer(renderer: Rc<SlideRenderer>, document: Presentation) -> Rc<Self> {
+        renderer.images().add_vector_reader(ferroui_controls_office::svg_reader());
         let mut editor = Editor::new(renderer, document);
         editor.set_now(Some(now()));
         Rc::new(Self {

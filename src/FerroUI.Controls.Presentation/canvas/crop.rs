@@ -32,13 +32,14 @@ impl SlideCanvas {
     /// Begins to crop the selected picture, or ends it.
     pub fn toggle_crop(&self) -> bool {
         if self.cropped.take().is_none() {
+            self.leave_points();
             let picture = self.read(|editor| {
                 let id = editor.selection().single()?;
                 editor.laid().shape(id)?.shape.picture_fill().map(|_| id)
             });
             self.cropped.set(picture.flatten());
         }
-        self.overlay.invalidate_visual();
+        self.notify_mode();
         self.cropped.get().is_some()
     }
 

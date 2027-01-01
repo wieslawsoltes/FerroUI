@@ -506,7 +506,7 @@ fn a_transform_survives_the_way_into_a_group_and_back() {
 }
 
 /// A picture of two by one pixels.
-fn picture() -> Arc<[u8]> {
+pub(super) fn picture() -> Arc<[u8]> {
     let data: &[u8] = b"\
         \x89PNG\x0d\x0a\x1a\x0a\x00\x00\x00\x0dIHDR\x00\x00\x00\x02\x00\x00\x00\x01\x08\x06\x00\x00\x00\xf4\x22\
         \x7f\x8a\x00\x00\x00\x0eIDATx\xdac\xf8\xcf\xc0\xf0\x1f\x04\x01\x10\xf8\x03\xfdS\xfd\x8f\x19\x00\x00\x00\
@@ -637,6 +637,34 @@ fn shapes_are_copied_with_all_they_need() {
     assert!(!color.is_scheme_color());
     assert!(square.style.is_none());
     check(&two);
+}
+
+#[test]
+fn slides_of_another_file_are_inserted() {
+    let source = deck(&["one", "two", "three"]);
+    let mut target = deck(&["own", "last"]);
+    target.select_slides(&[0], 0);
+    assert!(target.insert_slides(source.document(), &[0, 2], PasteLook::Destination));
+    assert_eq!(titles(&target), ["own", "one", "three", "last"]);
+    assert_eq!((target.selected_slides(), target.slide()), (&[1, 2][..], Some(2)));
+    assert!(!target.insert_slides(source.document(), &[], PasteLook::Destination));
+    assert!(target.insert_slides(source.document(), &[1], PasteLook::Source));
+    assert_eq!(titles(&target), ["own", "one", "three", "two", "last"]);
+    check(&target);
+    target.undo();
+    target.undo();
+    assert_eq!(titles(&target), ["own", "last"]);
+}
+
+#[test]
+fn a_theme_of_a_file_changes_colors_and_fonts() {
+    let mut editor = deck(&["one"]);
+    let theme = crate::model::Design::all()[3].build().theme(0);
+    let masters = editor.document().layout_count(0);
+    assert!(editor.apply_theme_file(&crate::model::ThemeFile::Theme(theme.clone()), false));
+    let back = check(&editor);
+    assert_eq!((&back.theme(0).colors, &back.theme(0).fonts), (&theme.colors, &theme.fonts));
+    assert_eq!(back.layout_count(0), masters);
 }
 
 #[test]

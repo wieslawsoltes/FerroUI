@@ -5,6 +5,7 @@ mod caret;
 mod chart;
 mod crop;
 mod keyboard;
+mod nodes;
 mod overlay;
 mod pointer;
 mod target;
@@ -12,6 +13,7 @@ mod text_client;
 mod tools;
 
 pub(crate) use keyboard::platform_keys;
+pub use nodes::NodeCommand;
 pub use overlay::SlideOverlay;
 pub(crate) use overlay::{brush, pen};
 pub use tools::EditorTool;
@@ -66,6 +68,8 @@ pub struct SlideCanvas {
     pointer: Cell<Option<Point>>,
     /// The picture that is cropped.
     cropped: Cell<Option<u32>>,
+    /// The shape whose points are edited.
+    nodes: nodes::NodeState,
     client: RefCell<Option<Rc<SlideTextClient>>>,
     /// Whether text of an input method that is not finished is in the document.
     composing: Cell<bool>,
@@ -183,6 +187,7 @@ impl SlideCanvas {
             points: RefCell::default(),
             pointer: Cell::new(None),
             cropped: Cell::new(None),
+            nodes: Default::default(),
             client: RefCell::default(),
             composing: Cell::new(false),
             is_read_only: Cell::new(false),
@@ -230,6 +235,7 @@ impl SlideCanvas {
     fn on_changed(&self, change: SessionChange) {
         if change.view || change.reset {
             self.cropped.set(None);
+            self.leave_points();
             self.points.borrow_mut().clear();
             *self.drag.borrow_mut() = Drag::None;
             self.composing.set(false);
@@ -238,6 +244,9 @@ impl SlideCanvas {
             let selected = self.read(|editor| editor.selection().single()).flatten();
             if self.cropped.get().is_some() && self.cropped.get() != selected {
                 self.cropped.set(None);
+            }
+            if self.edited_points().is_some_and(|shape| Some(shape) != selected) {
+                self.leave_points();
             }
         }
         self.refresh();

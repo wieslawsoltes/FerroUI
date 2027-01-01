@@ -121,14 +121,21 @@ impl SlideCanvas {
             self.edit(|editor| editor.leave_text());
         }
         *self.tool.borrow_mut() = tool;
+        self.leave_points();
+        self.notify_mode();
+        self.update_cursor();
+    }
+
+    /// Says that the canvas does something else with the pointer now.
+    pub(super) fn notify_mode(&self) {
         for (_, handler) in self.tool_handlers.snapshot().iter() {
             handler();
         }
         self.overlay.invalidate_visual();
-        self.update_cursor();
     }
 
-    /// Calls a handler when another tool is chosen, also by the end of a drawing.
+    /// Calls a handler when another tool is chosen, also by the end of a drawing, and when a picture
+    /// is cropped or the points of a shape are edited.
     pub fn tool_changed(&self, handler: impl Fn() + 'static) -> Subscription {
         let handlers = Rc::clone(&self.tool_handlers);
         let token = handlers.add(Rc::new(handler));

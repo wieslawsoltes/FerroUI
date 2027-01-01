@@ -63,6 +63,7 @@ impl SlideCanvas {
         let word = e.key_modifiers.intersects(keys.whole_word_text_action_modifiers);
         match e.key {
             Key::Escape => self.escape(),
+            Key::Back | Key::Delete if self.delete_node() => true,
             Key::Back => self.edit(|editor| delete(editor, false, word)).unwrap_or(false),
             Key::Delete => self.edit(|editor| delete(editor, true, word)).unwrap_or(false),
             Key::Enter if !self.points.borrow().is_empty() => self.finish_path(false),
@@ -129,7 +130,10 @@ impl SlideCanvas {
             return true;
         }
         if self.cropped.take().is_some() {
-            self.overlay.invalidate_visual();
+            self.notify_mode();
+            return true;
+        }
+        if self.leave_points() {
             return true;
         }
         self.edit(|editor| {

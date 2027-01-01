@@ -7,6 +7,7 @@ mod fill;
 pub(crate) mod form;
 mod format;
 mod gradient_bar;
+mod reuse;
 mod rows;
 mod selection;
 
@@ -33,6 +34,7 @@ pub(crate) fn create(kind: EditorPane) -> Rc<dyn Pane> {
         EditorPane::Animation => animation::AnimationPane::create(),
         EditorPane::Comments => comments::CommentsPane::create(),
         EditorPane::Selection => selection::SelectionPane::create(),
+        EditorPane::Reuse => reuse::ReusePane::create(),
     }
 }
 
