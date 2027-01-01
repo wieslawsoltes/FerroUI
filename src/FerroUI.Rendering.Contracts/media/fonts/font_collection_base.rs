@@ -833,7 +833,8 @@ impl FontCollectionBase {
                 continue;
             };
 
-            if !covers(candidate) {
+            // A simulated typeface serves only the style it was made for.
+            if candidate.font_simulations() != FontSimulations::None || !covers(candidate) {
                 continue;
             }
 
@@ -1358,6 +1359,16 @@ impl FontCollectionBase {
             .or_else(|| Self::try_get_nearest_match_core(glyph_typefaces, key, true))
     }
 
+    /// Whether a typeface can stand in for a style that is not its own.
+    ///
+    /// A simulated bold or oblique typeface answers only the request it was made for: as the
+    /// nearest match of a regular style it would show regular text in bold, and a simulation made
+    /// from it starts again from the plain font and loses the first one.
+    fn can_stand_in(glyph_typeface: &GlyphTypeface, is_last_resort: bool) -> bool {
+        glyph_typeface.is_last_resort() == is_last_resort
+            && glyph_typeface.font_simulations() == FontSimulations::None
+    }
+
     fn try_get_nearest_match_core(
         glyph_typefaces: &GlyphTypefaceMap,
         mut key: FontCollectionKey,
@@ -1403,7 +1414,7 @@ impl FontCollectionBase {
         glyph_typefaces
             .values()
             .flatten()
-            .find(|typeface| is_last_resort == typeface.is_last_resort())
+            .find(|typeface| Self::can_stand_in(typeface, is_last_resort))
             .cloned()
     }
 
@@ -1483,7 +1494,7 @@ impl FontCollectionBase {
             let effective_stretch = FontStretch::from_i32(effective_stretch)?;
 
             match glyph_typefaces.get(&FontCollectionKey { stretch: effective_stretch, ..key }) {
-                Some(Some(glyph_typeface)) if glyph_typeface.is_last_resort() == is_last_resort => {
+                Some(Some(glyph_typeface)) if Self::can_stand_in(glyph_typeface, is_last_resort) => {
                     Some(glyph_typeface.clone())
                 }
                 _ => None,
@@ -1531,7 +1542,7 @@ impl FontCollectionBase {
 
         let try_get_with_weight = |effective_weight: i32| -> Option<Rc<GlyphTypeface>> {
             match glyph_typefaces.get(&FontCollectionKey { weight: FontWeight(effective_weight), ..key }) {
-                Some(Some(glyph_typeface)) if glyph_typeface.is_last_resort() == is_last_resort => {
+                Some(Some(glyph_typeface)) if Self::can_stand_in(glyph_typeface, is_last_resort) => {
                     Some(glyph_typeface.clone())
                 }
                 _ => None,
