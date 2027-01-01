@@ -112,11 +112,13 @@ jobs:
         shell: bash
         run: |
           BIN="$(pwd)/target/dist/${{ matrix.bin }}"
-          TMP_CFG=$(mktemp -d)
+          rm -rf target/cli-smoke-tmp
+          mkdir -p target/cli-smoke-tmp
+          TMP_CFG="$(cd target/cli-smoke-tmp && pwd -W 2>/dev/null || pwd)"
           export FERROUI_CONFIG_DIR="$TMP_CFG"
           "$BIN" --version
           "$BIN" doctor --target "${{ matrix.target_flag }}" --json > "$TMP_CFG/doctor.json"
-          python3 -c "import json; d=json.load(open('$TMP_CFG/doctor.json')); assert d['schema_version']==1 and len(d['probes'])>0"
+          python3 -c "import json, sys; d=json.load(sys.stdin); assert d['schema_version']==1 and len(d['probes'])>0" < "$TMP_CFG/doctor.json"
           "$BIN" doctor --target "${{ matrix.target_flag }}" --markdown | grep -q "<details>"
           "$BIN" setup --cli --non-interactive --dry-run --target "${{ matrix.target_flag }}"
           "$BIN" config set defaults.theme winui3
@@ -128,6 +130,7 @@ jobs:
           (cd "$TMP_CFG/smoke-app" && "$BIN" add view Dashboard)
           test -f "$TMP_CFG/smoke-app/src/views/dashboard.rs"
           printf '{"jsonrpc":"2.0","id":1,"method":"tools/list","params":{}}\n' | "$BIN" mcp | grep -q "ferroui_doctor"
+          rm -rf target/cli-smoke-tmp
 
       - name: Upload Linux ferroui binary for bare-container test
         if: matrix.os == 'ubuntu-latest'
