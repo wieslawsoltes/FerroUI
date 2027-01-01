@@ -2,10 +2,10 @@
 //! galleries of a ribbon or a pane have them.
 
 use crate::canvas::WordCanvas;
-use crate::scene_target::SceneTarget;
 use crate::session::WordSession;
 use ferroui_base::media::{Color, DrawingContext};
 use ferroui_base::{Matrix, Rect};
+use ferroui_controls_office::SceneTarget;
 use ferroui_controls_office::{Tile, TileGroup};
 use ferroui_drawingml::color::Rgba;
 use ferroui_word_layout::equations::{

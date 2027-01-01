@@ -1,11 +1,12 @@
 //! The commands of the editor that need nothing else to run, or only a dialog. Menus, the ribbon
 //! and the keys all run the same ones.
 
-use crate::canvas::WordCanvas;
+use crate::canvas::{WordCanvas, WordTool};
 use crate::clipboard::PasteOption;
 use crate::dialogs::WrapStyle;
 use crate::panes::WordPane;
-use ferroui_base::input::{Key, KeyGesture, KeyModifiers};
+use crate::word_editor::ZoomMode;
+use ferroui_base::input::{Key, KeyEventArgs, KeyGesture, KeyModifiers};
 use ferroui_word_layout::equations::LetterStyle;
 use ferroui_word_model::chars;
 use ferroui_word_model::edit::{Action, Editor, Format, Selection, Toggle};
@@ -62,6 +63,8 @@ commands! {
     Open = "Open", C, O;
     Save = "Save", C, S;
     SaveAs = "Save As", 0, F12;
+    Print = "Print", C, P;
+    ExportPdf = "Export to PDF";
     Undo = "Undo", C, Z;
     Redo = "Redo", C, Y;
     Repeat = "Repeat", 0, F4;
@@ -73,6 +76,8 @@ commands! {
     PasteMerge = "Merge Formatting";
     CopyFormat = "Copy Formatting", C | S, C;
     PasteFormat = "Paste Formatting", C | A, V;
+    /// Gives the format of the selected text to the next one that is selected.
+    FormatPainter = "Format Painter";
     SelectAll = "Select All", C, A;
     SelectSimilar = "Select Text with Similar Formatting";
 
@@ -129,6 +134,7 @@ commands! {
 
     LineBreak = "Line Break";
     PageBreak = "Page Break", C, Enter;
+    BlankPage = "Blank Page";
     ColumnBreak = "Column Break", C | S, Enter;
     SectionNextPage = "Next Page";
     SectionContinuous = "Continuous";
@@ -191,6 +197,7 @@ commands! {
     LastColumn = "Last Column";
     BandedColumns = "Banded Columns";
     TableToText = "Convert to Text";
+    DrawTable = "Draw Table";
 
     EditHeader = "Edit Header";
     EditFooter = "Edit Footer";
@@ -203,6 +210,11 @@ commands! {
     ShowGridlines = "View Gridlines";
     ShowRulers = "Ruler";
     ShowComments = "Show Comments";
+    ZoomIn = "Zoom In";
+    ZoomOut = "Zoom Out";
+    Zoom100 = "100%";
+    ZoomPageWidth = "Page Width";
+    ZoomWholePage = "Whole Page";
 
     BringForward = "Bring Forward";
     BringToFront = "Bring to Front";
@@ -329,6 +341,13 @@ impl WordCommand {
     pub fn icon(self) -> &'static str {
         use WordCommand as Is;
         let name = match self {
+            Is::SplitTable => "SplitTable",
+            Is::LinkToPrevious => "LinkToPrevious",
+            Is::EquationText => "EquationText",
+            Is::InsertEquationRow => "InsertRowBelow",
+            Is::InsertEquationColumn => "InsertColumnRight",
+            Is::DeleteEquationRow => "DeleteRows",
+            Is::DeleteEquationColumn => "DeleteColumns",
             Is::CopyFormat | Is::PasteFormat => "FormatPainter",
             Is::AlignLeft => "AlignTextLeft",
             Is::AlignCenter => "AlignTextCenter",
@@ -373,6 +392,11 @@ impl WordCommand {
             Is::RemoveControl => "Delete",
             Is::ControlDialog | Is::OptionsDialog => "Settings",
             Is::OpenLink | Is::LinkDialog => "InsertLink",
+            Is::ExportPdf => "Export",
+            Is::BlankPage => "Page",
+            Is::Zoom100 => "ZoomTo100",
+            Is::ZoomPageWidth => "PageWidth",
+            Is::ZoomWholePage => "OnePage",
             Is::FindNext | Is::FindPrevious => "Find",
             Is::GoTo => "CrossReference",
             Is::FontDialog => "Font",
@@ -426,6 +450,24 @@ impl WordCommand {
             }
         }
         Some(KeyGesture::new(key, all))
+    }
+
+    /// The command that keys run, as an application outside of the editor gets them.
+    pub fn of_keys(keys: &KeyEventArgs) -> Option<Self> {
+        let command = crate::canvas::platform_keys().command_modifiers;
+        Self::of_key(keys.key, keys.key_modifiers, command)
+    }
+
+    /// The keys for the command as the platform writes them.
+    pub fn keys_text(self) -> Option<String> {
+        let command = crate::canvas::platform_keys().command_modifiers;
+        self.gesture(command).map(|keys| keys.to_string())
+    }
+
+    /// The command opens or closes a pane, which takes the keys then.
+    pub fn opens_pane(self) -> bool {
+        use WordCommand::*;
+        WordPane::of(self).is_some() || matches!(self, Find | Replace | GoTo | NewComment)
     }
 
     /// The command for a key.
@@ -489,6 +531,13 @@ impl WordCommand {
                 | Open
                 | Save
                 | SaveAs
+                | Print
+                | ExportPdf
+                | ZoomIn
+                | ZoomOut
+                | Zoom100
+                | ZoomPageWidth
+                | ZoomWholePage
                 | OptionsDialog
                 | ProtectDialog
                 | StylesPane
@@ -503,7 +552,11 @@ impl WordCommand {
     fn is_question(self) -> bool {
         use WordCommand::*;
         let name = format!("{self:?}");
-        name.ends_with("Dialog") || matches!(self, TableToText | ChangePicture | InsertPicture)
+        name.ends_with("Dialog")
+            || matches!(
+                self,
+                TableToText | ChangePicture | InsertPicture | Print | ExportPdf
+            )
     }
 
     /// The command opens a dialog, so its name ends with dots in a menu.
@@ -512,7 +565,7 @@ impl WordCommand {
     }
 
     /// The command turns something on or off, or chooses one of several.
-    pub(crate) fn is_option(self) -> bool {
+    pub fn is_option(self) -> bool {
         use WordCommand::*;
         self.wrap().is_some()
             || self.cell_align().is_some()
@@ -549,6 +602,10 @@ impl WordCommand {
                     | EquationDisplay
                     | EquationText
                     | Crop
+                    | FormatPainter
+                    | DrawTable
+                    | ZoomPageWidth
+                    | ZoomWholePage
             )
     }
 
@@ -904,6 +961,31 @@ impl WordCanvas {
             Is::LineBreak => edit(&mut |editor| editor.insert_break(chars::LINE_BREAK)),
             Is::PageBreak => edit(&mut |editor| editor.insert_break(chars::PAGE_BREAK)),
             Is::ColumnBreak => edit(&mut |editor| editor.insert_break(chars::COLUMN_BREAK)),
+            Is::BlankPage => edit(&mut |editor| {
+                editor.change(Action::Break, |editor| {
+                    editor.insert_break(chars::PAGE_BREAK) && editor.insert_break(chars::PAGE_BREAK)
+                })
+            }),
+            Is::FormatPainter => match self.tool() {
+                WordTool::FormatPainter { .. } => {
+                    self.set_tool(WordTool::Select);
+                    true
+                }
+                _ if self.copy_format() => {
+                    self.set_tool(WordTool::FormatPainter { keeps: false });
+                    true
+                }
+                _ => false,
+            },
+            Is::DrawTable => {
+                let is_on = self.tool() == WordTool::Table;
+                self.set_tool(if is_on {
+                    WordTool::Select
+                } else {
+                    WordTool::Table
+                });
+                true
+            }
             Is::SectionNextPage => section(SectionStart::NextPage),
             Is::SectionContinuous => section(SectionStart::Continuous),
             Is::SectionEvenPage => section(SectionStart::EvenPage),
@@ -1146,6 +1228,10 @@ impl WordCanvas {
                 align.is_some() && align == command.cell_align()
             }),
             Is::Crop => self.is_cropping(),
+            Is::FormatPainter => matches!(self.tool(), WordTool::FormatPainter { .. }),
+            Is::DrawTable => self.tool() == WordTool::Table,
+            Is::ZoomPageWidth => self.zoom_mode() == Some(ZoomMode::PageWidth),
+            Is::ZoomWholePage => self.zoom_mode() == Some(ZoomMode::WholePage),
             Is::PasteFormat => session.copied_format().is_some(),
             _ => command.wrap().is_some() && self.object_wrap() == command.wrap(),
         };

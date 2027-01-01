@@ -26,11 +26,12 @@ mod equations;
 mod files;
 mod flyouts;
 mod menus;
+mod numbers;
 mod panes;
+mod print;
 mod register_types;
 mod ruler;
 mod rust_paths;
-mod scene_target;
 mod session;
 #[cfg(test)]
 mod tests;
@@ -46,8 +47,11 @@ pub use equations::{
     equation_structures, equation_symbols, equation_tiles, known_equations, EquationContent,
     EquationGroup, EquationItem,
 };
-pub use flyouts::{FlyoutChoices, FlyoutRow, WordFlyout};
+pub use ferroui_word_layout::Markup;
+pub use flyouts::{document_tile, FlyoutChoices, FlyoutRow, WordFlyout};
+pub use numbers::{WordContext, WordNumber};
 pub use panes::WordPane;
+pub use print::{PaperFit, WordPrintOptions};
 pub use register_types::{register_classes, register_types, ASSEMBLY};
 pub use ruler::WordRuler;
 pub use session::{CopiedFormat, PageFlow, SessionChange, ViewOptions, WordSession};

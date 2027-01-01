@@ -1950,3 +1950,22 @@ fn effects_of_text_are_those_of_shapes_with_transparency() {
     editor.set_text_effects(&["glow"], &[]);
     assert!(editor.format().run.effects.is_none_or(|all| all.is_empty()));
 }
+
+#[test]
+fn counting_again_counts_the_same() {
+    let mut editor = Editor::new(Document::blank());
+    let mut counter = Counter::default();
+    editor.insert_text("One two three\nfour five");
+    let count = counter.count(editor.document(), true);
+    assert_eq!(count, editor.document().statistics(true));
+    assert_eq!((count.words, count.paragraphs), (5, 2));
+    editor.insert_table(2, 2);
+    editor.insert_text("six");
+    let count = counter.count(editor.document(), true);
+    assert_eq!(count, editor.document().statistics(true));
+    assert_eq!(count.words, 6);
+    editor.undo();
+    editor.undo();
+    let count = counter.count(editor.document(), true);
+    assert_eq!(count, editor.document().statistics(true));
+}

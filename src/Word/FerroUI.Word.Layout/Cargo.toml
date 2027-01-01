@@ -14,6 +14,11 @@ categories.workspace = true
 [lib]
 path = "lib.rs"
 
+[features]
+default = ["hyphenation"]
+# The patterns for the automatic hyphenation of 35 languages, about 1.1 MiB.
+hyphenation = ["dep:hypher"]
+
 [dependencies]
 ferroui-document-text.workspace = true
 ferroui-drawingml.workspace = true
@@ -26,6 +31,7 @@ ferroui-openxml-math.workspace = true
 ferroui-platform-core.workspace = true
 ferroui-rendering-contracts.workspace = true
 ferroui-word-model.workspace = true
+hypher = { workspace = true, optional = true }
 rustc-hash.workspace = true
 smallvec.workspace = true
 

@@ -1,0 +1,26 @@
+[package]
+name = "studio-support"
+description = "What the office sample applications share: a ribbon made from a table of commands, the File page, the bar at the bottom and the window"
+version.workspace = true
+edition.workspace = true
+# The ribbon is a component with a newer compiler than the framework.
+rust-version = "1.93"
+license.workspace = true
+repository.workspace = true
+publish = false
+autotests = false
+autobenches = false
+autoexamples = false
+
+[lib]
+path = "lib.rs"
+
+[dependencies]
+ferroribbon.workspace = true
+ferroribbon-core.workspace = true
+ferroui-base.workspace = true
+ferroui-controls.workspace = true
+ferroui-controls-office.workspace = true
+ferroui-openxml.workspace = true
+ferroui-printing.workspace = true
+ferroui-themes-winui.workspace = true

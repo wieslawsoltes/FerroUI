@@ -405,7 +405,7 @@ impl Sheet<'_> {
                 .unwrap_or_else(|| ground.with(look.ground).readable());
             let at = glyphs.baseline_origin();
             glyphs.set_baseline_origin(Point::new(at.x + line.left, at.y));
-            scene.glyphs(glyphs.platform_impl(), self.ink.plain_brush(color));
+            self.ink.letters(scene, &glyphs, color);
         }
         if self.options.marks {
             self.end_mark(scene, shape, line);
@@ -450,14 +450,14 @@ impl Sheet<'_> {
                 .as_ref()
                 .is_some_and(|effects| !effects.is_empty());
         if scale == 1.0 && !special {
-            scene.glyphs(glyphs.platform_impl(), self.ink.plain_brush(color));
+            self.ink.letters(scene, &glyphs, color);
             return;
         }
         let mut text = Scene::new();
         if special {
             self.effects(&mut text, &glyphs, color, look);
         } else {
-            text.glyphs(glyphs.platform_impl(), self.ink.plain_brush(color));
+            self.ink.letters(&mut text, &glyphs, color);
         }
         if scale == 1.0 {
             scene.append(&text);
@@ -696,7 +696,7 @@ impl Sheet<'_> {
             Some(Point::new(first * advance, baseline)),
             0,
         );
-        scene.glyphs(row.platform_impl(), self.ink.plain_brush(color));
+        self.ink.letters(scene, &row, color);
     }
 
     #[allow(clippy::too_many_arguments)] // The object with its place and its look.

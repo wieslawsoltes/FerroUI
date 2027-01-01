@@ -57,6 +57,51 @@ pub enum Action {
     Other,
 }
 
+impl Action {
+    /// The step in words, for the tip of the button that takes it back.
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Typing => "Typing",
+            Self::Backspace | Self::Delete => "Delete",
+            Self::NewParagraph => "New Paragraph",
+            Self::Break => "Break",
+            Self::Cut => "Cut",
+            Self::Paste => "Paste",
+            Self::Move => "Move",
+            Self::Format => "Text Formatting",
+            Self::ParagraphFormat => "Paragraph Formatting",
+            Self::Style => "Style",
+            Self::Design => "Document Formatting",
+            Self::List => "List",
+            Self::Indent => "Indent",
+            Self::Correct => "AutoCorrect",
+            Self::Replace => "Replace",
+            Self::InsertTable => "Insert Table",
+            Self::Table => "Table",
+            Self::InsertPicture => "Insert Picture",
+            Self::InsertShape => "Insert Shape",
+            Self::InsertObject => "Insert Object",
+            Self::Object => "Object Formatting",
+            Self::InsertField => "Insert Field",
+            Self::UpdateFields => "Update Fields",
+            Self::InsertSymbol => "Insert Symbol",
+            Self::InsertNote => "Insert Note",
+            Self::Notes => "Notes",
+            Self::Comment => "Comment",
+            Self::Bookmark => "Bookmark",
+            Self::Hyperlink => "Link",
+            Self::Section => "Page Setup",
+            Self::Header => "Header and Footer",
+            Self::Revision => "Change",
+            Self::Control => "Content Control",
+            Self::Sort => "Sort",
+            Self::Settings => "Settings",
+            Self::Properties => "Properties",
+            Self::Other => "Edit",
+        }
+    }
+}
+
 /// Blocks of a story that were replaced.
 #[derive(Debug)]
 pub(crate) struct Splice {

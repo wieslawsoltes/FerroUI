@@ -10,6 +10,10 @@ use ferroui_base::platform::storage::{
 use ferroui_base::threading::Dispatcher;
 use ferroui_base::{Ref, Visual};
 use ferroui_controls::TopLevel;
+use ferroui_printing::{
+    PrintDialogOptions, PrintJob, PrintJobResult, PrintSettings, PrintTicket,
+    TopLevelPrintExtensions,
+};
 use ferroui_word_model::{docx, Document};
 use std::future::Future;
 use std::io::{Read, Write};
@@ -47,6 +51,13 @@ async fn read(file: &Rc<dyn IStorageFile>) -> Result<Vec<u8>, String> {
         .and_then(|mut stream| stream.read_to_end(&mut data))
         .map_err(|error| error.to_string())?;
     Ok(data)
+}
+
+async fn write(file: &Rc<dyn IStorageFile>, data: &[u8]) -> Result<(), String> {
+    let stream = file.open_write_async().await;
+    stream
+        .and_then(|mut stream| stream.write_all(data).and_then(|()| stream.flush()))
+        .map_err(|error| error.to_string())
 }
 
 /// The path of a file on this computer; absent for one of another kind, such as in a browser.
@@ -130,7 +141,7 @@ impl WordEditor {
     }
 
     pub(crate) fn new_document(&self) -> bool {
-        self.ask_to_save(|this| {
+        self.leave(|this| {
             if let Some(session) = this.session() {
                 session.open(Document::blank(), None);
             }
@@ -138,7 +149,7 @@ impl WordEditor {
     }
 
     pub(crate) fn open_file(&self) -> bool {
-        self.ask_to_save(|this| {
+        self.leave(|this| {
             this.run_files("Open", |session, storage| async move {
                 let options = FilePickerOpenOptions::new().with_file_type_filter(vec![documents()]);
                 let files = storage.open_file_picker_async(options).await;
@@ -153,8 +164,34 @@ impl WordEditor {
         })
     }
 
+    /// Opens a file of this computer. What was changed in the other one is asked for first.
+    pub fn open_path(&self, path: &Path) -> bool {
+        let path = path.to_owned();
+        self.leave(move |this| {
+            let data = std::fs::read(&path).map_err(|error| error.to_string());
+            match data.and_then(|data| read_document(&data)) {
+                Ok(document) => {
+                    if let Some(session) = this.session() {
+                        session.open(document, Some(&path));
+                    }
+                }
+                Err(error) => this.tell("Open", &format!("{}: {error}", path.display())),
+            }
+        })
+    }
+
     /// Saves to the file that the document is from, or to another one.
     pub(crate) fn save_file(&self, elsewhere: bool) -> bool {
+        self.save_and(elsewhere, |_| {})
+    }
+
+    /// Saves, and goes on when that was done.
+    pub(crate) fn save_and(
+        &self,
+        elsewhere: bool,
+        then: impl FnOnce(&WordEditor) + 'static,
+    ) -> bool {
+        let this: Ref<Self> = self.to_ref();
         self.run_files("Save", move |session, storage| async move {
             let document = session.document();
             let data = docx::write_bytes(&document, Default::default());
@@ -165,32 +202,85 @@ impl WordEditor {
             if let Some(path) = path.clone().filter(is_kept).filter(|_| !elsewhere) {
                 write_path(&path, &data).map_err(|error| error.to_string())?;
                 session.saved_to(Some(&path));
+                then(&this);
                 return Ok(());
             }
-            let stem = path.as_ref().and_then(|path| path.file_stem());
-            let name = match stem {
-                Some(stem) => stem.to_string_lossy().into_owned(),
-                None => document
-                    .core
-                    .title
-                    .clone()
-                    .unwrap_or_else(|| first_line(&document)),
-            };
+            let name = Self::document_name(&session);
             let mut options = FilePickerSaveOptions::new()
                 .with_default_extension("docx")
                 .with_file_type_choices(vec![kind("Word Document", &["*.docx"], &[DOCUMENT])]);
-            options.set_suggested_file_name(Some(format!("{}.docx", file_name(&name))));
+            options.set_suggested_file_name(Some(format!("{name}.docx")));
             let file = storage.save_file_picker_async(options).await;
             let Some(file) = file.map_err(|error| error.to_string())? else {
                 return Ok(());
             };
-            let stream = file.open_write_async().await;
-            stream
-                .and_then(|mut stream| stream.write_all(&data).and_then(|()| stream.flush()))
-                .map_err(|error| error.to_string())?;
+            write(&file, &data).await?;
             session.saved_to(path_of(&file).as_deref());
+            then(&this);
             Ok(())
         })
+    }
+
+    /// A name for the document: that of its file, its title or what it begins with.
+    fn document_name(session: &WordSession) -> String {
+        let path = session.path();
+        if let Some(stem) = path.as_ref().and_then(|path| path.file_stem()) {
+            return stem.to_string_lossy().into_owned();
+        }
+        let document = session.document();
+        let title = document.core.title.clone();
+        let title = title.filter(|title| !title.trim().is_empty());
+        file_name(&title.unwrap_or_else(|| first_line(&document)))
+    }
+
+    /// Writes the document into a PDF document.
+    pub(crate) fn export_pdf(&self) -> bool {
+        let print = self.print_options();
+        self.run_files("Export", move |session, storage| async move {
+            let kind = kind("PDF Document", &["*.pdf"], &["application/pdf"]);
+            let mut options = FilePickerSaveOptions::new()
+                .with_default_extension("pdf")
+                .with_file_type_choices(vec![kind]);
+            let name = Self::document_name(&session);
+            options.set_suggested_file_name(Some(format!("{name}.pdf")));
+            let file = storage.save_file_picker_async(options).await;
+            let Some(file) = file.map_err(|error| error.to_string())? else {
+                return Ok(());
+            };
+            let data = session.pdf(&print).map_err(|error| error.to_string())?;
+            write(&file, &data).await
+        })
+    }
+
+    /// Asks for a printer and its settings, with a preview of the pages, and prints. `ticket` is
+    /// the paper that is offered first, without one it is that of the document.
+    pub fn print(&self, ticket: Option<PrintTicket>) -> bool {
+        let top_level = TopLevel::get_top_level(Some(self));
+        let (Some(top_level), Some(session)) = (top_level, self.session()) else {
+            return false;
+        };
+        let (options, this) = (self.print_options(), self.to_ref());
+        let provider = top_level.print_provider();
+        let name = Self::document_name(&session);
+        let ticket = ticket.unwrap_or_else(|| options.ticket(&session));
+        let pages = session.print_pages(options);
+        Dispatcher::ui_thread().spawn_local(async move {
+            let mut dialog = PrintDialogOptions::new()
+                .with_job_name(name.clone())
+                .with_initial_settings(PrintSettings::new(None, ticket.clone()))
+                .with_document(Rc::clone(&pages));
+            dialog.page_count = Some(pages.paginate(&ticket).count());
+            let settings = match provider.show_print_dialog_async(dialog).await {
+                Ok(Some(settings)) => settings,
+                Ok(None) => return,
+                Err(error) => return this.tell("Print", &error.to_string()),
+            };
+            let job = PrintJob::new(name, pages, settings);
+            if let PrintJobResult::Failed(error) = provider.print_async(job).await {
+                this.tell("Print", &error.to_string());
+            }
+        });
+        true
     }
 
     /// Asks for a picture and puts it at the caret, or into the selected one.

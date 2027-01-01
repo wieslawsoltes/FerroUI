@@ -378,7 +378,9 @@ members = [
     "samples/SingleProjectSandbox",
     "samples/GpuInterop",
     "samples/PhysicsSandbox",
+    "samples/DocumentStudio",
     "samples/PresentationStudio",
+    "samples/StudioSupport",
     "samples/FluxRelay",
     "samples/StandaloneWindowWgpu",
     "samples/StandaloneCanvas2D",
@@ -658,6 +660,8 @@ encoding_rs = { version = "=0.8.42", default-features = false }
 # versions cannot be resolved together. The text preparation of the Pretext port (segmentation) and
 # the formatting of the ProTranslate port (locales, numbers, calendars, dates) take them from here,
 # with the compiled data and without the default features; a crate adds the features it needs.
+# The places to divide words, by the patterns of each language.
+hypher = "0.1.8"
 icu_segmenter = { version = "2.4", default-features = false, features = ["compiled_data"] }
 icu_locale_core = "2.4"
 icu_properties = "2.4"

@@ -2,7 +2,6 @@
 //! pages of the document, so it shows what the document will look like.
 
 use crate::canvas::{brush, pen};
-use crate::scene_target::SceneTarget;
 use crate::session::WordSession;
 use ferroui_base::input::InputElementImpl;
 use ferroui_base::interactivity::InteractiveImpl;
@@ -13,6 +12,7 @@ use ferroui_base::{
     StyledElementImpl, VisualImpl,
 };
 use ferroui_controls::{Control, ControlImpl};
+use ferroui_controls_office::SceneTarget;
 use ferroui_document_text::TextContext;
 use ferroui_word_layout::{Layout, Options, PaintOptions, Scene};
 use ferroui_word_model::edit::{Editor, SectionScope, Selection};

@@ -2,6 +2,7 @@
 
 use crate::context::Context;
 use crate::exclusion::Exclusions;
+use crate::hyphens::Ladder;
 use crate::node::ParagraphNode;
 use crate::shape::{LabelShape, Live, Shape, Uses};
 use crate::units::{half_points, twips};
@@ -350,10 +351,16 @@ impl Breaker<'_> {
             shrink: 0.0,
             ..LineOptions::new(0.0)
         };
+        let hyphens = context.hyphens.as_ref();
+        let hyphens = hyphens.filter(|_| self.node.props().suppress_hyphens != Some(true));
+        let mut ladder = Ladder::default();
         let end = self.room.width - metrics.end;
         let mut at = from;
         let mut top = 0.0;
         loop {
+            if let Some(hyphens) = hyphens {
+                hyphens.apply(&mut options, &ladder);
+            }
             let start = if at == 0 { text_at } else { metrics.start };
             let (next, last) = if self.free {
                 options.origin = start;
@@ -376,6 +383,9 @@ impl Breaker<'_> {
             };
             if last || next <= at && next != 0 {
                 break;
+            }
+            if let Some(made) = boxes.last() {
+                ladder.add(&made.line);
             }
             at = next;
         }

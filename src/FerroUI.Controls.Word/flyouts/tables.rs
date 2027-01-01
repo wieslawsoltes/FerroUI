@@ -58,19 +58,10 @@ fn is_usual(name: &str) -> bool {
 }
 
 fn give_style(editor: &mut Editor, (id, name): &TableStyle) {
-    let id = id.clone().or_else(|| {
-        let known = editor.document().styles.by_name(name);
-        known.map(|style| style.id.clone())
-    });
-    let id = id.or_else(|| {
-        let style = builtin_style(name)?;
-        let id = style.id.clone();
-        editor.put_style(style);
-        Some(id)
-    });
-    if let Some(id) = id {
-        editor.set_table_style(&id);
-    }
+    match id {
+        Some(id) => editor.set_table_style(id),
+        None => editor.set_table_style_by_name(name),
+    };
 }
 
 pub(super) fn style_gallery(session: &Rc<WordSession>) -> Option<Gallery> {
