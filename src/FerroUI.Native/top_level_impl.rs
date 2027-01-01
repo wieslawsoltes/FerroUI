@@ -317,6 +317,11 @@ pub struct TopLevelImpl {
 }
 
 impl TopLevelImpl {
+    #[cfg(test)]
+    pub(crate) fn new(factory: ComPtr<IFerroNativeFactory>) -> Rc<TopLevelImpl> {
+        Self::with_services(factory, TopLevelServices::default())
+    }
+
     pub(crate) fn with_services(factory: ComPtr<IFerroNativeFactory>, services: TopLevelServices) -> Rc<TopLevelImpl> {
         Rc::new(TopLevelImpl {
             window_id: WindowId::next(),
@@ -2129,6 +2134,7 @@ pub fn top_level_of(top_level: &dyn ITopLevelImpl) -> Option<&Rc<TopLevelImpl>> 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use ferroui_platform_core::FerroLocator;
     use ferroui_windowing_contracts::input::raw::{RawKeyEventType, RawPointerEventType};
     use ferroui_windowing_contracts::input::{Key, PhysicalKey, RawInputModifiers};
 
