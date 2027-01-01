@@ -112,15 +112,6 @@ impl TextInputMethodClient for WordTextClient {
 }
 
 impl WordCanvas {
-    /// What an input method is given, for the tests.
-    #[cfg(test)]
-    pub(crate) fn text_client(&self) -> Option<Rc<dyn TextInputMethodClient>> {
-        self.client
-            .borrow()
-            .clone()
-            .map(|client| client as Rc<dyn TextInputMethodClient>)
-    }
-
     /// The text that is composed and not finished.
     pub(super) fn composed_range(&self) -> Option<TextRange> {
         let client = self.client.borrow();

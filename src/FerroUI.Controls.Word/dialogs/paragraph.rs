@@ -1,8 +1,7 @@
 //! Indents, spacing and breaks of paragraphs, and their tab stops.
 
 use super::form::{
-    above, column, grid, heading, nothing, row, tabs, Check, Choice, Form, Number,
-    View,
+    above, column, grid, heading, nothing, row, tabs, Check, Choice, Form, Number, View,
 };
 use super::measure::Unit;
 use super::preview::{select_paragraph, Preview};
@@ -33,6 +32,9 @@ enum Lines {
     Multiple,
 }
 
+/// A property that is on or off.
+type Field = fn(&mut ParagraphProps) -> &mut Option<bool>;
+
 /// The fields of a paragraph. The dialog for styles has them too.
 pub(super) struct ParagraphFields {
     pub view: View,
@@ -52,7 +54,7 @@ pub(super) struct ParagraphFields {
     contextual: Check,
     checks: Vec<(
         Check,
-        fn(&mut ParagraphProps) -> &mut Option<bool>,
+        Field,
         bool, // The box says the opposite of the property.
     )>,
     last: Cell<(Option<Special>, Option<Lines>)>,
@@ -162,7 +164,6 @@ impl ParagraphFields {
             "Don't add space between paragraphs of the same style",
             props.contextual_spacing,
         );
-        type Field = fn(&mut ParagraphProps) -> &mut Option<bool>;
         let breaks: [(&str, Option<bool>, Field, bool); 6] = [
             (
                 "Widow/Orphan control",

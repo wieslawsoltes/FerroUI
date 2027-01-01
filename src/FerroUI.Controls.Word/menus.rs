@@ -115,6 +115,15 @@ impl WordEditor {
     }
 
     fn show_menu(&self, entries: Vec<Entry>, at: Point) {
+        self.open_menu(entries, at, self.canvas().clone().upcast());
+    }
+
+    /// Opens a menu at a point of the editor, as the panes do.
+    pub(crate) fn show_menu_over(&self, entries: Vec<Entry>, at: Point) {
+        self.open_menu(entries, at, self.to_ref().upcast());
+    }
+
+    fn open_menu(&self, entries: Vec<Entry>, at: Point, over: Ref<Control>) {
         let Some(format) = self.canvas().format() else {
             return;
         };
@@ -124,7 +133,7 @@ impl WordEditor {
         }
         menu.set_placement(PlacementMode::BottomEdgeAlignedLeft);
         menu.set_placement_rect(Some(Rect::from_position_size(at, Size::new(1.0, 1.0))));
-        menu.open_at(Some(&self.canvas().clone().upcast()));
+        menu.open_at(Some(&over));
     }
 
     /// The entries for the selection.

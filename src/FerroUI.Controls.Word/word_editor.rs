@@ -2,6 +2,7 @@
 
 use crate::canvas::{WordCanvas, MARGIN};
 use crate::commands::WordCommand;
+use crate::panes::{Pane, WordPane};
 use crate::ruler::WordRuler;
 use crate::session::{SessionChange, WordSession};
 use ferroui_base::input::{InputElement, InputElementImpl, KeyModifiers, PointerDeltaEventArgs};
@@ -16,7 +17,7 @@ use ferroui_base::{
 use ferroui_controls::primitives::{
     TemplateAppliedEventArgs, TemplatedControl, TemplatedControlImpl, TemplatedControlImplExt,
 };
-use ferroui_controls::{ControlImpl, ScrollViewer};
+use ferroui_controls::{Border, ControlImpl, ScrollViewer};
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
@@ -42,6 +43,8 @@ pub enum ZoomMode {
 
 #[derive(Default)]
 struct Parts {
+    /// Where the panes on the left and on the right are.
+    panes: [Option<Ref<Border>>; 2],
     scroll_viewer: Option<Ref<ScrollViewer>>,
     horizontal: Option<Ref<WordRuler>>,
     vertical: Option<Ref<WordRuler>>,
@@ -53,6 +56,9 @@ pub struct WordEditor {
     base: TemplatedControl,
     canvas: Ref<WordCanvas>,
     parts: RefCell<Parts>,
+    /// The open panes on the left and on the right.
+    panes: RefCell<[Option<Rc<Pane>>; 2]>,
+    pane_widths: [Rc<Cell<f64>>; 2],
     changes: RefCell<Option<Subscription>>,
     mode: Cell<ZoomMode>,
     is_fitting: Cell<bool>,
@@ -69,6 +75,8 @@ ferroui_base::ferro_class_info!(WordEditor {
             TemplatePart("PART_ScrollViewer", type(Ref<ScrollViewer>)),
             TemplatePart("PART_HorizontalRuler", type(Ref<WordRuler>)),
             TemplatePart("PART_VerticalRuler", type(Ref<WordRuler>)),
+            TemplatePart("PART_LeftPane", type(Ref<Border>)),
+            TemplatePart("PART_RightPane", type(Ref<Border>)),
         ],
     },
 });
@@ -119,7 +127,12 @@ impl TemplatedControlImpl for WordEditor {
         if let Some(old) = this.parts.borrow_mut().scroll_viewer.take() {
             old.set_content(None);
         }
+        for place in this.parts.borrow().panes.iter().flatten() {
+            place.set_child(None);
+        }
         let parts = Parts {
+            panes: ["PART_LeftPane", "PART_RightPane"]
+                .map(|name| e.name_scope().find_as::<Border>(name)),
             scroll_viewer: e.name_scope().find_as::<ScrollViewer>("PART_ScrollViewer"),
             horizontal: e.name_scope().find_as::<WordRuler>("PART_HorizontalRuler"),
             vertical: e.name_scope().find_as::<WordRuler>("PART_VerticalRuler"),
@@ -147,6 +160,7 @@ impl TemplatedControlImpl for WordEditor {
         }
         *this.parts.borrow_mut() = parts;
         this.update_rulers();
+        this.place_panes();
         this.fit();
     }
 }
@@ -184,6 +198,8 @@ impl WordEditor {
             base: TemplatedControl::construct(),
             canvas: WordCanvas::new(),
             parts: RefCell::default(),
+            panes: RefCell::default(),
+            pane_widths: [260.0, 300.0].map(|width| Rc::new(Cell::new(width))),
             changes: RefCell::default(),
             mode: Cell::default(),
             is_fitting: Cell::new(false),
@@ -235,7 +251,77 @@ impl WordEditor {
             WordCommand::Save => self.save_file(false),
             WordCommand::SaveAs => self.save_file(true),
             WordCommand::InsertPicture | WordCommand::ChangePicture => self.choose_picture(command),
-            _ => self.open_dialog(command),
+            WordCommand::Find => self.show_pane(WordPane::Navigation, true),
+            WordCommand::Replace => self.show_pane(WordPane::Replace, true),
+            WordCommand::GoTo => self.show_pane(WordPane::GoTo, true),
+            WordCommand::NewComment => {
+                let is_open = self.show_pane(WordPane::Comments, true);
+                if let Some(pane) = self.pane(WordPane::Comments) {
+                    pane.run(command);
+                }
+                is_open
+            }
+            _ => match WordPane::of(command) {
+                Some(pane) => {
+                    let view = self.session().map(|session| session.view_options());
+                    let is_open = view.is_some_and(|view| view.is_pane_open(pane));
+                    self.show_pane(pane, !is_open)
+                }
+                None => self.open_dialog(command),
+            },
+        }
+    }
+
+    /// Opens a pane beside the pages and moves the focus into it, or closes it.
+    pub fn show_pane(&self, pane: WordPane, is_open: bool) -> bool {
+        let Some(session) = self.session() else {
+            return false;
+        };
+        let mut view = session.view_options();
+        view.set_pane(pane, is_open);
+        session.set_view_options(view);
+        if let Some(pane) = self.pane(pane) {
+            pane.focus();
+        }
+        true
+    }
+
+    fn pane(&self, kind: WordPane) -> Option<Rc<Pane>> {
+        let panes = self.panes.borrow();
+        let mut open = panes.iter().flatten();
+        open.find(|pane| pane.kind == kind).cloned()
+    }
+
+    /// Opens and closes the panes as the options of the session say.
+    fn update_panes(&self, is_new: bool) {
+        let view = self.session().map(|session| session.view_options());
+        let wanted = view.map_or([None, None], |view| [view.left_pane, view.right_pane]);
+        let mut is_other = false;
+        for (side, wanted) in wanted.into_iter().enumerate() {
+            let known = self.panes.borrow()[side].as_ref().map(|pane| pane.kind);
+            if known == wanted && !(is_new && known.is_some()) {
+                continue;
+            }
+            is_other = true;
+            let old = self.panes.borrow_mut()[side].take();
+            if let Some(old) = old {
+                old.close();
+            }
+            let width = &self.pane_widths[side];
+            let new = wanted.and_then(|kind| Pane::open(&self.to_ref(), kind, width));
+            self.panes.borrow_mut()[side] = new;
+        }
+        if is_other {
+            self.place_panes();
+        }
+    }
+
+    fn place_panes(&self) {
+        let parts = self.parts.borrow();
+        for (place, pane) in parts.panes.iter().zip(self.panes.borrow().iter()) {
+            let Some(place) = place else { continue };
+            place.set_child(pane.as_ref().map(|pane| pane.view.clone()));
+            place.set_is_visible(pane.is_some());
         }
     }
 
@@ -245,8 +331,9 @@ impl WordEditor {
     }
 
     fn on_changed(&self, change: SessionChange) {
-        if change.options {
+        if change.options || change.reset {
             self.update_rulers();
+            self.update_panes(change.reset);
         }
         if change.reset {
             if let Some(viewer) = self.scroll_viewer() {

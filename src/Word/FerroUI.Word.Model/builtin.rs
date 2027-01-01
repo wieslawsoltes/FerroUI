@@ -108,6 +108,12 @@ pub fn table_style_names() -> Vec<String> {
     names
 }
 
+/// The names of the paragraph and character styles of the program.
+pub fn text_style_names() -> impl Iterator<Item = &'static str> {
+    let names = STYLE_NAMES.iter().copied();
+    names.filter(|name| table_style(name).is_none())
+}
+
 const TABLE_LOOKS: [&str; 7] = ["Light", "", "", "", "Dark", "Colorful", "Colorful"];
 
 fn theme_color(color: ThemeColor, rgb: [u8; 3]) -> Color {

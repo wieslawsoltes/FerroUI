@@ -114,6 +114,35 @@ impl Editor {
         })
     }
 
+    /// The text of a comment without its formatting.
+    pub fn comment_text(&self, id: u32) -> Option<String> {
+        let comment = self.document.comment(id)?;
+        let text = self.document.story(comment.story)?.plain_text();
+        Some(text.trim_end_matches('\n').to_owned())
+    }
+
+    /// Writes other text into a comment.
+    pub fn set_comment_text(&mut self, id: u32, text: &str) -> bool {
+        if !self.can_comment() || self.comment_text(id).is_none_or(|old| old == text) {
+            return false;
+        }
+        self.change(Action::Comment, |editor| {
+            // A new comment with the text, whose story the old one takes.
+            let new = editor.new_comment(text, None);
+            let comments = Arc::make_mut(&mut editor.document.comments);
+            let story = comments
+                .iter()
+                .find(|comment| comment.id == new)
+                .map(|comment| comment.story);
+            comments.retain(|comment| comment.id != new);
+            let comment = comments.iter_mut().find(|comment| comment.id == id);
+            if let Some((comment, story)) = comment.zip(story) {
+                comment.story = story;
+            }
+        });
+        true
+    }
+
     /// Notes that a thread is done, or that it is open again.
     pub fn set_comment_done(&mut self, id: u32, done: bool) -> bool {
         let Some(id) = self.document.thread_of(id).map(|comment| comment.id) else {

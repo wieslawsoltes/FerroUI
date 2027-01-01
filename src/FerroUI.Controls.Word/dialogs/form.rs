@@ -97,7 +97,7 @@ impl Form {
     }
 
     /// Lets go of everything that knows the fields.
-    fn clear(&self) {
+    pub fn clear(&self) {
         self.changed.borrow_mut().take();
         self.actions.borrow_mut().clear();
     }
@@ -459,7 +459,7 @@ impl Form {
         );
         palette.set_none(none);
         let swatch = Swatch {
-            value: Rc::new(Cell::new(value.map(|color| Picked::Color(color)))),
+            value: Rc::new(Cell::new(value.map(Picked::Color))),
             start: value.map(Picked::Color),
             colors: self.colors.clone(),
             automatic,
@@ -528,7 +528,7 @@ impl Form {
 }
 
 /// Does something when the dialog has been arranged.
-fn later(action: impl FnOnce() + 'static) {
+pub(crate) fn later(action: impl FnOnce() + 'static) {
     Dispatcher::ui_thread().post_local(action, DispatcherPriority::BACKGROUND);
 }
 
@@ -802,6 +802,10 @@ pub(crate) struct Line {
 impl Line {
     pub fn view(&self) -> View {
         self.view.clone().upcast()
+    }
+
+    pub fn text_box(&self) -> &Ref<TextBox> {
+        &self.view
     }
 
     /// Gives it several lines.

@@ -1,5 +1,6 @@
 //! The document that is edited, shared by all controls that show a part of it.
 
+use crate::panes::WordPane;
 use ferroui_base::reactive::{Disposable, IDisposable, Subscription};
 use ferroui_base::threading::{Dispatcher, DispatcherPriority};
 use ferroui_base::utilities::HandlerList;
@@ -47,6 +48,18 @@ impl SessionChange {
         reset: true,
     };
 
+    /// Both changes as one.
+    pub fn and(self, other: Self) -> Self {
+        Self {
+            document: self.document || other.document,
+            selection: self.selection || other.selection,
+            pages: self.pages || other.pages,
+            options: self.options || other.options,
+            search: self.search || other.search,
+            reset: self.reset || other.reset,
+        }
+    }
+
     pub fn is_any(self) -> bool {
         self != Self::default()
     }
@@ -75,7 +88,31 @@ pub struct ViewOptions {
     /// The text that has comments is marked.
     pub shows_comments: bool,
     pub flow: PageFlow,
+    /// The pane on the left of the pages.
+    pub left_pane: Option<WordPane>,
+    /// The pane on the right of the pages.
+    pub right_pane: Option<WordPane>,
     pub layout: Options,
+}
+
+impl ViewOptions {
+    pub fn is_pane_open(&self, pane: WordPane) -> bool {
+        [self.left_pane, self.right_pane].contains(&Some(pane))
+    }
+
+    /// Opens a pane in place of the one on its side, or closes it.
+    pub fn set_pane(&mut self, pane: WordPane, is_open: bool) {
+        let side = if pane.is_left() {
+            &mut self.left_pane
+        } else {
+            &mut self.right_pane
+        };
+        if is_open {
+            *side = Some(pane);
+        } else if *side == Some(pane) {
+            *side = None;
+        }
+    }
 }
 
 impl Default for ViewOptions {
@@ -86,6 +123,8 @@ impl Default for ViewOptions {
             shows_rulers: false,
             shows_comments: true,
             flow: PageFlow::Column,
+            left_pane: None,
+            right_pane: None,
             layout: Options::default(),
         }
     }
@@ -417,9 +456,11 @@ impl WordSession {
 fn edit(document: Document) -> Editor {
     let mut editor = Editor::new(document);
     editor.clock = Box::new(|| {
-        let now = ferroui_base::utilities::DateTime::utc_now();
+        // Word writes the local time to the minute, as if it was that of UTC. So what is typed in
+        // one minute is one change.
+        let now = ferroui_base::utilities::DateTime::now();
         Some(
-            now.to_string_with("yyyy'-'MM'-'dd'T'HH':'mm':'ss'Z'")
+            now.to_string_with("yyyy'-'MM'-'dd'T'HH':'mm':00Z'")
                 .as_str()
                 .into(),
         )

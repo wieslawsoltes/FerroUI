@@ -5,8 +5,14 @@
 extern crate self as ferroui_controls_word;
 
 // `compiled_xaml` (the compiled markup of the theme documents) and `compiled_markup` (the loader
-// table of the crate and `register()`), which the build script generates.
-ferroui_markup_xaml::include_compiled_xaml!();
+// table of the crate and `register()`), which the build script generates. It clones literals that
+// could be copied; the rest of the crate stays checked.
+#[allow(clippy::clone_on_copy)]
+mod generated {
+    ferroui_markup_xaml::include_compiled_xaml!();
+}
+#[doc(hidden)]
+pub use generated::*;
 
 #[cfg(any(test, feature = "document-assets"))]
 mod assets;
@@ -14,9 +20,11 @@ mod canvas;
 mod clipboard;
 mod colors;
 mod commands;
+mod describe;
 mod dialogs;
 mod files;
 mod menus;
+mod panes;
 mod register_types;
 mod ruler;
 mod rust_paths;
@@ -32,6 +40,7 @@ pub use canvas::{Motion, PageView, WordCanvas, WordOverlay, WordTool};
 pub use clipboard::PasteOption;
 pub use commands::{CommandState, WordCommand};
 pub use dialogs::WordDialog;
+pub use panes::WordPane;
 pub use register_types::{register_classes, register_types, ASSEMBLY};
 pub use ruler::WordRuler;
 pub use session::{CopiedFormat, PageFlow, SessionChange, ViewOptions, WordSession};

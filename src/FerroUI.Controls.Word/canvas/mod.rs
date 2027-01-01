@@ -33,7 +33,7 @@ use ferroui_base::{
     StyledElementImpl, Visual, VisualImpl, VisualImplExt, VisualTreeAttachmentEventArgs,
 };
 use ferroui_controls::{ControlImpl, Panel, PanelImpl, TopLevel};
-use ferroui_word_layout::{PaintOptions, Pale};
+use ferroui_word_layout::{PaintOptions, Pale, Reach};
 use ferroui_word_model::edit::{Editor, PlacedControl};
 use ferroui_word_model::{StoryKind, TextRange};
 pub(crate) use keyboard::platform_keys;
@@ -59,6 +59,8 @@ const PATIENCE: Duration = Duration::from_millis(60);
 const SETTLE: Duration = Duration::from_millis(90);
 
 type MenuHandler = Rc<dyn Fn(Point)>;
+type LinkHandler = Rc<dyn Fn(&str)>;
+type RequestHandler = Rc<dyn Fn(WordCommand) -> bool>;
 type ControlHandler = Rc<dyn Fn(Rect, &PlacedControl)>;
 
 /// The pages of a session.
@@ -110,13 +112,13 @@ pub struct WordCanvas {
     view_handlers: Rc<HandlerList<dyn Fn()>>,
     menu_handler: RefCell<Option<MenuHandler>>,
     /// Opens an address of a link.
-    link_handler: RefCell<Option<Rc<dyn Fn(&str)>>>,
+    link_handler: RefCell<Option<LinkHandler>>,
     /// A double click on an object that has no text.
     open_handler: RefCell<Option<Rc<dyn Fn()>>>,
     /// Shows what can be chosen for a content control.
     control_handler: RefCell<Option<ControlHandler>>,
     /// Opens the dialog or the pane of a command.
-    request_handler: RefCell<Option<Rc<dyn Fn(WordCommand) -> bool>>>,
+    request_handler: RefCell<Option<RequestHandler>>,
     repeated: RefCell<keyboard::Repeated>,
 }
 
@@ -669,6 +671,23 @@ impl WordCanvas {
         }
     }
 
+    /// Scrolls to a page and puts the caret at its start.
+    pub fn go_to_page(&self, page: usize) {
+        self.show_page(page);
+        let Some(session) = self.session() else {
+            return;
+        };
+        let start = session.layout(|layout, _| {
+            let margins = layout.page_margins(page)?;
+            Some((margins.x + 1.0, margins.y + 1.0))
+        });
+        let hit = start
+            .and_then(|point| session.locate(|_, locator| locator.hit(page, point, Reach::Body)));
+        if let Some(hit) = hit {
+            self.edit(|editor| editor.set_caret(hit.position));
+        }
+    }
+
     /// Scrolls so that a part of the text is seen.
     pub fn show_range(&self, range: &TextRange) {
         let Some(session) = self.session() else {
@@ -706,7 +725,7 @@ impl WordCanvas {
     }
 
     /// Opens the links to other documents and addresses.
-    pub fn set_link_handler(&self, handler: Option<Rc<dyn Fn(&str)>>) {
+    pub fn set_link_handler(&self, handler: Option<LinkHandler>) {
         *self.link_handler.borrow_mut() = handler;
     }
 

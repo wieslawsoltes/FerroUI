@@ -1,7 +1,6 @@
 //! Commands for whole paragraphs and for what a place belongs to.
 
 use super::{Action, Editor, Selection};
-use crate::content::*;
 use crate::props::*;
 use crate::{Path, Position, TextRange};
 
@@ -72,61 +71,13 @@ impl Editor {
         if range.end.offset == 0 && last > first && end.steps.is_empty() {
             last -= 1;
         }
-        let Some(content) = self.document.story(story) else {
+        let Some(to) = (match down {
+            true => Some(last + 2),
+            false => first.checked_sub(1),
+        }) else {
             return false;
         };
-        let count = content.blocks.len();
-        let from = if down {
-            first
-        } else {
-            let Some(before) = first.checked_sub(1) else {
-                return false;
-            };
-            before
-        };
-        let to = if down { last + 2 } else { last + 1 };
-        if to > count {
-            return false;
-        }
-        let mut blocks = content.blocks[from..to].to_vec();
-        if down {
-            blocks.rotate_right(1);
-        } else {
-            blocks.rotate_left(1);
-        }
-        // A story ends with a paragraph.
-        let ends =
-            to < count || matches!(blocks.last().map(|last| &**last), Some(Block::Paragraph(_)));
-        let all = TextRange {
-            start: Position::new(story, content.nearest(&Path::top(from)), 0),
-            end: match content
-                .paragraphs(&Path::top(to - 1), &Path::top(to - 1))
-                .last()
-            {
-                Some((path, paragraph)) => Position::new(story, path, paragraph.len()),
-                None => range.end.clone(),
-            },
-        };
-        if !ends || !self.can_edit(&all) {
-            return false;
-        }
-        self.change(Action::Move, |editor| {
-            let shift = |mut position: Position| {
-                let block = &mut position.path.block;
-                *block = if down {
-                    *block + 1
-                } else {
-                    block.saturating_sub(1)
-                };
-                position
-            };
-            let mut selection = editor.selection.clone();
-            selection.anchor = shift(selection.anchor);
-            selection.focus = shift(selection.focus);
-            editor.replace_blocks(story, &Path::top(from), to - from, blocks);
-            editor.selection = selection;
-        });
-        true
+        self.move_blocks(story, first..last + 1, to)
     }
 
     fn move_rows(&mut self, cells: &super::CellRange, down: bool) -> bool {
@@ -305,6 +256,41 @@ impl Editor {
                         Position::new(start.story, path.clone(), from),
                         Position::new(start.story, path.clone(), to),
                     )),
+                }
+            }
+        }
+        let Some(first) = found.first().cloned() else {
+            return false;
+        };
+        let mut selection = Selection::new(first.start, first.end);
+        selection.others = found.split_off(1);
+        self.select(selection);
+        true
+    }
+
+    /// Selects all text of the story with a style.
+    pub fn select_style(&mut self, id: &str) -> bool {
+        let story = self.selection.focus.story;
+        let Some(content) = self.document.story(story).cloned() else {
+            return false;
+        };
+        let resolver = self.resolver();
+        let mut found: Vec<TextRange> = Vec::new();
+        for (path, paragraph) in content.paragraphs(&content.first(), &content.last()) {
+            let mut add = |from: usize, to: usize| {
+                let place = |offset: usize| Position::new(story, path.clone(), offset);
+                match found.last_mut() {
+                    Some(last) if last.end == place(from) => last.end = place(to),
+                    _ => found.push(TextRange::new(place(from), place(to))),
+                }
+            };
+            if &**resolver.paragraph_style(&paragraph.props) == id {
+                add(0, paragraph.len());
+                continue;
+            }
+            for (from, run) in paragraph.spans() {
+                if run.props.style.as_deref() == Some(id) {
+                    add(from, from + run.length as usize);
                 }
             }
         }
