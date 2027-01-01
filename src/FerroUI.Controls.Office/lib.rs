@@ -18,6 +18,7 @@
 //! - [`diagram_layouts`] and [`diagram_colors`]: what there is to choose for SmartArt, with
 //!   [`diagram_tile`] for its pictures, and [`DiagramOutline`], the text pane.
 //! - [`format`]: the pane that formats the selected shapes and the parts of charts.
+//! - [`LANGUAGES`]: the languages that text can be in, for the spelling.
 //! - [`OfficeIcon`]: the icons of commands. A ribbon takes them as text from [`icon_text`].
 //! - [`PartsAutomationPeer`]: what screen readers find in a control that draws its parts itself.
 //! - [`SceneTarget`]: what draws a scene of DrawingML into a control.
@@ -35,6 +36,7 @@ mod equations;
 mod fonts;
 pub mod format;
 mod icons;
+mod languages;
 mod palette;
 mod palette_color;
 mod recorder;
@@ -62,6 +64,7 @@ pub use equations::{
 pub use fonts::{FontBox, FontSizeBox, FONT_SIZES};
 pub use format::{GradientBar, StopChange};
 pub use icons::{draw_icon, icon_names, icon_text, OfficeIcon};
+pub use languages::{language_name, LANGUAGES};
 pub use palette::{flyout_row, recent_colors, remember_color, ColorButton, ColorPalette};
 pub use palette_color::{PaletteColor, STANDARD_COLORS, THEME_COLORS};
 pub use register_types::{register_types, ASSEMBLY};
