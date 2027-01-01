@@ -242,6 +242,7 @@ fn write_header_field_str(fields: &mut Vec<u8>, code: u8, sig: &str, value: &str
     }
 }
 
+#[cfg(test)]
 fn write_header_field_u32(fields: &mut Vec<u8>, code: u8, value: u32) {
     pad_to(fields, 8);
     fields.push(code);
@@ -289,6 +290,7 @@ pub fn encode_method_call(
 }
 
 /// Encodes a D-Bus `METHOD_RETURN` or `SIGNAL` (used for tests and wire round-trips).
+#[cfg(test)]
 pub fn encode_reply_or_signal(
     msg_type: u8,
     serial: u32,
