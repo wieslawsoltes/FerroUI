@@ -28,6 +28,25 @@ impl ServerObjectId {
     }
 }
 
+/// Polymorphic dispatch contract for server-side composition brushes painted
+/// directly by the compositor (surface, nine-grid, mask, effect, backdrop,
+/// host backdrop, and XAML brushes) rather than handed to the drawing context.
+///
+/// Dispatching through [`IServerObject::as_painted_brush`] avoids a monolithic
+/// `downcast_ref` chain across every painted brush type so binaries that link
+/// one brush do not pull unrelated brush implementations (such as the effect
+/// graph painter or scene lighting).
+#[doc(hidden)]
+pub trait IServerPaintedBrush {
+    /// Paints this composition brush over `rect` in the coordinates of `canvas`.
+    fn paint_composition_brush(&self, canvas: &mut dyn crate::platform::IDrawingContextImpl, rect: crate::Rect);
+
+    /// Whether this brush can be painted into a bounded temporary layer in isolation.
+    fn can_isolate_painted_brush(&self, _depth: usize) -> bool {
+        false
+    }
+}
+
 /// The base contract of every server-side object (upstream
 /// `SimpleServerObject`).
 pub trait IServerObject: 'static {
@@ -59,6 +78,12 @@ pub trait IServerObject: 'static {
 
     /// The object as a brush, if it is a server-side brush.
     fn as_brush(self: Rc<Self>) -> Option<Rc<dyn IBrush>> {
+        None
+    }
+
+    /// The object as a compositor-painted brush, if it is one.
+    #[doc(hidden)]
+    fn as_painted_brush(&self) -> Option<&dyn IServerPaintedBrush> {
         None
     }
 

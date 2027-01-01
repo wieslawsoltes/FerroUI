@@ -63,6 +63,7 @@ crate::ferro_class_info!(XamlLight {
 
 crate::ferro_impl_classes!(XamlLight: FerroObjectImpl);
 
+#[crate::ferro_override]
 impl XamlLightImpl for XamlLight {
     fn get_id(_this: &Self) -> String {
         String::new()

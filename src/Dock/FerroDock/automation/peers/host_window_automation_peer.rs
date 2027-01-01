@@ -23,6 +23,7 @@ pub(crate) struct HostWindowAutomationPeer {
 ferro_class!(HostWindowAutomationPeer:WindowAutomationPeer);
 ferro_class_info!(HostWindowAutomationPeer {interfaces:[Rc<dyn IInvokeProvider> => HostWindowAutomationPeer::as_invoke_provider]});
 ferro_impl_classes!(HostWindowAutomationPeer:FerroObjectImpl,ControlAutomationPeerImpl);
+#[ferroui_base::ferro_override]
 impl AutomationPeerImpl for HostWindowAutomationPeer {
     fn get_class_name_core(_this: &Self) -> String {
         "HostWindow".into()

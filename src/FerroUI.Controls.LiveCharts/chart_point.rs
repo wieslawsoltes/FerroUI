@@ -15,6 +15,7 @@ ferro_class!(ChartPoint: FerroObject);
 ferro_class_info!(ChartPoint {
     new: ChartPoint::new
 });
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for ChartPoint {}
 impl ChartPoint {
     pub fn construct() -> Self {

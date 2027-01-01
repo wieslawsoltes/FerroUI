@@ -57,6 +57,7 @@ ferro_class! {
 
 ferro_impl_classes!(Transform3D: FerroObjectImpl);
 
+#[ferroui_base::ferro_override]
 impl Transform3DImpl for Transform3D {
     fn value(_this: &Self) -> Matrix3D {
         Matrix3D::IDENTITY
@@ -145,6 +146,7 @@ ferro_class_info!(TranslateTransform3D {
     },
 });
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for TranslateTransform3D {
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         Self::parent_on_property_changed(this, change);
@@ -152,6 +154,7 @@ impl FerroObjectImpl for TranslateTransform3D {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl Transform3DImpl for TranslateTransform3D {
     fn value(this: &Self) -> Matrix3D {
         let mut matrix = Matrix3D::IDENTITY;
@@ -247,6 +250,7 @@ ferro_class_info!(ScaleTransform3D {
     },
 });
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for ScaleTransform3D {
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         Self::parent_on_property_changed(this, change);
@@ -254,6 +258,7 @@ impl FerroObjectImpl for ScaleTransform3D {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl Transform3DImpl for ScaleTransform3D {
     fn value(this: &Self) -> Matrix3D {
         let mut matrix = Matrix3D::IDENTITY;
@@ -397,6 +402,7 @@ ferro_class_info!(RotateTransform3D {
     },
 });
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for RotateTransform3D {
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         Self::parent_on_property_changed(this, change);
@@ -407,6 +413,7 @@ impl FerroObjectImpl for RotateTransform3D {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl Transform3DImpl for RotateTransform3D {
     fn value(this: &Self) -> Matrix3D {
         let Some(rotation) = this.rotation() else {
@@ -519,6 +526,7 @@ ferro_class_info!(MatrixTransform3D {
     },
 });
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for MatrixTransform3D {
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         Self::parent_on_property_changed(this, change);
@@ -526,6 +534,7 @@ impl FerroObjectImpl for MatrixTransform3D {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl Transform3DImpl for MatrixTransform3D {
     fn value(this: &Self) -> Matrix3D {
         this.matrix()
@@ -586,6 +595,7 @@ ferro_class_info!(Transform3DGroup {
     },
 });
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for Transform3DGroup {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
@@ -610,6 +620,7 @@ impl FerroObjectImpl for Transform3DGroup {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl Transform3DImpl for Transform3DGroup {
     fn value(this: &Self) -> Matrix3D {
         if let Some(matrix) = this.cached.get() {

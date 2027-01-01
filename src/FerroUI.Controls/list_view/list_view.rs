@@ -40,12 +40,14 @@ ferro_impl_classes!(
     FerroObjectImpl
 );
 
+#[ferroui_base::ferro_override]
 impl ControlImpl for ListView {
     fn on_create_automation_peer(this: &Self) -> Ref<crate::automation::peers::AutomationPeer> {
         crate::automation::peers::ListViewAutomationPeer::new(this).upcast()
     }
 }
 
+#[ferroui_base::ferro_override]
 impl ItemsControlImpl for ListView {
     fn create_container_for_item_override(
         this: &Self,
@@ -125,6 +127,7 @@ ferro_impl_classes!(
     FerroObjectImpl
 );
 
+#[ferroui_base::ferro_override]
 impl ControlImpl for ListViewBaseItem {
     fn on_create_automation_peer(this: &Self) -> Ref<crate::automation::peers::AutomationPeer> {
         crate::automation::peers::ListViewBaseItemAutomationPeer::new(this).upcast()
@@ -173,6 +176,7 @@ ferro_impl_classes!(
     FerroObjectImpl
 );
 
+#[ferroui_base::ferro_override]
 impl ControlImpl for ListViewItem {
     fn on_create_automation_peer(this: &Self) -> Ref<crate::automation::peers::AutomationPeer> {
         crate::automation::peers::ListViewItemAutomationPeer::new(this).upcast()
@@ -218,6 +222,7 @@ ferro_impl_classes!(
     FerroObjectImpl
 );
 
+#[ferroui_base::ferro_override]
 impl InputElementImpl for ListViewBaseHeaderItem {
     /// A tap on a group header of the zoomed-in view of a semantic zoom shows the zoomed-out view
     /// (WinUI's `OnGroupHeaderInteraction`), handled so that no scroll viewer above takes it.

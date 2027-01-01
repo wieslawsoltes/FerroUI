@@ -22,6 +22,7 @@ pub struct CombinedGeometry {
 ferro_class!(CombinedGeometry: Geometry);
 crate::ferro_class_info!(CombinedGeometry { new: CombinedGeometry::new });
 
+#[crate::ferro_override]
 impl FerroObjectImpl for CombinedGeometry {
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         Self::parent_on_property_changed(this, change);
@@ -50,6 +51,7 @@ impl FerroObjectImpl for CombinedGeometry {
     }
 }
 
+#[crate::ferro_override]
 impl GeometryImpl for CombinedGeometry {
     fn clone_geometry(this: &Self) -> Ref<Geometry> {
         CombinedGeometry::with_mode_and_transform(

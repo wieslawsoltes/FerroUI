@@ -31,6 +31,7 @@ ferro_class_info!(ToolContentControl {
     new: ToolContentControl::new
 });
 ferro_impl_classes!(ToolContentControl:FerroObjectImpl,StyledElementImpl,LayoutableImpl,InteractiveImpl,InputElementImpl,ControlImpl,TemplatedControlImpl);
+#[ferroui_base::ferro_override]
 impl VisualImpl for ToolContentControl {
     fn on_attached_to_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
         Self::parent_on_attached_to_visual_tree(this, e);

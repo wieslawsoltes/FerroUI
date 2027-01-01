@@ -204,6 +204,7 @@ ferro_impl_classes!(ItemsRepeaterScrollHost:
     StyledElementImpl, InteractiveImpl, InputElementImpl, ControlImpl, PanelImpl
 );
 
+#[ferroui_base::ferro_override]
 impl VisualImpl for ItemsRepeaterScrollHost {
     fn on_detached_from_visual_tree(this: &Self, args: &VisualTreeAttachmentEventArgs) {
         this.cancel_scroll_animation();
@@ -211,6 +212,7 @@ impl VisualImpl for ItemsRepeaterScrollHost {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for ItemsRepeaterScrollHost {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
@@ -237,6 +239,7 @@ impl FerroObjectImpl for ItemsRepeaterScrollHost {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl LayoutableImpl for ItemsRepeaterScrollHost {
     fn measure_override(this: &Self, available_size: Size) -> Size {
         if let Some(viewer) = this.scroll_viewer() {

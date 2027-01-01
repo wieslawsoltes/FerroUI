@@ -37,6 +37,7 @@ xaml_class!(
     "/pages/EventTriggerBehaviorView.xaml"
 );
 
+#[ferroui_base::ferro_override]
 impl InputElementImpl for EventTriggerBehaviorView {
     /// `OnPointerPressed(PointerPressedEventArgs)`: the content control of the page loses its
     /// content (the sample view, whose behaviors write when it is detached).

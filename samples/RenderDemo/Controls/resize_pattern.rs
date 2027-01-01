@@ -44,6 +44,7 @@ ferro_impl_classes!(
 );
 ferro_class_info!(ResizePattern { new: ResizePattern::new });
 
+#[ferroui_base::ferro_override]
 impl VisualImpl for ResizePattern {
     fn render(this: &Self, context: &mut DrawingContext) {
         let w = this.bounds().width;

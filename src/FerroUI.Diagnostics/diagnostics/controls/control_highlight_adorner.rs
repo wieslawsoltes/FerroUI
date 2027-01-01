@@ -39,6 +39,7 @@ ferro_impl_classes!(
 );
 ferro_class_info!(ControlHighlightAdorner {});
 
+#[ferroui_base::ferro_override]
 impl VisualImpl for ControlHighlightAdorner {
     fn render(this: &Self, context: &mut DrawingContext) {
         Self::parent_render(this, context);

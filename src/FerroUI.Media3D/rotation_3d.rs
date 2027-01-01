@@ -27,6 +27,7 @@ ferro_class! {
 
 ferro_impl_classes!(Rotation3D: FerroObjectImpl);
 
+#[ferroui_base::ferro_override]
 impl Rotation3DImpl for Rotation3D {
     fn internal_quaternion(_this: &Self) -> Quaternion {
         Quaternion::IDENTITY
@@ -74,6 +75,7 @@ ferro_class_info!(AxisAngleRotation3D {
     },
 });
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for AxisAngleRotation3D {
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         Self::parent_on_property_changed(this, change);
@@ -81,6 +83,7 @@ impl FerroObjectImpl for AxisAngleRotation3D {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl Rotation3DImpl for AxisAngleRotation3D {
     fn internal_quaternion(this: &Self) -> Quaternion {
         let axis = this.axis();
@@ -157,6 +160,7 @@ ferro_class_info!(QuaternionRotation3D {
     },
 });
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for QuaternionRotation3D {
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         Self::parent_on_property_changed(this, change);
@@ -164,6 +168,7 @@ impl FerroObjectImpl for QuaternionRotation3D {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl Rotation3DImpl for QuaternionRotation3D {
     fn internal_quaternion(this: &Self) -> Quaternion {
         this.quaternion()

@@ -65,6 +65,7 @@ ferroui_base::ferro_overrides! {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl StyledElementActionImpl for CallMethodAction {
     /// Executes the action.
     ///

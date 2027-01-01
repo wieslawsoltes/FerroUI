@@ -363,6 +363,7 @@ impl TransitionRow {
 
     /// A run that was hidden begins again when the store looks at it, as a binding does.
     #[cold]
+    #[optimize(size)]
     #[inline(never)]
     fn begin_again(&self) {
         if let Some(owner) = self.owner().filter(|_| self.has_begun.get()) {

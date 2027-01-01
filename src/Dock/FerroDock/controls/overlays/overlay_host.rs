@@ -581,6 +581,7 @@ struct Entry {
     blocks_input: bool,
     style_key: Option<BoxedValue>,
 }
+#[ferroui_base::ferro_override]
 impl VisualImpl for OverlayHost {
     fn on_attached_to_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
         Self::parent_on_attached_to_visual_tree(this, e);

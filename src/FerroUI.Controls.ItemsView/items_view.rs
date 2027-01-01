@@ -91,6 +91,7 @@ ferro_properties! { impl ItemsView {
     }
 } }
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for ItemsView {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
@@ -116,6 +117,7 @@ impl FerroObjectImpl for ItemsView {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl TemplatedControlImpl for ItemsView {
     fn on_apply_template(this: &Self, e: &TemplateAppliedEventArgs) {
         this.repeater_subscriptions.borrow_mut().clear();
@@ -148,6 +150,7 @@ impl TemplatedControlImpl for ItemsView {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl InputElementImpl for ItemsView {
     fn on_key_down(this: &Self, e: &KeyEventArgs) {
         Self::parent_on_key_down(this, e);

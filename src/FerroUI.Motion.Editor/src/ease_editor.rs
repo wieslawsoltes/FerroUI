@@ -162,6 +162,7 @@ impl EaseCurveCanvas {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl InputElementImpl for EaseCurveCanvas {
     fn on_pointer_pressed(this: &Self, event: &PointerPressedEventArgs) {
         if !this.interactive.get() || !event.properties().is_left_button_pressed {
@@ -329,6 +330,7 @@ impl InputElementImpl for EaseCurveCanvas {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl VisualImpl for EaseCurveCanvas {
     fn render(this: &Self, context: &mut DrawingContext) {
         let bounds = Rect::from_size(this.bounds().size());
@@ -489,6 +491,7 @@ impl EasePreviewStrip {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl VisualImpl for EasePreviewStrip {
     fn render(this: &Self, context: &mut DrawingContext) {
         let b = Rect::from_size(this.bounds().size());

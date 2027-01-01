@@ -95,6 +95,7 @@ ferro_class_info!(PipsPager {
 
 ferro_impl_classes!(PipsPager: StyledElementImpl, VisualImpl, LayoutableImpl, InteractiveImpl);
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for PipsPager {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
@@ -109,6 +110,7 @@ impl FerroObjectImpl for PipsPager {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl TemplatedControlImpl for PipsPager {
     fn on_apply_template(this: &Self, e: &TemplateAppliedEventArgs) {
         Self::parent_on_apply_template(this, e);
@@ -195,12 +197,14 @@ impl TemplatedControlImpl for PipsPager {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl ControlImpl for PipsPager {
     fn on_create_automation_peer(this: &Self) -> Ref<crate::automation::peers::AutomationPeer> {
         crate::automation::peers::PipsPagerAutomationPeer::new(this).upcast()
     }
 }
 
+#[ferroui_base::ferro_override]
 impl InputElementImpl for PipsPager {
     fn on_got_focus(this: &Self, e: &FocusChangedEventArgs) {
         Self::parent_on_got_focus(this, e);

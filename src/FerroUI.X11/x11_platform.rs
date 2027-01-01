@@ -2,18 +2,24 @@
 //! connections, registers the platform services and creates the windows.
 
 use crate::dispatching::{GlibDispatcherImpl, IX11PlatformDispatcher, X11PlatformThreading};
+#[cfg(feature = "opengl")]
 use crate::glx::GlxPlatformGraphics;
 use crate::raw_event_grouping::ManualRawEventGrouperDispatchQueue;
 use crate::screens::X11Screens;
 use crate::selections::clipboard::X11ClipboardImpl;
 use crate::selections::drag_drop::X11DragSource;
+#[cfg(feature = "vulkan")]
 use crate::vulkan::VulkanSupport;
 use crate::x11_active_window_tracker::X11ActiveWindowTracker;
+#[cfg(feature = "dbus")]
 use crate::x11_at_spi_accessibility::X11AtSpiAccessibility;
 use crate::x11_cursor_factory::X11CursorFactory;
+#[cfg(feature = "opengl")]
 use crate::x11_egl_helper::X11EglPlatformGraphics;
 use crate::x11_globals::X11Globals;
-use crate::x11_icon_loader::{X11IconData, X11IconLoader};
+#[cfg(feature = "dbus")]
+use crate::x11_icon_loader::X11IconData;
+use crate::x11_icon_loader::X11IconLoader;
 use crate::x11_info::X11Info;
 use crate::x11_platform_lifetime_events::X11PlatformLifetimeEvents;
 use crate::x11_window::X11Window;
@@ -23,26 +29,36 @@ use crate::x_error::XError;
 use crate::x_resources::XResources;
 use crate::xi2_manager::XI2Manager;
 use crate::xlib::{self, XDisplay, XID};
+#[cfg(feature = "dbus")]
 use ferroui_freedesktop::at_spi::AtSpiServer;
+#[cfg(feature = "dbus")]
 use ferroui_freedesktop::dbus_ime::X11DBusImeHelper;
-use ferroui_freedesktop::{DBusPlatformSettings, DBusTrayIconImpl, LinuxMountedVolumeInfoProvider};
+#[cfg(feature = "dbus")]
+use ferroui_freedesktop::DBusTrayIconImpl;
+use ferroui_freedesktop::LinuxMountedVolumeInfoProvider;
 use ferroui_graphics_contracts::platform::IPlatformGraphics;
+#[cfg(feature = "opengl")]
 use ferroui_opengl::{GlProfileType, GlVersion};
 use ferroui_platform_core::rendering::{IRenderLoop, IRenderTimer, RenderLoop, SleepLoopRenderTimer, UiThreadRenderTimer};
 use ferroui_platform_core::threading::Dispatcher;
-use ferroui_platform_core::{FerroLocator, LocatorExtensions};
+use ferroui_platform_core::FerroLocator;
+#[cfg(feature = "vulkan")]
+use ferroui_platform_core::LocatorExtensions;
 use ferroui_rendering_contracts::platform::{
     render_interface_supports_dawn, render_interface_supports_open_gl, render_interface_supports_vulkan,
 };
+#[cfg(feature = "vulkan")]
 use ferroui_vulkan::{VulkanOptions, VulkanPlatformGraphics};
 use ferroui_windowing_contracts::input::platform::{
     Clipboard, IClipboard, IClipboardImpl, IPlatformClipboardManagerImpl, IPlatformDragSource, KeyGestureFormatInfo,
     PlatformClipboardManager, PlatformHotkeyConfiguration,
 };
 use ferroui_windowing_contracts::input::KeyModifiers;
+#[cfg(feature = "dbus")]
+use ferroui_windowing_contracts::platform::IWindowIconImpl;
 use ferroui_windowing_contracts::platform::{
     ICursorFactory, IPlatformIconLoader, IPlatformLifetimeEventsImpl, IPlatformSettings, IScreenImpl, ITopLevelImpl,
-    ITrayIconImpl, IWindowIconImpl, IWindowImpl, IWindowingPlatform,
+    ITrayIconImpl, IWindowImpl, IWindowingPlatform,
 };
 use ferroui_windowing_contracts::storage::{IMountedVolumeInfoProvider, IStorageProviderFactory};
 use std::cell::{Cell, OnceCell, RefCell};
@@ -52,7 +68,7 @@ use std::sync::Arc;
 
 /// The environment variable that chooses the input method module of an
 /// application of this framework, before the ones of the other toolkits.
-pub const IM_MODULE_VARIABLE: &str = ferroui_freedesktop::dbus_ime::IM_MODULE_VARIABLE;
+pub const IM_MODULE_VARIABLE: &str = ferroui_freedesktop::IM_MODULE_VARIABLE;
 /// The environment variable that turns the session management off (`0`).
 pub const USE_SESSION_MANAGEMENT_VARIABLE: &str = "FERROUI_X11_USE_SESSION_MANAGEMENT";
 
@@ -63,6 +79,7 @@ pub struct FerroX11Platform {
     xi2: RefCell<Option<Rc<XI2Manager>>>,
     info: OnceCell<Rc<X11Info>>,
     x11_screens: OnceCell<Rc<X11Screens>>,
+    #[cfg(feature = "dbus")]
     accessibility: OnceCell<Rc<X11AtSpiAccessibility>>,
     options: OnceCell<Rc<X11PlatformOptions>>,
     orphaned_window: Cell<XID>,
@@ -74,8 +91,11 @@ pub struct FerroX11Platform {
     deferred_display: Cell<Option<XDisplay>>,
     display: Cell<Option<XDisplay>>,
     platform_graphics: OnceCell<Option<Arc<dyn IPlatformGraphics>>>,
+    #[cfg(feature = "opengl")]
     glx_graphics: OnceCell<Arc<GlxPlatformGraphics>>,
+    #[cfg(feature = "opengl")]
     egl_graphics: OnceCell<Arc<X11EglPlatformGraphics>>,
+    #[cfg(feature = "vulkan")]
     vulkan_graphics: OnceCell<Arc<VulkanPlatformGraphics>>,
     #[cfg(feature = "dawn")]
     dawn_graphics: OnceCell<Arc<crate::dawn::X11DawnPlatformGraphics>>,
@@ -96,6 +116,7 @@ impl FerroX11Platform {
             xi2: RefCell::new(None),
             info: OnceCell::new(),
             x11_screens: OnceCell::new(),
+            #[cfg(feature = "dbus")]
             accessibility: OnceCell::new(),
             options: OnceCell::new(),
             orphaned_window: Cell::new(0),
@@ -107,8 +128,11 @@ impl FerroX11Platform {
             deferred_display: Cell::new(None),
             display: Cell::new(None),
             platform_graphics: OnceCell::new(),
+            #[cfg(feature = "opengl")]
             glx_graphics: OnceCell::new(),
+            #[cfg(feature = "opengl")]
             egl_graphics: OnceCell::new(),
+            #[cfg(feature = "vulkan")]
             vulkan_graphics: OnceCell::new(),
             #[cfg(feature = "dawn")]
             dawn_graphics: OnceCell::new(),
@@ -225,18 +249,21 @@ impl FerroX11Platform {
 
     /// The platform graphics of GLX, when they are the ones the platform
     /// registered (`glfeature as GlxPlatformGraphics` of the reference).
+    #[cfg(feature = "opengl")]
     pub fn glx_graphics(&self) -> Option<Arc<GlxPlatformGraphics>> {
         self.glx_graphics.get().cloned()
     }
 
     /// The platform graphics of EGL, when they are the ones the platform
     /// registered (`glfeature as EglPlatformGraphics` of the reference).
+    #[cfg(feature = "opengl")]
     pub fn egl_graphics(&self) -> Option<Arc<X11EglPlatformGraphics>> {
         self.egl_graphics.get().cloned()
     }
 
     /// The platform graphics of Vulkan, when they are the ones the platform
     /// registered.
+    #[cfg(feature = "vulkan")]
     pub fn vulkan_graphics(&self) -> Option<Arc<VulkanPlatformGraphics>> {
         self.vulkan_graphics.get().cloned()
     }
@@ -254,6 +281,7 @@ impl FerroX11Platform {
     /// Panics when the X libraries cannot be loaded, when no server can be
     /// reached (`XOpenDisplay failed`), and when the rendering modes of
     /// the options are empty or none of them applies.
+    #[optimize(size)]
     pub fn initialize(self: &Rc<Self>, options: X11PlatformOptions) {
         let options = Rc::new(options);
         let _ = self.options.set(options.clone());
@@ -264,8 +292,12 @@ impl FerroX11Platform {
             std::env::var(IM_MODULE_VARIABLE).ok().as_deref(),
             std::env::var("LANG").ok().as_deref(),
         ) {
+            #[cfg(feature = "dbus")]
+            let dbus_ime_registered = X11DBusImeHelper::detect_and_register();
+            #[cfg(not(feature = "dbus"))]
+            let dbus_ime_registered = false;
             // Attempt to configure DBus-based input method and check if we can fall back to XIM
-            if !X11DBusImeHelper::detect_and_register()
+            if !dbus_ime_registered
                 && Self::should_use_xim(
                     std::env::var(IM_MODULE_VARIABLE).ok().as_deref(),
                     std::env::var("GTK_IM_MODULE").ok().as_deref(),
@@ -343,7 +375,11 @@ impl FerroX11Platform {
         let clipboard_impl: Rc<dyn IClipboardImpl> = clipboard_impl;
         let clipboard: Rc<dyn IClipboard> = clipboard;
         let clipboard_manager: Rc<dyn IPlatformClipboardManagerImpl> = clipboard_manager;
-        let platform_settings: Rc<dyn IPlatformSettings> = DBusPlatformSettings::new();
+        #[cfg(any(feature = "dbus", feature = "thin-dbus"))]
+        let platform_settings: Rc<dyn IPlatformSettings> = ferroui_freedesktop::DBusPlatformSettings::new();
+        #[cfg(not(any(feature = "dbus", feature = "thin-dbus")))]
+        let platform_settings: Rc<dyn IPlatformSettings> =
+            Rc::new(ferroui_windowing_contracts::platform::DefaultPlatformSettings::new());
         let mounted_volumes: Rc<dyn IMountedVolumeInfoProvider> = Rc::new(LinuxMountedVolumeInfoProvider::new());
         let icon_loader: Rc<dyn IPlatformIconLoader> = Rc::new(X11IconLoader);
         let lifetime_events: Rc<dyn IPlatformLifetimeEventsImpl> =
@@ -402,26 +438,47 @@ impl FerroX11Platform {
                         if !supports_open_gl {
                             return None;
                         }
-                        let glx = Arc::new(GlxPlatformGraphics::try_create(&info, &options.gl_profiles)?);
-                        let _ = self.glx_graphics.set(glx.clone());
-                        Some(glx as Arc<dyn IPlatformGraphics>)
+                        #[cfg(feature = "opengl")]
+                        {
+                            let glx = Arc::new(GlxPlatformGraphics::try_create(&info, &options.gl_profiles)?);
+                            let _ = self.glx_graphics.set(glx.clone());
+                            Some(glx as Arc<dyn IPlatformGraphics>)
+                        }
+                        #[cfg(not(feature = "opengl"))]
+                        {
+                            None
+                        }
                     }
                     X11RenderingMode::Egl => {
                         if !supports_open_gl {
                             return None;
                         }
-                        let egl = Arc::new(X11EglPlatformGraphics::try_create(&info, &options.gl_profiles)?);
-                        let _ = self.egl_graphics.set(egl.clone());
-                        Some(egl as Arc<dyn IPlatformGraphics>)
+                        #[cfg(feature = "opengl")]
+                        {
+                            let egl = Arc::new(X11EglPlatformGraphics::try_create(&info, &options.gl_profiles)?);
+                            let _ = self.egl_graphics.set(egl.clone());
+                            Some(egl as Arc<dyn IPlatformGraphics>)
+                        }
+                        #[cfg(not(feature = "opengl"))]
+                        {
+                            None
+                        }
                     }
                     X11RenderingMode::Vulkan => {
                         if !supports_vulkan {
                             return None;
                         }
-                        let vulkan_options = FerroLocator::current().get_service::<VulkanOptions>().map(|options| (*options).clone());
-                        let vulkan = VulkanSupport::try_initialize(&info, vulkan_options)?;
-                        let _ = self.vulkan_graphics.set(vulkan.clone());
-                        Some(vulkan as Arc<dyn IPlatformGraphics>)
+                        #[cfg(feature = "vulkan")]
+                        {
+                            let vulkan_options = FerroLocator::current().get_service::<VulkanOptions>().map(|options| (*options).clone());
+                            let vulkan = VulkanSupport::try_initialize(&info, vulkan_options)?;
+                            let _ = self.vulkan_graphics.set(vulkan.clone());
+                            Some(vulkan as Arc<dyn IPlatformGraphics>)
+                        }
+                        #[cfg(not(feature = "vulkan"))]
+                        {
+                            None
+                        }
                     }
                     X11RenderingMode::Dawn => {
                         if !supports_dawn {
@@ -448,12 +505,16 @@ impl FerroX11Platform {
         }
         let _ = self.platform_graphics.set(graphics);
 
-        let accessibility = X11AtSpiAccessibility::new();
-        accessibility.initialize();
-        let _ = self.accessibility.set(accessibility);
+        #[cfg(feature = "dbus")]
+        {
+            let accessibility = X11AtSpiAccessibility::new();
+            accessibility.initialize();
+            let _ = self.accessibility.set(accessibility);
+        }
     }
 
     /// The accessibility server, once it is started (`AtSpiServer`).
+    #[cfg(feature = "dbus")]
     pub(crate) fn at_spi_server(&self) -> Option<Rc<AtSpiServer>> {
         self.accessibility.get().and_then(|accessibility| accessibility.server())
     }
@@ -461,16 +522,22 @@ impl FerroX11Platform {
     /// `TrackWindow`: remembers a window that is shown for the
     /// accessibility server, which may start after the window.
     pub(crate) fn track_window(&self, window: &X11Window) {
+        #[cfg(feature = "dbus")]
         if let Some(accessibility) = self.accessibility.get() {
             accessibility.track_window(window);
         }
+        #[cfg(not(feature = "dbus"))]
+        let _ = window;
     }
 
     /// `UntrackWindow`: see [`track_window`](Self::track_window).
     pub(crate) fn untrack_window(&self, window: &X11Window) {
+        #[cfg(feature = "dbus")]
         if let Some(accessibility) = self.accessibility.get() {
             accessibility.untrack_window(window);
         }
+        #[cfg(not(feature = "dbus"))]
+        let _ = window;
     }
 
     /// Whether input methods are wanted (`EnableIme`).
@@ -560,6 +627,7 @@ impl FerroX11Platform {
 /// The data of an icon of this platform as the tray icon takes it
 /// (`X11IconConverter`): the width, the height and the pixels; empty for
 /// no icon and for an icon the platform cannot read.
+#[cfg(feature = "dbus")]
 fn x11_icon_converter(icon: Option<&Rc<dyn IWindowIconImpl>>) -> Vec<u32> {
     let Some(x11icon) = icon.and_then(|icon| X11IconData::from_icon_impl(icon).ok()) else {
         return Vec::new();
@@ -583,16 +651,24 @@ impl IWindowingPlatform for FerroX11Platform {
         panic!("Specified method is not supported.");
     }
 
+    #[optimize(size)]
     fn create_tray_icon(&self) -> Option<Rc<dyn ITrayIconImpl>> {
-        let dbus_tray_icon = DBusTrayIconImpl::new();
+        #[cfg(feature = "dbus")]
+        {
+            let dbus_tray_icon = DBusTrayIconImpl::new();
 
-        if !dbus_tray_icon.is_active() {
-            return Some(Rc::new(XEmbedTrayIconImpl::new()));
+            if !dbus_tray_icon.is_active() {
+                return Some(Rc::new(XEmbedTrayIconImpl::new()));
+            }
+
+            dbus_tray_icon.set_icon_converter_delegate(Some(Rc::new(x11_icon_converter)));
+
+            return Some(dbus_tray_icon);
         }
-
-        dbus_tray_icon.set_icon_converter_delegate(Some(Rc::new(x11_icon_converter)));
-
-        Some(dbus_tray_icon)
+        #[cfg(not(feature = "dbus"))]
+        {
+            Some(Rc::new(XEmbedTrayIconImpl::new()))
+        }
     }
 
     fn get_windows_z_order(&self, windows: &[Rc<dyn IWindowImpl>], z_order: &mut [i64]) {
@@ -769,6 +845,7 @@ pub struct X11PlatformOptions {
     /// This setting is false by default.
     pub should_render_on_ui_thread: bool,
 
+    #[cfg(feature = "opengl")]
     pub gl_profiles: Vec<GlVersion>,
 
     pub glx_renderer_blacklist: Vec<String>,
@@ -843,6 +920,7 @@ impl X11PlatformOptions {
             enable_input_focus_proxy: false,
             enable_session_management: std::env::var(USE_SESSION_MANAGEMENT_VARIABLE).ok().as_deref() != Some("0"),
             should_render_on_ui_thread: false,
+            #[cfg(feature = "opengl")]
             gl_profiles: vec![
                 GlVersion::new(GlProfileType::OpenGL, 4, 0),
                 GlVersion::new(GlProfileType::OpenGL, 3, 2),
@@ -916,6 +994,7 @@ mod tests {
         assert_eq!(options.enable_ime, Some(true));
         assert!(!options.enable_input_focus_proxy);
         assert!(!options.should_render_on_ui_thread);
+        #[cfg(feature = "opengl")]
         assert_eq!(options.gl_profiles.len(), 6);
         assert_eq!(options.glx_renderer_blacklist, vec!["llvmpipe".to_string(), "SVGA3D".to_string()]);
         assert_eq!(options.enable_multi_touch, Some(true));

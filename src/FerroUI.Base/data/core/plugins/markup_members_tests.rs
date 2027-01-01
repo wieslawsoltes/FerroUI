@@ -224,6 +224,7 @@ pub struct MemberTarget {
 ferro_class!(MemberTarget: StyledElement);
 ferro_impl_classes!(MemberTarget: StyledElementImpl);
 
+#[crate::ferro_override]
 impl FerroObjectImpl for MemberTarget {}
 
 impl MemberTarget {

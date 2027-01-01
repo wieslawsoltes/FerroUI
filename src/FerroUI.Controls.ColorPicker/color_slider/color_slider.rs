@@ -60,6 +60,7 @@ ferro_impl_classes!(
 );
 ferroui_base::ferro_class_info!(ColorSlider { new: ColorSlider::new });
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for ColorSlider {
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         if this.ignore_property_changed.get() {
@@ -149,6 +150,7 @@ impl FerroObjectImpl for ColorSlider {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl ColorSliderImpl for ColorSlider {
     fn on_color_changed(this: &Self, e: &ColorChangedEventArgs) {
         for (_, handler) in this.color_changed.snapshot().iter() {

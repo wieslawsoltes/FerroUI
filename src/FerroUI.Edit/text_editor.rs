@@ -137,6 +137,7 @@ ferroui_base::ferro_class_info!(TextEditor {
 });
 ferro_impl_classes!(TextEditor: StyledElementImpl, VisualImpl, LayoutableImpl, InteractiveImpl);
 
+#[ferroui_base::ferro_override]
 impl InputElementImpl for TextEditor {
     fn on_got_focus(this: &Self, e: &ferroui_base::input::FocusChangedEventArgs) {
         Self::parent_on_got_focus(this, e);
@@ -150,6 +151,7 @@ impl InputElementImpl for TextEditor {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl ControlImpl for TextEditor {
     fn on_create_automation_peer(
         this: &Self,
@@ -158,6 +160,7 @@ impl ControlImpl for TextEditor {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for TextEditor {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);

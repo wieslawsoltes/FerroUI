@@ -29,6 +29,7 @@ ferro_properties! {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl TypedDragBehaviorBaseImpl for TypedDragBehavior {
     fn on_before_drag_drop(this: &Self, sender: Option<&BoxedValue>, e: &PointerEventArgs, context: Option<&BoxedValue>) {
         if let Some(handler) = this.handler() {

@@ -74,7 +74,12 @@ crate::ferro_overrides! { impl FerroObjectImpl for GradientBrush {
     }
 } }
 
+#[crate::ferro_override]
 impl BrushImpl for GradientBrush {
+    fn to_brush_interface(this: &Self) -> std::rc::Rc<dyn crate::media::IBrush> {
+        std::rc::Rc::new(crate::media::ref_adapter::RefAdapter(this.to_ref()))
+    }
+
     fn serialize_changes(this: &Self, c: &Compositor, writer: &mut BatchStreamWriter<'_>) {
         Self::parent_serialize_changes(this, c, writer);
         writer.write(this.spread_method());
@@ -87,6 +92,7 @@ impl BrushImpl for GradientBrush {
     }
 }
 
+#[crate::ferro_override]
 impl GradientBrushImpl for GradientBrush {
     fn to_immutable(_this: &Self) -> Rc<dyn IImmutableBrush> {
         panic!("GradientBrush is abstract: 'to_immutable' must be implemented by the deriving class")

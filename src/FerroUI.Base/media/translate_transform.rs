@@ -26,6 +26,7 @@ crate::ferro_overrides! { impl FerroObjectImpl for TranslateTransform {
     }
 } }
 
+#[crate::ferro_override]
 impl TransformImpl for TranslateTransform {
     fn value(this: &Self) -> Matrix {
         Matrix::create_translation(this.x(), this.y())

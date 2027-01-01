@@ -99,7 +99,7 @@ impl ImmediateRenderer {
         };
         let effect = visual.effect();
         let s_effect = match &effect {
-            Some(effect) => context.push_effect(effect, rect),
+            Some(effect) => context.push_effect_internal(effect, rect),
             None => PushedState::NONE,
         };
 

@@ -168,6 +168,7 @@ pub struct TestRoot {
 ferro_class!(TestRoot: InputElement);
 ferro_impl_classes!(TestRoot: FerroObjectImpl, VisualImpl, LayoutableImpl, InteractiveImpl, InputElementImpl);
 
+#[crate::ferro_override]
 impl StyledElementImpl for TestRoot {
     fn is_logical_root(_this: &Self) -> bool {
         true

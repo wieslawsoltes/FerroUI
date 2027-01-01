@@ -175,8 +175,10 @@ crate::ferro_class_info!(ResourceDictionary {
     interfaces: [Rc<dyn IResourceProvider>, Rc<dyn IResourceDictionary>, Rc<dyn IThemeVariantProvider>],
 });
 
+#[crate::ferro_override]
 impl FerroObjectImpl for ResourceDictionary {}
 
+#[crate::ferro_override]
 impl ResourceProviderImpl for ResourceDictionary {
     fn has_resources(this: &Self) -> bool {
         if !this.inner.borrow().is_empty() {

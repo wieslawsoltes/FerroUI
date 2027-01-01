@@ -11,6 +11,7 @@ pub struct PopupAutomationPeer {
 ferro_class!(PopupAutomationPeer: ControlAutomationPeer);
 ferroui_base::ferro_class_info!(PopupAutomationPeer {});
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for PopupAutomationPeer {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);

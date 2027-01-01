@@ -57,6 +57,7 @@ pub enum ThemeRunImport {
 }
 
 #[cold]
+#[optimize(size)]
 fn invalid() -> XamlLoadError {
     XamlLoadError::with_message("Invalid compiled XAML dictionary run or import")
 }

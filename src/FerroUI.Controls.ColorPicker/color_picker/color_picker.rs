@@ -137,6 +137,7 @@ ferro_properties! { impl ColorPicker {
     );
 } }
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for ColorPicker {
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         Self::parent_on_property_changed(this, change);
@@ -150,6 +151,7 @@ impl FerroObjectImpl for ColorPicker {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl TemplatedControlImpl for ColorPicker {
     fn on_apply_template(this: &Self, e: &TemplateAppliedEventArgs) {
         let previous = std::mem::take(&mut *this.inline_parts.borrow_mut());

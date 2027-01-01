@@ -28,6 +28,7 @@ pub struct NativeMenuItem {
 ferro_class!(NativeMenuItem: NativeMenuItemBase);
 ferro_class_info!(NativeMenuItem { new: NativeMenuItem::new });
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for NativeMenuItem {
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         Self::parent_on_property_changed(this, change);

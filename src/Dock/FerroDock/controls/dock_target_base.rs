@@ -92,11 +92,13 @@ ferro_class_info!(DockTargetBase {
     ]}
 });
 ferro_impl_classes!(DockTargetBase:StyledElementImpl,VisualImpl,LayoutableImpl,InteractiveImpl,InputElementImpl);
+#[ferroui_base::ferro_override]
 impl DockTargetBaseImpl for DockTargetBase {
     fn default_dock_operation(_this: &Self) -> DockOperation {
         DockOperation::Window
     }
 }
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for DockTargetBase {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
@@ -129,11 +131,13 @@ impl FerroObjectImpl for DockTargetBase {
         Self::parent_on_property_changed(this, change);
     }
 }
+#[ferroui_base::ferro_override]
 impl ControlImpl for DockTargetBase {
     fn on_create_automation_peer(this: &Self) -> Ref<AutomationPeer> {
         DockTargetAutomationPeer::new(this).upcast()
     }
 }
+#[ferroui_base::ferro_override]
 impl TemplatedControlImpl for DockTargetBase {
     fn on_apply_template(this: &Self, e: &TemplateAppliedEventArgs) {
         Self::parent_on_apply_template(this, e);

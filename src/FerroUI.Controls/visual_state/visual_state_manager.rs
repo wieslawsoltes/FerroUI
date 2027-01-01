@@ -77,8 +77,10 @@ ferro_class_info!(VisualStateManager {
     },
 });
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for VisualStateManager {}
 
+#[ferroui_base::ferro_override]
 impl VisualStateManagerImpl for VisualStateManager {
     fn go_to_state_core(
         _this: &Self,

@@ -69,6 +69,7 @@ ferro_impl_classes!(
     ContentControlImpl
 );
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for WindowBase {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
@@ -125,6 +126,7 @@ impl FerroObjectImpl for WindowBase {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl LayoutableImpl for WindowBase {
     fn measure_core(this: &Self, available_size: Size) -> Size {
         this.apply_styling();
@@ -151,6 +153,7 @@ impl LayoutableImpl for WindowBase {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl TopLevelImpl for WindowBase {
     fn on_closed(this: &Self) {
         // Window must manually raise Loaded/Unloaded events as it is a visual root and
@@ -203,6 +206,7 @@ impl TopLevelImpl for WindowBase {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl WindowBaseImpl for WindowBase {
     fn hide(this: &Self) {
         let _freeze = this.freeze_visibility_change_handling();

@@ -50,6 +50,7 @@ ferro_impl_classes!(LayoutTransformControl: StyledElementImpl, InteractiveImpl, 
 
 ferroui_base::ferro_impl_classes!(LayoutTransformControl: FerroObjectImpl);
 
+#[ferroui_base::ferro_override]
 impl VisualImpl for LayoutTransformControl {
     fn on_attached_to_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
         Self::parent_on_attached_to_visual_tree(this, e);
@@ -63,6 +64,7 @@ impl VisualImpl for LayoutTransformControl {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl LayoutableImpl for LayoutTransformControl {
     /// Provides the behaviour for the "arrange" pass of layout.
     fn arrange_override(this: &Self, final_size: Size) -> Size {

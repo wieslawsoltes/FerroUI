@@ -34,6 +34,7 @@ pub(crate) struct LazyBorderRenderHelper(OnceCell<Box<RefCell<BorderRenderHelper
 impl LazyBorderRenderHelper {
     /// As [`BorderRenderHelper::render`]. A render with no brush and no shadow draws nothing
     /// (`DrawingContext` leaves such a draw out), and makes no renderer.
+    #[optimize(speed)]
     pub(crate) fn render(
         &self,
         context: &mut DrawingContext,
@@ -201,6 +202,7 @@ impl BorderRenderHelper {
 
     /// Renders the border and its background.
     #[allow(clippy::too_many_arguments)]
+    #[optimize(speed)]
     pub fn render(
         &mut self,
         context: &mut DrawingContext,

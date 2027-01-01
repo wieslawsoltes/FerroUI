@@ -18,8 +18,10 @@ pub struct ContainerQuery {
 ferro_class!(ContainerQuery: StyleBase);
 crate::ferro_class_info!(ContainerQuery { new: ContainerQuery::new });
 
+#[crate::ferro_override]
 impl FerroObjectImpl for ContainerQuery {}
 
+#[crate::ferro_override]
 impl StyleBaseImpl for ContainerQuery {
     fn set_parent(this: &Self, parent: Option<&Ref<StyleBase>>) {
         if parent.is_some_and(|p| p.is::<ControlTheme>()) {

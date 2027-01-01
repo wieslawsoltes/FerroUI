@@ -41,6 +41,7 @@ ferro_impl_classes!(
 ferro_class_info!(TextFormatterPage { new: TextFormatterPage::new });
 xaml_class!(TextFormatterPage, "/Pages/TextFormatterPage.xaml");
 
+#[ferroui_base::ferro_override]
 impl VisualImpl for TextFormatterPage {
     fn render(this: &Self, context: &mut DrawingContext) {
         let text_line = this.text_line.borrow().clone();
@@ -50,6 +51,7 @@ impl VisualImpl for TextFormatterPage {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl LayoutableImpl for TextFormatterPage {
     fn measure_override(this: &Self, available_size: Size) -> Size {
         let default_run_properties: Rc<dyn TextRunProperties> = Rc::new(GenericTextRunProperties::with_all(

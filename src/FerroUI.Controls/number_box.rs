@@ -197,6 +197,7 @@ ferroui_base::ferro_class_info!(NumberBox {
 });
 ferro_impl_classes!(NumberBox: StyledElementImpl, VisualImpl, LayoutableImpl, InteractiveImpl);
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for NumberBox {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
@@ -259,12 +260,14 @@ impl FerroObjectImpl for NumberBox {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl ControlImpl for NumberBox {
     fn on_create_automation_peer(this: &Self) -> Ref<AutomationPeer> {
         NumberBoxAutomationPeer::new(this).upcast()
     }
 }
 
+#[ferroui_base::ferro_override]
 impl InputElementImpl for NumberBox {
     fn on_key_up(this: &Self, args: &KeyEventArgs) {
         Self::parent_on_key_up(this, args);
@@ -341,6 +344,7 @@ impl InputElementImpl for NumberBox {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl TemplatedControlImpl for NumberBox {
     fn on_apply_template(this: &Self, args: &TemplateAppliedEventArgs) {
         Self::parent_on_apply_template(this, args);

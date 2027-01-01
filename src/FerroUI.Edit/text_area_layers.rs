@@ -64,6 +64,7 @@ ferro_class!(LayerPanel: Panel);
 ferro_impl_classes!(LayerPanel: FerroObjectImpl, StyledElementImpl, InteractiveImpl,
     InputElementImpl, ControlImpl, VisualImpl, PanelImpl);
 
+#[ferroui_base::ferro_override]
 impl LayoutableImpl for LayerPanel {
     fn measure_override(this: &Self, available: Size) -> Size {
         for child in this.children().snapshot().iter() {
@@ -91,6 +92,7 @@ ferro_class!(LayerPlane: Control);
 ferro_impl_classes!(LayerPlane: FerroObjectImpl, StyledElementImpl, LayoutableImpl,
     InteractiveImpl, InputElementImpl);
 
+#[ferroui_base::ferro_override]
 impl ControlImpl for LayerPlane {}
 
 /// The text area a layer plane belongs to, for the editor's automation target.
@@ -98,6 +100,7 @@ pub(super) fn layer_plane_view(control: &Ref<Control>) -> Option<Ref<TextArea>> 
     control.clone().cast::<LayerPlane>()?.view.upgrade()
 }
 
+#[ferroui_base::ferro_override]
 impl VisualImpl for LayerPlane {
     fn render(this: &Self, context: &mut DrawingContext) {
         if let Some(view) = this.view.upgrade() {

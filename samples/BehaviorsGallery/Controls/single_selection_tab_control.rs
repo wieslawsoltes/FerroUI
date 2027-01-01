@@ -37,6 +37,7 @@ ferro_impl_classes!(
     TabControlImpl
 );
 
+#[ferroui_base::ferro_override]
 impl StyledElementImpl for SingleSelectionTabControl {
     /// `StyleKeyOverride => typeof(TabControl)`.
     fn style_key_override(_this: &Self) -> &'static TypeInfo {

@@ -35,6 +35,7 @@ ferro_class_info!(ColorPaletteResourcesCollection {
 
 const ONLY_LIGHT_AND_DARK: &str = "FluentTheme.Palettes only supports Light and Dark variants.";
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for ColorPaletteResourcesCollection {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
@@ -59,6 +60,7 @@ impl FerroObjectImpl for ColorPaletteResourcesCollection {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl ResourceProviderImpl for ColorPaletteResourcesCollection {
     fn has_resources(this: &Self) -> bool {
         this.inner.count() > 0

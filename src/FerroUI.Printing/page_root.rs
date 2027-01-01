@@ -174,6 +174,7 @@ pub struct PrintPageRoot {
 ferro_class!(PrintPageRoot: Decorator);
 ferro_impl_classes!(PrintPageRoot: VisualImpl, InteractiveImpl, InputElementImpl, ControlImpl);
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for PrintPageRoot {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
@@ -214,6 +215,7 @@ ferroui_base::ferro_overrides! { impl StyledElementImpl for PrintPageRoot {
     }
 } }
 
+#[ferroui_base::ferro_override]
 impl LayoutableImpl for PrintPageRoot {
     fn measure_override(this: &Self, _available_size: Size) -> Size {
         let size = this.page_size.get();

@@ -17,6 +17,7 @@ ferro_class!(ChartVisualElement: FerroObject);
 ferro_class_info!(ChartVisualElement {
     new: ChartVisualElement::new
 });
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for ChartVisualElement {}
 impl ChartVisualElement {
     pub fn construct() -> Self {
@@ -59,6 +60,7 @@ ferro_class!(AngularTicksVisual: ChartVisualElement);
 ferro_class_info!(AngularTicksVisual {
     new: AngularTicksVisual::new
 });
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for AngularTicksVisual {}
 impl AngularTicksVisual {
     pub fn construct() -> Self {
@@ -79,6 +81,7 @@ ferro_class!(NeedleVisual: ChartVisualElement);
 ferro_class_info!(NeedleVisual {
     new: NeedleVisual::new
 });
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for NeedleVisual {}
 impl NeedleVisual {
     pub fn construct() -> Self {

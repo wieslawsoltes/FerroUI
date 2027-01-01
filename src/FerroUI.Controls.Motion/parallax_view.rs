@@ -160,6 +160,7 @@ accessors! {
     max_vertical_shift_ratio, set_max_vertical_shift_ratio, max_vertical_shift_ratio_property: f64;
 }
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for ParallaxView {
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         Self::parent_on_property_changed(this, change);
@@ -194,6 +195,7 @@ impl FerroObjectImpl for ParallaxView {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl VisualImpl for ParallaxView {
     fn on_attached_to_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
         Self::parent_on_attached_to_visual_tree(this, e);
@@ -206,6 +208,7 @@ impl VisualImpl for ParallaxView {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl LayoutableImpl for ParallaxView {
     fn measure_override(this: &Self, available_size: Size) -> Size {
         let mut desired = Size::default();

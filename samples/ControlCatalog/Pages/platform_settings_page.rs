@@ -34,6 +34,7 @@ ferro_impl_classes!(
 ferro_class_info!(PlatformSettingsPage { new: PlatformSettingsPage::new });
 xaml_class!(PlatformSettingsPage, "/Pages/PlatformSettingsPage.xaml");
 
+#[ferroui_base::ferro_override]
 impl VisualImpl for PlatformSettingsPage {
     fn on_attached_to_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
         Self::parent_on_attached_to_visual_tree(this, e);

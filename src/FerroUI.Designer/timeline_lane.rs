@@ -485,6 +485,7 @@ impl TimelineLane {
             .is_some_and(|active| active.id() == pointer.id())
     }
 }
+#[ferroui_base::ferro_override]
 impl InputElementImpl for TimelineLane {
     fn on_pointer_pressed(this: &Self, event: &PointerPressedEventArgs) {
         if !event.properties().is_left_button_pressed {
@@ -782,6 +783,7 @@ impl InputElementImpl for TimelineLane {
         Self::parent_on_key_down(this, event);
     }
 }
+#[ferroui_base::ferro_override]
 impl VisualImpl for TimelineLane {
     fn render(this: &Self, context: &mut DrawingContext) {
         let bounds = Rect::from_size(this.bounds().size());

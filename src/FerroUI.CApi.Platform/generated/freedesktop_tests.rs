@@ -15,3 +15,8 @@ fn zeroed<T: Copy>() -> T {
     unsafe { std::mem::zeroed() }
 }
 
+#[test]
+fn generated_functions_0() {
+    assert!(unsafe { ferro_freedesktop_im_module_variable(std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_freedesktop_im_module_variable");
+}
+

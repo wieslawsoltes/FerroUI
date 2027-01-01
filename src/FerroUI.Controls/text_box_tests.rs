@@ -2935,6 +2935,7 @@ ferro_impl_classes!(
     TextBoxImpl
 );
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for HotKeyedTextBox {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
@@ -2942,6 +2943,7 @@ impl FerroObjectImpl for HotKeyedTextBox {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl StyledElementImpl for HotKeyedTextBox {
     fn on_attached_to_logical_tree(this: &Self, e: &LogicalTreeAttachmentEventArgs) {
         if let Some(hotkey) = this.hotkey.get() {

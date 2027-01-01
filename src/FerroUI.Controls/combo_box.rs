@@ -101,6 +101,7 @@ ferro_class!(ComboBox: SelectingItemsControl);
 ferroui_base::ferro_class_info!(ComboBox { new: ComboBox::new });
 ferro_impl_classes!(ComboBox: StyledElementImpl, LayoutableImpl, InteractiveImpl);
 
+#[ferroui_base::ferro_override]
 impl ControlImpl for ComboBox {
     fn on_create_automation_peer(this: &Self) -> Ref<crate::automation::peers::AutomationPeer> {
         crate::automation::peers::ComboBoxAutomationPeer::new(this).upcast()
@@ -169,6 +170,7 @@ ferroui_base::ferro_overrides! { impl FerroObjectImpl for ComboBox {
     }
 } }
 
+#[ferroui_base::ferro_override]
 impl VisualImpl for ComboBox {
     fn on_attached_to_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
         Self::parent_on_attached_to_visual_tree(this, e);
@@ -181,6 +183,7 @@ impl VisualImpl for ComboBox {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl InputElementImpl for ComboBox {
     fn on_key_down(this: &Self, e: &KeyEventArgs) {
         Self::parent_on_key_down(this, e);
@@ -336,6 +339,7 @@ impl InputElementImpl for ComboBox {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl TemplatedControlImpl for ComboBox {
     fn on_apply_template(this: &Self, e: &TemplateAppliedEventArgs) {
         if let Some((opened, closed)) = this.state.popup_subscriptions.take() {
@@ -366,6 +370,7 @@ impl TemplatedControlImpl for ComboBox {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl ItemsControlImpl for ComboBox {
     fn create_container_for_item_override(
         _this: &Self,
@@ -381,6 +386,7 @@ impl ItemsControlImpl for ComboBox {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl SelectingItemsControlImpl for ComboBox {
     fn update_selection_from_event(this: &Self, container: &Ref<Control>, event_args: &dyn IRoutedEventArgs) -> bool {
         if Self::parent_update_selection_from_event(this, container, event_args) {

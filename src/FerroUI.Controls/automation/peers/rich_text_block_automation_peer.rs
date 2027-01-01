@@ -24,6 +24,7 @@ ferroui_base::ferro_class_info!(RichTextBlockAutomationPeer {
         Rc<dyn ITextProvider2> => ProviderAdapter::as_text_provider2,
     ]
 });
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for RichTextBlockAutomationPeer {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);

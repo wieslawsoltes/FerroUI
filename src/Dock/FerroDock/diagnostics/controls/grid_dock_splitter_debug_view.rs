@@ -18,6 +18,7 @@ ferro_class_info!(GridDockSplitterDebugView {
     new: GridDockSplitterDebugView::new
 });
 ferro_impl_classes!(GridDockSplitterDebugView:StyledElementImpl,VisualImpl,LayoutableImpl,InteractiveImpl,InputElementImpl,ControlImpl,TemplatedControlImpl,ContentControlImpl);
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for GridDockSplitterDebugView {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);

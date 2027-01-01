@@ -46,11 +46,13 @@ ferro_class_info!(MaterialLoadingIndicator {
     new: MaterialLoadingIndicator::new
 });
 ferro_impl_classes!(MaterialLoadingIndicator: StyledElementImpl, InteractiveImpl, InputElementImpl, TemplatedControlImpl);
+#[ferroui_base::ferro_override]
 impl ControlImpl for MaterialLoadingIndicator {
     fn on_create_automation_peer(this: &Self) -> Ref<AutomationPeer> {
         ProgressBarAutomationPeer::new(this).upcast()
     }
 }
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for MaterialLoadingIndicator {
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         Self::parent_on_property_changed(this, change);
@@ -75,6 +77,7 @@ impl FerroObjectImpl for MaterialLoadingIndicator {
         }
     }
 }
+#[ferroui_base::ferro_override]
 impl LayoutableImpl for MaterialLoadingIndicator {
     fn measure_override(_this: &Self, available: Size) -> Size {
         Size::new(
@@ -83,6 +86,7 @@ impl LayoutableImpl for MaterialLoadingIndicator {
         )
     }
 }
+#[ferroui_base::ferro_override]
 impl VisualImpl for MaterialLoadingIndicator {
     fn bypass_flow_direction_policies(_this: &Self) -> bool {
         true

@@ -14,6 +14,7 @@ pub struct ScrollBarAutomationPeer {
 ferro_class!(ScrollBarAutomationPeer: RangeBaseAutomationPeer);
 ferroui_base::ferro_class_info!(ScrollBarAutomationPeer {});
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for ScrollBarAutomationPeer {}
 ferroui_base::ferro_impl_classes!(ScrollBarAutomationPeer: ControlAutomationPeerImpl);
 ferroui_base::ferro_impl_classes!(ScrollBarAutomationPeer: RangeBaseAutomationPeerImpl);

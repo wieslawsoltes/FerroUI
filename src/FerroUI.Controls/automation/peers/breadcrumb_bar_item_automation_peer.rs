@@ -28,6 +28,7 @@ ferroui_base::ferro_class_info!(BreadcrumbBarItemAutomationPeer {
     interfaces: [Rc<dyn IInvokeProvider> => ProviderAdapter::as_invoke_provider]
 });
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for BreadcrumbBarItemAutomationPeer {}
 
 ferroui_base::ferro_impl_classes!(BreadcrumbBarItemAutomationPeer: ControlAutomationPeerImpl);

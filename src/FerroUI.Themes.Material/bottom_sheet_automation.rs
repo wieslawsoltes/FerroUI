@@ -27,8 +27,11 @@ ferro_class_info!(MaterialBottomSheetAutomationPeer {
     interfaces: [Rc<dyn IExpandCollapseProvider> => MaterialBottomSheetAutomationPeer::provider]
 });
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for MaterialBottomSheetAutomationPeer {}
+#[ferroui_base::ferro_override]
 impl ControlAutomationPeerImpl for MaterialBottomSheetAutomationPeer {}
+#[ferroui_base::ferro_override]
 impl AutomationPeerImpl for MaterialBottomSheetAutomationPeer {
     fn get_automation_control_type_core(_: &Self) -> AutomationControlType {
         AutomationControlType::Pane

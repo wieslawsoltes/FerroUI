@@ -21,6 +21,7 @@ ferro_class! {
 crate::ferro_class_info!(StreamGeometry { new: StreamGeometry::new });
 ferro_impl_classes!(StreamGeometry: FerroObjectImpl);
 
+#[crate::ferro_override]
 impl GeometryImpl for StreamGeometry {
     fn clone_geometry(this: &Self) -> Ref<Geometry> {
         let result = StreamGeometry::with_impl(this.create_defining_geometry());
@@ -40,6 +41,7 @@ impl GeometryImpl for StreamGeometry {
     }
 }
 
+#[crate::ferro_override]
 impl StreamGeometryImpl for StreamGeometry {
     fn open_core(this: &Self) -> Box<dyn IGeometryContext> {
         let source = this.impl_.borrow().clone();

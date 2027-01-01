@@ -40,6 +40,7 @@ ferro_class_info!(MaterialChipLayout {
     new: MaterialChipLayout::new
 });
 ferro_impl_classes!(MaterialChipLayout: StyledElementImpl, InteractiveImpl, InputElementImpl, ControlImpl, PanelImpl);
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for MaterialChipLayout {
     fn on_property_changed(this: &Self, event: &FerroPropertyChangedEventArgs<'_>) {
         Self::parent_on_property_changed(this, event);
@@ -62,6 +63,7 @@ impl FerroObjectImpl for MaterialChipLayout {
         }
     }
 }
+#[ferroui_base::ferro_override]
 impl VisualImpl for MaterialChipLayout {
     fn on_attached_to_visual_tree(this: &Self, event: &VisualTreeAttachmentEventArgs) {
         Self::parent_on_attached_to_visual_tree(this, event);
@@ -85,6 +87,7 @@ impl VisualImpl for MaterialChipLayout {
         Self::parent_on_detached_from_visual_tree(this, event);
     }
 }
+#[ferroui_base::ferro_override]
 impl LayoutableImpl for MaterialChipLayout {
     fn measure_override(this: &Self, available: Size) -> Size {
         let children = this.children().snapshot();

@@ -29,6 +29,7 @@ ferro_properties! {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl StyledElementActionImpl for ClearClipboardAction {
     /// Executes the action: clears the clipboard in a job of the dispatcher.
     ///

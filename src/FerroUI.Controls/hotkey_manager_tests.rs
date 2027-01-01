@@ -383,6 +383,7 @@ struct HotKeyedControl {
 ferro_class!(HotKeyedControl: Control);
 ferro_impl_classes!(HotKeyedControl: VisualImpl, LayoutableImpl, InteractiveImpl, InputElementImpl, ControlImpl);
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for HotKeyedControl {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
@@ -390,6 +391,7 @@ impl FerroObjectImpl for HotKeyedControl {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl StyledElementImpl for HotKeyedControl {
     fn on_attached_to_logical_tree(this: &Self, e: &LogicalTreeAttachmentEventArgs) {
         if let Some(hotkey) = this.hotkey.get() {

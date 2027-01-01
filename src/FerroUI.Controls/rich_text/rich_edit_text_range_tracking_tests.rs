@@ -415,6 +415,7 @@ ferroui_base::ferro_impl_classes!(ReadCallbackRun:
     ferroui_base::StyledElementImpl,
     crate::documents::TextElementImpl
 );
+#[ferroui_base::ferro_override]
 impl crate::documents::InlineImpl for ReadCallbackRun {
     fn append_text(this: &Self, output: &mut String) {
         use crate::documents::InlineImplExt;
@@ -600,6 +601,7 @@ ferroui_base::ferro_impl_classes!(PropertyCallbackRun:
     crate::documents::TextElementImpl,
     crate::documents::InlineImpl
 );
+#[ferroui_base::ferro_override]
 impl ferroui_base::FerroObjectImpl for PropertyCallbackRun {
     fn on_property_changed(this: &Self, change: &ferroui_base::FerroPropertyChangedEventArgs<'_>) {
         use ferroui_base::FerroObjectImplExt;
@@ -672,6 +674,7 @@ ferroui_base::ferro_impl_classes!(ReconcileCallbackInline:
     ferroui_base::StyledElementImpl,
     crate::documents::TextElementImpl
 );
+#[ferroui_base::ferro_override]
 impl crate::documents::InlineImpl for ReconcileCallbackInline {
     fn append_text(this: &Self, _output: &mut String) {
         let remaining = this.reads_until_callback.get();

@@ -37,6 +37,7 @@ ferro_impl_classes!(
     ControlImpl
 );
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for SystemBackdropElement {
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         Self::parent_on_property_changed(this, change);
@@ -51,6 +52,7 @@ impl FerroObjectImpl for SystemBackdropElement {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl VisualImpl for SystemBackdropElement {
     fn on_attached_to_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
         Self::parent_on_attached_to_visual_tree(this, e);

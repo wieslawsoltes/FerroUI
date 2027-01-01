@@ -139,6 +139,7 @@ ferroui_base::ferro_class_info!(BreadcrumbBar {
 });
 ferro_impl_classes!(BreadcrumbBar: StyledElementImpl, VisualImpl, LayoutableImpl, InteractiveImpl);
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for BreadcrumbBar {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
@@ -177,10 +178,13 @@ impl FerroObjectImpl for BreadcrumbBar {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl ControlImpl for BreadcrumbBar {}
 
+#[ferroui_base::ferro_override]
 impl InputElementImpl for BreadcrumbBar {}
 
+#[ferroui_base::ferro_override]
 impl TemplatedControlImpl for BreadcrumbBar {
     fn on_apply_template(this: &Self, args: &TemplateAppliedEventArgs) {
         Self::parent_on_apply_template(this, args);

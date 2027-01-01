@@ -40,6 +40,7 @@ ferro_class_info!(MaterialSegmentedContent {
     new: MaterialSegmentedContent::new
 });
 ferro_impl_classes!(MaterialSegmentedContent: StyledElementImpl, InteractiveImpl, InputElementImpl, ControlImpl, PanelImpl);
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for MaterialSegmentedContent {
     fn on_property_changed(this: &Self, event: &FerroPropertyChangedEventArgs<'_>) {
         Self::parent_on_property_changed(this, event);
@@ -79,6 +80,7 @@ impl FerroObjectImpl for MaterialSegmentedContent {
         }
     }
 }
+#[ferroui_base::ferro_override]
 impl VisualImpl for MaterialSegmentedContent {
     fn on_attached_to_visual_tree(this: &Self, event: &VisualTreeAttachmentEventArgs) {
         Self::parent_on_attached_to_visual_tree(this, event);
@@ -102,6 +104,7 @@ impl VisualImpl for MaterialSegmentedContent {
         Self::parent_on_detached_from_visual_tree(this, event);
     }
 }
+#[ferroui_base::ferro_override]
 impl LayoutableImpl for MaterialSegmentedContent {
     fn measure_override(this: &Self, available: Size) -> Size {
         let children = this.children().snapshot();

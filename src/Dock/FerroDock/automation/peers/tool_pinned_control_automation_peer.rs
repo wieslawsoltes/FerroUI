@@ -22,6 +22,7 @@ pub(crate) struct ToolPinnedControlAutomationPeer {
 ferro_class!(ToolPinnedControlAutomationPeer:ControlAutomationPeer);
 ferro_class_info!(ToolPinnedControlAutomationPeer {interfaces:[Rc<dyn ISelectionProvider> => ToolPinnedControlAutomationPeer::as_selection_provider]});
 ferro_impl_classes!(ToolPinnedControlAutomationPeer:FerroObjectImpl,ControlAutomationPeerImpl);
+#[ferroui_base::ferro_override]
 impl AutomationPeerImpl for ToolPinnedControlAutomationPeer {
     fn get_class_name_core(_this: &Self) -> String {
         "ToolPinnedControl".into()

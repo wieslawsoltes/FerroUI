@@ -29,6 +29,7 @@ ferro_properties! {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl StyledElementActionImpl for NavigateBackAction {
     /// Executes the action.
     ///

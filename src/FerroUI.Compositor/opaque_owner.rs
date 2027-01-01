@@ -128,6 +128,7 @@ impl OpaqueOwnerSlot {
     }
 
     #[cold]
+    #[optimize(size)]
     #[inline(never)]
     fn clone_opaque_slow(raw: u64) -> Self {
         let cloned = hooks().map_or(0, |h| (h.clone_opaque)(raw));
@@ -182,6 +183,7 @@ impl OpaqueOwnerSlot {
     }
 
     #[cold]
+    #[optimize(size)]
     #[inline(never)]
     fn drop_opaque_slow(raw: u64) {
         if let Some(h) = hooks() {

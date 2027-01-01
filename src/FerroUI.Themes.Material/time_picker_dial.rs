@@ -105,6 +105,7 @@ ferro_class_info!(MaterialTimePickerDial {
     new: MaterialTimePickerDial::new
 });
 ferro_impl_classes!(MaterialTimePickerDial: StyledElementImpl, InteractiveImpl, ControlImpl, PanelImpl);
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for MaterialTimePickerDial {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
@@ -143,6 +144,7 @@ impl FerroObjectImpl for MaterialTimePickerDial {
         }
     }
 }
+#[ferroui_base::ferro_override]
 impl VisualImpl for MaterialTimePickerDial {
     fn bypass_flow_direction_policies(_: &Self) -> bool {
         true
@@ -221,6 +223,7 @@ impl VisualImpl for MaterialTimePickerDial {
         }
     }
 }
+#[ferroui_base::ferro_override]
 impl InputElementImpl for MaterialTimePickerDial {
     fn on_pointer_moved(this: &Self, e: &PointerEventArgs) {
         Self::parent_on_pointer_moved(this, e);
@@ -274,6 +277,7 @@ impl InputElementImpl for MaterialTimePickerDial {
         Self::parent_on_pointer_capture_lost(this, e);
     }
 }
+#[ferroui_base::ferro_override]
 impl LayoutableImpl for MaterialTimePickerDial {
     fn measure_override(this: &Self, available: Size) -> Size {
         for child in this.children().snapshot().iter() {
@@ -720,6 +724,7 @@ ferro_class_info!(MaterialTimePickerNumber {
     new: MaterialTimePickerNumber::new
 });
 ferro_impl_classes!(MaterialTimePickerNumber:StyledElementImpl,LayoutableImpl,InteractiveImpl,TemplatedControlImpl,ContentControlImpl,ToggleButtonImpl);
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for MaterialTimePickerNumber {
     fn on_property_changed(this: &Self, e: &FerroPropertyChangedEventArgs<'_>) {
         Self::parent_on_property_changed(this, e);
@@ -739,11 +744,13 @@ impl FerroObjectImpl for MaterialTimePickerNumber {
         }
     }
 }
+#[ferroui_base::ferro_override]
 impl ControlImpl for MaterialTimePickerNumber {
     fn on_create_automation_peer(this: &Self) -> Ref<AutomationPeer> {
         MaterialTimePickerNumberAutomationPeer::new(this).upcast()
     }
 }
+#[ferroui_base::ferro_override]
 impl ButtonImpl for MaterialTimePickerNumber {
     fn on_click(this: &Self) {
         if this.activate(false) {
@@ -751,6 +758,7 @@ impl ButtonImpl for MaterialTimePickerNumber {
         }
     }
 }
+#[ferroui_base::ferro_override]
 impl VisualImpl for MaterialTimePickerNumber {
     fn bypass_flow_direction_policies(_: &Self) -> bool {
         true
@@ -771,6 +779,7 @@ impl VisualImpl for MaterialTimePickerNumber {
         }
     }
 }
+#[ferroui_base::ferro_override]
 impl InputElementImpl for MaterialTimePickerNumber {
     fn on_key_down(this: &Self, e: &KeyEventArgs) {
         if let Some(dial) = this.dial() {

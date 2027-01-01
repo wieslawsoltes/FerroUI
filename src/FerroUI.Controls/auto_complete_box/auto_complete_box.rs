@@ -347,12 +347,14 @@ ferro_class_info!(AutoCompleteBox {
 
 ferro_impl_classes!(AutoCompleteBox: StyledElementImpl, VisualImpl, LayoutableImpl, InteractiveImpl);
 
+#[ferroui_base::ferro_override]
 impl ControlImpl for AutoCompleteBox {
     fn on_create_automation_peer(this: &Self) -> Ref<crate::automation::peers::AutomationPeer> {
         crate::automation::peers::AutoCompleteBoxAutomationPeer::new(this).upcast()
     }
 }
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for AutoCompleteBox {
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         Self::parent_on_property_changed(this, change);
@@ -363,6 +365,7 @@ impl FerroObjectImpl for AutoCompleteBox {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl InputElementImpl for AutoCompleteBox {
     /// Provides handling for the key down event.
     fn on_key_down(this: &Self, e: &KeyEventArgs) {
@@ -423,6 +426,7 @@ impl InputElementImpl for AutoCompleteBox {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl TemplatedControlImpl for AutoCompleteBox {
     /// Builds the visual tree for the [`AutoCompleteBox`] control when a
     /// new template is applied.
@@ -457,6 +461,7 @@ impl TemplatedControlImpl for AutoCompleteBox {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl AutoCompleteBoxImpl for AutoCompleteBox {
     fn get_selection_adapter_part(_this: &Self, name_scope: &NameScopeRef) -> Option<Rc<dyn ISelectionAdapter>> {
         let mut adapter: Option<Rc<dyn ISelectionAdapter>> = None;

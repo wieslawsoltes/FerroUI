@@ -125,3 +125,4 @@
 124	const ferroui_system::memory::LIMIT
 125	struct ferroui_system::memory::FirstThread
 126	struct ferroui_system::StoredShared
+127	struct ferroui_system::StoredSharedPure

@@ -8,18 +8,6 @@ exceptions.
 
 Lines are those of main when the list was written; the lint is the name `rustc` reports.
 
-## Deprecated calls
-
-`fetch_update` of the atomic types is deprecated in favour of `try_update`, which is newer than the
-minimum Rust version of the workspace (1.89). The fix is either the new name once the minimum
-version allows it, or a compare-and-swap loop written out.
-
-| Location | Lint | Why it is performance-sensitive | What a fix needs |
-|---|---|---|---|
-| `src/FerroUI.Base/property_store/hot_value.rs:36` | `deprecated` (`AtomicU32::fetch_update`) | The metadata generation of the property system: every kept copy of a property value (`HotValue`) compares against it on each read of a property. | Replace the call, then a gate run of `property_subsystem`, `styling_subsystem` and `layout_subsystem`. |
-| `src/FerroUI.Graphics.Contracts/frames/lifetime.rs:281` | `deprecated` (`AtomicU64::fetch_update`) | The GPU read budget of a frame, taken on each read of a frame by the compositor. | Replace the call, then a gate run of `gauntlet` and `wall`. |
-| `src/FerroUI.Graphics.Contracts/frames/lifetime.rs:500` | `deprecated` (`AtomicU64::fetch_update`) | The publication epoch of a frame, advanced on each publication of a frame to the compositor. | Replace the call, then a gate run of `gauntlet` and `wall`. |
-
 ## Dead code in the property system
 
 | Location | Lint | Why it is performance-sensitive | What a fix needs |

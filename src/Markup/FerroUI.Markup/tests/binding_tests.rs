@@ -302,6 +302,7 @@ ferro_impl_classes!(
     ferroui_base::input::InputElementImpl
 );
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for TwoWayBindingTest {
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         Self::parent_on_property_changed(this, change);
@@ -397,6 +398,7 @@ ferro_impl_classes!(
     ferroui_base::input::InputElementImpl
 );
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for OldDataContextTest {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);

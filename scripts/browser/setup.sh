@@ -23,20 +23,17 @@
 set -euo pipefail
 
 EMSDK_VERSION="6.0.10"
-# 1.93 or later: from 1.93 Rust unwinds with WebAssembly exceptions on wasm32-unknown-emscripten and
-# links with -fwasm-exceptions; 1.98 removed the JavaScript variant (docs/porting/browser-platform.md,
-# section 3). The browser build of ferroui-skia refuses older releases (src/Skia/FerroUI.Skia/build.rs).
+# 1.101.0 or later: matches the workspace MSRV (Cargo.toml `[profile.release]` `trim-paths = "object"`,
+# `#[optimize(size)]`, `cold_path`, `try_update`). From 1.93 Rust unwinds with WebAssembly exceptions
+# on wasm32-unknown-emscripten and links with -fwasm-exceptions; 1.98 removed the JavaScript variant
+# (docs/porting/browser-platform.md, section 3). The browser build of ferroui-skia refuses older
+# releases (src/Skia/FerroUI.Skia/build.rs).
 # The desktop builds use the stable toolchain of rustup and do not read this pin.
-RUST_VERSION="1.99.0"
+RUST_VERSION="1.101.0"
 # The toolchain of the threaded mode (--threads). A nightly, because -Zbuild-std is not available on
-# a stable release. This date is in the last days of the 1.99 development cycle (1.99 left the main
-# branch for beta in early July 2026), so the compiler is as close to the stable pin as a nightly
-# gets and has the unwinding with WebAssembly exceptions that the stable pin exists for. The
-# feasibility check of the mode (docs/porting/render-thread.md, stage B0) ran a plain program on
-# nightly-2025-10-31, which reports 1.93.0 but precedes the change of the unwinding ABI (merged
-# 2025-12-05) and cannot build the port's module. Not built with yet: if this date has no nightly
-# or it lacks a component, take the nearest one that has them and change the date here.
-RUST_NIGHTLY="nightly-2026-07-01"
+# a stable release. Pinned to a post-1.101 nightly with both `rust-src` and `wasm32-unknown-emscripten`
+# so it parses `trim-paths = "object"` in Cargo.toml and preserves WebAssembly exception unwinding.
+RUST_NIGHTLY="nightly-2026-12-30"
 
 # The one option; the tools directory stays the first argument that is left.
 THREADS=""

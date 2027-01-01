@@ -34,6 +34,7 @@ ferro_impl_classes!(
     TopLevelImpl
 );
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for OffscreenTopLevel {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);

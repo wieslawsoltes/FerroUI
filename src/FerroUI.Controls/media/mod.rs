@@ -17,7 +17,9 @@ pub use system_backdrop::{
     DesktopAcrylicBackdrop, MicaBackdrop, SystemBackdrop, SystemBackdropImpl, SystemBackdropImplExt, SystemBackdropVTable,
     ElementBackdropTarget, TopLevelBackdropTarget,
 };
-pub(crate) use system_backdrop::ElementSystemBackdrop;
+pub(crate) use system_backdrop::{
+    try_connect_top_level_backdrop, try_disconnect_top_level_backdrop, try_top_level_host_brush, ElementSystemBackdrop,
+};
 pub use reveal_focus::{
     direction_from, glow_inset, is_traveling_focus_enabled, spot_light_duration, spot_light_path, FocusVisualKind,
     RevealFocus, RevealFocusDirection, REVEAL_FOCUS_GLOW_PNG,

@@ -299,6 +299,7 @@ ferroui_base::ferro_overrides! { impl StyledElementImpl for SelectingItemsContro
     }
 } }
 
+#[ferroui_base::ferro_override]
 impl VisualImpl for SelectingItemsControl {
     fn on_attached_to_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
         Self::parent_on_attached_to_visual_tree(this, e);
@@ -307,6 +308,7 @@ impl VisualImpl for SelectingItemsControl {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl InputElementImpl for SelectingItemsControl {
     fn on_text_input(this: &Self, e: &TextInputEventArgs) {
         if !e.handled() {
@@ -335,6 +337,7 @@ impl InputElementImpl for SelectingItemsControl {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl TemplatedControlImpl for SelectingItemsControl {
     fn on_apply_template(this: &Self, e: &TemplateAppliedEventArgs) {
         Self::parent_on_apply_template(this, e);
@@ -343,6 +346,7 @@ impl TemplatedControlImpl for SelectingItemsControl {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl ItemsControlImpl for SelectingItemsControl {
     fn on_items_view_collection_changed(this: &Self, e: &ItemsChangedEventArgs<'_>) {
         Self::parent_on_items_view_collection_changed(this, e);
@@ -425,6 +429,7 @@ impl ItemsControlImpl for SelectingItemsControl {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl SelectingItemsControlImpl for SelectingItemsControl {
     fn should_trigger_selection(_this: &Self, selectable: &Visual, event_args: &PointerEventArgs) -> bool {
         ItemSelectionEventTriggers::should_trigger_selection(selectable, event_args)

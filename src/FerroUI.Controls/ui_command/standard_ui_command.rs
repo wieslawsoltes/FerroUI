@@ -121,6 +121,7 @@ ferro_properties! { impl StandardUICommand {
     }
 } }
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for StandardUICommand {
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         Self::parent_on_property_changed(this, change);

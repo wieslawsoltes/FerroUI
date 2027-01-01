@@ -48,6 +48,7 @@ ferro_impl_classes!(
     SelectingItemsControlImpl
 );
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for TabViewListView {
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         Self::parent_on_property_changed(this, change);
@@ -57,12 +58,14 @@ impl FerroObjectImpl for TabViewListView {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl ControlImpl for TabViewListView {
     fn on_create_automation_peer(this: &Self) -> Ref<crate::automation::peers::AutomationPeer> {
         crate::automation::peers::ListViewAutomationPeer::new(this).upcast()
     }
 }
 
+#[ferroui_base::ferro_override]
 impl ItemsControlImpl for TabViewListView {
     fn create_container_for_item_override(
         _this: &Self,

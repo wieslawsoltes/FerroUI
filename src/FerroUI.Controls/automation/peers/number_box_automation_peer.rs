@@ -31,6 +31,7 @@ ferroui_base::ferro_class_info!(NumberBoxAutomationPeer {
     interfaces: [Rc<dyn IRangeValueProvider> => ProviderAdapter::as_range_value_provider]
 });
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for NumberBoxAutomationPeer {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);

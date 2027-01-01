@@ -78,6 +78,7 @@ ferro_class_info!(MaterialRangeSlider {
 });
 ferro_impl_classes!(MaterialRangeSlider: StyledElementImpl, LayoutableImpl, InteractiveImpl, ControlImpl);
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for MaterialRangeSlider {
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         Self::parent_on_property_changed(this, change);
@@ -118,6 +119,7 @@ impl FerroObjectImpl for MaterialRangeSlider {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl VisualImpl for MaterialRangeSlider {
     fn bypass_flow_direction_policies(_: &Self) -> bool {
         true
@@ -128,6 +130,7 @@ impl VisualImpl for MaterialRangeSlider {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl TemplatedControlImpl for MaterialRangeSlider {
     fn on_apply_template(this: &Self, e: &TemplateAppliedEventArgs) {
         this.cancel_drag();
@@ -183,6 +186,7 @@ impl TemplatedControlImpl for MaterialRangeSlider {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl InputElementImpl for MaterialRangeSlider {
     fn on_pointer_pressed(this: &Self, e: &PointerPressedEventArgs) {
         Self::parent_on_pointer_pressed(this, e);
@@ -673,6 +677,7 @@ ferro_class_info!(MaterialRangeSliderThumb {
     new: MaterialRangeSliderThumb::new
 });
 ferro_impl_classes!(MaterialRangeSliderThumb: StyledElementImpl, LayoutableImpl, InteractiveImpl, TemplatedControlImpl);
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for MaterialRangeSliderThumb {
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         Self::parent_on_property_changed(this, change);
@@ -686,16 +691,19 @@ impl FerroObjectImpl for MaterialRangeSliderThumb {
         }
     }
 }
+#[ferroui_base::ferro_override]
 impl VisualImpl for MaterialRangeSliderThumb {
     fn bypass_flow_direction_policies(_: &Self) -> bool {
         true
     }
 }
+#[ferroui_base::ferro_override]
 impl ControlImpl for MaterialRangeSliderThumb {
     fn on_create_automation_peer(this: &Self) -> Ref<AutomationPeer> {
         MaterialRangeSliderThumbAutomationPeer::new(this).upcast()
     }
 }
+#[ferroui_base::ferro_override]
 impl InputElementImpl for MaterialRangeSliderThumb {
     fn on_key_down(this: &Self, e: &KeyEventArgs) {
         Self::parent_on_key_down(this, e);
@@ -765,6 +773,7 @@ ferro_class_info!(MaterialRangeSliderThumbAutomationPeer {
     interfaces: [Rc<dyn IRangeValueProvider> => MaterialRangeSliderThumbAutomationPeer::provider]
 });
 ferro_impl_classes!(MaterialRangeSliderThumbAutomationPeer: FerroObjectImpl, ControlAutomationPeerImpl, RangeBaseAutomationPeerImpl);
+#[ferroui_base::ferro_override]
 impl AutomationPeerImpl for MaterialRangeSliderThumbAutomationPeer {
     fn get_class_name_core(_: &Self) -> String {
         "MaterialRangeSliderThumb".to_owned()
@@ -858,6 +867,7 @@ impl MaterialRangeSliderLayout {
         self.owner.borrow().as_ref().and_then(WeakRef::upgrade)
     }
 }
+#[ferroui_base::ferro_override]
 impl LayoutableImpl for MaterialRangeSliderLayout {
     fn measure_override(this: &Self, available: Size) -> Size {
         for child in this.children().snapshot().iter() {
@@ -916,6 +926,7 @@ impl LayoutableImpl for MaterialRangeSliderLayout {
         size
     }
 }
+#[ferroui_base::ferro_override]
 impl VisualImpl for MaterialRangeSliderLayout {
     fn bypass_flow_direction_policies(_: &Self) -> bool {
         true

@@ -36,6 +36,7 @@ ferro_impl_classes!(
 ferro_class_info!(GesturePullPage { new: GesturePullPage::new });
 xaml_class!(GesturePullPage, "/Pages/Gestures/GesturePullPage.xaml");
 
+#[ferroui_base::ferro_override]
 impl VisualImpl for GesturePullPage {
     fn on_attached_to_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
         Self::parent_on_attached_to_visual_tree(this, e);

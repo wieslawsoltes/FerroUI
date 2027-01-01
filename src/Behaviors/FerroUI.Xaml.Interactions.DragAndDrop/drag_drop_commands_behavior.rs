@@ -204,6 +204,7 @@ ferroui_base::ferro_overrides! {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl DragAndDropEventsBehaviorImpl for DragDropCommandsBehavior {
     fn on_drag_enter(this: &Self, _sender: Option<&BoxedValue>, e: &DragEventArgs) {
         this.execute_command(this.drag_enter_command(), e);

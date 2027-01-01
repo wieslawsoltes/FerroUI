@@ -49,6 +49,7 @@ ferro_properties! { impl CompletionWindow {
     pub fn close_automatically_property() -> StyledProperty<bool> { FerroProperty::register::<CompletionWindow, _>("CloseAutomatically", true) }
     pub fn close_when_caret_at_beginning_property() -> StyledProperty<bool> { FerroProperty::register::<CompletionWindow, _>("CloseWhenCaretAtBeginning", false) }
 } }
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for CompletionWindow {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
@@ -61,6 +62,7 @@ impl FerroObjectImpl for CompletionWindow {
         }
     }
 }
+#[ferroui_base::ferro_override]
 impl InputElementImpl for CompletionWindow {
     fn on_key_down(this: &Self, event: &KeyEventArgs) {
         Self::parent_on_key_down(this, event);
@@ -75,6 +77,7 @@ impl InputElementImpl for CompletionWindow {
         }
     }
 }
+#[ferroui_base::ferro_override]
 impl CompletionWindowBaseImpl for CompletionWindow {
     fn on_editor_updated(this: &Self) {
         Self::parent_on_editor_updated(this);

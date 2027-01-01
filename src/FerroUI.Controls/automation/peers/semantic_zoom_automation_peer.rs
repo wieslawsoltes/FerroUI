@@ -26,6 +26,7 @@ ferroui_base::ferro_class_info!(SemanticZoomAutomationPeer {
     interfaces: [Rc<dyn IToggleProvider> => ProviderAdapter::as_toggle_provider]
 });
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for SemanticZoomAutomationPeer {}
 
 ferroui_base::ferro_overrides! { impl ControlAutomationPeerImpl for SemanticZoomAutomationPeer {

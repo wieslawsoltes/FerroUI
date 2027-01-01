@@ -23,6 +23,7 @@ pub struct GridDockControl {
 ferro_class!(GridDockControl:TemplatedControl);
 ferro_class_info!(GridDockControl{new:GridDockControl::new,markup:{attributes:[TemplatePart("PART_ItemsControl",type(Ref<ItemsControl>))]}});
 ferro_impl_classes!(GridDockControl:FerroObjectImpl,StyledElementImpl,VisualImpl,LayoutableImpl,InteractiveImpl,InputElementImpl,ControlImpl);
+#[ferroui_base::ferro_override]
 impl TemplatedControlImpl for GridDockControl {
     fn on_apply_template(this: &Self, e: &TemplateAppliedEventArgs) {
         Self::parent_on_apply_template(this, e);

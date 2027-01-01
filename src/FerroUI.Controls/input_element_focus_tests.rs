@@ -43,6 +43,7 @@ ferro_impl_classes!(
     PanelImpl
 );
 
+#[ferroui_base::ferro_override]
 impl InputElementImpl for TestFocusScope {
     fn is_focus_scope(_this: &Self) -> bool {
         true

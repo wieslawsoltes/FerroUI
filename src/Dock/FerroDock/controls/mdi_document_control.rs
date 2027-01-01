@@ -50,6 +50,7 @@ pub struct MdiDocumentControl {
 ferro_class!(MdiDocumentControl:TemplatedControl);
 ferro_class_info!(MdiDocumentControl{new:MdiDocumentControl::new,markup:{attributes:[PseudoClasses(":active")]}});
 ferro_impl_classes!(MdiDocumentControl:StyledElementImpl,LayoutableImpl,InteractiveImpl,InputElementImpl,TemplatedControlImpl);
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for MdiDocumentControl {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
@@ -62,11 +63,13 @@ impl FerroObjectImpl for MdiDocumentControl {
         }
     }
 }
+#[ferroui_base::ferro_override]
 impl ControlImpl for MdiDocumentControl {
     fn on_create_automation_peer(this: &Self) -> Ref<AutomationPeer> {
         MdiDocumentControlAutomationPeer::new(this).upcast()
     }
 }
+#[ferroui_base::ferro_override]
 impl VisualImpl for MdiDocumentControl {
     fn on_attached_to_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
         Self::parent_on_attached_to_visual_tree(this, e);

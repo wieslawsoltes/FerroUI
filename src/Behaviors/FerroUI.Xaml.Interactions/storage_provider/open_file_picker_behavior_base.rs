@@ -59,6 +59,7 @@ ferroui_base::ferro_overrides! {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl OpenFilePickerBehaviorBaseImpl for OpenFilePickerBehaviorBase {
     fn on_pick(this: &Self, args: &FilePickerEventArgs) {
         for (_, handler) in this.pick.snapshot().iter() {

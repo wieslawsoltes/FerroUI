@@ -155,68 +155,70 @@ impl StyledElement {
 
 ferro_class! {
     StyledElement: Animatable, virtuals StyledElementImpl: FerroObjectImpl {
-        /// Signals the beginning of a batch of initialization: styling is
-        /// deferred until the matching `end_init`.
-        fn begin_init(this);
-        /// Signals the end of a batch of initialization: the element is
-        /// styled (if it is attached to a rooted logical tree) and
-        /// initialized. A style or control theme that cannot be applied (two
-        /// setters for the same property) is an error, the counterpart of
-        /// the invalid operation `EndInit` raises in the managed original;
-        /// what follows the failure is skipped. This is the overridable
-        /// member; [`end_init`](StyledElement::end_init) is the form that
-        /// panics on the error.
-        fn try_end_init(this) -> Result<(), InitializationError>;
-        /// Called when the logical children collection changes.
-        fn logical_children_collection_changed(this, e: &NotifyCollectionChangedEventArgs<'_, Ref<StyledElement>>);
         /// Called when the styled element is added to a rooted logical tree.
         fn on_attached_to_logical_tree(this, e: &LogicalTreeAttachmentEventArgs);
         /// Called when the styled element is removed from a rooted logical tree.
         fn on_detached_from_logical_tree(this, e: &LogicalTreeAttachmentEventArgs);
-        /// Called when the data context changes.
-        fn on_data_context_changed(this);
-        /// Whether [`on_data_context_changed`](Self::on_data_context_changed) has anything to do: an element inherits another data context without being told
-        /// where it has not. A class that overrides that member is always told, unless it says so here as well.
-        fn hears_data_context(this) -> bool,
-            follows on_data_context_changed else StyledElement::may_hear_data_context;
-        /// Called when the data context begins updating.
-        fn on_data_context_begin_update(this);
-        /// Called when the data context finishes updating.
-        fn on_data_context_end_update(this);
-        /// Called when the control finishes initialization.
-        fn on_initialized(this);
         /// The type by which the element is styled. Defaults to the element's
         /// own type; override to be styled as a base class.
         fn style_key_override(this) -> &'static TypeInfo;
-        /// Called when the control theme changes.
-        fn on_control_theme_changed(this);
-        /// Called when the templated parent's control theme changes.
-        fn on_templated_parent_control_theme_changed(this);
-        /// Detaches all styles from the element (and optionally from its
-        /// inheritance children) so that they are re-applied.
-        fn invalidate_styles(this, recurse: bool);
-        /// Whether the element is the root of a logical tree.
-        fn is_logical_root(this) -> bool;
-        /// The parent style host of the element: by default the inheritance
-        /// parent, when it is a styled element. The root of a tree overrides
-        /// this to return the host of the global styles.
-        fn styling_parent(this) -> Option<StyleHostRef>;
-        /// Notifies the children of the element that the resources visible to
-        /// them have changed. The base method notifies the logical children.
-        fn notify_child_resources_changed(this, e: ResourcesChangedEventArgs);
-        /// Whether [`notify_child_resources_changed`](Self::notify_child_resources_changed) tells
-        /// nobody but logical and visual children of the element, and does nothing else. Such an
-        /// element is not told where nobody below it hears of it. A class that overrides that
-        /// member is always told, unless it says so here as well.
-        fn tells_only_children_of_resources(this) -> bool,
-            follows notify_child_resources_changed else StyledElement::may_tell_others_of_resources;
-        /// The child index provider implemented by the element, if any. Used
-        /// to match the children of the element by their position.
-        fn child_index_provider(this) -> Option<Rc<dyn IChildIndexProvider>>;
-        /// Whether the element is a root of theme variant resolution: at a
-        /// root the default theme variant resolves to the variant of the
-        /// platform instead of being inherited.
-        fn is_theme_variant_root(this) -> bool;
+        cold {
+            /// Signals the beginning of a batch of initialization: styling is
+            /// deferred until the matching `end_init`.
+            fn begin_init(this);
+            /// Signals the end of a batch of initialization: the element is
+            /// styled (if it is attached to a rooted logical tree) and
+            /// initialized. A style or control theme that cannot be applied (two
+            /// setters for the same property) is an error, the counterpart of
+            /// the invalid operation `EndInit` raises in the managed original;
+            /// what follows the failure is skipped. This is the overridable
+            /// member; [`end_init`](StyledElement::end_init) is the form that
+            /// panics on the error.
+            fn try_end_init(this) -> Result<(), InitializationError>;
+            /// Called when the logical children collection changes.
+            fn logical_children_collection_changed(this, e: &NotifyCollectionChangedEventArgs<'_, Ref<StyledElement>>);
+            /// Called when the data context changes.
+            fn on_data_context_changed(this);
+            /// Whether [`on_data_context_changed`](Self::on_data_context_changed) has anything to do: an element inherits another data context without being told
+            /// where it has not. A class that overrides that member is always told, unless it says so here as well.
+            fn hears_data_context(this) -> bool,
+                follows on_data_context_changed else StyledElement::may_hear_data_context;
+            /// Called when the data context begins updating.
+            fn on_data_context_begin_update(this);
+            /// Called when the data context finishes updating.
+            fn on_data_context_end_update(this);
+            /// Called when the control finishes initialization.
+            fn on_initialized(this);
+            /// Called when the control theme changes.
+            fn on_control_theme_changed(this);
+            /// Called when the templated parent's control theme changes.
+            fn on_templated_parent_control_theme_changed(this);
+            /// Detaches all styles from the element (and optionally from its
+            /// inheritance children) so that they are re-applied.
+            fn invalidate_styles(this, recurse: bool);
+            /// Whether the element is the root of a logical tree.
+            fn is_logical_root(this) -> bool;
+            /// The parent style host of the element: by default the inheritance
+            /// parent, when it is a styled element. The root of a tree overrides
+            /// this to return the host of the global styles.
+            fn styling_parent(this) -> Option<StyleHostRef>;
+            /// Notifies the children of the element that the resources visible to
+            /// them have changed. The base method notifies the logical children.
+            fn notify_child_resources_changed(this, e: ResourcesChangedEventArgs);
+            /// Whether [`notify_child_resources_changed`](Self::notify_child_resources_changed) tells
+            /// nobody but logical and visual children of the element, and does nothing else. Such an
+            /// element is not told where nobody below it hears of it. A class that overrides that
+            /// member is always told, unless it says so here as well.
+            fn tells_only_children_of_resources(this) -> bool,
+                follows notify_child_resources_changed else StyledElement::may_tell_others_of_resources;
+            /// The child index provider implemented by the element, if any. Used
+            /// to match the children of the element by their position.
+            fn child_index_provider(this) -> Option<Rc<dyn IChildIndexProvider>>;
+            /// Whether the element is a root of theme variant resolution: at a
+            /// root the default theme variant resolves to the variant of the
+            /// platform instead of being inherited.
+            fn is_theme_variant_root(this) -> bool;
+        }
     }
 }
 crate::ferro_class_info!(StyledElement {
@@ -317,6 +319,7 @@ crate::ferro_overrides! { impl FerroObjectImpl for StyledElement {
     }
 } }
 
+#[crate::ferro_override]
 impl StyledElementImpl for StyledElement {
     fn begin_init(this: &Self) {
         this.init_count.set(this.init_count.get() + 1);

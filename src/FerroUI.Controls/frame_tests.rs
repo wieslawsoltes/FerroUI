@@ -41,6 +41,7 @@ macro_rules! page_type {
         ferro_class_info!($name { new: $name::new });
         ferro_impl_classes!($name: FerroObjectImpl, StyledElementImpl, VisualImpl, LayoutableImpl,
             InteractiveImpl, InputElementImpl, ControlImpl, TemplatedControlImpl, ContentControlImpl);
+        #[ferroui_base::ferro_override]
         impl FramePageImpl for $name {
             fn on_navigating_from(_this: &Self, args: &NavigatingCancelEventArgs) {
                 record(concat!(stringify!($name), ".NavigatingFrom"));
@@ -77,6 +78,7 @@ struct NoConstructorPage {
 ferro_class!(NoConstructorPage: FramePage);
 ferro_impl_classes!(NoConstructorPage: FerroObjectImpl, StyledElementImpl, VisualImpl, LayoutableImpl,
     InteractiveImpl, InputElementImpl, ControlImpl, TemplatedControlImpl, ContentControlImpl);
+#[ferroui_base::ferro_override]
 impl FramePageImpl for NoConstructorPage {
     fn on_navigating_from(_this: &Self, _args: &NavigatingCancelEventArgs) {}
     fn on_navigated_from(_this: &Self, _args: &NavigationEventArgs) {}

@@ -72,6 +72,7 @@ impl AnimatorBase {
     }
 
     #[cold]
+    #[optimize(size)]
     #[inline(never)]
     fn refuse_property(&self, type_name: &str) -> ! {
         panic!("{}", self.no_styled_property(type_name))
@@ -86,6 +87,7 @@ impl AnimatorBase {
 
     /// The rejection of [`try_styled_property`](Self::try_styled_property).
     #[cold]
+    #[optimize(size)]
     #[inline(never)]
     fn no_styled_property(&self, type_name: &str) -> AnimationError {
         AnimationError(match self.property.get() {
@@ -837,6 +839,7 @@ fn select_key_frame_segment(key_frames: &[Ref<AnimatorKeyFrame>], time: f64) -> 
 }
 
 #[cold]
+#[optimize(size)]
 fn read_neutral_boxed(
     animator: &dyn ErasedAnimator,
     neutral_cell: &RefCell<Option<BoxedValue>>,

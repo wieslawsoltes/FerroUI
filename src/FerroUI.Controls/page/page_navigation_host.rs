@@ -53,6 +53,7 @@ ferro_impl_classes!(
     ContentControlImpl
 );
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for PageNavigationHost {
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         Self::parent_on_property_changed(this, change);
@@ -85,6 +86,7 @@ ferroui_base::ferro_overrides! { impl StyledElementImpl for PageNavigationHost {
     }
 } }
 
+#[ferroui_base::ferro_override]
 impl VisualImpl for PageNavigationHost {
     fn on_attached_to_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
         Self::parent_on_attached_to_visual_tree(this, e);
@@ -135,6 +137,7 @@ impl VisualImpl for PageNavigationHost {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl TemplatedControlImpl for PageNavigationHost {
     fn on_apply_template(this: &Self, e: &TemplateAppliedEventArgs) {
         Self::parent_on_apply_template(this, e);

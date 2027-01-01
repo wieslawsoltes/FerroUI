@@ -32,6 +32,7 @@ struct ThrowingDetachBehavior {
 ferro_class!(ThrowingDetachBehavior: StyledElementBehavior);
 ferroui_base::ferro_impl_classes!(ThrowingDetachBehavior: FerroObjectImpl, StyledElementImpl);
 
+#[ferroui_base::ferro_override]
 impl StyledElementBehaviorImpl for ThrowingDetachBehavior {
     fn on_detached_from_visual_tree(_this: &Self) {
         panic!("Expected test exception.");

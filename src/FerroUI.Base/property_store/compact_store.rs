@@ -424,6 +424,7 @@ impl PropertyPayloadArena {
     }
 
     #[cold]
+    #[optimize(size)]
     #[inline(never)]
     fn schedule_rest_trim(&self) {
         self.rest_pending.set(true);
@@ -770,6 +771,7 @@ pub(crate) fn vtable_index_for<S: StyledValue>(property: &'static FerroProperty)
 }
 
 #[cold]
+#[optimize(size)]
 #[inline(never)]
 fn register_vtable_slow(property: &'static FerroProperty, target: &'static PropertyVTable) -> u16 {
     let target_ptr = target as *const PropertyVTable as *mut PropertyVTable;
@@ -799,6 +801,7 @@ fn register_vtable_slow(property: &'static FerroProperty, target: &'static Prope
 }
 
 #[cold]
+#[optimize(size)]
 #[inline(never)]
 fn record_inline_property(property: &'static FerroProperty) {
     let id = property.id() as usize;

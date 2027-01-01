@@ -29,6 +29,7 @@ ferro_class! {
 
 ferroui_base::ferro_impl_classes!(DoubleTappedEventBehavior: FerroObjectImpl, StyledElementImpl);
 
+#[ferroui_base::ferro_override]
 impl DoubleTappedEventBehaviorImpl for DoubleTappedEventBehavior {
     fn on_double_tapped(_this: &Self, _sender: &Interactive, _e: &dyn IRoutedEventArgs) {}
 }

@@ -291,7 +291,8 @@ pub fn dirty_tile_clusters(
         }
     }
 
-    budgeted.sort_unstable_by(|a, b| a.top.cmp(&b.top).then_with(|| a.left.cmp(&b.left)));
+    use ferroui_system::collections::SharedSort;
+    budgeted.sort_shared_by(|a, b| a.top.cmp(&b.top).then_with(|| a.left.cmp(&b.left)));
     budgeted
         .into_iter()
         .map(|r| VelloScenePixelRect {

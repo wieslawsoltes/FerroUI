@@ -489,6 +489,7 @@ impl Extractor<'_> {
             self.function_name,
             self.document_text
         ));
+        text.push_str("#[optimize(size)]\n");
         text.push_str(&format!("fn {function}(\n"));
         text.push_str(&format!(
             "    {}: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,\n",

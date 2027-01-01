@@ -58,6 +58,7 @@ ferroui_base::ferro_overrides! { impl StyledElementImpl for FramePage {
     }
 } }
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for FramePage {
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         Self::parent_on_property_changed(this, change);
@@ -73,6 +74,7 @@ impl FerroObjectImpl for FramePage {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl FramePageImpl for FramePage {
     fn on_navigating_from(_this: &Self, _args: &NavigatingCancelEventArgs) {}
     fn on_navigated_from(_this: &Self, _args: &NavigationEventArgs) {}

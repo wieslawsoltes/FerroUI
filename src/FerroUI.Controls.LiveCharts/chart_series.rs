@@ -27,6 +27,7 @@ pub struct ChartSeries {
 }
 ferro_class!(ChartSeries: FerroObject);
 ferro_class_info!(ChartSeries { new: ChartSeries::new, markup: { content: Values } });
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for ChartSeries {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);

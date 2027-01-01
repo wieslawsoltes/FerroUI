@@ -35,6 +35,7 @@ ferroui_base::ferro_overrides! { impl FerroObjectImpl for Polygon {
     }
 } }
 
+#[ferroui_base::ferro_override]
 impl ShapeImpl for Polygon {
     fn create_defining_geometry(this: &Self) -> Option<Ref<Geometry>> {
         // The geometry is made of the live collection, so that it observes changes to it

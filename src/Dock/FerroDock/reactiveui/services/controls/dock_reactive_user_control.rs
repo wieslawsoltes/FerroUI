@@ -36,6 +36,7 @@ ferro_class!(DockReactiveUserControlBase: ReactiveUserControlBase);
 // Abstract in markup: no parameterless constructor is exported in class metadata.
 ferro_class_info!(DockReactiveUserControlBase {});
 ferro_impl_classes!(DockReactiveUserControlBase: StyledElementImpl, VisualImpl, LayoutableImpl, InteractiveImpl, InputElementImpl, ControlImpl, TemplatedControlImpl, ContentControlImpl);
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for DockReactiveUserControlBase {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
