@@ -533,4 +533,51 @@ mod headless_vello_tests {
         let red = read_px(120, 55);
         assert!(red[0] > 200 && red[1] < 60, "expected red at physical (120,55), got {red:?}");
     }
+
+    #[test]
+    fn backend_context_skips_platform_graphics_when_ready_state_reports_no_contexts() {
+        use ferroui_render::core::IOptionalFeatureProvider;
+        use ferroui_render::graphics::platform::{
+            IPlatformGraphics, IPlatformGraphicsContext, IPlatformGraphicsReadyStateFeature,
+        };
+        use std::any::{Any, TypeId};
+        use std::sync::Arc;
+
+        struct SoftwareOnlyGraphics;
+        impl IPlatformGraphicsReadyStateFeature for SoftwareOnlyGraphics {
+            fn is_ready(&self) -> bool {
+                true
+            }
+            fn uses_contexts(&self) -> bool {
+                false
+            }
+        }
+        impl IOptionalFeatureProvider for SoftwareOnlyGraphics {
+            fn try_get_feature(&self, feature_type: TypeId) -> Option<Rc<dyn Any>> {
+                if feature_type == TypeId::of::<dyn IPlatformGraphicsReadyStateFeature>() {
+                    let feat: Arc<dyn IPlatformGraphicsReadyStateFeature> = Arc::new(SoftwareOnlyGraphics);
+                    return Some(Rc::new(feat));
+                }
+                None
+            }
+        }
+        impl IPlatformGraphics for SoftwareOnlyGraphics {
+            fn uses_shared_context(&self) -> bool {
+                false
+            }
+            fn create_context(&self) -> Rc<dyn IPlatformGraphicsContext> {
+                panic!("create_context must not be called when uses_contexts() == false")
+            }
+            fn get_shared_context(&self) -> Rc<dyn IPlatformGraphicsContext> {
+                panic!("get_shared_context must not be called when uses_contexts() == false")
+            }
+            fn as_feature_provider(&self) -> Option<&dyn IOptionalFeatureProvider> {
+                Some(self)
+            }
+        }
+
+        let renderer = Renderer::vello_cpu().with_platform_graphics(Arc::new(SoftwareOnlyGraphics));
+        let ctx = renderer.backend_context();
+        assert!(!ctx.is_lost());
+    }
 }

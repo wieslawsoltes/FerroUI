@@ -9,7 +9,7 @@ use crate::target::{OffscreenTarget, Surface};
 use crate::text::ShapedRun;
 use ferroui_geometry::{PixelSize, Point, Rect, Vector};
 use ferroui_graphics_contracts::platform::surfaces::IPlatformRenderSurface;
-use ferroui_graphics_contracts::platform::IPlatformGraphics;
+use ferroui_graphics_contracts::platform::{IPlatformGraphics, IPlatformGraphicsReadyStateFeature};
 use ferroui_platform_core::utilities::ReadOnlyMemory;
 use ferroui_rendering_contracts::media::text_formatting::TextShaperOptions;
 use ferroui_rendering_contracts::media::{
@@ -463,12 +463,30 @@ impl Renderer {
             }
         }
         #[allow(unused_mut)]
-        let mut gfx_ctx = self.inner.platform_graphics.as_ref().map(|g| {
-            if g.uses_shared_context() {
+        let mut gfx_ctx = self.inner.platform_graphics.as_ref().and_then(|g| {
+            // Respect `IPlatformGraphicsReadyStateFeature` (e.g. Wayland in Software mode
+            // or before worker initialization): calling `create_context()` when `!is_ready()`
+            // or `!uses_contexts()` panics by contract.
+            if let Some(any_feat) = g.as_feature_provider().and_then(|p| {
+                p.try_get_feature(std::any::TypeId::of::<dyn IPlatformGraphicsReadyStateFeature>())
+            }) {
+                let usable = if let Some(ready) = any_feat.downcast_ref::<Arc<dyn IPlatformGraphicsReadyStateFeature>>()
+                {
+                    ready.is_ready() && ready.uses_contexts()
+                } else if let Some(ready) = any_feat.downcast_ref::<Rc<dyn IPlatformGraphicsReadyStateFeature>>() {
+                    ready.is_ready() && ready.uses_contexts()
+                } else {
+                    true
+                };
+                if !usable {
+                    return None;
+                }
+            }
+            Some(if g.uses_shared_context() {
                 g.get_shared_context()
             } else {
                 g.create_context()
-            }
+            })
         });
         #[cfg(any(feature = "vello-hybrid", feature = "vello-gpu"))]
         if gfx_ctx.is_none() && self.inner.kind == RenderBackendKind::Vello {

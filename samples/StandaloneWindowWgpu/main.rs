@@ -201,6 +201,7 @@ struct App {
     gpu: Option<GpuState>,
     window: Option<Window>,
     exit_after_first_frame: bool,
+    awaiting_initial_configure: bool,
     frames: u32,
 }
 
@@ -223,6 +224,9 @@ impl WindowAppHandler for App {
                 self.gpu = None;
             }
         }
+        // Per xdg-shell, Wayland clients must not commit a buffer (via wgpu present) until
+        // the compositor sends the initial `xdg_surface.configure` (delivered as `Resized`).
+        self.awaiting_initial_configure = event_loop.backend_kind() == BackendKind::Wayland;
         println!(
             "StandaloneWindowWgpu initialized on {:?} backend (size={}x{}, wgpu_surface={})",
             event_loop.backend_kind(),
@@ -230,7 +234,9 @@ impl WindowAppHandler for App {
             window.inner_size().height,
             self.gpu.is_some()
         );
-        window.request_redraw();
+        if !self.awaiting_initial_configure {
+            window.request_redraw();
+        }
         self.window = Some(window);
         event_loop.set_control_flow(ControlFlow::Wait);
     }
@@ -241,8 +247,17 @@ impl WindowAppHandler for App {
                 if let Some(gpu) = self.gpu.as_mut() {
                     gpu.resize(physical_size.width.max(1) as u32, physical_size.height.max(1) as u32);
                 }
+                if self.awaiting_initial_configure {
+                    self.awaiting_initial_configure = false;
+                    if let Some(window) = self.window.as_ref() {
+                        window.request_redraw();
+                    }
+                }
             }
             WindowEvent::RedrawRequested { .. } => {
+                if self.awaiting_initial_configure {
+                    return;
+                }
                 if let Some(gpu) = self.gpu.as_mut() {
                     gpu.render();
                 }
@@ -280,6 +295,7 @@ fn main() {
         gpu: None,
         window: None,
         exit_after_first_frame: force_headless || is_headless,
+        awaiting_initial_configure: false,
         frames: 0,
     };
     event_loop.run_app(&mut app).expect("run event loop");
