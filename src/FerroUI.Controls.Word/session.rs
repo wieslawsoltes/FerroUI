@@ -148,6 +148,7 @@ pub struct WordSession {
     editor: RefCell<Editor>,
     layout: RefCell<Layout>,
     painter: PagePainter,
+    text: Rc<TextContext>,
     handlers: Rc<HandlerList<dyn Fn(SessionChange)>>,
     view: Cell<ViewOptions>,
     clip: RefCell<Option<Rc<Fragment>>>,
@@ -177,11 +178,12 @@ impl WordSession {
         text: Rc<TextContext>,
         document: Document,
     ) -> Rc<Self> {
-        let layout = Layout::new(text, &document, ViewOptions::default().layout);
+        let layout = Layout::new(Rc::clone(&text), &document, ViewOptions::default().layout);
         let session = Rc::new_cyclic(|own| Self {
             editor: RefCell::new(edit(document)),
             layout: RefCell::new(layout),
             painter,
+            text,
             handlers: Rc::new(HandlerList::new()),
             view: Cell::default(),
             clip: RefCell::default(),
@@ -196,6 +198,11 @@ impl WordSession {
         });
         session.make_pages();
         session
+    }
+
+    /// The fonts, and how text is laid out with them.
+    pub(crate) fn text(&self) -> Rc<TextContext> {
+        Rc::clone(&self.text)
     }
 
     /// Reads something of the editor.

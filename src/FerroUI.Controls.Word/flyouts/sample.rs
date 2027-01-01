@@ -1,11 +1,10 @@
 //! Small pictures of what a choice would look like: documents as the pages show them.
 
 use crate::canvas::{brush, pen};
-use crate::scene_target::SceneTarget;
 use crate::session::WordSession;
 use ferroui_base::media::DrawingContext;
-use ferroui_base::{Matrix, Rect};
-use ferroui_controls_office::DrawTile;
+use ferroui_base::{Matrix, Rect, Size};
+use ferroui_controls_office::{DrawTile, SceneTarget, Tile};
 use ferroui_document_text::TextContext;
 use ferroui_word_layout::{Layout, Options, PaintOptions, Scene};
 use ferroui_word_model::edit::{Editor, SectionScope, Selection};
@@ -14,6 +13,52 @@ use ferroui_word_model::{
 };
 use std::cell::OnceCell;
 use std::rc::Rc;
+
+/// A tile with the first page of a document, which is made when the tile is first seen: for a
+/// gallery of templates.
+pub fn document_tile(
+    session: &Rc<WordSession>,
+    name: impl Into<String>,
+    make: impl Fn() -> Document + 'static,
+) -> Tile {
+    let (session, known) = (
+        Rc::clone(session),
+        OnceCell::<Option<(Rc<Scene>, Size)>>::new(),
+    );
+    let draw: DrawTile = Rc::new(move |context: &mut DrawingContext, area: Rect| {
+        let page = known.get_or_init(|| {
+            let text = Rc::clone(&TextContext::current());
+            let mut layout = Layout::new(text, &make(), Options::default());
+            layout.ensure_page(0);
+            let (width, height) = layout.page_size(0);
+            let options = PaintOptions {
+                scale: 0.0,
+                ..PaintOptions::default()
+            };
+            let scene = session.layout(|_, painter| layout.paint(0, painter, options))?;
+            Some((scene, Size::new(width, height)))
+        });
+        let Some((scene, size)) = page else { return };
+        let scale = (area.width / size.width).min(area.height / size.height);
+        let (width, height) = (size.width * scale, size.height * scale);
+        let (x, y) = (
+            area.x + (area.width - width) / 2.0,
+            area.y + (area.height - height) / 2.0,
+        );
+        let place = Rect::new(x, y, width, height);
+        paper(context, place, true);
+        let clip = context.push_clip(place.inflate(-1.0));
+        let matrix = Matrix::create_scale(scale, scale) * Matrix::create_translation(x, y);
+        let state = context.push_transform(matrix);
+        scene.draw(&mut SceneTarget::new(context));
+        context.pop(state);
+        context.pop(clip);
+    });
+    Tile {
+        name: name.into(),
+        draw,
+    }
+}
 
 /// How large a sample is drawn, and what is around it.
 #[derive(Clone, Copy)]

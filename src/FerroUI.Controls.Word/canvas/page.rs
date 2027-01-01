@@ -3,7 +3,6 @@
 //! this page. Scrolling records nothing.
 
 use super::overlay::{brush, pen};
-use crate::scene_target::SceneTarget;
 use crate::session::WordSession;
 use ferroui_base::input::InputElementImpl;
 use ferroui_base::interactivity::InteractiveImpl;
@@ -15,6 +14,7 @@ use ferroui_base::{
     RelativePoint, Size, StyledElementImpl, VisualImpl,
 };
 use ferroui_controls::{Control, ControlImpl, Panel, PanelImpl};
+use ferroui_controls_office::SceneTarget;
 use ferroui_word_layout::{PaintOptions, Patch};
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;

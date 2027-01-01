@@ -197,7 +197,7 @@ impl Layout {
                         let at = glyphs.baseline_origin();
                         glyphs.set_baseline_origin(Point::new(at.x + x, at.y));
                         let color = look.color.unwrap_or([0, 0, 0]);
-                        scene.glyphs(glyphs.platform_impl(), sheet.ink.plain_brush(color));
+                        sheet.ink.letters(scene, &glyphs, color);
                     }
                 }
             }
@@ -277,18 +277,17 @@ impl Sheet<'_> {
             (area.left, area.right),
             area.bottom,
         );
-        draw(
-            &borders.left,
-            Side::Left,
-            (area.top, area.bottom),
-            area.left,
+        // The pictures in the corners belong to the rows above and below.
+        let corner = |border: &Option<Border>| {
+            let border = border.as_ref().filter(|border| border.art.is_some());
+            border.map_or(0.0, |border| crate::units::eighths(border.width()))
+        };
+        let upright = (
+            area.top + corner(&borders.top),
+            area.bottom - corner(&borders.bottom),
         );
-        draw(
-            &borders.right,
-            Side::Right,
-            (area.top, area.bottom),
-            area.right,
-        );
+        draw(&borders.left, Side::Left, upright, area.left);
+        draw(&borders.right, Side::Right, upright, area.right);
     }
 
     /// A picture in the place of the number of a list; returns whether there is one.

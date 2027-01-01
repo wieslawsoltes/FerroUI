@@ -489,6 +489,25 @@ impl Editor {
         })
     }
 
+    /// Gives the theme other colors and other fonts at once, and a name.
+    pub fn set_theme(
+        &mut self,
+        name: &str,
+        colors: &[[u8; 3]; 12],
+        major: &str,
+        minor: &str,
+    ) -> bool {
+        self.change(Action::Design, |editor| {
+            editor.set_theme_colors(name, colors)
+                && editor.set_theme_fonts(name, major, minor)
+                && editor.change_document(Action::Design, |document| {
+                    let mut element = document.theme.element.clone();
+                    element.set_attr(Ns::NONE, "name", name);
+                    document.theme = Arc::new(Theme::read(element));
+                })
+        })
+    }
+
     /// The name of the colors and the one of the fonts of the theme.
     pub fn theme_names(&self) -> (Option<&str>, Option<&str>) {
         let element = &self.document.theme.element;

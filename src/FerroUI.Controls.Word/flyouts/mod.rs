@@ -10,6 +10,7 @@ mod tables;
 mod text;
 
 pub use gallery::{FlyoutChoices, FlyoutRow};
+pub use sample::document_tile;
 
 use crate::word_editor::WordEditor;
 use ferroui_base::media::Color;
@@ -89,6 +90,9 @@ flyouts! {
     ContentControls, "Content Controls", "RichTextControl";
     Links, "Links", "InsertLink";
     // The look of the document
+    Themes, "Themes", "Themes";
+    ThemeColors, "Colors", "ThemeColors";
+    ThemeFonts, "Fonts", "Font";
     StyleSets, "Document Formatting", "Styles";
     ParagraphSpacing, "Paragraph Spacing", "LineSpacing";
     Watermark, "Watermark", "Watermark";
@@ -191,6 +195,9 @@ impl WordEditor {
             F::CoverPage => Some(page::cover_gallery(&session)),
             F::Header => Some(page::edge_gallery(&session, false)),
             F::Footer => Some(page::edge_gallery(&session, true)),
+            F::Themes => Some(page::theme_gallery(&session)),
+            F::ThemeColors => Some(page::theme_color_gallery(&session)),
+            F::ThemeFonts => Some(page::theme_font_gallery(&session)),
             F::StyleSets => Some(page::style_set_gallery(&session)),
             F::Watermark => Some(page::watermark_gallery(&session)),
             F::Margins => Some(page::margin_gallery(&session)),

@@ -1,5 +1,6 @@
 //! Drawing of pages, as scenes over the rendering contracts.
 
+mod art;
 mod chart;
 mod drawing;
 mod effects;
@@ -15,6 +16,7 @@ use crate::flow::{Content, FragmentKind};
 use crate::objects::{Area, FloatBox, FloatContent};
 use crate::shape::Live;
 use crate::table::{Edge, TableBox};
+pub use art::PICTURES as BORDER_PICTURES;
 pub use chart::DocumentChart;
 pub use drawing::document_colors;
 pub(crate) use drawing::BoxAt;
@@ -80,6 +82,24 @@ pub struct PagePainter {
 }
 
 impl PagePainter {
+    /// A row of one of the pictures for page borders, by the [name](BORDER_PICTURES) that files
+    /// have, with its top left corner at the origin.
+    pub fn border_row(&self, name: &str, length: f64, size: f64, color: [u8; 3]) -> Scene {
+        let mut scene = Scene::new();
+        let top = ink::Side::Top;
+        art::row(
+            &self.ink,
+            &mut scene,
+            name,
+            top,
+            (0.0, length),
+            0.0,
+            size,
+            color,
+        );
+        scene
+    }
+
     pub fn new(render: Rc<dyn IPlatformRenderInterface>) -> Self {
         let images = ImageCache::default();
         images.add_vector_reader(ferroui_metafile::vector_reader());

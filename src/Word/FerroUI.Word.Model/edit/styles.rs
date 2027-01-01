@@ -2,7 +2,7 @@
 
 use super::{Action, Editor};
 use crate::props::*;
-use crate::{Str, Style, StyleKind};
+use crate::{AbstractList, ListRef, NumberFormat, Str, Style, StyleKind};
 use std::sync::Arc;
 
 impl Editor {
@@ -13,7 +13,22 @@ impl Editor {
             return Some(style.id.clone());
         }
         crate::builtin_style(name)?;
-        Arc::make_mut(&mut self.document.styles).need(name)
+        let id = Arc::make_mut(&mut self.document.styles).need(name)?;
+        // The two styles for lists have a list of their own, which counts through the document.
+        let list = match name {
+            "List Bullet" => AbstractList::usual_bullets(),
+            "List Number" => AbstractList::numbers(NumberFormat::Decimal, "%1."),
+            _ => return Some(id),
+        };
+        let list = Arc::make_mut(&mut self.document.numbering).add(list);
+        let styles = Arc::make_mut(&mut self.document.styles);
+        let mut style = (**styles.get(&id)?).clone();
+        Arc::make_mut(&mut style.props.paragraph).list = Some(ListRef {
+            list: Some(list),
+            level: Some(0),
+        });
+        styles.set(style);
+        Some(id)
     }
 
     /// Gives the selection a style by its name, which can be one of the program that the document

@@ -61,7 +61,7 @@ pub use refs::{is_bookmark_name, Bookmark, Shown, Target, TargetKind};
 pub use review::{Change, ChangeFilter, ChangeKind};
 pub use section::{PageNumberPlace, SectionScope, Watermark};
 pub use selection::{CellRange, Selection};
-pub use stats::Statistics;
+pub use stats::{Counter, Statistics};
 pub use table::{Shift, Side};
 pub use toc::ContentsOptions;
 pub use update::{FieldSource, FieldUpdate, NoSource};

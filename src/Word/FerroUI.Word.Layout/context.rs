@@ -1,3 +1,4 @@
+use crate::hyphens::Hyphens;
 use crate::node::ParagraphNode;
 use crate::units::half_points;
 use ferroui_document_text::{Caps, FontSpec, RunStyle, TextContext, TextStyle};
@@ -59,6 +60,7 @@ pub(crate) struct Context {
     pub options: Options,
     /// The distances of two paragraphs add up.
     pub adds_spaces: bool,
+    pub hyphens: Option<Hyphens>,
     looks: RefCell<FxHashMap<usize, Rc<Look>>>,
     shapes: RefCell<VecDeque<(Weak<ParagraphNode>, u64, usize)>>,
     pub stories: crate::page::Stories,
@@ -83,6 +85,7 @@ impl Context {
             adds_spaces: resolver
                 .settings()
                 .compatibility_flag("doNotUseHTMLParagraphAutoSpacing"),
+            hyphens: Hyphens::new(resolver.settings()),
             resolver,
             document: document.clone(),
             options,

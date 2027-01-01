@@ -46,7 +46,7 @@ impl Sheet<'_> {
             let outline_bounds = outline.as_ref().map(|outline| outline.bounds());
             match (solid && pen.is_none(), brush, outline) {
                 (true, Some(brush), _) | (_, Some(brush), None) => {
-                    text.glyphs(glyphs.platform_impl(), brush)
+                    text.glyph_run(glyphs, brush, &*self.ink.render)
                 }
                 (_, brush, Some(outline)) => {
                     text.geometry(&outline, brush.map(|brush| brush as _), pen)

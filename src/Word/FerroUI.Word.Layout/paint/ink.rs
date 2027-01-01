@@ -7,7 +7,9 @@ use ferroui_drawingml::color::Rgba;
 use ferroui_drawingml::drawing::{solid_brush, Scene};
 use ferroui_geometry::{Point, Rect};
 use ferroui_rendering_contracts::media::immutable::{ImmutableDashStyle, ImmutablePen};
-use ferroui_rendering_contracts::media::{IBrush, IImmutableBrush, IPen, PenLineCap, PenLineJoin};
+use ferroui_rendering_contracts::media::{
+    GlyphRun, IBrush, IImmutableBrush, IPen, PenLineCap, PenLineJoin,
+};
 use ferroui_rendering_contracts::platform::{IGeometryImpl, IPlatformRenderInterface};
 use ferroui_word_model::{Border, BorderKind, UnderlineKind};
 use rustc_hash::FxHashMap;
@@ -41,6 +43,10 @@ impl Ink {
         }
     }
 
+    pub fn render(&self) -> &dyn IPlatformRenderInterface {
+        &*self.render
+    }
+
     pub fn brush(&self, color: Rgb) -> Rc<dyn IImmutableBrush> {
         let make = || {
             solid_brush(Rgba::from_rgb(u32::from_be_bytes([
@@ -56,6 +62,11 @@ impl Ink {
 
     pub fn plain_brush(&self, color: Rgb) -> Rc<dyn IBrush> {
         self.brush(color)
+    }
+
+    /// Draws letters that stay where they are. They keep their text, for a PDF document.
+    pub fn letters(&self, scene: &mut Scene, glyphs: &Rc<GlyphRun>, color: Rgb) {
+        scene.glyph_run(glyphs, self.plain_brush(color), &*self.render);
     }
 
     /// The nearest edge of a pixel.
@@ -267,6 +278,11 @@ impl Ink {
         if !border.is_visible() {
             return;
         }
+        if let Some(art) = &border.art {
+            let size = crate::units::points(f64::from(border.line_width()));
+            super::art::row(self, scene, art, side, (from, to), at, size, color);
+            return;
+        }
         let upright = matches!(side, Side::Left | Side::Right);
         let inwards = if matches!(side, Side::Left | Side::Top) {
             1.0
@@ -278,7 +294,6 @@ impl Ink {
         // The strips from the outside to the inside: a width and the gap behind it.
         use BorderKind::*;
         let strips: &[(f64, f64)] = match border.kind {
-            _ if border.art.is_some() => &[(size * 8.0, 0.0)],
             Double => &[(size, size), (size, 0.0)],
             Triple => &[(size, size), (size, size), (size, 0.0)],
             ThinThickSmallGap => &[(6.0 * eighth, 6.0 * eighth), (size, 0.0)],

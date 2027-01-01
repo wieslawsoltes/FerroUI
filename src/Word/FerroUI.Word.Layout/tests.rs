@@ -598,3 +598,41 @@ fn an_equation_alone_is_in_the_middle() {
     let middle = patch.bounds().center().x;
     assert!((middle - 300.0).abs() < 1.0, "{middle}");
 }
+
+/// How many lines of the first page end with a hyphen.
+#[cfg(feature = "hyphenation")]
+fn hyphens(layout: &Layout) -> Vec<bool> {
+    let parts = layout.parts(0);
+    let fragments = parts.iter().flat_map(|part| &part.content.blocks);
+    let lines = fragments.flat_map(|fragment| match &fragment.kind {
+        FragmentKind::Paragraph(paragraph) => {
+            &paragraph.lines.lines[paragraph.first..paragraph.last]
+        }
+        FragmentKind::Table(_) => &[],
+    });
+    let is_divided =
+        |line: &crate::lines::LineBox| line.line.ends == ferroui_document_text::LineEnd::Hyphen;
+    lines.map(is_divided).collect()
+}
+
+#[test]
+#[cfg(feature = "hyphenation")]
+fn words_are_divided_when_the_document_says_so() {
+    let text = "international characterization ".repeat(40);
+    let body = paragraph(r#"<w:ind w:end="6400"/>"#, &text);
+    let count = |settings: &str| {
+        let layout = laid_out(&with_parts(&body, settings, &[]));
+        hyphens(&layout)
+    };
+    assert!(!count("").contains(&true));
+    let on = r#"<w:autoHyphenation/><w:hyphenationZone w:val="100"/>"#;
+    let divided = count(on);
+    assert!(divided.contains(&true));
+    assert!(divided.windows(2).any(|lines| lines == [true, true]));
+    let limited = count(&format!(r#"{on}<w:consecutiveHyphenLimit w:val="1"/>"#));
+    assert!(limited.contains(&true));
+    assert!(!limited.windows(2).any(|lines| lines == [true, true]));
+    let not_here = paragraph(r#"<w:suppressAutoHyphens/><w:ind w:end="6400"/>"#, &text);
+    let layout = laid_out(&with_parts(&not_here, on, &[]));
+    assert!(!hyphens(&layout).contains(&true));
+}

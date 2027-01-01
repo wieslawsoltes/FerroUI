@@ -4,25 +4,28 @@
 use super::gallery::{palette, Choice, Gallery, Row};
 use super::sample::{fade, select_all, select_paragraph, sketch, text_lines, Frame, Samples};
 use super::text::{part, PALE};
+use crate::canvas::{brush, pen};
 use crate::colors::Colors;
 use crate::commands::WordCommand as C;
 use crate::session::WordSession;
 use crate::word_editor::WordEditor;
+use ferroui_base::media::DrawingContext;
 use ferroui_base::{Rect, Ref};
 use ferroui_controls::{Control, StackPanel};
-use ferroui_controls_office::TileLabels;
-use ferroui_drawingml::color::{DrawingColor, SchemeColor, SchemeSlot, TransformKind};
+use ferroui_controls_office::{DrawTile, TileLabels};
+use ferroui_drawingml::color::{ColorScheme, DrawingColor, SchemeColor, SchemeSlot, TransformKind};
+use ferroui_drawingml::designs::{DesignColors, DesignFonts, DesignTheme};
 use ferroui_drawingml::fill::Fill;
 use ferroui_drawingml::line::Line;
 use ferroui_openxml::Element;
 use ferroui_word_model::edit::{
-    ContentsOptions, Editor, Fragment, NoSource, ParagraphSpacing, SectionScope, ShapeLook,
-    StyleSet, Watermark,
+    ContentsOptions, Editor, Fragment, NoSource, ParagraphSpacing, SectionScope, Selection,
+    ShapeLook, StyleSet, Watermark,
 };
 use ferroui_word_model::{
-    Anchor, AnchorAlign, Border, Color, Columns, Document, HorizontalBase, Justification, LineRule,
-    PageMargins, ParagraphBorders, ParagraphProps, Place, RunProps, Shading, StoryId, TextWrap,
-    ThemeColor, VerticalBase, WrapSide,
+    Anchor, AnchorAlign, Border, Color, Columns, Document, FontRef, HorizontalBase, Justification,
+    LineRule, PageMargins, ParagraphBorders, ParagraphProps, Place, RunProps, Shading, StoryId,
+    TextWrap, ThemeColor, VerticalBase, WrapSide,
 };
 use std::rc::Rc;
 use std::sync::Arc;
@@ -289,6 +292,134 @@ pub(super) fn style_set_gallery(session: &Rc<WordSession>) -> Gallery {
     Gallery::new((106.0, 74.0), 4)
         .labels(TileLabels::Below(18.0))
         .part("", choices.collect())
+}
+
+/// The colors of a scheme for a document. Paper is light, so the colors of a dark slide change
+/// their places.
+fn theme_colors(scheme: &ColorScheme) -> [[u8; 3]; 12] {
+    let mut colors = SchemeSlot::ALL.map(|slot| {
+        let color = scheme.color(slot);
+        [color.red, color.green, color.blue].map(|part| (part * 255.0).round() as u8)
+    });
+    let light = |color: [u8; 3]| color.iter().map(|part| u32::from(*part)).sum::<u32>();
+    if light(colors[0]) > light(colors[1]) {
+        colors.swap(0, 1);
+        colors.swap(2, 3);
+    }
+    colors
+}
+
+pub(super) fn theme_gallery(session: &Rc<WordSession>) -> Gallery {
+    let samples = Samples::new(session);
+    let now = session.read(|editor| editor.theme_names().0.map(str::to_owned));
+    let all = DesignTheme::all();
+    let selected = all
+        .iter()
+        .position(|theme| now.as_deref() == Some(theme.name));
+    let choices = all.iter().map(|theme| {
+        let colors = theme_colors(&theme.color_scheme());
+        let set = move |editor: &mut Editor| {
+            editor.set_theme(theme.name, &colors, theme.major, theme.minor);
+        };
+        let draw = samples.tile(
+            Frame::paper(330.0, 228.0).margins(20.0, 10.0),
+            move |editor| {
+                write_sample(editor);
+                set(editor);
+            },
+        );
+        Choice::new(theme.name, draw, set)
+    });
+    Gallery::new((106.0, 74.0), 4)
+        .labels(TileLabels::Below(18.0))
+        .part("", choices.collect())
+        .selected(selected)
+}
+
+pub(super) fn theme_color_gallery(session: &Rc<WordSession>) -> Gallery {
+    let now = session.read(|editor| editor.document().theme.colors);
+    let all = DesignColors::all().iter();
+    let all: Vec<_> = all
+        .map(|colors| (colors.name, theme_colors(&colors.scheme())))
+        .collect();
+    let selected = all.iter().position(|(_, colors)| *colors == now);
+    let choices = all.into_iter().map(|(name, colors)| {
+        let draw: DrawTile = Rc::new(move |context: &mut DrawingContext, area: Rect| {
+            let all = Rect::new(
+                area.x + 4.0,
+                area.y + 5.0,
+                area.width - 8.0,
+                area.height - 10.0,
+            );
+            // The two pairs of the text and its ground, and the accents.
+            let width = all.width / 10.0;
+            let fill = |context: &mut DrawingContext, place: Rect, color: [u8; 3]| {
+                let [r, g, b] = color.map(u32::from);
+                let color = brush(0xFF00_0000 | r << 16 | g << 8 | b);
+                context.draw_rectangle(Some(&color), None, place, 0.0, 0.0, &Default::default());
+            };
+            for (index, color) in [1, 0, 3, 2, 4, 5, 6, 7, 8, 9].into_iter().enumerate() {
+                let left = all.x + index as f64 * width;
+                let place = Rect::new(left, all.y, width, all.height);
+                fill(context, place, colors[color]);
+            }
+            let edge = pen(0x6080_8080, 1.0);
+            context.draw_rectangle(None, Some(&edge), all, 0.0, 0.0, &Default::default());
+        });
+        Choice::new(name, draw, move |editor| {
+            editor.set_theme_colors(name, &colors);
+        })
+    });
+    Gallery::new((136.0, 26.0), 1)
+        .labels(TileLabels::Beside(96.0))
+        .part("", choices.collect())
+        .selected(selected)
+}
+
+pub(super) fn theme_font_gallery(session: &Rc<WordSession>) -> Gallery {
+    let samples = Samples::new(session);
+    let now = session.read(|editor| {
+        let theme = &editor.document().theme;
+        [theme.major.latin.to_string(), theme.minor.latin.to_string()]
+    });
+    let all = DesignFonts::all();
+    let selected = all
+        .iter()
+        .position(|fonts| [fonts.major, fonts.minor] == now.each_ref().map(String::as_str));
+    let choices = all.iter().map(|fonts| {
+        let draw = samples.tile(Frame::paper(50.0, 42.0).margins(6.0, 5.0), |editor| {
+            editor.insert_text("Aa");
+            select_all(editor);
+            let whole = editor.selection().clone();
+            let middle = whole.anchor.with_offset(1);
+            let (first, last) = (whole.anchor.clone(), whole.focus.clone());
+            let letters = [
+                (first, middle.clone(), fonts.major, 44),
+                (middle, last, fonts.minor, 32),
+            ];
+            for (start, end, font, size) in letters {
+                editor.select(Selection::new(start, end));
+                editor.format_text(&RunProps {
+                    font_ascii: Some(FontRef::Name(font.into())),
+                    font_high_ansi: Some(FontRef::Name(font.into())),
+                    size: Some(size),
+                    ..RunProps::default()
+                });
+            }
+        });
+        let name = if fonts.major == fonts.minor {
+            format!("{}\n{}", fonts.name, fonts.major)
+        } else {
+            format!("{}\n{} / {}", fonts.name, fonts.major, fonts.minor)
+        };
+        Choice::new(name, draw, move |editor| {
+            editor.set_theme_fonts(fonts.name, fonts.major, fonts.minor);
+        })
+    });
+    Gallery::new((50.0, 42.0), 1)
+        .labels(TileLabels::Beside(190.0))
+        .part("", choices.collect())
+        .selected(selected)
 }
 
 // ----- Headers, footers and page numbers -----

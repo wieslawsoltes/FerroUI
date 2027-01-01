@@ -6,6 +6,7 @@
 mod context;
 mod exclusion;
 mod flow;
+mod hyphens;
 mod lines;
 mod locate;
 mod math;
@@ -28,5 +29,5 @@ pub use locate::{
     TableEdge, TextHit,
 };
 pub use page::{Layout, PageEdge};
-pub use paint::{document_colors, DocumentChart, PagePainter, PaintOptions, Pale};
+pub use paint::{document_colors, DocumentChart, PagePainter, PaintOptions, Pale, BORDER_PICTURES};
 pub use shape::author_color;

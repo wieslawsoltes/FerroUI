@@ -131,11 +131,16 @@ impl WordDialog {
         let weak = editor.downgrade();
         self.closed(move |_| {
             if let Some(editor) = weak.upgrade() {
+                editor.count_dialog(false);
                 editor.canvas().focus();
             }
         })
         .detach();
-        self.show_async(editor).is_ok()
+        let is_open = self.show_async(editor).is_ok();
+        if is_open {
+            editor.count_dialog(true);
+        }
+        is_open
     }
 }
 
@@ -253,7 +258,7 @@ impl WordEditor {
 
     /// Goes on with something after which the changes of the document are lost, when they are
     /// saved or when they are not wanted.
-    pub(crate) fn ask_to_save(&self, go_on: impl Fn(&WordEditor) + 'static) -> bool {
+    pub fn leave(&self, go_on: impl Fn(&WordEditor) + 'static) -> bool {
         let Some(session) = self.session() else {
             return false;
         };
@@ -263,17 +268,33 @@ impl WordEditor {
         }
         let dialog = WordDialog::new();
         let buttons = DialogButtons {
-            accept: Some("Don't Save"),
-            other: None,
+            accept: Some("Save"),
+            other: Some("Don't Save"),
             cancel: "Cancel",
         };
-        let question =
-            form::text("The changes of this document are not saved. Go on without them?");
+        let name = session.path().and_then(|path| {
+            let name = path.file_name()?;
+            Some(name.to_string_lossy().into_owned())
+        });
+        let question = match name {
+            Some(name) => format!("Do you want to save the changes to {name}?"),
+            None => "Do you want to save the changes to this document?".to_owned(),
+        };
+        let question = form::text(&question);
         dialog.set_up("Unsaved Changes", form::wide(question, 340.0), buttons);
-        dialog.set_default_button(ContentDialogButton::Close);
-        let weak = self.to_ref().downgrade();
+        dialog.set_default_button(ContentDialogButton::Primary);
+        let (weak, go_on) = (self.to_ref().downgrade(), Rc::new(go_on));
+        let (own, then) = (weak.clone(), Rc::clone(&go_on));
         dialog
             .primary_button_click(move |_| {
+                if let Some(this) = own.upgrade() {
+                    let then = Rc::clone(&then);
+                    this.save_and(false, move |this| then(this));
+                }
+            })
+            .detach();
+        dialog
+            .secondary_button_click(move |_| {
                 if let Some(this) = weak.upgrade() {
                     go_on(&this);
                 }
