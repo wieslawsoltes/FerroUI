@@ -485,7 +485,7 @@ impl Workbook {
                 }
                 kind => kind,
             };
-            let own = Formula { expression: formula.at(cell), origin: target.start, kind };
+            let own = Formula { expression: formula.at(cell), origin: target.start, kind, spacing: formula.spacing.clone() };
             sheet.cells.set_formula(cell, Some(Arc::new(own)));
         }
         sheet.change_structure(change);

@@ -323,6 +323,7 @@ impl<'a> Evaluator<'a> {
             Expression::Boolean(value) => (*value).into(),
             Expression::Error(error) => return Err(*error),
             Expression::Missing => Value::Missing,
+            Expression::Unknown(_) => return Err(ErrorKind::Name),
             Expression::Reference(reference) => self.reference(reference)?,
             Expression::Name { sheet, name } => self.name(sheet.as_ref(), name)?,
             Expression::Table(reference) => {
@@ -467,6 +468,7 @@ impl<'a> Evaluator<'a> {
                         value = self.array_of(area)?.into_value();
                     }
                 }
+                b'a' if outer && matches!(value, Value::Area(_)) && function.is_one_value(index) => value = self.operand(value),
                 b'r' if !matches!(value, Value::Area(_) | Value::Areas(_)) => {
                     return Err(if let Value::Single(CellValue::Error(error)) = value { error } else { ErrorKind::Value });
                 }

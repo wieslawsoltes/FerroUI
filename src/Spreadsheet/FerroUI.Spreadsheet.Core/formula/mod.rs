@@ -3,13 +3,16 @@
 mod adjust;
 mod expression;
 mod parser;
+mod spacing;
 mod table;
 
 use crate::address::{CellRef, RangeRef};
+use std::sync::Arc;
 
 pub use adjust::StructureChange;
 pub use expression::{Area, BinaryOperator, CellPart, Expression, Reference, SheetPrefix, UnaryOperator};
 pub use parser::{parse_formula, FormulaError};
+pub use spacing::Spacing;
 pub use table::{TableReference, TableRows};
 
 /// How the result of a formula fills cells.
@@ -32,12 +35,21 @@ pub struct Formula {
     pub expression: Expression,
     pub origin: CellRef,
     pub kind: FormulaKind,
+    /// The white space in its text, where it has any.
+    pub spacing: Option<Arc<Spacing>>,
 }
 
 impl Formula {
     /// The formula as it is typed into a cell.
     pub fn parse(text: &str, cell: CellRef) -> Result<Self, FormulaError> {
-        Ok(Self { expression: parse_formula(text)?, origin: cell, kind: FormulaKind::Dynamic })
+        let expression = parse_formula(text)?;
+        let text = text.trim_start();
+        let spacing = Spacing::of(text.strip_prefix('=').unwrap_or(text), &expression);
+        Ok(Self { expression, origin: cell, kind: FormulaKind::Dynamic, spacing })
+    }
+
+    pub const fn new(expression: Expression, origin: CellRef, kind: FormulaKind) -> Self {
+        Self { expression, origin, kind, spacing: None }
     }
 
     /// How far the references of the formula are moved in a cell.
@@ -53,8 +65,21 @@ impl Formula {
         }
     }
 
-    /// The text in the formula bar when `cell` is selected, without its `=`.
+    /// The text in the formula bar when `cell` is selected, without its `=`. Typed in again, it is
+    /// the same formula.
     pub fn text(&self, cell: CellRef) -> String {
-        self.at(cell).to_string()
+        let text = match self.kind {
+            FormulaKind::Single => crate::calc::with_intersections(&self.at(cell)).to_string(),
+            _ => self.at(cell).to_string(),
+        };
+        self.with_spacing(text)
+    }
+
+    /// A text of the formula with its white space.
+    pub fn with_spacing(&self, text: String) -> String {
+        match &self.spacing {
+            Some(spacing) => spacing.apply(text),
+            None => text,
+        }
     }
 }

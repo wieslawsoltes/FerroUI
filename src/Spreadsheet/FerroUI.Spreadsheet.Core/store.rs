@@ -39,6 +39,37 @@ impl Cell {
     }
 }
 
+/// The value of a cell, borrowed from the worksheet.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum ValueView<'a> {
+    Empty,
+    Number(f64),
+    Text(&'a Arc<str>),
+    Boolean(bool),
+    Error(ErrorKind),
+}
+
+impl ValueView<'_> {
+    pub fn to_value(self) -> CellValue {
+        match self {
+            Self::Empty => CellValue::Empty,
+            Self::Number(number) => CellValue::Number(number),
+            Self::Text(text) => CellValue::Text(text.clone()),
+            Self::Boolean(value) => CellValue::Boolean(value),
+            Self::Error(error) => CellValue::Error(error),
+        }
+    }
+}
+
+/// What a cell holds, borrowed from the worksheet.
+#[derive(Clone, Copy, Debug)]
+pub struct CellView<'a> {
+    pub value: ValueView<'a>,
+    pub formula: Option<&'a Arc<Formula>>,
+    pub style: StyleId,
+    pub runs: Option<&'a Arc<[TextRun]>>,
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[repr(u8)]
 enum Kind {
@@ -152,6 +183,23 @@ impl Block {
         self.set_value(row, &cell.value, cell.runs);
         self.set_style(row, cell.style);
         self.set_formula(row, cell.formula);
+    }
+
+    fn view(&self, row: usize) -> CellView<'_> {
+        let content = self.contents[row];
+        let mut runs = None;
+        let value = match self.kinds[row] {
+            Kind::Empty => ValueView::Empty,
+            Kind::Number => ValueView::Number(f64::from_bits(content)),
+            Kind::Text => {
+                let text = &self.texts[content as usize];
+                runs = text.runs.as_ref();
+                ValueView::Text(&text.text)
+            }
+            Kind::Boolean => ValueView::Boolean(content != 0),
+            Kind::Error => ValueView::Error(ErrorKind::ALL[content as usize]),
+        };
+        CellView { value, runs, formula: self.formula(row), style: self.style(row) }
     }
 
     /// Whether the cell has a value or a formula; a format alone does not count.
@@ -429,7 +477,56 @@ impl CellStore {
         result
     }
 
-    fn for_each_block(&self, range: RangeRef, mut visit: impl FnMut(u32, u32, &Block, std::ops::Range<usize>)) {
+    /// Calls `visit` for the cells of a range that have a value, a formula or a format, row by row,
+    /// without a copy of what they hold.
+    pub fn for_each_by_row(&self, range: RangeRef, mut visit: impl FnMut(CellRef, CellView<'_>)) {
+        let first = range.start.column as usize;
+        let last = (range.end.column as usize + 1).min(self.columns.len());
+        let columns = self.columns.get(first..last).unwrap_or_default();
+        let count = columns.iter().map(|blocks| blocks.len()).max().unwrap_or(0);
+        let mut blocks = Vec::with_capacity(columns.len());
+        for index in split(range.start.row).0..(split(range.end.row).0 + 1).min(count) {
+            let Some(rows) = rows_in_block(index, range.start.row, range.end.row) else { continue };
+            blocks.clear();
+            blocks.extend(columns.iter().enumerate().filter_map(|(at, column)| {
+                Some(((first + at) as u32, column.get(index)?.as_deref()?))
+            }));
+            if blocks.is_empty() {
+                continue;
+            }
+            for row in rows {
+                let at = (index * BLOCK_ROWS + row) as u32;
+                for &(column, block) in &blocks {
+                    if block.is_used(row) {
+                        visit(CellRef::new(at, column), block.view(row));
+                    }
+                }
+            }
+        }
+    }
+
+    /// Calls `visit` for the texts of a range: with the fonts of its parts, and whether a formula
+    /// results in it.
+    pub fn for_each_text<'a>(
+        &'a self,
+        range: RangeRef,
+        mut visit: impl FnMut(CellRef, &'a Arc<str>, Option<&'a Arc<[TextRun]>>, bool),
+    ) {
+        self.for_each_block(range, |column, first_row, block, rows| {
+            if block.texts.is_empty() {
+                return;
+            }
+            for row in rows {
+                if block.kinds[row] == Kind::Text {
+                    let text = &block.texts[block.contents[row] as usize];
+                    let cell = CellRef::new(first_row + row as u32, column);
+                    visit(cell, &text.text, text.runs.as_ref(), block.formula(row).is_some());
+                }
+            }
+        });
+    }
+
+    fn for_each_block<'a>(&'a self, range: RangeRef, mut visit: impl FnMut(u32, u32, &'a Block, std::ops::Range<usize>)) {
         let first = range.start.column as usize;
         let last = (range.end.column as usize + 1).min(self.columns.len());
         for (at, blocks) in self.columns.get(first..last).unwrap_or_default().iter().enumerate() {

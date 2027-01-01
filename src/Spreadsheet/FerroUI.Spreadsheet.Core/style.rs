@@ -383,6 +383,8 @@ pub struct CellStyle {
     pub named: u32,
     /// The text began with an apostrophe: it is text, whatever it looks like.
     pub quote_prefix: bool,
+    /// The cell shows the button of a field of a pivot table.
+    pub pivot_button: bool,
 }
 
 impl Default for CellStyle {
@@ -396,6 +398,7 @@ impl Default for CellStyle {
             number_format: "General".into(),
             named: 0,
             quote_prefix: false,
+            pivot_button: false,
         }
     }
 }

@@ -99,23 +99,48 @@ impl StructureChange {
     }
 }
 
+/// An area moved with its formula.
+fn moved_area(area: &Area, rows: i64, columns: i64) -> Area {
+    let (row_limit, column_limit) = LIMITS;
+    let row = |part| moved(part, rows, row_limit);
+    let column = |part| moved(part, columns, column_limit);
+    match *area {
+        Area::Cell { row: r, column: c } => Area::Cell { row: row(r), column: column(c) },
+        Area::Range { first, last } => {
+            Area::Range { first: (row(first.0), column(first.1)), last: (row(last.0), column(last.1)) }
+        }
+        Area::Rows(first, last) => Area::Rows(row(first), row(last)),
+        Area::Columns(first, last) => Area::Columns(column(first), column(last)),
+    }
+}
+
 impl Expression {
+    /// Whether this is what `source` reads `rows` below and `columns` right of its own cell. It
+    /// tells without a copy of the formula.
+    pub fn is_copy_of(&self, source: &Self, rows: i64, columns: i64) -> bool {
+        let both = |a: &[Self], b: &[Self]| a.len() == b.len() && a.iter().zip(b).all(|(a, b)| a.is_copy_of(b, rows, columns));
+        match (self, source) {
+            (Self::Reference(a), Self::Reference(b)) => a.area == moved_area(&b.area, rows, columns) && a.sheet == b.sheet,
+            (Self::Binary(a, a_left, a_right), Self::Binary(b, b_left, b_right)) => {
+                a == b && a_left.is_copy_of(b_left, rows, columns) && a_right.is_copy_of(b_right, rows, columns)
+            }
+            (Self::Unary(a, a_inner), Self::Unary(b, b_inner)) => a == b && a_inner.is_copy_of(b_inner, rows, columns),
+            (Self::Spill(a), Self::Spill(b))
+            | (Self::Percent(a), Self::Percent(b))
+            | (Self::Parentheses(a), Self::Parentheses(b)) => a.is_copy_of(b, rows, columns),
+            (Self::Call { name: a, arguments: a_list }, Self::Call { name: b, arguments: b_list }) => a == b && both(a_list, b_list),
+            (Self::Invoke { function: a, arguments: a_list }, Self::Invoke { function: b, arguments: b_list }) => {
+                a.is_copy_of(b, rows, columns) && both(a_list, b_list)
+            }
+            (a, b) => a == b,
+        }
+    }
+
     /// The formula as it reads in a cell that is `rows` below and `columns` right of its own, where
     /// it was copied to.
     pub fn copied_by(&self, rows: i64, columns: i64) -> Self {
-        let (row_limit, column_limit) = LIMITS;
-        let row = |part| moved(part, rows, row_limit);
-        let column = |part| moved(part, columns, column_limit);
         self.map_references(&mut |reference| {
-            let area = match reference.area {
-                Area::Cell { row: r, column: c } => Area::Cell { row: row(r), column: column(c) },
-                Area::Range { first, last } => {
-                    Area::Range { first: (row(first.0), column(first.1)), last: (row(last.0), column(last.1)) }
-                }
-                Area::Rows(first, last) => Area::Rows(row(first), row(last)),
-                Area::Columns(first, last) => Area::Columns(column(first), column(last)),
-            };
-            Self::Reference(Reference { sheet: reference.sheet.clone(), area })
+            Self::Reference(Reference { sheet: reference.sheet.clone(), area: moved_area(&reference.area, rows, columns) })
         })
     }
 

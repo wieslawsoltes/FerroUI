@@ -68,6 +68,22 @@ impl Function {
         if repeated.is_empty() { b'a' } else { repeated[(index - fixed.len()) % repeated.len()] }
     }
 
+    /// Whether a formula of an older version uses the one cell in line with it of a range in this
+    /// argument. Some functions have results for several values, which versions before did not.
+    pub(super) fn is_one_value(&self, index: usize) -> bool {
+        match self.parameter(index) {
+            b's' | b'e' => true,
+            b'a' => match self.name {
+                "INDEX" => index > 0,
+                "SMALL" | "LARGE" | "PERCENTILE" | "PERCENTILE.INC" | "PERCENTILE.EXC" | "QUARTILE" | "QUARTILE.INC"
+                | "QUARTILE.EXC" => index == 1,
+                "IF" | "CHOOSE" => index == 0,
+                _ => false,
+            },
+            _ => false,
+        }
+    }
+
     pub(super) fn accepts(&self, count: usize) -> bool {
         count >= usize::from(self.minimum)
             && match self.parameters.split_once('|') {
@@ -169,6 +185,108 @@ pub(crate) fn file_prefix(name: &str) -> &'static str {
         return "_xlfn._xlws.";
     }
     if LIST.get_or_init(|| NEW.split_whitespace().collect()).contains(name) { "_xlfn." } else { "" }
+}
+
+/// Functions whose result can have several values although no single value is given more than one.
+fn returns_array(name: &str) -> bool {
+    matches!(
+        name,
+        "ANCHORARRAY" | "BYCOL" | "BYROW" | "CELL" | "CHOOSECOLS" | "CHOOSEROWS" | "DROP" | "EXPAND" | "FILTER" | "FREQUENCY"
+            | "GROUPBY" | "GROWTH" | "HSTACK" | "INDEX" | "INDIRECT" | "LAMBDA" | "LET" | "LINEST" | "LOGEST" | "MAKEARRAY"
+            | "MAP" | "MINVERSE" | "MMULT" | "MODE.MULT" | "MUNIT" | "OFFSET" | "PIVOTBY" | "RANDARRAY" | "REDUCE"
+            | "REGEXEXTRACT" | "SCAN" | "SEQUENCE" | "SORT" | "SORTBY" | "TAKE" | "TEXTSPLIT" | "TOCOL" | "TOROW" | "TRANSPOSE"
+            | "TREND" | "TRIMRANGE" | "UNIQUE" | "VSTACK" | "WRAPCOLS" | "WRAPROWS" | "XLOOKUP"
+    )
+}
+
+/// The arguments that a function gives back as they are, such as the second and third of `IF`.
+fn passed_on(name: &str, index: usize) -> bool {
+    match name {
+        "IF" | "CHOOSE" => index > 0,
+        "IFERROR" | "IFNA" => true,
+        "IFS" => index % 2 == 1,
+        "SWITCH" => index > 1,
+        _ => false,
+    }
+}
+
+/// Whether a formula can result in more than one value. Files mark the formulas of dynamic arrays
+/// by it, and an `@` is shown where an older formula uses only one of the values.
+pub fn can_be_array(expression: &Expression) -> bool {
+    can_be_array_with(expression, &|_| true)
+}
+
+/// [`can_be_array`] for a workbook of which is known whether the formula of a name can.
+pub fn can_be_array_with(expression: &Expression, is_array_name: &dyn Fn(&str) -> bool) -> bool {
+    let can_be_array = |expression: &Expression| can_be_array_with(expression, is_array_name);
+    match expression {
+        Expression::Name { sheet: None, name } => is_array_name(name),
+        Expression::Reference(reference) => !reference.area.range().is_single_cell() || reference.sheet.as_ref().is_some_and(|sheet| sheet.last.is_some()),
+        Expression::Table(table) => table.rows != crate::formula::TableRows::ThisRow || table.columns.as_ref().is_none_or(|(_, last)| last.is_some()),
+        Expression::Spill(_) | Expression::Name { .. } | Expression::Invoke { .. } | Expression::Unknown(_) => true,
+        Expression::Unary(crate::formula::UnaryOperator::Intersect, _) => false,
+        Expression::Unary(_, inner) | Expression::Percent(inner) | Expression::Parentheses(inner) => can_be_array(inner),
+        Expression::Binary(operator, left, right) => {
+            use crate::formula::BinaryOperator::{Intersection, Range, Union};
+            matches!(operator, Range | Intersection | Union) || can_be_array(left) || can_be_array(right)
+        }
+        Expression::Array(rows) => rows.len() > 1 || rows.iter().any(|row| row.len() > 1),
+        Expression::Call { name, arguments } => {
+            returns_array(name)
+                || find(name).is_none_or(|function| {
+                    arguments.iter().enumerate().any(|(index, argument)| {
+                        (matches!(function.parameter(index), b's' | b'e') || passed_on(name, index)) && can_be_array(argument)
+                    })
+                })
+        }
+        _ => false,
+    }
+}
+
+/// An older formula with an `@` wherever it takes one value of several.
+pub(crate) fn with_intersections(expression: &Expression) -> Expression {
+    use crate::formula::UnaryOperator;
+    let one = |inner: &Expression| Expression::Unary(UnaryOperator::Intersect, Box::new(inner.clone()));
+    match expression {
+        Expression::Reference(_) | Expression::Table(_) | Expression::Spill(_) if can_be_array(expression) => one(expression),
+        Expression::Binary(operator, left, right) => {
+            use crate::formula::BinaryOperator::{Intersection, Range, Union};
+            if matches!(operator, Range | Intersection | Union) {
+                return one(&Expression::Parentheses(Box::new(expression.clone())));
+            }
+            Expression::Binary(*operator, Box::new(with_intersections(left)), Box::new(with_intersections(right)))
+        }
+        Expression::Unary(UnaryOperator::Intersect, _) => expression.clone(),
+        Expression::Unary(operator, inner) => Expression::Unary(*operator, Box::new(with_intersections(inner))),
+        Expression::Percent(inner) => Expression::Percent(Box::new(with_intersections(inner))),
+        Expression::Parentheses(inner) => Expression::Parentheses(Box::new(with_intersections(inner))),
+        Expression::Call { name, arguments } if find(name).is_some() => {
+            let arguments = arguments.iter().enumerate().map(|(index, argument)| {
+                let is_one = find(name).is_some_and(|function| function.is_one_value(index));
+                if is_one || passed_on(name, index) { with_intersections(argument) } else { argument.clone() }
+            });
+            let call = Expression::Call { name: name.clone(), arguments: arguments.collect() };
+            if matches!(&**name, "INDEX" | "OFFSET" | "INDIRECT") { one(&call) } else { call }
+        }
+        other => other.clone(),
+    }
+}
+
+/// The formula as versions without dynamic arrays write it: they have no `@`, because they take one
+/// value of several by themselves. `None` where it means something else to them.
+pub fn legacy_form(expression: &Expression) -> Option<Expression> {
+    fn without_intersections(expression: &Expression) -> Expression {
+        expression.map(&mut |part| match part {
+            Expression::Unary(crate::formula::UnaryOperator::Intersect, inner) => Some(without_intersections(match &**inner {
+                // The parentheses that an operator between references got with its `@`.
+                Expression::Parentheses(inner) if matches!(**inner, Expression::Binary(..)) => inner,
+                inner => inner,
+            })),
+            _ => None,
+        })
+    }
+    let plain = without_intersections(expression);
+    (with_intersections(&plain) == *expression).then_some(plain)
 }
 
 /// A power with the errors of Excel.
@@ -711,6 +829,35 @@ mod tests {
             ("REGEXREPLACE(\"a-b-c\",\"-\",\"+\",-1)", "\"a-b+c\""),
             ("REGEXTEST(\"a\",\"(\")", "#VALUE!"),
         ]);
+    }
+
+    #[test]
+    fn formulas_of_older_files_show_where_they_use_one_value() {
+        let shown = |text: &str| with_intersections(&crate::formula::parse_formula(text).unwrap()).to_string();
+        for (formula, expected) in [
+            ("A1:A10*2", "@A1:A10*2"),
+            ("SUM(A1:A10)", "SUM(A1:A10)"),
+            ("SIN(A1:A10)+B1", "SIN(@A1:A10)+B1"),
+            ("IF(A1>1,B:B,\"\")", "IF(A1>1,@B:B,\"\")"),
+            ("-(A1+B1)%", "-(A1+B1)%"),
+            ("VLOOKUP(A:A,B:C,2,FALSE)", "VLOOKUP(@A:A,B:C,2,FALSE)"),
+        ] {
+            assert_eq!(shown(formula), expected);
+        }
+        for (formula, expected) in [
+            ("@A1:A10*2", Some("A1:A10*2")),
+            ("SUM(@A1:A10)", None),
+            ("SIN(@A1:A10)+B1", Some("SIN(A1:A10)+B1")),
+            ("A1:A10*2", None),
+            ("A1*2", Some("A1*2")),
+            ("@INDEX(A1:A10,@B1:B3)", Some("INDEX(A1:A10,B1:B3)")),
+        ] {
+            let legacy = legacy_form(&crate::formula::parse_formula(formula).unwrap());
+            assert_eq!(legacy.map(|legacy| legacy.to_string()).as_deref(), expected, "{formula}");
+        }
+        let can_be = |text: &str| can_be_array(&crate::formula::parse_formula(text).unwrap());
+        assert!(can_be("A1:A3") && can_be("SORT(A1:A3)") && can_be("LEN(A1:A3)") && can_be("IF(A1,B1:B3)") && can_be("{1,2}"));
+        assert!(!can_be("A1") && !can_be("SUM(A1:A3*2)") && !can_be("@A1:A3") && !can_be("VLOOKUP(A1,B:C,2)") && !can_be("PI()"));
     }
 
     /// No function may stop the program, whatever it is given.
