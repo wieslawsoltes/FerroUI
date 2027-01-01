@@ -30,6 +30,9 @@ ferroui-openxml-charts.workspace = true
 ferroui-spreadsheet-core.workspace = true
 # What the galleries for equations offer.
 ferroui-openxml-math.workspace = true
+ferroui-rendering-contracts.workspace = true
+# SVG images in documents.
+ferroui-svg.workspace = true
 rustc-hash.workspace = true
 
 [build-dependencies]
