@@ -456,6 +456,29 @@ impl TextBody {
         self.slice(range).iter().map(|paragraph| paragraph.text()).collect::<Vec<_>>().join("\n")
     }
 
+    /// Replaces the text by another one, as an edit in a plain text box: what both have in common
+    /// stays as it is, with its look. Says whether anything is different.
+    pub fn set_text(&mut self, text: &str) -> bool {
+        let old = self.text_in(self.all());
+        if old == text {
+            return false;
+        }
+        let common = |one: &mut dyn Iterator<Item = (char, char)>| -> usize {
+            one.take_while(|(old, new)| old == new).map(|(old, _)| old.len_utf8()).sum()
+        };
+        let start = common(&mut old.chars().zip(text.chars()));
+        let end = common(&mut old[start..].chars().rev().zip(text[start..].chars().rev()));
+        let place = |bytes: usize| {
+            let before = &old[..bytes];
+            let line = before.rfind('\n').map_or(0, |at| at + 1);
+            TextPosition::new(before.matches('\n').count(), before[line..].encode_utf16().count())
+        };
+        let (from, to) = (place(start), place(old.len() - end));
+        let at = self.delete(TextRange::new(from, to));
+        self.insert(at, &text[start..text.len() - end], None);
+        true
+    }
+
     /// Puts paragraphs at a place and gives the place behind them. The first one joins the text
     /// before it and the last one the text behind it.
     pub fn insert_paragraphs(&mut self, position: TextPosition, paragraphs: &[Arc<Paragraph>]) -> TextPosition {
@@ -509,6 +532,49 @@ impl TextBody {
     /// Gives the characters of a range what `properties` says.
     pub fn format_characters(&mut self, range: TextRange, properties: &CharacterProperties) {
         self.change_characters(range, |own| own.apply(properties));
+    }
+
+    /// Replaces the characters of a range one by one. `map` gets each one and the one before it in its
+    /// paragraph. Fields keep their text.
+    pub fn map_characters(&mut self, range: TextRange, mut map: impl FnMut(Option<char>, char) -> char) {
+        let TextRange { start, end } = self.clamp_range(range);
+        let paragraphs = self.paragraphs.iter_mut().enumerate().take(end.paragraph + 1).skip(start.paragraph);
+        for (index, paragraph) in paragraphs {
+            let paragraph = Arc::make_mut(paragraph);
+            let length = paragraph.len();
+            let from = if index == start.paragraph { start.offset } else { 0 };
+            let to = if index == end.paragraph { end.offset } else { length };
+            let (mut at, mut before) = (0, None);
+            for run in &mut paragraph.runs {
+                if run.content != RunContent::Text {
+                    at += run.len();
+                    before = None;
+                    continue;
+                }
+                let mapped: String = run
+                    .text
+                    .chars()
+                    .map(|character| {
+                        let place = at;
+                        at += character.len_utf16();
+                        let result = match (from..to).contains(&place) {
+                            true => map(before, character),
+                            false => character,
+                        };
+                        before = Some(result);
+                        // Offsets stay what they are.
+                        if result.len_utf16() == character.len_utf16() {
+                            result
+                        } else {
+                            character
+                        }
+                    })
+                    .collect();
+                if *mapped != *run.text {
+                    run.text = mapped.into();
+                }
+            }
+        }
     }
 
     /// Changes the properties of the paragraphs a range touches.

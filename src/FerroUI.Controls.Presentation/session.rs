@@ -1,0 +1,289 @@
+//! The presentation that is edited, shared by all controls that show a part of it.
+
+use ferroui_base::reactive::{Disposable, IDisposable, Subscription};
+use ferroui_base::utilities::HandlerList;
+use ferroui_document_text::TextContext;
+use ferroui_presentation::edit::{Clip, CopiedFormat, CorrectOptions, Editor, SnapOptions};
+use ferroui_presentation::model::{Presentation, SheetRef};
+use ferroui_presentation::render::{DateTime, LaidSheet, SlideRenderer};
+use std::cell::{Cell, RefCell};
+use std::path::{Path, PathBuf};
+use std::rc::Rc;
+
+/// What is different after an edit.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct SessionChange {
+    /// The document: a slide, a layout, a comment or anything else that is saved.
+    pub document: bool,
+    /// The sheet that is edited.
+    pub view: bool,
+    /// What is selected on the sheet.
+    pub selection: bool,
+    /// The slides that are selected in the list of slides.
+    pub slides: bool,
+    /// An option of the session, or whether there is something to save.
+    pub options: bool,
+    /// The whole document was replaced by another one.
+    pub reset: bool,
+}
+
+impl SessionChange {
+    pub fn is_any(self) -> bool {
+        self != Self::default()
+    }
+}
+
+/// How the sheet is shown while it is edited.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct ViewOptions {
+    pub shows_grid: bool,
+    pub shows_guides: bool,
+    pub shows_rulers: bool,
+    /// Whether the marks of comments are shown.
+    pub shows_comments: bool,
+}
+
+impl Default for ViewOptions {
+    fn default() -> Self {
+        Self { shows_grid: false, shows_guides: false, shows_rulers: false, shows_comments: true }
+    }
+}
+
+/// An editor of a presentation with what its controls share: the clipboard, the copied format and
+/// the options. All controls of one window hold the same session.
+pub struct PresentationSession {
+    editor: RefCell<Editor>,
+    handlers: Rc<HandlerList<dyn Fn(SessionChange)>>,
+    clip: RefCell<Option<Rc<Clip>>>,
+    format: RefCell<Option<Rc<CopiedFormat>>>,
+    correct: Cell<CorrectOptions>,
+    snap: Cell<SnapOptions>,
+    view: Cell<ViewOptions>,
+    path: RefCell<Option<PathBuf>>,
+    author: RefCell<(String, String)>,
+    /// Something is shown as it would be, and is taken back before the next edit.
+    is_previewing: Cell<bool>,
+}
+
+impl PresentationSession {
+    /// A session with a document. It needs the services of the application: fonts, text shaping and
+    /// the render interface.
+    pub fn new(document: Presentation) -> Rc<Self> {
+        let renderer = SlideRenderer::new(ferroui_base::platform::render_interface(), TextContext::new());
+        Self::with_renderer(Rc::new(renderer), document)
+    }
+
+    /// A session with a renderer that was made for it, such as one that draws charts of its own.
+    pub fn with_renderer(renderer: Rc<SlideRenderer>, document: Presentation) -> Rc<Self> {
+        let mut editor = Editor::new(renderer, document);
+        editor.set_now(Some(now()));
+        Rc::new(Self {
+            editor: RefCell::new(editor),
+            handlers: Rc::new(HandlerList::new()),
+            clip: RefCell::default(),
+            format: RefCell::default(),
+            correct: Cell::new(CorrectOptions::default()),
+            snap: Cell::new(SnapOptions::default()),
+            view: Cell::default(),
+            path: RefCell::default(),
+            author: RefCell::new(("Author".to_owned(), "A".to_owned())),
+            is_previewing: Cell::new(false),
+        })
+    }
+
+    /// Reads something of the editor.
+    pub fn read<T>(&self, read: impl FnOnce(&Editor) -> T) -> T {
+        read(&self.editor.borrow())
+    }
+
+    /// Changes something, and tells every control what is different after it.
+    pub fn edit<T>(&self, edit: impl FnOnce(&mut Editor) -> T) -> T {
+        let was_previewing = self.is_previewing.take();
+        self.change(|editor| {
+            if was_previewing {
+                editor.cancel_gesture();
+            }
+            edit(editor)
+        })
+    }
+
+    /// Shows what an edit would do, for a palette while the pointer is over it. `None` takes it
+    /// back, and so does the next edit. It is not in the history.
+    pub fn preview(&self, edit: Option<&dyn Fn(&mut Editor)>) {
+        match edit {
+            Some(edit) => {
+                if !self.is_previewing.get() && self.read(|editor| editor.is_in_gesture()) {
+                    // Something is being dragged.
+                    return;
+                }
+                self.is_previewing.set(true);
+                self.change(|editor| {
+                    editor.begin_gesture();
+                    editor.update_gesture(|editor| edit(editor));
+                });
+            }
+            None if self.is_previewing.take() => self.change(|editor| editor.cancel_gesture()),
+            None => {}
+        }
+    }
+
+    fn change<T>(&self, edit: impl FnOnce(&mut Editor) -> T) -> T {
+        let (result, change) = {
+            let mut editor = self.editor.borrow_mut();
+            let (version, view, modified) = (editor.version(), editor.view(), editor.is_modified());
+            let (selection, slides) = (editor.selection().clone(), editor.selected_slides().to_vec());
+            let result = edit(&mut editor);
+            let change = SessionChange {
+                document: editor.version() != version,
+                view: editor.view() != view,
+                selection: *editor.selection() != selection,
+                slides: editor.selected_slides() != slides,
+                options: editor.is_modified() != modified,
+                reset: false,
+            };
+            (result, change)
+        };
+        if change.is_any() {
+            self.raise(change);
+        }
+        result
+    }
+
+    /// Calls a handler after every change, until the subscription is dropped.
+    pub fn changed(&self, handler: impl Fn(SessionChange) + 'static) -> Subscription {
+        let handlers = Rc::clone(&self.handlers);
+        let token = handlers.add(Rc::new(handler));
+        let disposable: Rc<dyn IDisposable> = Disposable::create(move || {
+            handlers.remove(token);
+        });
+        disposable.into()
+    }
+
+    fn raise(&self, change: SessionChange) {
+        for (_, handler) in self.handlers.snapshot().iter() {
+            handler(change);
+        }
+    }
+
+    fn raise_options(&self) {
+        self.raise(SessionChange { options: true, ..SessionChange::default() });
+    }
+
+    /// Replaces the document. Nothing of the one before can be undone any more.
+    pub fn open(&self, document: Presentation, path: Option<&Path>) {
+        {
+            let mut editor = self.editor.borrow_mut();
+            let renderer = Rc::clone(editor.renderer());
+            *editor = Editor::new(renderer, document);
+            editor.set_now(Some(now()));
+            *self.path.borrow_mut() = path.map(Path::to_owned);
+        }
+        self.raise(SessionChange {
+            document: true,
+            view: true,
+            selection: true,
+            slides: true,
+            options: true,
+            reset: true,
+        });
+    }
+
+    /// The file the document is from.
+    pub fn path(&self) -> Option<PathBuf> {
+        self.path.borrow().clone()
+    }
+
+    /// Says that the document was saved to a file as it is now.
+    pub fn saved_to(&self, path: Option<&Path>) {
+        if let Some(path) = path {
+            *self.path.borrow_mut() = Some(path.to_owned());
+        }
+        self.editor.borrow_mut().mark_saved();
+        self.raise_options();
+    }
+
+    pub fn document(&self) -> Presentation {
+        self.read(|editor| editor.document().clone())
+    }
+
+    pub fn renderer(&self) -> Rc<SlideRenderer> {
+        self.read(|editor| Rc::clone(editor.renderer()))
+    }
+
+    /// A sheet as it is laid out now.
+    pub fn laid_at(&self, view: SheetRef) -> Option<Rc<LaidSheet>> {
+        self.read(|editor| editor.laid_at(view))
+    }
+
+    /// What was copied last in this application.
+    pub fn clip(&self) -> Option<Rc<Clip>> {
+        self.clip.borrow().clone()
+    }
+
+    pub fn set_clip(&self, clip: Option<Rc<Clip>>) {
+        *self.clip.borrow_mut() = clip;
+        self.raise_options();
+    }
+
+    /// The format that was copied last with the format painter.
+    pub fn copied_format(&self) -> Option<Rc<CopiedFormat>> {
+        self.format.borrow().clone()
+    }
+
+    pub fn set_copied_format(&self, format: Option<Rc<CopiedFormat>>) {
+        *self.format.borrow_mut() = format;
+        self.raise_options();
+    }
+
+    /// What is corrected while text is typed.
+    pub fn correct_options(&self) -> CorrectOptions {
+        self.correct.get()
+    }
+
+    pub fn set_correct_options(&self, options: CorrectOptions) {
+        self.correct.set(options);
+        self.raise_options();
+    }
+
+    /// To what shapes snap while they are moved.
+    pub fn snap_options(&self) -> SnapOptions {
+        self.snap.get()
+    }
+
+    pub fn set_snap_options(&self, options: SnapOptions) {
+        self.snap.set(options);
+        self.raise_options();
+    }
+
+    pub fn view_options(&self) -> ViewOptions {
+        self.view.get()
+    }
+
+    pub fn set_view_options(&self, options: ViewOptions) {
+        if self.view.replace(options) != options {
+            self.raise_options();
+        }
+    }
+
+    /// The name and the initials in new comments.
+    pub fn author(&self) -> (String, String) {
+        self.author.borrow().clone()
+    }
+
+    pub fn set_author(&self, name: &str, initials: &str) {
+        *self.author.borrow_mut() = (name.to_owned(), initials.to_owned());
+    }
+}
+
+/// The local time, for fields with the date and for comments.
+pub(crate) fn now() -> DateTime {
+    let now = ferroui_base::utilities::DateTime::now();
+    DateTime {
+        year: now.year(),
+        month: now.month() as u8,
+        day: now.day() as u8,
+        hour: now.hour() as u8,
+        minute: now.minute() as u8,
+        second: now.second() as u8,
+    }
+}

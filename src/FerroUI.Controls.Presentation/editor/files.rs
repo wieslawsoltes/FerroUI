@@ -1,0 +1,347 @@
+//! Opening and saving, and what comes from files and goes into them.
+
+use super::PresentationEditor;
+use crate::export::{exported_slides, ExportOptions};
+use crate::session::PresentationSession;
+use ferroui_base::platform::storage::{
+    FilePickerFileType, FilePickerOpenOptions, FilePickerSaveOptions, IStorageFile, IStorageItem, IStorageProvider,
+};
+use ferroui_base::threading::Dispatcher;
+use ferroui_base::Ref;
+use ferroui_controls::TopLevel;
+use ferroui_presentation::edit::{Editor, MediaFile};
+use ferroui_presentation::model::Presentation;
+use ferroui_presentation::show::LinkAction;
+use std::future::Future;
+use std::io::{Read, Write};
+use std::path::{Path, PathBuf};
+use std::rc::Rc;
+use std::sync::Arc;
+
+const PRESENTATION: &str = "application/vnd.openxmlformats-officedocument.presentationml.presentation";
+
+fn kind(name: &str, patterns: &[&str], types: &[&str]) -> Rc<FilePickerFileType> {
+    let kind = FilePickerFileType::new(Some(name));
+    let strings = |list: &[&str]| Some(list.iter().map(|one| (*one).to_owned()).collect::<Vec<_>>());
+    kind.set_patterns(strings(patterns));
+    kind.set_mime_types(strings(types));
+    kind
+}
+
+fn presentations() -> Rc<FilePickerFileType> {
+    let patterns = ["*.pptx", "*.pptm", "*.ppsx", "*.ppsm", "*.potx", "*.potm"];
+    kind("Presentations", &patterns, &[PRESENTATION])
+}
+
+fn pictures() -> Rc<FilePickerFileType> {
+    let patterns =
+        ["*.png", "*.jpg", "*.jpeg", "*.gif", "*.bmp", "*.svg", "*.webp", "*.tif", "*.tiff", "*.emf", "*.wmf"];
+    kind("Pictures", &patterns, &["image/*"])
+}
+
+/// The type of a sound or a video by the extension of its file.
+fn media_type(extension: &str) -> Option<(&'static str, bool)> {
+    Some(match extension {
+        "mp4" | "m4v" => ("video/mp4", true),
+        "mov" => ("video/quicktime", true),
+        "avi" => ("video/x-msvideo", true),
+        "wmv" => ("video/x-ms-wmv", true),
+        "mpg" | "mpeg" => ("video/mpeg", true),
+        "webm" => ("video/webm", true),
+        "mkv" => ("video/x-matroska", true),
+        "mp3" => ("audio/mpeg", false),
+        "m4a" => ("audio/mp4", false),
+        "wav" => ("audio/x-wav", false),
+        "wma" => ("audio/x-ms-wma", false),
+        "aac" => ("audio/aac", false),
+        "ogg" => ("audio/ogg", false),
+        "flac" => ("audio/flac", false),
+        _ => return None,
+    })
+}
+
+async fn read(file: &Rc<dyn IStorageFile>) -> std::io::Result<Vec<u8>> {
+    let mut data = Vec::new();
+    file.open_read_async().await?.read_to_end(&mut data)?;
+    Ok(data)
+}
+
+fn item_of(file: &Rc<dyn IStorageFile>) -> Rc<dyn IStorageItem> {
+    Rc::clone(file) as _
+}
+
+/// The path of a file on this computer; `None` for one of another kind, such as in a browser.
+fn path_of(file: &Rc<dyn IStorageFile>) -> Option<PathBuf> {
+    item_of(file).try_get_local_path().map(PathBuf::from)
+}
+
+/// The name of a file without its extension.
+fn stem_of(file: &Rc<dyn IStorageFile>) -> String {
+    Path::new(&file.name()).file_stem().map(|stem| stem.to_string_lossy().into_owned()).unwrap_or_default()
+}
+
+fn extension_of(name: &str) -> String {
+    Path::new(name).extension().map(|extension| extension.to_string_lossy().to_lowercase()).unwrap_or_default()
+}
+
+/// Writes a file of this computer so that the old one stays when something fails.
+fn write_path(path: &Path, data: &[u8]) -> std::io::Result<()> {
+    let mut name = path.file_name().map(|name| name.to_os_string()).unwrap_or_default();
+    name.push(".new");
+    let new = path.with_file_name(name);
+    let written = std::fs::write(&new, data).and_then(|()| std::fs::rename(&new, path));
+    if written.is_err() {
+        let _ = std::fs::remove_file(&new);
+    }
+    written
+}
+
+impl PresentationEditor {
+    fn storage(&self) -> Option<Rc<dyn IStorageProvider>> {
+        TopLevel::get_top_level(Some(self)).map(|top_level| top_level.storage_provider())
+    }
+
+    /// Runs something that waits for files, and says it when it fails.
+    fn run_files<T, F>(&self, title: &'static str, run: T) -> bool
+    where
+        T: FnOnce(Ref<Self>, Rc<PresentationSession>, Rc<dyn IStorageProvider>) -> F,
+        F: Future<Output = Result<(), String>> + 'static,
+    {
+        let (Some(storage), Some(session)) = (self.storage(), self.session()) else { return false };
+        let this = self.to_ref();
+        let future = run(this.clone(), session, storage);
+        Dispatcher::ui_thread().spawn_local(async move {
+            if let Err(error) = future.await {
+                this.tell(title, &error);
+            }
+        });
+        true
+    }
+
+    pub(super) fn new_presentation(&self) -> bool {
+        let Some(session) = self.session() else { return false };
+        session.open(Presentation::new(), None);
+        true
+    }
+
+    pub(super) fn open_file(&self) -> bool {
+        self.run_files("Open", |_, session, storage| async move {
+            let options = FilePickerOpenOptions::new().with_file_type_filter(vec![presentations()]);
+            let files = storage.open_file_picker_async(options).await.map_err(|error| error.to_string())?;
+            let Some(file) = files.first() else { return Ok(()) };
+            let data = read(file).await.map_err(|error| error.to_string())?;
+            let document = Presentation::open(data).map_err(|error| error.to_string())?;
+            session.open(document, path_of(file).as_deref());
+            Ok(())
+        })
+    }
+
+    /// Saves to the file the presentation is from, or to another one.
+    pub(super) fn save_file(&self, elsewhere: bool) -> bool {
+        self.run_files("Save", move |_, session, storage| async move {
+            let data = session.document().save().map_err(|error| error.to_string())?;
+            let path = session.path();
+            // A template stays one: what was made from it is saved as a presentation.
+            let is_kept = path.as_ref().is_some_and(|path| path.extension().is_some_and(|known| known == "pptx"));
+            if let Some(path) = path.clone().filter(|_| is_kept && !elsewhere) {
+                write_path(&path, &data).map_err(|error| error.to_string())?;
+                session.saved_to(Some(&path));
+                return Ok(());
+            }
+            let name = path.as_ref().and_then(|path| path.file_stem()).map(|name| name.to_string_lossy().into_owned());
+            let name = name.or_else(|| session.read(|editor| editor.document().slides().next()?.title()));
+            let mut options = FilePickerSaveOptions::new()
+                .with_default_extension("pptx")
+                .with_file_type_choices(vec![kind("PowerPoint Presentation", &["*.pptx"], &[PRESENTATION])]);
+            options.set_suggested_file_name(Some(format!("{}.pptx", file_name(&name.unwrap_or_default()))));
+            let file = storage.save_file_picker_async(options).await.map_err(|error| error.to_string())?;
+            let Some(file) = file else { return Ok(()) };
+            write(&file, data).await?;
+            session.saved_to(path_of(&file).as_deref());
+            Ok(())
+        })
+    }
+
+    /// Asks for a file and writes what `make` gives into it.
+    fn export(
+        &self,
+        name: &'static str,
+        kind: Rc<FilePickerFileType>,
+        extension: &'static str,
+        make: impl FnOnce(&PresentationSession) -> std::io::Result<Vec<u8>> + 'static,
+    ) -> bool {
+        self.run_files("Export", move |_, session, storage| async move {
+            let path = session.path();
+            let stem = path.as_ref().and_then(|path| path.file_stem()).map(|name| name.to_string_lossy().into_owned());
+            let mut options =
+                FilePickerSaveOptions::new().with_default_extension(extension).with_file_type_choices(vec![kind]);
+            options.set_suggested_file_name(Some(format!("{}.{extension}", stem.unwrap_or_else(|| name.to_owned()))));
+            let file = storage.save_file_picker_async(options).await.map_err(|error| error.to_string())?;
+            let Some(file) = file else { return Ok(()) };
+            let data = make(&session).map_err(|error| error.to_string())?;
+            write(&file, data).await
+        })
+    }
+
+    pub(super) fn export_pdf(&self) -> bool {
+        let kind = kind("PDF Document", &["*.pdf"], &["application/pdf"]);
+        self.export("Presentation", kind, "pdf", |session| session.pdf(ExportOptions::default()))
+    }
+
+    pub(super) fn export_selection(&self) -> bool {
+        let kind = kind("PNG Picture", &["*.png"], &["image/png"]);
+        self.export("Picture", kind, "png", |session| {
+            session
+                .selection_png(ExportOptions::default())
+                .unwrap_or_else(|| Err(std::io::Error::other("nothing is selected")))
+        })
+    }
+
+    /// Writes a picture of each slide into a folder.
+    pub(super) fn export_pictures(&self) -> bool {
+        self.run_files("Export", |_, session, storage| async move {
+            let options = ferroui_base::platform::storage::FolderPickerOpenOptions::new();
+            let folders = storage.open_folder_picker_async(options).await.map_err(|error| error.to_string())?;
+            let Some(folder) = folders.first() else { return Ok(()) };
+            let options = ExportOptions::default();
+            for slide in exported_slides(&session, options) {
+                let data = session.slide_png(slide, options).map_err(|error| error.to_string())?;
+                let name = format!("Slide{}.png", slide + 1);
+                let file = folder.create_file_async(&name).await.map_err(|error| error.to_string())?;
+                let Some(file) = file else { return Err(format!("{name} cannot be written")) };
+                write(&file, data).await?;
+            }
+            Ok(())
+        })
+    }
+
+    /// Asks for pictures and does something with each of them.
+    fn with_pictures(
+        &self,
+        title: &'static str,
+        several: bool,
+        take: impl Fn(&mut Editor, &Arc<[u8]>, &str) -> bool + 'static,
+    ) -> bool {
+        self.run_files(title, move |_, session, storage| async move {
+            let options =
+                FilePickerOpenOptions::new().with_allow_multiple(several).with_file_type_filter(vec![pictures()]);
+            let files = storage.open_file_picker_async(options).await.map_err(|error| error.to_string())?;
+            for file in &files {
+                let data: Arc<[u8]> = read(file).await.map_err(|error| error.to_string())?.into();
+                let is_known = session.read(|editor| editor.image_size(&data).is_some());
+                if !is_known || !session.edit(|editor| take(editor, &data, &stem_of(file))) {
+                    return Err(format!("{} is not a picture that can be shown.", file.name()));
+                }
+            }
+            Ok(())
+        })
+    }
+
+    pub(super) fn insert_picture_files(&self) -> bool {
+        self.with_pictures("Insert Picture", true, |editor, data, name| {
+            editor.insert_picture(data, name, None).is_some()
+        })
+    }
+
+    pub(super) fn change_picture_file(&self) -> bool {
+        self.with_pictures("Change Picture", false, |editor, data, _| editor.replace_picture(data))
+    }
+
+    /// Fills the selected shapes, or the background when nothing is selected, with a picture of a
+    /// file.
+    pub fn fill_with_picture_file(&self) -> bool {
+        self.with_pictures("Picture Fill", false, |editor, data, _| match editor.selection().is_empty() {
+            true => editor.set_background_picture(data, false),
+            false => editor.fill_with_picture(data),
+        })
+    }
+
+    pub(super) fn insert_media_file(&self, is_video: bool) -> bool {
+        let title = if is_video { "Insert Video" } else { "Insert Audio" };
+        self.run_files(title, move |_, session, storage| async move {
+            let filter = match is_video {
+                true => kind(
+                    "Videos",
+                    &["*.mp4", "*.m4v", "*.mov", "*.avi", "*.wmv", "*.mpg", "*.mpeg", "*.webm", "*.mkv"],
+                    &["video/*"],
+                ),
+                false => {
+                    let patterns = ["*.mp3", "*.m4a", "*.wav", "*.wma", "*.aac", "*.ogg", "*.flac"];
+                    kind("Sounds", &patterns, &["audio/*"])
+                }
+            };
+            let options = FilePickerOpenOptions::new().with_file_type_filter(vec![filter]);
+            let files = storage.open_file_picker_async(options).await.map_err(|error| error.to_string())?;
+            let Some(file) = files.first() else { return Ok(()) };
+            let extension = extension_of(&file.name());
+            let Some((content_type, is_video)) = media_type(&extension) else {
+                return Err(format!("{} is not a file of a known kind.", file.name()));
+            };
+            let data: Arc<[u8]> = read(file).await.map_err(|error| error.to_string())?.into();
+            let (size, poster) = crate::export::poster(is_video).map_err(|error| error.to_string())?;
+            let media = MediaFile { data, extension, content_type: content_type.to_owned(), is_video, size, poster };
+            session.edit(|editor| editor.insert_media(&media, &stem_of(file), None));
+            Ok(())
+        })
+    }
+
+    /// Follows the link of the selected text or shape.
+    pub(super) fn open_link(&self) -> bool {
+        let Some(session) = self.session() else { return false };
+        let Some((action, _)) = session.read(|editor| editor.link()) else { return false };
+        let count = session.read(|editor| editor.document().slide_count());
+        let current = session.read(|editor| editor.slide()).unwrap_or(0);
+        let slide = match action {
+            LinkAction::Open(address) => return self.open_address(&address),
+            LinkAction::Slide(slide) => slide,
+            LinkAction::Next => current + 1,
+            LinkAction::Previous => current.saturating_sub(1),
+            LinkAction::First => 0,
+            LinkAction::Last => count.saturating_sub(1),
+            _ => return false,
+        };
+        if slide >= count {
+            return false;
+        }
+        session.edit(|editor| editor.select_slides(&[slide], slide));
+        true
+    }
+
+    /// Opens an address of the web or of mail in the program for it. What a file names is followed
+    /// only when it is an address of one of these kinds: a presentation can come from anyone.
+    pub(crate) fn open_address(&self, address: &str) -> bool {
+        let scheme = address.split_once(':').map(|(scheme, _)| scheme.to_ascii_lowercase());
+        if !matches!(scheme.as_deref(), Some("http" | "https" | "mailto")) {
+            return false;
+        }
+        let Ok(url) = address.parse() else { return false };
+        let Some(top_level) = TopLevel::get_top_level(Some(self)) else { return false };
+        let launcher = top_level.launcher();
+        Dispatcher::ui_thread().spawn_local(async move {
+            launcher.launch_uri_async(&url).await;
+        });
+        true
+    }
+}
+
+async fn write(file: &Rc<dyn IStorageFile>, data: Vec<u8>) -> Result<(), String> {
+    let write = Box::new(move |target: &mut dyn Write| {
+        target.write_all(&data)?;
+        target.flush()
+    });
+    file.write_with_async(write).await.map_err(|error| error.to_string())
+}
+
+/// A title as the name of a file.
+fn file_name(title: &str) -> String {
+    let name: String = title
+        .chars()
+        .map(|letter| if letter.is_alphanumeric() || " -_".contains(letter) { letter } else { ' ' })
+        .collect();
+    let name = name.split_whitespace().collect::<Vec<_>>().join(" ").chars().take(60).collect::<String>();
+    if name.is_empty() {
+        "Presentation".to_owned()
+    } else {
+        name
+    }
+}

@@ -222,7 +222,7 @@ impl BodyProperties {
 }
 
 /// `p:txBody` and its like.
-#[derive(Clone, Debug, Default, PartialEq)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct TextBody {
     pub properties: Arc<BodyProperties>,
     pub list_style: Arc<ListStyle>,
@@ -230,7 +230,27 @@ pub struct TextBody {
     pub paragraphs: Vec<Arc<Paragraph>>,
 }
 
+impl Default for TextBody {
+    /// A text with one empty paragraph.
+    fn default() -> Self {
+        Self { properties: Arc::default(), list_style: Arc::default(), paragraphs: vec![Arc::default()] }
+    }
+}
+
 impl TextBody {
+    /// A text with nothing but a field, such as the number of the slide.
+    pub fn of_field(id: &str, kind: &str, text: &str) -> Self {
+        let field = super::Field { id: id.into(), kind: Some(kind.into()), paragraph: None };
+        let run = super::Run {
+            content: super::RunContent::Field(Arc::new(field)),
+            text: text.into(),
+            properties: Arc::default(),
+        };
+        let mut body = Self::new("");
+        body.paragraphs = vec![Arc::new(super::Paragraph { runs: vec![run], ..super::Paragraph::default() })];
+        body
+    }
+
     pub fn new(text: &str) -> Self {
         Self { paragraphs: text.lines().map(|line| Arc::new(Paragraph::new(line))).collect(), ..Self::default() }
             .completed()

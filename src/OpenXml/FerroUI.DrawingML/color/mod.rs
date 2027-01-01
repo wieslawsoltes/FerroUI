@@ -130,6 +130,22 @@ impl DrawingColor {
     }
 }
 
+impl From<Rgba> for DrawingColor {
+    fn from(color: Rgba) -> Self {
+        color.to_color().into()
+    }
+}
+
+impl From<Color> for DrawingColor {
+    fn from(color: Color) -> Self {
+        let solid = Self::rgb(color.to_uint32() & 0xFF_FFFF);
+        match color.a {
+            255 => solid,
+            alpha => solid.with(TransformKind::Alpha, (f64::from(alpha) / 255.0 * 100_000.0).round() as i32),
+        }
+    }
+}
+
 impl From<ColorBase> for DrawingColor {
     fn from(base: ColorBase) -> Self {
         Self { base, transforms: SmallVec::new() }

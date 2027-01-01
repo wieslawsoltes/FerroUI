@@ -194,3 +194,52 @@ fn a_formula_that_is_wrong_is_reported_and_an_unknown_name_is_zero() {
     definition.text_rectangle = Some([definition.operand("quotient"); 4]);
     assert_eq!(definition.evaluate(1.0, 1.0, &[]).text_rectangle.x, 0.0);
 }
+
+#[test]
+fn a_dragged_handle_goes_where_the_pointer_is() {
+    use crate::properties::Geometry;
+    use ferroui_geometry::Size;
+    let size = Size::new(200.0, 100.0);
+    for (name, handle, to, expected) in [
+        ("roundRect", 0, Point::new(25.0, 3.0), Point::new(25.0, 0.0)),
+        ("roundRect", 0, Point::new(-30.0, 0.0), Point::new(0.0, 0.0)),
+        ("wedgeRectCallout", 0, Point::new(-60.0, 170.0), Point::new(-60.0, 170.0)),
+        ("rightArrow", 0, Point::new(140.0, 10.0), Point::new(0.0, 10.0)),
+        ("rightArrow", 1, Point::new(140.0, 10.0), Point::new(140.0, 0.0)),
+        ("pie", 0, Point::new(100.0, 0.0), Point::new(100.0, 0.0)),
+    ] {
+        let mut geometry = Geometry::of_name(name);
+        let adjusts = geometry.drag_handle(size, handle, to);
+        if let Geometry::Preset(preset) = &mut geometry {
+            preset.adjusts = adjusts.iter().map(|(name, value)| (name.as_str().into(), *value)).collect();
+        }
+        let position = geometry.evaluate(size).handles[handle].position;
+        let distance = (position.x - expected.x).hypot(position.y - expected.y);
+        assert!(distance < 0.5, "{name}: {position:?}, {adjusts:?}");
+    }
+}
+
+/// Every preset is written as a custom geometry and read again, which has all operations, handles
+/// and commands there are in it.
+#[test]
+fn a_custom_geometry_is_the_same_after_it_is_saved() {
+    for shape in PresetShape::all() {
+        let definition = shape.definition();
+        let element = definition.write();
+        assert_eq!(ferroui_openxml::schema::validate(&element, 3), [], "{}", shape.name());
+        let read = GeometryDefinition::read(&element);
+        let (before, after) = (definition.evaluate(4e5, 3e5, &[]), read.evaluate(4e5, 3e5, &[]));
+        assert_eq!(before.handles.len(), after.handles.len(), "{}", shape.name());
+        assert_eq!(before.connections.len(), after.connections.len(), "{}", shape.name());
+        assert_eq!(before.paths.len(), after.paths.len(), "{}", shape.name());
+        for (before, after) in before.paths.iter().zip(&after.paths) {
+            assert_eq!((before.fill, before.is_stroked), (after.fill, after.is_stroked));
+            let (before, after) = (before.bounds(), after.bounds());
+            let edges =
+                |rect: Option<Rect>| rect.map_or([0.0; 4], |rect| [rect.x, rect.y, rect.right(), rect.bottom()]);
+            for (one, two) in edges(before).into_iter().zip(edges(after)) {
+                assert!((one - two).abs() < 2.0, "{}: {before:?} {after:?}", shape.name());
+            }
+        }
+    }
+}
