@@ -206,6 +206,16 @@ macro_rules! note_change {
 }
 pub(crate) use note_change;
 
+fn equation_of(run: &Run) -> Option<&Equation> {
+    match &run.content {
+        Content::Object(object) => match &**object {
+            Object::Equation(equation) => Some(equation),
+            _ => None,
+        },
+        _ => None,
+    }
+}
+
 /// What changes the properties of text: it gets those of the run, and what the run would have
 /// without any of its own but its style.
 type RunChange<'c> = &'c mut dyn FnMut(&mut RunProps, &RunProps);
@@ -437,9 +447,20 @@ impl Editor {
                 }
             };
             let mark = mark || (whole && from == 0 && to == paragraph.len());
+            // What is in an equation has its own properties.
+            let has_equations = paragraph.spans().any(|(_, run)| equation_of(run).is_some());
+            let document = has_equations.then(|| self.document.clone());
             self.update_paragraph(story, &path, |paragraph| {
                 paragraph.change_runs(from..to, &mut |run| {
                     changed.apply(&mut run.props, &format, &mut change);
+                    if let (Some(document), Some(equation)) = (&document, equation_of(run)) {
+                        let new = equation.with_format(document, &mut |props| {
+                            change(props);
+                            // The mark of the change is on the run.
+                            props.change = None;
+                        });
+                        run.content = Content::Object(Arc::new(Object::Equation(new)));
+                    }
                 });
                 if mark {
                     changed.apply(&mut paragraph.mark, &format, &mut change);

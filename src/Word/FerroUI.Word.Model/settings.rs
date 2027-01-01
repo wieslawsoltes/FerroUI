@@ -117,6 +117,11 @@ impl Settings {
         self.element.child(W, local)
     }
 
+    /// The settings of equations, `m:mathPr`.
+    pub fn math(&self) -> Option<&Element> {
+        self.element.child(Ns::M, "mathPr")
+    }
+
     /// A setting that is on or off.
     pub fn flag(&self, local: &str) -> bool {
         self.element

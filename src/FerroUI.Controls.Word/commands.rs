@@ -6,6 +6,7 @@ use crate::clipboard::PasteOption;
 use crate::dialogs::WrapStyle;
 use crate::panes::WordPane;
 use ferroui_base::input::{Key, KeyGesture, KeyModifiers};
+use ferroui_word_layout::equations::LetterStyle;
 use ferroui_word_model::chars;
 use ferroui_word_model::edit::{Action, Editor, Format, Selection, Toggle};
 use ferroui_word_model::{
@@ -270,6 +271,16 @@ commands! {
     PropertiesDialog = "Properties";
     ProtectDialog = "Restrict Editing";
     OptionsDialog = "Options";
+    InsertEquation = "Equation", A, OemPlus;
+    EquationDisplay = "Display on Its Own Line";
+    EquationText = "Normal Text";
+    EquationProfessional = "Professional";
+    EquationLinear = "Linear";
+    InsertEquationRow = "Insert Row Below";
+    InsertEquationColumn = "Insert Column Right";
+    DeleteEquationRow = "Delete Row";
+    DeleteEquationColumn = "Delete Column";
+    EquationPane = "Equation Tools";
     StylesPane = "Styles", C | A | S, S;
     NavigationPane = "Navigation Pane";
     CommentsPane = "Comments";
@@ -368,6 +379,7 @@ impl WordCommand {
                 | NavigationPane
                 | CommentsPane
                 | ReviewPane
+                | EquationPane
         )
     }
 
@@ -411,8 +423,76 @@ impl WordCommand {
                     | NavigationPane
                     | CommentsPane
                     | ReviewPane
+                    | EquationPane
+                    | EquationDisplay
+                    | EquationText
                     | Crop
             )
+    }
+
+    /// The command changes the look of the selected text.
+    pub(crate) fn formats_text(self) -> bool {
+        use WordCommand::*;
+        self.toggle().is_some()
+            || matches!(
+                self,
+                GrowFont
+                    | ShrinkFont
+                    | GrowFontPoint
+                    | ShrinkFontPoint
+                    | ClearTextFormat
+                    | CopyFormat
+                    | PasteFormat
+            )
+    }
+
+    /// The command puts something in the place of the selected text.
+    pub(crate) fn inserts(self) -> bool {
+        use WordCommand::*;
+        self.control().is_some()
+            || matches!(
+                self,
+                LineBreak
+                    | PageBreak
+                    | ColumnBreak
+                    | SectionNextPage
+                    | SectionContinuous
+                    | SectionEvenPage
+                    | SectionOddPage
+                    | NonBreakingSpace
+                    | NonBreakingHyphen
+                    | OptionalHyphen
+                    | Footnote
+                    | Endnote
+                    | InsertPicture
+                    | InsertTableDialog
+                    | LinkDialog
+                    | BookmarkDialog
+                    | CrossReferenceDialog
+                    | CaptionDialog
+                    | FieldDialog
+                    | DateDialog
+                    | ContentsDialog
+                    | FiguresDialog
+                    | IndexDialog
+                    | IndexEntryDialog
+            )
+    }
+
+    /// The command is for the equation with the caret.
+    pub(crate) fn is_for_equation(self) -> bool {
+        use WordCommand::*;
+        matches!(
+            self,
+            EquationDisplay
+                | EquationText
+                | EquationProfessional
+                | EquationLinear
+                | InsertEquationRow
+                | InsertEquationColumn
+                | DeleteEquationRow
+                | DeleteEquationColumn
+        )
     }
 
     /// How text goes around the object after the command.
@@ -571,6 +651,12 @@ impl WordCanvas {
 
     fn execute(&self, command: WordCommand) -> bool {
         use WordCommand as Is;
+        if command.is_for_equation() && !self.is_in_equation() && !self.open_selected_equation() {
+            return false;
+        }
+        if let Some(is_done) = self.run_in_equation(command) {
+            return is_done;
+        }
         let edit = |change: &mut dyn FnMut(&mut Editor) -> bool| self.edit(change).unwrap_or(false);
         if let Some(toggle) = command.toggle() {
             return edit(&mut |editor| editor.toggle(toggle));
@@ -790,6 +876,7 @@ impl WordCanvas {
                 None => false,
             }),
             Is::RepeatItem => edit(&mut |editor| editor.repeat_item()),
+            Is::InsertEquation => self.insert_equation(None),
             _ if command.control().is_some() => edit(&mut |editor| match command.control() {
                 Some(kind) => editor.insert_control(kind),
                 None => false,
@@ -834,7 +921,20 @@ impl WordCanvas {
         let (run, paragraph) = (&format.run, &format.paragraph);
         let underline = run.underline.map(|underline| underline.kind);
         let view = session.view_options();
+        let equation = self.equation();
+        let letters = equation.as_ref().map(|_| self.letter_style());
         let is_checked = match command {
+            Is::Bold | Is::Italic if letters.is_some() => letters.is_some_and(|style| {
+                let is_bold = matches!(style, LetterStyle::Bold | LetterStyle::BoldItalic);
+                let is_italic = matches!(style, LetterStyle::Italic | LetterStyle::BoldItalic);
+                if command == Is::Bold {
+                    is_bold
+                } else {
+                    is_italic
+                }
+            }),
+            Is::EquationDisplay => equation.as_ref().is_some_and(|(math, _)| math.is_display),
+            Is::EquationText => self.is_equation_text(),
             Is::Bold => run.bold == Some(true),
             Is::Italic => run.italic == Some(true),
             Is::Underline => underline.is_some_and(|kind| kind != UnderlineKind::None),
@@ -891,7 +991,14 @@ impl WordCanvas {
             _ if self.is_read_only() && !command.is_harmless() => false,
             Is::Undo => session.read(|editor| editor.undo_actions().next().is_some()),
             Is::Redo => session.read(|editor| editor.redo_actions().next().is_some()),
-            Is::Cut | Is::Copy => has_selection(),
+            Is::Cut | Is::Copy => match &equation {
+                Some((_, part)) => !part.is_empty(),
+                None => has_selection(),
+            },
+            _ if command.is_for_equation() => match &equation {
+                Some(_) => self.can_edit_equation(command),
+                None => self.has_selected_equation(),
+            },
             Is::InsertRowAbove
             | Is::InsertRowBelow
             | Is::InsertColumnLeft

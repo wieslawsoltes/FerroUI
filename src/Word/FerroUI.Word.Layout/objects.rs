@@ -3,6 +3,7 @@
 use crate::context::{Context, Look};
 use crate::exclusion::{Exclusion, FloatKey};
 use crate::flow::Content;
+use crate::math::MathBox;
 use crate::shape::NO_ROOM;
 use crate::units::{emu, half_points};
 use ferroui_document_text::{
@@ -23,6 +24,8 @@ pub(crate) enum Inline {
     None,
     Drawing,
     Ruby(Rc<RubyBox>),
+    /// A piece of an equation.
+    Equation(Rc<MathBox>, usize),
 }
 
 /// Text on one line.

@@ -2,6 +2,7 @@
 //! fields in it, and without what is hidden.
 
 use crate::context::{Context, Look, Markup, Rgb};
+use crate::math::{stands_alone, MathBox};
 use crate::node::{is_removed, OpenField, ParagraphNode};
 use crate::objects::Inline;
 use ferroui_document_text::{
@@ -160,6 +161,8 @@ pub(crate) struct Shape {
     pub has_objects: bool,
     /// The height of the shapes that are as high as their text.
     pub fitted: f64,
+    /// The width of the equations on lines of their own.
+    pub room: Option<f64>,
 }
 
 /// Collects the shown text.
@@ -169,6 +172,8 @@ struct Builder<'c> {
     runs: Vec<Run>,
     looks: Vec<ShapeRun>,
     changes: Vec<Change>,
+    /// Places where a line can end in an equation.
+    breaks: Vec<usize>,
     /// The position in the text of the paragraph.
     at: usize,
 }
@@ -217,6 +222,33 @@ impl Builder<'_> {
     }
 }
 
+impl Builder<'_> {
+    /// Shows an equation as the pieces of it. They are letters for what is beside them.
+    fn equation(&mut self, equation: Rc<MathBox>, run: impl Fn(Inline) -> ShapeRun) {
+        let count = equation.pieces.len();
+        let shown = self.text.len();
+        for piece in 0..count {
+            if piece > 0 {
+                self.breaks.push(self.text.len());
+            }
+            self.text.push(u16::from(b'x'));
+            let size = equation.size(piece);
+            let run = run(Inline::Equation(equation.clone(), piece));
+            let style = run.look.style.clone();
+            self.push(1, style, RunContent::Object(size), run);
+        }
+        if count != 1 {
+            self.changes.push(Change {
+                text: self.at as u32,
+                text_length: 1,
+                shown: shown as u32,
+                shown_length: count as u32,
+            });
+        }
+        self.at += 1;
+    }
+}
+
 /// A field while the text is collected.
 struct Field {
     open: OpenField,
@@ -251,6 +283,7 @@ impl Shape {
             runs: Vec::with_capacity(paragraph.runs.len()),
             looks: Vec::with_capacity(paragraph.runs.len()),
             changes: Vec::new(),
+            breaks: Vec::new(),
             at: 0,
         };
         let mut uses = Uses::default();
@@ -267,6 +300,7 @@ impl Shape {
         let mut notes = SmallVec::new();
         let mut floats = SmallVec::new();
         let mut has_objects = false;
+        let mut room = None;
         for (index, run) in paragraph.runs.iter().enumerate() {
             let length = run.length as usize;
             let units = &paragraph.text[builder.at..builder.at + length];
@@ -459,8 +493,17 @@ impl Shape {
                             });
                             hide(&mut builder);
                         }
+                        Object::Equation(equation) => {
+                            let width = (equation.is_display() && stands_alone(paragraph, index))
+                                .then(|| node.equation_width());
+                            room = room.or(width);
+                            let equation =
+                                MathBox::new(context, equation, &look, &node.format, width);
+                            builder.equation(Rc::new(equation), |part| {
+                                shape_run(Some((object.clone(), part)))
+                            });
+                        }
                         Object::Drawing(_)
-                        | Object::Equation(_)
                         | Object::Ruby(_)
                         | Object::Separator
                         | Object::ContinuationSeparator => {
@@ -499,6 +542,7 @@ impl Shape {
         source.right_to_left = props.right_to_left.unwrap_or(false);
         source.auto_space_letters = props.auto_space_letters.unwrap_or(true);
         source.auto_space_digits = props.auto_space_digits.unwrap_or(true);
+        source.breaks = &builder.breaks;
         source.kinsoku = Kinsoku {
             not_at_start: &not_at_start,
             not_at_end: &not_at_end,
@@ -520,6 +564,7 @@ impl Shape {
             mark,
             has_objects,
             fitted: node.fitted_height(context),
+            room,
         }
     }
 

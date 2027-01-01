@@ -129,6 +129,17 @@ impl WordCanvas {
             return;
         };
         let begins = !self.is_composing.replace(true);
+        if begins {
+            self.composed.replace(self.equation.borrow().clone());
+        }
+        let base = self.composed.borrow().clone();
+        if let Some(base) = base {
+            if begins {
+                self.edit(|editor| editor.begin_gesture());
+            }
+            self.compose_in_equation(&base, text);
+            return;
+        }
         let range = self.edit(|editor| {
             if begins {
                 editor.begin_gesture();
@@ -149,6 +160,9 @@ impl WordCanvas {
     pub(super) fn end_composition(&self) {
         if self.is_composing.replace(false) {
             self.edit(|editor| editor.cancel_gesture());
+            if let Some(base) = self.composed.take() {
+                *self.equation.borrow_mut() = Some(base);
+            }
             if let Some(client) = &*self.client.borrow() {
                 *client.composed.borrow_mut() = None;
             }

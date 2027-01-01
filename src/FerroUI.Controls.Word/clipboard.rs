@@ -192,8 +192,9 @@ pub(crate) fn register_drops() {
 }
 
 impl WordCanvas {
-    /// Puts something on the clipboard, in the form of this program and as text.
-    fn keep(&self, fragment: Option<Fragment>) -> bool {
+    /// Puts something on the clipboard, in the form of this program and as text, which can be
+    /// another one than the fragment has.
+    pub(crate) fn keep(&self, fragment: Option<Fragment>, text: Option<&str>) -> bool {
         let (Some(session), Some(fragment)) = (self.session(), fragment.map(Rc::new)) else {
             return false;
         };
@@ -203,7 +204,7 @@ impl WordCanvas {
         };
         let data = DataTransfer::new();
         let item = DataTransferItem::new();
-        let text = fragment.text();
+        let text = text.map_or_else(|| fragment.text(), str::to_owned);
         if !text.is_empty() {
             item.set_text(Some(&text));
         }
@@ -225,12 +226,12 @@ impl WordCanvas {
     /// Copies what is selected.
     pub fn copy(&self) -> bool {
         let fragment = self.read(|editor| editor.copy()).flatten();
-        self.keep(fragment)
+        self.keep(fragment, None)
     }
 
     pub fn cut(&self) -> bool {
         let fragment = self.edit(|editor| editor.cut_selection()).flatten();
-        self.keep(fragment)
+        self.keep(fragment, None)
     }
 
     /// Pastes what is on the clipboard.
@@ -241,8 +242,9 @@ impl WordCanvas {
         let Some(clipboard) = clipboard_of(self) else {
             return session
                 .clip()
-                .is_some_and(|clip| session.paste_fragment(&clip, option));
+                .is_some_and(|clip| self.paste_fragment(&clip, option));
         };
+        let this = self.to_ref();
         Dispatcher::ui_thread().spawn_local(async move {
             let formats = clipboard.get_data_formats_async().await.unwrap_or_default();
             if option != PasteOption::Text {
@@ -257,11 +259,12 @@ impl WordCanvas {
                     if let Some(fragment) = open(&data, is_whole) {
                         // The fragment itself is better than its file: it knows where it is from.
                         let clip = session.clip().filter(|clip| clip.text() == fragment.text());
-                        session.paste_fragment(clip.as_deref().unwrap_or(&fragment), option);
+                        this.paste_fragment(clip.as_deref().unwrap_or(&fragment), option);
                         return;
                     }
                 }
                 if let Ok(Some(files)) = clipboard.try_get_files_async().await {
+                    this.leave_equation(true);
                     if session.insert_files(&files) {
                         return;
                     }
@@ -269,14 +272,24 @@ impl WordCanvas {
             }
             let text = clipboard.try_get_text_async().await.ok().flatten();
             if let Some(text) = text.filter(|text| !text.is_empty()) {
-                session.paste_fragment(&Fragment::from_text(&text), PasteOption::Text);
+                this.paste_fragment(&Fragment::from_text(&text), PasteOption::Text);
             } else if let Ok(Some(bitmap)) = clipboard.try_get_bitmap_async().await {
                 if let Some(data) = png(&bitmap) {
+                    this.leave_equation(true);
                     session.insert_picture(data, "Picture");
                 }
             }
         });
         true
+    }
+
+    /// Pastes in the place of the selection, also in an equation.
+    fn paste_fragment(&self, fragment: &Fragment, option: PasteOption) -> bool {
+        if self.paste_in_equation(fragment) {
+            return true;
+        }
+        self.session()
+            .is_some_and(|session| session.paste_fragment(fragment, option))
     }
 
     fn accepts(&self, e: &DragEventArgs) -> bool {

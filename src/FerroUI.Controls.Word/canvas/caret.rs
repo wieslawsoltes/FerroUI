@@ -102,10 +102,13 @@ impl CaretView {
 impl WordCanvas {
     /// The ends of the caret in the control, from its top to its bottom.
     pub(crate) fn caret_line(&self) -> Option<(Point, Point)> {
-        let caret = self.session()?.locate(|editor, locator| {
-            let selection = editor.selection();
-            locator.caret(&selection.focus, selection.trailing, self.focus_page.get())
-        })?;
+        let caret = match self.equation_caret() {
+            Some(caret) => caret,
+            None => self.session()?.locate(|editor, locator| {
+                let selection = editor.selection();
+                locator.caret(&selection.focus, selection.trailing, self.focus_page.get())
+            })?,
+        };
         let (rect, matrix) = (caret.place.rect, caret.place.matrix);
         let end = |y: f64| self.to_canvas(caret.page, matrix.transform(Point::new(rect.x, y)));
         Some((end(rect.y), end(rect.bottom())))
@@ -114,9 +117,10 @@ impl WordCanvas {
     /// Puts the caret where it is in the text now, and scrolls to it with `shows`.
     pub(super) fn update_caret(&self, shows: bool) {
         // With text selected, or an object, only the end of the selection would be seen.
-        let is_caret = self
-            .read(|editor| editor.selection().is_caret())
-            .unwrap_or(false);
+        let is_caret = match self.equation() {
+            Some((_, part)) => part.is_empty(),
+            None => self.read(|editor| editor.selection().is_caret()) == Some(true),
+        };
         let is_seen = self.is_focused() && !self.is_read_only.get() && is_caret;
         let line = self.caret_line();
         let scale = self.render_scale();

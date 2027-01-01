@@ -3,6 +3,7 @@
 
 mod changes;
 mod comments;
+mod equation;
 mod navigation;
 mod replace;
 mod rows;
@@ -39,6 +40,8 @@ pub enum WordPane {
     Comments,
     /// The tracked changes.
     Changes,
+    /// What equations are built of.
+    Equation,
 }
 
 impl WordPane {
@@ -55,6 +58,7 @@ impl WordPane {
             Self::Styles => "Styles",
             Self::Comments => "Comments",
             Self::Changes => "Revisions",
+            Self::Equation => "Equation",
         }
     }
 
@@ -65,6 +69,7 @@ impl WordPane {
             WordCommand::StylesPane => Self::Styles,
             WordCommand::CommentsPane => Self::Comments,
             WordCommand::ReviewPane => Self::Changes,
+            WordCommand::EquationPane => Self::Equation,
             _ => return None,
         })
     }
@@ -122,6 +127,7 @@ impl Pane {
             WordPane::Styles => styles::fill(&this),
             WordPane::Comments => comments::fill(&this),
             WordPane::Changes => changes::fill(&this),
+            WordPane::Equation => equation::fill(&this),
         }
         let weak = Rc::downgrade(&this);
         *this.changed.borrow_mut() = Some(session.changed(move |change| {

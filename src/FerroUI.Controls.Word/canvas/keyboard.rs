@@ -72,6 +72,9 @@ impl WordCanvas {
             }
             return true;
         }
+        if self.equation_key(e, keys.whole_word_text_action_modifiers) {
+            return true;
+        }
         if !self.is_read_only.get() && self.move_by_key(e, &keys) {
             return true;
         }
@@ -273,6 +276,9 @@ impl WordCanvas {
     }
 
     fn delete(&self, forward: bool, word: bool) -> bool {
+        if self.select_equation_beside(forward) {
+            return true;
+        }
         let Some(session) = self.session() else {
             return false;
         };
@@ -373,6 +379,9 @@ impl WordCanvas {
         }
         self.end_composition();
         self.extends.set(false);
+        if self.type_in_equation(&text) {
+            return true;
+        }
         let Some(session) = self.session() else {
             return false;
         };
@@ -396,7 +405,7 @@ impl WordCanvas {
         if self.is_read_only.get() {
             return false;
         }
-        let is_done = self.edit(&change) == Some(true);
+        let is_done = self.on_whole_equation(|| self.edit(&change) == Some(true));
         *self.repeated.borrow_mut() = Repeated::Edit(Rc::new(change));
         is_done
     }

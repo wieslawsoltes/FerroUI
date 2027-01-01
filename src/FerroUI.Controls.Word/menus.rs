@@ -155,6 +155,30 @@ impl WordEditor {
             ],
         ));
         menu.push(Entry::Line);
+        if canvas.is_in_equation() {
+            menu.extend(commands(&[
+                C::EquationProfessional,
+                C::EquationLinear,
+                C::EquationDisplay,
+                C::EquationText,
+            ]));
+            menu.push(Entry::Line);
+            if is_on(C::InsertEquationRow) {
+                menu.extend(commands(&[
+                    C::InsertEquationRow,
+                    C::InsertEquationColumn,
+                    C::DeleteEquationRow,
+                    C::DeleteEquationColumn,
+                ]));
+                menu.push(Entry::Line);
+            }
+            menu.extend(commands(&[
+                C::FontDialog,
+                C::ParagraphDialog,
+                C::EquationPane,
+            ]));
+            return menu;
+        }
         if canvas.selected_object().is_some() {
             self.add_object_entries(&mut menu);
             return menu;

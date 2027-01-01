@@ -4,6 +4,7 @@
 
 use crate::context::{Context, Markup, Options};
 use crate::lines::{Lines, Metrics};
+use crate::math::has_wide_equation;
 use crate::shape::{FloatAt, Live, NoteAt, Shape};
 use crate::table::Grid;
 use ferroui_word_model::resolve::{label, CellFormat, CellPlace, ListCounters, ParagraphFormat};
@@ -85,6 +86,10 @@ pub(crate) struct ParagraphNode {
     pub touched: StdCell<u64>,
     /// A shape in a line can have the height of its text.
     fitted: bool,
+    /// The paragraph has equations on lines of their own.
+    wide: bool,
+    /// The width they have at the moment, or 0 for what they need.
+    room: StdCell<f64>,
 }
 
 /// What a paragraph brings to its page beside text.
@@ -577,6 +582,8 @@ impl Builder<'_> {
             extras: OnceCell::new(),
             touched: StdCell::new(0),
             fitted: has_fitted(paragraph),
+            wide: has_wide_equation(paragraph),
+            room: StdCell::new(0.0),
         })
     }
 
@@ -799,11 +806,28 @@ impl ParagraphNode {
         self.extras.get_or_init(Extras::default)
     }
 
+    /// The width of the equations on lines of their own.
+    pub fn equation_width(&self) -> f64 {
+        self.room.get()
+    }
+
+    /// Makes the paragraph fit into a column. That is different only for one with equations on
+    /// lines of their own.
+    pub fn set_column(&self, context: &Context, column: Option<f64>) {
+        if self.wide {
+            let metrics = self.metrics(context);
+            let sides = metrics.start + metrics.end;
+            let width = column.map_or(0.0, |width| (width - sides).max(1.0));
+            self.room.set(width);
+        }
+    }
+
     /// The glyphs of the paragraph on a page.
     pub fn shape(self: &Rc<Self>, context: &Context, live: &Live) -> Rc<Shape> {
         self.touched.set(context.tick());
         if let Some(shape) = &*self.shape.borrow() {
-            if shape.is_for(live) && shape.fitted == self.fitted_height(context) {
+            let is_as_wide = shape.room.is_none_or(|room| room == self.room.get());
+            if is_as_wide && shape.is_for(live) && shape.fitted == self.fitted_height(context) {
                 return shape.clone();
             }
         }

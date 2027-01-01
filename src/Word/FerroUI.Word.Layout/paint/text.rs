@@ -159,6 +159,7 @@ impl Sheet<'_> {
         }
 
         let origin = (self.ink.snap(x), self.ink.snap(y + paragraph.origin));
+        node.set_column(self.context, Some(paragraph.lines.width()));
         let shape = node.shape(self.context, self.live);
         let (lines, changes) = self.lines(paragraph, &shape, ground);
         if !lines.is_empty() {
@@ -711,6 +712,12 @@ impl Sheet<'_> {
     ) {
         match inline {
             Inline::Ruby(ruby) => self.ruby(scene, ruby, (x, baseline), color),
+            Inline::Equation(equation, piece) => {
+                if let Some(piece) = equation.piece(self.context, *piece, color) {
+                    let at = Matrix::create_translation(x, baseline);
+                    scene.transformed(piece.scene(), at);
+                }
+            }
             Inline::None
                 if matches!(**object, Object::Separator | Object::ContinuationSeparator) =>
             {

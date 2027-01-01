@@ -45,6 +45,8 @@ pub(super) enum Drag {
         start: Point,
         caret: Option<(Position, bool)>,
     },
+    /// A part of the equation with the caret.
+    Equation,
     MoveText {
         to: Option<Position>,
         copies: bool,
@@ -287,6 +289,14 @@ impl WordCanvas {
     }
 
     fn press_text(&self, _page: usize, hit: &TextHit, at: Point, clicks: i32, keys: Keys) {
+        if let Some(place) = &hit.equation {
+            // A selection of the text goes on over the equation.
+            let extends = keys.shift && !self.is_in_equation();
+            if !extends && self.press_equation(place, clicks, keys) {
+                self.start_drag(Drag::Equation);
+                return;
+            }
+        }
         let follows = keys.control || self.is_read_only.get();
         if clicks <= 1 && follows && hit.inside && self.follow_link(&hit.position) {
             return;
@@ -450,6 +460,17 @@ impl WordCanvas {
             Drag::Text { anchor, grain } => {
                 if let Some((_, hit)) = self.text_at(at) {
                     self.select_from(anchor, *grain, &hit);
+                }
+            }
+            Drag::Equation => {
+                if let Some(from) = self.drag_in_equation(at) {
+                    drag = Drag::Text {
+                        anchor: TextRange::new(
+                            from.clone(),
+                            from.with_offset(from.offset as usize + 1),
+                        ),
+                        grain: Grain::Character,
+                    };
                 }
             }
             Drag::Press { start, .. } => {
@@ -679,6 +700,10 @@ impl WordCanvas {
     /// Puts the caret at a point, for what is dropped there.
     pub(crate) fn caret_at(&self, at: Point) {
         if let Some((_, hit)) = self.text_at(at) {
+            let entered = hit.equation.as_ref();
+            if entered.is_some_and(|place| self.press_equation(place, 1, Keys::default())) {
+                return;
+            }
             self.select_to(hit.position, hit.trailing, false);
         }
     }

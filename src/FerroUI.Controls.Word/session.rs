@@ -125,7 +125,10 @@ impl Default for ViewOptions {
             flow: PageFlow::Column,
             left_pane: None,
             right_pane: None,
-            layout: Options::default(),
+            layout: Options {
+                placeholders: true,
+                ..Options::default()
+            },
         }
     }
 }
@@ -172,7 +175,7 @@ impl WordSession {
         text: Rc<TextContext>,
         document: Document,
     ) -> Rc<Self> {
-        let layout = Layout::new(text, &document, Options::default());
+        let layout = Layout::new(text, &document, ViewOptions::default().layout);
         let session = Rc::new_cyclic(|own| Self {
             editor: RefCell::new(edit(document)),
             layout: RefCell::new(layout),
@@ -241,7 +244,7 @@ impl WordSession {
         disposable.into()
     }
 
-    fn raise(&self, change: SessionChange) {
+    pub(crate) fn raise(&self, change: SessionChange) {
         for (_, handler) in self.handlers.snapshot().iter() {
             handler(change);
         }
