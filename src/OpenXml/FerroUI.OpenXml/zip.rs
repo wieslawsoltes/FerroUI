@@ -1,10 +1,11 @@
 //! ZIP archives, as far as packages use them: stored and deflated entries, ZIP64 when reading.
 
 use crate::{Error, Result};
-use flate2::read::{DeflateDecoder, DeflateEncoder};
-use flate2::{Compression, Crc};
+use flate2::read::DeflateDecoder;
+use flate2::{Compress, Compression, Crc, FlushCompress, Status};
 use std::io::{Read, Write};
 use std::ops::Range;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Arc;
 
 /// An entry of an [`Archive`].
@@ -228,16 +229,16 @@ impl<W: Write> ZipWriter<W> {
 
     /// Adds an entry. Data that is already compressed (pictures) is stored.
     pub fn add(&mut self, name: &str, data: &[u8]) -> Result<()> {
-        let mut crc = Crc::new();
-        crc.update(data);
-        let mut compressed = Vec::new();
-        if !is_compressed(data) {
-            DeflateEncoder::new(data, Compression::new(6)).read_to_end(&mut compressed)?;
-        }
-        if compressed.is_empty() || compressed.len() >= data.len() {
-            self.add_raw(name, 0, crc.sum(), data.len() as u64, data)
+        let blocks: Vec<_> = blocks(data).map(Block::pack).collect();
+        self.add_packed(name, data, &Packed::of_blocks(&blocks))
+    }
+
+    /// Adds an entry that [`pack`] has compressed.
+    pub fn add_packed(&mut self, name: &str, data: &[u8], packed: &Packed) -> Result<()> {
+        if packed.data.is_empty() || packed.data.len() >= data.len() {
+            self.add_raw(name, 0, packed.crc, data.len() as u64, data)
         } else {
-            self.add_raw(name, 8, crc.sum(), data.len() as u64, &compressed)
+            self.add_raw(name, 8, packed.crc, data.len() as u64, &packed.data)
         }
     }
 
@@ -310,6 +311,122 @@ impl<W: Write> ZipWriter<W> {
     }
 }
 
+/// The compressed data of an entry, and the checksum of what it is.
+#[derive(Debug, Default)]
+pub struct Packed {
+    crc: u32,
+    /// Empty where compression is of no use.
+    data: Vec<u8>,
+}
+
+impl Packed {
+    fn of_blocks(blocks: &[(Crc, Vec<u8>)]) -> Self {
+        let mut crc = Crc::new();
+        blocks.iter().for_each(|(block, _)| crc.combine(block));
+        let mut data = Vec::new();
+        if blocks.iter().all(|(_, block)| !block.is_empty()) {
+            data.reserve_exact(blocks.iter().map(|(_, block)| block.len()).sum());
+            blocks.iter().for_each(|(_, block)| data.extend_from_slice(block));
+        }
+        Self { crc: crc.sum(), data }
+    }
+}
+
+/// Large data is compressed in blocks of this size, which the threads share. It is the same size
+/// for any number of them, so that the same content gives the same bytes everywhere.
+const BLOCK: usize = 512 << 10;
+
+/// What is not worth a thread.
+const SMALL: usize = 64 << 10;
+
+#[derive(Clone, Copy)]
+struct Block<'a> {
+    data: &'a [u8],
+    is_last: bool,
+    is_stored: bool,
+}
+
+fn blocks(data: &[u8]) -> impl Iterator<Item = Block<'_>> {
+    let is_stored = is_compressed(data);
+    let count = data.len().div_ceil(BLOCK).max(1);
+    (0..count).map(move |index| Block {
+        data: &data[index * BLOCK..data.len().min((index + 1) * BLOCK)],
+        is_last: index + 1 == count,
+        is_stored,
+    })
+}
+
+impl Block<'_> {
+    fn pack(self) -> (Crc, Vec<u8>) {
+        let mut crc = Crc::new();
+        crc.update(self.data);
+        let mut out = Vec::new();
+        if self.is_stored || self.data.is_empty() {
+            return (crc, out);
+        }
+        // The blocks end at whole bytes, so that they are one stream when they are put together.
+        let flush = if self.is_last { FlushCompress::Finish } else { FlushCompress::Sync };
+        let mut compress = Compress::new(Compression::new(6), false);
+        out.reserve(self.data.len() / 4 + 64);
+        loop {
+            let from = compress.total_in() as usize;
+            let status = compress.compress_vec(&self.data[from..], &mut out, flush);
+            let is_full = out.len() == out.capacity();
+            match status {
+                // All of it is out once there is room left.
+                Ok(Status::StreamEnd) => return (crc, out),
+                Ok(_) if !is_full => return (crc, out),
+                Ok(_) => out.reserve(out.len()),
+                // Without compressed data the block is stored as it is.
+                Err(_) => return (crc, Vec::new()),
+            }
+        }
+    }
+}
+
+/// Compresses entries on the processors there are.
+pub fn pack(entries: &[&[u8]]) -> Vec<Packed> {
+    let all: Vec<(usize, Block<'_>)> = entries
+        .iter()
+        .enumerate()
+        .flat_map(|(index, data)| blocks(data).map(move |block| (index, block)))
+        .collect();
+    let size: usize = entries.iter().map(|data| data.len()).sum();
+    // There is one processor where there are no threads, as in a browser.
+    let threads = std::thread::available_parallelism().map_or(1, usize::from);
+    let threads = threads.min(all.len()).min(size / SMALL);
+    let packed: Vec<(Crc, Vec<u8>)> = if threads < 2 {
+        all.iter().map(|(_, block)| block.pack()).collect()
+    } else {
+        let next = AtomicUsize::new(0);
+        // Each thread says which blocks it had.
+        let work = || {
+            let mut done = Vec::new();
+            loop {
+                let index = next.fetch_add(1, Ordering::Relaxed);
+                let Some((_, block)) = all.get(index) else { return done };
+                done.push((index, block.pack()));
+            }
+        };
+        let mut packed: Vec<(usize, (Crc, Vec<u8>))> = std::thread::scope(|scope| {
+            let others: Vec<_> = (1..threads).map(|_| scope.spawn(work)).collect();
+            let mut packed = work();
+            packed.extend(others.into_iter().flat_map(|thread| thread.join().unwrap_or_default()));
+            packed
+        });
+        packed.sort_by_key(|(index, _)| *index);
+        packed.into_iter().map(|(_, block)| block).collect()
+    };
+    let mut from = 0;
+    (0..entries.len())
+        .map(|entry| {
+            let count = all[from..].iter().take_while(|(index, _)| *index == entry).count();
+            from += count;
+            Packed::of_blocks(&packed[from - count..from])
+        })
+        .collect()
+}
+
 fn is_compressed(data: &[u8]) -> bool {
     data.starts_with(b"\x89PNG")
         || data.starts_with(&[0xFF, 0xD8, 0xFF])
@@ -355,6 +472,31 @@ mod tests {
             copy.copy(&entry.name, &archive, entry).unwrap();
         }
         assert_eq!(copy.finish().unwrap(), bytes);
+    }
+
+    #[test]
+    fn large_entries_are_one_stream_for_any_number_of_threads() {
+        let text: Vec<u8> = (0..400_000u32).flat_map(|number| (number / 7 * 31 % 9973).to_le_bytes()).collect();
+        let noise: Vec<u8> = (0..BLOCK as u32 + 9)
+            .scan(1u32, |state, _| {
+                *state = state.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+                Some((*state >> 24) as u8)
+            })
+            .collect();
+        let entries: [&[u8]; 5] = [&text, b"", &noise, b"short", &text[..BLOCK]];
+        let mut one = ZipWriter::new(Vec::new());
+        let mut shared = ZipWriter::new(Vec::new());
+        for (index, (data, packed)) in entries.iter().zip(pack(&entries)).enumerate() {
+            one.add(&index.to_string(), data).unwrap();
+            shared.add_packed(&index.to_string(), data, &packed).unwrap();
+        }
+        let (one, shared) = (one.finish().unwrap(), shared.finish().unwrap());
+        assert!(one == shared);
+        let archive = Archive::open(one.into()).unwrap();
+        for (entry, data) in archive.entries().iter().zip(entries) {
+            assert!(archive.read(entry, 1 << 30).unwrap() == data, "{}", entry.name);
+        }
+        assert!(archive.bytes.len() < text.len() + noise.len() / 2);
     }
 
     #[test]

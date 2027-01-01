@@ -1,5 +1,5 @@
 use crate::xml::{Reader, Writer};
-use crate::zip::{Archive, Entry, ZipWriter};
+use crate::zip::{self, Archive, Entry, ZipWriter};
 use crate::{ct, rel, xml, Element, Error, Ns, Result, SmallStr};
 use std::collections::HashMap;
 use std::io::Write;
@@ -535,11 +535,16 @@ impl Package {
                 _ => Ok(()),
             };
         write_rels(&mut writer, "/")?;
+        let new = self.parts.iter().filter(|part| part.source.is_none()).map(Part::data);
+        let new = new.collect::<Result<Vec<_>>>()?;
+        let packed = zip::pack(&new.iter().map(|data| &**data).collect::<Vec<_>>());
+        let mut packed = new.iter().zip(packed);
         for part in &self.parts {
             let name = part.uri.trim_start_matches('/');
-            match &part.source {
-                Some((archive, entry, _)) => writer.copy(name, archive, entry)?,
-                None => writer.add(name, &part.data()?)?,
+            if let Some((archive, entry, _)) = &part.source {
+                writer.copy(name, archive, entry)?;
+            } else if let Some((data, packed)) = packed.next() {
+                writer.add_packed(name, data, &packed)?;
             }
             write_rels(&mut writer, &part.uri)?;
         }
