@@ -4275,6 +4275,7 @@ dependencies = [
  "ferroui-drawingml",
  "ferroui-geometry",
  "ferroui-openxml",
+ "ferroui-openxml-charts",
  "ferroui-platform-core",
  "ferroui-render",
  "ferroui-rendering-contracts",

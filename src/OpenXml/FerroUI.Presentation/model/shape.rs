@@ -324,6 +324,11 @@ impl Shape {
     }
 
     /// The shapes among the children of a group or of `p:spTree`.
+    /// The point of SmartArt that the shape stands for, in a stored drawing of it.
+    pub fn diagram_point(&self) -> Option<&SmallStr> {
+        self.attributes.iter().find(|(_, name, _)| name == "modelId").map(|(.., value)| value)
+    }
+
     pub fn read_all(element: &Element) -> Vec<Arc<Shape>> {
         element.elements().filter_map(Self::read).map(Arc::new).collect()
     }

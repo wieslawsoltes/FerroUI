@@ -2,8 +2,8 @@
 
 use super::lay_out::{LaidShape, LaidSheet};
 use super::SlideRenderer;
-use crate::model::Shape;
-use crate::timing::{Base, Change, State, Target};
+use crate::model::{Shape, ShapeContent};
+use crate::timing::{Base, Change, ChartStep, State, Target};
 use crate::transition::Frame;
 use ferroui_drawingml::color::{DrawingColor, Rgba, TransformKind};
 use ferroui_drawingml::drawing::{Group, Layer, Scene};
@@ -77,6 +77,11 @@ impl SlideRenderer {
                 let boxes = text.character_bounds(body, *start..*end);
                 boxes.into_iter().reduce(|one, two| one.union(two)).unwrap_or_default()
             }
+            (Target::Chart(_, step), ..) => self.chart(laid).map(|chart| chart.area_of(*step)).unwrap_or_default(),
+            (Target::Diagram(_, point), ..) => {
+                let child = laid.children.iter().find(|child| child.shape.diagram_point() == Some(point));
+                child.map(|child| Rect::from_size(child.size()).transform_to_aabb(child.matrix)).unwrap_or_default()
+            }
             _ => Rect::default(),
         };
         if area.width > 0.0 && area.height > 0.0 {
@@ -145,9 +150,41 @@ impl SlideRenderer {
         let mut content = Scene::new();
         let (body, _) = self.parts(laid);
         let body_state = states.get(&Target::Body(id)).unwrap_or(&plain);
-        self.posed(&mut content, &Rc::new(body), area, Matrix::IDENTITY, body_state, sheet.size);
+        match laid.shape.content {
+            ShapeContent::Chart { .. } => self.chart_parts(&mut content, sheet, laid, &own),
+            ShapeContent::Diagram(_) => self.diagram_parts(&mut content, sheet, laid, states),
+            _ => self.posed(&mut content, &Rc::new(body), area, Matrix::IDENTITY, body_state, sheet.size),
+        }
         self.text_parts(&mut content, sheet, laid, &own);
         self.posed(scene, &Rc::new(content), area, laid.to_sheet(), whole, sheet.size);
+    }
+
+    /// A chart whose parts are in states of their own.
+    fn chart_parts(&self, scene: &mut Scene, sheet: &LaidSheet, laid: &LaidShape, own: &[(&Target, &State)]) {
+        let Some(chart) = self.chart(laid) else { return };
+        let steps: Vec<(ChartStep, &State)> = own
+            .iter()
+            .filter_map(|(target, state)| match target {
+                Target::Chart(_, step) => Some((*step, *state)),
+                _ => None,
+            })
+            .collect();
+        let plain = State::default();
+        let parts: Vec<ChartStep> = steps.iter().map(|(step, _)| *step).collect();
+        for (step, part, area) in self.chart_steps(&chart, &parts) {
+            let state = step.map_or(&plain, |step| steps[step].1);
+            self.posed(scene, &Rc::new(part), area, Matrix::IDENTITY, state, sheet.size);
+        }
+    }
+
+    /// SmartArt whose shapes are in states of their own.
+    fn diagram_parts(&self, scene: &mut Scene, sheet: &LaidSheet, laid: &LaidShape, states: &States) {
+        let plain = State::default();
+        for child in laid.children.iter().filter(|child| !child.is_left_out) {
+            let target = child.shape.diagram_point().map(|point| Target::Diagram(laid.shape.id, point.clone()));
+            let state = target.and_then(|target| states.get(&target)).unwrap_or(&plain);
+            self.posed(scene, &self.scene(child), Rect::from_size(child.size()), child.matrix, state, sheet.size);
+        }
     }
 
     fn text_parts(&self, scene: &mut Scene, sheet: &LaidSheet, laid: &LaidShape, own: &[(&Target, &State)]) {

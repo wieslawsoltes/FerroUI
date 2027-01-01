@@ -20,7 +20,7 @@ use ferroui_rendering_contracts::platform::IDrawingContextImpl;
 use std::rc::Rc;
 use std::sync::Arc;
 
-/// A chart or another graphic in a frame, to be drawn from 0, 0 to its size.
+/// A graphic in a frame, to be drawn from 0, 0 to its size.
 pub struct GraphicInput<'a> {
     pub painter: Painter<'a>,
     pub text: &'a TextContext,
@@ -32,7 +32,7 @@ pub struct GraphicInput<'a> {
     pub size: Size,
 }
 
-/// Draws the graphics that this crate does not know, such as charts.
+/// Draws graphics that this crate does not know, or draws charts in another way.
 pub trait GraphicRenderer {
     /// The scene of a graphic; `None` when this renderer is not for it.
     fn draw(&self, input: &GraphicInput<'_>) -> Option<Scene>;
@@ -55,7 +55,7 @@ impl LaidSheet {
 }
 
 impl SlideRenderer {
-    fn painter<'a>(&'a self, context: &'a SheetContext, images: &'a PartImages) -> Painter<'a> {
+    pub(super) fn painter<'a>(&'a self, context: &'a SheetContext, images: &'a PartImages) -> Painter<'a> {
         Painter { render: &*self.render, images: &self.images, source: images, context: context.theme_context() }
     }
 
@@ -167,14 +167,22 @@ impl SlideRenderer {
                 Some(table) => painter.table(table, transform.m12.atan2(transform.m11)),
                 None => Scene::new(),
             },
-            ShapeContent::Chart { relationship, .. } => self.graphic(laid, context.sheet.resolve(relationship)),
-            ShapeContent::Graphic { .. } | ShapeContent::Object { picture: None, .. } => self.graphic(laid, None),
+            ShapeContent::Chart { relationship, .. } => {
+                let input = self.graphic_input(laid, context.sheet.resolve(relationship));
+                let other = self.graphics.iter().find_map(|renderer| renderer.draw(&input));
+                other.or_else(|| Some(self.chart(laid)?.drawing.scene())).unwrap_or_else(|| self.unavailable(laid))
+            }
+            ShapeContent::Graphic { .. } | ShapeContent::Object { picture: None, .. } => {
+                let input = self.graphic_input(laid, None);
+                let scene = self.graphics.iter().find_map(|renderer| renderer.draw(&input));
+                scene.unwrap_or_else(|| self.unavailable(laid))
+            }
             ShapeContent::Other(_) => Scene::new(),
         }
     }
 
-    fn graphic(&self, laid: &LaidShape, part: Option<String>) -> Scene {
-        let input = GraphicInput {
+    fn graphic_input<'a>(&'a self, laid: &'a LaidShape, part: Option<String>) -> GraphicInput<'a> {
+        GraphicInput {
             painter: self.painter(&laid.context, &laid.images),
             text: &self.text,
             package: &laid.context.package,
@@ -182,9 +190,7 @@ impl SlideRenderer {
             shape: &laid.shape,
             context: &laid.context,
             size: laid.size(),
-        };
-        let scene = self.graphics.iter().find_map(|renderer| renderer.draw(&input));
-        scene.unwrap_or_else(|| self.unavailable(laid))
+        }
     }
 
     fn picture(
