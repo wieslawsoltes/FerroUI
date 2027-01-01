@@ -1,5 +1,6 @@
 //! The content of a story from the markup.
 
+use super::drawing::{drawing_attribute, DIAGRAM_DRAWING};
 use super::props_read::{author, color_value, revision_kind, Ends};
 use super::W;
 use crate::chars;
@@ -9,7 +10,7 @@ use crate::resources::{Resource, Resources};
 use crate::Str;
 use ferroui_openxml::units::{half_points, on_off};
 use ferroui_openxml::xml::{decode, Node, Reader, Start};
-use ferroui_openxml::{Element, Ns, Package, Result};
+use ferroui_openxml::{rel, Element, Ns, Package, Result};
 use rustc_hash::FxHashMap;
 
 use std::borrow::Cow;
@@ -176,7 +177,22 @@ impl<'p> Context<'p> {
         if relationships.is_empty() {
             return;
         }
+        let drawing = element
+            .is(Ns::DGM, "relIds")
+            .then(|| self.diagram_drawing(element))
+            .flatten();
+        if let Some(target) = drawing {
+            let index = self.resources.add(Resource {
+                relationship: rel::DIAGRAM_PERSIST_LAYOUT.into(),
+                target: target.into(),
+                external: false,
+            });
+            element.set_attr(Ns::R, DIAGRAM_DRAWING, index.to_string());
+        }
         for attribute in &mut element.attributes {
+            if drawing_attribute(attribute) {
+                continue;
+            }
             if attribute.ns != Ns::R && !(attribute.ns == Ns::O && &*attribute.local == "relid") {
                 continue;
             }
@@ -199,6 +215,29 @@ impl<'p> Context<'p> {
                 self.localize(child);
             }
         }
+    }
+
+    /// The part with the shapes a diagram was saved with. It is the data of the diagram that
+    /// names the relationship of it, which is one of the part with the text.
+    fn diagram_drawing(&self, ids: &Element) -> Option<String> {
+        let relationships = self.package.rels(&self.part);
+        let target = |id: &str| {
+            let relationship = relationships.get(id)?;
+            let target = ferroui_openxml::resolve_target(&self.part, &relationship.target);
+            Some(target).filter(|target| self.package.part(target).is_some())
+        };
+        let data = self.package.part(&target(ids.attr_ns(Ns::R, "dm")?)?)?;
+        let data = data.element().ok()?;
+        data.descendant(Ns::DSP, "dataModelExt")
+            .and_then(|extension| target(extension.attr("relId")?))
+            .or_else(|| {
+                // Files that do not name it can have only one.
+                let mut all = relationships
+                    .iter()
+                    .filter(|one| *one.rel_type == *rel::DIAGRAM_PERSIST_LAYOUT);
+                let only = all.next().filter(|_| all.next().is_none())?;
+                target(&only.id)
+            })
     }
 
     /// Reads blocks until the end of the element the reader is in.

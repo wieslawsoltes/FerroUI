@@ -5,6 +5,7 @@ mod expression;
 mod parser;
 mod spacing;
 mod table;
+pub mod tokens;
 
 use crate::address::{CellRef, RangeRef};
 use std::sync::Arc;
@@ -60,7 +61,9 @@ impl Formula {
 
     /// The cells of an array of a fixed size, or of a what-if table, that the formula in `cell` fills.
     pub fn fixed_range(&self, cell: CellRef) -> Option<RangeRef> {
-        let (FormulaKind::Array(range) | FormulaKind::DataTable { range, .. }) = self.kind else { return None };
+        let (FormulaKind::Array(range) | FormulaKind::DataTable { range, .. }) = self.kind else {
+            return None;
+        };
         let (rows, columns) = self.offset(cell);
         shifted_range(range, rows, columns)
     }

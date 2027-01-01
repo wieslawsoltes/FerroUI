@@ -6,6 +6,10 @@ use ferroui_compositor::{CompositionTarget, Compositor};
 use ferroui_document_text::TextContext;
 use ferroui_geometry::Size;
 use ferroui_graphics_contracts::platform::surfaces::IPlatformRenderSurface;
+use ferroui_openxml::Ns;
+use ferroui_openxml_charts::data::WorkbookData;
+use ferroui_openxml_charts::edit::{create, series_of_table, SeriesIn};
+use ferroui_openxml_charts::{ChartKind, Place};
 use ferroui_platform_core::threading::Dispatcher;
 use ferroui_platform_core::FerroLocator;
 use ferroui_render::Renderer;
@@ -13,12 +17,14 @@ use ferroui_rendering_contracts::platform::{IFontManagerImpl, IPlatformRenderInt
 use ferroui_rendering_contracts::rendering::testing::ManualRenderLoop;
 use ferroui_spreadsheet_core::address::{CellRef, RangeRef};
 use ferroui_spreadsheet_core::conditional::{ConditionKind, ConditionalFormat};
-use ferroui_spreadsheet_core::edit::{Clear, Document, Entry, Merge, Shift};
+use ferroui_spreadsheet_core::drawing::{Anchor, AnchorBehavior, Drawing, DrawingContent, Marker};
+use ferroui_spreadsheet_core::edit::{Arrange, Clear, Document, Entry, Merge, Shift};
 use ferroui_spreadsheet_core::style::{
     Border, BorderStyle, Color, Fill, HorizontalAlignment, StyleChange, VerticalAlignment,
 };
 use ferroui_spreadsheet_core::worksheet::{Comment, SheetView};
 use ferroui_spreadsheet_core::{Environment, SheetId, Workbook};
+use ferroui_spreadsheet_xlsx::DrawingObject;
 use std::rc::Rc;
 use std::sync::Arc;
 
@@ -36,15 +42,15 @@ impl Screen {
     }
 }
 
-struct Host {
+pub(crate) struct Host {
     compositor: Rc<Compositor>,
     render_loop: Arc<ManualRenderLoop>,
-    renderer: Renderer,
+    pub(crate) renderer: Renderer,
     cache: Rc<Cache>,
 }
 
 impl Host {
-    fn new() -> Self {
+    pub(crate) fn new() -> Self {
         let renderer = Renderer::new().expect("a renderer without a window");
         let locator = FerroLocator::current_mutable();
         locator.bind::<dyn IFontManagerImpl>().to_constant(renderer.font_manager().clone());
@@ -135,8 +141,79 @@ fn change(random: &mut Random) -> StyleChange {
     change
 }
 
+/// A drawing of one of the kinds, somewhere on the worksheet.
+fn drawing(document: &Document, sheet: SheetId, random: &mut Random) -> Drawing {
+    let from = Marker { cell: random.cell(), column_offset: i64::from(random.below(9)) * 9525, row_offset: 0 };
+    let object = match random.below(5) {
+        0 => DrawingObject::of_shape("wedgeRectCallout", "A shape with a text"),
+        1 => DrawingObject::connector("bentConnector3", (false, true)),
+        2 => DrawingObject::of_shape("ellipse", "x").with_changes(|element| {
+            // Its text is that of a cell.
+            element.visit_mut(&mut |element| match &*element.local {
+                "sp" => element.set_attr(Ns::NONE, "textlink", "A1"),
+                "r" => {
+                    element.local = "fld".into();
+                    element.set_attr(Ns::NONE, "type", "TxLink");
+                    element.set_attr(Ns::NONE, "id", "{00000000-0000-0000-0000-000000000000}");
+                }
+                _ => {}
+            });
+        }),
+        _ => {
+            let (workbook, environment) = (document.workbook(), &document.environment);
+            let range = RangeRef::new(CellRef::new(0, 0), CellRef::new(8, 2));
+            let kind = ChartKind::ALL[random.below(20) as usize];
+            let series = series_of_table(WorkbookData { workbook, environment, sheet }, range, kind, SeriesIn::Columns);
+            DrawingObject::of_chart(create(kind, &series, Place::Worksheet, workbook.dates))
+        }
+    };
+    let anchor = match random.below(2) {
+        0 => Anchor::OneCell { from, width: 2_400_000, height: 1_400_000 },
+        _ => {
+            let cell = CellRef::new(from.cell.row + 7, from.cell.column + 4);
+            Anchor::TwoCells { from, to: Marker { cell, ..from }, behavior: AnchorBehavior::MoveAndSize }
+        }
+    };
+    Drawing {
+        id: 0,
+        name: "Drawing".into(),
+        description: "".into(),
+        anchor,
+        rotation: [0, 0, 1_800_000, 5_400_000][random.below(4) as usize],
+        flip_horizontal: random.below(5) == 0,
+        flip_vertical: false,
+        is_hidden: false,
+        is_locked: true,
+        is_printed: true,
+        content: DrawingContent::Other(Arc::new(object)),
+    }
+}
+
+/// A change of the drawings of the worksheet.
+fn change_drawings(document: &mut Document, sheet: SheetId, random: &mut Random) -> String {
+    let drawings = &document.workbook().sheet(sheet).expect("the worksheet is there").drawings;
+    let one = (!drawings.is_empty()).then(|| drawings[random.below(drawings.len() as u32) as usize].clone());
+    let other = drawing(document, sheet, random);
+    let what = random.below(5);
+    let result = match (what, one) {
+        (1, Some(one)) => document.edit("move", |book| {
+            book.change_drawings(sheet, &[one.id], |one| (one.anchor, one.rotation) = (other.anchor, other.rotation))
+        }),
+        (2, Some(one)) => document.edit("change", |book| {
+            book.change_drawings(sheet, &[one.id], |one| one.content = other.content.clone())
+        }),
+        (3, Some(one)) => document.edit("delete", |book| book.remove_drawings(sheet, &[one.id])),
+        (4, Some(one)) => document.edit("order", |book| book.arrange_drawings(sheet, &[one.id], Arrange::ToBack)),
+        _ => document.edit("insert", |book| book.add_drawing(sheet, other).map(|_| ())),
+    };
+    format!("drawing {what} {result:?}")
+}
+
 /// One step of the history, and what it was.
-fn step(document: &mut Document, sheet: SheetId, random: &mut Random) -> String {
+fn step(document: &mut Document, sheet: SheetId, random: &mut Random, has_drawings: bool) -> String {
+    if has_drawings && random.below(3) == 0 {
+        return change_drawings(document, sheet, random);
+    }
     let (range, cell) = (random.range(), random.cell());
     let what = random.below(18);
     let texts = ["7", "-1234.5", "a text that is longer than its cell", "=A1*2", "word", "=SUM(A1:C9)", "TRUE", "one\ntwo"];
@@ -194,7 +271,7 @@ fn step(document: &mut Document, sheet: SheetId, random: &mut Random) -> String 
     format!("{what} at {cell:?} {range:?} {text:?} {count} {style:?} {result:?}")
 }
 
-fn check_history(seed: u64, steps: usize, view: impl Fn(&mut SheetView), zoom: f64, density: f64) {
+fn check_history(seed: u64, view: impl Fn(&mut SheetView), zoom: f64, density: f64, has_drawings: bool) {
     let _dispatcher = Dispatcher::unit_test_scope();
     let host = Host::new();
     let mut random = Random(seed);
@@ -204,20 +281,20 @@ fn check_history(seed: u64, steps: usize, view: impl Fn(&mut SheetView), zoom: f
     let environment = Environment::default();
     let mut document = Document::new(workbook, environment.clone());
     for _ in 0..40 {
-        step(&mut document, sheet, &mut random);
+        step(&mut document, sheet, &mut random, has_drawings);
     }
     let size = Size::new(900.0 / density, 600.0 / density);
     let mut settings = SceneView { size, density, zoom, scroll: (0, 0), second_scroll: (0, 0) };
     let mut screen = host.screen(settings);
     screen.scene.set_workbook(document.workbook(), sheet, &environment);
     host.picture(&mut screen);
-    for index in 0..steps {
+    for index in 0..60 {
         let what = if random.below(3) == 0 {
             settings.scroll = (i64::from(random.below(400)), i64::from(random.below(700)));
             screen.scene.set_view(settings);
             format!("scroll to {:?}", settings.scroll)
         } else {
-            let what = step(&mut document, sheet, &mut random);
+            let what = step(&mut document, sheet, &mut random, has_drawings);
             screen.scene.set_workbook(document.workbook(), sheet, &environment);
             what
         };
@@ -242,20 +319,23 @@ fn check_history(seed: u64, steps: usize, view: impl Fn(&mut SheetView), zoom: f
 }
 
 /// The view for a seed, so that the seeds cover frozen panes, both directions and zoom.
-fn check_seed(seed: u64) {
+fn check_seed(seed: u64, has_drawings: bool) {
     let (zoom, density) = [(1.0, 1.0), (1.0, 1.0), (1.25, 1.0), (0.75, 2.0), (0.4, 1.0)][seed as usize % 5];
     let view = |view: &mut SheetView| {
         view.frozen = [(0, 0), (1, 1), (0, 0), (3, 0)][seed as usize % 4];
         view.right_to_left = seed.is_multiple_of(7);
     };
-    check_history(seed, 60, view, zoom, density);
+    check_history(seed, view, zoom, density, has_drawings);
 }
 
 #[test]
 fn edits_and_scrolls_leave_the_picture_of_a_new_scene() {
     // Each of these found a mistake once.
     for seed in [106, 116, 192, 212, 542, 632] {
-        check_seed(seed);
+        check_seed(seed, false);
+    }
+    for seed in [1, 2, 7] {
+        check_seed(seed, true);
     }
 }
 
@@ -264,7 +344,8 @@ fn edits_and_scrolls_leave_the_picture_of_a_new_scene() {
 #[ignore = "takes a minute; for changes of the painter or of what an edit draws again"]
 fn many_histories() {
     let first = std::env::var("SEED").ok().and_then(|text| text.parse().ok()).unwrap_or(1000);
-    (first..first + 100).for_each(check_seed);
+    (first..first + 50).for_each(|seed| check_seed(seed, false));
+    (first..first + 50).for_each(|seed| check_seed(seed, true));
 }
 
 #[test]

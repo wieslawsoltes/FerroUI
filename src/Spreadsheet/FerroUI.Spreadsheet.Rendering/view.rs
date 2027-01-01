@@ -61,9 +61,13 @@ pub enum Hit {
     RowEdge(u32),
     /// The square above the row headings.
     Corner,
-    /// The brackets of groups beside the rows or above the columns: the level and the row or column.
+    /// The brackets of groups beside the rows or above the columns: the level, from 0 on, and the
+    /// row or column.
     RowOutline(u32, u32),
     ColumnOutline(u32, u32),
+    /// The buttons that show the groups of rows or columns down to a level, from 1 on.
+    RowLevel(u32),
+    ColumnLevel(u32),
 }
 
 /// The width of a level of the brackets of groups in pixels at 100 %.
@@ -226,7 +230,11 @@ impl ViewLayout {
         let (left, top) = self.headings;
         let level = |place: i64| (place as f64 / (OUTLINE_STEP * self.sheet.scale.density)).max(0.0) as u32;
         match (x < left, y < top) {
-            (true, true) => Hit::Corner,
+            (true, true) => match (x < self.outline.0, y < self.outline.1) {
+                (true, false) => Hit::RowLevel(level(x).min(self.options.outline_levels.0) + 1),
+                (false, true) => Hit::ColumnLevel(level(y).min(self.options.outline_levels.1) + 1),
+                _ => Hit::Corner,
+            },
             (true, false) if x < self.outline.0 => Hit::RowOutline(level(x), rows.at(position_y)),
             (false, true) if y < self.outline.1 => Hit::ColumnOutline(level(y), columns.at(position_x)),
             (true, false) => match self.edge(rows, position_y) {

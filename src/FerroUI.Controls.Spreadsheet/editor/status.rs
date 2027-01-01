@@ -1,0 +1,412 @@
+//! What commands can do now, and which of them are on. It is made once after a change, for all
+//! items of a ribbon or a menu.
+
+use super::{EditorChrome, SpreadsheetEditor};
+use crate::charts::is_chart;
+use crate::commands::EditorCommand;
+use crate::grid::CellEditMode;
+use ferroui_spreadsheet_core::address::{CellRef, RangeRef};
+use ferroui_spreadsheet_core::drawing::{Anchor, AnchorBehavior};
+use ferroui_spreadsheet_core::filter::Table;
+use ferroui_spreadsheet_core::page::PageSetup;
+use ferroui_spreadsheet_core::style::{CellStyle, FontPosition, HorizontalAlignment, ReadingOrder, Underline, VerticalAlignment};
+use ferroui_spreadsheet_core::workbook::{CalculationMode, CalculationSettings, PRINT_AREA};
+use ferroui_spreadsheet_core::worksheet::{SheetKind, SheetProtection, SheetView, ViewMode};
+use ferroui_spreadsheet_core::{SheetId, Visibility};
+use std::sync::Arc;
+
+/// The state of an editor for its commands.
+#[derive(Clone, Debug)]
+pub struct EditorStatus {
+    /// What undo and redo are about.
+    pub undo: Option<String>,
+    pub redo: Option<String>,
+    pub is_modified: bool,
+    pub is_read_only: bool,
+    /// The style of the active cell, and its number format in words.
+    pub style: Arc<CellStyle>,
+    pub number_category: &'static str,
+    pub mode: Option<CellEditMode>,
+    pub sheet: SheetId,
+    pub is_worksheet: bool,
+    pub active_cell: CellRef,
+    pub selection: Vec<RangeRef>,
+    pub view: SheetView,
+    pub page: Arc<PageSetup>,
+    pub protection: Arc<SheetProtection>,
+    pub is_workbook_protected: bool,
+    /// The worksheets that are shown, and those that can be shown again.
+    pub shown_sheets: usize,
+    pub hidden_sheets: usize,
+    /// The table of the active cell.
+    pub table: Option<Table>,
+    pub has_filter: bool,
+    /// Whether the filter hides something.
+    pub is_filtered: bool,
+    pub is_merged: bool,
+    pub has_comment: bool,
+    pub comments: usize,
+    pub has_link: bool,
+    pub has_sparkline: bool,
+    pub has_outline: bool,
+    pub has_print_area: bool,
+    pub has_copied: bool,
+    pub has_format: bool,
+    pub calculation: CalculationSettings,
+    pub drawings: Vec<u32>,
+    /// The selected drawing is one chart.
+    pub has_chart: bool,
+    pub anchor: Option<AnchorBehavior>,
+    pub picks_drawings: bool,
+    pub chrome: EditorChrome,
+}
+
+/// The name of the kind of a number format, as the list of a ribbon has it.
+pub(crate) fn number_category(code: &str) -> &'static str {
+    use super::run::formats as f;
+    let is_date = || ferroui_spreadsheet_core::number_format::NumberFormat::parse(code).is_date();
+    match code {
+        "General" => "General",
+        "@" => "Text",
+        f::SHORT_DATE => "Short Date",
+        f::LONG_DATE => "Long Date",
+        f::TIME => "Time",
+        _ if code.contains('%') => "Percentage",
+        _ if code.contains("?/") => "Fraction",
+        _ if code.contains("E+") || code.contains("E-") => "Scientific",
+        _ if code.starts_with("_(") || code.contains("* #") => "Accounting",
+        _ if code.contains('$') || code.contains('€') || code.contains('£') || code.contains('¥') => "Currency",
+        "0" | "0.00" | "#,##0" | "#,##0.00" => "Number",
+        _ if is_date() => "Date",
+        _ if code.starts_with(['0', '#']) => "Number",
+        _ => "Custom",
+    }
+}
+
+impl EditorStatus {
+    pub(super) fn new(owner: &SpreadsheetEditor) -> Option<Self> {
+        let session = owner.session()?;
+        let grid = owner.grid();
+        let drawings = grid.selected_drawings();
+        let (has_copied, has_format) = (session.copied_cells().is_some(), session.copied_format().is_some());
+        session.read(|document| {
+            let workbook = document.workbook();
+            let sheet = workbook.active()?;
+            let cell = sheet.view.active_cell;
+            let style = Arc::clone(workbook.styles.get(sheet.style(cell)));
+            let table = sheet.table_at(cell).cloned();
+            let filter = table.as_ref().and_then(|table| table.filter.as_ref()).or(sheet.auto_filter.as_deref());
+            let chosen: Vec<_> = sheet.drawings.iter().filter(|drawing| drawings.contains(&drawing.id)).collect();
+            let count = |is_shown: bool| {
+                let wanted = if is_shown { Visibility::Visible } else { Visibility::Hidden };
+                workbook.sheets().filter(|sheet| sheet.visibility == wanted).count()
+            };
+            let has_outline = |axis: &ferroui_spreadsheet_core::worksheet::Axis| axis.outline_depth() > 0;
+            Some(Self {
+                undo: document.undo_names().next().map(str::to_owned),
+                redo: document.redo_names().next().map(str::to_owned),
+                is_modified: document.is_modified(),
+                is_read_only: owner.is_read_only(),
+                number_category: number_category(&style.number_format),
+                style,
+                mode: grid.edit_mode(),
+                sheet: sheet.id,
+                is_worksheet: sheet.kind == SheetKind::Worksheet,
+                active_cell: cell,
+                selection: sheet.view.selection.clone(),
+                view: sheet.view.clone(),
+                page: Arc::clone(&sheet.page),
+                protection: Arc::clone(&sheet.protection),
+                is_workbook_protected: workbook.protection.structure,
+                shown_sheets: count(true),
+                hidden_sheets: count(false),
+                has_filter: filter.is_some(),
+                is_filtered: filter
+                    .is_some_and(|filter| filter.sort.is_some() || filter.columns.iter().any(|column| column.criteria.is_some())),
+                table,
+                is_merged: sheet.merge_at(cell).is_some(),
+                has_comment: sheet.comments.contains_key(&cell),
+                comments: sheet.comments.len(),
+                has_link: sheet.hyperlink_at(cell).is_some(),
+                has_sparkline: sheet
+                    .sparklines
+                    .iter()
+                    .any(|sparkline| sheet.view.selection.iter().any(|range| range.contains(sparkline.cell))),
+                has_outline: has_outline(&sheet.rows) || has_outline(&sheet.columns),
+                has_print_area: workbook.name_at(PRINT_AREA, Some(sheet.id)).is_some(),
+                has_copied,
+                has_format,
+                calculation: workbook.calculation,
+                has_chart: matches!(chosen[..], [drawing] if is_chart(drawing)),
+                anchor: chosen.first().map(|drawing| match drawing.anchor {
+                    Anchor::TwoCells { behavior, .. } => behavior,
+                    Anchor::OneCell { .. } => AnchorBehavior::Move,
+                    Anchor::Absolute { .. } => AnchorBehavior::Fixed,
+                }),
+                drawings,
+                picks_drawings: grid.picks_drawings(),
+                chrome: owner.chrome(),
+            })
+        })
+    }
+
+    /// Whether the command turns something on and off.
+    pub fn is_toggle(command: EditorCommand) -> bool {
+        use EditorCommand as C;
+        matches!(
+            command,
+            C::FormatPainter
+                | C::Bold
+                | C::Italic
+                | C::Underline
+                | C::DoubleUnderline
+                | C::Strikethrough
+                | C::Superscript
+                | C::Subscript
+                | C::AlignTop
+                | C::AlignMiddle
+                | C::AlignBottom
+                | C::AlignLeft
+                | C::AlignCenter
+                | C::AlignRight
+                | C::WrapText
+                | C::MergeAndCenter
+                | C::VerticalText
+                | C::LeftToRightText
+                | C::RightToLeftText
+                | C::LockCells
+                | C::ProtectSheet
+                | C::ProtectWorkbook
+                | C::Filter
+                | C::SelectObjects
+                | C::ShowFormulas
+                | C::CalculateAutomatically
+                | C::CalculateManually
+                | C::IterativeCalculation
+                | C::Portrait
+                | C::Landscape
+                | C::PrintGridlines
+                | C::PrintHeadings
+                | C::NormalView
+                | C::PageBreakView
+                | C::PageLayoutView
+                | C::ShowGridlines
+                | C::ShowHeadings
+                | C::ShowFormulaBar
+                | C::ShowZeros
+                | C::RightToLeftSheet
+                | C::FreezePanes
+                | C::TableHeaderRow
+                | C::TableTotalRow
+                | C::TableBandedRows
+                | C::TableFirstColumn
+                | C::TableLastColumn
+                | C::TableBandedColumns
+                | C::TableFilterButton
+                | C::MoveAndSizeWithCells
+                | C::MoveWithCells
+                | C::KeepPlace
+        )
+    }
+
+    /// Whether what the command turns on is on.
+    pub fn is_checked(&self, command: EditorCommand) -> bool {
+        use EditorCommand as C;
+        let (font, alignment) = (&self.style.font, &self.style.alignment);
+        let table = |has: fn(&Table) -> bool| self.table.as_ref().is_some_and(has);
+        match command {
+            C::FormatPainter => self.has_format,
+            C::Bold => font.bold,
+            C::Italic => font.italic,
+            C::Underline => font.underline != Underline::None,
+            C::DoubleUnderline => matches!(font.underline, Underline::Double | Underline::DoubleAccounting),
+            C::Strikethrough => font.strikethrough,
+            C::Superscript => font.position == FontPosition::Superscript,
+            C::Subscript => font.position == FontPosition::Subscript,
+            C::AlignTop => alignment.vertical == VerticalAlignment::Top,
+            C::AlignMiddle => alignment.vertical == VerticalAlignment::Center,
+            C::AlignBottom => alignment.vertical == VerticalAlignment::Bottom,
+            C::AlignLeft => alignment.horizontal == HorizontalAlignment::Left,
+            C::AlignCenter => alignment.horizontal == HorizontalAlignment::Center,
+            C::AlignRight => alignment.horizontal == HorizontalAlignment::Right,
+            C::WrapText => alignment.wrap,
+            C::MergeAndCenter => self.is_merged,
+            C::VerticalText => alignment.is_stacked,
+            C::LeftToRightText => alignment.reading_order == ReadingOrder::LeftToRight,
+            C::RightToLeftText => alignment.reading_order == ReadingOrder::RightToLeft,
+            C::LockCells => self.style.protection.locked,
+            C::ProtectSheet => self.protection.is_enabled,
+            C::ProtectWorkbook => self.is_workbook_protected,
+            C::Filter => self.has_filter,
+            C::SelectObjects => self.picks_drawings,
+            C::ShowFormulas => self.view.show_formulas,
+            C::CalculateAutomatically => self.calculation.mode == CalculationMode::Automatic,
+            C::CalculateManually => self.calculation.mode == CalculationMode::Manual,
+            C::IterativeCalculation => self.calculation.is_iterative,
+            C::Portrait => !self.page.is_landscape,
+            C::Landscape => self.page.is_landscape,
+            C::PrintGridlines => self.page.print_grid_lines,
+            C::PrintHeadings => self.page.print_headings,
+            C::NormalView => self.view.mode == ViewMode::Normal,
+            C::PageBreakView => self.view.mode == ViewMode::PageBreakPreview,
+            C::PageLayoutView => self.view.mode == ViewMode::PageLayout,
+            C::ShowGridlines => self.view.show_grid_lines,
+            C::ShowHeadings => self.view.show_headings,
+            C::ShowFormulaBar => self.chrome.formula_bar,
+            C::ShowZeros => self.view.show_zeros,
+            C::RightToLeftSheet => self.view.right_to_left,
+            C::FreezePanes => self.view.frozen != (0, 0),
+            C::TableHeaderRow => table(|table| table.has_header),
+            C::TableTotalRow => table(|table| table.has_totals),
+            C::TableBandedRows => table(|table| table.style.row_stripes),
+            C::TableFirstColumn => table(|table| table.style.first_column),
+            C::TableLastColumn => table(|table| table.style.last_column),
+            C::TableBandedColumns => table(|table| table.style.column_stripes),
+            C::TableFilterButton => table(|table| table.filter.is_some()),
+            C::MoveAndSizeWithCells => self.anchor == Some(AnchorBehavior::MoveAndSize),
+            C::MoveWithCells => self.anchor == Some(AnchorBehavior::Move),
+            C::KeepPlace => self.anchor == Some(AnchorBehavior::Fixed),
+            _ => false,
+        }
+    }
+
+    /// Whether the command only looks at the workbook.
+    fn is_looking(command: EditorCommand) -> bool {
+        use EditorCommand as C;
+        matches!(
+            command,
+            C::NewWorkbook
+                | C::Open
+                | C::Save
+                | C::SaveAs
+                | C::Print
+                | C::Copy
+                | C::NextSheet
+                | C::PreviousSheet
+                | C::Find
+                | C::FindNext
+                | C::GoTo
+                | C::GoToSpecial
+                | C::SelectFormulas
+                | C::SelectConstants
+                | C::SelectComments
+                | C::SelectConditionalFormats
+                | C::SelectValidations
+                | C::SelectVisibleCells
+                | C::SelectCurrentRegion
+                | C::SelectPrecedents
+                | C::SelectDependents
+                | C::SelectObjects
+                | C::SelectAll
+                | C::SelectInvalidCells
+                | C::OpenLink
+                | C::ShowFormulas
+                | C::PreviousComment
+                | C::NextComment
+                | C::NormalView
+                | C::PageBreakView
+                | C::PageLayoutView
+                | C::ShowGridlines
+                | C::ShowHeadings
+                | C::ShowFormulaBar
+                | C::ShowZeros
+                | C::FreezePanes
+                | C::FreezeTopRow
+                | C::FreezeFirstColumn
+                | C::ZoomIn
+                | C::ZoomOut
+                | C::ZoomTo100
+                | C::ZoomToSelection
+        )
+    }
+
+    /// Whether the command has something to do.
+    pub fn is_enabled(&self, command: EditorCommand) -> bool {
+        use EditorCommand as C;
+        if (self.is_read_only && !Self::is_looking(command))
+            || (self.mode.is_some() && !command.is_for_typing() && !Self::is_global(command))
+        {
+            return false;
+        }
+        let is_protected = self.protection.is_enabled;
+        match command {
+            C::Undo => self.undo.is_some() || self.mode.is_some(),
+            C::Redo => self.redo.is_some() || self.mode.is_some(),
+            C::PasteFormulas
+            | C::PasteFormulasAndNumberFormats
+            | C::PasteValuesAndNumberFormats
+            | C::PasteValuesAndFormats
+            | C::PasteFormats
+            | C::PasteNoBorders
+            | C::PasteColumnWidths
+            | C::PasteTransposed
+            | C::PasteLinks
+            | C::InsertCopiedCells => self.has_copied,
+            C::UnmergeCells => self.is_merged,
+            C::DeleteSheet | C::HideSheet => self.shown_sheets > 1 && !self.is_workbook_protected,
+            C::UnhideSheet => self.hidden_sheets > 0 && !self.is_workbook_protected,
+            C::InsertSheet | C::RenameSheet | C::MoveOrCopySheet => !self.is_workbook_protected,
+            C::NextSheet | C::PreviousSheet => self.shown_sheets > 1,
+            C::ClearFilter => self.is_filtered,
+            C::ReapplyFilter => self.has_filter,
+            C::OpenLink | C::RemoveLink => self.has_link,
+            C::DeleteComment => self.has_comment,
+            C::PreviousComment | C::NextComment => self.comments > 0,
+            C::RemoveSparklines => self.has_sparkline,
+            C::ClearOutline | C::ShowDetail | C::HideDetail => self.has_outline && !is_protected,
+            C::ClearPrintArea => self.has_print_area,
+            C::TableHeaderRow
+            | C::TableTotalRow
+            | C::TableBandedRows
+            | C::TableFirstColumn
+            | C::TableLastColumn
+            | C::TableBandedColumns
+            | C::TableFilterButton
+            | C::ResizeTable
+            | C::RenameTable
+            | C::ConvertToRange
+            | C::InsertTableRowAbove
+            | C::InsertTableColumnLeft
+            | C::DeleteTableRows
+            | C::DeleteTableColumns => self.table.is_some() && !is_protected,
+            C::BringToFront
+            | C::BringForward
+            | C::SendToBack
+            | C::SendBackward
+            | C::RotateRight
+            | C::RotateLeft
+            | C::FlipHorizontal
+            | C::FlipVertical
+            | C::UngroupDrawings
+            | C::EditDrawingText
+            | C::DeleteDrawings
+            | C::MoveAndSizeWithCells
+            | C::MoveWithCells
+            | C::KeepPlace => !self.drawings.is_empty(),
+            C::AlignDrawingsLeft
+            | C::AlignDrawingsCenter
+            | C::AlignDrawingsRight
+            | C::AlignDrawingsTop
+            | C::AlignDrawingsMiddle
+            | C::AlignDrawingsBottom
+            | C::GroupDrawings => self.drawings.len() > 1,
+            C::DistributeHorizontally | C::DistributeVertically => self.drawings.len() > 2,
+            C::ChangeChartType
+            | C::SelectChartData
+            | C::SwitchRowsAndColumns
+            | C::ChartTitle
+            | C::ChartLegend
+            | C::ChartDataLabels
+            | C::ChartGridlines
+            | C::ChartAxisTitles => self.has_chart,
+            C::Subtotal | C::InsertTable => self.table.is_none() && !is_protected,
+            _ => true,
+        }
+    }
+
+    /// Whether the command ends typing first and is there for it.
+    fn is_global(command: EditorCommand) -> bool {
+        use EditorCommand as C;
+        matches!(command, C::NewWorkbook | C::Open | C::Save | C::SaveAs | C::Print | C::InsertSheet)
+    }
+}

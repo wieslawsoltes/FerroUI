@@ -15,7 +15,12 @@ pub(crate) enum ScaleKind {
     /// The categories are the numbers from 1.
     Category,
     /// The numbers count units of time.
-    Date { unit: TimeUnit, system: DateSystem, major: TimeUnit, minor: TimeUnit },
+    Date {
+        unit: TimeUnit,
+        system: DateSystem,
+        major: TimeUnit,
+        minor: TimeUnit,
+    },
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -42,13 +47,18 @@ pub(crate) struct Automatic {
 /// The numbers 1, 2 and 5 with zeros, from the first one that is not less than `least`.
 fn nice_steps(least: f64) -> impl Iterator<Item = f64> {
     let exponent = least.max(f64::MIN_POSITIVE).log10().floor() as i32;
-    (0..).map(move |index: i32| {
-        let digit = [1.0, 2.0, 5.0][(index % 3) as usize];
-        // A power with a negative exponent is not exact; its inverse is.
-        let exponent = exponent + index / 3;
-        if exponent < 0 { digit / 10f64.powi(-exponent) } else { digit * 10f64.powi(exponent) }
-    })
-    .skip_while(move |step| *step < least * (1.0 - 1e-9))
+    (0..)
+        .map(move |index: i32| {
+            let digit = [1.0, 2.0, 5.0][(index % 3) as usize];
+            // A power with a negative exponent is not exact; its inverse is.
+            let exponent = exponent.saturating_add(index / 3);
+            if exponent < 0 {
+                digit / 10f64.powi(-exponent)
+            } else {
+                digit * 10f64.powi(exponent)
+            }
+        })
+        .skip_while(move |step| *step < least * (1.0 - 1e-9))
 }
 
 /// The multiple of a step beside a number, without the errors of a division.
@@ -140,17 +150,9 @@ impl Scale {
         let maximum = maximum.unwrap_or_else(|| base.powf(exponent(high, true))).max(minimum * base);
         let decades = (maximum / minimum).ln() / base.ln();
         // The unit is how many times the base one label is from the last.
-        let major = axis.major_unit.map_or_else(|| (decades / most).ceil().max(1.0), |unit| {
-            (unit.ln() / base.ln()).round().max(1.0)
-        });
-        Self {
-            kind: ScaleKind::Logarithmic(base),
-            minimum,
-            maximum,
-            major,
-            minor: 1.0,
-            is_reversed: axis.is_reversed,
-        }
+        let major =
+            axis.major_unit.map_or_else(|| (decades / most).ceil().max(1.0), |unit| (unit.ln() / base.ln()).round().max(1.0));
+        Self { kind: ScaleKind::Logarithmic(base), minimum, maximum, major, minor: 1.0, is_reversed: axis.is_reversed }
     }
 
     /// The scale of an axis with `count` categories. Values are in the middle of their categories,
@@ -216,7 +218,11 @@ impl Scale {
             }
             _ => (number - self.minimum) / (self.maximum - self.minimum),
         };
-        if self.is_reversed { 1.0 - part } else { part }
+        if self.is_reversed {
+            1.0 - part
+        } else {
+            part
+        }
     }
 
     /// The part of the axis that one category, or one unit of time, takes.
@@ -289,7 +295,9 @@ impl Scale {
             return (0..=count).map(|index| first + index as f64 * months).collect();
         }
         // Days with labels every few months: the same day of each of them.
-        let Some(start) = system.date(first as i64) else { return vec![first] };
+        let Some(start) = system.date(first as i64) else {
+            return vec![first];
+        };
         (0..MOST_TICKS)
             .map_while(|index| {
                 let month = i64::from(start.month) - 1 + index as i64 * months as i64;
@@ -338,9 +346,11 @@ fn count_units(serial: f64, unit: TimeUnit, system: DateSystem) -> f64 {
 
 /// The greatest unit in which all dates are different ones.
 fn base_unit(dates: &[f64], system: DateSystem) -> TimeUnit {
-    let differ = |unit| dates.windows(2).all(|pair| {
-        pair[0].floor() == pair[1].floor() || count_units(pair[0], unit, system) != count_units(pair[1], unit, system)
-    });
+    let differ = |unit| {
+        dates.windows(2).all(|pair| {
+            pair[0].floor() == pair[1].floor() || count_units(pair[0], unit, system) != count_units(pair[1], unit, system)
+        })
+    };
     let is_first_of_month = |date: &f64| date_of(*date, system).is_some_and(|date| date.day == 1);
     if dates.len() < 2 || !differ(TimeUnit::Months) {
         return TimeUnit::Days;
@@ -378,12 +388,10 @@ fn automatic_time(span: f64, unit: TimeUnit, most: usize) -> (f64, TimeUnit) {
         TimeUnit::Years => 365.25,
     };
     let days = span * scale;
-    DAYS.iter()
-        .filter(|(size, ..)| *size >= scale)
-        .find(|(size, ..)| days / size <= most as f64)
-        .map_or_else(|| ((span * scale / 365.25 / most as f64).ceil().max(10.0), TimeUnit::Years), |(_, number, unit)| {
-            (*number, *unit)
-        })
+    DAYS.iter().filter(|(size, ..)| *size >= scale).find(|(size, ..)| days / size <= most as f64).map_or_else(
+        || ((span * scale / 365.25 / most as f64).ceil().max(10.0), TimeUnit::Years),
+        |(_, number, unit)| (*number, *unit),
+    )
 }
 
 /// The number without the error of a product or a division.

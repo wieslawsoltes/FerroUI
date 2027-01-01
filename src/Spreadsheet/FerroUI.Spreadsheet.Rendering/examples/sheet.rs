@@ -7,13 +7,15 @@
 //! `ZOOM`, `DENSITY` and `RANGE` (such as `A1:Z50`) are read from the environment.
 
 use ferroui_document_text::TextContext;
-use ferroui_geometry::Matrix;
+use ferroui_geometry::{Matrix, Rect};
 use ferroui_platform_core::FerroLocator;
 use ferroui_render::{Color, Renderer};
 use ferroui_rendering_contracts::platform::{IFontManagerImpl, IPlatformRenderInterface, ITextShaperImpl};
 use ferroui_spreadsheet_core::conditional::Looks;
-use ferroui_spreadsheet_core::{Calculator, Environment, RangeRef};
-use ferroui_spreadsheet_rendering::{Cache, Colors, ImmediateCanvas, SheetLayout, SheetPainter};
+use ferroui_spreadsheet_core::{Calculator, CellRef, Environment, RangeRef};
+use ferroui_spreadsheet_rendering::{
+    anchor_area, Cache, Colors, DrawingInput, DrawingLayer, ImmediateCanvas, SheetLayout, SheetPainter,
+};
 use std::path::Path;
 
 fn number(name: &str) -> Option<f64> {
@@ -32,11 +34,14 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let cache = Cache::new(renderer.render_interface().clone(), TextContext::new().into(), Colors::default());
     let wanted = std::env::var("RANGE").ok().and_then(|range| range.parse::<RangeRef>().ok());
     for file in arguments {
-        let workbook = match ferroui_spreadsheet_xlsx::read(std::fs::read(&file)?) {
-            Ok((mut workbook, _)) => {
+        let environment = Environment::default();
+        let (workbook, mut drawings) = match ferroui_spreadsheet_xlsx::read(std::fs::read(&file)?) {
+            Ok((mut workbook, source)) => {
                 // Files of other programs may have no results.
-                Calculator::new().calculate_all(&mut workbook, &Environment::default());
-                workbook
+                Calculator::new().calculate_all(&mut workbook, &environment);
+                let mut drawings = DrawingLayer::new(&source);
+                drawings.follow(None, &workbook);
+                (workbook, drawings)
             }
             Err(error) => {
                 eprintln!("{file}: {error}");
@@ -47,10 +52,15 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         for (index, sheet) in workbook.sheets().enumerate() {
             let scale = cache.scale(&workbook, number("ZOOM").unwrap_or(1.0), number("DENSITY").unwrap_or(1.0));
             let layout = SheetLayout::new(sheet, scale);
-            let looks = Looks::new(&workbook, &Environment::default(), sheet.id);
+            let looks = Looks::new(&workbook, &environment, sheet.id);
             let range = wanted.or_else(|| {
                 let last = layout.cell_at(1400, 1000);
-                sheet.cells.used_range().and_then(|used| used.intersection(&RangeRef::new(Default::default(), last)))
+                let places = sheet.drawings.iter().map(|drawing| anchor_area(&layout, &drawing.anchor));
+                let ends = places.map(|[_, _, right, bottom]| layout.cell_at(right as i64, bottom as i64));
+                let end = ends.chain(sheet.cells.used_range().map(|used| used.end)).reduce(|a, b| {
+                    CellRef::new(a.row.max(b.row), a.column.max(b.column))
+                })?;
+                RangeRef::new(Default::default(), end).intersection(&RangeRef::new(Default::default(), last))
             });
             let Some(range) = range.map(|range| RangeRef::new(Default::default(), range.end)) else { continue };
             let [left, top, right, bottom] = layout.pixels(range);
@@ -65,6 +75,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 context.set_transform(transform);
                 let mut canvas = ImmediateCanvas::new(context, &**renderer.render_interface());
                 SheetPainter::new(&cache, &workbook, sheet, &layout, &looks).paint(range, &mut canvas);
+                let input = DrawingInput { workbook: &workbook, environment: &environment, sheet: sheet.id };
+                let area = Rect::new(0.0, 0.0, f64::from(width), f64::from(height));
+                drawings.draw(&cache, input, &layout, area, |_| true, &mut canvas);
             });
             let name = format!("{folder}/{stem}-{index}.png");
             println!("{name}: {} of {} in {:?}", range, sheet.name, start.elapsed());

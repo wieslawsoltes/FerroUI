@@ -82,7 +82,11 @@ impl Axis {
     /// The size, which is 0 when it is hidden.
     pub fn size(&self, index: u32) -> f64 {
         let entry = self.get(index);
-        if entry.is_hidden { 0.0 } else { entry.size.unwrap_or(self.default_size) }
+        if entry.is_hidden {
+            0.0
+        } else {
+            entry.size.unwrap_or(self.default_size)
+        }
     }
 
     /// Changes a span of rows or columns.
@@ -113,7 +117,8 @@ impl Axis {
 
     /// Takes the entries of a span out.
     fn cut(&mut self, first: u32, last: u32) -> Vec<(u32, u32, AxisEntry)> {
-        let begin = self.spans.range(..first).next_back().filter(|(_, (end, _))| *end >= first).map_or(first, |(&begin, _)| begin);
+        let begin =
+            self.spans.range(..first).next_back().filter(|(_, (end, _))| *end >= first).map_or(first, |(&begin, _)| begin);
         let found: Vec<_> = self.spans.range(begin..=last).map(|(&from, &(to, entry))| (from, to, entry)).collect();
         for &(from, to, entry) in &found {
             self.spans.remove(&from);
@@ -153,10 +158,7 @@ impl Axis {
     /// The spans with entries that touch `first` to `last`.
     pub fn spans_in(&self, first: u32, last: u32) -> impl Iterator<Item = (u32, u32, &AxisEntry)> {
         let begin = self.spans.range(..=first).next_back().map_or(first, |(&begin, _)| begin);
-        self.spans
-            .range(begin..=last)
-            .filter(move |(_, (to, _))| *to >= first)
-            .map(|(&from, (to, entry))| (from, *to, entry))
+        self.spans.range(begin..=last).filter(move |(_, (to, _))| *to >= first).map(|(&from, (to, entry))| (from, *to, entry))
     }
 
     /// The nearest index from `index` on, in the direction of `step`, that is not hidden.
@@ -452,6 +454,13 @@ impl Worksheet {
         }
     }
 
+    /// Whether a formula has no result yet: programs other than Excel leave them to the reader.
+    pub fn has_open_formulas(&self) -> bool {
+        let mut is_open = false;
+        self.cells.for_each_formula(RangeRef::ALL, |cell, _| is_open |= self.cells.view(cell).value.is_empty());
+        is_open
+    }
+
     /// The format of a cell: its own, or that of its row, or that of its column.
     pub fn style(&self, cell: CellRef) -> StyleId {
         match self.cells.style(cell) {
@@ -523,12 +532,9 @@ impl Worksheet {
                 CellRef::new(start.row.saturating_sub(1), start.column.saturating_sub(1)),
                 CellRef::new((end.row + 1).min(MAX_ROWS - 1), (end.column + 1).min(MAX_COLUMNS - 1)),
             );
-            let row = |row: u32| {
-                RangeRef::new(CellRef::new(row, around.start.column), CellRef::new(row, around.end.column))
-            };
-            let column = |column: u32| {
-                RangeRef::new(CellRef::new(around.start.row, column), CellRef::new(around.end.row, column))
-            };
+            let row = |row: u32| RangeRef::new(CellRef::new(row, around.start.column), CellRef::new(row, around.end.column));
+            let column =
+                |column: u32| RangeRef::new(CellRef::new(around.start.row, column), CellRef::new(around.end.row, column));
             if around.start.row < start.row && has_content(row(around.start.row)) {
                 region.start.row = around.start.row;
             }
@@ -586,9 +592,7 @@ impl Worksheet {
         retain_with(&mut self.validations, |item| change.apply_to_ranges(&mut item.ranges));
         retain_with(&mut self.conditional_formats, |item| change.apply_to_ranges(&mut item.ranges));
         retain_with(&mut self.allowed_ranges, |item| change.apply_to_ranges(&mut item.ranges));
-        retain_with(&mut self.sparklines, |item| {
-            moved(RangeRef::cell(item.cell)).map(|range| item.cell = range.start).is_some()
-        });
+        retain_with(&mut self.sparklines, |item| moved(RangeRef::cell(item.cell)).map(|range| item.cell = range.start).is_some());
         retain_with(&mut self.tables, |table| table.change_structure(change));
         retain_with(&mut self.drawings, |drawing| drawing.change_structure(change));
         if let Some(filter) = &mut self.auto_filter {
@@ -609,24 +613,19 @@ impl Worksheet {
         if !self.spills.is_empty() {
             let spills = std::mem::take(&mut self.spills);
             self.spills = Arc::new(
-                spills
-                    .iter()
-                    .filter_map(|(&cell, &range)| Some((moved(RangeRef::cell(cell))?.start, moved(range)?)))
-                    .collect(),
+                spills.iter().filter_map(|(&cell, &range)| Some((moved(RangeRef::cell(cell))?.start, moved(range)?))).collect(),
             );
         }
         let page = Arc::make_mut(&mut self.page);
-        page.row_breaks.retain_mut(|at| {
-            moved(RangeRef::rows(*at, *at)).map(|range| *at = range.start.row).is_some()
-        });
-        page.column_breaks.retain_mut(|at| {
-            moved(RangeRef::columns(*at, *at)).map(|range| *at = range.start.column).is_some()
-        });
+        page.row_breaks.retain_mut(|at| moved(RangeRef::rows(*at, *at)).map(|range| *at = range.start.row).is_some());
+        page.column_breaks.retain_mut(|at| moved(RangeRef::columns(*at, *at)).map(|range| *at = range.start.column).is_some());
     }
 
     /// Gives inserted cells the formats of the row above or the column to the left.
     fn copy_styles(&mut self, at: u32, count: u32, is_rows: bool) {
-        let Some(before) = at.checked_sub(1) else { return };
+        let Some(before) = at.checked_sub(1) else {
+            return;
+        };
         let source = if is_rows { RangeRef::rows(before, before) } else { RangeRef::columns(before, before) };
         let mut styles = Vec::new();
         self.cells.for_each_cell(source, |cell, content| {
@@ -681,7 +680,10 @@ mod tests {
         assert_eq!(axis.spans().map(|(first, last, _)| (first, last)).collect::<Vec<_>>(), [(3, 3), (4, 5), (6, 10)]);
         assert_eq!((axis.size(3), axis.size(4), axis.size(11)), (20.0, 0.0, 15.0));
         assert_eq!((axis.get(5).size, axis.get(6).size), (Some(20.0), None));
-        assert_eq!((axis.next_visible(4, 1, 100), axis.next_visible(9, -1, 100), axis.next_visible(10, 1, 11)), (Some(11), Some(3), None));
+        assert_eq!(
+            (axis.next_visible(4, 1, 100), axis.next_visible(9, -1, 100), axis.next_visible(10, 1, 11)),
+            (Some(11), Some(3), None)
+        );
         axis.change(0, 100, |entry| *entry = AxisEntry::default());
         assert_eq!(axis.spans().count(), 0);
     }

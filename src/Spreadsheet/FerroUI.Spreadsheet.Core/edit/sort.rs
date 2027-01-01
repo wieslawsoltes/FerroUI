@@ -3,7 +3,7 @@
 use super::{EditError, Result};
 use crate::address::{CellRef, RangeRef};
 use crate::calc::compare_texts;
-use crate::filter::{SortBy, SortKey, SortState};
+use crate::filter::{AutoFilter, SortBy, SortKey, SortState};
 use crate::store::{Cell, StyleId};
 use crate::style::{Color, Fill, PatternType};
 use crate::value::CellValue;
@@ -50,12 +50,20 @@ impl Rank {
             (Self::Number(a), Self::Number(b)) => a.total_cmp(b),
             (Self::Text(a), Self::Text(b)) => compare_texts(a, b).then_with(|| {
                 // Small letters come before capitals.
-                if case_sensitive { b.cmp(a) } else { Ordering::Equal }
+                if case_sensitive {
+                    b.cmp(a)
+                } else {
+                    Ordering::Equal
+                }
             }),
             (Self::Boolean(a), Self::Boolean(b)) => a.cmp(b),
             _ => self.group().cmp(&other.group()),
         };
-        if is_descending { order.reverse() } else { order }
+        if is_descending {
+            order.reverse()
+        } else {
+            order
+        }
     }
 }
 
@@ -87,8 +95,7 @@ impl Workbook {
         }
         let first = if state.by_columns { range.start.column } else { range.start.row };
         let last = if state.by_columns { range.end.column } else { range.end.row };
-        let lines: Vec<u32> =
-            (first..=last).filter(|line| state.by_columns || !sheet.is_filtered_out(*line)).collect();
+        let lines: Vec<u32> = (first..=last).filter(|line| state.by_columns || !sheet.is_filtered_out(*line)).collect();
         let ranks: Vec<Vec<Rank>> = state.keys.iter().map(|key| self.ranks(id, key, &lines, state.by_columns)).collect();
         let mut order: Vec<u32> = (0..lines.len() as u32).collect();
         order.sort_by(|a, b| {
@@ -99,13 +106,18 @@ impl Workbook {
                 })
             })
         });
+        self.keep_sort(id, state);
         if order.iter().enumerate().all(|(new, old)| new as u32 == *old) {
             return Ok(());
         }
         let sheet = self.sheet_mut(id).ok_or(EditError::NoData)?;
         let across = if state.by_columns { range.start.row..=range.end.row } else { range.start.column..=range.end.column };
         let place = |line: u32, other: u32| {
-            if state.by_columns { CellRef::new(other, line) } else { CellRef::new(line, other) }
+            if state.by_columns {
+                CellRef::new(other, line)
+            } else {
+                CellRef::new(line, other)
+            }
         };
         for other in across {
             let cells: Vec<Cell> = lines.iter().map(|line| sheet.cells.cell(place(*line, other))).collect();
@@ -126,7 +138,11 @@ impl Workbook {
         }
         let target = |cell: CellRef| {
             let (line, other) = if state.by_columns { (cell.column, cell.row) } else { (cell.row, cell.column) };
-            if range.contains(cell) { moved.get(&line).map_or(cell, |line| place(*line, other)) } else { cell }
+            if range.contains(cell) {
+                moved.get(&line).map_or(cell, |line| place(*line, other))
+            } else {
+                cell
+            }
         };
         if sheet.comments.keys().any(|cell| range.contains(*cell)) {
             let comments = std::mem::take(Arc::make_mut(&mut sheet.comments));
@@ -141,21 +157,26 @@ impl Workbook {
     }
 
     fn ranks(&self, id: SheetId, key: &SortKey, lines: &[u32], by_columns: bool) -> Vec<Rank> {
-        let Some(sheet) = self.sheet(id) else { return Vec::new() };
-        let place = |line: u32| {
-            if by_columns { CellRef::new(key.range.start.row, line) } else { CellRef::new(line, key.range.start.column) }
+        let Some(sheet) = self.sheet(id) else {
+            return Vec::new();
         };
-        let list: Option<Vec<String>> = key
-            .custom_list
-            .as_ref()
-            .map(|list| list.split(',').map(|item| item.trim().to_lowercase()).collect());
-        let looks = matches!(key.by, SortBy::Icon(_)).then(|| {
-            crate::conditional::Looks::new(self, &crate::calc::Environment::default(), id)
-        });
+        let place = |line: u32| {
+            if by_columns {
+                CellRef::new(key.range.start.row, line)
+            } else {
+                CellRef::new(line, key.range.start.column)
+            }
+        };
+        let list: Option<Vec<String>> =
+            key.custom_list.as_ref().map(|list| list.split(',').map(|item| item.trim().to_lowercase()).collect());
+        let looks = matches!(key.by, SortBy::Icon(_))
+            .then(|| crate::conditional::Looks::new(self, &crate::calc::Environment::default(), id));
         let rank = |line: &u32| {
             let cell = place(*line);
             match &key.by {
-                SortBy::CellColor(color) => return Rank::Flag(self.fill_color(sheet.style(cell)) == self.palette.resolve(*color)),
+                SortBy::CellColor(color) => {
+                    return Rank::Flag(self.fill_color(sheet.style(cell)) == self.palette.resolve(*color))
+                }
                 SortBy::FontColor(color) => {
                     let own = self.palette.resolve(self.styles.get(sheet.style(cell)).font.color);
                     return Rank::Flag(own == self.palette.resolve(*color));
@@ -190,11 +211,36 @@ impl Workbook {
         }
     }
 
+    /// Notes at the filter of a list how the list was sorted last.
+    fn keep_sort(&mut self, id: SheetId, state: &SortState) {
+        let Some(sheet) = self.sheet_mut(id) else {
+            return;
+        };
+        let is_for = |filter: &AutoFilter| {
+            let (own, sorted) = (filter.range, state.range);
+            own.start.row + 1 == sorted.start.row
+                && (own.start.column, own.end.column) == (sorted.start.column, sorted.end.column)
+        };
+        if sheet.auto_filter.as_deref().is_some_and(is_for) {
+            if let Some(filter) = &mut sheet.auto_filter {
+                Arc::make_mut(filter).sort = Some(state.clone());
+            }
+        } else if sheet.tables.iter().any(|table| table.filter.as_ref().is_some_and(is_for)) {
+            for table in Arc::make_mut(&mut sheet.tables) {
+                if let Some(filter) = table.filter.as_mut().filter(|filter| is_for(filter)) {
+                    filter.sort = Some(state.clone());
+                }
+            }
+        }
+    }
+
     /// The colors that cells of a range are filled with, and those of their texts: what a menu
     /// offers to sort and filter by.
     pub fn colors_in(&self, id: SheetId, range: RangeRef) -> (Vec<Color>, Vec<Color>) {
         let (mut fills, mut fonts) = (Vec::new(), Vec::new());
-        let Some(sheet) = self.sheet(id) else { return (fills, fonts) };
+        let Some(sheet) = self.sheet(id) else {
+            return (fills, fonts);
+        };
         let mut known = rustc_hash::FxHashSet::default();
         sheet.cells.for_each_cell(range, |cell, _| {
             let style = sheet.style(cell);
@@ -216,7 +262,9 @@ impl Workbook {
     /// Whether the first row of a range looks like headers: texts above something else, or in
     /// another format.
     pub fn has_headers(&self, id: SheetId, range: RangeRef) -> bool {
-        let Some(sheet) = self.sheet(id).filter(|_| range.row_count() > 1) else { return false };
+        let Some(sheet) = self.sheet(id).filter(|_| range.row_count() > 1) else {
+            return false;
+        };
         let columns = || range.start.column..=range.end.column.min(range.start.column + 255);
         let value = |row: u32, column: u32| sheet.cells.value(CellRef::new(row, column));
         let (first, second) = (range.start.row, range.start.row + 1);
@@ -251,8 +299,7 @@ mod tests {
 
     #[test]
     fn kinds_of_values_have_an_order() {
-        let mut document =
-            document(&[("A1", "b"), ("A2", "TRUE"), ("A3", "10"), ("A5", "#N/A"), ("A6", "A"), ("A7", "9")]);
+        let mut document = document(&[("A1", "b"), ("A2", "TRUE"), ("A3", "10"), ("A5", "#N/A"), ("A6", "A"), ("A7", "9")]);
         let sheet = document.workbook().active_sheet;
         document.edit("", |workbook| workbook.sort(sheet, &state("A1:A7", vec![key("A1:A7", false)]))).unwrap();
         assert_eq!(shown_all(&document, "A1:A7"), ["9", "10", "A", "b", "TRUE", "#N/A", ""]);
@@ -263,7 +310,14 @@ mod tests {
     #[test]
     fn whole_rows_move_with_their_formulas_and_notes() {
         let mut document = document(&[
-            ("A1", "x"), ("B1", "3"), ("C1", "=B1*2"), ("A2", "y"), ("B2", "1"), ("C2", "=B2*2"), ("A3", "x"), ("B3", "2"),
+            ("A1", "x"),
+            ("B1", "3"),
+            ("C1", "=B1*2"),
+            ("A2", "y"),
+            ("B2", "1"),
+            ("C2", "=B2*2"),
+            ("A3", "x"),
+            ("B3", "2"),
             ("C3", "=B3*2"),
         ]);
         let sheet = document.workbook().active_sheet;

@@ -234,7 +234,7 @@ impl SheetPainter<'_> {
     }
 
     /// Whether the text of a cell is broken into lines.
-    fn wraps(look: &Appearance) -> bool {
+    pub(crate) fn wraps(look: &Appearance) -> bool {
         let alignment = &look.alignment;
         alignment.wrap
             || matches!(alignment.horizontal, Horizontal::Justify | Horizontal::Distributed)
@@ -271,7 +271,10 @@ impl SheetPainter<'_> {
         }
         let slot = self.slot_alone(cell);
         let look = &slot.look;
-        let shown = self.shown(cell, view, look)?;
+        let Some(shown) = self.shown(cell, view, look) else {
+            // A large font makes a row higher before there is a text.
+            return Some((0, i64::from(look.font.line)));
+        };
         let margins = self.margins();
         let unit = self.cache.unit();
         let indent = f64::from(look.alignment.indent) * margins.step;

@@ -1,0 +1,21 @@
+[package]
+name = "ferroui-setup-core"
+description = "Core diagnostic probes, remediation planner, global config, project scaffolding, workspace sync, and secure self-updater for the FerroUI CLI"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme = "README.md"
+keywords = ["ferroui", "cli", "setup", "doctor", "scaffolding"]
+categories = ["command-line-utilities", "development-tools"]
+
+[package.metadata.release]
+group = "tools"
+
+[dependencies]
+flate2.workspace = true
+getrandom.workspace = true
+serde = { workspace = true, features = ["derive"] }
+serde_json.workspace = true
