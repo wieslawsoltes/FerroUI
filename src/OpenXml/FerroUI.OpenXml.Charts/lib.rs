@@ -4,13 +4,25 @@
 //! [`ChartSpace::parse`] reads a chart part with the data that was saved in it, and [`draw`] draws
 //! it as Office does: every kind of chart, with its axes, labels, legend, trendlines and styles.
 //! The result knows where its parts are, so a program can select and animate them.
+//!
+//! [`edit::create`] makes a new chart from a table of cells, and [`edit::ChartEditor`] changes one:
+//! its kind, its data, its elements and how they look. It changes the markup of the part, so what is
+//! not understood here stays in the file. [`data::refresh`] takes new values from the cells.
 
 #![forbid(unsafe_code)]
 
+pub mod data;
 mod draw;
+pub mod edit;
+mod kind;
+mod looks;
 pub mod model;
 mod read;
+mod sample;
 
 pub use draw::{draw, ChartDrawing, DrawnPart, Part, Region};
+pub use kind::{ChartFamily, ChartKind, ScatterLines, Stacking};
+pub use looks::{ChartColors, Place};
 pub use model::ChartSpace;
 pub use read::Defaults;
+pub use sample::sample_workbook;
