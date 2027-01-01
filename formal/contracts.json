@@ -48685,7 +48685,7 @@
       "id": "src.ferro_ui_native.icon_loader_icon_loader_type_contract",
       "file": "src/FerroUI.Native/icon_loader.rs",
       "law": "FerroLean.Src.FerroUINative.RootFilesPart02.icon_loader_icon_loader_type_contract",
-      "pattern": "pub\\ struct\\ IconLoader;"
+      "pattern": "pub\\ struct\\ IconLoader\\ \\{"
     },
     {
       "id": "src.ferro_ui_native.jump_list_color_premul8_bounds",

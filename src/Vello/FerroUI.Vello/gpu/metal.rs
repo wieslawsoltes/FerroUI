@@ -415,10 +415,24 @@ impl IVelloGpu for VelloMetalGpu {
         surfaces: &[Arc<dyn IPlatformRenderSurface>],
         rendering_modes: &[VelloRenderingMode],
     ) -> Option<Rc<dyn IRenderTarget>> {
+        self.try_create_render_target_with_opacity_save_layer(surfaces, rendering_modes, None)
+    }
+
+    fn try_create_render_target_with_opacity_save_layer(
+        self: Rc<Self>,
+        surfaces: &[Arc<dyn IPlatformRenderSurface>],
+        rendering_modes: &[VelloRenderingMode],
+        use_opacity_save_layer: Option<bool>,
+    ) -> Option<Rc<dyn IRenderTarget>> {
         for surface in surfaces {
             if let Some(metal_surface) = try_get_metal_surface(&**surface) {
                 let target = metal_surface.create_metal_render_target(self.metal.clone());
-                return Some(Rc::new(VelloMetalRenderTarget::new(self, target, rendering_modes.to_vec())));
+                return Some(Rc::new(VelloMetalRenderTarget::new_with_opacity_save_layer(
+                    self,
+                    target,
+                    rendering_modes.to_vec(),
+                    use_opacity_save_layer,
+                )));
             }
         }
 
@@ -466,12 +480,14 @@ extern "C" {
 }
 
 impl VelloMetalRenderTarget {
-    fn new(
+    fn new_with_opacity_save_layer(
         gpu: Rc<VelloMetalGpu>,
         target: Rc<dyn IMetalPlatformSurfaceRenderTarget>,
         rendering_modes: Vec<VelloRenderingMode>,
+        use_opacity_save_layer: Option<bool>,
     ) -> Self {
-        let frames = WindowFrames::new(gpu.device.clone(), rendering_modes);
+        let frames = WindowFrames::new(gpu.device.clone(), rendering_modes)
+            .with_use_opacity_save_layer(use_opacity_save_layer);
         Self { gpu, target: RefCell::new(Some(target)), frames }
     }
 

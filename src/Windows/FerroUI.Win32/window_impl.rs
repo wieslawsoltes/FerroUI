@@ -249,9 +249,7 @@ mod imp {
         RawDisplayHandle, RawWindowHandle, Win32WindowHandle, WindowsDisplayHandle,
     };
     use ferroui_platform_core::threading::{Dispatcher, DispatcherPriority};
-    use ferroui_platform_core::{
-        FerroLocator, IDisposable, IOptionalFeatureProvider, IPlatformHandle, LocatorExtensions,
-    };
+    use ferroui_platform_core::{FerroLocator, IDisposable, IOptionalFeatureProvider, IPlatformHandle, LocatorExtensions};
     use ferroui_windowing_contracts::input::text_input::ITextInputMethodImpl;
     use ferroui_windowing_contracts::input::platform::IClipboard;
     use ferroui_windowing_contracts::input::{
@@ -549,6 +547,8 @@ mod imp {
         scene_info: Cell<Win32TopLevelSceneInfo>,
         use_redirection_bitmap: bool,
         screen: Rc<ScreenImpl>,
+        clipboard: Option<Rc<dyn IClipboard>>,
+        platform_settings: Rc<dyn IPlatformSettings>,
 
         activated: Callback<dyn Fn()>,
         closing: Callback<dyn Fn(WindowCloseReason) -> bool>,
@@ -641,6 +641,7 @@ mod imp {
                 WindowTransparencyLevel::transparent()
             };
 
+            let platform = Win32Platform::instance();
             let this = Rc::new_cyclic(|this| WindowImpl {
                 this: this.clone(),
                 kind,
@@ -698,7 +699,9 @@ mod imp {
                 current_theme_variant: Cell::new(PlatformThemeVariant::Light),
                 scene_info: Cell::new(Win32TopLevelSceneInfo::new(PlatformThemeVariant::Light)),
                 use_redirection_bitmap,
-                screen: Win32Platform::instance().screen(),
+                screen: platform.screen(),
+                clipboard: platform.clipboard(),
+                platform_settings: platform.platform_settings(),
                 activated: RefCell::new(None),
                 closing: RefCell::new(None),
                 closed: RefCell::new(None),
@@ -2374,7 +2377,7 @@ mod imp {
             }
 
             if feature_type == TypeId::of::<dyn IClipboard>() {
-                let clipboard = FerroLocator::current().get_required_service::<dyn IClipboard>();
+                let clipboard = self.clipboard.clone()?;
                 return Some(Rc::new(clipboard));
             }
 
@@ -2655,7 +2658,7 @@ mod imp {
 
         fn set_frame_theme_variant(&self, theme_variant: Option<PlatformThemeVariant>) {
             let current = theme_variant.unwrap_or_else(|| {
-                FerroLocator::current().get_required_service::<dyn IPlatformSettings>().get_color_values().theme_variant()
+                self.platform_settings.get_color_values().theme_variant()
             });
             self.current_theme_variant.set(current);
             if self.scene_info.get().theme_variant != current {

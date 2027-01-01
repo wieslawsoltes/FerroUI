@@ -2305,8 +2305,10 @@ impl HostTarget {
                             reported_full_redraw = effective_full;
 
                             if let Some(layer) = retained_layer.as_ref() {
-                                let layer_dpi_scale = (layer.dpi().x / 96.0).max(0.25);
-                                let layer_coord_scale = scale / layer_dpi_scale;
+                                // `IDrawingContextLayerImpl::create_drawing_context` operates in
+                                // physical pixel space (`scale_drawing_to_dpi = false`) across all
+                                // FerroUI render backends (matching `ServerCompositionTarget`), so
+                                // logical visual coordinates always scale by `self.scale`.
                                 let mut layer_ctx = layer.create_drawing_context();
                                 render_pass(
                                     &mut *layer_ctx,
@@ -2314,7 +2316,7 @@ impl HostTarget {
                                     &mut self.bounds_order,
                                     effective_full,
                                     shadow_offscreen.is_none(),
-                                    layer_coord_scale,
+                                    scale,
                                 );
                                 layer_ctx.dispose();
 
@@ -2326,9 +2328,8 @@ impl HostTarget {
                                     if blits {
                                         layer.blit(frame_ctx);
                                     } else {
-                                        let src_rect = Rect::new(0.0, 0.0, phys_w as f64, phys_h as f64);
-                                        let dst_rect = Rect::new(0.0, 0.0, logical_w, logical_h);
-                                        frame_ctx.draw_bitmap(&**layer, 1.0, src_rect, dst_rect);
+                                        let rect = Rect::new(0.0, 0.0, phys_w as f64, phys_h as f64);
+                                        frame_ctx.draw_bitmap(&**layer, 1.0, rect, rect);
                                     }
                                 }
                             }
@@ -2339,13 +2340,16 @@ impl HostTarget {
                             }
                             let effective_full = need_full || !frame_retained;
                             reported_full_redraw = effective_full;
+                            // `IRenderTarget::try_create_drawing_context` also operates in physical
+                            // pixel space (`scale_drawing_to_dpi = false`) across all FerroUI render
+                            // backends (matching `ServerCompositionTarget::render_root_to_context_with_clip`).
                             render_pass(
                                 frame.raw_context(),
                                 &self.visuals,
                                 &mut self.bounds_order,
                                 effective_full,
                                 shadow_offscreen.is_none(),
-                                1.0,
+                                scale,
                             );
                         }
                         frame.present();
@@ -4106,6 +4110,171 @@ mod raw_handle_offscreen_tests {
         assert!(matches!(target.backing, TargetBacking::Offscreen(_)));
         assert_eq!(target.physical_width, 1080);
         assert_eq!(target.physical_height, 2400);
+    }
+
+    struct TestLockedFb {
+        pixels: Arc<std::sync::Mutex<Vec<u8>>>,
+        size: PixelSize,
+        dpi: Vector,
+    }
+
+    impl ferroui_graphics_contracts::platform::ILockedFramebuffer for TestLockedFb {
+        fn address(&self) -> *mut u8 {
+            let mut guard = self.pixels.lock().unwrap();
+            guard.as_mut_ptr()
+        }
+        fn with_data(&self, access: &mut dyn FnMut(&mut [u8])) {
+            let mut guard = self.pixels.lock().unwrap();
+            access(&mut guard);
+        }
+        fn size(&self) -> PixelSize {
+            self.size
+        }
+        fn row_bytes(&self) -> i32 {
+            self.size.width * 4
+        }
+        fn dpi(&self) -> Vector {
+            self.dpi
+        }
+        fn format(&self) -> ferroui_graphics_contracts::PixelFormat {
+            ferroui_graphics_contracts::PixelFormat::RGBA8888
+        }
+        fn alpha_format(&self) -> ferroui_graphics_contracts::AlphaFormat {
+            ferroui_graphics_contracts::AlphaFormat::Premul
+        }
+        fn dispose(&self) {}
+    }
+
+    struct TestFbSurface {
+        pixels: Arc<std::sync::Mutex<Vec<u8>>>,
+        size: PixelSize,
+        dpi: Vector,
+        retains: bool,
+    }
+
+    impl ferroui_graphics_contracts::platform::surfaces::IPlatformRenderSurface for TestFbSurface {
+        fn as_framebuffer_surface(
+            &self,
+        ) -> Option<&dyn ferroui_graphics_contracts::platform::surfaces::IFramebufferPlatformSurface> {
+            Some(self)
+        }
+        fn as_any(&self) -> &dyn std::any::Any {
+            self
+        }
+    }
+
+    impl ferroui_graphics_contracts::platform::surfaces::IFramebufferPlatformSurface for TestFbSurface {
+        fn create_framebuffer_render_target(
+            &self,
+        ) -> Rc<dyn ferroui_graphics_contracts::platform::surfaces::IFramebufferRenderTarget> {
+            let pixels = self.pixels.clone();
+            let size = self.size;
+            let dpi = self.dpi;
+            let retains = self.retains;
+            let locked_once = std::cell::Cell::new(false);
+            Rc::new(
+                ferroui_graphics_contracts::platform::surfaces::FuncFramebufferRenderTarget::with_scene_info(
+                    move |_| {
+                        let prev_retained = retains && locked_once.replace(true);
+                        let fb: Rc<dyn ferroui_graphics_contracts::platform::ILockedFramebuffer> =
+                            Rc::new(TestLockedFb { pixels: pixels.clone(), size, dpi });
+                        (
+                            fb,
+                            ferroui_graphics_contracts::platform::surfaces::FramebufferLockProperties {
+                                previous_frame_is_retained: prev_retained,
+                            },
+                        )
+                    },
+                    retains,
+                ),
+            )
+        }
+    }
+
+    fn read_rgba(pixels: &Arc<std::sync::Mutex<Vec<u8>>>, width: usize, x: usize, y: usize) -> [u8; 4] {
+        let guard = pixels.lock().unwrap();
+        let idx = (y * width + x) * 4;
+        [guard[idx], guard[idx + 1], guard[idx + 2], guard[idx + 3]]
+    }
+
+    /// Regression test for #2656: HiDPI 2x window targets must fill 100% of the physical
+    /// framebuffer in BOTH the retained-layer path (`previous_frame_is_retained = false`,
+    /// where backends like SkiaGraphite/Vello report `layer.dpi() = 192` while drawing in
+    /// physical pixel coordinates) AND the direct retained-frame path
+    /// (`previous_frame_is_retained = true`, e.g. Quartz Metal / VelloMetal).
+    #[test]
+    fn hidpi_2x_window_target_fills_full_physical_surface_across_retained_layer_and_direct_paths() {
+        for (retains, force_full) in [(false, false), (true, false), (false, true)] {
+            let phys_w = 200u32;
+            let phys_h = 100u32;
+            let scale = 2.0f32;
+            let pixels = Arc::new(std::sync::Mutex::new(vec![0u8; (phys_w * phys_h * 4) as usize]));
+            let fb_surface = Arc::new(TestFbSurface {
+                pixels: pixels.clone(),
+                size: PixelSize::new(phys_w as i32, phys_h as i32),
+                dpi: Vector::new(192.0, 192.0),
+                retains,
+            });
+            let renderer = Renderer::vello_cpu();
+            let surfaces: [Arc<dyn ferroui_graphics_contracts::platform::surfaces::IPlatformRenderSurface>; 1] =
+                [fb_surface];
+            let surface = renderer.create_surface(&surfaces, PixelSize::new(phys_w as i32, phys_h as i32), scale as f64);
+
+            let mut target = HostTarget::new_common(
+                1,
+                renderer.clone(),
+                TargetBacking::Window {
+                    surface,
+                    shadow_offscreen: None,
+                    external_surface: None,
+                    retained_layer: None,
+                    retained_layer_size: (0, 0),
+                },
+                phys_w,
+                phys_h,
+                scale,
+            );
+            let mut compositor = HostCompositor::new(0, renderer, None);
+            compositor.force_full_redraw = force_full;
+
+            // Logical 100x50 opaque red root visual must cover all 200x100 physical pixels at 2x Retina.
+            target.visual_create(1, 0);
+            target.visual_set_bounds(1, 0.0, 0.0, 100.0, 50.0);
+            target.visual_set_solid_color(1, 0xFF00_00FF);
+            target.set_root(1);
+
+            target.render_frame(&compositor, 0.0).expect("frame 1");
+            // Frame 1: bottom-right physical quadrant (150, 75) MUST be opaque red (not black!).
+            let p1_tl = read_rgba(&pixels, phys_w as usize, 20, 20);
+            let p1_br = read_rgba(&pixels, phys_w as usize, 150, 75);
+            assert_eq!(
+                p1_tl, [255, 0, 0, 255],
+                "retains={retains} force_full={force_full}: frame 1 top-left pixel must be red"
+            );
+            assert_eq!(
+                p1_br, [255, 0, 0, 255],
+                "retains={retains} force_full={force_full}: frame 1 bottom-right physical pixel must be red (full 2x fill)"
+            );
+
+            // Frame 2: dirty-rect update placing an opaque green child visual in logical (60..100, 30..50)
+            // -> physical (120..200, 60..100) must paint physical (160, 80) on both retained & direct paths.
+            target.visual_create(2, 0);
+            target.visual_set_bounds(2, 60.0, 30.0, 40.0, 20.0);
+            target.visual_set_solid_color(2, 0x00FF_00FF);
+            target.visual_add_child(1, 2, 0);
+
+            target.render_frame(&compositor, 0.016).expect("frame 2");
+            let p2_tl = read_rgba(&pixels, phys_w as usize, 20, 20);
+            let p2_br = read_rgba(&pixels, phys_w as usize, 160, 80);
+            assert_eq!(
+                p2_tl, [255, 0, 0, 255],
+                "retains={retains} force_full={force_full}: untouched top-left stays red"
+            );
+            assert_eq!(
+                p2_br, [0, 255, 0, 255],
+                "retains={retains} force_full={force_full}: frame 2 bottom-right dirty update must land at 2x physical coords"
+            );
+        }
     }
 }
 

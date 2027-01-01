@@ -2,7 +2,7 @@ use crate::helpers::ComResultExt;
 use crate::interop::*;
 use crate::popup_impl::PopupImpl;
 use crate::top_level_impl::{
-    impl_top_level_contract, MacOSTopLevelHandle, TopLevelEvents, TopLevelImpl, TopLevelParent,
+    impl_top_level_contract, MacOSTopLevelHandle, TopLevelEvents, TopLevelImpl, TopLevelParent, TopLevelServices,
 };
 use ferroui_windowing_contracts::platform::{IPopupImpl, ITopLevelImpl};
 use ferroui_microcom::ComPtr;
@@ -15,10 +15,10 @@ pub struct EmbeddableTopLevelImpl {
 }
 
 impl EmbeddableTopLevelImpl {
-    pub(crate) fn new(factory: ComPtr<IFerroNativeFactory>) -> Rc<EmbeddableTopLevelImpl> {
+    pub(crate) fn new(factory: ComPtr<IFerroNativeFactory>, services: TopLevelServices) -> Rc<EmbeddableTopLevelImpl> {
         let this = Rc::new_cyclic(|weak_self| EmbeddableTopLevelImpl {
             weak_self: weak_self.clone(),
-            base: TopLevelImpl::new(factory.clone()),
+            base: TopLevelImpl::with_services(factory.clone(), services),
         });
 
         let e = TopLevelEvents::for_parent::<IFrnTopLevelEvents>(this.clone());
@@ -35,7 +35,7 @@ impl TopLevelParent for EmbeddableTopLevelImpl {
 
     fn create_popup_core(&self) -> Option<Rc<dyn IPopupImpl>> {
         let this: Rc<dyn ITopLevelImpl> = self.weak_self.upgrade()?;
-        Some(PopupImpl::new(self.base.factory().clone(), this))
+        Some(PopupImpl::new(self.base.factory().clone(), this, self.base.services()))
     }
 }
 

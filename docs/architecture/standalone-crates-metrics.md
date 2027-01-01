@@ -32,10 +32,18 @@ This document records measured dependency counts, clean `--release` build wall t
 
 ## Enforced CI Dependency-Isolation Gates
 
-All isolation invariants from Epic #1775 (ADR-1) are permanently enforced in `.github/workflows/ci.yml`:
+All isolation invariants from Epic #1775 (ADR-1) and the standalone compositor/host follow-up (PR #2524) are permanently enforced in `.github/workflows/ci.yml`:
 
-- `python3 scripts/ci/check-standalone-crate-isolation.py`: inspects `cargo metadata` across all **37 Layer 0–3 standalone crates** and **3 standalone samples**, verifying zero direct or transitive normal/build dependencies (including `optional = true`) on `ferroui-base`, `ferroui-controls`, `ferroui-dialogs`, `ferroui-printing`, `ferroui-themes-*`, `ferroui-mcp`, or `ferroui-view`, plus renderer-free windowing crates and X11-free Wayland.
-- `python3 scripts/ci/check_standalone_deps.py`: verifies **58 resolved `cargo tree` boundary invariants** across feature combinations and multi-target (`--target all`) configurations.
+- `python3 scripts/ci/check-standalone-crate-isolation.py`: inspects `cargo metadata` across all **39 Layer 0–3 standalone crates** (including `ferroui-compositor` and `ferroui-host-capi`) and **3 standalone samples**, verifying zero direct or transitive normal/build dependencies (including `optional = true`) on `ferroui-base`, `ferroui-controls`, `ferroui-dialogs`, `ferroui-printing`, `ferroui-themes-*`, `ferroui-mcp`, or `ferroui-view`, plus renderer-free windowing crates and X11-free Wayland.
+- `python3 scripts/ci/check_standalone_deps.py`: verifies **60 resolved `cargo tree` boundary invariants** across feature combinations and multi-target (`--target all`) configurations.
+- `scripts/release/crates.py check` & `scripts/release/publish.sh --dry-run --no-verify`: verifies all **205 published workspace crates** remain cleanly packageable with aligned version pins and metadata.
+- Standalone sample headless smoke runs in `.github/workflows/ci.yml` execute `standalone-headless-png`, `standalone-canvas-2d --headless`, and `standalone-window-wgpu --headless` on every Linux CI run so runtime regressions in `ferroui-window` and `ferroui-render` are caught continuously.
+
+## Post-Epic Layering Notes
+
+### `ferroui-uwp` (`src/Windows/FerroUI.Uwp`, PR #2577)
+
+`ferroui-uwp` implements FerroUI's UWP `CoreWindow` / `CoreApplication` host (DXGI swap chain via ANGLE, gamepad input, WinRT text input / OSK) and is currently kept unpublished (`publish = false`) during initial Xbox console validation. Because it was authored as a full application host that directly binds `ferroui-base` and `ferroui-controls` (alongside `ferroui-win32`), it is intentionally classified as a Layer 4 UI host crate rather than a Layer 2 standalone windowing crate. Before `ferroui-uwp` is promoted to a published crate, it should follow the ADR-1 split used by the desktop and mobile backends: keep pure `CoreWindow` / `CoreDispatcher` / `raw-window-handle` / ANGLE swap-chain hosting in `ferroui-uwp` (depending only on Layer 0–1 contracts and `ferroui-win32` / `ferroui-microcom`) and move `AppBuilder` / UI integration adapters into `ferroui-platform-integration`.
 
 ## Reproducing These Measurements
 

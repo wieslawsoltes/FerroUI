@@ -6,17 +6,56 @@ use crate::window_impl::WindowImpl;
 use ferroui_freedesktop::DBusTrayIconImpl;
 use ferroui_linux_common::x11_icon_loader::X11IconData;
 use ferroui_platform_core::IDisposable;
-use ferroui_windowing_contracts::platform::{ITopLevelImpl, ITrayIconImpl, IWindowIconImpl, IWindowImpl, IWindowingPlatform};
+use ferroui_windowing_contracts::input::platform::{IClipboard, IPlatformDragSource};
+use ferroui_windowing_contracts::platform::{
+    ICursorFactory, IPlatformIconLoader, IPlatformSettings, IScreenImpl, ITopLevelImpl, ITrayIconImpl, IWindowIconImpl,
+    IWindowImpl, IWindowingPlatform,
+};
 use std::rc::Rc;
 
 pub struct WaylandTopLevelFactory {
     client: Rc<WaylandWorkerClient>,
+    screens: Option<Rc<dyn IScreenImpl>>,
+    clipboard: Option<Rc<dyn IClipboard>>,
+    cursor_factory: Option<Rc<dyn ICursorFactory>>,
+    platform_settings: Option<Rc<dyn IPlatformSettings>>,
+    drag_source: Option<Rc<dyn IPlatformDragSource>>,
+    icon_loader: Option<Rc<dyn IPlatformIconLoader>>,
 }
 
 impl WaylandTopLevelFactory {
     /// Creates a top-level window factory backed by `client`.
     pub fn new(client: Rc<WaylandWorkerClient>) -> Self {
-        Self { client }
+        Self {
+            client,
+            screens: None,
+            clipboard: None,
+            cursor_factory: None,
+            platform_settings: None,
+            drag_source: None,
+            icon_loader: None,
+        }
+    }
+
+    /// Creates a top-level window factory holding explicit standalone platform service handles.
+    pub(crate) fn with_services(
+        client: Rc<WaylandWorkerClient>,
+        screens: Rc<dyn IScreenImpl>,
+        clipboard: Rc<dyn IClipboard>,
+        cursor_factory: Rc<dyn ICursorFactory>,
+        platform_settings: Rc<dyn IPlatformSettings>,
+        drag_source: Rc<dyn IPlatformDragSource>,
+        icon_loader: Rc<dyn IPlatformIconLoader>,
+    ) -> Self {
+        Self {
+            client,
+            screens: Some(screens),
+            clipboard: Some(clipboard),
+            cursor_factory: Some(cursor_factory),
+            platform_settings: Some(platform_settings),
+            drag_source: Some(drag_source),
+            icon_loader: Some(icon_loader),
+        }
     }
 
     pub(crate) fn create_layer_window(&self, role: crate::layer_shell::LayerRole) -> Result<Rc<WindowImpl>, String> {
@@ -25,6 +64,36 @@ impl WaylandTopLevelFactory {
 
     pub fn client(&self) -> &Rc<WaylandWorkerClient> {
         &self.client
+    }
+
+    /// Returns the Wayland screens service owned by this factory, when initialized via `WaylandPlatform`.
+    pub fn screens(&self) -> Option<Rc<dyn IScreenImpl>> {
+        self.screens.clone()
+    }
+
+    /// Returns the Wayland clipboard service owned by this factory.
+    pub fn clipboard(&self) -> Option<Rc<dyn IClipboard>> {
+        self.clipboard.clone()
+    }
+
+    /// Returns the Wayland cursor factory owned by this factory.
+    pub fn cursor_factory(&self) -> Option<Rc<dyn ICursorFactory>> {
+        self.cursor_factory.clone()
+    }
+
+    /// Returns the Wayland platform settings owned by this factory.
+    pub fn platform_settings(&self) -> Option<Rc<dyn IPlatformSettings>> {
+        self.platform_settings.clone()
+    }
+
+    /// Returns the Wayland drag source owned by this factory.
+    pub fn drag_source(&self) -> Option<Rc<dyn IPlatformDragSource>> {
+        self.drag_source.clone()
+    }
+
+    /// Returns the Wayland icon loader owned by this factory.
+    pub fn icon_loader(&self) -> Option<Rc<dyn IPlatformIconLoader>> {
+        self.icon_loader.clone()
     }
 }
 

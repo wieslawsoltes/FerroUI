@@ -968,7 +968,7 @@ impl IOptionalFeatureProvider for TopLevelImpl {
         }
 
         if feature_type == TypeId::of::<dyn IScreenImpl>() {
-            let service = FerroLocator::current().get_required_service::<dyn IScreenImpl>();
+            let service = Platform::screens();
             return Some(Rc::new(service));
         }
 

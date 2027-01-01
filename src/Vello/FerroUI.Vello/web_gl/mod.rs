@@ -444,6 +444,17 @@ impl VelloWebGlGpu {
         surfaces: &[Arc<dyn IPlatformRenderSurface>],
         rendering_modes: &[VelloRenderingMode],
     ) -> Option<Rc<dyn IRenderTarget>> {
+        self.try_create_render_target_with_opacity_save_layer(surfaces, rendering_modes, None)
+    }
+
+    /// Variant of [`Self::try_create_render_target`] that threads an explicit
+    /// `use_opacity_save_layer` setting into created render targets.
+    pub fn try_create_render_target_with_opacity_save_layer(
+        self: &Rc<Self>,
+        surfaces: &[Arc<dyn IPlatformRenderSurface>],
+        rendering_modes: &[VelloRenderingMode],
+        use_opacity_save_layer: Option<bool>,
+    ) -> Option<Rc<dyn IRenderTarget>> {
         for surface in surfaces {
             if let Some(gl_surface) = try_get_gl_surface(&**surface) {
                 let target = gl_surface.create_gl_render_target(&self.gl_context);
@@ -451,6 +462,7 @@ impl VelloWebGlGpu {
                     gpu: self.clone(),
                     target: RefCell::new(Some(target)),
                     rendering_modes: rendering_modes.to_vec(),
+                    use_opacity_save_layer: use_opacity_save_layer.unwrap_or(false),
                     recycled_sink: Rc::new(RefCell::new(None)),
                     retained_frame: Rc::new(RefCell::new(None)),
                 }));
@@ -1336,6 +1348,7 @@ pub struct VelloWebGlRenderTarget {
     gpu: Rc<VelloWebGlGpu>,
     target: RefCell<Option<Rc<dyn IGlPlatformSurfaceRenderTarget>>>,
     rendering_modes: Vec<VelloRenderingMode>,
+    use_opacity_save_layer: bool,
     recycled_sink: Rc<RefCell<Option<Box<dyn crate::scene::IVelloSceneSink>>>>,
     /// Previous presented frame retained on the GPU so dirty-rect updates only
     /// re-record and rasterize changed tiles instead of the entire scene.
@@ -1454,7 +1467,7 @@ impl IRenderTarget for VelloWebGlRenderTarget {
         let recycled_slot = self.recycled_sink.clone();
         // Disposing the session ends the frame: the browser presents the
         // drawing buffer when the thread returns to it.
-        let context = DrawingContextImpl::new(
+        let context = DrawingContextImpl::new_with_opacity_save_layer(
             create_info,
             vec![Box::new(move || {
                 {
@@ -1463,6 +1476,7 @@ impl IRenderTarget for VelloWebGlRenderTarget {
                 }
                 crate::perf::frame_end(frame_start, "canvas", u32::from(width), u32::from(height));
             })],
+            self.use_opacity_save_layer,
         )
         .with_sink_recycler(Box::new(move |sink| {
             *recycled_slot.borrow_mut() = Some(sink);

@@ -12,7 +12,7 @@ use crate::vello_extensions::{
     ellipse_path, rounded_rect_path, to_affine, to_blend_mode, to_color, to_color_with_opacity, to_extend, to_fill,
     to_kurbo_point, to_kurbo_rect, with_flattened_rounded_rect, with_flattened_rounded_rect_ring,
 };
-use crate::vello_options::{VelloOptions, VelloRenderingMode};
+use crate::vello_options::VelloRenderingMode;
 use crate::vello_platform::VelloPlatform;
 use crate::vello_region_impl::VelloRegionImpl;
 use crate::vello_typeface::{bold_simulation_outline_width, OBLIQUE_SKEW};
@@ -28,9 +28,7 @@ use ferroui_rendering_contracts::platform::{
 };
 use ferroui_rendering_contracts::rendering::utilities::TileBrushCalculator;
 use ferroui_rendering_contracts::utilities::MathUtilities;
-use ferroui_rendering_contracts::{
-    FerroLocator, LocatorExtensions, Matrix, PixelSize, Point, Rect, RelativeUnit, RoundedRect, Vector,
-};
+use ferroui_rendering_contracts::{Matrix, PixelSize, Point, Rect, RelativeUnit, RoundedRect, Vector};
 use kurbo::{Affine, BezPath, Shape, Stroke};
 use peniko::color::{AlphaColor, Srgb};
 use peniko::{BlendMode, Compose, Extend, Fill, Gradient, ImageData, ImageQuality, InterpolationAlphaSpace, Mix};
@@ -303,6 +301,24 @@ impl DrawingContextImpl {
     /// `disposables` run in order after drawing has finished, when the
     /// context is disposed.
     pub fn new(create_info: CreateInfo, disposables: Vec<Box<dyn FnOnce()>>) -> Self {
+        Self::new_with_opacity_save_layer(create_info, disposables, None)
+    }
+
+    /// Creates a new drawing context with an explicit `use_opacity_save_layer`
+    /// setting from [`VelloOptions`](crate::VelloOptions) without consulting `FerroLocator`.
+    pub fn with_use_opacity_save_layer(
+        create_info: CreateInfo,
+        disposables: Vec<Box<dyn FnOnce()>>,
+        use_opacity_save_layer: bool,
+    ) -> Self {
+        Self::new_with_opacity_save_layer(create_info, disposables, Some(use_opacity_save_layer))
+    }
+
+    pub(crate) fn new_with_opacity_save_layer(
+        create_info: CreateInfo,
+        disposables: Vec<Box<dyn FnOnce()>>,
+        use_opacity_save_layer: Option<bool>,
+    ) -> Self {
         let default_dpi = VelloPlatform::default_dpi();
         let post_transform = if create_info.scale_drawing_to_dpi && !create_info.dpi.nearly_equals(default_dpi) {
             Some(Matrix::create_scale(create_info.dpi.x / default_dpi.x, create_info.dpi.y / default_dpi.y))
@@ -315,13 +331,10 @@ impl DrawingContextImpl {
         #[cfg(any(feature = "hybrid", feature = "gpu"))]
         crate::gpu::effect_passes::release_dropped_effect_images();
 
-        // The options registered on this thread, else the ones the backend
-        // was initialized with (the render thread has no services).
-        let use_opacity_save_layer = FerroLocator::current()
-            .get_service::<VelloOptions>()
-            .map(|options| *options)
-            .or_else(VelloPlatform::options)
-            .is_some_and(|options| options.use_opacity_save_layer);
+        // Explicit setting from VelloOptions -> PlatformRenderInterface -> RenderTarget,
+        // else the process-wide options the backend was initialized with (zero FerroLocator read).
+        let use_opacity_save_layer = use_opacity_save_layer
+            .unwrap_or_else(|| VelloPlatform::options().is_some_and(|options| options.use_opacity_save_layer));
 
         let initial_clip = kurbo::Rect::new(
             0.0,
@@ -1474,14 +1487,17 @@ impl DrawingContextImpl {
             let mode = scene.rendering_mode();
             if let Some(device) = scene.device().cloned() {
                 if crate::gpu::DeviceSurfaceRenderTarget::is_available(mode, &device) {
-                    return IntermediateSurface::Device(crate::gpu::DeviceSurfaceRenderTarget::new(
-                        device,
-                        mode,
-                        pixel_size,
-                        self.intermediate_surface_dpi,
-                        self.rendering_modes.clone(),
-                        use_scaled_drawing,
-                    ));
+                    return IntermediateSurface::Device(
+                        crate::gpu::DeviceSurfaceRenderTarget::new(
+                            device,
+                            mode,
+                            pixel_size,
+                            self.intermediate_surface_dpi,
+                            self.rendering_modes.clone(),
+                            use_scaled_drawing,
+                        )
+                        .with_use_opacity_save_layer(self.use_opacity_save_layer),
+                    );
                 }
             }
         }
@@ -1497,6 +1513,7 @@ impl DrawingContextImpl {
             rendering_modes: self.rendering_modes.clone(),
             use_scaled_drawing,
         })
+        .with_use_opacity_save_layer(self.use_opacity_save_layer)
     }
 
     /// Draws a surface of the device of the scene as a paint with its
@@ -2323,14 +2340,17 @@ impl IDrawingContextImpl for DrawingContextImpl {
             let mode = scene.rendering_mode();
             if let Some(device) = scene.device().cloned() {
                 if crate::gpu::DeviceSurfaceRenderTarget::is_available(mode, &device) {
-                    return Rc::new(crate::gpu::DeviceSurfaceRenderTarget::new(
-                        device,
-                        mode,
-                        size,
-                        self.intermediate_surface_dpi,
-                        self.rendering_modes.clone(),
-                        false,
-                    ));
+                    return Rc::new(
+                        crate::gpu::DeviceSurfaceRenderTarget::new(
+                            device,
+                            mode,
+                            size,
+                            self.intermediate_surface_dpi,
+                            self.rendering_modes.clone(),
+                            false,
+                        )
+                        .with_use_opacity_save_layer(self.use_opacity_save_layer),
+                    );
                 }
             }
         }
