@@ -1,19 +1,21 @@
 # Presentations
 
-`ferroui-controls-presentation` opens, shows, edits and plays PowerPoint presentations (`.pptx`,
-`.pptm`, `.potx`, `.ppsx` and their like). `ferroui-presentation` reads, draws and changes them
+`ferroui-controls-presentation` opens, shows, edits and plays PowerPoint presentations: `.pptx`,
+`.potx` and `.ppsx`, and those with macros. `ferroui-presentation` reads, draws and changes them
 without a control, for a server or a converter. Both are written from the published standard
 (ECMA-376, ISO/IEC 29500); no code of another implementation is in them.
 
 ```rust
+let session = PresentationSession::new(Presentation::open(std::fs::read("talk.pptx")?)?);
 let editor = PresentationEditor::new();
-editor.set_session(Some(&PresentationSession::open("talk.pptx")?));
+editor.set_session(Some(&session));
 editor.execute(EditorCommand::NewSlide);
 ```
 
 ```rust
-// Without a control: a picture of every slide, and a changed file.
-let mut editor = Editor::new(Presentation::open(&bytes)?, renderer);
+// Without a control: a changed file.
+let renderer = Rc::new(SlideRenderer::new(render_interface(), TextContext::new()));
+let mut editor = Editor::new(renderer, Presentation::open(bytes)?);
 editor.insert_shape("Insert Shape", Shape::drawn(geometry, bounds), "Rectangle");
 let file = editor.document().save()?;
 ```
@@ -27,27 +29,29 @@ these crates and FerroRibbon.
 |-------|------------|
 | `ferroui-openxml` (`src/OpenXml/FerroUI.OpenXml`) | Packages, relationships, and XML that is written again as it was read. Shared with documents and spreadsheets. |
 | `ferroui-drawingml` (`src/OpenXml/FerroUI.DrawingML`) | Shapes, fills, lines, effects, pictures, text, tables, themes and depth: what the drawings of all Office documents have in common. |
-| `ferroui-openxml-charts`, `ferroui-openxml-math`, `ferroui-metafile` | Charts, equations, and WMF and EMF pictures. |
+| `ferroui-openxml-charts`, `ferroui-openxml-math`, `ferroui-openxml-diagram`, `ferroui-metafile` | Charts, equations, SmartArt, and WMF and EMF pictures. |
 | `ferroui-document-text` | The lines of texts: shaping, line breaks, and both directions. |
 | `ferroui-presentation` (`src/OpenXml/FerroUI.Presentation`) | `model` (the presentation), `render` (slides through the rendering contracts), `edit` (every change, with undo), `timing`, `transition` and `show` (the slide show). |
-| `ferroui-controls-office` (`src/FerroUI.Controls.Office`) | What editors of Office documents share: icons, galleries, color palettes, and the choices for charts and equations. |
+| `ferroui-controls-office` (`src/FerroUI.Controls.Office`) | What editors of Office documents share: icons, galleries, color palettes, the rows of format panes, and the choices for charts, equations and SmartArt. |
 | `ferroui-controls-presentation` (`src/FerroUI.Controls.Presentation`) | The controls of section 3. |
 
 None of them is part of the facade, so an application without presentations does not change.
 
 ## 2. Files
 
-A presentation keeps what it does not know. Every part is read into a tree of its XML; a change
-replaces the elements it is about, and everything else is written as it was. A file that nobody
-changed has the same parts afterwards, byte by byte.
+A presentation keeps what it does not know. Only the parts that were changed are written again; all
+others are copied from the file as they are, without being unpacked. In a part that is written again,
+extensions and elements that are not known stay with the shape or the property they belong to.
+`Presentation::save_as` writes a presentation as a template or a show, and leaves out its macros when
+the kind of file has none.
 
 | Part | Read and written |
 |------|------------------|
 | Slides, layouts, masters, notes, handouts | All of them, with sections, comments (both kinds), custom shows, guides, headers and footers. |
-| Shapes | The 187 preset shapes and free forms, connectors that hold on to shapes, groups, pictures with crop and effects, tables with styles, charts, equations, ink, video and audio. |
-| SmartArt | Shown from the drawing that is saved with it. |
+| Shapes | The 187 preset shapes and free forms, connectors that hold on to shapes, groups, pictures (also SVG, WMF and EMF) with crop and effects, tables with styles, charts with their workbooks, equations, ink, video and audio. |
+| SmartArt | Shown from the drawing that is saved with it until it is changed; then it is laid out anew, and its data and drawing are written. |
 | Transitions | Every transition of PowerPoint, with Morph. |
-| Animations | Entrance, emphasis, exit, motion paths, triggers, builds of text and charts, media. |
+| Animations | Entrance, emphasis, exit, motion paths, triggers, builds of text, charts and SmartArt, media. |
 | What is kept only | Macros, ActiveX controls, embedded OLE objects (their picture is shown), 3-D models. |
 
 ## 3. Controls
@@ -70,11 +74,12 @@ answer is an `EditorFlyout`: a gallery, a menu or a palette. A ribbon or a toolb
 and needs nothing else:
 
 ```rust
-let status = editor.status();
-button.set_is_enabled(status.is_enabled(EditorCommand::Group));
-button.click(move |_, _| { editor.execute(EditorCommand::Group); });
 split_button.set_flyout(Some(editor.flyout(EditorFlyout::ShapeStyles)));
-editor.status_changed(|editor| update_the_ribbon(editor));
+let changes = editor.status_changed(move || {
+    if let Some(status) = own_editor.status() {
+        button.set_is_enabled(status.is_enabled(EditorCommand::Group));
+    }
+});
 ```
 
 An application takes over a command, such as the one to save, with `command_requested`.
@@ -82,13 +87,35 @@ An application takes over a command, such as the one to save, with `command_requ
 While the pointer is over a tile of a gallery, the slide shows what the choice does. It is not in the
 history until it is taken.
 
-### 3.2 Themes
+### 3.2 What can be edited
+
+- **Slides:** layouts, masters, sections, sizes, backgrounds, themes with their colors and fonts,
+  slides from other presentations, and themes from other files (`.thmx` too).
+- **Shapes:** every property of their look; their points; union, combination, fragments, intersection
+  and subtraction of several; alignment with smart guides, the grid and guides of one's own. An
+  eyedropper takes a color from the slide.
+- **Text:** characters, paragraphs, bullets and numbers, columns, WordArt, equations, links, and what
+  is corrected while one types.
+- **Charts:** their kind, layout, style and colors, each of their parts in the format pane, and their
+  data in a grid below the slide.
+- **SmartArt:** layouts, styles and colors from galleries with pictures of the graphic itself; its
+  shapes on the slide or as lines of text in a pane; text to SmartArt and back to text or shapes.
+- **Spelling:** wrong words have a wavy line, and a pane goes from one to the next. The words come from
+  the [spell checker](../src/FerroUI.Spelling) that the application registers with
+  `ferroui_base::platform::register_spell_checker`, or `use_platform_spell_checker()` of the desktop.
+- **Transitions and animations:** all of PowerPoint, with a pane for their order and times, and a
+  preview on the slide.
+- **Review:** comments with answers, and finding and replacing of text and of fonts.
+
+Screen readers find the slide with its shapes, texts and tables, and can select and read them.
+
+### 3.3 Themes
 
 Each theme of FerroUI has the styles of the controls: `PresentationFluentTheme`,
 `PresentationWinUITheme`, `PresentationSimpleTheme`, `PresentationMaterialTheme` and
 `PresentationMacOSTheme`. Add the one that belongs to the theme of the application.
 
-### 3.3 Features
+### 3.4 Features
 
 | Feature | What it adds |
 |---------|--------------|
@@ -109,6 +136,13 @@ compositor of its own:
 The cost of a change does not depend on the size of the presentation: an edit shares everything that
 it does not touch with the state before it, which is also what undo goes back to.
 
+The scenes `slides-*` of `tests/FerroUI.FrameBenchmarks` measure it: typing, dragging, zooming, going
+from slide to slide, scrolling the list, a transition and an animation.
+
+```bash
+cargo test -p ferroui-frame-benchmarks --release --features presentation --test frames -- --ignored --nocapture --test-threads=1 slides
+```
+
 ## 5. Export and print
 
 `PresentationSession::pdf` writes PDF, `SlideRenderer` pictures of any size, and
@@ -117,6 +151,6 @@ through `ferroui-printing`.
 
 ## 6. Limits
 
-- SmartArt is shown and kept.
 - Files with a password are not opened.
+- The older format `.ppt` is not read.
 - Cameos, 3-D models and zooms of sections are shown by their pictures.
