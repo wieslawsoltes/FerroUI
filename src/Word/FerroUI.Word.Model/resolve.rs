@@ -47,7 +47,14 @@ pub struct ParagraphFormat {
     /// The switches that the styles of the table and of the paragraph turn on together.
     toggles: Toggles,
     /// Keeps the properties of the table alive, whose address is a key.
-    _cell: Option<Arc<CellFormat>>,
+    cell: Option<Arc<CellFormat>>,
+}
+
+impl ParagraphFormat {
+    /// What the table style gives the cell the paragraph is in.
+    pub fn cell(&self) -> Option<&Arc<CellFormat>> {
+        self.cell.as_ref()
+    }
 }
 
 /// The properties a table style gives a cell, by its place in the table.
@@ -293,7 +300,7 @@ impl Resolver {
             list,
             base,
             toggles: on,
-            _cell: cell.cloned(),
+            cell: cell.cloned(),
         });
         self.paragraphs.borrow_mut().insert(key, format.clone());
         format

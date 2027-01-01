@@ -1,4 +1,4 @@
-use crate::shape::{BreakKind, ItemKind, ShapedParagraph, SOFT_HYPHEN};
+use crate::shape::{BreakKind, Item, ItemKind, ShapedParagraph, SOFT_HYPHEN};
 use crate::TextContext;
 use ferroui_rendering_contracts::media::text_formatting::unicode::{
     Codepoint, GraphemeEnumerator, Script,
@@ -59,6 +59,8 @@ pub struct LineOptions<'a> {
     pub alignment: Alignment,
     /// The tab stops in the order of their positions.
     pub tabs: &'a [TabStop],
+    /// The width of the column the line is in, from the edge the tab stops are measured from.
+    pub column: f64,
     /// The distance of the stops behind the last of `tabs`.
     pub default_tab: f64,
     /// A line with a break at its end is justified as the others are.
@@ -82,6 +84,7 @@ impl LineOptions<'_> {
             origin: 0.0,
             alignment: Alignment::Start,
             tabs: &[],
+            column: width,
             default_tab: 48.0,
             justify_breaks: true,
             shrink: 0.0,
@@ -90,6 +93,34 @@ impl LineOptions<'_> {
             hyphenation_zone: 0.0,
             force: true,
         }
+    }
+
+    /// Where the tab of an item goes that stands at `x`, and whether the stop was asked for.
+    fn stop(&self, item: &Item, x: f64) -> (TabStop, bool) {
+        let ItemKind::TabTo(tab) = item.kind else {
+            let stop = self.next_tab(x);
+            let custom = self
+                .tabs
+                .iter()
+                .any(|known| known.position == stop.position);
+            return (stop, custom);
+        };
+        let (start, end) = if tab.indents {
+            (self.origin, self.origin + self.width)
+        } else {
+            (0.0, self.column)
+        };
+        let position = match tab.align {
+            TabAlign::Right => end,
+            TabAlign::Center => (start + end) / 2.0,
+            _ => start,
+        };
+        let stop = TabStop {
+            position: position.max(self.origin + x),
+            align: tab.align,
+            leader: tab.leader,
+        };
+        (stop, true)
     }
 
     /// The first stop behind a position measured from the start of the line.
@@ -318,12 +349,8 @@ impl ShapedParagraph {
                 return Some((end + 1, LineEnd::Break(kind)));
             }
             x = self.after_tab(pending, x, at, end, options) + self.x[end] - self.x[at];
-            let tab = options.next_tab(x);
+            let (tab, custom) = options.stop(item, x);
             let position = tab.position - options.origin;
-            let custom = options
-                .tabs
-                .iter()
-                .any(|known| known.position == tab.position);
             if position > limit && !custom && end > start {
                 // The next line begins with the tab.
                 return Some((end, LineEnd::Wrap));
@@ -535,26 +562,26 @@ impl ShapedParagraph {
         let content_end = self.trim(start, end);
         let mut tabs: SmallVec<[PlacedTab; 2]> = SmallVec::new();
         let (mut at, mut x) = (start, 0.0);
-        let mut pending: Option<(TabStop, f64)> = None;
+        let mut pending: Option<(TabStop, f64, bool)> = None;
         let first = self
             .stops
             .partition_point(|&item| (self.items[item as usize].start as usize) < start);
         for &item in &self.stops[first..] {
             let item = &self.items[item as usize];
             let next = item.start as usize;
-            if next >= end || item.kind != ItemKind::Tab {
+            if next >= end || !matches!(item.kind, ItemKind::Tab | ItemKind::TabTo(_)) {
                 break;
             }
             x = self.finish_tab(&mut tabs, pending.take(), x, at, next, options) + self.x[next]
                 - self.x[at];
-            let tab = options.next_tab(x);
+            let (tab, custom) = options.stop(item, x);
             tabs.push(PlacedTab {
                 at: item.start,
                 x,
                 width: 0.0,
                 leader: tab.leader,
             });
-            pending = Some((tab, x));
+            pending = Some((tab, x, custom));
             at = next + 1;
         }
         let content_end = content_end.max(at);
@@ -645,17 +672,15 @@ impl ShapedParagraph {
     fn finish_tab(
         &self,
         tabs: &mut SmallVec<[PlacedTab; 2]>,
-        tab: Option<(TabStop, f64)>,
+        tab: Option<(TabStop, f64, bool)>,
         x: f64,
         at: usize,
         end: usize,
         options: &LineOptions<'_>,
     ) -> f64 {
-        let Some((tab, from)) = tab else { return x };
-        let custom = options
-            .tabs
-            .iter()
-            .any(|known| known.position == tab.position);
+        let Some((tab, from, custom)) = tab else {
+            return x;
+        };
         let mut to = self.after_tab(Some(tab), from, at, end, options);
         if !custom {
             to = to.min(options.width.max(from));

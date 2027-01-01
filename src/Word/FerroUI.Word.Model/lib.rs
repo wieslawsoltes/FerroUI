@@ -23,6 +23,7 @@ pub mod chars;
 mod content;
 mod document;
 pub mod docx;
+pub mod fields;
 mod numbering;
 pub mod numbers;
 pub mod props;

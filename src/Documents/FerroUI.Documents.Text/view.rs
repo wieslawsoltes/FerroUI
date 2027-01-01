@@ -267,7 +267,7 @@ impl ShapedParagraph {
         };
         if matches!(
             self.items[piece.item].kind,
-            ItemKind::Tab | ItemKind::Object(_)
+            ItemKind::Tab | ItemKind::TabTo(_) | ItemKind::Object(_)
         ) {
             let behind = distance > piece.width / 2.0;
             let offset = if behind { piece.end } else { piece.start };
