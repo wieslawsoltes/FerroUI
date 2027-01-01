@@ -76,6 +76,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             styles: &styles,
             context: colors,
             field: &|_| None,
+            objects: None,
             previous: None,
         };
         let layout = TableLayout::new(&context, input);

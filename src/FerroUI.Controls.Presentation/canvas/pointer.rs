@@ -13,6 +13,7 @@ use ferroui_base::{Point, Rect, Vector};
 use ferroui_drawingml::table::CellRange;
 use ferroui_drawingml::text::{TextPosition, TextRange};
 use ferroui_openxml::units::{emu_to_pixels, pixels_to_emu};
+use ferroui_openxml_math::{Position, Selection as EquationPart};
 use ferroui_presentation::edit::{
     ConnectorEnd, Editor, ResizeHandle, ResizeOptions, Selection, SnapLine, Snapper, TextPlace, TextSelection,
 };
@@ -70,6 +71,10 @@ pub(super) enum Drag {
         start: Point,
         now: Point,
         before: Vec<u32>,
+    },
+    /// Selecting in the equation with the caret.
+    Equation {
+        anchor: Position,
     },
     Text {
         place: TextPlace,
@@ -392,7 +397,40 @@ impl SlideCanvas {
         }
     }
 
+    /// Puts the caret into an equation at a point, or selects in it.
+    fn press_equation(&self, place: TextPlace, point: Point, clicks: i32, keys: Keys) -> bool {
+        let Some((at, position)) = self.read(|editor| editor.equation_hit(place, point)).flatten() else {
+            return false;
+        };
+        let known = self.read(|editor| {
+            let is_same = editor.text_place() == Some(place);
+            editor.selection().equation().filter(|known| is_same && known.at == at).cloned()
+        });
+        let anchor = match known.flatten() {
+            Some(known) if keys.shift => known.part.anchor,
+            _ => position.clone(),
+        };
+        self.edit(|editor| {
+            if editor.text_place() != Some(place) {
+                editor.leave_text();
+            }
+            editor.enter_equation(place, at, EquationPart { anchor: anchor.clone(), focus: position });
+            match clicks {
+                0 | 1 => {}
+                2 => editor.select_argument(),
+                _ => editor.select_all(),
+            }
+        });
+        if clicks < 2 {
+            self.start_drag(Drag::Equation { anchor });
+        }
+        true
+    }
+
     fn press_text(&self, place: TextPlace, point: Point, clicks: i32, keys: Keys) {
+        if self.press_equation(place, point, clicks, keys) {
+            return;
+        }
         let Some((position, trailing)) = self.read(|editor| editor.position_at(place, point)).flatten() else {
             // A text with nothing in it yet.
             self.edit(|editor| editor.edit_shape(place, false));
@@ -452,6 +490,10 @@ impl SlideCanvas {
         match self.target_at(at) {
             Target::Text(_, place) => {
                 let inside = self.read(|editor| {
+                    if let Some(equation) = editor.selection().equation() {
+                        let (at, _) = editor.equation_hit(place, point)?;
+                        return Some(editor.text_place() == Some(place) && equation.at == at);
+                    }
                     let (known, text, _) = editor.edited_text()?;
                     let (position, _) = editor.position_at(place, point)?;
                     let range = text.to_range();
@@ -629,6 +671,12 @@ impl SlideCanvas {
                     self.edit(|editor| editor.select(Selection::text(place, text)));
                 }
             }
+            Drag::Equation { anchor } => {
+                if let Some(focus) = self.read(|editor| editor.equation_position(point)).flatten() {
+                    let part = EquationPart { anchor: anchor.clone(), focus };
+                    self.edit(|editor| editor.select_in_equation(part));
+                }
+            }
             Drag::Cells { table, anchor } => {
                 let (table, anchor) = (*table, *anchor);
                 if let Some(cell) = self.cell_near(table, point) {
@@ -700,7 +748,7 @@ impl SlideCanvas {
         let point = self.to_sheet(at);
         let drag = std::mem::replace(&mut *self.drag.borrow_mut(), Drag::None);
         match drag {
-            Drag::None | Drag::Text { .. } | Drag::Cells { .. } | Drag::Marquee { .. } => {}
+            Drag::None | Drag::Text { .. } | Drag::Equation { .. } | Drag::Cells { .. } | Drag::Marquee { .. } => {}
             Drag::Press { then, .. } => {
                 if let Some(then) = then {
                     self.edit(|editor| editor.select(Selection::shape(then)));

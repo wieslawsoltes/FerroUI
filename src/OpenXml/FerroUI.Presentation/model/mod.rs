@@ -3,6 +3,7 @@
 mod comments;
 mod context;
 mod design;
+mod equation;
 mod import;
 mod lists;
 mod placeholder;

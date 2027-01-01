@@ -37,7 +37,7 @@ use ferroui_controls::primitives::{
 use ferroui_controls::{Control, ControlImpl, Decorator, Grid, GridLength, GridUnitType, TextBox};
 use ferroui_controls_office::PaletteColor;
 use ferroui_presentation::model::SheetRef;
-pub use status::EditorStatus;
+pub use status::{EditorStatus, EquationStatus};
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 

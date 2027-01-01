@@ -8,7 +8,7 @@ use crate::fill::Fill;
 use crate::geometry::{PathCommand, PathFill, ShapeGeometry, ShapePath};
 use crate::line::Line;
 use crate::properties::{Appearance, Styled, ThemeContext};
-use crate::text::{Field, ListStyle, ParagraphProperties, TextBody, TextInput, TextLayout, VerticalText};
+use crate::text::{Field, ListStyle, ParagraphProperties, TextBody, TextInput, TextLayout, TextObjects, VerticalText};
 use crate::three_d::{Scene3D, Shape3D};
 use ferroui_document_text::TextContext;
 use ferroui_geometry::{Matrix, Point, Rect, Size};
@@ -28,6 +28,8 @@ pub struct TableInput<'a> {
     pub styles: &'a ListStyle,
     pub context: ThemeContext<'a>,
     pub field: &'a dyn Fn(&Field) -> Option<String>,
+    /// Lays out what is no text in the cells, such as equations.
+    pub objects: Option<&'a dyn TextObjects>,
     /// The layout before a change of the table, whose texts are taken over where they are the same.
     /// Only when nothing else than the table was changed.
     pub previous: Option<&'a TableLayout>,
@@ -233,7 +235,7 @@ impl TableLayout {
                 }
             }
             let properties = properties.as_ref().map(|properties| properties.body()).unwrap_or_default();
-            let layout = TextLayout::new(
+            let layout = TextLayout::with_objects(
                 context,
                 TextInput {
                     body,
@@ -243,6 +245,7 @@ impl TableLayout {
                     area: Rect::new(0.0, 0.0, f64::from_bits(cell.key.width), height),
                     field: input.field,
                 },
+                input.objects,
             );
             let text = Rc::new(CellText { layout, height, scene: OnceCell::new() });
             known.insert(cell.key, Rc::clone(&text));

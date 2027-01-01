@@ -1,6 +1,6 @@
 //! Laying out: from the shapes of a sheet to places, outlines and lines of text.
 
-use super::{Behind, RenderOptions, SlideChart, SlideRenderer};
+use super::{Behind, Equations, RenderOptions, SlideChart, SlideRenderer};
 use crate::model::{PlaceholderKind, Shape, ShapeContent, Sheet, SheetContext, SheetKind};
 use ferroui_drawingml::diagram::drawing_part;
 use ferroui_drawingml::drawing::{Image, ImageSource, Scene};
@@ -409,6 +409,10 @@ impl LaidShape {
 }
 
 impl Frame<'_> {
+    fn equations(&self) -> Equations<'_> {
+        Equations { math: &self.renderer.math, context: &self.context, shows_empty: self.options.shows_prompts }
+    }
+
     fn shape(&self, shape: &Arc<Shape>, around: &Around<'_>) -> Rc<LaidShape> {
         let old = around.previous.iter().find(|laid| laid.shape.id == shape.id);
         if let Some(old) = old.filter(|old| Arc::ptr_eq(&old.shape, shape) && old.outer == around.matrix) {
@@ -456,6 +460,7 @@ impl Frame<'_> {
                     styles: &context.plain_styles(),
                     context: context.theme_context(),
                     field: &field,
+                    objects: Some(&self.equations()),
                     previous: old.and_then(|old| old.table.as_deref()),
                 },
             ))),
@@ -628,7 +633,7 @@ impl Frame<'_> {
         }
         let input =
             TextInput { body, properties: &properties, styles: &styles, fonts: &context.theme.fonts, area, field };
-        let layout = TextLayout::new(&self.renderer.text, input);
+        let layout = TextLayout::with_objects(&self.renderer.text, input, Some(&self.equations()));
         Some(LaidText { layout, properties, styles, transform, area, is_prompt })
     }
 
