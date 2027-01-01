@@ -224,13 +224,14 @@ impl Editor {
     pub(super) fn leaves(&self) -> Vec<u32> {
         let sheet = self.sheet();
         let mut leaves = Vec::new();
-        for id in &self.state.selection.shapes {
-            if let Some(shape) = sheet.shape(*id) {
-                shape.visit(&mut |shape| {
-                    if !shape.is_group() && !leaves.contains(&shape.id) {
-                        leaves.push(shape.id);
-                    }
-                });
+        // The shapes of SmartArt are not among them: the frame has a fill and a line of its own.
+        let mut rest: Vec<&Arc<Shape>> =
+            self.state.selection.shapes.iter().rev().filter_map(|id| sheet.shape(*id)).collect();
+        while let Some(shape) = rest.pop() {
+            if shape.is_group() {
+                rest.extend(shape.children().iter().rev());
+            } else if !leaves.contains(&shape.id) {
+                leaves.push(shape.id);
             }
         }
         leaves
@@ -441,6 +442,8 @@ impl Editor {
     pub(super) fn delete_shapes_named(&mut self, name: &'static str, shapes: &[u32]) -> bool {
         let shapes = self.outermost(shapes);
         let is_slide = self.slide().is_some();
+        // The diagram goes on without some of its shapes.
+        let diagram = self.diagram_id().filter(|id| !shapes.contains(id));
         self.run(name, None, |editor| {
             let changed = editor.change_sheet(|sheet| {
                 let mut count = 0;
@@ -450,7 +453,7 @@ impl Editor {
                 clean_up(sheet);
                 count
             });
-            editor.state.selection = Selection::default();
+            editor.state.selection = diagram.map(Selection::shape).unwrap_or_default();
             changed.is_some_and(|count| count > 0)
         })
     }
@@ -660,7 +663,11 @@ fn delete_shape(sheet: &mut Sheet, id: u32, is_slide: bool) -> bool {
             return false;
         };
         let group = Arc::make_mut(&mut shapes[index]);
-        let found = group.children_mut().is_some_and(|children| remove(children, id));
+        let found = group.parts_mut().is_some_and(|children| remove(children, id));
+        if !group.is_group() {
+            // A diagram stays without shapes.
+            return found;
+        }
         match group.children() {
             [] => {
                 shapes.remove(index);

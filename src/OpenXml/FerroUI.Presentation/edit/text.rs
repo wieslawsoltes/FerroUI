@@ -352,7 +352,8 @@ impl Editor {
         if has_range {
             self.merge = None;
         }
-        let levels = self.resolved_paragraph();
+        // The bullets in SmartArt are those of its layout.
+        let levels = self.resolved_paragraph().filter(|_| self.diagram_node().is_none());
         self.edit_text("Delete", (!has_range).then_some(merge), |body, selection, _| {
             let mut range = selection.to_range();
             if range.is_empty() {

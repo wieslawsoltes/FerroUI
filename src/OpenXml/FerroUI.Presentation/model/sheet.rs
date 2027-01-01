@@ -1,6 +1,7 @@
 //! Sheets: the slides, layouts, masters and notes pages, which are all a background, a tree of
 //! shapes and some settings.
 
+use super::diagram::is_part;
 use super::shape::Shape;
 use ferroui_drawingml::color::ColorMap;
 use ferroui_drawingml::effect::Effects;
@@ -210,7 +211,9 @@ impl Sheet {
     pub(super) fn read(package: &Package, uri: &str, kind: SheetKind) -> Result<Self> {
         let part = package.part(uri).ok_or_else(|| ferroui_openxml::Error::MissingPart(uri.to_owned()))?;
         let relationships = Arc::new(package.rels(uri).clone());
-        Ok(Self::from_element(kind, uri, part.element()?, relationships))
+        let mut sheet = Self::from_element(kind, uri, part.element()?, relationships);
+        super::diagram::load(&mut sheet, package);
+        Ok(sheet)
     }
 
     pub(super) fn from_element(
@@ -423,7 +426,7 @@ impl Sheet {
     /// The shape of an identifier, wherever it is.
     pub fn shape(&self, id: u32) -> Option<&Arc<Shape>> {
         fn find(shapes: &[Arc<Shape>], id: u32) -> Option<&Arc<Shape>> {
-            shapes.iter().find_map(|shape| if shape.id == id { Some(shape) } else { find(shape.children(), id) })
+            shapes.iter().find_map(|shape| if shape.id == id { Some(shape) } else { find(shape.parts(), id) })
         }
         find(&self.shapes, id)
     }
@@ -433,7 +436,7 @@ impl Sheet {
         fn find<'s>(shapes: &'s [Arc<Shape>], id: u32, path: &mut Vec<&'s Arc<Shape>>) -> bool {
             shapes.iter().any(|shape| {
                 path.push(shape);
-                let found = shape.id == id || find(shape.children(), id, path);
+                let found = shape.id == id || find(shape.parts(), id, path);
                 if !found {
                     path.pop();
                 }
@@ -457,7 +460,7 @@ impl Sheet {
             if shape.id == id {
                 Some(shape)
             } else {
-                find(shape.children_mut()?, id)
+                find(shape.parts_mut()?, id)
             }
         }
         find(&mut self.shapes, id).map(change)
@@ -467,7 +470,11 @@ impl Sheet {
     pub fn free_id(&self) -> u32 {
         // The tree of shapes itself has the first one.
         let mut highest = 1;
-        self.visit(&mut |shape| highest = highest.max(shape.id));
+        self.visit(&mut |shape| {
+            if !is_part(shape.id) {
+                highest = highest.max(shape.id);
+            }
+        });
         highest + 1
     }
 

@@ -159,7 +159,10 @@ impl SlideRenderer {
                     content.transformed(&self.scene(child), child.matrix);
                 }
                 // A group has no outline of its own, so its effects are those of its shapes.
-                let appearance = Appearance { effects: laid.appearance.effects.clone(), ..Appearance::default() };
+                let mut appearance = Appearance { effects: laid.appearance.effects.clone(), ..Appearance::default() };
+                if matches!(shape.content, ShapeContent::Diagram(_)) {
+                    (appearance.fill, appearance.line) = (laid.appearance.fill.clone(), laid.appearance.line.clone());
+                }
                 let content = Some(Rc::new(content));
                 painter.shape(&ShapeInput { appearance: &appearance, content, ..input })
             }

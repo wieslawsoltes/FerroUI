@@ -3,6 +3,7 @@
 mod comments;
 mod context;
 mod design;
+pub(crate) mod diagram;
 mod equation;
 mod file_kind;
 mod import;
@@ -20,6 +21,7 @@ pub(crate) use comments::new_guid;
 pub use comments::{Comment, CommentAuthor, CommentStatus};
 pub use context::SheetContext;
 pub use design::Design;
+pub use diagram::DiagramFrame;
 pub use ferroui_drawingml::designs::{DesignColors, DesignFonts};
 pub use file_kind::{FileKind, ThemeFile};
 pub use import::PasteLook;

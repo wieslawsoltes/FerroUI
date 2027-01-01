@@ -70,7 +70,7 @@ pub(super) fn check(editor: &Editor) -> Presentation {
             element.visit(&mut |element| {
                 for attribute in element.attributes.iter().filter(|attribute| attribute.ns == ferroui_openxml::Ns::R) {
                     let is_known = attribute.value.is_empty() || rels.get(&attribute.value).is_some();
-                    assert!(is_known, "{}: {} has no target", part.uri(), attribute.value);
+                    assert!(is_known, "{}: {} has no target\n{}", part.uri(), attribute.value, element.to_xml());
                 }
             });
         }

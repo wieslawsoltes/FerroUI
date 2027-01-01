@@ -11,6 +11,9 @@ mod chart_part;
 mod clipboard;
 mod connector;
 mod correct;
+mod diagram;
+#[cfg(test)]
+mod diagram_tests;
 mod equation;
 #[cfg(test)]
 mod equation_tests;
@@ -37,6 +40,7 @@ pub use chart::{ChartTable, ChartWorkbook};
 pub use clipboard::{Clip, ClipKind, CopiedFormat};
 pub use connector::{ConnectorEnd, ConnectorKind};
 pub use correct::CorrectOptions;
+pub use diagram::DiagramFormat;
 pub use equation::{EquationForm, EquationMarks, EquationSelection};
 pub use find::{FindOptions, Statistics};
 pub use insert::{image_type, MediaFile};
@@ -85,6 +89,8 @@ enum Merge {
     Outline(usize, u32),
     /// Changing the cells of a chart.
     ChartData(u32),
+    /// Writing in the text pane of SmartArt.
+    Diagram(u32),
 }
 
 /// A sheet that was laid out, with the state it is from.
@@ -121,7 +127,7 @@ const LAID: usize = 24;
 
 impl Editor {
     pub fn new(renderer: Rc<SlideRenderer>, document: Presentation) -> Self {
-        Self {
+        let mut editor = Self {
             renderer,
             state: State {
                 document,
@@ -141,7 +147,9 @@ impl Editor {
             laid: RefCell::default(),
             now: None,
             duplicated: None,
-        }
+        };
+        editor.complete_diagrams();
+        editor
     }
 
     pub fn document(&self) -> &Presentation {
@@ -190,6 +198,7 @@ impl Editor {
             return;
         }
         self.state.view = view;
+        self.complete_diagrams();
         if let SheetRef::Slide(index) | SheetRef::Notes(index) = view {
             if !self.state.slides.contains(&index) {
                 self.state.slides = vec![index];
@@ -312,6 +321,9 @@ impl Editor {
             self.state = before;
             return false;
         }
+        self.depth += 1;
+        self.fold_diagrams(&before);
+        self.depth -= 1;
         self.state.version = self.next_version;
         self.next_version += 1;
         if self.gesture.is_some() {

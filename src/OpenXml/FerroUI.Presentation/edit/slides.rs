@@ -390,12 +390,18 @@ impl Editor {
 
     pub fn set_slide_size(&mut self, width: i64, height: i64, mode: SizeMode) -> bool {
         let slides = self.chosen_slides();
-        self.run_slides("Slide Size", |_, document| {
-            if document.slide_size() == (width, height) {
-                return None;
+        self.run("Slide Size", None, |editor| {
+            let is_changed = editor.run_slides("Slide Size", |_, document| {
+                if document.slide_size() == (width, height) {
+                    return None;
+                }
+                document.resize_slides(width, height, mode);
+                Some(slides)
+            });
+            if is_changed {
+                editor.refit_diagrams();
             }
-            document.resize_slides(width, height, mode);
-            Some(slides)
+            is_changed
         })
     }
 

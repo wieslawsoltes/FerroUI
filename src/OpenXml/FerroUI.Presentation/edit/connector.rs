@@ -347,6 +347,7 @@ impl Editor {
                     all(&laid.children, visit);
                     continue;
                 }
+                // The shapes of SmartArt are not among them: their numbers are not saved.
                 if laid.shape.content == ShapeContent::Connector {
                     continue;
                 }

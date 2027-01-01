@@ -350,6 +350,12 @@ impl Presentation {
         self.slides.iter().chain(masters.flat_map(|master| std::iter::once(&master.entry).chain(&master.layouts)))
     }
 
+    /// The slides that are others than those at the same places of another state of the document.
+    pub(crate) fn changed_slides(&self, before: &Self) -> Vec<SheetRef> {
+        let both = self.slides.iter().zip(&before.slides).enumerate();
+        both.filter(|(_, (own, other))| !Arc::ptr_eq(own, other)).map(|(index, _)| SheetRef::Slide(index)).collect()
+    }
+
     /// Inserts a slide with the placeholders of a layout. Returns whether the layout is there.
     pub fn insert_slide(&mut self, index: usize, master: usize, layout: usize) -> bool {
         let Some(based_on) = self.layout(master, layout) else { return false };
@@ -1038,7 +1044,16 @@ fn write_sheet(package: &mut Package, sheet: &Sheet) {
     });
     let mut relationships = Relationships::clone(&sheet.relationships);
     // What was deleted does not stay in the file. Other relationships say something on their own.
-    relationships.retain(|known| used.contains(&known.id) || !NAMED.contains(&&*known.rel_type));
+    let mut drawings = Vec::new();
+    sheet.visit(&mut |shape| drawings.extend(shape.diagram().and_then(|frame| frame.images.clone())));
+    relationships.retain(|known| match &*known.rel_type {
+        // The data of a diagram names its drawing, and not the sheet.
+        rel::DIAGRAM_PERSIST_LAYOUT => {
+            let uri = resolve_target(&sheet.uri, &known.target);
+            drawings.iter().any(|drawing| drawing.eq_ignore_ascii_case(&uri))
+        }
+        kind => used.contains(&known.id) || !NAMED.contains(&kind),
+    });
     package.add_part(&sheet.uri, sheet.kind.content_type(), element.to_part());
     *package.rels_mut(&sheet.uri) = relationships;
 }

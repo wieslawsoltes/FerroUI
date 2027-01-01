@@ -2,7 +2,8 @@
 
 use super::Editor;
 use ferroui_drawingml::picture::Blip;
-use ferroui_drawingml::text::{AutoNumber, Bullet, BulletFont, BulletSize, ParagraphProperties, TextFont};
+use ferroui_drawingml::text::{AutoNumber, Bullet, BulletFont, BulletSize, ParagraphProperties, TextBody, TextFont};
+use std::sync::Arc;
 
 /// What stands in front of paragraphs.
 #[derive(Clone, Debug, PartialEq)]
@@ -70,6 +71,17 @@ pub(super) fn remove_bullet(own: &mut ParagraphProperties) {
 /// The step between two levels of a list.
 const LEVEL: i64 = 457_200;
 
+/// Puts bullets in front of all paragraphs of a text that inherits none.
+pub(super) fn give_bullets(text: &mut TextBody) {
+    for paragraph in &mut text.paragraphs {
+        let own = Arc::make_mut(&mut Arc::make_mut(paragraph).properties);
+        let (kind, level) = (&ListKind::BULLETS[0], own.level() as i64);
+        let indent = kind.indent(1_800);
+        (own.bullet, own.bullet_font) = (Some(kind.bullet()), Some(BulletFont::Own(TextFont::new("Arial"))));
+        (own.margin_start, own.indent) = (Some(indent + level * LEVEL), Some(-indent));
+    }
+}
+
 impl Editor {
     /// Puts bullets or numbers in front of the selected paragraphs, or takes them away.
     pub fn set_list(&mut self, kind: Option<&ListKind>) -> bool {
@@ -129,6 +141,9 @@ impl Editor {
 
     /// Moves the selected paragraphs one level down or up.
     pub fn indent(&mut self, deeper: bool) -> bool {
+        if self.diagram_node().is_some() {
+            return if deeper { self.demote_diagram_node() } else { self.promote_diagram_node() };
+        }
         self.change_paragraphs("Indent", |own, _| {
             let (level, step) = (own.level(), if deeper { 1 } else { -1 });
             let next = (level as i64 + step).clamp(0, 8);
