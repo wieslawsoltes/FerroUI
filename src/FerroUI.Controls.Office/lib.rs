@@ -15,6 +15,8 @@
 //!   equations offer.
 //! - [`chart_families`], [`chart_elements`], [`chart_layouts`], [`chart_colors`] and
 //!   [`chart_styles`]: what there is to choose for a chart, with [`chart_tile`] for its pictures.
+//! - [`diagram_layouts`] and [`diagram_colors`]: what there is to choose for SmartArt, with
+//!   [`diagram_tile`] for its pictures, and [`DiagramOutline`], the text pane.
 //! - [`OfficeIcon`]: the icons of commands. A ribbon takes them as text from [`icon_text`].
 //! - [`PartsAutomationPeer`]: what screen readers find in a control that draws its parts itself.
 //! - [`SceneTarget`]: what draws a scene of DrawingML into a control.
@@ -26,6 +28,8 @@ extern crate self as ferroui_controls_office;
 
 mod automation;
 mod charts;
+mod diagram_outline;
+mod diagrams;
 mod equations;
 mod fonts;
 mod icons;
@@ -47,6 +51,8 @@ pub use charts::{
     chart_colors, chart_elements, chart_families, chart_labels, chart_layouts, chart_part_name, chart_styles,
     chart_tile, colors_tile, label_position_name, sample_chart, ChartChoice, ChartElement, ChartFamilyKinds,
 };
+pub use diagram_outline::{DiagramOutline, DiagramSource};
+pub use diagrams::{change_node_text, diagram_colors, diagram_layouts, diagram_nodes, diagram_tile, sample_diagram};
 pub use equations::{
     equation_structures, equation_symbols, known_equations, EquationContent, EquationGroup, EquationItem,
 };
