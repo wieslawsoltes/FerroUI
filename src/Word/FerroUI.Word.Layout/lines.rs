@@ -5,7 +5,9 @@ use crate::exclusion::Exclusions;
 use crate::node::ParagraphNode;
 use crate::shape::{LabelShape, Live, Shape, Uses};
 use crate::units::{half_points, twips};
-use ferroui_document_text::{Alignment, BreakKind, Line, LineEnd, LineOptions, TabAlign, TabStop};
+use ferroui_document_text::{
+    Alignment, BreakKind, ItemKind, Line, LineEnd, LineOptions, TabAlign, TabStop,
+};
 use ferroui_word_model::*;
 use smallvec::SmallVec;
 use std::rc::Rc;
@@ -39,14 +41,16 @@ pub(crate) struct Metrics {
     pub before_auto: bool,
     pub after: f64,
     pub after_auto: bool,
+    auto: f64,
     pub right_to_left: bool,
     pub snap: bool,
     pub hang: bool,
     pub split_words: bool,
 }
 
-/// The distance of paragraphs that leave it to the program, in pixels.
-const AUTO_SPACE: f64 = 280.0 / 15.0;
+/// The distance of paragraphs that leave it to the program, in twips, and the one where they do
+/// not follow the rules of web pages.
+const AUTO_SPACE: (f64, f64) = (280.0, 100.0);
 
 impl Metrics {
     fn new(context: &Context, node: &ParagraphNode) -> Self {
@@ -138,6 +142,11 @@ impl Metrics {
             before_auto: props.before_auto == Some(true),
             after: line(props.after_lines).unwrap_or_else(|| length(props.after)),
             after_auto: props.after_auto == Some(true),
+            auto: if context.adds_spaces {
+                AUTO_SPACE.1
+            } else {
+                AUTO_SPACE.0
+            } / 15.0,
             right_to_left: props.right_to_left == Some(true),
             snap: props.snap_to_grid != Some(false),
             hang: props.overflow_punctuation != Some(false),
@@ -147,7 +156,7 @@ impl Metrics {
 
     pub fn space_before(&self) -> f64 {
         if self.before_auto {
-            AUTO_SPACE
+            self.auto
         } else {
             self.before
         }
@@ -155,7 +164,7 @@ impl Metrics {
 
     pub fn space_after(&self) -> f64 {
         if self.after_auto {
-            AUTO_SPACE
+            self.auto
         } else {
             self.after
         }
@@ -202,23 +211,22 @@ struct LinesFor {
     pitch: f64,
     /// The values of the fields, when the paragraph has some.
     live: Option<Live>,
+    /// The height of the shapes that are as high as their text.
+    fitted: f64,
 }
 
 /// The lines of a paragraph, or of the rest of it.
-#[derive(Debug)]
 pub(crate) struct Lines {
     made_for: LinesFor,
     pub uses: Uses,
     pub lines: Vec<LineBox>,
     /// Where the number of a list starts on the first line, from the left edge of the column.
     pub label: f64,
+    /// How the lines were painted last.
+    pub scenes: std::cell::RefCell<Vec<crate::paint::LinesScene>>,
 }
 
 impl Lines {
-    pub fn height(&self) -> f64 {
-        self.lines.iter().map(LineBox::bottom).fold(0.0, f64::max)
-    }
-
     /// The width of the column the lines were made for.
     pub fn width(&self) -> f64 {
         self.made_for.width
@@ -247,6 +255,7 @@ pub(crate) fn lines(
     let free = !room
         .exclusions
         .reach_below(room.top, room.left, room.left + room.width);
+    let fitted = node.fitted_height(context);
     let known = node.lines.borrow();
     let uses = known.first().map(|lines| lines.uses);
     let made_for = |uses: Uses| LinesFor {
@@ -254,12 +263,14 @@ pub(crate) fn lines(
         from,
         pitch: room.pitch,
         live: uses.any().then(|| room.live.clone()),
+        fitted,
     };
     if let Some(uses) = uses.filter(|_| free) {
         let wanted = made_for(uses);
         let fits = |lines: &&Rc<Lines>| {
             let made = &lines.made_for;
             (made.width, made.from, made.pitch) == (wanted.width, wanted.from, wanted.pitch)
+                && made.fitted == wanted.fitted
                 && match (&made.live, &wanted.live) {
                     (Some(one), Some(other)) => uses.same(one, other),
                     _ => true,
@@ -285,6 +296,7 @@ pub(crate) fn lines(
         uses: shape.uses,
         lines: boxes,
         label,
+        scenes: Default::default(),
     });
     if free {
         let mut known = node.lines.borrow_mut();
@@ -333,6 +345,7 @@ impl Breaker<'_> {
                 .settings()
                 .compatibility_flag("doNotExpandShiftReturn"),
             hang_punctuation: metrics.hang,
+            split_words: metrics.split_words,
             shrink: 0.0,
             ..LineOptions::new(0.0)
         };
@@ -365,10 +378,18 @@ impl Breaker<'_> {
             }
             at = next;
         }
-        let label = if metrics.right_to_left {
-            self.room.width - label_at
-        } else {
-            label_at
+        // The label goes with its line: into the middle, or past a floating object.
+        let label = match boxes.first() {
+            Some(first) if metrics.right_to_left => {
+                let line = &first.line;
+                let moved = match metrics.alignment {
+                    Alignment::Center | Alignment::End => line.available - line.offset - line.width,
+                    _ => 0.0,
+                };
+                self.room.width - label_at - moved.max(0.0)
+            }
+            Some(first) => label_at + (first.left - text_at).max(0.0) + first.line.offset.max(0.0),
+            None => label_at,
         };
         (boxes, label)
     }
@@ -439,6 +460,15 @@ impl Breaker<'_> {
             descent = descent.max(f64::from(label.line.descent));
         }
         let natural = ascent + descent;
+        // The spacing is one of the text: a picture does not get more room.
+        let text = if self.shape.has_objects {
+            pieces
+                .iter()
+                .map(|piece| self.text_height(piece))
+                .fold(0.0, f64::max)
+        } else {
+            natural
+        };
         let pitch = if self.metrics.snap {
             self.room.pitch
         } else {
@@ -463,7 +493,7 @@ impl Breaker<'_> {
                 }
             }
             Spacing::Times(times) if times < 1.0 => {
-                let height = natural * times;
+                let height = natural - text * (1.0 - times);
                 Heights {
                     baseline: ascent - (natural - height),
                     height,
@@ -471,7 +501,7 @@ impl Breaker<'_> {
                 }
             }
             Spacing::Times(times) => {
-                let below = natural * (times - 1.0);
+                let below = text * (times - 1.0);
                 Heights {
                     baseline: ascent,
                     height: natural + below,
@@ -479,7 +509,8 @@ impl Breaker<'_> {
                 }
             }
             Spacing::AtLeast(least) => {
-                let height = snapped(natural.max(least));
+                // The grid is one for the text, and not for the height that is asked for.
+                let height = snapped(natural).max(least);
                 Heights {
                     baseline: height - descent,
                     height,
@@ -492,6 +523,28 @@ impl Breaker<'_> {
                 below: 0.0,
             },
         }
+    }
+
+    /// The height of the text of a line without the objects in it.
+    fn text_height(&self, line: &Line) -> f64 {
+        let (mut ascent, mut descent) = (0f32, 0f32);
+        let items = self.shape.text.items();
+        let from = items.partition_point(|item| item.end <= line.start);
+        for item in items[from..]
+            .iter()
+            .take_while(|item| item.start < line.end)
+        {
+            if !matches!(item.kind, ItemKind::Object(_) | ItemKind::Hidden) {
+                ascent = ascent.max(item.ascent + item.gap);
+                descent = descent.max(item.descent);
+            }
+        }
+        if ascent + descent == 0.0 {
+            let mark = &self.shape.mark.style;
+            let face = mark.face(mark.base_slot());
+            return (face.ascent + face.gap + face.descent) * self.shape.mark.size;
+        }
+        f64::from(ascent + descent)
     }
 
     fn line_box(&self, line: Line, top: f64, heights: &Heights, beside: bool) -> LineBox {

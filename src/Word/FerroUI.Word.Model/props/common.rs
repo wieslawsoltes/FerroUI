@@ -132,10 +132,21 @@ impl Border {
         self.art.is_some() || !matches!(self.kind, BorderKind::Nil | BorderKind::None)
     }
 
+    /// The width of a line of the border in eighths of a point, or of a picture in points. Wider
+    /// and narrower ones than Word can draw are taken as the widest and the narrowest.
+    pub fn line_width(&self) -> i32 {
+        let size = i32::from(self.size);
+        if self.art.is_some() {
+            size.clamp(1, 31)
+        } else {
+            size.clamp(2, 96)
+        }
+    }
+
     /// The width of the whole border in eighths of a point, with the gaps between its lines.
     pub fn width(&self) -> i32 {
         use BorderKind::*;
-        let size = i32::from(self.size);
+        let size = self.line_width();
         if !self.is_visible() {
             return 0;
         }

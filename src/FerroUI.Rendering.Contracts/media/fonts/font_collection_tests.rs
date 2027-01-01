@@ -1195,6 +1195,38 @@ fn should_not_cache_a_family_twice_when_the_platform_returns_another_casing() {
 }
 
 #[test]
+fn should_not_answer_a_regular_request_with_a_simulated_bold_typeface() {
+    // The font is a medium one, so neither request finds its own weight.
+    let medium = TestFontBuilder::new("Arial").weight(FontWeight::Medium).codepoints(&[(0x20, 0x7E)]).build();
+    let bold = TestPlatformTypeface::from_bytes(medium.bytes().span().to_vec(), FontSimulations::Bold).unwrap();
+    let font_manager = TestFontManagerImpl::new("Arial");
+
+    font_manager.add_font(medium);
+    font_manager.add_font(bold);
+
+    let _scope = TestFontScope::with_font_manager(font_manager.clone());
+    let font_collection = SystemFontCollection::new(font_manager);
+    let get = |style, weight| {
+        font_collection.try_get_glyph_typeface("Arial", style, weight, FontStretch::Normal).unwrap()
+    };
+
+    assert_eq!(get(FontStyle::Normal, FontWeight::Bold).font_simulations(), FontSimulations::Bold);
+    assert_eq!(get(FontStyle::Normal, FontWeight::Normal).font_simulations(), FontSimulations::None);
+
+    // The typeface for both styles has both simulations, whichever was asked for before.
+    let both = get(FontStyle::Italic, FontWeight::Bold);
+    assert_eq!(both.font_simulations(), FontSimulations::Bold | FontSimulations::Oblique);
+
+    let matched = font_collection
+        .try_match_character('a' as i32, FontStyle::Normal, FontWeight::Light, FontStretch::Normal, None, None)
+        .unwrap();
+    let light = font_collection
+        .try_get_glyph_typeface("Arial", matched.style(), matched.weight(), FontStretch::Normal)
+        .unwrap();
+    assert_eq!(light.font_simulations(), FontSimulations::None);
+}
+
+#[test]
 fn should_reuse_an_already_cached_synthetic_glyph_typeface() {
     let font_manager = alias_font_manager("MyAlias");
 

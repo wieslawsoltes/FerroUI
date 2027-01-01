@@ -5259,6 +5259,7 @@ name = "ferroui-word-layout"
 version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-document-text",
+ "ferroui-drawingml",
  "ferroui-geometry",
  "ferroui-graphics-contracts",
  "ferroui-openxml",

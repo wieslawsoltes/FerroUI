@@ -227,7 +227,7 @@ pub fn number_picture(number: f64, picture: &str) -> String {
     }
     let mut number = String::new();
     for (index, digit) in digits.iter().enumerate() {
-        if grouped && index > 0 && (digits.len() - index) % 3 == 0 {
+        if grouped && index > 0 && (digits.len() - index).is_multiple_of(3) {
             number.push(',');
         }
         number.push(*digit);

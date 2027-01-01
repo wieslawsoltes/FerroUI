@@ -111,7 +111,22 @@ pub(crate) struct Content {
     pub height: f64,
     /// The notes the content refers to, where nobody took them.
     pub notes: Vec<NoteAt>,
+    /// Objects of a cell that are placed by the page and not by the cell.
+    pub loose: Vec<Loose>,
     pub uses: Uses,
+}
+
+/// A floating object whose place the text around its table knows.
+#[derive(Clone)]
+pub(crate) struct Loose {
+    key: FloatKey,
+    object: Arc<Object>,
+    /// The left and the right edge of the column.
+    column: (f64, f64),
+    /// The top of the paragraph and of the line.
+    tops: (f64, f64),
+    /// The place of the anchor in its line.
+    x: f64,
 }
 
 /// A floating object came to lie on what was placed before: the content is laid out once more
@@ -158,6 +173,10 @@ pub(crate) struct Flow<'a> {
     pub soft: bool,
     /// The room starts at the top of a page.
     pub page_top: bool,
+    /// The room is a cell of a table.
+    pub in_table: bool,
+    /// The room has frames, which cells and text boxes cannot have.
+    pub frames: bool,
     content: Content,
     marks: Vec<Mark>,
 }
@@ -200,6 +219,8 @@ impl<'a> Flow<'a> {
             forced: true,
             soft: false,
             page_top: true,
+            in_table: false,
+            frames: true,
             content: Content::default(),
             marks: Vec::new(),
         }
@@ -229,13 +250,13 @@ impl<'a> Flow<'a> {
                     continue;
                 }
                 Node::Paragraph(node) => {
-                    if let Some(frame) = framed(node) {
+                    if let Some(frame) = framed(node, self.frames) {
                         let count = nodes[block..end]
                             .iter()
                             .take_while(|other| {
                                 other
                                     .paragraph()
-                                    .and_then(framed)
+                                    .and_then(|node| framed(node, self.frames))
                                     .is_some_and(|other| other == frame)
                             })
                             .count();
@@ -300,7 +321,9 @@ impl<'a> Flow<'a> {
         }
         let after = above
             .filter(|_| result.is_none())
-            .map_or(0.0, |above| above.metrics(self.context).space_after());
+            .map(|above| above.metrics(self.context))
+            .filter(|metrics| !(metrics.after_auto && self.in_table))
+            .map_or(0.0, |metrics| metrics.space_after());
         self.content.height = y + after;
         let (stop, next) = result.unwrap_or((Stop::End, Token::at(end)));
         if stop != Stop::End {
@@ -399,15 +422,17 @@ impl<'a> Flow<'a> {
         } else {
             other.space_after()
         };
-        if metrics.before_auto || other.after_auto {
-            let listed = above.label.is_some() && node.label.is_some();
-            if listed {
-                0.0
-            } else {
-                before.max(after)
-            }
-        } else {
+        if (metrics.before_auto || other.after_auto)
+            && above.label.is_some()
+            && node.label.is_some()
+        {
+            return 0.0;
+        }
+        // The larger of the two distances counts, as on a web page, unless the document says so.
+        if self.context.adds_spaces {
             before + after
+        } else {
+            before.max(after)
         }
     }
 
@@ -542,6 +567,14 @@ impl<'a> Flow<'a> {
             }
         }
         let whole = last == count;
+        if !whole {
+            // Objects go to the page of the line they are anchored in.
+            let (key, end) = (Rc::as_ptr(node) as usize, boxes[last].line.start);
+            let later = |float: FloatKey| float.0 == key && float.1 >= end;
+            self.content.floats.retain(|float| !later(float.key));
+            self.content.loose.retain(|float| !later(float.key));
+            self.exclusions.0.retain(|object| !later(object.key));
+        }
         let text_bottom = origin + boxes[last - 1].bottom();
         let bottom = text_bottom + if whole { bottom_inset } else { 0.0 };
         if let Some(Fragment {
@@ -653,6 +686,7 @@ impl<'a> Flow<'a> {
     fn drop_floats(&mut self, node: &Rc<ParagraphNode>) {
         let key = Rc::as_ptr(node) as usize;
         self.content.floats.retain(|float| float.key.0 != key);
+        self.content.loose.retain(|float| float.key.0 != key);
         self.exclusions.0.retain(|object| object.key.0 != key);
     }
 
@@ -741,7 +775,25 @@ impl<'a> Flow<'a> {
             }
         }
         let column = (self.left, self.left + self.width);
-        let place = objects::place(drawing, anchor, self.place, column, (top, line_top), x);
+        if self.place.cell && !anchor.in_cell {
+            self.content.loose.push(Loose {
+                key,
+                object: float.object.clone(),
+                column,
+                tops: (top, line_top),
+                x,
+            });
+            return Ok(());
+        }
+        let place = objects::place(
+            self.context,
+            drawing,
+            anchor,
+            self.place,
+            column,
+            (top, line_top),
+            x,
+        );
         let exclusion = objects::exclusion(anchor, &place, key);
         self.exclude(exclusion, key, text_top)?;
         self.content.floats.push(FloatBox {
@@ -755,6 +807,58 @@ impl<'a> Flow<'a> {
             order: anchor.order,
             content: FloatContent::Drawing(float.object.clone()),
         });
+        Ok(())
+    }
+
+    /// Places the objects of cells that are placed by the page. `table` is the room of the table
+    /// around them, which does not give way to its own objects.
+    fn loose(
+        &mut self,
+        block: usize,
+        loose: impl IntoIterator<Item = (Loose, f64, f64)>,
+        table: (f64, f64, f64, f64),
+        y: f64,
+    ) -> Result<(), Again> {
+        for (mut float, x, top) in loose {
+            float.column = (float.column.0 + x, float.column.1 + x);
+            float.tops = (float.tops.0 + top, float.tops.1 + top);
+            float.x += x;
+            if self.place.cell {
+                self.content.loose.push(float);
+                continue;
+            }
+            let Object::Drawing(drawing) = &*float.object else {
+                continue;
+            };
+            let Some(anchor) = drawing.anchor.as_deref() else {
+                continue;
+            };
+            let place = objects::place(
+                self.context,
+                drawing,
+                anchor,
+                self.place,
+                float.column,
+                float.tops,
+                float.x,
+            );
+            let exclusion = objects::exclusion(anchor, &place, float.key).filter(|room| {
+                let (left, top, right, bottom) = table;
+                room.right <= left || room.left >= right || room.bottom <= top || room.top >= bottom
+            });
+            self.exclude(exclusion, float.key, y)?;
+            self.content.floats.push(FloatBox {
+                key: float.key,
+                block,
+                left: place.left,
+                top: place.top,
+                width: place.width,
+                height: place.height,
+                behind: anchor.behind_text,
+                order: anchor.order,
+                content: FloatContent::Drawing(float.object.clone()),
+            });
+        }
         Ok(())
     }
 
@@ -821,6 +925,17 @@ impl<'a> Flow<'a> {
             contour: None,
         };
         self.exclude(Some(exclusion), key, y)?;
+        let loose: Vec<_> = content
+            .loose
+            .iter()
+            .map(|float| (float.clone(), left, top))
+            .collect();
+        self.loose(
+            range.start,
+            loose,
+            (left, top, left + width, top + height),
+            y,
+        )?;
         self.push_blocks(key, range.start, content, (left, top, width, height));
         Ok(())
     }
@@ -872,6 +987,12 @@ impl<'a> Flow<'a> {
             contour: None,
         };
         self.exclude(Some(exclusion), key, y)?;
+        let loose: Vec<_> = content
+            .loose
+            .iter()
+            .map(|float| (float.clone(), left - shift, top))
+            .collect();
+        self.loose(block, loose, (left, top, left + width, top + height), y)?;
         self.push_blocks(key, block, content, (left - shift, top, width, height));
         Ok(())
     }
@@ -986,6 +1107,23 @@ impl<'a> Flow<'a> {
             return Ok(Placed::Nothing);
         };
         let bottom = table.top + table.height;
+        let loose: Vec<_> = table
+            .cells
+            .iter()
+            .filter(|cell| cell.turns == 0)
+            .flat_map(|cell| {
+                let x = table.left + cell.left + cell.inner_left;
+                let top = table.top + cell.top + cell.inner_top;
+                cell.content
+                    .loose
+                    .iter()
+                    .map(move |float| (float.clone(), x, top))
+            })
+            .collect();
+        if !loose.is_empty() {
+            let room = (table.left, table.top, table.left + table.width, bottom);
+            self.loose(block, loose, room, table.top)?;
+        }
         self.content.blocks.push(Fragment {
             block,
             kind: FragmentKind::Table(Rc::new(table)),
@@ -1004,8 +1142,13 @@ impl<'a> Flow<'a> {
 }
 
 /// The frame of a paragraph that is taken out of the text.
-fn framed(node: &Rc<ParagraphNode>) -> Option<Arc<Frame>> {
-    node.props().frame.clone()
+fn framed(node: &Rc<ParagraphNode>, frames: bool) -> Option<Arc<Frame>> {
+    let frame = node.props().frame.as_ref()?;
+    // A frame can also stand in the text, where it is a paragraph like the others. In a table
+    // with text around it the paragraphs repeat the place of the table as their frame.
+    let drop_cap = frame.drop_cap.is_some_and(|kind| kind != DropCap::None);
+    let stands = frame.y_align == Some(AnchorAlign::Inline) || (!frames && !drop_cap);
+    (!stands).then(|| frame.clone())
 }
 
 /// Whether two paragraphs share one box of borders and ground.
