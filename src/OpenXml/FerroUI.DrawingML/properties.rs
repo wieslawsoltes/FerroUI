@@ -479,6 +479,29 @@ impl Appearance {
     }
 }
 
+/// The value between two others for which a function is smallest. It may have more than one low place
+/// when the values go around a circle, so the best of some samples is where the search begins.
+fn nearest(minimum: f64, maximum: f64, distance: &mut dyn FnMut(f64) -> f64) -> f64 {
+    const SAMPLES: i32 = 24;
+    let step = (maximum - minimum) / f64::from(SAMPLES);
+    if step <= 0.0 || !step.is_finite() {
+        return minimum;
+    }
+    let samples = (0..=SAMPLES).map(|index| minimum + step * f64::from(index));
+    let best = samples.map(|value| (value, distance(value))).min_by(|one, two| one.1.total_cmp(&two.1));
+    let best = best.map_or(minimum, |(value, _)| value);
+    let (mut low, mut high) = ((best - step).max(minimum), (best + step).min(maximum));
+    while high - low > 0.5 {
+        let third = (high - low) / 3.0;
+        if distance(low + third) <= distance(high - third) {
+            high -= third;
+        } else {
+            low += third;
+        }
+    }
+    ((low + high) / 2.0).round()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -542,27 +565,4 @@ mod tests {
         assert_eq!(appearance.fill.unwrap().value, Fill::Solid(scheme(Accent2)));
         assert_eq!(appearance.effects, None, "an empty list removes the effects of the style");
     }
-}
-
-/// The value between two others for which a function is smallest. It may have more than one low place
-/// when the values go around a circle, so the best of some samples is where the search begins.
-fn nearest(minimum: f64, maximum: f64, distance: &mut dyn FnMut(f64) -> f64) -> f64 {
-    const SAMPLES: i32 = 24;
-    let step = (maximum - minimum) / f64::from(SAMPLES);
-    if step <= 0.0 || !step.is_finite() {
-        return minimum;
-    }
-    let samples = (0..=SAMPLES).map(|index| minimum + step * f64::from(index));
-    let best = samples.map(|value| (value, distance(value))).min_by(|one, two| one.1.total_cmp(&two.1));
-    let best = best.map_or(minimum, |(value, _)| value);
-    let (mut low, mut high) = ((best - step).max(minimum), (best + step).min(maximum));
-    while high - low > 0.5 {
-        let third = (high - low) / 3.0;
-        if distance(low + third) <= distance(high - third) {
-            high -= third;
-        } else {
-            low += third;
-        }
-    }
-    ((low + high) / 2.0).round()
 }

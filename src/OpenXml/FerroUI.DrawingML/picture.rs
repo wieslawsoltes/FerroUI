@@ -210,6 +210,14 @@ impl Blip {
         self.extensions = (!list.children.is_empty()).then(|| Arc::new(list));
     }
 
+    /// Sets the opacity in the place of the ones that there are, from 0 to 1.
+    pub fn set_opacity(&mut self, opacity: f64) {
+        self.effects.retain(|effect| !matches!(effect, PictureEffect::Opacity(_)));
+        if opacity < 1.0 {
+            self.effects.push(PictureEffect::Opacity((opacity.max(0.0) * 100_000.0).round() as i32));
+        }
+    }
+
     /// The product of the opacities, from 0 to 1.
     pub fn opacity(&self) -> f64 {
         self.effects
