@@ -91,7 +91,7 @@ pub(crate) fn paste(session: &Rc<PresentationSession>, visual: &Visual, option: 
         if option != PasteOption::Text {
             for kind in ClipKind::ALL {
                 let format = format_of(kind);
-                if !formats.iter().any(|known| *known == *format) {
+                if !formats.contains(&format) {
                     continue;
                 }
                 let Ok(Some(data)) = clipboard.try_get_value_async(&format).await else { continue };

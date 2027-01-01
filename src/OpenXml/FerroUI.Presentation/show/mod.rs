@@ -12,13 +12,13 @@ pub use action::LinkAction;
 pub use settings::{ShowKind, ShowSettings, ShowSlides};
 
 use crate::model::Presentation;
-use crate::render::{FieldValues, LaidSheet, RenderOptions, SlideRenderer, States};
+use crate::render::{FieldValues, LaidShape, LaidSheet, RenderOptions, SlideRenderer, States};
 use crate::timing::{Behavior, BehaviorKind, Moment, Repeat, State, Target, Timeline, Timing};
 use crate::transition::{Frame, Transition, TransitionKind, TransitionSound};
 use ferroui_drawingml::drawing::Scene;
 use ferroui_drawingml::text::Hyperlink;
 use ferroui_geometry::{Point, Size};
-use rustc_hash::FxHashMap;
+use rustc_hash::{FxHashMap, FxHashSet};
 use std::rc::Rc;
 use std::sync::Arc;
 
@@ -61,6 +61,17 @@ pub enum Curtain {
     None,
     Black,
     White,
+}
+
+/// What is seen of a show at a moment.
+#[derive(Clone)]
+pub enum ShowLook {
+    /// Nothing: before the start, behind a curtain and after the last slide.
+    Nothing,
+    /// A slide whose shapes are in states. Each shape can be drawn by itself.
+    Slide(Rc<LaidSheet>, States),
+    /// Two slides in the middle of a transition.
+    Passing(Rc<Scene>),
 }
 
 /// A timeline and when its steps were started, in the time of the show.
@@ -317,6 +328,17 @@ impl SlideShow {
         self.show(renderer, position, true, false);
     }
 
+    /// Starts the show at a slide that is there at once, whatever its transition is.
+    pub fn start_without_transition(&mut self, renderer: &SlideRenderer, slide: usize, now: f64) {
+        self.start(renderer, slide, now);
+        if self.passing.take().is_some() {
+            if let Some(stage) = &mut self.stage {
+                stage.since = self.now;
+            }
+            self.begin();
+        }
+    }
+
     /// Goes to a place in the order. Backwards, a slide is seen with everything that happened on it.
     fn show(&mut self, renderer: &SlideRenderer, position: usize, has_transition: bool, is_backward: bool) {
         self.curtain = Curtain::None;
@@ -336,10 +358,7 @@ impl SlideShow {
             return;
         };
         let slide = self.presentation.slide(index);
-        let number = Some(self.presentation.first_number() + index as i32);
-        let options = RenderOptions { fields: FieldValues { number, ..self.fields }, shows_prompts: false };
-        let context = self.presentation.context(&slide);
-        let sheet = Rc::new(renderer.lay_out(context, self.presentation.slide_size(), options, None));
+        let sheet = self.lay_out(renderer, index);
         let timing = slide.timing.as_deref().filter(|_| self.settings.has_animation).map(Timing::read);
         let timing = timing.unwrap_or_default();
         let timeline = |effects: &[_]| Timeline::new(effects, Some(&*slide));
@@ -378,6 +397,14 @@ impl SlideShow {
         } else {
             self.begin();
         }
+    }
+
+    fn lay_out(&self, renderer: &SlideRenderer, index: usize) -> Rc<LaidSheet> {
+        let slide = self.presentation.slide(index);
+        let number = Some(self.presentation.first_number() + index as i32);
+        let options = RenderOptions { fields: FieldValues { number, ..self.fields }, shows_prompts: false };
+        let context = self.presentation.context(&slide);
+        Rc::new(renderer.lay_out(context, self.presentation.slide_size(), options, None))
     }
 
     /// The slide is there: its first effects start when they do not wait for a click.
@@ -432,6 +459,20 @@ impl SlideShow {
             || self.stage.as_ref().is_some_and(|stage| {
                 stage.main.is_running(self.now) || stage.clicked.iter().any(|(_, track)| track.is_running(self.now))
             })
+    }
+
+    /// Whether one slide is passing into another one.
+    pub fn is_passing(&self) -> bool {
+        self.passing.is_some()
+    }
+
+    /// Whether a transition or an effect that has an end runs. Something that turns until the next
+    /// slide comes does not count, as it does for [`is_moving`](Self::is_moving).
+    pub fn is_busy(&self) -> bool {
+        let is_busy = |stage: &Stage| {
+            stage.main.is_busy(self.now) || stage.clicked.iter().any(|(_, track)| track.is_busy(self.now))
+        };
+        self.passing.is_some() || self.stage.as_ref().is_some_and(is_busy)
     }
 
     /// The time until something happens by itself, in milliseconds, when nothing moves before it.
@@ -535,6 +576,68 @@ impl SlideShow {
         }
     }
 
+    /// The shapes with a link or an action that are seen now, in the order of the slide: what the
+    /// keys go through.
+    pub fn shapes_with_links(&self, renderer: &SlideRenderer) -> Vec<Rc<LaidShape>> {
+        let Some(stage) = self.stage.as_ref().filter(|_| self.passing.is_none()) else { return Vec::new() };
+        let states = stage.states(renderer, self.now);
+        let mut found = Vec::new();
+        let mut rest: Vec<&Rc<LaidShape>> = stage.sheet.shapes.iter().rev().collect();
+        while let Some(laid) = rest.pop() {
+            if laid.shape.is_hidden || !stage.is_visible(&states, laid.shape.id) {
+                continue;
+            }
+            let has_effects = stage.clicked.iter().any(|(id, _)| *id == laid.shape.id);
+            if has_effects || laid.shape.click.is_some() || laid.shape.media().is_some() {
+                found.push(Rc::clone(laid));
+            }
+            rest.extend(laid.children.iter().rev());
+        }
+        found
+    }
+
+    /// Does what a click on a shape does: follows its link, starts its effects, or plays it.
+    pub fn activate(&mut self, renderer: &SlideRenderer, shape: u32) {
+        let Some(stage) = &self.stage else { return };
+        if stage.clicked.iter().any(|(id, _)| *id == shape) {
+            return self.start_effects(shape);
+        }
+        let Some(laid) = stage.sheet.shape(shape).cloned() else { return };
+        match &laid.shape.click {
+            Some(link) if link.action() != Some("ppaction://media") => self.follow(renderer, link),
+            _ if laid.shape.media().is_some() => {
+                self.events.push(ShowEvent::Media { shape, command: MediaRequest::Toggle });
+            }
+            _ => {}
+        }
+    }
+
+    /// The slides in the order they were seen.
+    pub fn viewed(&self) -> &[usize] {
+        &self.viewed
+    }
+
+    /// Goes to the slide that was seen before this one.
+    pub fn go_to_last_viewed(&mut self, renderer: &SlideRenderer) {
+        if let Some(before) = self.viewed.len().checked_sub(2) {
+            let slide = self.viewed[before];
+            self.viewed.truncate(before);
+            self.go_to(renderer, slide);
+        }
+    }
+
+    /// Goes through the slides of a custom show, and then comes back or ends.
+    pub fn go_to_custom_show(&mut self, renderer: &SlideRenderer, id: u32, returns: bool) {
+        let order = Self::order_of(&self.presentation, ShowSlides::Custom(id));
+        if !order.is_empty() {
+            let old = std::mem::replace(&mut self.order, order);
+            if returns {
+                self.back.push((old, self.position));
+            }
+            self.show(renderer, 0, true, false);
+        }
+    }
+
     fn target_at(&self, renderer: &SlideRenderer, point: Point) -> Option<Clicked> {
         let stage = self.stage.as_ref().filter(|_| self.passing.is_none())?;
         let states = stage.states(renderer, self.now);
@@ -619,24 +722,10 @@ impl SlideShow {
             }
             LinkAction::First => self.show(renderer, 0, true, false),
             LinkAction::Last => self.show(renderer, self.order.len().saturating_sub(1), true, false),
-            LinkAction::LastViewed => {
-                self.viewed.pop();
-                if let Some(slide) = self.viewed.pop() {
-                    self.go_to(renderer, slide);
-                }
-            }
+            LinkAction::LastViewed => self.go_to_last_viewed(renderer),
             LinkAction::End => self.end(),
             LinkAction::Slide(slide) => self.go_to(renderer, slide),
-            LinkAction::CustomShow { id, returns } => {
-                let order = Self::order_of(&self.presentation, ShowSlides::Custom(id));
-                if !order.is_empty() {
-                    let old = std::mem::replace(&mut self.order, order);
-                    if returns {
-                        self.back.push((old, self.position));
-                    }
-                    self.show(renderer, 0, true, false);
-                }
-            }
+            LinkAction::CustomShow { id, returns } => self.go_to_custom_show(renderer, id, returns),
             LinkAction::Open(target) => self.events.push(ShowEvent::Open(target)),
             LinkAction::Program(name) => self.events.push(ShowEvent::Program(name)),
             LinkAction::Media | LinkAction::None => {}
@@ -656,21 +745,58 @@ impl SlideShow {
         Size::new(ferroui_openxml::units::emu_to_pixels(width), ferroui_openxml::units::emu_to_pixels(height))
     }
 
-    /// What is seen now, from 0, 0 to the size of the slides. It is empty where the screen is black.
+    /// The shapes of the slide that an animation changes at some time, by their identifiers. What
+    /// draws the slide can keep them apart from the others.
+    pub fn animated_shapes(&self) -> FxHashSet<u32> {
+        let Some(stage) = &self.stage else { return FxHashSet::default() };
+        let tracks = std::iter::once(&stage.main).chain(stage.clicked.iter().map(|(_, track)| track));
+        let effects = tracks.flat_map(|track| &track.timeline.steps).flat_map(|step| &step.effects);
+        effects.filter_map(|scheduled| scheduled.effect.target.shape()).collect()
+    }
+
+    /// What is seen when the effects of the next click are over, or the next slide as it starts:
+    /// what a speaker sees beside the slide. `None` at the end of the show.
+    pub fn look_after_next(&self, renderer: &SlideRenderer) -> Option<(Rc<LaidSheet>, States)> {
+        let stage = self.stage.as_ref()?;
+        let base = |sheet: &Rc<LaidSheet>, timeline: &Timeline, steps: usize| {
+            let elapsed = vec![f64::INFINITY; steps];
+            timeline.at(Moment { elapsed: &elapsed }, &|target: &Target| renderer.base(sheet, target))
+        };
+        let started = stage.main.started.len();
+        if started < stage.main.timeline.steps.len() {
+            return Some((Rc::clone(&stage.sheet), base(&stage.sheet, &stage.main.timeline, started + 1)));
+        }
+        let index = self.next_slide()?;
+        let (slide, sheet) = (self.presentation.slide(index), self.lay_out(renderer, index));
+        let timing = slide.timing.as_deref().filter(|_| self.settings.has_animation).map(Timing::read);
+        let track = Track::new(Timeline::new(&timing.unwrap_or_default().effects, Some(&*slide)));
+        let states = base(&sheet, &track.timeline, track.automatic());
+        Some((sheet, states))
+    }
+
+    /// What is seen now, from 0, 0 to the size of the slides.
     pub fn scene(&mut self, renderer: &SlideRenderer) -> Scene {
+        match self.look(renderer) {
+            ShowLook::Nothing => Scene::new(),
+            ShowLook::Slide(sheet, states) => Scene::clone(&renderer.animated_frame(&sheet, &states).whole),
+            ShowLook::Passing(scene) => Scene::clone(&scene),
+        }
+    }
+
+    /// What is seen now, for an application that draws the shapes of the slide by themselves.
+    pub fn look(&mut self, renderer: &SlideRenderer) -> ShowLook {
         let size = self.size();
         let now = self.now;
         if self.curtain != Curtain::None {
-            return Scene::new();
+            return ShowLook::Nothing;
         }
-        let Some(stage) = &self.stage else { return Scene::new() };
+        let Some(stage) = &self.stage else { return ShowLook::Nothing };
         let Some(passing) = &mut self.passing else {
-            let states = stage.states(renderer, now);
-            return Scene::clone(&renderer.animated_frame(&stage.sheet, &states).whole);
+            return ShowLook::Slide(Rc::clone(&stage.sheet), stage.states(renderer, now));
         };
         let progress = ((now - passing.start) / passing.duration).clamp(0.0, 1.0);
         if let (TransitionKind::Morph(_), Some(before)) = (passing.kind, &passing.before) {
-            return renderer.morph(&before.sheet, &stage.sheet, progress);
+            return ShowLook::Passing(Rc::new(renderer.morph(&before.sheet, &stage.sheet, progress)));
         }
         let scale = self.scale;
         let prepare = |frame: Frame| match passing.kind.is_in_pieces() {
@@ -691,7 +817,8 @@ impl SlideShow {
         if is_first && !before.frame.whole.is_empty() {
             before.frame = prepare(std::mem::take(&mut before.frame));
         }
-        passing.kind.draw(&**renderer.render_interface(), size, &before.frame, after, progress)
+        let scene = passing.kind.draw(&**renderer.render_interface(), size, &before.frame, after, progress);
+        ShowLook::Passing(Rc::new(scene))
     }
 }
 

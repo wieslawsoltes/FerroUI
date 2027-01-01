@@ -1,4 +1,4 @@
-//! Draws the scenes of slides into the drawing context of a control, which the compositor records.
+//! Draws the scenes of DrawingML into the drawing context of a control, which the compositor records.
 
 use ferroui_base::media::{imaging::Bitmap, GlyphRun};
 use ferroui_base::media::{DrawingContext, IBrush, IEffect, IPen, PlatformGeometry, PushedState};
@@ -8,7 +8,9 @@ use ferroui_drawingml::drawing::{DrawTarget, Layer};
 use std::rc::Rc;
 use std::sync::Arc;
 
-pub(crate) struct SceneTarget<'a, 'b> {
+/// Draws a [`Scene`](ferroui_drawingml::drawing::Scene) into the drawing context of a control. The
+/// compositor records what is drawn, so a scene is drawn again only when the control is.
+pub struct SceneTarget<'a, 'b> {
     context: &'a mut DrawingContext<'b>,
     pushed: Vec<PushedState>,
 }

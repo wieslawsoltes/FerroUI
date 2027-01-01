@@ -1,0 +1,660 @@
+//! What the editor asks before it does something. A question is a card above the editor, so it is
+//! the same in a window, on a phone and in a browser.
+
+use super::PresentationEditor;
+use crate::panes::form::{button, label, Number};
+use ferroui_base::input::{InputElement, Key, KeyEventArgs};
+use ferroui_base::layout::{HorizontalAlignment, Orientation};
+use ferroui_base::media::{FontWeight, TextWrapping};
+use ferroui_base::utilities::Decimal;
+use ferroui_base::{IntoRef, Ref, WeakRef};
+use ferroui_controls::{
+    CheckBox, ComboBox, Control, Dock, DockPanel, ListBox, NumericUpDown, ScrollViewer, SelectionMode, StackPanel,
+    TextBox,
+};
+use ferroui_controls_office::{ColorButton, PaletteColor};
+use ferroui_drawingml::color::DrawingColor;
+use ferroui_openxml::units::EMU_PER_INCH;
+use ferroui_presentation::edit::{FooterDate, Footers};
+use ferroui_presentation::model::{CustomShow, SizeMode};
+use ferroui_presentation::show::{LinkAction, ShowKind, ShowSettings, ShowSlides};
+use std::rc::Rc;
+
+/// The question that is open.
+pub(super) struct Dialog {
+    accept: Rc<dyn Fn(&PresentationEditor) -> bool>,
+    /// What had the focus before.
+    focused: Option<WeakRef<InputElement>>,
+}
+
+/// The rows of a question.
+pub(super) struct Questions(Ref<StackPanel>);
+
+impl Questions {
+    pub(super) fn new() -> Self {
+        let panel = StackPanel::new();
+        panel.set_spacing(8.0);
+        Self(panel)
+    }
+
+    pub(super) fn add(&self, control: impl IntoRef<Control>) {
+        self.0.children().add(control.into_ref());
+    }
+
+    fn row(&self, text: &str, control: impl IntoRef<Control>) {
+        let row = DockPanel::new();
+        let label = label(text);
+        label.set_width(130.0);
+        DockPanel::set_dock(&label, Dock::Left);
+        row.children().add(label);
+        row.children().add(control.into_ref());
+        self.add(row);
+    }
+
+    fn text(&self, name: &str, value: &str) -> Ref<TextBox> {
+        let input = TextBox::new();
+        input.set_text(Some(value));
+        self.row(name, input.clone());
+        input
+    }
+
+    fn check(&self, name: &str, value: bool) -> Ref<CheckBox> {
+        let check = CheckBox::new();
+        check.set_content(Some(Rc::new(name.to_owned())));
+        check.set_is_checked(Some(value));
+        self.add(check.clone());
+        check
+    }
+
+    fn choice<S: AsRef<str>>(&self, name: &str, names: &[S], value: usize) -> Ref<ComboBox> {
+        let choice = ComboBox::new();
+        for name in names {
+            choice.items().add(Some(Rc::new(name.as_ref().to_owned())));
+        }
+        choice.set_selected_index(value as i32);
+        choice.set_horizontal_alignment(HorizontalAlignment::Stretch);
+        self.row(name, choice.clone());
+        choice
+    }
+
+    fn number(&self, name: &str, kind: Number, value: f64) -> Ref<NumericUpDown> {
+        let number = NumericUpDown::new();
+        number.set_minimum(Decimal::from_f64(kind.minimum));
+        number.set_maximum(Decimal::from_f64(kind.maximum));
+        number.set_increment(Decimal::from_f64(kind.step));
+        number.set_format_string(kind.format);
+        number.set_numeric_value(Some(Decimal::from_f64(value)));
+        self.row(name, number.clone());
+        number
+    }
+}
+
+const COUNT: Number = Number { minimum: 1.0, maximum: 9_999.0, step: 1.0, format: "0" };
+
+fn value_of(number: &NumericUpDown, usual: f64) -> f64 {
+    number.value().map_or(usual, |value| value.to_f64())
+}
+
+fn index_of(choice: &ComboBox) -> usize {
+    usize::try_from(choice.selected_index()).unwrap_or(0)
+}
+
+fn is_on(check: &CheckBox) -> bool {
+    check.is_checked() == Some(true)
+}
+
+fn text_of(input: &TextBox) -> String {
+    input.text().unwrap_or_default()
+}
+
+/// The kinds of dates in the order of the list.
+const DATES: [&str; 13] = [
+    "datetime1",
+    "datetime2",
+    "datetime3",
+    "datetime4",
+    "datetime5",
+    "datetime6",
+    "datetime7",
+    "datetime8",
+    "datetime9",
+    "datetime10",
+    "datetime11",
+    "datetime12",
+    "datetime13",
+];
+
+/// What a link leads to, in the order of the list.
+const PLACES: [&str; 9] = [
+    "Web page or file",
+    "E-mail address",
+    "Slide in this presentation",
+    "Next slide",
+    "Previous slide",
+    "First slide",
+    "Last slide",
+    "End of the show",
+    "Custom show",
+];
+
+/// The sizes of slides with their names, in inches.
+const SIZES: [(&str, f64, f64); 9] = [
+    ("Widescreen (16:9)", 13.333, 7.5),
+    ("Standard (4:3)", 10.0, 7.5),
+    ("On-screen Show (16:9)", 10.0, 5.625),
+    ("On-screen Show (16:10)", 10.0, 6.25),
+    ("Letter Paper", 10.0, 7.5),
+    ("A3 Paper", 14.0, 10.5),
+    ("A4 Paper", 10.833, 7.5),
+    ("Banner", 8.0, 1.0),
+    ("Custom", 0.0, 0.0),
+];
+
+impl PresentationEditor {
+    /// Opens a question. `accept` does what was asked for and says whether the card goes away.
+    pub(super) fn ask(
+        &self,
+        title: &str,
+        questions: &Questions,
+        answers: &[(&str, bool)],
+        first: Option<Ref<InputElement>>,
+        accept: impl Fn(&Self, bool) -> bool + 'static,
+    ) -> bool {
+        self.close_dialog();
+        #[allow(clippy::type_complexity)]
+        let accept: Rc<dyn Fn(&Self, bool) -> bool> = Rc::new(accept);
+        let panel = StackPanel::new();
+        panel.set_spacing(12.0);
+        panel.set_min_width(340.0);
+        let heading = label(title);
+        heading.set_font_size(18.0);
+        heading.set_font_weight(FontWeight::SemiBold);
+        panel.children().add(heading);
+        let viewer = ScrollViewer::new();
+        viewer.set_max_height(420.0);
+        viewer.set_content(Some(Rc::new(questions.0.clone())));
+        panel.children().add(viewer);
+        let buttons = StackPanel::new();
+        buttons.set_orientation(Orientation::Horizontal);
+        buttons.set_horizontal_alignment(HorizontalAlignment::Right);
+        buttons.set_spacing(8.0);
+        for (name, answer) in answers {
+            let (weak, accept, answer) = (self.to_ref().downgrade(), Rc::clone(&accept), *answer);
+            let button = button(name, move || {
+                if let Some(this) = weak.upgrade().filter(|this| accept(this, answer)) {
+                    this.close_dialog();
+                }
+            });
+            if !answer || answers.len() == 1 {
+                button.classes().add("accent");
+            }
+            buttons.children().add(button);
+        }
+        let weak = self.to_ref().downgrade();
+        buttons.children().add(button("Cancel", move || {
+            if let Some(this) = weak.upgrade() {
+                this.close_dialog();
+            }
+        }));
+        panel.children().add(buttons);
+        let weak = self.to_ref().downgrade();
+        panel.add_handler(InputElement::key_down_event(), move |_, e: &KeyEventArgs| {
+            let Some(this) = weak.upgrade() else { return };
+            match e.key {
+                Key::Escape => this.close_dialog(),
+                Key::Enter => this.accept_dialog(),
+                _ => return,
+            }
+            e.set_handled(true);
+        });
+
+        let parts = self.parts.borrow();
+        let Some(place) = &parts.dialog else { return false };
+        let top_level = ferroui_controls::TopLevel::get_top_level(Some(self));
+        let focused = top_level.and_then(|top_level| top_level.focus_manager().get_focused_element());
+        *self.dialog.borrow_mut() = Some(Dialog {
+            accept: Rc::new(move |this| accept(this, false)),
+            focused: focused.map(|focused| focused.downgrade()),
+        });
+        // The questions are in the window only when the place for them is measured.
+        if let Some(first) = first {
+            let weak = first.downgrade();
+            first
+                .attached_to_visual_tree(move |_| {
+                    let Some(first) = weak.upgrade() else { return };
+                    first.focus();
+                    if let Some(input) = first.cast::<TextBox>() {
+                        input.select_all();
+                    }
+                })
+                .detach();
+        }
+        place.set_child(Some(panel.clone().upcast::<Control>()));
+        if let Some(host) = &parts.dialog_host {
+            host.set_is_visible(true);
+        }
+        true
+    }
+
+    /// Does what the open question asks for, as its button does.
+    pub fn accept_dialog(&self) {
+        let accept = self.dialog.borrow().as_ref().map(|dialog| Rc::clone(&dialog.accept));
+        if accept.is_some_and(|accept| accept(self)) {
+            self.close_dialog();
+        }
+    }
+
+    /// Whether the editor asks something.
+    pub fn has_dialog(&self) -> bool {
+        self.dialog.borrow().is_some()
+    }
+
+    /// Closes the question without doing anything.
+    pub fn close_dialog(&self) {
+        let Some(dialog) = self.dialog.take() else { return };
+        {
+            let parts = self.parts.borrow();
+            if let Some(place) = &parts.dialog {
+                place.set_child(None);
+            }
+            if let Some(host) = &parts.dialog_host {
+                host.set_is_visible(false);
+            }
+        }
+        match dialog.focused.and_then(|focused| focused.upgrade()) {
+            Some(focused) => focused.focus(),
+            None => self.canvas().focus(),
+        };
+    }
+
+    /// Says that something did not work.
+    pub(super) fn tell(&self, title: &str, text: &str) {
+        let questions = Questions::new();
+        let text = label(text);
+        text.set_max_width(420.0);
+        text.set_text_wrapping(TextWrapping::Wrap);
+        questions.add(text);
+        self.ask(title, &questions, &[("OK", false)], None, |_, _| true);
+    }
+
+    /// Asks for the name of a new section before the slide, or of one that is there.
+    pub(super) fn ask_for_section(&self, section: Option<usize>) -> bool {
+        let Some(session) = self.session() else { return false };
+        let name = session.read(|editor| {
+            section
+                .and_then(|section| editor.document().sections().get(section).map(|section| section.name.to_string()))
+        });
+        let questions = Questions::new();
+        let input = questions.text("Section name", &name.unwrap_or_else(|| "Untitled Section".to_owned()));
+        let title = if section.is_some() { "Rename Section" } else { "Add Section" };
+        let first = input.clone().upcast::<InputElement>();
+        self.ask(title, &questions, &[("OK", false)], Some(first), move |_, _| {
+            let name = text_of(&input);
+            session.edit(|editor| match section {
+                Some(section) => editor.rename_section(section, &name),
+                None => editor.slide().is_some_and(|slide| editor.add_section(slide, &name)),
+            });
+            true
+        })
+    }
+
+    pub(super) fn ask_for_layout_name(&self) -> bool {
+        let Some(session) = self.session() else { return false };
+        let questions = Questions::new();
+        let input = questions.text("Name", &session.read(|editor| editor.sheet().name.to_string()));
+        let first = input.clone().upcast::<InputElement>();
+        self.ask("Rename Layout", &questions, &[("OK", false)], Some(first), move |_, _| {
+            session.edit(|editor| editor.rename_layout(&text_of(&input)));
+            true
+        })
+    }
+
+    pub(super) fn ask_for_split(&self) -> bool {
+        let Some(session) = self.session() else { return false };
+        let questions = Questions::new();
+        let kind = Number { maximum: 75.0, ..COUNT };
+        let columns = questions.number("Number of columns", kind, 2.0);
+        let rows = questions.number("Number of rows", kind, 1.0);
+        self.ask("Split Cells", &questions, &[("OK", false)], None, move |_, _| {
+            let (rows, columns) = (value_of(&rows, 1.0) as usize, value_of(&columns, 1.0) as usize);
+            session.edit(|editor| editor.split_cells(rows, columns));
+            true
+        })
+    }
+
+    pub(super) fn ask_for_link(&self) -> bool {
+        let Some(session) = self.session() else { return false };
+        let (known, slides, shows) = session.read(|editor| {
+            let document = editor.document();
+            let titles = (0..document.slide_count()).map(|slide| {
+                let title = document.slide(slide).title().unwrap_or_default();
+                format!("{}. {}", slide + 1, title.replace(['\n', '\u{B}'], " "))
+            });
+            (editor.link(), titles.collect::<Vec<_>>(), document.custom_shows())
+        });
+        let (action, tooltip) = known.clone().unzip();
+        let (mut place, mut address, mut slide, mut show) = (0, String::new(), 0, 0);
+        match &action {
+            Some(LinkAction::Open(open)) => match open.strip_prefix("mailto:") {
+                Some(mail) => (place, address) = (1, mail.to_owned()),
+                None => address.clone_from(open),
+            },
+            Some(LinkAction::Slide(index)) => (place, slide) = (2, *index),
+            Some(LinkAction::Next) => place = 3,
+            Some(LinkAction::Previous) => place = 4,
+            Some(LinkAction::First) => place = 5,
+            Some(LinkAction::Last) => place = 6,
+            Some(LinkAction::End) => place = 7,
+            Some(LinkAction::CustomShow { id, .. }) => {
+                place = 8;
+                show = shows.iter().position(|known| known.id == *id).unwrap_or(0);
+            }
+            _ => {}
+        }
+        let questions = Questions::new();
+        let count = if shows.is_empty() { PLACES.len() - 1 } else { PLACES.len() };
+        let place = questions.choice("Link to", &PLACES[..count], place);
+        let address = questions.text("Address", &address);
+        let slide = questions.choice("Slide", &slides, slide);
+        let names: Vec<&str> = shows.iter().map(|show| &*show.name).collect();
+        let show = questions.choice("Custom show", &names, show);
+        let tooltip = questions.text("ScreenTip", &tooltip.flatten().unwrap_or_default());
+        let arrange = {
+            let rows = questions.0.clone();
+            move |place: usize| {
+                for (row, is_shown) in [(1, place < 2), (2, place == 2), (3, place == 8)] {
+                    rows.children().get(row).set_is_visible(is_shown);
+                }
+            }
+        };
+        arrange(index_of(&place));
+        place.selection_changed(move |sender, _| {
+            if let Some(place) = sender.downcast_ref::<ComboBox>() {
+                arrange(index_of(place));
+            }
+        });
+        let title = if known.is_some() { "Edit Link" } else { "Insert Link" };
+        let first = address.clone().upcast::<InputElement>();
+        self.ask(title, &questions, &[("OK", false)], Some(first), move |_, _| {
+            let text = text_of(&address).trim().to_owned();
+            let action = match index_of(&place) {
+                0 | 1 if text.is_empty() => return false,
+                // An address without a scheme is one on the web, unless it looks like a file.
+                0 if text.contains(':') || text.contains(['/', '\\']) && !text.starts_with("www.") => {
+                    LinkAction::Open(text)
+                }
+                0 if text.contains('.') => LinkAction::Open(format!("https://{text}")),
+                0 => LinkAction::Open(text),
+                1 => LinkAction::Open(format!("mailto:{}", text.trim_start_matches("mailto:"))),
+                2 => LinkAction::Slide(index_of(&slide)),
+                3 => LinkAction::Next,
+                4 => LinkAction::Previous,
+                5 => LinkAction::First,
+                6 => LinkAction::Last,
+                7 => LinkAction::End,
+                _ => match shows.get(index_of(&show)) {
+                    Some(show) => LinkAction::CustomShow { id: show.id, returns: true },
+                    None => return false,
+                },
+            };
+            let tooltip = Some(text_of(&tooltip)).filter(|text| !text.trim().is_empty());
+            session.edit(|editor| editor.set_link(Some(&action), tooltip.as_deref(), false));
+            true
+        })
+    }
+
+    pub(super) fn ask_for_footers(&self) -> bool {
+        let Some(session) = self.session() else { return false };
+        let (footers, now) = session.read(|editor| (editor.footers(), crate::session::now()));
+        let questions = Questions::new();
+        let has_date = questions.check("Date and time", footers.date.is_some());
+        let mut dates: Vec<String> = DATES.iter().filter_map(|kind| now.format(kind)).collect();
+        dates.push("Fixed".to_owned());
+        let (kind, fixed) = match &footers.date {
+            Some(FooterDate::Today(kind)) => {
+                (DATES.iter().position(|known| *known == kind.as_str()).unwrap_or(0), String::new())
+            }
+            Some(FooterDate::Fixed(text)) => (DATES.len(), text.clone()),
+            None => (0, String::new()),
+        };
+        let date = questions.choice("Update automatically", &dates, kind);
+        let fixed = questions.text("Fixed date", &fixed);
+        let has_number = questions.check("Slide number", footers.has_number);
+        let has_footer = questions.check("Footer", footers.footer.is_some());
+        let footer = questions.text("Text", footers.footer.as_deref().unwrap_or_default());
+        let not_on_titles = questions.check("Don't show on title slide", footers.not_on_titles);
+        let weak = has_footer.downgrade();
+        footer.text_changed(move |sender, _| {
+            let has_text = sender.downcast_ref::<TextBox>().is_some_and(|input| !text_of(input).is_empty());
+            if let Some(check) = weak.upgrade().filter(|_| has_text) {
+                check.set_is_checked(Some(true));
+            }
+        });
+        self.ask(
+            "Header and Footer",
+            &questions,
+            &[("Apply", false), ("Apply to All", true)],
+            None,
+            move |_, to_all| {
+                let kind = DATES.get(index_of(&date));
+                let footers = Footers {
+                    date: is_on(&has_date).then(|| match kind {
+                        Some(kind) => FooterDate::Today((*kind).to_owned()),
+                        None => FooterDate::Fixed(text_of(&fixed)),
+                    }),
+                    has_number: is_on(&has_number),
+                    footer: is_on(&has_footer).then(|| text_of(&footer)),
+                    not_on_titles: is_on(&not_on_titles),
+                };
+                session.edit(|editor| editor.set_footers(&footers, to_all));
+                true
+            },
+        )
+    }
+
+    pub(super) fn ask_for_slide_size(&self) -> bool {
+        let Some(session) = self.session() else { return false };
+        let ((width, height), first_number) =
+            session.read(|editor| (editor.document().slide_size(), editor.document().first_number()));
+        let inches = |emu: i64| emu as f64 / EMU_PER_INCH as f64;
+        let (width, height) = (inches(width), inches(height));
+        let is_same = |(_, wide, high): &(&str, f64, f64)| (wide - width).abs() < 0.01 && (high - height).abs() < 0.01;
+        let questions = Questions::new();
+        let names = SIZES.map(|(name, ..)| name);
+        let size =
+            questions.choice("Slides sized for", &names, SIZES.iter().position(is_same).unwrap_or(SIZES.len() - 1));
+        let kind = Number::INCHES.from(1.0, 56.0);
+        let wide = questions.number("Width", kind, width);
+        let high = questions.number("Height", kind, height);
+        let number = questions.number("Number slides from", Number { minimum: 0.0, ..COUNT }, first_number.into());
+        let mode = questions.choice("Content", &["Ensure Fit", "Maximize", "Keep as is"], 0);
+        let (own_wide, own_high) = (wide.clone(), high.clone());
+        size.selection_changed(move |sender, _| {
+            let Some(size) = sender.downcast_ref::<ComboBox>() else { return };
+            if let Some((_, width, height)) = SIZES.get(index_of(size)).filter(|(_, width, _)| *width > 0.0) {
+                own_wide.set_numeric_value(Some(Decimal::from_f64(*width)));
+                own_high.set_numeric_value(Some(Decimal::from_f64(*height)));
+            }
+        });
+        self.ask("Slide Size", &questions, &[("OK", false)], None, move |_, _| {
+            let emu = |number: &NumericUpDown, usual: f64| {
+                // Sizes of the list are whole pixels: 13.333 inches are 1280 of them.
+                let pixels = value_of(number, usual) * 96.0;
+                let pixels = if (pixels - pixels.round()).abs() < 0.05 { pixels.round() } else { pixels };
+                (pixels * 9_525.0).round() as i64
+            };
+            let mode = [SizeMode::Fit, SizeMode::Fill, SizeMode::Keep][index_of(&mode).min(2)];
+            session.edit(|editor| {
+                editor.set_slide_size(emu(&wide, width), emu(&high, height), mode);
+                editor.set_first_number(value_of(&number, 1.0) as i32);
+            });
+            true
+        })
+    }
+
+    pub(super) fn ask_for_show_settings(&self) -> bool {
+        let Some(session) = self.session() else { return false };
+        let (settings, shows, count) = session.read(|editor| {
+            let document = editor.document();
+            let known = document.show_properties();
+            let settings = known.as_ref().map(ShowSettings::read).unwrap_or_default();
+            (settings, document.custom_shows(), document.slide_count())
+        });
+        let questions = Questions::new();
+        let kinds = ["Presented by a speaker (full screen)", "Browsed by an individual (window)", "Browsed at a kiosk"];
+        let kinds_of = [ShowKind::Presented, ShowKind::Browsed, ShowKind::Kiosk];
+        let kind = kinds_of.iter().position(|kind| *kind == settings.kind).unwrap_or(0);
+        let kind = questions.choice("Show type", &kinds, kind);
+        let is_looped = questions.check("Loop continuously until Esc", settings.is_looped);
+        let no_narration = questions.check("Show without narration", !settings.has_narration);
+        let no_animation = questions.check("Show without animation", !settings.has_animation);
+        let uses_timings = questions.check("Use slide timings, if present", settings.uses_timings);
+        let names: Vec<&str> = ["All", "From … to …"].into_iter().chain(shows.iter().map(|show| &*show.name)).collect();
+        let (chosen, from, to) = match settings.slides {
+            ShowSlides::All => (0, 1, count as u32),
+            ShowSlides::Range(from, to) => (1, from, to),
+            ShowSlides::Custom(id) => {
+                (shows.iter().position(|show| show.id == id).map_or(0, |index| index + 2), 1, count as u32)
+            }
+        };
+        let slides = questions.choice("Show slides", &names, chosen);
+        let from = questions.number("From", COUNT, from.into());
+        let to = questions.number("To", COUNT, to.into());
+        let pen = ColorButton::new();
+        session.read(|editor| {
+            let context = editor.laid().context.clone();
+            pen.palette().set_scheme(&context.theme.colors, &context.colors);
+            let color = settings.pen.clone().unwrap_or_else(|| DrawingColor::rgb(0xFF_0000));
+            pen.set_color(PaletteColor::from_drawing(&color));
+        });
+        let own = pen.clone();
+        pen.palette().picked(move |color| own.set_color(Some(color))).detach();
+        pen.set_horizontal_alignment(HorizontalAlignment::Left);
+        questions.row("Pen color", pen.clone());
+        self.ask("Set Up Show", &questions, &[("OK", false)], None, move |_, _| {
+            let mut settings = settings.clone();
+            settings.kind = kinds_of[index_of(&kind).min(2)];
+            settings.is_looped = is_on(&is_looped);
+            settings.has_narration = !is_on(&no_narration);
+            settings.has_animation = !is_on(&no_animation);
+            settings.uses_timings = is_on(&uses_timings);
+            settings.slides = match index_of(&slides) {
+                0 => ShowSlides::All,
+                1 => {
+                    let (from, to) = (value_of(&from, 1.0) as u32, value_of(&to, 1.0) as u32);
+                    ShowSlides::Range(from.min(to), from.max(to))
+                }
+                index => shows.get(index - 2).map_or(ShowSlides::All, |show| ShowSlides::Custom(show.id)),
+            };
+            settings.pen = pen.palette().selected().and_then(PaletteColor::to_drawing).or(settings.pen);
+            session.edit(|editor| {
+                editor.change_document("Set Up Show", |document| {
+                    document.set_show_properties(Some(settings.write()));
+                    true
+                })
+            });
+            true
+        })
+    }
+
+    /// Asks for a custom show: a new one, or the changes of one that is there.
+    pub(super) fn ask_for_custom_shows(&self) -> bool {
+        let Some(session) = self.session() else { return false };
+        let (shows, slides) = session.read(|editor| {
+            let document = editor.document();
+            let slides = (0..document.slide_count()).map(|slide| {
+                let sheet = document.slide(slide);
+                let title = sheet.title().unwrap_or_default();
+                (sheet.uri.clone(), format!("{}. {}", slide + 1, title.replace(['\n', '\u{B}'], " ")))
+            });
+            (document.custom_shows(), slides.collect::<Vec<_>>())
+        });
+        let questions = Questions::new();
+        let names: Vec<&str> = shows.iter().map(|show| &*show.name).chain(["New…"]).collect();
+        let which = questions.choice("Show", &names, 0);
+        let name = questions.text("Slide show name", shows.first().map_or("Custom Show 1", |show| &*show.name));
+        let list = ListBox::new();
+        list.set_selection_mode(SelectionMode::MULTIPLE | SelectionMode::TOGGLE);
+        list.set_max_height(220.0);
+        for (_, title) in &slides {
+            list.items().add(Some(Rc::new(title.clone())));
+        }
+        let choose = {
+            let (list, name, shows, slides) = (list.clone(), name.clone(), shows.clone(), slides.clone());
+            move |show: usize| {
+                let show = shows.get(show);
+                let count = shows.len() + 1;
+                name.set_text(Some(&show.map_or_else(|| format!("Custom Show {count}"), |show| show.name.clone())));
+                list.selection().clear();
+                for (index, (uri, _)) in slides.iter().enumerate() {
+                    if show.is_some_and(|show| show.slides.contains(uri)) {
+                        list.selection().select(index as i32);
+                    }
+                }
+            }
+        };
+        choose(0);
+        which.selection_changed(move |sender, _| {
+            if let Some(which) = sender.downcast_ref::<ComboBox>() {
+                choose(index_of(which));
+            }
+        });
+        questions.add(label("Slides in the show"));
+        questions.add(list.clone());
+        let removes = questions.check("Remove this show", false);
+        self.ask("Custom Shows", &questions, &[("OK", false)], None, move |_, _| {
+            let mut all = shows.clone();
+            let index = index_of(&which);
+            if is_on(&removes) {
+                if index < all.len() {
+                    all.remove(index);
+                }
+            } else {
+                let mut chosen: Vec<i32> = list.selection().selected_indexes().iter().collect();
+                chosen.sort_unstable();
+                let chosen = chosen.iter().filter_map(|index| slides.get(usize::try_from(*index).ok()?));
+                let show = CustomShow {
+                    name: text_of(&name),
+                    id: all
+                        .get(index)
+                        .map_or_else(|| all.iter().map(|show| show.id + 1).max().unwrap_or(0), |show| show.id),
+                    slides: chosen.map(|(uri, _)| uri.clone()).collect(),
+                };
+                if show.slides.is_empty() || show.name.trim().is_empty() {
+                    return false;
+                }
+                match all.get_mut(index) {
+                    // The order of the slides stays when they are the same ones.
+                    Some(known)
+                        if known.slides.len() == show.slides.len()
+                            && show.slides.iter().all(|slide| known.slides.contains(slide)) =>
+                    {
+                        known.name = show.name;
+                    }
+                    Some(known) => *known = show,
+                    None => all.push(show),
+                }
+            }
+            session.edit(|editor| editor.set_custom_shows(&all));
+            true
+        })
+    }
+
+    pub(super) fn ask_for_fonts(&self) -> bool {
+        let Some(session) = self.session() else { return false };
+        let used = session.read(|editor| editor.used_fonts());
+        if used.is_empty() {
+            return false;
+        }
+        let questions = Questions::new();
+        let old = questions.choice("Replace", &used, 0);
+        let new = questions.text("With", "");
+        let first = new.clone().upcast::<InputElement>();
+        self.ask("Replace Font", &questions, &[("Replace", false)], Some(first), move |_, _| {
+            let (new, old) = (text_of(&new), used.get(index_of(&old)));
+            let Some(old) = old.filter(|_| !new.trim().is_empty()) else { return false };
+            session.edit(|editor| editor.replace_font(old, new.trim()));
+            true
+        })
+    }
+}

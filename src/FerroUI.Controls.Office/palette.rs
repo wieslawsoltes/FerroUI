@@ -240,7 +240,8 @@ impl ColorPalette {
         &self.gallery
     }
 
-    fn preview(&self, color: Option<PaletteColor>) {
+    /// Shows a color as the one under the pointer, or none.
+    pub fn preview(&self, color: Option<PaletteColor>) {
         for (_, handler) in self.previewed.snapshot().iter() {
             handler(color);
         }

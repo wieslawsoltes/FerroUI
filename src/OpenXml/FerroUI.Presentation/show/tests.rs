@@ -1,11 +1,13 @@
 use super::*;
 use crate::model::{Presentation, Shape};
+use crate::render::ShapeLook;
 use crate::timing::{Effect, EffectClass, Interaction, Preset, Trigger};
 use ferroui_drawingml::color::DrawingColor;
 use ferroui_drawingml::fill::Fill;
 use ferroui_drawingml::properties::Geometry;
 use ferroui_drawingml::text::TextBody;
 use ferroui_drawingml::transform::{EmuRect, Transform2D};
+use ferroui_geometry::Rect;
 use ferroui_openxml::units::EMU_PER_INCH;
 use ferroui_openxml::{rel, schema};
 use ferroui_platform_core::FerroLocator;
@@ -301,4 +303,44 @@ fn paragraphs_and_words_come_one_by_one() {
     let half = ink(1, duration / 2.0, &timeline);
     assert!(half > 0.0 && half < whole * 0.9, "{half} {whole}");
     assert!((whole - both).abs() < both * 0.02, "{whole} {both}");
+}
+
+/// What an application draws shape by shape is what the whole slide looks like.
+#[test]
+fn shapes_move_without_being_drawn_again() {
+    let (_backend, renderer) = renderer();
+    let (mut presentation, square) = slides(2);
+    let mut timing = Timing::default();
+    timing.effects =
+        ["Fly In", "Wipe"].map(|name| effect(EffectClass::Entrance, name, square, Trigger::Click)).to_vec();
+    set_timing(&mut presentation, 0, &timing);
+    let mut show = show(presentation);
+    show.start_without_transition(&renderer, 0, 0.0);
+    assert_eq!(show.animated_shapes().into_iter().collect::<Vec<_>>(), [square]);
+    let look = |show: &mut SlideShow| {
+        let ShowLook::Slide(sheet, states) = show.look(&renderer) else { panic!("there is a slide") };
+        renderer.look_of(&sheet, sheet.shape(square).unwrap(), &states)
+    };
+    assert_eq!(look(&mut show), ShapeLook::Gone);
+    // After the next click the square is there, and after two it is the next slide that comes.
+    let (sheet, states) = show.look_after_next(&renderer).unwrap();
+    assert_ne!(renderer.look_of(&sheet, sheet.shape(square).unwrap(), &states), ShapeLook::Gone);
+
+    show.next(&renderer);
+    show.advance(&renderer, 100.0);
+    let ShapeLook::Posed { transform, opacity } = look(&mut show) else { panic!("it only moves") };
+    assert!(opacity == 1.0 && (transform.m31, transform.m32) != (0.0, 0.0));
+    let scene = show.scene(&renderer);
+    let bounds = Rect::new(96.0, 96.0, 96.0, 96.0).transform_to_aabb(transform);
+    assert!(scene.bounds().contains_rect(bounds), "{bounds:?} is not in {:?}", scene.bounds());
+
+    show.next(&renderer);
+    show.advance(&renderer, 200.0);
+    let ShapeLook::Drawn(states) = look(&mut show) else { panic!("it is drawn in part") };
+    let sheet = Rc::clone(show.sheet().unwrap());
+    let drawn = renderer.drawn_look(&sheet, sheet.shape(square).unwrap(), &states);
+    assert!(!drawn.is_empty());
+    show.advance(&renderer, 10_000.0);
+    let (next, _) = show.look_after_next(&renderer).unwrap();
+    assert!(!Rc::ptr_eq(&next, &sheet));
 }

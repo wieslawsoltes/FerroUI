@@ -10,6 +10,7 @@
 //! - [`FontBox`] and [`FontSizeBox`].
 //! - [`ShapeGallery`]: the preset shapes.
 //! - [`TableSizePicker`]: the rows and columns of a new table.
+//! - [`SceneTarget`]: what draws a scene of DrawingML into a control.
 //!
 //! The controls have no themes of their own. They take the text color from around them, and are
 //! made of the standard controls, which have the look of the application.
@@ -21,6 +22,7 @@ mod palette;
 mod palette_color;
 mod register_types;
 mod rust_paths;
+mod scene_target;
 mod shapes;
 mod table_size;
 #[cfg(test)]
@@ -31,6 +33,7 @@ pub use fonts::{FontBox, FontSizeBox, FONT_SIZES};
 pub use palette::{recent_colors, remember_color, ColorButton, ColorPalette};
 pub use palette_color::{PaletteColor, STANDARD_COLORS, THEME_COLORS};
 pub use register_types::{register_types, ASSEMBLY};
+pub use scene_target::SceneTarget;
 pub use shapes::{shape_icon, ShapeGallery};
 pub use table_size::TableSizePicker;
 pub use tiles::{Tile, TileGallery, TileGroup};

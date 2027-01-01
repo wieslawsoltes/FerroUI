@@ -1,7 +1,7 @@
 //! Pictures, sounds, videos and links.
 
 use super::{Editor, Selection, TextPlace};
-use crate::model::{Presentation, Shape, ShapeContent, SheetRef};
+use crate::model::{Background, Presentation, Shape, ShapeContent, SheetRef};
 use crate::show::LinkAction;
 use crate::timing::{Effect, MediaCommand, MediaNode, Trigger};
 use ferroui_drawingml::drawing::{Image, ImageContent};
@@ -249,6 +249,16 @@ impl Editor {
             let Some(blip) = editor.picture_blip(data) else { return false };
             let fill = PictureFill { rotates_with_shape: Some(true), ..PictureFill::stretched(blip) };
             editor.set_fill(&Fill::Picture(Box::new(fill)))
+        })
+    }
+
+    /// Makes a picture the background of the selected slides, or of the whole presentation.
+    pub fn set_background_picture(&mut self, data: &Arc<[u8]>, to_all: bool) -> bool {
+        self.run("Format Background", None, |editor| {
+            let Some(blip) = editor.picture_blip(data) else { return false };
+            let fill = Fill::Picture(Box::new(PictureFill::stretched(blip)));
+            let background = Background::Own { fill, effects: Some(Arc::default()), shades_to_title: false };
+            editor.set_background(Some(&background), to_all)
         })
     }
 

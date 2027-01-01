@@ -6,6 +6,13 @@
 
 ferroui_base::ferro_rust_paths! {
     classes: [
+        crate::GradientBar,
+        crate::OutlineView,
+        crate::PresentationEditor,
+        crate::PresenterView,
+        crate::SearchBar,
+        crate::ShowInkLayer,
+        crate::ShowSurface,
         crate::SlideCanvas,
         crate::SlideEditor,
         crate::SlideList,
@@ -14,6 +21,7 @@ ferroui_base::ferro_rust_paths! {
         crate::SlideOverlay,
         crate::SlideRuler,
         crate::SlideSectionHeader,
+        crate::SlideShowView,
         crate::SlideSurface,
         crate::SlideView,
     ],

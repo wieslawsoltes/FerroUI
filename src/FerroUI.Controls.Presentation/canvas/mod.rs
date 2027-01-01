@@ -14,20 +14,23 @@ pub(crate) use keyboard::platform_keys;
 pub use overlay::SlideOverlay;
 pub(crate) use overlay::{brush, pen};
 pub use tools::EditorTool;
+pub(crate) use tools::{ink_shape, INK};
 
 use crate::session::{PresentationSession, SessionChange};
+use crate::show::ShowSurface;
 use crate::surface::SlideSurface;
 use caret::CaretView;
 use ferroui_base::input::text_input::TextInputMethodClient;
 use ferroui_base::input::{Cursor, InputElement, StandardCursorType};
 use ferroui_base::interactivity::InteractiveImpl;
 use ferroui_base::layout::LayoutableImpl;
+use ferroui_base::media::immutable::ImmutableTransform;
 use ferroui_base::media::{DrawingContext, IBrush};
 use ferroui_base::reactive::Subscription;
 use ferroui_base::utilities::HandlerList;
 use ferroui_base::{
-    ferro_class, ferro_impl_classes, instantiate, FerroObjectImpl, Point, Rect, Ref, Size, StyledElementImpl, Vector,
-    Visual, VisualImpl,
+    ferro_class, ferro_impl_classes, instantiate, FerroObjectImpl, Matrix, Point, Rect, Ref, RelativePoint, Size,
+    StyledElementImpl, Vector, Visual, VisualImpl,
 };
 use ferroui_controls::{ControlImpl, Panel, PanelImpl};
 use ferroui_presentation::edit::{Editor, TextPlace};
@@ -69,11 +72,18 @@ pub struct SlideCanvas {
     cursor: Cell<Option<StandardCursorType>>,
     tool_handlers: Rc<HandlerList<dyn Fn()>>,
     /// What is asked for with the right button, and where.
+    #[allow(clippy::type_complexity)]
     menu_handler: RefCell<Option<Rc<dyn Fn(Point)>>>,
     /// The pointer is at another place of the sheet.
     pointer_handler: RefCell<Option<Rc<dyn Fn()>>>,
     /// A double click on something whose text is not edited with it, such as a picture.
+    #[allow(clippy::type_complexity)]
     open_handler: RefCell<Option<Rc<dyn Fn(u32)>>>,
+    /// Shows the comment whose mark was clicked.
+    #[allow(clippy::type_complexity)]
+    comment_handler: RefCell<Option<Rc<dyn Fn(&str)>>>,
+    /// What plays over the sheet.
+    preview: RefCell<Option<Ref<ShowSurface>>>,
 }
 
 ferro_class!(SlideCanvas: Panel);
@@ -108,6 +118,9 @@ impl LayoutableImpl for SlideCanvas {
         let size = Size::new(area.width * zoom + 2.0 * MARGIN, area.height * zoom + 2.0 * MARGIN);
         this.overlay.measure(size);
         this.caret.measure(Size::INFINITY);
+        if let Some(preview) = &*this.preview.borrow() {
+            preview.measure(Size::INFINITY);
+        }
         size
     }
 
@@ -123,6 +136,10 @@ impl LayoutableImpl for SlideCanvas {
         this.surface.arrange(Rect::new(origin.x, origin.y, size.width, size.height));
         this.overlay.arrange(Rect::from_size(final_size));
         this.caret.arrange(Rect::from_size(final_size));
+        if let Some(preview) = &*this.preview.borrow() {
+            preview.arrange(Rect::new(origin.x, origin.y, size.width, size.height));
+            preview.set_render_transform(Some(Rc::new(ImmutableTransform::new(Matrix::create_scale(zoom, zoom)))));
+        }
         if is_moved {
             this.invalidate_visual();
             this.overlay.invalidate_visual();
@@ -173,6 +190,8 @@ impl SlideCanvas {
             menu_handler: RefCell::default(),
             pointer_handler: RefCell::default(),
             open_handler: RefCell::default(),
+            comment_handler: RefCell::default(),
+            preview: RefCell::default(),
         }
     }
 
@@ -269,6 +288,25 @@ impl SlideCanvas {
         shapes.filter(|bounds| bounds.intersects(limit)).fold(paper, |area, bounds| area.union(bounds.intersect(limit)))
     }
 
+    /// Shows something in place of the slide, such as its animations, until there is nothing again.
+    pub(crate) fn set_preview(&self, preview: Option<&Ref<ShowSurface>>) {
+        let children = self.children();
+        if let Some(old) = self.preview.replace(preview.cloned()) {
+            children.remove(old);
+        }
+        if let Some(preview) = preview {
+            preview.set_clip_to_bounds(true);
+            preview.set_render_transform_origin(RelativePoint::TOP_LEFT);
+            children.add(preview.clone());
+        }
+        // What is selected is not part of it.
+        let opacity = if preview.is_some() { 0.0 } else { 1.0 };
+        self.surface.set_opacity(opacity);
+        self.overlay.set_opacity(opacity);
+        self.caret.set_opacity(opacity);
+        self.invalidate_measure();
+    }
+
     pub fn zoom(&self) -> f64 {
         self.zoom.get()
     }
@@ -348,6 +386,11 @@ impl SlideCanvas {
 
     pub(crate) fn set_open_handler(&self, handler: Option<Rc<dyn Fn(u32)>>) {
         *self.open_handler.borrow_mut() = handler;
+    }
+
+    #[allow(clippy::type_complexity)]
+    pub(crate) fn set_comment_handler(&self, handler: Option<Rc<dyn Fn(&str)>>) {
+        *self.comment_handler.borrow_mut() = handler;
     }
 
     /// Scrolls so that a part of the sheet is seen.
