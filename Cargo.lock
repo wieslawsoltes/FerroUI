@@ -1175,6 +1175,7 @@ dependencies = [
  "ferroui-openxml",
  "ferroui-platform-integration",
  "ferroui-printing",
+ "ferroui-spelling",
  "ferroui-word-model",
  "studio-support",
 ]

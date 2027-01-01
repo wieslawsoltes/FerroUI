@@ -45,6 +45,9 @@ fn save(window: &Window, path: &Path) {
 }
 
 fn pictures(folder: &Path, path: Option<&Path>) {
+    // Its waves are in the pictures when there is a dictionary.
+    #[cfg(target_os = "linux")]
+    ferroui_spelling::DictionaryChecker::register();
     let studio = Studio::new();
     let shell = studio.shell();
     if let Some(path) = path {
