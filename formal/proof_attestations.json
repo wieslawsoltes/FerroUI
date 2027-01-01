@@ -5874,6 +5874,16 @@
         "FerroLean.Src.Vello.FerroUIVello.DrawingContextImpl.vello_box_shadow_offset_scales_in_local_space"
       ],
       "reason": "#2594/#2613/#2616: semantics-preserving binary-size refactor (cold VTable sub-tables, StoredSharedPure for cold StyledValues, scalar ValueTypes de-monomorphization with fast same-type path, lazy composition/backdrop hooks, MarkupType thunk dedup, Vello feature gating, and generated C ABI/composition sync); all framework and dotnet-native tests pass."
+    },
+    {
+      "unit": "src/Markup/FerroUI.Markup.Xaml.WinUI",
+      "files": [
+        "src/Markup/FerroUI.Markup.Xaml.WinUI/fixtures/winui_bindings.generated.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.Markup.FerroUIMarkupXamlWinUI.FerroUIMarkupXamlWinUIFixtures.winui_fixture_documents_5_pairwise_distinct"
+      ],
+      "reason": "#2594: regenerated compiled XAML binding fixture with #[optimize(size)] function attributes emitted by rust_emitter; zero semantic or dispatch-table change."
     }
   ]
 }

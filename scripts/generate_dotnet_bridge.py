@@ -3444,8 +3444,8 @@ def csharp_peers() -> str:
         return source[start:source.index("\n}\n", start)]
 
     def members(text: str) -> list:
-        found = re.findall(r"^        (\d+) (\w+)\((.*?)\) -> (.*),$", text, re.M)
-        return [(int(number), pascal(name), [part.split(": ") for part in taken.split(", ") if part], returned) for number, name, taken, returned in found]
+        found = re.findall(r"^ {8,12}(\d+) (\w+)\((.*?)\) -> (.*),$", text, re.M)
+        return sorted([(int(number), pascal(name), [part.split(": ") for part in taken.split(", ") if part], returned) for number, name, taken, returned in found], key=lambda item: item[0])
 
     def given(taken: list, value: str) -> list:
         """What is read from a value for the arguments: two of them are in two numbers."""
