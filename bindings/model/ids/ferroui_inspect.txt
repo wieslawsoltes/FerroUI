@@ -67,3 +67,9 @@
 66	method ferroui_inspect::target::Target::hide_highlight
 67	method ferroui_inspect::VisualFinding::code
 68	method ferroui_inspect::VisualFinding::message
+69	function ferroui_inspect::unregister_action
+70	struct ferroui_inspect::target::SemanticBounds
+71	struct ferroui_inspect::target::SemanticNode
+72	struct ferroui_inspect::target::SemanticSnapshot
+73	function ferroui_inspect::target::aria_role_for_peer
+74	static_method ferroui_inspect::Inspector::screenshot_clipped

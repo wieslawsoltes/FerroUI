@@ -66753,6 +66753,42 @@
       "file": "src/FerroUI.Host.CApi/src/renderer.rs",
       "law": "FerroLean.Src.FerroUIHostCApi.Root.host_capi_ttc_face_offset_alignment",
       "pattern": "opts\\.gpu_backend = ferroui_render::skia::SkiaGpuBackendPreference::Ganesh;"
+    },
+    {
+      "id": "src.ferro_ui_inspect.target_semantic_snapshot_and_aria_role",
+      "file": "src/FerroUI.Inspect/target.rs",
+      "law": "FerroLean.Src.FerroUIInspect.RootFiles.target_rect_extents_nonneg",
+      "pattern": "pub fn semantic_snapshot\\(&mut self\\) -> InspectResult<SemanticSnapshot>"
+    },
+    {
+      "id": "src.ferro_ui_inspect.screenshot_clipped_bounds",
+      "file": "src/FerroUI.Inspect/lib.rs",
+      "law": "FerroLean.Src.FerroUIInspect.Root.inspect_union_schema_blocks_object_and_oversize_string",
+      "pattern": "pub fn screenshot_clipped\\("
+    },
+    {
+      "id": "src.ferro_ui_dev_tools.cdp_ferroui_get_snapshot",
+      "file": "src/FerroUI.DevTools/protocol.rs",
+      "law": "FerroLean.Src.FerroUIDevTools.Root.devtools_cdp_depth_bounded",
+      "pattern": "\\\"FerroUI\\.getSnapshot\\\" =>"
+    },
+    {
+      "id": "src.ferro_ui_dev_tools.server_start_from_env",
+      "file": "src/FerroUI.DevTools/server.rs",
+      "law": "FerroLean.Src.FerroUIDevTools.RootFiles.server_operation_discriminants_valid",
+      "pattern": "pub fn start_from_env\\(\\) -> Option<io::Result<Self>>"
+    },
+    {
+      "id": "src.ferro_ui_c_api_frameworks.inspect_generated_screenshot_clipped_and_aria_role",
+      "file": "src/FerroUI.CApi.Frameworks/generated/inspect.rs",
+      "law": "FerroLean.Src.FerroUICApiFrameworks.Include.capi_frameworks_header_inspect_contract",
+      "pattern": "pub unsafe extern \"C\" fn ferro_inspector_screenshot_clipped\\("
+    },
+    {
+      "id": "src.ferro_ui_c_api_frameworks.inspect_header_semantic_bounds_and_clipped_screenshot",
+      "file": "src/FerroUI.CApi.Frameworks/include/ferroui_inspect.h",
+      "law": "FerroLean.Src.FerroUICApiFrameworks.Include.capi_frameworks_header_inspect_contract",
+      "pattern": "typedef struct FerroInspectSemanticBounds"
     }
   ]
 }

@@ -72264,7 +72264,7 @@
    "doc": "Whether the user can zoom the content of a scroll viewer (WinUI `Microsoft.UI.Xaml.Controls.ZoomMode`; not upstream, see docs/porting/winui-composition.md, phase 7)."
   }
  ],
- "model_fingerprint": -5370841090229933181,
+ "model_fingerprint": -2197188337689247384,
  "generated_areas": [
   {
    "name": "base",
@@ -103693,14 +103693,17 @@
     "FerroInspectBoxModel",
     "FerroInspectLayoutBounds",
     "FerroInspectLayoutViewport",
-    "FerroInspectPermissions"
+    "FerroInspectPermissions",
+    "FerroInspectSemanticBounds"
    ],
    "functions": [
+    "ferro_inspect_unregister_action",
     "ferro_inspect_property_name",
     "ferro_inspect_display_value",
     "ferro_inspect_keyboard_focus",
     "ferro_inspect_keyboard_input",
     "ferro_inspect_display_property_value",
+    "ferro_inspect_aria_role_for_peer",
     "ferro_inspect_check_visual",
     "ferro_inspect_check_visual_with_layout",
     "ferro_property_info_priority_name",
@@ -103722,6 +103725,7 @@
     "ferro_inspector_parse_selector",
     "ferro_inspector_box_model",
     "ferro_inspector_screenshot",
+    "ferro_inspector_screenshot_clipped",
     "ferro_inspector_highlight",
     "ferro_measured_overflow_summary",
     "ferro_measured_overflow_message",

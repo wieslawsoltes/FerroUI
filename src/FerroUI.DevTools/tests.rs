@@ -331,3 +331,634 @@ fn performance_metrics_are_the_labelled_memory_counters() {
     assert!(visuals["value"].as_u64().unwrap() >= 3);
     command(&mut session, "Performance.disable", json!({}));
 }
+
+#[test]
+fn semantic_snapshot_css_attribute_selectors_and_dom_extensions() {
+    let _lock = TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    let (_app, window, _, button, text) = fixture();
+    window.set_title(Some("DevTools Showcase".into()));
+    let mut session = CdpSession::new(&window.upcast::<TopLevel>(), "1");
+
+    // FerroUI.getSnapshot returns semantic nodes with ARIA roles, bounds, and test IDs.
+    let snap = command(&mut session, "FerroUI.getSnapshot", json!({}));
+    assert_eq!(snap["revision"], 1);
+    assert_eq!(snap["title"], "DevTools Showcase");
+    let nodes = snap["nodes"].as_array().unwrap();
+    let btn_node = nodes
+        .iter()
+        .find(|n| n["testId"] == "clickMe")
+        .expect("button semantic node");
+    assert_eq!(btn_node["controlType"], "Button");
+    assert_eq!(btn_node["role"], "button");
+    assert_eq!(btn_node["enabled"], true);
+    let btn_id = btn_node["nodeId"].as_u64().unwrap();
+
+    // Monotonic revision increments on subsequent snapshots.
+    let snap2 = command(&mut session, "FerroUI.getSnapshot", json!({}));
+    assert_eq!(snap2["revision"], 2);
+
+    // CSS attribute selectors query by data-testid, role, and data-ferroui-type.
+    assert_eq!(find(&mut session, r#"[data-testid="clickMe"]"#), btn_id);
+    assert_eq!(find(&mut session, r#"Button[role="button"]"#), btn_id);
+    let editor_id = find(&mut session, r#"[data-ferroui-type="TextBox"]"#);
+    assert!(editor_id > 0);
+
+    // DOM.resolveNode <-> DOM.requestNode roundtrip.
+    let resolved = command(&mut session, "DOM.resolveNode", json!({"nodeId": btn_id}));
+    let obj_id = resolved["object"]["objectId"].as_str().unwrap();
+    assert_eq!(obj_id, format!("ferroui-node:{btn_id}"));
+    let req = command(&mut session, "DOM.requestNode", json!({"objectId": obj_id}));
+    assert_eq!(req["nodeId"], btn_id);
+
+    // DOM.getOuterHTML & DOM.getFlattenedDocument.
+    let html = command(&mut session, "DOM.getOuterHTML", json!({"nodeId": btn_id}));
+    let markup = html["outerHTML"].as_str().unwrap();
+    assert!(markup.contains("<Button"), "outerHTML: {markup}");
+    assert!(markup.contains(r#"data-testid="clickMe""#), "outerHTML: {markup}");
+    let flat = command(&mut session, "DOM.getFlattenedDocument", json!({"depth": -1}));
+    assert!(flat["nodes"].as_array().unwrap().len() >= 4);
+
+    // DOM.performSearch / getSearchResults / discardSearchResults.
+    let search = command(&mut session, "DOM.performSearch", json!({"query": "clickMe"}));
+    let search_id = search["searchId"].as_str().unwrap().to_owned();
+    let count = search["resultCount"].as_u64().unwrap();
+    assert!(count >= 1);
+    let results = command(
+        &mut session,
+        "DOM.getSearchResults",
+        json!({"searchId": search_id, "fromIndex": 0, "toIndex": count}),
+    );
+    assert!(results["nodeIds"]
+        .as_array()
+        .unwrap()
+        .contains(&json!(btn_id)));
+    command(
+        &mut session,
+        "DOM.discardSearchResults",
+        json!({"searchId": search_id}),
+    );
+
+    // DOM.scrollIntoViewIfNeeded and FerroUI.invokePattern (set_value).
+    command(
+        &mut session,
+        "DOM.scrollIntoViewIfNeeded",
+        json!({"nodeId": btn_id}),
+    );
+    command(
+        &mut session,
+        "FerroUI.invokePattern",
+        json!({"nodeId": editor_id, "pattern": "set_value", "value": "Updated via pattern"}),
+    );
+    assert_eq!(text.text().as_deref(), Some("Updated via pattern"));
+    let _ = button;
+}
+
+#[test]
+fn emulation_navigation_actions_accessibility_and_browser_bounds() {
+    let _lock = TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    let (_app, window, _, _, _) = fixture();
+    let mut session = CdpSession::new(&window.clone().upcast::<TopLevel>(), "1");
+
+    // Emulation.setDeviceMetricsOverride resizes the window.
+    command(
+        &mut session,
+        "Emulation.setDeviceMetricsOverride",
+        json!({"width": 640, "height": 480, "deviceScaleFactor": 1, "mobile": false}),
+    );
+    assert_eq!(window.width(), 640.0);
+    assert_eq!(window.height(), 480.0);
+
+    // Emulation.setEmulatedMedia switches color scheme cleanly.
+    command(
+        &mut session,
+        "Emulation.setEmulatedMedia",
+        json!({"features": [{"name": "prefers-color-scheme", "value": "dark"}]}),
+    );
+    command(
+        &mut session,
+        "Emulation.setEmulatedMedia",
+        json!({"features": [{"name": "prefers-color-scheme", "value": ""}]}),
+    );
+
+    // Custom FerroUI actions via FerroUI.invokeAction / listActions.
+    register_action("test.echo", |args| Ok(json!({"echo": args})));
+    let actions = command(&mut session, "FerroUI.listActions", json!({}));
+    assert!(actions["actions"]
+        .as_array()
+        .unwrap()
+        .contains(&json!("test.echo")));
+    let echoed = command(
+        &mut session,
+        "FerroUI.invokeAction",
+        json!({"name": "test.echo", "args": {"k": 42}}),
+    );
+    assert_eq!(echoed["result"]["echo"]["k"], 42);
+    unregister_action("test.echo");
+
+    // Page.navigate accepts ferroui://, records history, and rejects external URLs.
+    command(&mut session, "Page.enable", json!({}));
+    let nav = command(
+        &mut session,
+        "Page.navigate",
+        json!({"url": "ferroui://page/settings"}),
+    );
+    assert_eq!(nav["frameId"], "1");
+    let history = command(&mut session, "Page.getNavigationHistory", json!({}));
+    assert_eq!(history["currentIndex"], 1);
+    assert_eq!(history["entries"][1]["url"], "ferroui://page/settings");
+    let initial_entry_id = history["entries"][0]["id"].as_u64().unwrap();
+    command(
+        &mut session,
+        "Page.navigateToHistoryEntry",
+        json!({"entryId": initial_entry_id}),
+    );
+    let history_back = command(&mut session, "Page.getNavigationHistory", json!({}));
+    assert_eq!(history_back["currentIndex"], 0);
+    let bad_nav = session.handle(
+        r#"{"id":9,"method":"Page.navigate","params":{"url":"https://example.org"}}"#,
+    );
+    assert_eq!(bad_nav[0]["error"]["code"], -32602);
+
+    // Page.reload invokes optional ferroui.reload action and emits lifecycle events.
+    let reloaded = std::rc::Rc::new(std::cell::Cell::new(false));
+    let reloaded_flag = reloaded.clone();
+    register_action("ferroui.reload", move |_| {
+        reloaded_flag.set(true);
+        Ok(json!({"reloaded": true}))
+    });
+    let reload_msgs = session.handle(r#"{"id":10,"method":"Page.reload","params":{}}"#);
+    assert!(reload_msgs[0].get("error").is_none());
+    assert!(reloaded.get());
+    assert!(reload_msgs
+        .iter()
+        .any(|m| m["method"] == "Page.frameNavigated"));
+    assert!(reload_msgs
+        .iter()
+        .any(|m| m["method"] == "Page.loadEventFired"
+            && m["params"]["timestamp"].as_f64().unwrap_or(0.0) > 1_000_000_000.0));
+    unregister_action("ferroui.reload");
+
+    // Emulation.clearDeviceMetricsOverride restores original viewport dimensions.
+    command(&mut session, "Emulation.clearDeviceMetricsOverride", json!({}));
+    assert_eq!(window.width(), 400.0);
+    assert_eq!(window.height(), 300.0);
+
+    // Accessibility.getRootAXNode and WAI-ARIA role matching in queryAXTree.
+    let root_ax = command(&mut session, "Accessibility.getRootAXNode", json!({}));
+    assert!(root_ax["node"]["nodeId"].is_string());
+    let buttons_ax = command(
+        &mut session,
+        "Accessibility.queryAXTree",
+        json!({"role": "button"}),
+    );
+    assert!(!buttons_ax["nodes"].as_array().unwrap().is_empty());
+
+    // FerroUI.getFrameStats and FerroUI.visualAudit.
+    let stats = command(&mut session, "FerroUI.getFrameStats", json!({}));
+    assert!(stats["nodeId"].is_u64());
+    assert!(stats["renderUpdates"].is_u64());
+    let audit = command(&mut session, "FerroUI.visualAudit", json!({}));
+    assert!(audit["findings"].is_array());
+
+    // Browser window bounds & Target.activateTarget.
+    let mut browser = Browser::new();
+    let target = browser.register(&window.clone().upcast());
+    let conn = browser.connect(None).unwrap();
+    let win_info = browser.handle(
+        conn,
+        &json!({"id":1,"method":"Browser.getWindowForTarget","params":{"targetId":target}}).to_string(),
+    );
+    let win_id = win_info[0]["result"]["windowId"].as_u64().unwrap();
+    let set_bounds = browser.handle(
+        conn,
+        &json!({"id":2,"method":"Browser.setWindowBounds","params":{"windowId":win_id,"bounds":{"width":720,"height":540}}}).to_string(),
+    );
+    assert!(set_bounds[0].get("error").is_none());
+    assert_eq!(window.width(), 720.0);
+    assert_eq!(window.height(), 540.0);
+    let act = browser.handle(
+        conn,
+        &json!({"id":3,"method":"Target.activateTarget","params":{"targetId":target}}).to_string(),
+    );
+    assert!(act[0].get("error").is_none());
+    browser.disconnect(conn);
+}
+
+#[test]
+fn round2_edge_cases_selectors_password_redaction_depth_zero_and_touch_emulation() {
+    let _lock = TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    let (_app, window, _panel, _button, text) = fixture();
+    text.set_password_char('*');
+    text.set_text(Some("top-secret"));
+    let mut session = CdpSession::new(&window.clone().upcast::<TopLevel>(), "1");
+
+    // Password value must be redacted in semantic snapshot and AX tree.
+    let snap = command(&mut session, "FerroUI.getSnapshot", json!({}));
+    let nodes = snap["nodes"].as_array().unwrap();
+    let editor = nodes
+        .iter()
+        .find(|n| n["testId"] == "editor")
+        .expect("editor semantic node");
+    assert!(
+        editor.get("value").is_none() || editor["value"].is_null(),
+        "password text must not leak in snapshot: {editor}"
+    );
+    let ax = command(&mut session, "Accessibility.getFullAXTree", json!({}));
+    for n in ax["nodes"].as_array().unwrap() {
+        assert_ne!(n["value"]["value"], "top-secret");
+    }
+
+    // Read-only TextBox rejects set_value pattern.
+    let editor_id = editor["nodeId"].as_u64().unwrap();
+    text.set_is_read_only(true);
+    let ro_resp = session.handle(
+        &json!({"id":2,"method":"FerroUI.invokePattern","params":{"nodeId":editor_id,"pattern":"set_value","value":"hacked"}}).to_string(),
+    );
+    assert!(ro_resp[0].get("error").is_some());
+    assert_eq!(text.text().as_deref(), Some("top-secret"));
+
+    // Multi-byte UTF-8 backslash selector must not panic and case-insensitive attr selector works.
+    let _ = session.handle(
+        &json!({"id":3,"method":"DOM.querySelectorAll","params":{"nodeId":1,"selector":"[data-testid=\"\\é\"]"}}).to_string(),
+    );
+    let ci_id = find(&mut session, r#"[data-testid="CLICKME" i]"#);
+    assert!(ci_id > 0);
+    // Native FerroUI property selector fallback still works.
+    let native_id = find(&mut session, "Button[IsEnabled=True]");
+    assert_eq!(native_id, ci_id);
+
+    // DOM.getDocument enforces the formally verified depth in {-1} ∪ [1, 256], while
+    // DOM.describeNode accepts depth: 0 to describe a node without child expansion.
+    let doc0_err = session.handle(r#"{"id":3,"method":"DOM.getDocument","params":{"depth":0}}"#);
+    assert!(doc0_err[0].get("error").is_some());
+    let desc0 = command(
+        &mut session,
+        "DOM.describeNode",
+        json!({"nodeId": 1, "depth": 0}),
+    );
+    assert_eq!(desc0["node"]["nodeId"], 1);
+    assert!(desc0["node"].get("children").is_none());
+
+    // Null params accepted as empty object.
+    let null_params = session.handle(r#"{"id":4,"method":"FerroUI.listActions","params":null}"#);
+    assert!(null_params[0].get("error").is_none());
+
+    // Input.emulateTouchFromMouseEvent is supported.
+    command(
+        &mut session,
+        "Input.emulateTouchFromMouseEvent",
+        json!({"type": "mousePressed", "x": 10, "y": 10, "button": "left"}),
+    );
+    command(
+        &mut session,
+        "Input.emulateTouchFromMouseEvent",
+        json!({"type": "mouseReleased", "x": 10, "y": 10, "button": "left"}),
+    );
+}
+
+#[test]
+fn round3_core_cdp_hardening_tests() {
+    let _lock = TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    let (_app, window, panel, _button, text) = fixture();
+    let label = ferroui_controls::TextBlock::new();
+    label.set_name(Some("staticLabel".into()));
+    label.set_text(Some("Static"));
+    panel.children().add(label.clone());
+    window.measure(Size::new(400.0, 300.0));
+    window.arrange(ferroui_base::Rect::new(0.0, 0.0, 400.0, 300.0));
+
+    let mut session = CdpSession::new(&window.clone().upcast::<TopLevel>(), "1");
+
+    // 1. select_all works on enabled TextBox and selects full text.
+    text.set_text(Some("Hello World"));
+    let editor_id = find(&mut session, "#editor");
+    command(
+        &mut session,
+        "FerroUI.invokePattern",
+        json!({"nodeId": editor_id, "pattern": "select_all"}),
+    );
+    assert_eq!(text.selected_text(), "Hello World");
+
+    // Disabled TextBox rejects set_value, and static TextBlock rejects set_value.
+    text.set_is_enabled(false);
+    let dis_err = session.handle(
+        &json!({"id": 2, "method": "FerroUI.invokePattern", "params": {"nodeId": editor_id, "pattern": "set_value", "value": "nope"}}).to_string(),
+    );
+    assert!(dis_err[0].get("error").is_some());
+    assert_eq!(text.text().as_deref(), Some("Hello World"));
+    text.set_is_enabled(true);
+
+    let label_id = find(&mut session, "#staticLabel");
+    let lbl_err = session.handle(
+        &json!({"id": 3, "method": "FerroUI.invokePattern", "params": {"nodeId": label_id, "pattern": "set_value", "value": "hack"}}).to_string(),
+    );
+    assert!(lbl_err[0].get("error").is_some());
+    assert_eq!(label.text().as_deref(), Some("Static"));
+
+    // 2. Password redaction in getProperties and getComputedStyleForNode.
+    text.set_password_char('*');
+    text.set_text(Some("hunter2"));
+    let props = command(&mut session, "FerroUI.getProperties", json!({"nodeId": editor_id}));
+    let props_str = props.to_string();
+    assert!(!props_str.contains("hunter2"), "password leaked in getProperties: {props_str}");
+    let css = command(
+        &mut session,
+        "CSS.getComputedStyleForNode",
+        json!({"nodeId": editor_id}),
+    );
+    assert!(!css.to_string().contains("hunter2"));
+
+    // 3. Emulation.setEmulatedMedia sets and resets prefers-color-scheme, rejects non-array.
+    command(
+        &mut session,
+        "Emulation.setEmulatedMedia",
+        json!({"features": [{"name": "prefers-color-scheme", "value": "dark"}]}),
+    );
+    assert!(window.requested_theme_variant().is_some());
+    command(
+        &mut session,
+        "Emulation.setEmulatedMedia",
+        json!({"features": []}),
+    );
+    assert!(window.requested_theme_variant().is_none());
+    let bad_media = session.handle(
+        &json!({"id": 4, "method": "Emulation.setEmulatedMedia", "params": {"features": "dark"}})
+            .to_string(),
+    );
+    assert_eq!(bad_media[0]["error"]["code"], -32602);
+
+    // 4. DOM.getFlattenedDocument includes parentId: 1 on root element.
+    let flat = command(&mut session, "DOM.getFlattenedDocument", json!({"depth": 2}));
+    let flat_nodes = flat["nodes"].as_array().unwrap();
+    assert!(flat_nodes.len() >= 2);
+    assert_eq!(flat_nodes[0]["nodeId"], 1);
+    assert_eq!(flat_nodes[1]["parentId"], 1);
+
+    // 5. Optional null params & validation on getOuterHTML and queryAXTree.
+    let html = command(
+        &mut session,
+        "DOM.getOuterHTML",
+        json!({"nodeId": null, "backendNodeId": null}),
+    );
+    assert!(html["outerHTML"].as_str().unwrap().contains("Window"));
+    let ax_null = command(
+        &mut session,
+        "Accessibility.queryAXTree",
+        json!({"nodeId": null, "role": "button"}),
+    );
+    assert!(!ax_null["nodes"].as_array().unwrap().is_empty());
+    let ax_bad = session.handle(
+        &json!({"id": 5, "method": "Accessibility.queryAXTree", "params": {"role": 123}})
+            .to_string(),
+    );
+    assert_eq!(ax_bad[0]["error"]["code"], -32602);
+
+    // 6. Empty CSS attr operators never match.
+    for sel in [r#"[data-testid^=""]"#, r#"[data-testid$=""]"#, r#"[data-testid*=""]"#] {
+        let res = command(
+            &mut session,
+            "DOM.querySelectorAll",
+            json!({"nodeId": 1, "selector": sel}),
+        );
+        assert!(res["nodeIds"].as_array().unwrap().is_empty(), "{sel} matched");
+    }
+
+    // 7. Input edge cases: char with CR ignored, W3C special keys, touchCancel with points.
+    command(
+        &mut session,
+        "Input.dispatchKeyEvent",
+        json!({"type": "char", "text": "\r"}),
+    );
+    for key in ["Enter", "PrintScreen", "Numpad0", "NumpadEnter", "Unidentified"] {
+        command(
+            &mut session,
+            "Input.dispatchKeyEvent",
+            json!({"type": "keyDown", "key": key}),
+        );
+    }
+    command(
+        &mut session,
+        "Input.dispatchTouchEvent",
+        json!({"type": "touchStart", "touchPoints": [{"id": 1, "x": 20, "y": 20}]}),
+    );
+    command(
+        &mut session,
+        "Input.dispatchTouchEvent",
+        json!({"type": "touchCancel", "touchPoints": [{"id": 1, "x": 20, "y": 20}]}),
+    );
+    command(
+        &mut session,
+        "Input.dispatchMouseEvent",
+        json!({"type": "mousePressed", "x": 20, "y": 20, "button": "left", "clickCount": 1}),
+    );
+    command(
+        &mut session,
+        "Input.dispatchMouseEvent",
+        json!({"type": "mouseMoved", "x": 25, "y": 20}),
+    );
+    command(
+        &mut session,
+        "Input.dispatchMouseEvent",
+        json!({"type": "mouseReleased", "x": 25, "y": 20, "button": "left", "clickCount": 1}),
+    );
+
+    // 8. Browser session validation, attached flag, and detached target persistence across poll.
+    let mut browser = Browser::new();
+    let tid = browser.register(&window.clone().upcast::<TopLevel>());
+    let conn = browser.connect(None).unwrap();
+    let bad_sess = browser.handle(
+        conn,
+        &json!({"id": 10, "sessionId": "nonexistent", "method": "Browser.getVersion", "params": {}})
+            .to_string(),
+    );
+    assert!(bad_sess[0].get("error").is_some());
+
+    let auto = browser.handle(
+        conn,
+        &json!({"id": 11, "method": "Target.setAutoAttach", "params": {"autoAttach": true, "flatten": true}})
+            .to_string(),
+    );
+    let attached_ev = auto
+        .iter()
+        .find(|m| m["method"] == "Target.attachedToTarget")
+        .expect("auto attached");
+    assert_eq!(attached_ev["params"]["targetInfo"]["attached"], true);
+    let sid = attached_ev["params"]["sessionId"].as_str().unwrap().to_owned();
+
+    // Empty sessionId is rejected.
+    let empty_det = browser.handle(
+        conn,
+        &json!({"id": 12, "method": "Target.detachFromTarget", "params": {"sessionId": ""}})
+            .to_string(),
+    );
+    assert_eq!(empty_det[0]["error"]["code"], -32602);
+
+    // Detach by omitting params.sessionId when sent on the flattened session itself.
+    let det = browser.handle(
+        conn,
+        &json!({"id": 13, "sessionId": sid, "method": "Target.detachFromTarget", "params": {}})
+            .to_string(),
+    );
+    assert!(det[0].get("error").is_none());
+
+    // Subsequent poll must NOT auto-reattach the explicitly detached target.
+    let polled = browser.poll(conn);
+    assert!(
+        !polled.iter().any(|m| m["method"] == "Target.attachedToTarget"),
+        "detached target was re-attached: {polled:?}"
+    );
+    let targets = browser.handle(
+        conn,
+        &json!({"id": 14, "method": "Target.getTargets", "params": {}}).to_string(),
+    );
+    let info = targets[0]["result"]["targetInfos"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|t| t["targetId"] == tid)
+        .unwrap();
+    assert_eq!(info["attached"], false);
+    browser.disconnect(conn);
+}
+
+#[test]
+fn password_selector_oracle_and_password_char_clear_are_blocked() {
+    use ferroui_base::input::text_input::{TextInputContentType, TextInputOptions};
+
+    let _lock = TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    let (_app, window, panel, _button, text) = fixture();
+    text.set_password_char('*');
+    text.set_text(Some("SuperSecret42"));
+
+    // Also add a second TextBox marked as password purely via TextInputOptions.ContentType.
+    let pin_box = TextBox::new();
+    pin_box.set_name(Some("pinEditor".into()));
+    TextInputOptions::set_content_type(&pin_box.clone().upcast(), TextInputContentType::Pin);
+    pin_box.set_text(Some("9876"));
+    panel.children().add(pin_box.clone());
+    window.measure(Size::new(400.0, 300.0));
+    window.arrange(ferroui_base::Rect::new(0.0, 0.0, 400.0, 300.0));
+
+    let mut session = CdpSession::new(&window.clone().upcast::<TopLevel>(), "1");
+    let editor_id = find(&mut session, "#editor");
+    let pin_id = find(&mut session, "#pinEditor");
+
+    // 1. Live Selector::match_ must NOT act as an oracle on password Text/Value properties.
+    for selector in [
+        "TextBox[Text=SuperSecret42]",
+        "TextBox:not(TextBox[Text=WrongValue])",
+        "TextBox[Text=9876]",
+    ] {
+        let res = command(
+            &mut session,
+            "DOM.querySelectorAll",
+            json!({"nodeId": 1, "selector": selector}),
+        );
+        let ids = res["nodeIds"].as_array().unwrap();
+        assert!(
+            !ids.contains(&json!(editor_id)) && !ids.contains(&json!(pin_id)),
+            "password oracle matched via selector '{selector}': {ids:?}"
+        );
+    }
+    let attached_oracle = session.handle(
+        &json!({"id": 9, "method": "DOM.querySelectorAll", "params": {"nodeId": 1, "selector": "TextBox[(TextBox.Text)=SuperSecret42]"}}).to_string(),
+    );
+    assert!(
+        attached_oracle[0].get("error").is_some()
+            || attached_oracle[0]["result"]["nodeIds"]
+                .as_array()
+                .is_some_and(|ids| !ids.contains(&json!(editor_id))),
+        "attached-property password oracle leaked: {attached_oracle:?}"
+    );
+
+    // 2. DOM.performSearch must NOT return the password node when searching for plaintext.
+    let search = command(
+        &mut session,
+        "DOM.performSearch",
+        json!({"query": "SuperSecret42"}),
+    );
+    assert_eq!(search["resultCount"], 0);
+
+    // 3. Clearing or weakening PasswordChar / ContentType / RevealPassword=true via DevTools is rejected.
+    let clear_err = session.handle(
+        &json!({"id": 10, "method": "FerroUI.setProperty", "params": {"nodeId": editor_id, "name": "PasswordChar", "clear": true}}).to_string(),
+    );
+    assert!(clear_err[0].get("error").is_some(), "clear PasswordChar succeeded: {clear_err:?}");
+    assert_eq!(text.password_char(), '*');
+
+    let set_zero_err = session.handle(
+        &json!({"id": 11, "method": "DOM.setAttributeValue", "params": {"nodeId": editor_id, "name": "PasswordChar", "value": ""}}).to_string(),
+    );
+    assert!(set_zero_err[0].get("error").is_some());
+    assert_eq!(text.password_char(), '*');
+
+    let reveal_err = session.handle(
+        &json!({"id": 12, "method": "FerroUI.setProperty", "params": {"nodeId": editor_id, "name": "RevealPassword", "value": true}}).to_string(),
+    );
+    assert!(reveal_err[0].get("error").is_some());
+
+    // 4. ContentType=Pin TextBox is also marked isPassword and redacted in snapshot & properties.
+    let snap = command(&mut session, "FerroUI.getSnapshot", json!({}));
+    let pin_node = snap["nodes"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|n| n["testId"] == "pinEditor")
+        .expect("pinEditor node");
+    assert_eq!(pin_node["isPassword"], true);
+    assert!(pin_node.get("value").is_none() || pin_node["value"].is_null());
+    let pin_props = command(&mut session, "FerroUI.getProperties", json!({"nodeId": pin_id}));
+    assert!(!pin_props.to_string().contains("9876"));
+}
+
+#[test]
+fn browser_handle_reentrant_allows_nested_cdp_commands_during_action_and_pattern() {
+    use std::cell::RefCell;
+
+    let _lock = TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    let (_app, window, _panel, _button, _text) = fixture();
+    let browser = Rc::new(RefCell::new(Browser::new()));
+    let target = browser.borrow_mut().register(&window.clone().upcast());
+    let conn = browser.borrow_mut().connect(Some(&target)).unwrap();
+
+    // Register a custom action that simulates a modal dialog reentering Browser::handle_reentrant.
+    let nested_browser = browser.clone();
+    register_action("test.reenter", move |_| {
+        let nested = Browser::handle_reentrant(
+            &nested_browser,
+            conn,
+            r#"{"id":99,"method":"DOM.getDocument","params":{"depth":1}}"#,
+        );
+        assert!(
+            nested[0].get("error").is_none(),
+            "nested CDP call failed inside action: {nested:?}"
+        );
+        Ok(json!({"nestedRootNodeType": nested[0]["result"]["root"]["nodeType"]}))
+    });
+
+    let outer = Browser::handle_reentrant(
+        &browser,
+        conn,
+        r#"{"id":1,"method":"FerroUI.invokeAction","params":{"name":"test.reenter"}}"#,
+    );
+    unregister_action("test.reenter");
+    assert!(outer[0].get("error").is_none(), "outer call failed: {outer:?}");
+    assert_eq!(outer[0]["result"]["result"]["nestedRootNodeType"], 9);
+
+    // Also verify failing ferroui.navigate action propagates error instead of swallowing it.
+    register_action("ferroui.navigate", |_| Err("route rejected".into()));
+    let nav_err = Browser::handle_reentrant(
+        &browser,
+        conn,
+        r#"{"id":2,"method":"Page.navigate","params":{"url":"ferroui://bad"}}"#,
+    );
+    unregister_action("ferroui.navigate");
+    assert!(
+        nav_err[0].get("error").is_some(),
+        "failing ferroui.navigate error was swallowed: {nav_err:?}"
+    );
+    browser.borrow_mut().disconnect(conn);
+}
+
+
+

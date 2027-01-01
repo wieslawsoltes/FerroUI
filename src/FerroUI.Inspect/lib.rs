@@ -26,14 +26,18 @@ use ferroui_base::data::core::{ValueType, ValueTypes};
 use ferroui_base::data::{BindingOperations, BindingPriority};
 use ferroui_base::diagnostics::FerroObjectDiagnosticExtensions;
 use ferroui_base::layout::Layoutable;
-use ferroui_base::media::imaging::{PngBitmapEncoderOptions, RenderTargetBitmap};
+use ferroui_base::media::imaging::{
+    BitmapEncoderOptions, CompressionLevel, JpegBitmapEncoderOptions, PngBitmapEncoderOptions,
+    RenderTargetBitmap,
+};
 use ferroui_base::media::{Colors, SolidColorBrush};
 use ferroui_base::reactive::{Disposable, IDisposable};
+use ferroui_base::rendering::ImmediateRenderer;
 use ferroui_base::styling::{ControlTheme, Selector, Style};
 use ferroui_base::threading::Dispatcher;
 use ferroui_base::{
-    BoxedValue, FerroObject, FerroProperty, FerroPropertyRegistry, PixelSize, Point, Rect, Ref,
-    StyledElement, Thickness, TypeInfo, Vector, Visual, WeakRef,
+    BoxedValue, FerroObject, FerroProperty, FerroPropertyRegistry, Matrix, PixelSize, Point, Rect,
+    Ref, StyledElement, Thickness, TypeInfo, Vector, Visual, WeakRef,
 };
 use ferroui_controls::automation::peers::{AutomationPeer, ControlAutomationPeer};
 use ferroui_controls::primitives::{AdornerLayer, TemplatedControl};
@@ -138,14 +142,61 @@ impl Drop for Highlight {
     }
 }
 
+/// Type-erased UI-thread custom application action callback shared across CDP, MCP, and Automation.
+pub type ActionHandler = Rc<dyn Fn(&Value) -> Result<Value, String>>;
+
 ferroui_base::ferro_thread_local! {
     static SHARED: RefCell<Option<Rc<RefCell<Inspector>>>> = const { RefCell::new(None) };
+    static ACTIONS: RefCell<HashMap<String, ActionHandler>> = RefCell::new(HashMap::new());
+}
+
+/// Registers an application-defined action callable from CDP (`FerroUI.invokeAction`), MCP,
+/// and automation hosts. Must be called on the UI thread.
+pub fn register_action(
+    name: impl Into<String>,
+    handler: impl Fn(&Value) -> Result<Value, String> + 'static,
+) {
+    Dispatcher::ui_thread().verify_access();
+    ACTIONS.with(|map| {
+        map.borrow_mut().insert(name.into(), Rc::new(handler));
+    });
+}
+
+/// Removes a previously registered custom application action. Must be called on the UI thread.
+pub fn unregister_action(name: &str) {
+    Dispatcher::ui_thread().verify_access();
+    ACTIONS.with(|map| {
+        map.borrow_mut().remove(name);
+    });
+}
+
+/// Lists all registered custom application action names in deterministic sorted order.
+/// Must be called on the UI thread.
+pub fn list_actions() -> Vec<String> {
+    Dispatcher::ui_thread().verify_access();
+    ACTIONS.with(|map| {
+        let mut names: Vec<String> = map.borrow().keys().cloned().collect();
+        names.sort();
+        names
+    })
+}
+
+/// Invokes a registered custom application action by name on the UI thread.
+pub fn invoke_action(name: &str, args: &Value) -> Result<Value, String> {
+    Dispatcher::ui_thread().verify_access();
+    let handler = ACTIONS.with(|map| map.borrow().get(name).cloned());
+    let Some(handler) = handler else {
+        return Err(format!("Unknown action: {name}"));
+    };
+    handler(args)
 }
 
 pub struct Inspector {
     next_id: NodeId,
     nodes: HashMap<NodeId, WeakRef<FerroObject>>,
     addresses: HashMap<usize, NodeId>,
+    type_cache: HashMap<&'static str, &'static TypeInfo>,
+    prune_counter: u32,
     roots: Vec<WeakRef<TopLevel>>,
     frames: HashMap<NodeId, frames::FrameStats>,
     overlays: Vec<WeakRef<Visual>>,
@@ -165,6 +216,8 @@ impl Inspector {
             next_id: 2,
             nodes: HashMap::new(),
             addresses: HashMap::new(),
+            type_cache: HashMap::new(),
+            prune_counter: 0,
             roots: Vec::new(),
             frames: HashMap::new(),
             overlays: Vec::new(),
@@ -205,6 +258,13 @@ impl Inspector {
         self.next_id += 1;
         self.nodes.insert(id, object.to_ref().downgrade());
         self.addresses.insert(address, id);
+        let mut type_ = Some(object.get_type());
+        while let Some(t) = type_ {
+            if self.type_cache.insert(t.name(), t).is_some() {
+                break;
+            }
+            type_ = t.base_type();
+        }
         id
     }
 
@@ -219,6 +279,22 @@ impl Inspector {
         self.nodes.retain(|_, weak| weak.upgrade().is_some());
         self.addresses.retain(|_, id| self.nodes.contains_key(id));
         self.overlays.retain(|weak| weak.upgrade().is_some());
+        self.frames.retain(|id, _| self.nodes.contains_key(id));
+    }
+
+    pub(crate) fn prune_if_needed(&mut self) {
+        self.prune_counter = self.prune_counter.wrapping_add(1);
+        if self.prune_counter.is_multiple_of(128) && self.nodes.len() > 256 {
+            self.prune();
+        }
+    }
+
+    pub(crate) fn frame_stats_snapshot(&mut self, root: &Ref<TopLevel>) -> Value {
+        let id = self.node_id(root);
+        self.frames
+            .entry(id)
+            .or_insert_with(|| frames::FrameStats::new(root))
+            .snapshot()
     }
 
     /// The open top levels from the application lifetime and explicitly registered roots.
@@ -458,6 +534,13 @@ impl Inspector {
     /// the types of the live nodes. Forms that the selector constructors or the matcher do not
     /// accept outside a style (nesting, a dangling combinator) are refused here.
     pub fn parse_selector(&self, text: &str) -> Result<Option<Selector>, String> {
+        self.parse_selector_with_meta(text).map(|(sel, _)| sel)
+    }
+
+    pub(crate) fn parse_selector_with_meta(
+        &self,
+        text: &str,
+    ) -> Result<(Option<Selector>, bool), String> {
         if text.trim().is_empty() || text.len() > 4096 {
             return Err("Selector must contain 1..4096 bytes".into());
         }
@@ -473,24 +556,21 @@ impl Inspector {
                 nesting = nesting.saturating_sub(1);
             }
         }
-        validate_selector(&SelectorGrammar::parse(text).map_err(|e| e.to_string())?)?;
-        let mut live: HashMap<String, &'static TypeInfo> = HashMap::new();
-        for object in self.nodes.values().filter_map(WeakRef::upgrade) {
-            let mut type_ = Some(object.get_type());
-            while let Some(t) = type_ {
-                live.insert(t.name().into(), t);
-                type_ = t.base_type();
-            }
-        }
-        SelectorParser::new(move |namespace, name| {
+        let syntax = SelectorGrammar::parse(text).map_err(|e| e.to_string())?;
+        validate_selector(&syntax)?;
+        let reads_sensitive_password_prop =
+            selector_references_sensitive_password_property(&syntax);
+        let type_cache = self.type_cache.clone();
+        let selector = SelectorParser::new(move |namespace, name| {
             if namespace.is_empty() {
-                TypeInfo::find_by_name(name).or_else(|| live.get(name).copied())
+                TypeInfo::find_by_name(name).or_else(|| type_cache.get(name).copied())
             } else {
                 TypeInfo::find(namespace, name)
             }
         })
         .parse(text)
-        .map_err(|e| e.to_string())
+        .map_err(|e| e.to_string())?;
+        Ok((selector, reads_sensitive_password_prop))
     }
 
     /// The content, padding, border and margin boxes of the visual, in the coordinates of
@@ -526,9 +606,57 @@ impl Inspector {
 
     /// A PNG of the visual at the scale (0.1 to 4), at most 16 megapixels.
     pub fn screenshot(visual: &Ref<Visual>, scale: f64) -> Result<Png, String> {
-        let size = visual.bounds().size();
-        let width = (size.width * scale).ceil();
-        let height = (size.height * scale).ceil();
+        Self::screenshot_clipped(visual, None, scale)
+    }
+
+    /// A PNG of the visual, optionally cropped to `clip` (in logical DIPs relative to `visual`),
+    /// at the given scale (0.1 to 4), bounded to 16 megapixels.
+    pub fn screenshot_clipped(
+        visual: &Ref<Visual>,
+        clip: Option<Rect>,
+        scale: f64,
+    ) -> Result<Png, String> {
+        Self::screenshot_with_options(
+            visual,
+            &[],
+            clip,
+            scale,
+            BitmapEncoderOptions::from(PngBitmapEncoderOptions::DEFAULT),
+        )
+    }
+
+    /// Renders `visual` (plus any positioned popup overlays `(popup_visual, offset_x, offset_y)` in
+    /// `visual`-relative logical DIPs), optionally clipped to `clip`, and encodes with `options`.
+    pub(crate) fn screenshot_with_options(
+        visual: &Ref<Visual>,
+        popups: &[(Ref<Visual>, f64, f64)],
+        clip: Option<Rect>,
+        scale: f64,
+        options: BitmapEncoderOptions,
+    ) -> Result<Png, String> {
+        if !scale.is_finite() || !(0.1..=4.0).contains(&scale) {
+            return Err("Screenshot scale must be between 0.1 and 4.0".into());
+        }
+        let (origin_x, origin_y, logical_w, logical_h) = match clip {
+            Some(r) => {
+                if !r.x.is_finite()
+                    || !r.y.is_finite()
+                    || !r.width.is_finite()
+                    || !r.height.is_finite()
+                    || r.width <= 0.0
+                    || r.height <= 0.0
+                {
+                    return Err("Screenshot clip must have finite positive dimensions".into());
+                }
+                (r.x, r.y, r.width, r.height)
+            }
+            None => {
+                let size = visual.bounds().size();
+                (0.0, 0.0, size.width, size.height)
+            }
+        };
+        let width = (logical_w * scale).ceil();
+        let height = (logical_h * scale).ceil();
         if !width.is_finite()
             || !height.is_finite()
             || width < 1.0
@@ -537,19 +665,69 @@ impl Inspector {
         {
             return Err("Screenshot size is empty or exceeds 16 megapixels".into());
         }
-        let bitmap = RenderTargetBitmap::with_dpi(
+        struct BitmapGuard(RenderTargetBitmap);
+        impl Drop for BitmapGuard {
+            fn drop(&mut self) {
+                self.0.dispose();
+            }
+        }
+        let bitmap = BitmapGuard(RenderTargetBitmap::with_dpi(
             PixelSize::new(width as i32, height as i32),
             Vector::new(96.0 * scale, 96.0 * scale),
-        );
-        bitmap.render(visual);
+        ));
+        if clip.is_some() || !popups.is_empty() {
+            struct ContextGuard<'a>(Option<ferroui_base::media::DrawingContext<'a>>);
+            impl Drop for ContextGuard<'_> {
+                fn drop(&mut self) {
+                    if let Some(ctx) = self.0.take() {
+                        ctx.dispose();
+                    }
+                }
+            }
+            let mut context = ContextGuard(Some(bitmap.0.create_drawing_context()));
+            let ctx = context.0.as_mut().expect("drawing context initialized");
+            if clip.is_some() {
+                let tx = ctx.push_transform(Matrix::create_translation(-origin_x, -origin_y));
+                ImmediateRenderer::render(ctx, visual);
+                for (popup_vis, ox, oy) in popups {
+                    let ptx = ctx.push_transform(Matrix::create_translation(*ox, *oy));
+                    ImmediateRenderer::render(ctx, popup_vis);
+                    ctx.pop(ptx);
+                }
+                ctx.pop(tx);
+            } else {
+                ImmediateRenderer::render(ctx, visual);
+                for (popup_vis, ox, oy) in popups {
+                    let ptx = ctx.push_transform(Matrix::create_translation(*ox, *oy));
+                    ImmediateRenderer::render(ctx, popup_vis);
+                    ctx.pop(ptx);
+                }
+            }
+        } else {
+            bitmap.0.render(visual);
+        }
         let mut data = Vec::new();
-        let result = bitmap.save(&mut data, &PngBitmapEncoderOptions::DEFAULT.into());
-        bitmap.dispose();
-        result.map_err(|e| e.to_string())?;
+        bitmap.0.save(&mut data, &options).map_err(|e| e.to_string())?;
         Ok(Png {
             data,
             width,
             height,
+        })
+    }
+
+    pub(crate) fn png_options(optimize_for_speed: bool) -> BitmapEncoderOptions {
+        BitmapEncoderOptions::from(PngBitmapEncoderOptions {
+            compression_level: if optimize_for_speed {
+                CompressionLevel::Fastest
+            } else {
+                CompressionLevel::Optimal
+            },
+        })
+    }
+
+    pub(crate) fn jpeg_options(quality: i32) -> BitmapEncoderOptions {
+        BitmapEncoderOptions::from(JpegBitmapEncoderOptions {
+            quality: quality.clamp(0, 100),
         })
     }
 
@@ -645,11 +823,14 @@ impl Inspector {
     /// The matches of the filters of `find_elements`, and whether the search stopped at the node
     /// limit before it covered the tree.
     fn find(&mut self, args: &Value) -> Result<(Vec<Ref<FerroObject>>, bool), String> {
-        let selector = args["selector"]
+        let parsed_selector = args["selector"]
             .as_str()
-            .map(|s| self.parse_selector(s))
-            .transpose()?
-            .flatten();
+            .map(|s| self.parse_selector_with_meta(s))
+            .transpose()?;
+        let (selector, reads_sensitive_password_prop) = match parsed_selector {
+            Some((sel, sensitive)) => (sel, sensitive),
+            None => (None, false),
+        };
         let mut stack = self.roots(args)?;
         stack.reverse();
         let mut visited = HashSet::new();
@@ -682,10 +863,14 @@ impl Inspector {
                 continue;
             }
             if let Some(selector) = &selector {
-                if !target
-                    .cast::<StyledElement>()
-                    .is_some_and(|o| selector.match_(&o, None, false).is_match())
-                {
+                if !target.cast::<StyledElement>().is_some_and(|o| {
+                    if reads_sensitive_password_prop
+                        && target::should_redact_password(&o, o.get_type().name())
+                    {
+                        return false;
+                    }
+                    selector.match_(&o, None, false).is_match()
+                }) {
                     continue;
                 }
             }
@@ -1101,6 +1286,19 @@ fn validate_selector(syntax: &[SelectorSyntax]) -> Result<(), String> {
         return Err("Selector requires a final selector term".into());
     }
     Ok(())
+}
+
+fn selector_references_sensitive_password_property(syntax: &[SelectorSyntax]) -> bool {
+    syntax.iter().any(|item| match item {
+        SelectorSyntax::Property { property, .. }
+        | SelectorSyntax::AttachedProperty { property, .. } => {
+            target::is_sensitive_password_property(property)
+        }
+        SelectorSyntax::Not { argument } => {
+            selector_references_sensitive_password_property(argument)
+        }
+        _ => false,
+    })
 }
 
 #[cfg(test)]
