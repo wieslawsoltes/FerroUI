@@ -530,14 +530,10 @@ fn append_arc(
         let a = from + step * index as f64;
         let b = a + step;
         let ((sin_a, cos_a), (sin_b, cos_b)) = (a.sin_cos(), b.sin_cos());
-        let first = Point::new(
-            center.x + radius_x * (cos_a - handle * sin_a),
-            center.y + radius_y * (sin_a + handle * cos_a),
-        );
-        let second = Point::new(
-            center.x + radius_x * (cos_b + handle * sin_b),
-            center.y + radius_y * (sin_b - handle * cos_b),
-        );
+        let first =
+            Point::new(center.x + radius_x * (cos_a - handle * sin_a), center.y + radius_y * (sin_a + handle * cos_a));
+        let second =
+            Point::new(center.x + radius_x * (cos_b + handle * sin_b), center.y + radius_y * (sin_b - handle * cos_b));
         end = Point::new(center.x + radius_x * cos_b, center.y + radius_y * sin_b);
         commands.push(PathCommand::CubicTo(first, second, end));
     }

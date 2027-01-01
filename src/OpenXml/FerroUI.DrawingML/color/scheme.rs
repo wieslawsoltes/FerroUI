@@ -38,8 +38,10 @@ impl SchemeSlot {
 
     /// The name of the color in a theme and in a color map.
     pub fn name(self) -> &'static str {
-        ["dk1", "lt1", "dk2", "lt2", "accent1", "accent2", "accent3", "accent4", "accent5", "accent6", "hlink", "folHlink"]
-            [self as usize]
+        [
+            "dk1", "lt1", "dk2", "lt2", "accent1", "accent2", "accent3", "accent4", "accent5", "accent6", "hlink",
+            "folHlink",
+        ][self as usize]
     }
 
     pub fn from_name(name: &str) -> Option<Self> {
@@ -72,8 +74,8 @@ impl Default for ColorScheme {
     /// The colors of the Office theme of 2013 to 2022, which most files without a theme assume.
     fn default() -> Self {
         let colors = [
-            0x00_0000, 0xFF_FFFF, 0x44_546A, 0xE7_E6E6, 0x44_72C4, 0xED_7D31, 0xA5_A5A5, 0xFF_C000, 0x5B_9BD5, 0x70_AD47,
-            0x05_63C1, 0x95_4F72,
+            0x00_0000, 0xFF_FFFF, 0x44_546A, 0xE7_E6E6, 0x44_72C4, 0xED_7D31, 0xA5_A5A5, 0xFF_C000, 0x5B_9BD5,
+            0x70_AD47, 0x05_63C1, 0x95_4F72,
         ];
         Self::new("Office", colors.map(Rgba::from_rgb))
     }
