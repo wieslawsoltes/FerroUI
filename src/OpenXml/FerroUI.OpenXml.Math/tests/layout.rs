@@ -24,7 +24,9 @@ struct Page {
 
 /// The fonts are looked up once for each thread.
 fn page<T>(test: impl FnOnce(&Page) -> T) -> T {
-    thread_local!(static PAGE: OnceCell<Page> = const { OnceCell::new() });
+    ferroui_system::ferro_thread_local! {
+        static PAGE: OnceCell<Page> = const { OnceCell::new() };
+    }
     PAGE.with(|page| {
         test(page.get_or_init(|| {
             let renderer = Renderer::new().unwrap();

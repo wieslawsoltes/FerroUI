@@ -31,6 +31,7 @@ ferroui-openxml-diagram.workspace = true
 ferroui-openxml-math.workspace = true
 ferroui-platform-core.workspace = true
 ferroui-rendering-contracts.workspace = true
+ferroui-system.workspace = true
 ferroui-word-model.workspace = true
 hypher = { workspace = true, optional = true }
 rustc-hash.workspace = true

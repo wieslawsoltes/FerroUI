@@ -25,6 +25,7 @@ ferroui-rendering-contracts.workspace = true
 # The tests draw with the pure-Rust backend, without a window.
 ferroui-platform-core.workspace = true
 ferroui-render = { workspace = true, features = ["vello-cpu", "harfbuzz"] }
+ferroui-system.workspace = true
 
 # The group of the crate in the table of the README (docs/release.md).
 [package.metadata.release]

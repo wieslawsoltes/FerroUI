@@ -2,7 +2,7 @@
 
 use super::form::{
     above, column, grid, heading, named, nothing, tabs, wide, Check, Choice, Font, FontSize, Form,
-    List, Number, Picked, Swatch, View,
+    ListField, Number, Picked, Swatch, View,
 };
 use super::measure::Unit;
 use super::preview::{select_paragraph, Preview};
@@ -473,7 +473,7 @@ pub(super) fn open_language(form: &Rc<Form>) -> bool {
         column([heading("Mark selected text as"), list.view(), skips.view()]),
         340.0,
     );
-    let wanted = move |list: &List| {
+    let wanted = move |list: &ListField| {
         let index = list.get().filter(|index| Some(*index) != chosen)?;
         let (tag, _) = LANGUAGES.get(index)?;
         let mut run = RunProps::default();

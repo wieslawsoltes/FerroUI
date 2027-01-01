@@ -427,11 +427,16 @@ impl Form {
     }
 
     /// A list of names of which one is chosen; a double click is like the first button.
-    pub fn list(self: &Rc<Self>, names: &[String], chosen: Option<usize>, height: f64) -> List {
+    pub fn list(
+        self: &Rc<Self>,
+        names: &[String],
+        chosen: Option<usize>,
+        height: f64,
+    ) -> ListField {
         let view = ListBox::new();
         view.set_height(height);
         view.set_horizontal_alignment(HorizontalAlignment::Stretch);
-        let list = List {
+        let list = ListField {
             view,
             is_filling: Rc::default(),
         };
@@ -863,12 +868,12 @@ impl Editable {
 }
 
 #[derive(Clone)]
-pub(crate) struct List {
+pub(crate) struct ListField {
     view: Ref<ListBox>,
     is_filling: Rc<Cell<bool>>,
 }
 
-impl List {
+impl ListField {
     pub fn view(&self) -> View {
         self.view.clone().upcast()
     }

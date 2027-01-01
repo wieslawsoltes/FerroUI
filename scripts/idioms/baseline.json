@@ -96,6 +96,9 @@
     "ferroui-microcom": {
       "Guid": 1
     },
+    "ferroui-openxml-math": {
+      "Math": 1
+    },
     "ferroui-platform-core": {
       "AutoResetEvent": 1,
       "CompareInfo": 1,
@@ -238,6 +241,10 @@
     },
     "ferroui-winui": {
       "Delegate": 1
+    },
+    "ferroui-word-model": {
+      "DateTime": 1,
+      "List": 1
     },
     "ferroui-x11": {
       "EventHandler": 1,

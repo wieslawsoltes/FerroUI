@@ -29,7 +29,7 @@ struct Note {
 }
 
 #[derive(Clone, PartialEq)]
-struct Thread {
+struct CommentThread {
     note: Note,
     /// The text it is about.
     about: String,
@@ -45,7 +45,7 @@ enum Draft {
 }
 
 /// What the cards were made from.
-type Shown = (Vec<Thread>, Option<u32>, Option<Draft>, bool);
+type Shown = (Vec<CommentThread>, Option<u32>, Option<Draft>, bool);
 
 struct Comments {
     pane: Weak<Pane>,
@@ -97,7 +97,7 @@ pub(super) fn fill(pane: &Rc<Pane>) {
 }
 
 /// The comments of a document in the order of their places.
-fn threads(editor: &Editor) -> Vec<Thread> {
+fn threads(editor: &Editor) -> Vec<CommentThread> {
     let document = editor.document();
     let note = |comment: &ferroui_word_model::Comment| Note {
         id: comment.id,
@@ -119,7 +119,7 @@ fn threads(editor: &Editor) -> Vec<Thread> {
             let replies = replies.filter(|reply| reply.parent == Some(id));
             let about = document.text_of(&range);
             let about: String = about.split_whitespace().collect::<Vec<_>>().join(" ");
-            threads.push(Thread {
+            threads.push(CommentThread {
                 note: note(comment),
                 about: about.chars().take(120).collect(),
                 is_done: comment.done,
@@ -291,7 +291,7 @@ impl Comments {
         card_around(field, true)
     }
 
-    fn card(self: &Rc<Self>, thread: &Thread, is_here: bool, can_edit: bool) -> View {
+    fn card(self: &Rc<Self>, thread: &CommentThread, is_here: bool, can_edit: bool) -> View {
         let all = StackPanel::new();
         all.set_spacing(8.0);
         if !thread.about.is_empty() {

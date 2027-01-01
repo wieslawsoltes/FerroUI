@@ -15,7 +15,7 @@ use std::cell::RefCell;
 use std::rc::Rc;
 use std::sync::Arc;
 
-thread_local! {
+ferroui_system::ferro_thread_local! {
     /// The fonts for equations, which all documents with the same fonts for text share.
     static FONTS: RefCell<Option<(Rc<TextContext>, Rc<MathContext>)>> = const { RefCell::new(None) };
 }

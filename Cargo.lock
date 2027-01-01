@@ -4307,6 +4307,7 @@ dependencies = [
  "ferroui-platform-core",
  "ferroui-render",
  "ferroui-rendering-contracts",
+ "ferroui-system",
 ]
 
 [[package]]
@@ -4320,6 +4321,7 @@ dependencies = [
  "ferroui-platform-core",
  "ferroui-render",
  "ferroui-rendering-contracts",
+ "ferroui-system",
 ]
 
 [[package]]
@@ -5547,6 +5549,7 @@ dependencies = [
  "ferroui-platform-core",
  "ferroui-render",
  "ferroui-rendering-contracts",
+ "ferroui-system",
  "ferroui-word-model",
  "hypher",
  "rustc-hash 2.1.3",

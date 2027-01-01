@@ -89,6 +89,7 @@ ferro_impl_classes!(
 );
 
 impl PrintedPage {
+    #[ferroui_base::constructor]
     fn construct() -> Self {
         Self {
             base: Control::construct(),
