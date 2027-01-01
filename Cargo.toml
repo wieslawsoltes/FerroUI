@@ -78,6 +78,7 @@ members = [
     "tests/Dock/FerroDock.Settings.Markup.Tests",
     # Office documents (#2625): the file format core the three formats share.
     "src/OpenXml/FerroUI.OpenXml",
+    "src/Word/FerroUI.Word.Model",
     "src/Documents/FerroUI.Documents.Text",
     "src/Pretext/FerroUI.Pretext.Contracts",
     "src/Pretext/FerroUI.Pretext",
@@ -448,6 +449,7 @@ serde = "1.0"
 serde_json = { version = "1.0", features = ["raw_value"] }
 
 ferroui-document-text = { version = "=0.7.0-preview.1", path = "src/Documents/FerroUI.Documents.Text" }
+ferroui-word-model = { version = "=0.7.0-preview.1", path = "src/Word/FerroUI.Word.Model" }
 ferroui-openxml = { version = "=0.7.0-preview.1", path = "src/OpenXml/FerroUI.OpenXml" }
 ferroui-pretext-contracts = { version = "=0.7.0-preview.1", path = "src/Pretext/FerroUI.Pretext.Contracts" }
 ferroui-pretext = { version = "=0.7.0-preview.1", path = "src/Pretext/FerroUI.Pretext" }
