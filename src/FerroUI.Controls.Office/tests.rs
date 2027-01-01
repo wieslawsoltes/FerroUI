@@ -1,11 +1,12 @@
 //! Tests of the controls in a window that draws into memory.
 
 use crate::{
-    recent_colors, ColorButton, ColorPalette, FontBox, FontSizeBox, PaletteColor, ShapeGallery, TableSizePicker,
-    THEME_COLORS,
+    recent_colors, ColorButton, ColorPalette, FontBox, FontSizeBox, OfficeIcon, PaletteColor, ShapeGallery,
+    TableSizePicker, THEME_COLORS,
 };
 use ferroui_base::input::{Key, MouseButton, PhysicalKey, RawInputModifiers};
 use ferroui_base::media::Color;
+use ferroui_base::media::Geometry;
 use ferroui_base::threading::{CancellationToken, Dispatcher};
 use ferroui_base::{IntoRef, Point, Ref};
 use ferroui_controls::{AppBuilder, Application, Control, StackPanel, Window};
@@ -186,5 +187,27 @@ fn shapes_and_tables_are_chosen() {
         click(&window, Point::new(origin.x + 70.0, origin.y + 26.0 + 30.0));
         assert_eq!(*picked.borrow(), [(4, 2)]);
         window.close();
+    });
+}
+
+#[test]
+fn icons_are_on_their_grid() {
+    run(|| {
+        let mut names: Vec<_> = crate::icon_names().collect();
+        let count = names.len();
+        for name in &names {
+            let text = crate::icon_text(name).unwrap();
+            assert!(text.starts_with("[viewBox=20"), "{name}");
+            for layer in text.split('|') {
+                let path = &layer[layer.find(']').unwrap() + 1..];
+                let bounds = Geometry::parse(path).unwrap_or_else(|_| panic!("{name}: {path}")).bounds();
+                let is_inside = bounds.x >= 1.0 && bounds.y >= 1.0 && bounds.right() <= 19.0 && bounds.bottom() <= 19.0;
+                assert!(is_inside, "{name}: {bounds:?}");
+            }
+        }
+        names.sort_unstable();
+        names.dedup();
+        assert_eq!(names.len(), count);
+        assert!(OfficeIcon::of("Cut").is_some() && OfficeIcon::of("None").is_none());
     });
 }

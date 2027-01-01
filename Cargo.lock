@@ -2600,6 +2600,7 @@ dependencies = [
  "ferroui-drawingml",
  "ferroui-platform-integration",
  "ferroui-themes-fluent",
+ "rustc-hash 2.1.3",
 ]
 
 [[package]]
