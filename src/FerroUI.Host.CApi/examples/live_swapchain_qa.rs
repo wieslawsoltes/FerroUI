@@ -118,7 +118,7 @@ fn main() {
     // Pump briefly so async display/output announcements (e.g. Wayland wl_output) settle.
     let mut ring_buf = vec![0u8; 4096];
     let mut written = 0u32;
-    let _ = unsafe { (api.event_loop_pump_events)(loop_h, 50, ring_buf.as_mut_ptr(), ring_buf.len() as u32, &mut written) };
+    let _ = unsafe { (api.event_loop_pump)(loop_h, 50, ring_buf.as_mut_ptr(), ring_buf.len() as u32, &mut written) };
 
     // 1. Live screen enumeration.
     let mut screens = [FerroHostScreenInfo::default(); 8];
@@ -156,7 +156,7 @@ fn main() {
         last_error(api)
     );
     // Pump briefly so Wayland receives & acknowledges initial xdg_surface.configure before rendering.
-    let _ = unsafe { (api.event_loop_pump_events)(loop_h, 50, ring_buf.as_mut_ptr(), ring_buf.len() as u32, &mut written) };
+    let _ = unsafe { (api.event_loop_pump)(loop_h, 50, ring_buf.as_mut_ptr(), ring_buf.len() as u32, &mut written) };
 
     let mut metrics = FerroHostWindowMetrics::default();
     assert_eq!(

@@ -264,7 +264,12 @@ impl ActiveBackend {
                 drag_source: factory.drag_source(),
                 icon_loader: factory.icon_loader(),
                 feedback: None,
-                platform_graphics: Some(factory.platform_graphics()),
+                // `WaylandPlatformGraphics` is `ThreadBound` to the Wayland worker thread and
+                // panics if `create_context()` is invoked on the UI thread. Standalone
+                // `ferroui-window` / `ferroui-render` UI-thread renderers use their own surface
+                // targets (`ferroui-wayland` compositor apps continue acquiring platform graphics
+                // on the worker thread via `WaylandTopLevelFactory::platform_graphics()`).
+                platform_graphics: None,
             };
             let platform: Rc<dyn IWindowingPlatform> = factory.clone();
             Ok(Self { kind: BackendKind::Wayland, platform, services, _keepalive: Some(factory) })
