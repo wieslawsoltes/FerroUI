@@ -41,6 +41,7 @@ import FerroLean.Src.FerroUIBase.InputFilesPart05
 import FerroLean.Src.FerroUIBase.InputFilesPart06
 import FerroLean.Src.FerroUIBase.Interactivity
 import FerroLean.Src.FerroUIBase.InteractivityFiles
+import FerroLean.Src.FerroUIBase.KeptDrawn
 import FerroLean.Src.FerroUIBase.KeptLines
 import FerroLean.Src.FerroUIBase.LanguageBinding
 import FerroLean.Src.FerroUIBase.LayersTold

@@ -67098,6 +67098,24 @@
       "pattern": "context\\.permissions\\.allow_property_writes",
       "law": "FerroLean.Src.FerroUIMcp.SetupTools.ferroui_mcp_setup_tools_write_permission_enforced",
       "description": "FerroUI.Mcp SetupToolsServiceProvider propagates allow_property_writes guard to ferroui_init."
+    },
+    {
+      "id": "src.ferro_ui_base.kept_drawn_walk",
+      "file": "src/FerroUI.Base/visual.rs",
+      "law": "FerroLean.Src.FerroUIBase.KeptDrawn.what_is_kept_keeps_what_is_in_it",
+      "pattern": "if !visual\\.is_visible\\(\\) && !visual\\.is_shown_by_composition\\(\\) \\{\\s*return false;\\s*\\}\\s*at = visual\\.visual_parent\\(\\);"
+    },
+    {
+      "id": "src.ferro_ui_base.kept_drawn_is_visible",
+      "file": "src/FerroUI.Base/visual.rs",
+      "law": "FerroLean.Src.FerroUIBase.KeptDrawn.what_is_visible_is_drawn",
+      "pattern": "self\\.is_effectively_visible\\(\\) \\|\\| self\\.is_kept_drawn\\(\\)"
+    },
+    {
+      "id": "src.ferro_ui_base.kept_drawn_is_recorded",
+      "file": "src/FerroUI.Base/rendering/composition/compositing_renderer.rs",
+      "law": "FerroLean.Src.FerroUIBase.KeptDrawn.what_is_kept_keeps_what_is_in_it",
+      "pattern": "if !visual\\.is_drawn\\(\\) \\{\\s*if visual\\.is_deferred_offscreen\\(\\) \\{"
     }
   ]
 }
