@@ -16,9 +16,10 @@ use crate::outline::OutlineView;
 use crate::panes::Pane;
 use crate::search::SearchBar;
 use crate::session::{PresentationSession, SessionChange};
+use crate::show::{ShowHost, ShowMedia};
 use crate::slide_editor::SlideEditor;
 use crate::slide_list::{ListTarget, SlideList};
-use ferroui_base::input::{InputElementImpl, InputElementImplExt, KeyEventArgs};
+use ferroui_base::input::{InputElementImpl, InputElementImplExt, Key, KeyEventArgs};
 use ferroui_base::interactivity::InteractiveImpl;
 use ferroui_base::layout::LayoutableImpl;
 use ferroui_base::reactive::Subscription;
@@ -118,6 +119,9 @@ pub struct PresentationEditor {
     comment_handlers: Rc<HandlerList<dyn Fn()>>,
     /// What the dialog is about, and what its button does.
     dialog: RefCell<Option<dialogs::Dialog>>,
+    preview: RefCell<Option<preview::Preview>>,
+    show: RefCell<Option<Rc<ShowHost>>>,
+    show_media: RefCell<Option<Rc<dyn ShowMedia>>>,
 }
 
 ferro_class!(PresentationEditor: TemplatedControl);
@@ -199,6 +203,11 @@ impl InputElementImpl for PresentationEditor {
         if e.handled() {
             return;
         }
+        if e.key == Key::Escape && this.is_playing() {
+            this.stop_preview();
+            e.set_handled(true);
+            return;
+        }
         let Some(command) = EditorCommand::for_keys(e) else { return };
         // Keys in the notes and in the panes are for these.
         if (command.is_global() || this.has_slide_focus()) && this.execute(command) {
@@ -236,6 +245,9 @@ impl PresentationEditor {
             written_comment: RefCell::default(),
             comment_handlers: Rc::new(HandlerList::new()),
             dialog: RefCell::default(),
+            preview: RefCell::default(),
+            show: RefCell::default(),
+            show_media: RefCell::default(),
         }
     }
 
@@ -246,6 +258,16 @@ impl PresentationEditor {
         this.notes.set_accepts_return(true);
         this.notes.set_text_wrapping(ferroui_base::media::TextWrapping::Wrap);
         this.notes.set_placeholder_text(Some("Click to add notes"));
+        let weak = this.downgrade();
+        this.detached_from_visual_tree(move |_| {
+            if let Some(this) = weak.upgrade() {
+                this.stop_preview();
+                if let Some(show) = this.show() {
+                    show.end();
+                }
+            }
+        })
+        .detach();
         let weak = this.downgrade();
         this.notes
             .property_changed(move |e| {

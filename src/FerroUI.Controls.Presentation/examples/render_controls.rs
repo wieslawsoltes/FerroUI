@@ -2,15 +2,16 @@
 //!
 //! `cargo run -p ferroui-controls-presentation --example render_controls -- FOLDER [FILE.pptx]`
 
+use ferroui_base::input::RawInputModifiers;
 use ferroui_base::media::imaging::{BitmapEncoderOptions, PngBitmapEncoderOptions};
 use ferroui_base::styling::ThemeVariant;
 use ferroui_base::threading::CancellationToken;
 use ferroui_base::threading::Dispatcher;
-use ferroui_base::Ref;
+use ferroui_base::{Point, Ref};
 use ferroui_controls::{AppBuilder, Application, Control, Window};
 use ferroui_controls_presentation::{
-    EditorCommand, EditorPane, EditorView, PresentationEditor, PresentationFluentTheme, PresentationSession, SlideList,
-    ViewOptions,
+    EditorCommand, EditorPane, EditorView, PresentationEditor, PresentationFluentTheme, PresentationSession,
+    PresenterView, ShowSession, ShowTool, SlideList, SlideShowView, ViewOptions,
 };
 use ferroui_platform_integration::headless::{
     FerroHeadlessPlatformExtensions, FerroHeadlessPlatformOptions, HeadlessUnitTestSession, HeadlessWindowExtensions,
@@ -22,6 +23,7 @@ use ferroui_presentation::timing::{Preset, Target, Trigger};
 use ferroui_themes_fluent::FluentTheme;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
+use std::sync::Arc;
 
 fn save(window: &Ref<Window>, path: &Path) {
     Dispatcher::ui_thread().run_jobs(None);
@@ -31,7 +33,7 @@ fn save(window: &Ref<Window>, path: &Path) {
     frame.save(&mut file, &options).expect("the picture can be saved");
 }
 
-fn show(control: impl ferroui_base::IntoRef<Control>, width: f64, height: f64) -> Ref<Window> {
+fn show_in_window(control: impl ferroui_base::IntoRef<Control>, width: f64, height: f64) -> Ref<Window> {
     let window = Window::new();
     window.set_width(width);
     window.set_height(height);
@@ -39,6 +41,34 @@ fn show(control: impl ferroui_base::IntoRef<Control>, width: f64, height: f64) -
     window.show();
     Dispatcher::ui_thread().run_jobs(None);
     window
+}
+
+/// A show in the middle of it, and what its speaker sees.
+fn save_show(session: &PresentationSession, folder: &Path) {
+    let show = ShowSession::new(session.renderer(), Arc::new(session.document()));
+    show.set_tool(ShowTool::Pen);
+    let presenter = PresenterView::new();
+    presenter.set_session(Some(&show), false);
+    let window = show_in_window(presenter.clone(), 1400.0, 900.0);
+    show.start(0);
+    show.begin_stroke(Point::new(300.0, 300.0));
+    for step in 0..20 {
+        show.extend_stroke(Point::new(300.0 + 12.0 * f64::from(step), 300.0 + 20.0 * f64::from(step).sin()));
+    }
+    show.end_stroke();
+    save(&window, &folder.join("presenter.png"));
+    presenter.view().show_all_slides();
+    save(&window, &folder.join("presenter-all-slides.png"));
+    presenter.set_session(None, false);
+    window.close();
+
+    let view = SlideShowView::new();
+    view.set_session(Some(&show));
+    let window = show_in_window(view.clone(), 1400.0, 800.0);
+    window.mouse_move(Point::new(300.0, 200.0), RawInputModifiers::NONE);
+    save(&window, &folder.join("show.png"));
+    view.set_session(None);
+    window.close();
 }
 
 fn main() {
@@ -65,7 +95,7 @@ fn main() {
             session.set_view_options(ViewOptions { shows_rulers: true, ..ViewOptions::default() });
             let editor = PresentationEditor::new();
             editor.set_session(Some(&session));
-            let window = show(editor.clone(), 1400.0, 900.0);
+            let window = show_in_window(editor.clone(), 1400.0, 900.0);
             session.edit(|editor| {
                 let first = editor.sheet().shapes.iter().find(|shape| shape.can_have_text()).map(|shape| shape.id);
                 if let Some(shape) = first {
@@ -114,14 +144,15 @@ fn main() {
             });
             let list = SlideList::new();
             list.set_session(Some(&session));
-            let window = show(list.clone(), 240.0, 800.0);
+            let window = show_in_window(list.clone(), 240.0, 800.0);
             save(&window, &folder.join("list.png"));
             window.set_content(None);
             window.close();
             list.set_is_sorter(true);
-            let window = show(list, 1200.0, 800.0);
+            let window = show_in_window(list, 1200.0, 800.0);
             save(&window, &folder.join("sorter.png"));
             window.close();
+            save_show(&session, &folder);
         },
         CancellationToken::none(),
     );

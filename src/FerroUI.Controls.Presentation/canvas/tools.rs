@@ -70,7 +70,42 @@ impl EditorTool {
 }
 
 /// The name that marks a shape as ink.
-const INK: &str = "Ink";
+pub(crate) const INK: &str = "Ink";
+
+/// A smooth line through points, or a dot where there is one point only.
+fn stroke_path(points: &[Point]) -> Vec<PathCommand> {
+    let Some((first, rest)) = points.split_first() else { return Vec::new() };
+    let mut commands = vec![PathCommand::MoveTo(*first)];
+    if rest.is_empty() {
+        commands.push(PathCommand::LineTo(Point::new(first.x + 0.1, first.y)));
+    } else {
+        commands.extend(smooth(points));
+    }
+    commands
+}
+
+/// A shape of ink through points of a sheet. Points nearer than `tolerance` to the line through
+/// their neighbors are left out; the width is in points.
+pub(crate) fn ink_shape(
+    points: &[Point],
+    tolerance: f64,
+    color: u32,
+    width: f64,
+    is_highlighter: bool,
+) -> Option<Shape> {
+    let mut shape = Shape::drawn_path(&stroke_path(&simplified(points, tolerance)))?;
+    let mut ink = DrawingColor::rgb(color & 0xFF_FFFF);
+    if is_highlighter {
+        ink = ink.with(TransformKind::Alpha, 50_000);
+    }
+    shape.style = None;
+    let mut line = Line::solid(ink, pixels_to_emu(width * 96.0 / 72.0));
+    line.cap = Some(if is_highlighter { LineCap::Flat } else { LineCap::Round });
+    line.join = Some(LineJoin::Round);
+    shape.properties_mut().line = Some(Arc::new(line));
+    shape.properties_mut().fill = Some(ferroui_drawingml::fill::Fill::None);
+    Some(shape)
+}
 
 impl SlideCanvas {
     pub fn tool(&self) -> EditorTool {
@@ -286,37 +321,23 @@ impl SlideCanvas {
     pub(super) fn finish_stroke(&self, points: &[Point]) {
         let tool = self.tool();
         let tolerance = self.on_sheet(0.75);
-        let points = simplified(points, tolerance);
-        let Some((first, rest)) = points.split_first() else { return };
-        let mut commands = vec![PathCommand::MoveTo(*first)];
-        if rest.is_empty() {
-            commands.push(PathCommand::LineTo(Point::new(first.x + 0.1, first.y)));
-        } else {
-            commands.extend(smooth(&points));
-        }
-        let is_closed = matches!(tool, EditorTool::Scribble)
-            && points.len() > 3
-            && (points[points.len() - 1].x - first.x).hypot(points[points.len() - 1].y - first.y) <= self.on_sheet(8.0);
-        if is_closed {
-            commands.push(PathCommand::Close);
-        }
-        let Some(mut shape) = Shape::drawn_path(&commands) else { return };
         if let EditorTool::Pen { color, width, is_highlighter } = tool {
-            let mut ink = DrawingColor::rgb(color & 0xFF_FFFF);
-            if is_highlighter {
-                ink = ink.with(TransformKind::Alpha, 50_000);
-            }
-            shape.style = None;
-            let mut line = Line::solid(ink, pixels_to_emu(width * 96.0 / 72.0));
-            line.cap = Some(if is_highlighter { LineCap::Flat } else { LineCap::Round });
-            line.join = Some(LineJoin::Round);
-            shape.properties_mut().line = Some(Arc::new(line));
-            shape.properties_mut().fill = Some(ferroui_drawingml::fill::Fill::None);
+            let Some(shape) = ink_shape(points, tolerance, color, width, is_highlighter) else { return };
             self.edit(|editor| {
                 editor.insert_shape("Ink", shape, INK);
                 editor.select(Default::default());
             });
         } else {
+            let points = simplified(points, tolerance);
+            let (Some(first), Some(last)) = (points.first(), points.last()) else { return };
+            let is_closed = matches!(tool, EditorTool::Scribble)
+                && points.len() > 3
+                && (last.x - first.x).hypot(last.y - first.y) <= self.on_sheet(8.0);
+            let mut commands = stroke_path(&points);
+            if is_closed {
+                commands.push(PathCommand::Close);
+            }
+            let Some(shape) = Shape::drawn_path(&commands) else { return };
             self.edit(|editor| editor.insert_shape("Scribble", shape, "Freeform"));
         }
         self.end_tool();

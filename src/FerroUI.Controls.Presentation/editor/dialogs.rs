@@ -31,13 +31,13 @@ pub(super) struct Dialog {
 pub(super) struct Questions(Ref<StackPanel>);
 
 impl Questions {
-    fn new() -> Self {
+    pub(super) fn new() -> Self {
         let panel = StackPanel::new();
         panel.set_spacing(8.0);
         Self(panel)
     }
 
-    fn add(&self, control: impl IntoRef<Control>) {
+    pub(super) fn add(&self, control: impl IntoRef<Control>) {
         self.0.children().add(control.into_ref());
     }
 
@@ -152,7 +152,7 @@ const SIZES: [(&str, f64, f64); 9] = [
 
 impl PresentationEditor {
     /// Opens a question. `accept` does what was asked for and says whether the card goes away.
-    fn ask(
+    pub(super) fn ask(
         &self,
         title: &str,
         questions: &Questions,

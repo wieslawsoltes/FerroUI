@@ -3,6 +3,7 @@
 use super::PresentationEditor;
 use crate::export::{exported_slides, ExportOptions};
 use crate::session::PresentationSession;
+use crate::util::open_address;
 use ferroui_base::platform::storage::{
     FilePickerFileType, FilePickerOpenOptions, FilePickerSaveOptions, IStorageFile, IStorageItem, IStorageProvider,
 };
@@ -292,7 +293,7 @@ impl PresentationEditor {
         let count = session.read(|editor| editor.document().slide_count());
         let current = session.read(|editor| editor.slide()).unwrap_or(0);
         let slide = match action {
-            LinkAction::Open(address) => return self.open_address(&address),
+            LinkAction::Open(address) => return open_address(self, &address),
             LinkAction::Slide(slide) => slide,
             LinkAction::Next => current + 1,
             LinkAction::Previous => current.saturating_sub(1),
@@ -304,22 +305,6 @@ impl PresentationEditor {
             return false;
         }
         session.edit(|editor| editor.select_slides(&[slide], slide));
-        true
-    }
-
-    /// Opens an address of the web or of mail in the program for it. What a file names is followed
-    /// only when it is an address of one of these kinds: a presentation can come from anyone.
-    pub(crate) fn open_address(&self, address: &str) -> bool {
-        let scheme = address.split_once(':').map(|(scheme, _)| scheme.to_ascii_lowercase());
-        if !matches!(scheme.as_deref(), Some("http" | "https" | "mailto")) {
-            return false;
-        }
-        let Ok(url) = address.parse() else { return false };
-        let Some(top_level) = TopLevel::get_top_level(Some(self)) else { return false };
-        let launcher = top_level.launcher();
-        Dispatcher::ui_thread().spawn_local(async move {
-            launcher.launch_uri_async(&url).await;
-        });
         true
     }
 }
