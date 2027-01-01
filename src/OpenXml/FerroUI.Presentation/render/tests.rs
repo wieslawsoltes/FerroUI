@@ -1,0 +1,250 @@
+use super::*;
+use crate::model::{Placeholder, Presentation, Shape};
+use ferroui_drawingml::fill::Fill;
+use ferroui_drawingml::properties::Geometry;
+use ferroui_drawingml::table::{BuiltInStyle, Table};
+use ferroui_drawingml::text::{TextBody, TextPosition};
+use ferroui_drawingml::transform::{EmuRect, Transform2D};
+use ferroui_geometry::Point;
+use ferroui_openxml::units::EMU_PER_INCH;
+use ferroui_platform_core::FerroLocator;
+use ferroui_render::{Color, Renderer};
+use ferroui_rendering_contracts::platform::{IFontManagerImpl, ITextShaperImpl};
+use std::sync::Arc;
+
+fn renderer() -> (Renderer, SlideRenderer) {
+    let backend = Renderer::new().unwrap();
+    let locator = FerroLocator::current_mutable();
+    locator.bind::<dyn IFontManagerImpl>().to_constant(backend.font_manager().clone());
+    locator.bind::<dyn ITextShaperImpl>().to_constant(backend.text_shaper().unwrap().clone());
+    locator.bind::<dyn IPlatformRenderInterface>().to_constant(backend.render_interface().clone());
+    let renderer = SlideRenderer::new(backend.render_interface().clone(), TextContext::new());
+    (backend, renderer)
+}
+
+/// A rectangle in tenths of an inch, which are 9.6 pixels.
+fn tenths(x: i64, y: i64, width: i64, height: i64) -> EmuRect {
+    let unit = EMU_PER_INCH / 10;
+    EmuRect::new(x * unit, y * unit, width * unit, height * unit)
+}
+
+fn lay_out(
+    renderer: &SlideRenderer,
+    presentation: &Presentation,
+    options: RenderOptions,
+    previous: Option<&LaidSheet>,
+) -> LaidSheet {
+    renderer.lay_out(presentation.context(&presentation.slide(0)), presentation.slide_size(), options, previous)
+}
+
+fn with_shapes(shapes: Vec<Shape>) -> Presentation {
+    let mut presentation = Presentation::new();
+    presentation.set_layout(0, 0, 6);
+    presentation.change_slide(0, |sheet| {
+        sheet.shapes.clear();
+        for shape in shapes {
+            sheet.add_shape(shape, "Shape");
+        }
+    });
+    presentation
+}
+
+fn close(one: Point, two: (f64, f64)) -> bool {
+    (one.x - two.0).abs() < 0.01 && (one.y - two.1).abs() < 0.01
+}
+
+#[test]
+fn a_group_stretches_its_shapes_but_not_their_text() {
+    let (_, renderer) = renderer();
+    let mut inner = Shape::new(Geometry::rectangle(), tenths(10, 10, 10, 10));
+    *inner.text_mut() = TextBody::new("Text");
+    let mut plain = inner.clone();
+    (inner.id, plain.id) = (20, 21);
+    let mut group = Shape::group(vec![Arc::new(inner)], tenths(10, 10, 20, 10));
+    let mut transform = group.transform().unwrap();
+    transform.bounds = tenths(40, 10, 40, 10);
+    group.set_transform(Some(transform));
+    let presentation = with_shapes(vec![group, plain]);
+    let sheet = lay_out(&renderer, &presentation, RenderOptions::default(), None);
+    let laid = sheet.shape(20).unwrap();
+    let bounds = laid.bounds();
+    assert!((bounds.x - 384.0).abs() < 0.01 && (bounds.width - 192.0).abs() < 0.01, "{bounds:?}");
+    let height = |laid: &LaidShape| laid.text.as_ref().unwrap().layout.size.height;
+    assert_eq!(height(laid), height(sheet.shape(21).unwrap()));
+    // The shape of the document itself is the same.
+    assert_eq!(laid.shape.transform().unwrap().bounds, tenths(10, 10, 10, 10));
+}
+
+#[test]
+fn text_is_never_mirrored() {
+    let (_, renderer) = renderer();
+    let shape = |flips: (bool, bool), degrees: f64| {
+        let mut shape = Shape::new(Geometry::rectangle(), tenths(10, 10, 30, 10));
+        *shape.text_mut() = TextBody::new("Text");
+        let mut transform = shape.transform().unwrap();
+        (transform.flips_horizontally, transform.flips_vertically) = flips;
+        transform.set_rotation_degrees(degrees);
+        shape.set_transform(Some(transform));
+        shape
+    };
+    let shapes = vec![
+        shape((false, false), 0.0),
+        shape((true, false), 0.0),
+        shape((false, true), 0.0),
+        shape((true, true), 90.0),
+    ];
+    let presentation = with_shapes(shapes);
+    let sheet = lay_out(&renderer, &presentation, RenderOptions::default(), None);
+    let directions: Vec<(f64, f64)> = sheet
+        .shapes
+        .iter()
+        .map(|laid| {
+            let matrix = laid.text.as_ref().unwrap().transform * laid.to_sheet();
+            assert!(matrix.m11 * matrix.m22 - matrix.m12 * matrix.m21 > 0.0);
+            (matrix.m11.round(), matrix.m12.round())
+        })
+        .collect();
+    // A shape that is mirrored upside down has its text upside down.
+    assert_eq!(directions, [(1.0, 0.0), (1.0, 0.0), (-1.0, 0.0), (0.0, -1.0)]);
+}
+
+#[test]
+fn upright_text_moves_with_the_shape() {
+    let (_, renderer) = renderer();
+    let mut shape = Shape::new(Geometry::of_name("homePlate"), tenths(10, 10, 40, 10));
+    let text = shape.text_mut();
+    *text = TextBody::new("Text");
+    Arc::make_mut(&mut text.properties).upright = Some(true);
+    let mut transform = shape.transform().unwrap();
+    transform.set_rotation_degrees(90.0);
+    shape.set_transform(Some(transform));
+    let sheet = lay_out(&renderer, &with_shapes(vec![shape]), RenderOptions::default(), None);
+    let text = sheet.shapes[0].text.as_ref().unwrap();
+    let matrix = text.transform * sheet.shapes[0].to_sheet();
+    assert!((matrix.m11 - 1.0).abs() < 1e-9 && matrix.m12.abs() < 1e-9);
+    // The point of the arrow is at the bottom now, so the text is in the upper part.
+    let (middle, shape) = (text.area.center() * matrix, sheet.shapes[0].bounds());
+    assert!((middle.x - shape.center().x).abs() < 0.01 && middle.y < shape.center().y - 5.0);
+    assert!(text.area.height > text.area.width);
+}
+
+#[test]
+fn what_did_not_change_is_used_again() {
+    let (_, renderer) = renderer();
+    let shape = |x: i64| {
+        let mut shape = Shape::new(Geometry::rectangle(), tenths(x, 10, 10, 10));
+        *shape.text_mut() = TextBody::new("Text");
+        shape
+    };
+    let mut presentation = with_shapes(vec![shape(10), shape(30), shape(50)]);
+    let options = RenderOptions::default();
+    let before = lay_out(&renderer, &presentation, options, None);
+    let scenes: Vec<_> = before.shapes.iter().map(|laid| renderer.scene(laid)).collect();
+    presentation.change_slide(0, |sheet| {
+        sheet.change_shape(3, |shape| shape.set_transform(Some(Transform2D::new(tenths(30, 30, 10, 10)))));
+        sheet.change_shape(4, |shape| *shape.text_mut() = TextBody::new("Other"));
+    });
+    let after = lay_out(&renderer, &presentation, options, Some(&before));
+    assert!(Rc::ptr_eq(&before.shapes[0], &after.shapes[0]));
+    assert!(!Rc::ptr_eq(&before.shapes[1], &after.shapes[1]));
+    assert!(Rc::ptr_eq(&scenes[1], &renderer.scene(&after.shapes[1])), "a moved shape looks the same");
+    assert!(close(after.shapes[1].corners()[0], (288.0, 288.0)));
+    assert!(!Rc::ptr_eq(&scenes[2], &renderer.scene(&after.shapes[2])));
+}
+
+#[test]
+fn empty_placeholders_are_seen_only_in_an_editor() {
+    let (_, renderer) = renderer();
+    let presentation = Presentation::new();
+    let shown = lay_out(&renderer, &presentation, RenderOptions::default(), None);
+    assert!(shown.shapes.iter().all(|laid| laid.is_left_out));
+    let options = RenderOptions { shows_prompts: true, ..RenderOptions::default() };
+    let edited = lay_out(&renderer, &presentation, options, None);
+    let title = edited.shapes[0].text.as_ref().unwrap();
+    assert!(title.is_prompt && !title.layout.lines.is_empty());
+}
+
+#[test]
+fn a_field_on_the_master_has_the_number_of_each_slide() {
+    let (_, renderer) = renderer();
+    let mut presentation = Presentation::new();
+    presentation.change_master(0, |master| {
+        let number = master.shapes.last().unwrap();
+        let mut number = Shape::text_box(TextBody::clone(number.text.as_ref().unwrap()), tenths(10, 10, 20, 10));
+        number.placeholder = None::<Placeholder>;
+        master.add_shape(number, "Number");
+    });
+    let of = |number: i32| {
+        let fields = FieldValues { number: Some(number), now: None };
+        lay_out(&renderer, &presentation, RenderOptions { fields, ..RenderOptions::default() }, None)
+    };
+    let (one, two, again) = (of(1), of(1234), of(1));
+    let width = |sheet: &LaidSheet| sheet.behind[0][0].text.as_ref().unwrap().layout.size.width;
+    assert!(width(&two) > width(&one) * 2.0);
+    assert!(Rc::ptr_eq(&one.behind[0], &again.behind[0]), "the shapes of a master are laid out once");
+}
+
+#[test]
+fn points_find_shapes() {
+    let (_, renderer) = renderer();
+    let mut filled = Shape::new(Geometry::rectangle(), tenths(10, 10, 20, 20));
+    filled.properties_mut().fill = Some(Fill::Solid(ferroui_drawingml::color::DrawingColor::rgb(0xFF0000)));
+    let mut hollow = Shape::new(Geometry::rectangle(), tenths(10, 10, 20, 20));
+    hollow.properties_mut().fill = Some(Fill::None);
+    let mut inner = Shape::new(Geometry::rectangle(), tenths(50, 10, 10, 10));
+    inner.properties_mut().fill = Some(Fill::Solid(ferroui_drawingml::color::DrawingColor::rgb(0xFF)));
+    inner.id = 30;
+    let group = Shape::group(vec![Arc::new(inner)], tenths(50, 10, 10, 10));
+    let text = Shape::text_box(TextBody::new("Text"), tenths(10, 50, 30, 10));
+    let sheet = lay_out(&renderer, &with_shapes(vec![filled, hollow, group, text]), RenderOptions::default(), None);
+    let hit = |x: f64, y: f64| renderer.hit(&sheet, Point::new(x * 9.6, y * 9.6), 2.0);
+    let ids = |hit: &Hit| hit.path.iter().map(|laid| laid.shape.id).collect::<Vec<_>>();
+    assert_eq!(ids(&hit(20.0, 20.0).unwrap()), [2], "through the shape without a fill");
+    assert_eq!(ids(&hit(10.0, 20.0).unwrap()), [3], "on its border");
+    assert_eq!(ids(&hit(55.0, 15.0).unwrap()), [4, 30]);
+    let text = hit(12.0, 53.0).unwrap();
+    assert_eq!((ids(&text), text.part), (vec![31], HitPart::Text));
+    assert!(hit(80.0, 60.0).is_none());
+    assert_eq!(renderer.inside(&sheet, ferroui_geometry::Rect::new(90.0, 90.0, 210.0, 210.0)), [2, 3]);
+}
+
+#[test]
+fn a_slide_is_drawn() {
+    let (backend, renderer) = renderer();
+    let mut shape = Shape::new(Geometry::rectangle(), tenths(10, 10, 20, 20));
+    shape.properties_mut().fill = Some(Fill::Solid(ferroui_drawingml::color::DrawingColor::rgb(0xFF0000)));
+    let mut window = Shape::new(Geometry::rectangle(), tenths(15, 15, 10, 10));
+    window.uses_background = true;
+    let table = Shape::table(Table::new(2, 2, 2 * EMU_PER_INCH, BuiltInStyle::DEFAULT), 5 * EMU_PER_INCH, 0);
+    let mut presentation = with_shapes(vec![shape, window, table]);
+    let blue = ferroui_drawingml::color::DrawingColor::rgb(0x0000FF);
+    presentation.change_slide(0, |sheet| sheet.background = Some(crate::model::Background::solid(blue)));
+    presentation.ensure_table_style(BuiltInStyle::DEFAULT);
+    let sheet = lay_out(&renderer, &presentation, RenderOptions::default(), None);
+    let target = backend.create_offscreen(1280, 720);
+    target.draw(|canvas| {
+        canvas.clear(Color::from_rgb(0xFF, 0xFF, 0xFF));
+        renderer.draw_to(&sheet, canvas.raw_context());
+    });
+    let pixels = target.read_pixels();
+    let pixel = |x: u32, y: u32| {
+        let [red, green, blue, _] = pixels.rgba_pixel(x, y).unwrap();
+        u32::from_be_bytes([0, red, green, blue])
+    };
+    assert_eq!(pixel(5, 700), 0x0000FF);
+    assert_eq!(pixel(110, 110), 0xFF0000);
+    assert_eq!(pixel(192, 192), 0x0000FF, "the shape in front shows the background");
+    assert_ne!(pixel(500, 10), 0x0000FF, "the first row of the table has a fill");
+}
+
+#[test]
+fn a_caret_is_where_the_text_is() {
+    let (_, renderer) = renderer();
+    let text = Shape::text_box(TextBody::new("Text"), tenths(10, 10, 30, 10));
+    let sheet = lay_out(&renderer, &with_shapes(vec![text]), RenderOptions::default(), None);
+    let text = sheet.shapes[0].text.as_ref().unwrap();
+    let (top, _) = text.layout.caret(TextPosition { paragraph: 0, offset: 0 }, false).unwrap();
+    let top = top * text.transform * sheet.shapes[0].to_sheet();
+    // A tenth of an inch for the margin.
+    assert!((top.x - 105.6).abs() < 0.5 && top.y > 96.0);
+}
