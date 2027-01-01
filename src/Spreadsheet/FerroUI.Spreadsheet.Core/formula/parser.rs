@@ -51,11 +51,11 @@ struct Parser<'a> {
 }
 
 /// What a name, an address or a function begins with and goes on with.
-fn is_word(character: char) -> bool {
+pub(super) fn is_word(character: char) -> bool {
     character.is_alphanumeric() || matches!(character, '_' | '.' | '$' | '\\' | '?')
 }
 
-fn parse_row_part(text: &str) -> Option<CellPart> {
+pub(super) fn parse_row_part(text: &str) -> Option<CellPart> {
     let (is_absolute, digits) = text.strip_prefix('$').map_or((false, text), |digits| (true, digits));
     if digits.is_empty() || digits.len() > 7 || digits.starts_with('0') || !digits.bytes().all(|b| b.is_ascii_digit()) {
         return None;
@@ -64,12 +64,12 @@ fn parse_row_part(text: &str) -> Option<CellPart> {
     (row <= MAX_ROWS).then(|| CellPart { index: row - 1, is_absolute })
 }
 
-fn parse_column_part(text: &str) -> Option<CellPart> {
+pub(super) fn parse_column_part(text: &str) -> Option<CellPart> {
     let (is_absolute, letters) = text.strip_prefix('$').map_or((false, text), |letters| (true, letters));
     Some(CellPart { index: parse_column_name(letters)?, is_absolute })
 }
 
-fn parse_cell(text: &str) -> Option<(CellPart, CellPart)> {
+pub(super) fn parse_cell(text: &str) -> Option<(CellPart, CellPart)> {
     let letters = text.strip_prefix('$').unwrap_or(text).bytes().take_while(u8::is_ascii_alphabetic).count();
     let (column, row) = text.split_at(letters + usize::from(text.starts_with('$')));
     Some((parse_row_part(row)?, parse_column_part(column)?))
@@ -147,7 +147,9 @@ impl<'a> Parser<'a> {
                 continue;
             }
             self.at = before;
-            let Some((operator, after)) = self.operator() else { break };
+            let Some((operator, after)) = self.operator() else {
+                break;
+            };
             if operator.precedence() < minimum {
                 break;
             }
@@ -184,7 +186,9 @@ impl<'a> Parser<'a> {
 
     fn atom(&mut self) -> Result<Expression, FormulaError> {
         let rest = self.rest();
-        let Some(first) = rest.chars().next() else { return Err(self.error("a value is missing")) };
+        let Some(first) = rest.chars().next() else {
+            return Err(self.error("a value is missing"));
+        };
         match first {
             '"' => Ok(Expression::Text(self.quoted('"')?.into())),
             '(' => {
@@ -374,7 +378,9 @@ impl<'a> Parser<'a> {
             }
             (depth == 0).then_some(at)
         });
-        let Some(end) = end else { return Err(self.error("a closing bracket is missing")) };
+        let Some(end) = end else {
+            return Err(self.error("a closing bracket is missing"));
+        };
         let inside = &rest[1..end];
         if table.is_none() {
             let after = &rest[end + 1..];
@@ -427,7 +433,11 @@ impl<'a> Parser<'a> {
             }
             let item = match self.atom()? {
                 Expression::Number(number) => Expression::Number(if is_negative { -number } else { number }),
-                item @ (Expression::Text(_) | Expression::Boolean(_) | Expression::Error(_)) if self.at > begin && !is_negative => item,
+                item @ (Expression::Text(_) | Expression::Boolean(_) | Expression::Error(_))
+                    if self.at > begin && !is_negative =>
+                {
+                    item
+                }
                 _ => {
                     self.at = begin;
                     return Err(self.error("an array holds constants only"));
@@ -456,7 +466,9 @@ fn function_name(word: &str) -> Arc<str> {
     if let Some(name) = upper.strip_prefix("_XLPM.") {
         return name.into();
     }
-    let Some(prefixed) = upper.strip_prefix("_XLFN.") else { return upper.into() };
+    let Some(prefixed) = upper.strip_prefix("_XLFN.") else {
+        return upper.into();
+    };
     let name = prefixed.strip_prefix("_XLWS.").unwrap_or(prefixed);
     if matches!(name, "SINGLE" | "ANCHORARRAY") || !file_prefix(name).is_empty() {
         return name.into();
@@ -497,7 +509,9 @@ mod tests {
     fn grouped(formula: &str) -> String {
         fn show(expression: &Expression) -> String {
             match expression {
-                Expression::Binary(operator, left, right) => format!("[{}{}{}]", show(left), operator.text(), show(right)),
+                Expression::Binary(operator, left, right) => {
+                    format!("[{}{}{}]", show(left), operator.text(), show(right))
+                }
                 Expression::Unary(UnaryOperator::Minus, inner) => format!("[-{}]", show(inner)),
                 Expression::Percent(inner) => format!("[{}%]", show(inner)),
                 Expression::Parentheses(inner) => show(inner),
@@ -628,7 +642,9 @@ mod tests {
 
     #[test]
     fn mistakes_are_reported_where_they_are() {
-        for (formula, position) in [("=", 1), ("=1+", 3), ("=(1", 3), ("=SUM(1", 6), ("=\"a", 1), ("=1 2)", 4), ("={A1}", 2), ("={1,2;3}", 8)] {
+        for (formula, position) in
+            [("=", 1), ("=1+", 3), ("=(1", 3), ("=SUM(1", 6), ("=\"a", 1), ("=1 2)", 4), ("={A1}", 2), ("={1,2;3}", 8)]
+        {
             assert_eq!(parse_formula(formula).map_err(|error| error.position), Err(position), "{formula}");
         }
         assert!(parse_formula(&"(".repeat(100_000)).is_err());

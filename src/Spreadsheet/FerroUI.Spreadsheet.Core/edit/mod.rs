@@ -16,7 +16,9 @@ mod formats;
 mod moves;
 mod outline;
 mod ranged;
+mod rules;
 mod sort;
+mod special;
 mod tables;
 mod tools;
 
@@ -24,11 +26,12 @@ pub use cells::{Clear, Entry, Merge};
 pub use clipboard::{Clip, PasteOperation, PasteOptions, PasteWhat};
 pub use drawings::Arrange;
 pub use fill::{FillMode, CUSTOM_LISTS};
-pub use filters::{DateItem, FilterItems};
 pub(crate) use filters::period;
+pub use filters::{DateItem, FilterItems};
 pub use find::{FindOptions, Found, LookIn};
 pub use moves::Shift;
 pub use outline::Group;
+pub use special::{CellKind, Goal, ValueKinds};
 pub use tables::built_in_table_style;
 pub use tools::{ColumnFormat, Duplicates, SelectionSummary, TextColumns};
 
@@ -114,6 +117,8 @@ pub struct Document {
     pub environment: Environment,
     undo: Vec<Step>,
     redo: Vec<Step>,
+    /// The workbook without what is only shown as it would be.
+    preview: Option<Step>,
     /// The state the workbook is in; every change makes a new one.
     revision: u64,
     last_revision: u64,
@@ -134,6 +139,7 @@ impl Document {
             environment,
             undo: Vec::new(),
             redo: Vec::new(),
+            preview: None,
             revision: 0,
             last_revision: 0,
             saved_revision: 0,
@@ -157,11 +163,8 @@ impl Document {
 
     /// Changes the workbook in a way that undo takes back in one step. `name` says what it does,
     /// such as `Typing`.
-    pub fn edit<T>(
-        &mut self,
-        name: impl Into<Cow<'static, str>>,
-        change: impl FnOnce(&mut Workbook) -> Result<T>,
-    ) -> Result<T> {
+    pub fn edit<T>(&mut self, name: impl Into<Cow<'static, str>>, change: impl FnOnce(&mut Workbook) -> Result<T>) -> Result<T> {
+        self.end_preview();
         let before = self.workbook.clone();
         match change(&mut self.workbook) {
             Ok(result) => {
@@ -179,6 +182,40 @@ impl Document {
                 Err(error)
             }
         }
+    }
+
+    /// Shows what a change would do, until the next one or until `None`. It is not in the history.
+    /// Says whether the workbook is another one now.
+    pub fn preview(&mut self, change: Option<&dyn Fn(&mut Workbook) -> Result>) -> bool {
+        let had_preview = self.end_preview();
+        let Some(change) = change else {
+            return had_preview;
+        };
+        let before = self.workbook.clone();
+        if change(&mut self.workbook).is_err() {
+            self.workbook = before;
+            return had_preview;
+        }
+        self.preview = Some(Step { name: "".into(), state: before, revision: self.revision });
+        self.last_revision += 1;
+        self.revision = self.last_revision;
+        self.recalculate();
+        true
+    }
+
+    fn end_preview(&mut self) -> bool {
+        let Some(mut step) = self.preview.take() else {
+            return false;
+        };
+        // What was selected in the meantime stays selected.
+        let active = self.workbook.active_sheet;
+        if let (Some(now), Some(before)) = (self.workbook.sheet(active), step.state.sheet_mut(active)) {
+            if before.view != now.view {
+                before.view = now.view.clone();
+            }
+        }
+        self.exchange(step);
+        true
     }
 
     /// Changes what belongs to the view and not to the history: the selection, the zoom, the place.
@@ -238,14 +275,20 @@ impl Document {
 
     /// Takes the last change back. The selection is where it was before the change.
     pub fn undo(&mut self) -> bool {
-        let Some(step) = self.undo.pop() else { return false };
+        self.end_preview();
+        let Some(step) = self.undo.pop() else {
+            return false;
+        };
         let step = self.exchange(step);
         self.redo.push(step);
         true
     }
 
     pub fn redo(&mut self) -> bool {
-        let Some(step) = self.redo.pop() else { return false };
+        self.end_preview();
+        let Some(step) = self.redo.pop() else {
+            return false;
+        };
         let step = self.exchange(step);
         self.undo.push(step);
         true
@@ -260,8 +303,8 @@ impl Document {
     }
 
     /// Whether the workbook has changes that are not in its file.
-    pub const fn is_modified(&self) -> bool {
-        self.revision != self.saved_revision
+    pub fn is_modified(&self) -> bool {
+        self.preview.as_ref().map_or(self.revision, |step| step.revision) != self.saved_revision
     }
 
     /// Notes that the file has the workbook as it is.
@@ -279,6 +322,11 @@ impl Workbook {
         }
         check_arrays(sheet, range)?;
         Ok(self.sheet_mut(id).ok_or(WorkbookError::UnknownSheet)?)
+    }
+
+    /// Whether the protection of a worksheet lets the content of a range be changed.
+    pub fn is_open(&self, id: SheetId, range: RangeRef) -> bool {
+        self.sheet(id).is_some_and(|sheet| !sheet.protection.is_enabled || self.is_unlocked(sheet, range))
     }
 
     /// Whether all cells of a range may be changed on a protected worksheet.
@@ -397,6 +445,31 @@ pub(crate) mod tests {
         let revision = document.revision();
         assert!(matches!(type_in(&mut document, "A1", "=1+"), Err(EditError::Formula(_))));
         assert_eq!((document.revision(), shown(&document, "A1")), (revision, "2".into()));
+    }
+
+    #[test]
+    fn a_preview_is_not_in_the_history() {
+        let mut document = document(&[("A1", "2"), ("B1", "=A1*3")]);
+        document.mark_saved();
+        let sheet = document.workbook().active_sheet;
+        let change = |text: &'static str| {
+            move |workbook: &mut Workbook| workbook.enter(sheet, &[range("A1")], cell("A1"), Entry { text, now: 0.0 })
+        };
+        assert!(document.preview(Some(&change("5"))));
+        assert_eq!(shown(&document, "B1"), "15");
+        assert!(!document.is_modified());
+        document.change_view(sheet, |view| view.active_cell = cell("C7"));
+        assert!(document.preview(Some(&change("6"))));
+        assert_eq!(shown(&document, "B1"), "18");
+        // One that is not possible takes the one before back.
+        assert!(document.preview(Some(&change("=1+"))));
+        assert_eq!(shown(&document, "B1"), "6");
+        assert!(!document.preview(None));
+        document.preview(Some(&change("7")));
+        type_in(&mut document, "D1", "x").unwrap();
+        assert_eq!((shown(&document, "B1"), shown(&document, "D1")), ("6".into(), "x".into()));
+        assert_eq!(document.workbook().sheet(sheet).unwrap().view.active_cell, cell("C7"));
+        assert_eq!(document.undo_names().count(), 3);
     }
 
     #[test]

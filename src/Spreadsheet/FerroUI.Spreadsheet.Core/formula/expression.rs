@@ -86,8 +86,14 @@ pub struct CellPart {
 /// The cells of a reference, as it was written.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Area {
-    Cell { row: CellPart, column: CellPart },
-    Range { first: (CellPart, CellPart), last: (CellPart, CellPart) },
+    Cell {
+        row: CellPart,
+        column: CellPart,
+    },
+    Range {
+        first: (CellPart, CellPart),
+        last: (CellPart, CellPart),
+    },
     /// `2:5`.
     Rows(CellPart, CellPart),
     /// `A:C`.
@@ -97,16 +103,36 @@ pub enum Area {
 impl Area {
     /// The area of a range with a `$` before each part.
     pub fn absolute(range: RangeRef) -> Self {
-        let part = |index| CellPart { index, is_absolute: true };
-        let (start, end) = (range.start, range.end);
+        Self::with_marks(range, [true; 4])
+    }
+
+    /// The area of a range without any `$`, as a click on cells writes it.
+    pub fn relative(range: RangeRef) -> Self {
+        Self::with_marks(range, [false; 4])
+    }
+
+    /// The same area at other cells: each `$` stays.
+    pub fn moved_to(&self, range: RangeRef) -> Self {
+        let marks = match *self {
+            Self::Cell { row, column } => [row, column, row, column],
+            Self::Range { first, last } => [first.0, first.1, last.0, last.1],
+            Self::Rows(first, last) | Self::Columns(first, last) => [first, first, last, last],
+        };
+        Self::with_marks(range, marks.map(|part| part.is_absolute))
+    }
+
+    /// The marks are of the first row and column, and of the last ones.
+    fn with_marks(range: RangeRef, marks: [bool; 4]) -> Self {
+        let parts = [range.start.row, range.start.column, range.end.row, range.end.column];
+        let part = |at: usize| CellPart { index: parts[at], is_absolute: marks[at] };
         if range.is_whole_columns() {
-            Self::Columns(part(start.column), part(end.column))
+            Self::Columns(part(1), part(3))
         } else if range.is_whole_rows() {
-            Self::Rows(part(start.row), part(end.row))
+            Self::Rows(part(0), part(2))
         } else if range.is_single_cell() {
-            Self::Cell { row: part(start.row), column: part(start.column) }
+            Self::Cell { row: part(0), column: part(1) }
         } else {
-            Self::Range { first: (part(start.row), part(start.column)), last: (part(end.row), part(end.column)) }
+            Self::Range { first: (part(0), part(1)), last: (part(2), part(3)) }
         }
     }
 
@@ -149,7 +175,10 @@ pub enum Expression {
     /// An argument that was left out: `IF(A1,,2)`.
     Missing,
     Reference(Reference),
-    Name { sheet: Option<SheetPrefix>, name: Arc<str> },
+    Name {
+        sheet: Option<SheetPrefix>,
+        name: Arc<str>,
+    },
     Table(TableReference),
     /// `A1#`: the cells the formula of a cell fills.
     Spill(Box<Expression>),
@@ -158,9 +187,15 @@ pub enum Expression {
     Binary(BinaryOperator, Box<Expression>, Box<Expression>),
     Parentheses(Box<Expression>),
     /// The name is in upper case and has no `_xlfn.` in front.
-    Call { name: Arc<str>, arguments: Vec<Expression> },
+    Call {
+        name: Arc<str>,
+        arguments: Vec<Expression>,
+    },
     /// A call of what an expression results in: `LAMBDA(x,x+1)(2)`.
-    Invoke { function: Box<Expression>, arguments: Vec<Expression> },
+    Invoke {
+        function: Box<Expression>,
+        arguments: Vec<Expression>,
+    },
     /// The rows of `{1,2;3,4}`.
     Array(Vec<Vec<Expression>>),
     /// A formula of a file that this crate cannot read. It stays as it is and results in `#NAME?`.
@@ -168,6 +203,15 @@ pub enum Expression {
 }
 
 impl Expression {
+    /// The reference that the expression is, with or without parentheses.
+    pub fn as_reference(&self) -> Option<&Reference> {
+        match self {
+            Self::Reference(reference) => Some(reference),
+            Self::Parentheses(inner) => inner.as_reference(),
+            _ => None,
+        }
+    }
+
     /// Calls `visit` for every reference in the formula.
     pub fn for_each_reference(&self, visit: &mut impl FnMut(&Reference)) {
         self.visit(&mut |expression| {
@@ -213,7 +257,9 @@ impl Expression {
                 Self::Reference(Reference { sheet, .. }) | Self::Name { sheet, .. } => sheet.as_ref()?,
                 _ => return None,
             };
-            let Some(sheet) = map(sheet) else { return Some(Self::Error(ErrorKind::Reference)) };
+            let Some(sheet) = map(sheet) else {
+                return Some(Self::Error(ErrorKind::Reference));
+            };
             Some(match expression {
                 Self::Name { name, .. } => Self::Name { sheet: Some(sheet), name: name.clone() },
                 Self::Reference(reference) => Self::Reference(Reference { sheet: Some(sheet), area: reference.area }),
@@ -224,7 +270,13 @@ impl Expression {
 
     /// The formula with each of its references replaced.
     pub(crate) fn map_references(&self, map: &mut impl FnMut(&Reference) -> Self) -> Self {
-        self.map(&mut |expression| if let Self::Reference(reference) = expression { Some(map(reference)) } else { None })
+        self.map(&mut |expression| {
+            if let Self::Reference(reference) = expression {
+                Some(map(reference))
+            } else {
+                None
+            }
+        })
     }
 
     /// The formula with the parts replaced for which `map` has another.

@@ -22,6 +22,21 @@ pub struct DefinedName {
     pub is_hidden: bool,
 }
 
+impl DefinedName {
+    /// The name as a user sees it: a file marks the ones that Excel gives a meaning.
+    pub fn shown_name(&self) -> &str {
+        self.name.strip_prefix(BUILT_IN).unwrap_or(&self.name)
+    }
+
+    /// Whether it is one that Excel gives a meaning, such as the print area.
+    pub fn is_built_in(&self) -> bool {
+        self.name.starts_with(BUILT_IN)
+    }
+}
+
+/// How the names begin that Excel gives a meaning.
+const BUILT_IN: &str = "_xlnm.";
+
 /// The name of the print area of a worksheet, and of the rows and columns on every page.
 pub const PRINT_AREA: &str = "_xlnm.Print_Area";
 pub const PRINT_TITLES: &str = "_xlnm.Print_Titles";
@@ -77,6 +92,8 @@ pub enum WorkbookError {
     /// Merged cells, a table or an array would be split.
     WouldSplit,
     Protected,
+    /// The worksheets of the workbook are protected against changes of their number and order.
+    StructureProtected,
 }
 
 impl fmt::Display for WorkbookError {
@@ -88,14 +105,13 @@ impl fmt::Display for WorkbookError {
             Self::DuplicateSheetName => "another worksheet has this name",
             Self::LastVisibleSheet => "a workbook has at least one visible worksheet",
             Self::UnknownSheet => "the workbook has no such worksheet",
-            Self::InvalidName => {
-                "a name begins with a letter or an underscore, has no spaces and does not look like a cell"
-            }
+            Self::InvalidName => "a name begins with a letter or an underscore, has no spaces and does not look like a cell",
             Self::DuplicateName => "the name is used already",
             Self::OutOfSpace => "cells with content would be pushed off the worksheet",
             Self::PartOfArray => "a part of an array cannot be changed",
             Self::WouldSplit => "the change would split merged cells, a table or an array",
             Self::Protected => "the cell is protected",
+            Self::StructureProtected => "the workbook is protected, so its worksheets cannot be changed",
         })
     }
 }
@@ -229,8 +245,7 @@ impl Workbook {
             Err(_) => self.external.iter().position(|external| external.target.ends_with(book))?,
         };
         let sheet = self.external.get(position)?.sheets.iter().position(|(known, _)| is_same_name(known, name))?;
-        (position < 1 << 15 && sheet < 1 << 15)
-            .then_some(SheetId(EXTERNAL_SHEETS | (position as u32) << 15 | sheet as u32))
+        (position < 1 << 15 && sheet < 1 << 15).then_some(SheetId(EXTERNAL_SHEETS | (position as u32) << 15 | sheet as u32))
     }
 
     /// The worksheet with the tab that is selected.
@@ -273,6 +288,16 @@ impl Workbook {
         Ok(id)
     }
 
+    /// Whether worksheets may be added, removed, renamed, moved and hidden. What does this for a user
+    /// asks first; the functions for it do not.
+    pub fn check_sheets_change(&self) -> Result<(), WorkbookError> {
+        if self.protection.structure {
+            Err(WorkbookError::StructureProtected)
+        } else {
+            Ok(())
+        }
+    }
+
     /// Removes a worksheet. References to it become `#REF!`.
     pub fn remove_sheet(&mut self, id: SheetId) -> Result<(), WorkbookError> {
         let position = self.sheet_position(id).ok_or(WorkbookError::UnknownSheet)?;
@@ -286,7 +311,15 @@ impl Workbook {
             let names = |sheet: &SheetPrefix| sheet.workbook.is_none() && is_same_name(&sheet.first, &name);
             let mut is_changed = false;
             expression.for_each_sheet(&mut |sheet| is_changed |= names(sheet));
-            is_changed.then(|| expression.map_sheets(&mut |sheet| if names(sheet) { None } else { Some(sheet.clone()) }))
+            is_changed.then(|| {
+                expression.map_sheets(&mut |sheet| {
+                    if names(sheet) {
+                        None
+                    } else {
+                        Some(sheet.clone())
+                    }
+                })
+            })
         });
         if self.active_sheet == id {
             let next = self.sheets[position.min(self.sheets.len() - 1)..].iter().find(|sheet| is_visible(sheet));
@@ -326,7 +359,8 @@ impl Workbook {
         let names: Vec<_> = self.names.iter().filter(|name| name.sheet == Some(id)).cloned().collect();
         Arc::make_mut(&mut self.names).extend(names.into_iter().map(|mut name| {
             name.sheet = Some(new_id);
-            name.expression = Arc::new(rename_sheet(&name.expression, &old_name, &new_name).unwrap_or_else(|| (*name.expression).clone()));
+            name.expression =
+                Arc::new(rename_sheet(&name.expression, &old_name, &new_name).unwrap_or_else(|| (*name.expression).clone()));
             name
         }));
         self.sheets.insert(position.min(self.sheets.len()), Arc::new(copy));
@@ -353,7 +387,9 @@ impl Workbook {
         use crate::drawing::DrawingContent;
         for position in 0..self.sheets.len() {
             for index in 0..self.sheets[position].drawings.len() {
-                let DrawingContent::Other(payload) = &self.sheets[position].drawings[index].content else { continue };
+                let DrawingContent::Other(payload) = &self.sheets[position].drawings[index].content else {
+                    continue;
+                };
                 if let Some(payload) = map(&**payload) {
                     let drawings = &mut Arc::make_mut(&mut self.sheets[position]).drawings;
                     Arc::make_mut(drawings)[index].content = DrawingContent::Other(payload);
@@ -430,7 +466,9 @@ impl Workbook {
             }
             if !changed.sparklines.is_empty() {
                 for line in Arc::make_mut(&mut changed.sparklines) {
-                    let Some(source) = line.source.clone() else { continue };
+                    let Some(source) = line.source.clone() else {
+                        continue;
+                    };
                     if let Some(new) = map(&Expression::Reference(source), id) {
                         line.source = if let Expression::Reference(source) = new { Some(source) } else { None };
                         is_changed = true;
@@ -461,9 +499,7 @@ impl Workbook {
         let sheet = self.sheet(id).ok_or(WorkbookError::UnknownSheet)?;
         if let Relocation::Structure(change) | Relocation::Band { change, .. } = relocation {
             let lost = match change {
-                StructureChange::InsertRows { count, .. } => {
-                    Some(RangeRef::rows(MAX_ROWS.saturating_sub(count), MAX_ROWS - 1))
-                }
+                StructureChange::InsertRows { count, .. } => Some(RangeRef::rows(MAX_ROWS.saturating_sub(count), MAX_ROWS - 1)),
                 StructureChange::InsertColumns { count, .. } => {
                     Some(RangeRef::columns(MAX_COLUMNS.saturating_sub(count), MAX_COLUMNS - 1))
                 }
@@ -490,8 +526,11 @@ impl Workbook {
                         let new = RangeRef { start, end };
                         let is_crossed = matches!(relocation, Relocation::Block { from, .. }
                             if from.intersection(&range).is_some_and(|common| common != range));
-                        a == b && start.row <= end.row && start.column <= end.column
-                            && new.cell_count() == range.cell_count() && !is_crossed
+                        a == b
+                            && start.row <= end.row
+                            && start.column <= end.column
+                            && new.cell_count() == range.cell_count()
+                            && !is_crossed
                     }
                     _ => false,
                 };
@@ -522,9 +561,7 @@ impl Workbook {
         let (source_name, target_name) = (name_of(source), name_of(target));
         let is_to_source = |reference: &Reference, own: SheetId| match &reference.sheet {
             None => own == source,
-            Some(sheet) => {
-                sheet.workbook.is_none() && sheet.last.is_none() && is_same_name(&sheet.first, &source_name)
-            }
+            Some(sheet) => sheet.workbook.is_none() && sheet.last.is_none() && is_same_name(&sheet.first, &source_name),
         };
         // A formula on the worksheet `own` that will be on `place`.
         let change = |expression: &Expression, own: SheetId, place: SheetId| {
@@ -565,7 +602,13 @@ impl Workbook {
                     return None;
                 }
                 let place = if is_other { target } else { own };
-                let moved = |cell: CellRef| if own == source { Some(relocation.cell(cell)?.0) } else { Some(cell) };
+                let moved = |cell: CellRef| {
+                    if own == source {
+                        Some(relocation.cell(cell)?.0)
+                    } else {
+                        Some(cell)
+                    }
+                };
                 let kind = match formula.kind {
                     FormulaKind::Array(_) => {
                         let range = formula.fixed_range(cell)?;
@@ -593,9 +636,7 @@ impl Workbook {
                 Some(new)
             });
         }
-        self.map_other_formulas(|expression, own| {
-            is_affected(expression, own, (0, 0)).then(|| change(expression, own, own))
-        });
+        self.map_other_formulas(|expression, own| is_affected(expression, own, (0, 0)).then(|| change(expression, own, own)));
     }
 
     /// The name that counts on a worksheet: its own, or one of the workbook.
@@ -633,8 +674,66 @@ impl Workbook {
         Ok(())
     }
 
+    /// Takes a name away. Formulas that use it result in `#NAME?`. Says whether there was one.
+    pub fn remove_name(&mut self, name: &str, sheet: Option<SheetId>) -> bool {
+        let count = self.names.len();
+        Arc::make_mut(&mut self.names).retain(|known| known.sheet != sheet || !is_same_name(&known.name, name));
+        self.names.len() != count
+    }
+
+    /// Replaces a name. Formulas that use it get the new one.
+    pub fn change_name(&mut self, name: &str, sheet: Option<SheetId>, new: DefinedName) -> Result<(), WorkbookError> {
+        let position = self.names.iter().position(|known| known.sheet == sheet && is_same_name(&known.name, name));
+        let position = position.ok_or(WorkbookError::InvalidName)?;
+        let is_same = |known: &DefinedName| known.sheet == new.sheet && is_same_name(&known.name, &new.name);
+        if self.names.iter().enumerate().any(|(index, known)| index != position && is_same(known)) {
+            return Err(WorkbookError::DuplicateName);
+        }
+        if !Self::is_valid_name(&new.name) {
+            return Err(WorkbookError::InvalidName);
+        }
+        if self.table_named(&new.name).is_some() {
+            return Err(WorkbookError::DuplicateName);
+        }
+        let (old, renamed) = (self.names[position].name.clone(), new.name.clone());
+        Arc::make_mut(&mut self.names)[position] = new;
+        if *old == *renamed {
+            return Ok(());
+        }
+        // On some worksheets the same name is another one.
+        let others: Vec<SheetId> =
+            self.names.iter().filter(|known| is_same_name(&known.name, &old)).filter_map(|known| known.sheet).collect();
+        let sheets: Vec<(Arc<str>, SheetId)> = self.sheets().map(|sheet| (sheet.name.clone(), sheet.id)).collect();
+        self.map_formulas(|expression, home| {
+            let mut is_changed = false;
+            let changed = expression.map(&mut |part| {
+                let is_own = |prefix: Option<&SheetPrefix>| {
+                    let at = match prefix {
+                        Some(prefix) if prefix.workbook.is_some() => return false,
+                        Some(prefix) => sheets.iter().find(|(name, _)| is_same_name(name, &prefix.first)).map(|(_, id)| *id),
+                        None => Some(home),
+                    };
+                    match sheet {
+                        Some(_) => at == sheet,
+                        None => at.is_none_or(|at| !others.contains(&at)),
+                    }
+                };
+                match part {
+                    Expression::Name { sheet, name } if is_same_name(name, &old) && is_own(sheet.as_ref()) => {
+                        is_changed = true;
+                        Some(Expression::Name { sheet: sheet.clone(), name: renamed.clone() })
+                    }
+                    _ => None,
+                }
+            });
+            is_changed.then_some(changed)
+        });
+        Ok(())
+    }
+
     pub fn table_named(&self, name: &str) -> Option<(&Worksheet, &Table)> {
-        self.sheets().find_map(|sheet| sheet.tables.iter().find(|table| is_same_name(&table.name, name)).map(|table| (sheet, table)))
+        self.sheets()
+            .find_map(|sheet| sheet.tables.iter().find(|table| is_same_name(&table.name, name)).map(|table| (sheet, table)))
     }
 
     /// A name for a new table that neither a table nor a name has.
@@ -662,12 +761,26 @@ impl Workbook {
         let prefix = SheetPrefix { workbook: None, first: name, last: None };
         Some(Reference { sheet: Some(prefix), area: Area::absolute(range) })
     }
+
+    /// A formula in which every reference states its worksheet: `sheet` where it states none. A name
+    /// needs this, as it is used on all worksheets.
+    pub fn with_sheets(&self, expression: &Expression, sheet: SheetId) -> Expression {
+        let Some(known) = self.sheet(sheet) else {
+            return expression.clone();
+        };
+        let prefix = SheetPrefix { workbook: None, first: known.name.clone(), last: None };
+        expression.map_references(&mut |reference| {
+            let sheet = reference.sheet.clone().unwrap_or_else(|| prefix.clone());
+            Expression::Reference(Reference { sheet: Some(sheet), area: reference.area })
+        })
+    }
 }
 
 /// The formula with a worksheet under its new name, where it refers to it.
 fn rename_sheet(expression: &Expression, old: &str, new: &Arc<str>) -> Option<Expression> {
     let has_old = |sheet: &SheetPrefix| {
-        sheet.workbook.is_none() && (is_same_name(&sheet.first, old) || sheet.last.as_ref().is_some_and(|last| is_same_name(last, old)))
+        sheet.workbook.is_none()
+            && (is_same_name(&sheet.first, old) || sheet.last.as_ref().is_some_and(|last| is_same_name(last, old)))
     };
     let mut is_changed = false;
     expression.for_each_sheet(&mut |sheet| is_changed |= has_old(sheet));
@@ -711,13 +824,15 @@ mod tests {
         let first = workbook.active_sheet;
         let data = workbook.push_sheet("Data").unwrap();
         set(&mut workbook, first, "A1", "Data!B2+SUM(data!C:C)+B1");
-        workbook.set_name(DefinedName {
-            name: "Rate".into(),
-            sheet: None,
-            expression: Arc::new(crate::parse_formula("Data!$A$1").unwrap()),
-            comment: None,
-            is_hidden: false,
-        }).unwrap();
+        workbook
+            .set_name(DefinedName {
+                name: "Rate".into(),
+                sheet: None,
+                expression: Arc::new(crate::parse_formula("Data!$A$1").unwrap()),
+                comment: None,
+                is_hidden: false,
+            })
+            .unwrap();
         workbook.rename_sheet(data, "Raw data").unwrap();
         assert_eq!(text(&workbook, first, "A1"), "'Raw data'!B2+SUM('Raw data'!C:C)+B1");
         assert_eq!(workbook.names[0].expression.to_string(), "'Raw data'!$A$1");
@@ -776,6 +891,38 @@ mod tests {
         let copy = workbook.copy_sheet(copy, 0).unwrap();
         assert_eq!(&*workbook.sheet_at(0).unwrap().name, "Sheet1 (3)");
         assert_eq!(workbook.sheet_position(copy), Some(0));
+    }
+
+    #[test]
+    fn formulas_follow_a_name_that_changes() {
+        let mut workbook = Workbook::empty();
+        let (one, two) = (workbook.push_sheet("One").unwrap(), workbook.push_sheet("Two").unwrap());
+        let defined = |name: &str, sheet, text: &str| DefinedName {
+            name: name.into(),
+            sheet,
+            expression: Arc::new(crate::formula::parse_formula(text).unwrap()),
+            comment: None,
+            is_hidden: false,
+        };
+        workbook.set_name(defined("Rate", None, "One!$A$1")).unwrap();
+        workbook.set_name(defined("Rate", Some(two), "Two!$A$1")).unwrap();
+        workbook.set_name(defined("Double", None, "2*Rate")).unwrap();
+        let cell = CellRef::new(4, 4);
+        for sheet in [one, two] {
+            let formula = Formula::parse("=SUM(rate,1)", cell).unwrap();
+            workbook.sheet_mut(sheet).unwrap().cells.set_formula(cell, Some(Arc::new(formula)));
+        }
+        let duplicate = workbook.change_name("Rate", None, defined("double", None, "1"));
+        assert_eq!(duplicate, Err(WorkbookError::DuplicateName));
+        workbook.change_name("RATE", None, defined("Tax", None, "One!$B$1")).unwrap();
+        let text = |workbook: &Workbook, sheet| {
+            let mut text = String::new();
+            workbook.sheet(sheet).unwrap().cells.for_each_formula(RangeRef::ALL, |cell, formula| text = formula.text(cell));
+            text
+        };
+        assert_eq!((text(&workbook, one), text(&workbook, two)), ("SUM(Tax,1)".to_owned(), "SUM(rate,1)".to_owned()));
+        assert_eq!(workbook.name_at("Double", None).unwrap().expression.to_string(), "2*Tax");
+        assert!(workbook.remove_name("tax", None) && !workbook.remove_name("tax", None));
     }
 
     #[test]

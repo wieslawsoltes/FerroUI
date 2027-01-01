@@ -1,0 +1,437 @@
+//! The commands of the spreadsheet editor: their names, what they are called, and their keys. A
+//! ribbon, a menu and the keyboard all run the same ones.
+
+use crate::grid::platform_keys;
+use ferroui_base::input::platform::KeyGestureFormatInfo;
+use ferroui_base::input::{KeyEventArgs, KeyGesture, KeyModifiers};
+use std::rc::Rc;
+
+/// Declares the commands: a name, a label, and the keys with `|` between several gestures.
+macro_rules! commands {
+    ($($(#[$doc:meta])* $name:ident, $label:literal, $keys:literal;)*) => {
+        /// Something that the editor does when it is asked to, with what is selected.
+        #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+        pub enum EditorCommand {
+            $($(#[$doc])* $name,)*
+        }
+
+        impl EditorCommand {
+            pub const ALL: &'static [Self] = &[$(Self::$name,)*];
+
+            /// The name of the command, for markup and for the items of a ribbon.
+            pub fn name(self) -> &'static str {
+                match self {
+                    $(Self::$name => stringify!($name),)*
+                }
+            }
+
+            /// What a menu calls the command.
+            pub fn label(self) -> &'static str {
+                match self {
+                    $(Self::$name => $label,)*
+                }
+            }
+
+            fn keys(self) -> &'static str {
+                match self {
+                    $(Self::$name => $keys,)*
+                }
+            }
+        }
+    };
+}
+
+commands! {
+    // File
+    NewWorkbook, "New Workbook", "Ctrl+N";
+    Open, "Open…", "Ctrl+O";
+    Save, "Save", "Ctrl+S";
+    SaveAs, "Save As…", "Ctrl+Shift+S|F12";
+    Print, "Print…", "Ctrl+P";
+
+    // Steps and the clipboard
+    Undo, "Undo", "Ctrl+Z";
+    Redo, "Redo", "Ctrl+Y|Ctrl+Shift+Z";
+    Cut, "Cut", "";
+    Copy, "Copy", "";
+    Paste, "Paste", "";
+    PasteFormulas, "Formulas", "";
+    PasteFormulasAndNumberFormats, "Formulas & Number Formatting", "";
+    PasteValues, "Values", "Ctrl+Shift+V";
+    PasteValuesAndNumberFormats, "Values & Number Formatting", "";
+    PasteValuesAndFormats, "Values & Source Formatting", "";
+    PasteFormats, "Formatting", "";
+    PasteNoBorders, "No Borders", "";
+    PasteColumnWidths, "Keep Source Column Widths", "";
+    PasteTransposed, "Transpose", "";
+    PasteLinks, "Paste Link", "";
+    PasteSpecial, "Paste Special…", "Ctrl+Alt+V";
+    InsertCopiedCells, "Insert Copied Cells…", "";
+    FormatPainter, "Format Painter", "";
+    /// The format painter stays until Escape.
+    FormatPainterLocked, "Format Painter", "";
+
+    // Characters
+    Bold, "Bold", "Ctrl+B|Ctrl+D2";
+    Italic, "Italic", "Ctrl+I|Ctrl+D3";
+    Underline, "Underline", "Ctrl+U|Ctrl+D4";
+    DoubleUnderline, "Double Underline", "";
+    Strikethrough, "Strikethrough", "Ctrl+D5";
+    Superscript, "Superscript", "";
+    Subscript, "Subscript", "";
+    GrowFont, "Increase Font Size", "";
+    ShrinkFont, "Decrease Font Size", "";
+
+    // Borders
+    BorderBottom, "Bottom Border", "";
+    BorderTop, "Top Border", "";
+    BorderLeft, "Left Border", "";
+    BorderRight, "Right Border", "";
+    BorderNone, "No Border", "Ctrl+Shift+OemMinus";
+    BorderAll, "All Borders", "";
+    BorderOutside, "Outside Borders", "Ctrl+Shift+D7";
+    BorderThickBox, "Thick Outside Borders", "";
+    BorderBottomDouble, "Bottom Double Border", "";
+    BorderBottomThick, "Thick Bottom Border", "";
+    BorderTopAndBottom, "Top and Bottom Border", "";
+    BorderTopAndThickBottom, "Top and Thick Bottom Border", "";
+    BorderTopAndDoubleBottom, "Top and Double Bottom Border", "";
+
+    // Alignment
+    AlignTop, "Top Align", "";
+    AlignMiddle, "Middle Align", "";
+    AlignBottom, "Bottom Align", "";
+    AlignLeft, "Align Left", "";
+    AlignCenter, "Center", "";
+    AlignRight, "Align Right", "";
+    IncreaseIndent, "Increase Indent", "Ctrl+Alt+Tab";
+    DecreaseIndent, "Decrease Indent", "Ctrl+Alt+Shift+Tab";
+    WrapText, "Wrap Text", "";
+    MergeAndCenter, "Merge & Center", "";
+    MergeAcross, "Merge Across", "";
+    MergeCells, "Merge Cells", "";
+    UnmergeCells, "Unmerge Cells", "";
+    AngleUp, "Angle Counterclockwise", "";
+    AngleDown, "Angle Clockwise", "";
+    VerticalText, "Vertical Text", "";
+    RotateTextUp, "Rotate Text Up", "";
+    RotateTextDown, "Rotate Text Down", "";
+    LeftToRightText, "Left-to-Right", "";
+    RightToLeftText, "Right-to-Left", "";
+
+    // Numbers
+    FormatGeneral, "General", "Ctrl+Shift+Oem3";
+    FormatNumber, "Number", "Ctrl+Shift+D1";
+    FormatCurrency, "Currency", "Ctrl+Shift+D4";
+    FormatAccounting, "Accounting", "";
+    FormatShortDate, "Short Date", "Ctrl+Shift+D3";
+    FormatLongDate, "Long Date", "";
+    FormatTime, "Time", "Ctrl+Shift+D2";
+    FormatPercentage, "Percentage", "Ctrl+Shift+D5";
+    FormatFraction, "Fraction", "";
+    FormatScientific, "Scientific", "Ctrl+Shift+D6";
+    FormatText, "Text", "";
+    CommaStyle, "Comma Style", "";
+    IncreaseDecimal, "Increase Decimal", "";
+    DecreaseDecimal, "Decrease Decimal", "";
+
+    // Cells, rows and columns
+    InsertCells, "Insert…", "Ctrl+Shift+OemPlus|Ctrl+Add";
+    InsertRows, "Insert Sheet Rows", "";
+    InsertColumns, "Insert Sheet Columns", "";
+    DeleteCells, "Delete…", "Ctrl+OemMinus|Ctrl+Subtract";
+    DeleteRows, "Delete Sheet Rows", "";
+    DeleteColumns, "Delete Sheet Columns", "";
+    RowHeight, "Row Height…", "";
+    AutoFitRows, "AutoFit Row Height", "";
+    ColumnWidth, "Column Width…", "";
+    AutoFitColumns, "AutoFit Column Width", "";
+    DefaultWidth, "Default Width…", "";
+    HideRows, "Hide Rows", "Ctrl+D9";
+    UnhideRows, "Unhide Rows", "Ctrl+Shift+D9";
+    HideColumns, "Hide Columns", "Ctrl+D0";
+    UnhideColumns, "Unhide Columns", "Ctrl+Shift+D0";
+    FormatCells, "Format Cells…", "Ctrl+D1";
+    LockCells, "Lock Cell", "";
+
+    // Worksheets
+    InsertSheet, "Insert Sheet", "Shift+F11";
+    DeleteSheet, "Delete Sheet", "";
+    RenameSheet, "Rename Sheet", "";
+    MoveOrCopySheet, "Move or Copy…", "";
+    HideSheet, "Hide Sheet", "";
+    UnhideSheet, "Unhide Sheet…", "";
+    NextSheet, "Next Sheet", "Ctrl+PageDown";
+    PreviousSheet, "Previous Sheet", "Ctrl+PageUp";
+    ProtectSheet, "Protect Sheet…", "";
+    ProtectWorkbook, "Protect Workbook…", "";
+
+    // Editing
+    AutoSum, "Sum", "Alt+OemPlus";
+    AutoAverage, "Average", "";
+    AutoCount, "Count Numbers", "";
+    AutoMaximum, "Max", "";
+    AutoMinimum, "Min", "";
+    FillDown, "Down", "Ctrl+D";
+    FillRight, "Right", "Ctrl+R";
+    FillUp, "Up", "";
+    FillLeft, "Left", "";
+    FillSeries, "Series…", "";
+    FlashFill, "Flash Fill", "Ctrl+E";
+    ClearAll, "Clear All", "";
+    ClearFormats, "Clear Formats", "";
+    ClearContents, "Clear Contents", "";
+    ClearComments, "Clear Comments", "";
+    ClearLinks, "Clear Hyperlinks", "";
+    SortAscending, "Sort A to Z", "";
+    SortDescending, "Sort Z to A", "";
+    CustomSort, "Custom Sort…", "";
+    Filter, "Filter", "Ctrl+Shift+L";
+    ClearFilter, "Clear Filter", "";
+    ReapplyFilter, "Reapply", "Ctrl+Alt+L";
+    Find, "Find…", "Ctrl+F";
+    Replace, "Replace…", "Ctrl+H";
+    FindNext, "Find Next", "Shift+F4";
+    GoTo, "Go To…", "Ctrl+G|F5";
+    GoToSpecial, "Go To Special…", "";
+    SelectFormulas, "Formulas", "";
+    SelectConstants, "Constants", "";
+    SelectComments, "Notes", "Ctrl+Shift+O";
+    SelectConditionalFormats, "Conditional Formatting", "";
+    SelectValidations, "Data Validation", "";
+    SelectVisibleCells, "Visible Cells Only", "Alt+OemSemicolon";
+    SelectCurrentRegion, "Current Region", "Ctrl+Shift+D8|Ctrl+Multiply";
+    SelectPrecedents, "Precedents", "Ctrl+OemOpenBrackets";
+    SelectDependents, "Dependents", "Ctrl+OemCloseBrackets";
+    SelectObjects, "Select Objects", "";
+    SelectAll, "Select All", "";
+
+    // Insert
+    InsertTable, "Table…", "Ctrl+T|Ctrl+L";
+    InsertPicture, "Pictures…", "";
+    InsertChart, "Insert Chart…", "Alt+F1";
+    InsertTextBox, "Text Box", "";
+    InsertLink, "Link…", "Ctrl+K";
+    OpenLink, "Open Hyperlink", "";
+    RemoveLink, "Remove Hyperlink", "";
+    InsertSparklines, "Sparklines…", "";
+    RemoveSparklines, "Clear Sparklines", "";
+    HeaderFooter, "Header & Footer…", "";
+
+    // Formulas
+    InsertFunction, "Insert Function…", "Shift+F3";
+    NameManager, "Name Manager…", "Ctrl+F3";
+    DefineName, "Define Name…", "";
+    CreateNames, "Create from Selection…", "Ctrl+Shift+F3";
+    ShowFormulas, "Show Formulas", "Ctrl+Oem3";
+    CalculateNow, "Calculate Now", "F9";
+    CalculateAll, "Calculate All Formulas", "Ctrl+Alt+F9";
+    CalculateAutomatically, "Automatic", "";
+    CalculateManually, "Manual", "";
+    IterativeCalculation, "Enable Iterative Calculation", "";
+
+    // Data
+    TextToColumns, "Text to Columns…", "";
+    RemoveDuplicates, "Remove Duplicates…", "";
+    DataValidation, "Data Validation…", "";
+    SelectInvalidCells, "Select Invalid Data", "";
+    Consolidate, "Consolidate…", "";
+    GoalSeek, "Goal Seek…", "";
+    DataTable, "Data Table…", "";
+    GroupCells, "Group…", "Alt+Shift+Right";
+    UngroupCells, "Ungroup…", "Alt+Shift+Left";
+    ClearOutline, "Clear Outline", "";
+    ShowDetail, "Show Detail", "";
+    HideDetail, "Hide Detail", "";
+    Subtotal, "Subtotal…", "";
+
+    // Conditional formatting
+    NewFormatRule, "New Rule…", "";
+    ManageFormatRules, "Manage Rules…", "";
+    ClearFormatRules, "Clear Rules from Selected Cells", "";
+    ClearSheetFormatRules, "Clear Rules from Entire Sheet", "";
+
+    // Review
+    EditComment, "Note…", "Shift+F2";
+    DeleteComment, "Delete Note", "";
+    PreviousComment, "Previous Note", "";
+    NextComment, "Next Note", "";
+
+    // Page layout
+    PageSetup, "Page Setup…", "";
+    Portrait, "Portrait", "";
+    Landscape, "Landscape", "";
+    SetPrintArea, "Set Print Area", "";
+    ClearPrintArea, "Clear Print Area", "";
+    InsertPageBreak, "Insert Page Break", "";
+    RemovePageBreak, "Remove Page Break", "";
+    ResetPageBreaks, "Reset All Page Breaks", "";
+    PrintGridlines, "Print Gridlines", "";
+    PrintHeadings, "Print Headings", "";
+
+    // View
+    NormalView, "Normal", "";
+    PageBreakView, "Page Break Preview", "";
+    PageLayoutView, "Page Layout", "";
+    ShowGridlines, "Gridlines", "";
+    ShowHeadings, "Headings", "";
+    ShowFormulaBar, "Formula Bar", "Ctrl+Shift+U";
+    ShowZeros, "Show Zero Values", "";
+    RightToLeftSheet, "Sheet Right-to-Left", "";
+    FreezePanes, "Freeze Panes", "";
+    FreezeTopRow, "Freeze Top Row", "";
+    FreezeFirstColumn, "Freeze First Column", "";
+    ZoomIn, "Zoom In", "Ctrl+Alt+OemPlus";
+    ZoomOut, "Zoom Out", "Ctrl+Alt+OemMinus";
+    ZoomTo100, "100%", "";
+    ZoomToSelection, "Zoom to Selection", "";
+
+    // Tables
+    TableHeaderRow, "Header Row", "";
+    TableTotalRow, "Total Row", "Ctrl+Shift+T";
+    TableBandedRows, "Banded Rows", "";
+    TableFirstColumn, "First Column", "";
+    TableLastColumn, "Last Column", "";
+    TableBandedColumns, "Banded Columns", "";
+    TableFilterButton, "Filter Button", "";
+    ResizeTable, "Resize Table…", "";
+    RenameTable, "Rename Table…", "";
+    ConvertToRange, "Convert to Range", "";
+    InsertTableRowAbove, "Table Row Above", "";
+    InsertTableColumnLeft, "Table Column to the Left", "";
+    DeleteTableRows, "Table Rows", "";
+    DeleteTableColumns, "Table Columns", "";
+
+    // Drawings
+    BringToFront, "Bring to Front", "";
+    BringForward, "Bring Forward", "";
+    SendToBack, "Send to Back", "";
+    SendBackward, "Send Backward", "";
+    RotateRight, "Rotate Right 90°", "";
+    RotateLeft, "Rotate Left 90°", "";
+    FlipHorizontal, "Flip Horizontal", "";
+    FlipVertical, "Flip Vertical", "";
+    AlignDrawingsLeft, "Align Left", "";
+    AlignDrawingsCenter, "Align Center", "";
+    AlignDrawingsRight, "Align Right", "";
+    AlignDrawingsTop, "Align Top", "";
+    AlignDrawingsMiddle, "Align Middle", "";
+    AlignDrawingsBottom, "Align Bottom", "";
+    DistributeHorizontally, "Distribute Horizontally", "";
+    DistributeVertically, "Distribute Vertically", "";
+    GroupDrawings, "Group", "";
+    UngroupDrawings, "Ungroup", "";
+    EditDrawingText, "Edit Text…", "";
+    DeleteDrawings, "Delete", "";
+    MoveAndSizeWithCells, "Move and size with cells", "";
+    MoveWithCells, "Move but don't size with cells", "";
+    KeepPlace, "Don't move or size with cells", "";
+
+    // Charts
+    ChangeChartType, "Change Chart Type…", "";
+    SelectChartData, "Select Data…", "";
+    SwitchRowsAndColumns, "Switch Row/Column", "";
+    ChartTitle, "Chart Title", "";
+    ChartLegend, "Legend", "";
+    ChartDataLabels, "Data Labels", "";
+    ChartGridlines, "Gridlines", "";
+    ChartAxisTitles, "Axis Titles…", "";
+}
+
+/// A gesture of the table for this platform: where commands have another key, it is in the place of
+/// Control.
+fn gesture(keys: &str, command: KeyModifiers) -> Option<KeyGesture> {
+    let gesture = KeyGesture::parse(keys).ok()?;
+    let modifiers = gesture.key_modifiers();
+    if !modifiers.contains(KeyModifiers::CONTROL) || command.contains(KeyModifiers::CONTROL) {
+        return Some(gesture);
+    }
+    Some(KeyGesture::new(gesture.key(), (modifiers & !KeyModifiers::CONTROL) | command))
+}
+
+impl EditorCommand {
+    /// The command with a name.
+    pub fn from_name(name: &str) -> Option<Self> {
+        Self::ALL.iter().copied().find(|command| command.name() == name)
+    }
+
+    /// The keys that run the command on this platform.
+    pub fn gestures(self) -> Vec<KeyGesture> {
+        let command = platform_keys().command_modifiers;
+        // The grid has these keys itself.
+        let keys = match self {
+            Self::Cut => "Ctrl+X",
+            Self::Copy => "Ctrl+C",
+            Self::Paste => "Ctrl+V",
+            Self::SelectAll => "Ctrl+A",
+            _ => self.keys(),
+        };
+        keys.split('|').filter(|keys| !keys.is_empty()).filter_map(|keys| gesture(keys, command)).collect()
+    }
+
+    /// The keys as they are written in a menu and a tool tip.
+    pub fn shortcut(self) -> Option<String> {
+        let gesture = self.gestures().into_iter().next()?;
+        Some(gesture.to_platform_string(None::<Rc<KeyGestureFormatInfo>>))
+    }
+
+    /// The command for keys that are pressed.
+    pub(crate) fn for_keys(e: &KeyEventArgs) -> Option<Self> {
+        let command = platform_keys().command_modifiers;
+        let runs = |keys: &str| gesture(keys, command).is_some_and(|gesture| gesture.matches(Some(e)));
+        Self::ALL.iter().copied().find(|command| {
+            let keys = command.keys();
+            !keys.is_empty() && keys.split('|').any(runs)
+        })
+    }
+
+    /// Whether the command can be used while a cell is typed into, without ending it.
+    pub(crate) fn is_for_typing(self) -> bool {
+        use EditorCommand as C;
+        matches!(
+            self,
+            C::Bold
+                | C::Italic
+                | C::Underline
+                | C::DoubleUnderline
+                | C::Strikethrough
+                | C::Superscript
+                | C::Subscript
+                | C::GrowFont
+                | C::ShrinkFont
+                | C::ZoomIn
+                | C::ZoomOut
+                | C::ZoomTo100
+                | C::ShowFormulaBar
+                | C::NextSheet
+                | C::PreviousSheet
+                | C::Cut
+                | C::Copy
+                | C::Paste
+                | C::Undo
+                | C::Redo
+                | C::InsertFunction
+        )
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn every_gesture_is_known_and_is_for_one_command() {
+        let mut known: Vec<(KeyGesture, EditorCommand)> = Vec::new();
+        for command in EditorCommand::ALL {
+            assert_eq!(EditorCommand::from_name(command.name()), Some(*command));
+            for keys in command.keys().split('|').filter(|keys| !keys.is_empty()) {
+                let gesture = gesture(keys, KeyModifiers::CONTROL).unwrap_or_else(|| panic!("{keys} is not a gesture"));
+                let other = known.iter().find(|(other, _)| *other == gesture);
+                assert!(other.is_none(), "{keys} is for {command:?} and {other:?}");
+                known.push((gesture, *command));
+            }
+        }
+        let gesture = gesture("Ctrl+Shift+L", KeyModifiers::META).unwrap();
+        assert_eq!(gesture.key_modifiers(), KeyModifiers::META | KeyModifiers::SHIFT);
+    }
+}

@@ -11,6 +11,7 @@
 
 use crate::address::{CellRef, RangeRef, MAX_COLUMNS, MAX_ROWS};
 use crate::formula::Formula;
+use crate::navigate::Direction;
 use crate::value::{CellValue, ErrorKind};
 use crate::worksheet::TextRun;
 use std::sync::Arc;
@@ -103,13 +104,7 @@ struct Block {
 
 impl Default for Block {
     fn default() -> Self {
-        Self {
-            kinds: [Kind::Empty; BLOCK_ROWS],
-            contents: [0; BLOCK_ROWS],
-            texts: Vec::new(),
-            styles: None,
-            formulas: None,
-        }
+        Self { kinds: [Kind::Empty; BLOCK_ROWS], contents: [0; BLOCK_ROWS], texts: Vec::new(), styles: None, formulas: None }
     }
 }
 
@@ -379,8 +374,12 @@ impl CellStore {
     pub fn map_formulas(&mut self, mut map: impl FnMut(CellRef, &Arc<Formula>) -> Option<Arc<Formula>>) {
         for column in 0..self.columns.len() {
             for index in 0..self.columns[column].len() {
-                let Some(block) = &self.columns[column][index] else { continue };
-                let Some(formulas) = &block.formulas else { continue };
+                let Some(block) = &self.columns[column][index] else {
+                    continue;
+                };
+                let Some(formulas) = &block.formulas else {
+                    continue;
+                };
                 let first_row = (index * BLOCK_ROWS) as u32;
                 let mut changed = None;
                 for (row, formula) in formulas.iter().enumerate() {
@@ -406,7 +405,9 @@ impl CellStore {
             let target = first as i64 + columns;
             self.clear_target(range, 0, columns);
             for (at, column) in moved.into_iter().enumerate() {
-                let Ok(at) = usize::try_from(target + at as i64) else { continue };
+                let Ok(at) = usize::try_from(target + at as i64) else {
+                    continue;
+                };
                 if at >= MAX_COLUMNS as usize || column.iter().all(Option::is_none) {
                     continue;
                 }
@@ -507,11 +508,13 @@ impl CellStore {
         let count = columns.iter().map(|blocks| blocks.len()).max().unwrap_or(0);
         let mut blocks = Vec::with_capacity(columns.len());
         for index in split(range.start.row).0..(split(range.end.row).0 + 1).min(count) {
-            let Some(rows) = rows_in_block(index, range.start.row, range.end.row) else { continue };
+            let Some(rows) = rows_in_block(index, range.start.row, range.end.row) else {
+                continue;
+            };
             blocks.clear();
-            blocks.extend(columns.iter().enumerate().filter_map(|(at, column)| {
-                Some(((first + at) as u32, column.get(index)?.as_deref()?))
-            }));
+            blocks.extend(
+                columns.iter().enumerate().filter_map(|(at, column)| Some(((first + at) as u32, column.get(index)?.as_deref()?))),
+            );
             if blocks.is_empty() {
                 continue;
             }
@@ -617,7 +620,9 @@ impl CellStore {
     fn bounds(&self, range: RangeRef, counts: impl Fn(&Block, usize) -> bool) -> Option<RangeRef> {
         let mut used: Option<RangeRef> = None;
         self.for_each_block(range, |column, first_row, block, mut rows| {
-            let Some(first) = rows.clone().find(|&row| counts(block, row)) else { return };
+            let Some(first) = rows.clone().find(|&row| counts(block, row)) else {
+                return;
+            };
             let last = rows.rfind(|&row| counts(block, row)).unwrap_or(first);
             let cells =
                 RangeRef::new(CellRef::new(first_row + first as u32, column), CellRef::new(first_row + last as u32, column));
@@ -633,9 +638,52 @@ impl CellStore {
             self.columns[*column].get(block).and_then(Option::as_deref).is_some_and(|block| block.has_content(row))
         };
         let (at, count) = (cell.column as usize, self.columns.len());
-        let column =
-            if is_to_the_right { (at + 1..count).find(is_used) } else { (0..at.min(count)).rev().find(is_used) };
+        let column = if is_to_the_right { (at + 1..count).find(is_used) } else { (0..at.min(count)).rev().find(is_used) };
         column.map(|column| CellRef::new(cell.row, column as u32))
+    }
+
+    /// The nearest cell behind `cell` in a direction that has a value or a formula, or that has
+    /// none. `None` where the worksheet ends before.
+    pub fn nearest(&self, cell: CellRef, direction: Direction, is_filled: bool) -> Option<CellRef> {
+        let is_forward = direction.is_forward();
+        if !direction.is_vertical() {
+            if is_filled {
+                return self.next_in_row(cell, is_forward);
+            }
+            let (block, row) = split(cell.row);
+            let is_empty = |column: &u32| {
+                let blocks = self.columns.get(*column as usize);
+                !blocks.and_then(|blocks| blocks.get(block)?.as_deref()).is_some_and(|block| block.has_content(row))
+            };
+            let column =
+                if is_forward { (cell.column + 1..MAX_COLUMNS).find(is_empty) } else { (0..cell.column).rev().find(is_empty) };
+            return column.map(|column| CellRef::new(cell.row, column));
+        }
+        let blocks = self.columns.get(cell.column as usize).map_or(&[][..], |blocks| &blocks[..]);
+        let (rows, count) = (MAX_ROWS as usize, blocks.len() * BLOCK_ROWS);
+        let find = |index: usize, rows: std::ops::Range<usize>| {
+            let block = blocks.get(index).and_then(Option::as_deref);
+            let is_found = |row: &usize| block.is_some_and(|block| block.has_content(*row)) == is_filled;
+            if block.is_none() && is_filled {
+                return None;
+            }
+            let mut rows = rows;
+            let row = if is_forward { rows.find(is_found) } else { rows.rev().find(is_found) };
+            row.map(|row| CellRef::new((index * BLOCK_ROWS + row) as u32, cell.column))
+        };
+        let (block, row) = split(cell.row);
+        if is_forward {
+            let last = if is_filled { count } else { (count + 1).min(rows) };
+            let own = find(block, row + 1..BLOCK_ROWS);
+            own.or_else(|| {
+                (block + 1..last.div_ceil(BLOCK_ROWS).max(block + 2).min(rows / BLOCK_ROWS))
+                    .find_map(|index| find(index, 0..BLOCK_ROWS))
+            })
+        } else {
+            let own = find(block, 0..row);
+            let first = if is_filled { block.min(blocks.len()) } else { block };
+            own.or_else(|| (0..first).rev().find_map(|index| find(index, 0..BLOCK_ROWS)))
+        }
     }
 
     /// Whether two stores have the very same cells in a range. Stores of which one began as a clone
@@ -649,7 +697,9 @@ impl CellStore {
             }
             let count = a.map_or(0, |a| a.len()).max(b.map_or(0, |b| b.len()));
             (0..count).all(|index| {
-                let Some(rows) = rows_in_block(index, range.start.row, range.end.row) else { return true };
+                let Some(rows) = rows_in_block(index, range.start.row, range.end.row) else {
+                    return true;
+                };
                 let block = |blocks: Option<&'_ Arc<Column>>| blocks.and_then(|blocks| blocks.get(index)?.clone());
                 match (block(a), block(b)) {
                     (None, None) => true,

@@ -32,6 +32,7 @@ mod drawings;
 mod filters;
 mod names;
 mod objects;
+mod passwords;
 mod sheet;
 mod sparklines;
 mod strings;
@@ -44,6 +45,7 @@ mod workbook;
 
 pub use drawings::{DrawingObject, EmbeddedPart, PartContent, RelatedPart, RelatedTarget};
 pub use ferroui_openxml::Error;
+pub use passwords::{is_password, password_hash};
 pub use workbook::theme_of;
 
 use comments::People;

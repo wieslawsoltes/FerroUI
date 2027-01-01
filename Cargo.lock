@@ -2715,6 +2715,28 @@ dependencies = [
 ]
 
 [[package]]
+name = "ferroui-controls-spreadsheet"
+version = "0.7.0-preview.1"
+dependencies = [
+ "ferroui-base",
+ "ferroui-build",
+ "ferroui-controls",
+ "ferroui-controls-office",
+ "ferroui-document-text",
+ "ferroui-drawingml",
+ "ferroui-headless",
+ "ferroui-markup-xaml",
+ "ferroui-markup-xaml-loader",
+ "ferroui-openxml-charts",
+ "ferroui-platform-integration",
+ "ferroui-spreadsheet-core",
+ "ferroui-spreadsheet-rendering",
+ "ferroui-spreadsheet-xlsx",
+ "ferroui-themes-fluent",
+ "rustc-hash 2.1.3",
+]
+
+[[package]]
 name = "ferroui-controls-teaching-tip"
 version = "0.7.0-preview.1"
 dependencies = [

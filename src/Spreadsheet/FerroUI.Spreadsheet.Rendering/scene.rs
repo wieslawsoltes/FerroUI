@@ -14,7 +14,9 @@ use crate::overlay::Overlay;
 use crate::paint::SheetPainter;
 use crate::view::{Hit, ViewLayout, ViewOptions};
 use ferroui_compositor::drawing::{CompositionRenderData, RenderDataDrawingContext};
-use ferroui_compositor::{CompositionContainerVisual, CompositionDrawListVisual, CompositionSolidColorVisual, CompositionVisual, Compositor};
+use ferroui_compositor::{
+    CompositionContainerVisual, CompositionDrawListVisual, CompositionSolidColorVisual, CompositionVisual, Compositor,
+};
 use ferroui_geometry::{Matrix, Point, Rect, Size, Vector, Vector3D};
 use ferroui_graphics_contracts::color::Color;
 use ferroui_spreadsheet_core::address::RangeRef;
@@ -150,7 +152,9 @@ impl<K: Copy + Eq + std::hash::Hash, T: PartialEq> Deck<K, T> {
     fn show(&mut self, wanted: &[(K, (f64, f64))], clock: u64) {
         let children = self.mover.children();
         for (key, place) in wanted {
-            let Some(card) = self.cards.get_mut(key) else { continue };
+            let Some(card) = self.cards.get_mut(key) else {
+                continue;
+            };
             card.used = clock;
             if card.place != *place {
                 card.visual.set_offset(Vector3D::new(place.0, place.1, 0.0));
@@ -201,10 +205,12 @@ impl PartialEq for Drawn {
 struct Pane {
     clip: Rc<CompositionContainerVisual>,
     paper: CompositionSolidColorVisual,
-    /// Scrolls the tiles and the drawings together.
-    mover: Rc<CompositionContainerVisual>,
     tiles: Deck<RangeRef, ()>,
+    /// The drawings have a clip of their own, because the frame of the selection is below them.
+    drawing_clip: Rc<CompositionContainerVisual>,
     drawings: Deck<u32, Drawn>,
+    /// Scroll the tiles and the drawings.
+    movers: [Rc<CompositionContainerVisual>; 2],
     /// Above all panes, so that a frame at the edge of a pane is whole.
     over_clip: Rc<CompositionContainerVisual>,
     over: CompositionDrawListVisual,
@@ -267,6 +273,7 @@ pub struct SheetScene {
     strips_root: Rc<CompositionContainerVisual>,
     panes_root: Rc<CompositionContainerVisual>,
     over_root: Rc<CompositionContainerVisual>,
+    drawings_root: Rc<CompositionContainerVisual>,
     outline: CompositionDrawListVisual,
     corner: CompositionDrawListVisual,
     lines: CompositionDrawListVisual,
@@ -293,7 +300,7 @@ impl SheetScene {
     pub fn new(compositor: &Rc<Compositor>, cache: Rc<Cache>) -> Self {
         let root = compositor.create_container_visual();
         let back = compositor.create_solid_color_visual();
-        let [strips_root, panes_root, over_root] = [(); 3].map(|()| container(compositor));
+        let [strips_root, panes_root, over_root, drawings_root] = [(); 4].map(|()| container(compositor));
         let [outline, corner, lines] = [(); 3].map(|()| drawing(compositor));
         root.children().add((*back).clone());
         for visual in [&strips_root, &panes_root] {
@@ -303,6 +310,7 @@ impl SheetScene {
         root.children().add((*corner).clone());
         root.children().add((*lines).clone());
         root.children().add(over_root.clone());
+        root.children().add(drawings_root.clone());
         Self {
             compositor: compositor.clone(),
             cache,
@@ -311,6 +319,7 @@ impl SheetScene {
             strips_root,
             panes_root,
             over_root,
+            drawings_root,
             outline,
             corner,
             lines,
@@ -376,7 +385,9 @@ impl SheetScene {
 
     /// Takes a state of a workbook. Costs little where it differs in little from the one before.
     pub fn set_workbook(&mut self, workbook: &Workbook, sheet: SheetId, environment: &Environment) {
-        let Some(worksheet) = workbook.sheet(sheet) else { return };
+        let Some(worksheet) = workbook.sheet(sheet) else {
+            return;
+        };
         let scale = self.cache.scale(workbook, self.settings.zoom, self.settings.density);
         let before = self.shown.take();
         let is_same_layout = before.as_ref().is_some_and(|before| {
@@ -389,9 +400,10 @@ impl SheetScene {
                 })
         });
         let is_same_outline = is_same_layout
-            && before.as_ref().and_then(Shown::worksheet).is_some_and(|old| {
-                old.summary_below == worksheet.summary_below && old.summary_right == worksheet.summary_right
-            });
+            && before
+                .as_ref()
+                .and_then(Shown::worksheet)
+                .is_some_and(|old| old.summary_below == worksheet.summary_below && old.summary_right == worksheet.summary_right);
         if !is_same_outline {
             self.chrome = None;
         }
@@ -421,8 +433,7 @@ impl SheetScene {
         self.drawings.follow(before.as_ref().map(|before| &before.workbook), workbook);
         let drawings = match &before {
             Some(before)
-                if is_same_layout
-                    && before.worksheet().is_some_and(|old| Arc::ptr_eq(&old.drawings, &worksheet.drawings)) =>
+                if is_same_layout && before.worksheet().is_some_and(|old| Arc::ptr_eq(&old.drawings, &worksheet.drawings)) =>
             {
                 before.drawings.clone()
             }
@@ -465,13 +476,21 @@ impl SheetScene {
     /// Finds the places of the panes and headings.
     fn arrange(&mut self) {
         let Some(shown) = &self.shown else { return };
-        let Some(sheet) = shown.worksheet() else { return };
+        let Some(sheet) = shown.worksheet() else {
+            return;
+        };
         let scale = shown.layout.scale;
         let normal = CellStyle::default().font;
         let font = shown.workbook.styles.named.first().map_or(&normal, |named| &named.style.font);
         self.cache.prepare(&shown.workbook, scale);
         let heading_height = i64::from(self.cache.font(font).line) + (scale.density.round() as i64).max(1);
-        let deepest = |axis: &ferroui_spreadsheet_core::worksheet::Axis| if sheet.view.show_outline { u32::from(axis.outline_depth()) } else { 0 };
+        let deepest = |axis: &ferroui_spreadsheet_core::worksheet::Axis| {
+            if sheet.view.show_outline {
+                u32::from(axis.outline_depth())
+            } else {
+                0
+            }
+        };
         let options = ViewOptions {
             size: self.settings.size,
             scroll: self.settings.scroll,
@@ -482,7 +501,9 @@ impl SheetScene {
         };
         let split = match sheet.view.split {
             Some((x, y)) => {
-                let pixels = |points: f64| (points > 0.0).then(|| (points * crate::layout::PIXELS_PER_POINT * scale.density).round() as i64);
+                let pixels = |points: f64| {
+                    (points > 0.0).then(|| (points * crate::layout::PIXELS_PER_POINT * scale.density).round() as i64)
+                };
                 (pixels(y), pixels(x))
             }
             None => (None, None),
@@ -501,7 +522,9 @@ impl SheetScene {
     /// Brings the visuals up to date with the workbook, the view and the overlay.
     pub fn update(&mut self) -> Work {
         self.clock += 1;
-        let Some(view) = self.view.clone() else { return Work::default() };
+        let Some(view) = self.view.clone() else {
+            return Work::default();
+        };
         let mut work = Work::default();
         self.update_chrome(&view);
         for is_rows in [false, true] {
@@ -524,7 +547,9 @@ impl SheetScene {
                 })
                 .collect();
             let pane = &mut self.panes[index];
-            pane.mover.set_offset(Self::vector((start, lead.1 - down.origin), unit));
+            for mover in &pane.movers {
+                mover.set_offset(Self::vector((start, lead.1 - down.origin), unit));
+            }
             pane.tiles.show(&places, self.clock);
             pane.tiles.trim(MOST_TILES, self.clock);
             let across = across.visible();
@@ -538,7 +563,9 @@ impl SheetScene {
     /// Shows the drawings that are seen in a pane. The positions are those of [`DrawingPlace`].
     fn update_drawings(&mut self, view: &ViewLayout, pane: usize, across: Range<i64>, down: Range<i64>) -> usize {
         let Some(shown) = &self.shown else { return 0 };
-        let Some(sheet) = shown.worksheet() else { return 0 };
+        let Some(sheet) = shown.worksheet() else {
+            return 0;
+        };
         let (unit, mut count) = (view.unit(), 0);
         let length = |range: &Range<i64>| (range.end - range.start) as f64;
         let seen = Rect::new(across.start as f64, down.start as f64, length(&across), length(&down));
@@ -596,18 +623,20 @@ impl SheetScene {
     /// Records tiles around the visible ones, the nearest first, so that scrolling finds them ready.
     /// Returns whether there is more to do.
     pub fn prefetch(&mut self, most: usize) -> bool {
-        let Some(view) = self.view.clone() else { return false };
+        let Some(view) = self.view.clone() else {
+            return false;
+        };
         let (across, down) = (view.columns[view.columns.len() - 1], view.rows[view.rows.len() - 1]);
         let (a, b) = (across.visible(), down.visible());
         let first = |start: i64, band: &[crate::view::Band]| start.max(if band.len() > 1 { band[0].length } else { 0 });
         let margin = (across.length / 2, down.length);
-        let around = (
-            first(a.start - margin.0, &view.columns)..a.end + margin.0,
-            first(b.start - margin.1, &view.rows)..b.end + margin.1,
-        );
+        let around =
+            (first(a.start - margin.0, &view.columns)..a.end + margin.0, first(b.start - margin.1, &view.rows)..b.end + margin.1);
         let mut ranges = self.blocks_of(&view, a.clone(), around.1);
         ranges.extend(self.blocks_of(&view, around.0, b));
-        let Some(index) = self.panes.len().checked_sub(1) else { return false };
+        let Some(index) = self.panes.len().checked_sub(1) else {
+            return false;
+        };
         ranges.retain(|range| !self.panes[index].tiles.has(range));
         self.record_tiles(index, &ranges, most);
         ranges.len() > most
@@ -630,14 +659,15 @@ impl SheetScene {
     /// Records the tiles of a pane that are not there yet, at most so many.
     fn record_tiles(&mut self, pane: usize, ranges: &[RangeRef], most: usize) -> usize {
         let Some(shown) = &self.shown else { return 0 };
-        let Some(sheet) = shown.worksheet() else { return 0 };
+        let Some(sheet) = shown.worksheet() else {
+            return 0;
+        };
         let missing = ranges.iter().filter(|range| !self.panes[pane].tiles.has(range)).take(most);
         let mut new = Vec::new();
         let mut looks = None;
         for range in missing {
-            let looks = looks.get_or_insert_with(|| {
-                Looks::with(&shown.workbook, &shown.environment, shown.sheet, shown.rules.clone())
-            });
+            let looks =
+                looks.get_or_insert_with(|| Looks::with(&shown.workbook, &shown.environment, shown.sheet, shown.rules.clone()));
             let painter = SheetPainter::new(&self.cache, &shown.workbook, sheet, &shown.layout, looks);
             new.push((*range, self.record(|canvas| painter.paint(*range, canvas))));
         }
@@ -674,31 +704,38 @@ impl SheetScene {
             let clip = self.compositor.create_container_visual();
             let paper = self.compositor.create_solid_color_visual();
             let (tiles, drawings) = (Deck::new(&self.compositor), Deck::new(&self.compositor));
-            let mover = container(&self.compositor);
-            mover.children().add(tiles.mover.clone());
-            mover.children().add(drawings.mover.clone());
+            let drawing_clip = self.compositor.create_container_visual();
+            let movers = [(); 2].map(|()| container(&self.compositor));
+            movers[0].children().add(tiles.mover.clone());
+            movers[1].children().add(drawings.mover.clone());
             clip.children().add((*paper).clone());
-            clip.children().add(mover.clone());
+            clip.children().add(movers[0].clone());
+            drawing_clip.children().add(movers[1].clone());
             self.panes_root.children().add(clip.clone());
+            self.drawings_root.children().add(drawing_clip.clone());
             let over_clip = self.compositor.create_container_visual();
             let over = drawing(&self.compositor);
             over_clip.children().add((*over).clone());
             self.over_root.children().add(over_clip.clone());
-            self.panes.push(Pane { clip, paper, mover, tiles, drawings, over_clip, over });
+            self.panes.push(Pane { clip, paper, tiles, drawing_clip, drawings, movers, over_clip, over });
         }
         for pane in self.panes.drain(count..) {
             self.panes_root.children().remove(&pane.clip);
             self.over_root.children().remove(&pane.over_clip);
+            self.drawings_root.children().remove(&pane.drawing_clip);
             take_apart(&pane.clip);
             take_apart(&pane.over_clip);
+            take_apart(&pane.drawing_clip);
         }
         for (index, (column, row, area)) in view.panes().enumerate() {
             let (lead_x, lead_y) = self.lead(view, column, row);
             let pane = &mut self.panes[index];
             let place = |area: [i64; 4]| view.to_view(area);
             let outer = place([area[0] - lead_x, area[1] - lead_y, area[2], area[3]]);
-            pane.clip.set_offset(Vector3D::new(outer.x, outer.y, 0.0));
-            pane.clip.set_size(Vector::new(outer.width, outer.height));
+            for clip in [&pane.clip, &pane.drawing_clip] {
+                clip.set_offset(Vector3D::new(outer.x, outer.y, 0.0));
+                clip.set_size(Vector::new(outer.width, outer.height));
+            }
             // The paper ends with the last row and column.
             let end_x = (view.columns[column].place(view.sheet.columns.end())).clamp(area[0], area[2]);
             let end_y = (view.rows[row].place(view.sheet.rows.end())).clamp(area[1], area[3]);
@@ -778,9 +815,8 @@ impl SheetScene {
         let (x, y) = (area.right() - 3.0 * unit, area.bottom() - 3.0 * unit);
         let x = if view.sheet.is_mirrored { area.x + 3.0 * unit + side } else { x };
         let corner = if view.sheet.is_mirrored { x - side } else { x };
-        let triangle = crate::shapes::Outline::new(&*self.cache.render)
-            .polygon(&[(x, y), (x - side, y), (corner, y - side)])
-            .finish();
+        let triangle =
+            crate::shapes::Outline::new(&*self.cache.render).polygon(&[(x, y), (x - side, y), (corner, y - side)]).finish();
         canvas.geometry(Some(&self.cache.brush(0xFFB4_B4B4)), None, &triangle);
     }
 
@@ -819,13 +855,16 @@ impl SheetScene {
     }
 
     fn update_overlay(&mut self, view: &ViewLayout) {
-        let Some(sheet) = self.shown.as_ref().and_then(Shown::worksheet) else { return };
+        let Some(sheet) = self.shown.as_ref().and_then(Shown::worksheet) else {
+            return;
+        };
         if self.drawn_overlay.as_ref().is_some_and(|(overlay, place)| *overlay == self.overlay && place == view) {
             return;
         }
-        let active = self.overlay.active.map_or(RangeRef::cell(Default::default()), |cell| {
-            sheet.merge_at(cell).unwrap_or(RangeRef::cell(cell))
-        });
+        let active = self
+            .overlay
+            .active
+            .map_or(RangeRef::cell(Default::default()), |cell| sheet.merge_at(cell).unwrap_or(RangeRef::cell(cell)));
         let recorded: Vec<Data> = view
             .panes()
             .map(|(column, row, _)| self.record(|canvas| self.overlay.draw(&self.cache, view, column, row, active, canvas)))
