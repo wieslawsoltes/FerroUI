@@ -1,29 +1,22 @@
 //! The pane with everything about the look of the selected shapes, or of the background.
 
-use super::fill::{add_fill, opacity, palette_color, recolored, with_opacity, words, FillPlace, SeenFill, ACCENT};
-use super::form::{Form, Number};
+use super::form::{first, Form, Number};
 use super::Pane;
 use crate::editor::PresentationEditor;
 use ferroui_base::{Ref, WeakRef};
 use ferroui_controls::Control;
-use ferroui_controls_office::PaletteColor;
-use ferroui_drawingml::color::{DrawingColor, TransformKind};
-use ferroui_drawingml::effect::{Effects, InnerShadow, OuterShadow};
-use ferroui_drawingml::fill::Fill;
-use ferroui_drawingml::line::{
-    ArrowKind, ArrowSize, CompoundLine, DashKind, Line, LineCap, LineDash, LineEnd, LineJoin,
+use ferroui_controls_office::format::{
+    add_bevel, add_chart, add_fill, add_glow, add_line, add_rotation, add_shadow, add_shape_fill, choose, FillPlace,
+    SeenFill, ACCENT,
 };
-use ferroui_drawingml::looks::{EffectGroup, EffectPreset, CAMERAS};
+use ferroui_drawingml::color::{DrawingColor, TransformKind};
+use ferroui_drawingml::fill::Fill;
+use ferroui_drawingml::line::Line;
 use ferroui_drawingml::picture::PictureEffect;
-use ferroui_drawingml::properties::{Appearance, ShapeProperties};
 use ferroui_drawingml::text::{Autofit, BodyProperties, CharacterProperties, TextAnchor, TextWrap, VerticalText};
-use ferroui_drawingml::three_d::{Bevel, BevelKind, Rotation3D, Scene3D, Shape3D};
-use ferroui_drawingml::xml::Named;
 use ferroui_openxml::units::{EMU_PER_INCH, EMU_PER_POINT};
-use ferroui_openxml::SmallStr;
 use ferroui_presentation::edit::Editor;
 use ferroui_presentation::model::{Background, Shape, ShapeLock};
-use ferroui_presentation::render::LaidShape;
 use std::cell::RefCell;
 use std::rc::Rc;
 use std::sync::Arc;
@@ -59,8 +52,8 @@ impl FormatPane {
         let form = Form::new();
         let editor: HeldEditor = Rc::default();
         add_background(&form, &editor);
-        super::chart::add_chart(&form);
-        add_shape_fill(&form, &editor);
+        add_chart(&form);
+        add_shape_fill(&form, picture_of(&editor));
         add_line(&form);
         add_text_fill(&form);
         add_shadow(&form);
@@ -76,34 +69,8 @@ impl FormatPane {
     }
 }
 
-/// The first of the selected shapes, whose values are shown.
-fn first(editor: &Editor) -> Option<Rc<LaidShape>> {
-    let laid = editor.laid();
-    editor.selection().shapes.first().and_then(|id| laid.shape(*id)).cloned()
-}
-
-fn look(editor: &Editor) -> Option<Rc<Appearance>> {
-    editor.look()
-}
-
 fn has_shapes(editor: &Editor) -> bool {
     !editor.selection().is_empty()
-}
-
-/// Whether what is selected can have depth: a chart has its own.
-fn can_be_solid(editor: &Editor) -> bool {
-    has_area(editor) && editor.laid_chart().is_none()
-}
-
-/// Whether the first shape has an outline that can be filled: a table and a connector have none.
-fn has_area(editor: &Editor) -> bool {
-    if editor.is_chart_line() {
-        return false;
-    }
-    first(editor).is_some_and(|laid| {
-        let content = &laid.shape.content;
-        laid.table.is_none() && *content != ferroui_presentation::model::ShapeContent::Connector
-    })
 }
 
 /// Whether whole shapes are selected, and not a part of a chart.
@@ -129,39 +96,6 @@ fn from_points(points: f64) -> i64 {
 
 fn degrees(angle: i32) -> f64 {
     f64::from(angle) / 60_000.0
-}
-
-fn from_degrees(degrees: f64) -> i32 {
-    (degrees.rem_euclid(360.0) * 60_000.0).round() as i32
-}
-
-fn names_of<T: Named + std::fmt::Debug>() -> Vec<String> {
-    T::NAMES.iter().map(|(value, _)| words(&format!("{value:?}"))).collect()
-}
-
-fn index_of<T: Named + PartialEq>(value: T) -> Option<usize> {
-    T::NAMES.iter().position(|(known, _)| *known == value)
-}
-
-/// A choice between all values of an enumeration of the markup.
-fn choose<T: Named + PartialEq + std::fmt::Debug>(
-    form: &Form,
-    text: &str,
-    get: impl Fn(&Editor) -> Option<T> + 'static,
-    set: impl Fn(&mut Editor, T) + 'static,
-) {
-    let names = names_of::<T>();
-    let names: Vec<&str> = names.iter().map(String::as_str).collect();
-    form.choice(
-        text,
-        &names,
-        move |editor| index_of(get(editor)?),
-        move |editor, index| {
-            if let Some((value, _)) = T::NAMES.get(index) {
-                set(editor, *value);
-            }
-        },
-    );
 }
 
 /// Asks for the file of a picture for what is selected.
@@ -192,7 +126,7 @@ fn add_background(form: &Form, editor: &HeldEditor) {
         let background = Background::Own { fill, effects: Some(Arc::default()), shades_to_title: false };
         editor.set_background(Some(&background), false);
     };
-    add_fill(&part, &FillPlace { get: Rc::new(get), set: Rc::new(set), pick_picture: picture_of(editor) }, 5);
+    add_fill(&part, &FillPlace::new(get, set).with_pictures(picture_of(editor)), 5);
     part.action("Apply to All", |editor| {
         let sheet = editor.sheet();
         editor.set_background(sheet.background.as_ref(), true);
@@ -200,117 +134,6 @@ fn add_background(form: &Form, editor: &HeldEditor) {
     part.action("Reset Background", |editor| {
         editor.set_background(None, false);
     });
-}
-
-fn add_shape_fill(form: &Form, editor: &HeldEditor) {
-    let part = form.section("Fill", true, has_area);
-    let get = |editor: &Editor| -> Option<SeenFill> {
-        Some(look(editor)?.fill.as_ref().map_or((Fill::None, None), |fill| (fill.value.clone(), fill.placeholder)))
-    };
-    let set = |editor: &mut Editor, fill: Fill| {
-        editor.set_fill(&fill);
-    };
-    add_fill(&part, &FillPlace { get: Rc::new(get), set: Rc::new(set), pick_picture: picture_of(editor) }, 6);
-}
-
-fn seen_line(editor: &Editor) -> Option<Line> {
-    Some(look(editor)?.line.as_ref().map(|line| line.value.clone()).unwrap_or_else(Line::none))
-}
-
-fn add_line(form: &Form) {
-    let part = form.section("Line", false, |editor| first(editor).is_some_and(|laid| laid.table.is_none()));
-    let get = |editor: &Editor| -> Option<SeenFill> {
-        let look = look(editor)?;
-        let line = look.line.as_ref();
-        Some(line.map_or((Fill::None, None), |line| (line.value.fill.clone().unwrap_or(Fill::None), line.placeholder)))
-    };
-    let set = |editor: &mut Editor, fill: Fill| {
-        editor.change_line(|line| line.fill = Some(fill.clone()));
-    };
-    add_fill(&part, &FillPlace { get: Rc::new(get), set: Rc::new(set), pick_picture: None }, 3);
-    let rows = part.group(move |editor| get(editor).is_some_and(|(fill, _)| fill != Fill::None));
-    rows.number(
-        "Width",
-        Number { step: 0.25, ..Number::POINTS },
-        |editor| Some(points(seen_line(editor)?.width.unwrap_or(Line::DEFAULT_WIDTH))),
-        |editor, width| {
-            editor.change_line(|line| line.width = Some(from_points(width)));
-        },
-    );
-    choose::<DashKind>(
-        &rows,
-        "Dash type",
-        |editor| match seen_line(editor)?.dash {
-            None => Some(DashKind::Solid),
-            Some(LineDash::Preset(kind)) => Some(kind),
-            Some(LineDash::Custom(_)) => None,
-        },
-        |editor, kind| {
-            editor.change_line(|line| line.dash = Some(LineDash::Preset(kind)));
-        },
-    );
-    choose::<CompoundLine>(
-        &rows,
-        "Compound type",
-        |editor| Some(seen_line(editor)?.compound.unwrap_or(CompoundLine::Single)),
-        |editor, compound| {
-            editor.change_line(|line| line.compound = Some(compound));
-        },
-    );
-    choose::<LineCap>(
-        &rows,
-        "Cap type",
-        |editor| Some(seen_line(editor)?.cap.unwrap_or(LineCap::Flat)),
-        |editor, cap| {
-            editor.change_line(|line| line.cap = Some(cap));
-        },
-    );
-    rows.choice(
-        "Join type",
-        &["Round", "Bevel", "Miter"],
-        |editor| {
-            Some(match seen_line(editor)?.join {
-                None | Some(LineJoin::Round) => 0,
-                Some(LineJoin::Bevel) => 1,
-                Some(LineJoin::Miter(_)) => 2,
-            })
-        },
-        |editor, join| {
-            let join = [LineJoin::Round, LineJoin::Bevel, LineJoin::Miter(Some(800_000))][join.min(2)];
-            editor.change_line(|line| line.join = Some(join));
-        },
-    );
-    type End = fn(&mut Line) -> &mut Option<LineEnd>;
-    let ends: [(&str, End); 2] = [("Begin", |line| &mut line.head), ("End", |line| &mut line.tail)];
-    for (text, end) in ends {
-        let seen = move |editor: &Editor| {
-            Some((*end(&mut seen_line(editor)?)).unwrap_or_else(|| LineEnd::new(ArrowKind::None)))
-        };
-        let change = move |editor: &mut Editor, change: &dyn Fn(&mut LineEnd)| {
-            let mut arrow = seen(editor).unwrap_or_else(|| LineEnd::new(ArrowKind::None));
-            change(&mut arrow);
-            editor.change_line(|line| *end(line) = Some(arrow));
-        };
-        choose::<ArrowKind>(
-            &rows,
-            &format!("{text} arrow"),
-            move |editor| Some(seen(editor)?.kind),
-            move |editor, kind| change(editor, &|end| end.kind = kind),
-        );
-        let sized = rows.group(move |editor| seen(editor).is_some_and(|end| end.kind != ArrowKind::None));
-        let sizes = [ArrowSize::Small, ArrowSize::Medium, ArrowSize::Large];
-        sized.choice(
-            &format!("{text} size"),
-            &["Small", "Medium", "Large"],
-            move |editor| {
-                sizes.iter().position(|size| *size == seen(editor).map_or(ArrowSize::Medium, |end| end.width))
-            },
-            move |editor, size| {
-                let size = sizes[size.min(2)];
-                change(editor, &|end| (end.width, end.length) = (size, size));
-            },
-        );
-    }
 }
 
 fn add_text_fill(form: &Form) {
@@ -327,7 +150,7 @@ fn add_text_fill(form: &Form) {
     let set = |editor: &mut Editor, fill: Fill| {
         editor.format_characters("Font Color", &CharacterProperties { fill: Some(fill), ..Default::default() });
     };
-    add_fill(&part, &FillPlace { get: Rc::new(get), set: Rc::new(set), pick_picture: None }, 3);
+    add_fill(&part, &FillPlace::new(get, set), 3);
     part.heading("Outline");
     let line = |editor: &Editor| editor.text_format().characters.line.as_deref().cloned().unwrap_or_else(Line::none);
     let get = move |editor: &Editor| -> Option<SeenFill> { Some((line(editor).fill.unwrap_or(Fill::None), None)) };
@@ -338,7 +161,7 @@ fn add_text_fill(form: &Form) {
         editor.format_characters("Text Outline", &CharacterProperties { line, ..Default::default() });
     };
     let set = move |editor: &mut Editor, fill: Fill| change(editor, &|line| line.fill = Some(fill.clone()));
-    add_fill(&part, &FillPlace { get: Rc::new(get), set: Rc::new(set), pick_picture: None }, 2);
+    add_fill(&part, &FillPlace::new(get, set), 2);
     part.number(
         "Width",
         Number { step: 0.25, ..Number::POINTS },
@@ -353,375 +176,6 @@ fn add_text_fill(form: &Form) {
             let spacing = Some((spacing * 100.0).round() as i32);
             editor.format_characters("Character Spacing", &CharacterProperties { spacing, ..Default::default() });
         },
-    );
-}
-
-fn effects(editor: &Editor) -> Option<Effects> {
-    Some(look(editor)?.effects.as_ref().map(|effects| Effects::clone(&effects.value)).unwrap_or_default())
-}
-
-/// A list with the presets of an effect.
-fn add_presets(part: &Form, text: &str, group: EffectGroup) {
-    let presets: Rc<[EffectPreset]> = EffectPreset::all(group).into();
-    let names: Vec<&str> = presets.iter().map(|preset| &*preset.name).collect();
-    let known = Rc::clone(&presets);
-    part.choice(
-        text,
-        &names,
-        move |editor| {
-            let effects = effects(editor)?;
-            known.iter().position(|preset| preset.is_of(&effects))
-        },
-        {
-            let presets = Rc::clone(&presets);
-            move |editor, index| {
-                if let Some(preset) = presets.get(index) {
-                    editor.change_effects(|effects| preset.apply(effects));
-                }
-            }
-        },
-    );
-}
-
-/// The values that both kinds of shadows have.
-struct Shadow<'a> {
-    color: &'a mut DrawingColor,
-    blur: &'a mut i64,
-    distance: &'a mut i64,
-    direction: &'a mut i32,
-}
-
-fn shadow(effects: &mut Effects) -> Option<Shadow<'_>> {
-    if let Some(shadow) = &mut effects.outer_shadow {
-        let OuterShadow { color, blur, distance, direction, .. } = &mut **shadow;
-        return Some(Shadow { color, blur, distance, direction });
-    }
-    let InnerShadow { color, blur, distance, direction } = &mut **effects.inner_shadow.as_mut()?;
-    Some(Shadow { color, blur, distance, direction })
-}
-
-fn change_shadow(editor: &mut Editor, change: impl Fn(Shadow<'_>)) {
-    editor.change_effects(|effects| {
-        if let Some(shadow) = shadow(effects) {
-            change(shadow);
-        }
-    });
-}
-
-fn add_shadow(form: &Form) {
-    let part = form.section("Shadow", false, |editor| first(editor).is_some_and(|laid| laid.table.is_none()));
-    add_presets(&part, "Presets", EffectGroup::Shadow);
-    let rows = part.group(|editor| effects(editor).is_some_and(|mut effects| shadow(&mut effects).is_some()));
-    rows.color(
-        "Color",
-        None,
-        |editor| {
-            let mut effects = effects(editor)?;
-            let color = shadow(&mut effects)?.color.clone();
-            Some(palette_color(editor, &color, None))
-        },
-        |editor, color| {
-            change_shadow(editor, |shadow| {
-                if let Some(color) = recolored(color, Some(shadow.color)) {
-                    *shadow.color = color;
-                }
-            });
-        },
-    );
-    rows.number(
-        "Transparency",
-        Number::PERCENT,
-        |editor| Some(100.0 - opacity(shadow(&mut effects(editor)?)?.color)),
-        |editor, percent| {
-            change_shadow(editor, |shadow| *shadow.color = with_opacity(shadow.color.clone(), 100.0 - percent));
-        },
-    );
-    rows.number(
-        "Blur",
-        Number::POINTS.from(0.0, 100.0),
-        |editor| Some(points(*shadow(&mut effects(editor)?)?.blur)),
-        |editor, blur| change_shadow(editor, |shadow| *shadow.blur = from_points(blur)),
-    );
-    rows.number(
-        "Angle",
-        Number::DEGREES.from(0.0, 359.9),
-        |editor| Some(degrees(*shadow(&mut effects(editor)?)?.direction)),
-        |editor, angle| change_shadow(editor, |shadow| *shadow.direction = from_degrees(angle)),
-    );
-    rows.number(
-        "Distance",
-        Number::POINTS.from(0.0, 200.0),
-        |editor| Some(points(*shadow(&mut effects(editor)?)?.distance)),
-        |editor, distance| change_shadow(editor, |shadow| *shadow.distance = from_points(distance)),
-    );
-    let sized = rows.group(|editor| effects(editor).is_some_and(|effects| effects.outer_shadow.is_some()));
-    sized.number(
-        "Size",
-        Number::PERCENT.from(1.0, 200.0),
-        |editor| Some(f64::from(effects(editor)?.outer_shadow?.scale.0) / 1_000.0),
-        |editor, percent| {
-            editor.change_effects(|effects| {
-                if let Some(shadow) = &mut effects.outer_shadow {
-                    let size = (percent * 1_000.0).round() as i32;
-                    shadow.scale = (size, size);
-                }
-            });
-        },
-    );
-}
-
-fn add_glow(form: &Form) {
-    let part = form.section("Reflection, Glow & Soft Edges", false, |editor| {
-        first(editor).is_some_and(|laid| laid.table.is_none())
-    });
-    add_presets(&part, "Reflection", EffectGroup::Reflection);
-    add_presets(&part, "Glow", EffectGroup::Glow);
-    part.number(
-        "Glow size",
-        Number::POINTS.from(0.0, 150.0),
-        |editor| Some(effects(editor)?.glow.map_or(0.0, |glow| points(glow.1))),
-        |editor, size| {
-            editor.change_effects(|effects| {
-                let color = effects.glow.take().map(|glow| glow.0);
-                let color = color.or_else(|| Some(with_opacity(ACCENT.to_drawing()?, 40.0)));
-                effects.glow = color.filter(|_| size > 0.0).map(|color| Box::new((color, from_points(size))));
-            });
-        },
-    );
-    let glow = part.group(|editor| effects(editor).is_some_and(|effects| effects.glow.is_some()));
-    glow.color(
-        "Glow color",
-        None,
-        |editor| Some(palette_color(editor, &effects(editor)?.glow?.0, None)),
-        |editor, color| {
-            editor.change_effects(|effects| {
-                if let Some(glow) = &mut effects.glow {
-                    if let Some(color) = recolored(color, Some(&glow.0)) {
-                        glow.0 = color;
-                    }
-                }
-            });
-        },
-    );
-    glow.number(
-        "Transparency",
-        Number::PERCENT,
-        |editor| Some(100.0 - opacity(&effects(editor)?.glow?.0)),
-        |editor, percent| {
-            editor.change_effects(|effects| {
-                if let Some(glow) = &mut effects.glow {
-                    glow.0 = with_opacity(glow.0.clone(), 100.0 - percent);
-                }
-            });
-        },
-    );
-    part.number(
-        "Soft edges",
-        Number::POINTS.from(0.0, 100.0),
-        |editor| Some(points(effects(editor)?.soft_edge.unwrap_or(0))),
-        |editor, size| {
-            editor.change_effects(|effects| effects.soft_edge = (size > 0.0).then(|| from_points(size)));
-        },
-    );
-}
-
-fn change_solid(editor: &mut Editor, change: impl Fn(&mut Shape3D)) {
-    editor.change_shapes("3-D Format", |shape, laid| {
-        let mut solid = laid.appearance.shape.as_deref().cloned().unwrap_or_default();
-        change(&mut solid);
-        let properties: &mut ShapeProperties = shape.properties_mut();
-        properties.shape = Some(Arc::new(solid));
-        if properties.scene.is_none() {
-            // Without a light there is nothing to see of a bevel.
-            properties.scene = laid.appearance.scene.clone().or_else(|| Some(Arc::new(Scene3D::default())));
-        }
-    });
-}
-
-fn solid(editor: &Editor) -> Option<Shape3D> {
-    Some(look(editor)?.shape.as_deref().cloned().unwrap_or_default())
-}
-
-/// The names of materials and of lights in the markup, with those for people.
-const MATERIALS: [(&str, &str); 11] = [
-    ("matte", "Matte"),
-    ("warmMatte", "Warm Matte"),
-    ("plastic", "Plastic"),
-    ("metal", "Metal"),
-    ("dkEdge", "Dark Edge"),
-    ("softEdge", "Soft Edge"),
-    ("flat", "Flat"),
-    ("legacyWireframe", "Wire Frame"),
-    ("powder", "Powder"),
-    ("translucentPowder", "Translucent Powder"),
-    ("clear", "Clear"),
-];
-const LIGHTS: [(&str, &str); 15] = [
-    ("threePt", "Three Point"),
-    ("balanced", "Balanced"),
-    ("soft", "Soft"),
-    ("harsh", "Harsh"),
-    ("flood", "Flood"),
-    ("contrasting", "Contrasting"),
-    ("morning", "Morning"),
-    ("sunrise", "Sunrise"),
-    ("sunset", "Sunset"),
-    ("chilly", "Chilly"),
-    ("freezing", "Freezing"),
-    ("flat", "Flat"),
-    ("twoPt", "Two Point"),
-    ("glow", "Glow"),
-    ("brightRoom", "Bright Room"),
-];
-
-fn add_bevel(form: &Form) {
-    let part = form.section("3-D Format", false, can_be_solid);
-    let mut kinds = vec!["No bevel".to_owned()];
-    kinds.extend(names_of::<BevelKind>());
-    let kinds: Vec<&str> = kinds.iter().map(String::as_str).collect();
-    type Side = fn(&mut Shape3D) -> &mut Option<Bevel>;
-    let sides: [(&str, Side); 2] = [("Top", |solid| &mut solid.top_bevel), ("Bottom", |solid| &mut solid.bottom_bevel)];
-    for (text, side) in sides {
-        part.choice(
-            &format!("{text} bevel"),
-            &kinds,
-            move |editor| match side(&mut solid(editor)?) {
-                Some(bevel) => index_of(bevel.kind).map(|index| index + 1),
-                None => Some(0),
-            },
-            move |editor, index| {
-                change_solid(editor, |solid| {
-                    let bevel = side(solid);
-                    let kind =
-                        index.checked_sub(1).and_then(|index| BevelKind::NAMES.get(index)).map(|(kind, _)| *kind);
-                    let size = bevel.as_ref().map_or((76_200, 76_200), |bevel| (bevel.width, bevel.height));
-                    *bevel = kind.map(|kind| Bevel { kind, width: size.0, height: size.1 });
-                });
-            },
-        );
-        let sized = part.group(move |editor| solid(editor).is_some_and(|mut solid| side(&mut solid).is_some()));
-        type Length = fn(&mut Bevel) -> &mut i64;
-        let lengths: [(&str, Length); 2] = [("Width", |bevel| &mut bevel.width), ("Height", |bevel| &mut bevel.height)];
-        for (text, length) in lengths {
-            sized.number(
-                text,
-                Number::POINTS,
-                move |editor| Some(points(*length(side(&mut solid(editor)?).as_mut()?))),
-                move |editor, value| {
-                    change_solid(editor, |solid| {
-                        if let Some(bevel) = side(solid) {
-                            *length(bevel) = from_points(value);
-                        }
-                    });
-                },
-            );
-        }
-    }
-    type Measure = (fn(&mut Shape3D) -> &mut i64, fn(&mut Shape3D) -> &mut Option<DrawingColor>);
-    let measures: [(&str, Measure); 2] = [
-        ("Depth", (|solid| &mut solid.depth, |solid| &mut solid.depth_color)),
-        ("Contour", (|solid| &mut solid.contour_width, |solid| &mut solid.contour_color)),
-    ];
-    for (text, (size, color)) in measures {
-        part.number(
-            text,
-            Number::POINTS,
-            move |editor| Some(points(*size(&mut solid(editor)?))),
-            move |editor, value| change_solid(editor, |solid| *size(solid) = from_points(value)),
-        );
-        part.color(
-            &format!("{text} color"),
-            Some("Automatic"),
-            move |editor| {
-                let mut solid = solid(editor)?;
-                Some(color(&mut solid).as_ref().map_or(PaletteColor::None, |own| palette_color(editor, own, None)))
-            },
-            move |editor, chosen| change_solid(editor, |solid| *color(solid) = chosen.to_drawing()),
-        );
-    }
-    let names = MATERIALS.map(|(_, name)| name);
-    part.choice(
-        "Material",
-        &names,
-        |editor| {
-            let material = solid(editor)?.material.unwrap_or_else(|| SmallStr::new("warmMatte"));
-            MATERIALS.iter().position(|(name, _)| *name == &*material)
-        },
-        |editor, index| {
-            let name = MATERIALS[index.min(MATERIALS.len() - 1)].0;
-            change_solid(editor, |solid| solid.material = Some(SmallStr::new(name)));
-        },
-    );
-    let names = LIGHTS.map(|(_, name)| name);
-    part.choice(
-        "Lighting",
-        &names,
-        |editor| {
-            let scene = look(editor)?.scene.as_deref().cloned().unwrap_or_default();
-            LIGHTS.iter().position(|(name, _)| *name == &*scene.light)
-        },
-        |editor, index| {
-            let name = LIGHTS[index.min(LIGHTS.len() - 1)].0;
-            change_scene(editor, |scene| scene.light = SmallStr::new(name));
-        },
-    );
-}
-
-fn change_scene(editor: &mut Editor, change: impl Fn(&mut Scene3D)) {
-    editor.change_shapes("3-D Rotation", |shape, laid| {
-        let mut scene = laid.appearance.scene.as_deref().cloned().unwrap_or_default();
-        change(&mut scene);
-        shape.properties_mut().scene = Some(Arc::new(scene));
-    });
-}
-
-fn add_rotation(form: &Form) {
-    let part = form.section("3-D Rotation", false, can_be_solid);
-    let names = CAMERAS.map(|(_, name)| name);
-    part.choice(
-        "Presets",
-        &names,
-        |editor| match look(editor)?.scene.as_deref() {
-            Some(scene) if scene.rotation.is_some() => None,
-            Some(scene) => CAMERAS.iter().position(|(name, _)| *name == &*scene.camera),
-            None => Some(0),
-        },
-        |editor, index| {
-            let name = CAMERAS[index.min(CAMERAS.len() - 1)].0;
-            change_scene(editor, |scene| {
-                (scene.camera, scene.rotation, scene.field_of_view) = (SmallStr::new(name), None, None);
-            });
-        },
-    );
-    type Angle = fn(&mut Rotation3D) -> &mut i32;
-    let angles: [(&str, Angle); 3] = [
-        ("X rotation", |rotation| &mut rotation.longitude),
-        ("Y rotation", |rotation| &mut rotation.latitude),
-        ("Z rotation", |rotation| &mut rotation.revolution),
-    ];
-    for (text, angle) in angles {
-        part.number(
-            text,
-            Number::DEGREES.from(0.0, 359.9),
-            move |editor| {
-                let look = look(editor)?;
-                let mut rotation = look.scene.as_deref().map(Scene3D::seen_rotation).unwrap_or_default();
-                Some(degrees(*angle(&mut rotation)))
-            },
-            move |editor, degrees| {
-                change_scene(editor, |scene| {
-                    let mut rotation = scene.seen_rotation();
-                    *angle(&mut rotation) = from_degrees(degrees);
-                    scene.rotation = Some(rotation);
-                });
-            },
-        );
-    }
-    part.number(
-        "Perspective",
-        Number::DEGREES.from(0.0, 120.0),
-        |editor| Some(degrees(look(editor)?.scene.as_deref().and_then(|scene| scene.field_of_view).unwrap_or(0))),
-        |editor, angle| change_scene(editor, |scene| scene.field_of_view = Some(from_degrees(angle))),
     );
 }
 
@@ -875,7 +329,7 @@ fn add_text_box(form: &Form) {
             editor.anchor_text(anchors[index.min(2)]);
         },
     );
-    choose::<VerticalText>(
+    choose::<_, VerticalText>(
         &part,
         "Text direction",
         move |editor| Some(body(editor).vertical.unwrap_or_default()),

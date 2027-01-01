@@ -5,6 +5,7 @@
 //!
 //! [`ChartSpace::read`]: crate::ChartSpace::read
 
+mod format;
 mod parts;
 mod series;
 #[cfg(test)]

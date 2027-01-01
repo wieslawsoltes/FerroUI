@@ -16,7 +16,6 @@ pub static ASSEMBLY: MarkupAssembly = MarkupAssembly {
 };
 
 const TYPES: &[&TypeInfo] = &[
-    <crate::GradientBar as StaticType>::TYPE,
     <crate::OutlineView as StaticType>::TYPE,
     <crate::PresentationEditor as StaticType>::TYPE,
     <crate::PresentationSearchBar as StaticType>::TYPE,

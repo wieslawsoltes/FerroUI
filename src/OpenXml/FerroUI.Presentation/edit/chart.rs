@@ -4,13 +4,8 @@ use super::{Editor, Merge, Selection};
 use crate::model::{PlaceholderKind, Shape, ShapeContent};
 use ferroui_openxml::units::EMU_PER_INCH;
 use ferroui_openxml::{ct, rel, relative_target, resolve_target, schema, xml::Node, Element, Ns, Relationships};
-use ferroui_openxml_charts::data::{self, WorkbookData};
-use ferroui_openxml_charts::edit::{create, series_of_table, ChartEditor, SeriesData, SeriesIn};
-use ferroui_openxml_charts::model::Categories;
-use ferroui_openxml_charts::{sample_workbook, ChartKind, ChartSpace, Defaults, Place};
-use ferroui_spreadsheet_core::calc::{areas_of, Environment};
-use ferroui_spreadsheet_core::{parse_formula, CellRef, CellValue, DateSystem, RangeRef, SheetId, Workbook};
-use ferroui_spreadsheet_xlsx::Source;
+use ferroui_openxml_charts::edit::ChartEditor;
+use ferroui_openxml_charts::{ChartKind, ChartWorkbook, Defaults, Place};
 use std::sync::Arc;
 
 /// The content type of a workbook that is a part of another file.
@@ -18,172 +13,6 @@ const WORKBOOK: &str = "application/vnd.openxmlformats-officedocument.spreadshee
 
 /// How the names of chart parts begin.
 const CHARTS: &str = "/ppt/charts/chart";
-
-/// The cells that a chart shows.
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct ChartTable {
-    pub sheet: SheetId,
-    /// The names, the categories and the values.
-    pub range: RangeRef,
-    pub series_in: SeriesIn,
-}
-
-/// The workbook with the data of a chart.
-#[derive(Clone, Debug)]
-pub struct ChartWorkbook {
-    pub workbook: Workbook,
-    /// What is in its file beside the model.
-    source: Source,
-    /// The cells of the chart; `None` when they are in several places.
-    pub table: Option<ChartTable>,
-}
-
-impl ChartTable {
-    /// Where the series of a chart are, when together they are one table.
-    fn of_chart(space: &Element, kind: ChartKind, workbook: &Workbook) -> Option<Self> {
-        let environment = Environment::default();
-        let first = workbook.sheet_at(0)?.id;
-        let formulas = data::formulas(space);
-        let mut table: Option<(SheetId, RangeRef)> = None;
-        for formula in &formulas {
-            for area in areas_of(workbook, &environment, &parse_formula(formula).ok()?, first)? {
-                let (sheet, range) = table.get_or_insert((area.sheet, area.range));
-                if *sheet != area.sheet {
-                    return None;
-                }
-                let (start, end) = (range.start, range.end);
-                *range = RangeRef::new(
-                    CellRef::new(start.row.min(area.range.start.row), start.column.min(area.range.start.column)),
-                    CellRef::new(end.row.max(area.range.end.row), end.column.max(area.range.end.column)),
-                );
-            }
-        }
-        let (sheet, range) = table?;
-        // Only a table that gives the same series again.
-        [SeriesIn::Columns, SeriesIn::Rows].into_iter().map(|series_in| Self { sheet, range, series_in }).find(
-            |table| {
-                let series = table.series(workbook, kind);
-                let used = series.iter().flat_map(|series| {
-                    let others = [&series.name, &series.categories, &series.sizes];
-                    others.into_iter().flatten().chain([&series.values])
-                });
-                let used: Vec<&str> = used.map(|reference| &*reference.formula).collect();
-                !used.is_empty()
-                    && used.iter().all(|formula| formulas.iter().any(|known| known == formula))
-                    && formulas.iter().all(|formula| used.contains(&&**formula))
-            },
-        )
-    }
-
-    /// The series of the cells for a kind of chart.
-    pub fn series(&self, workbook: &Workbook, kind: ChartKind) -> Vec<SeriesData> {
-        let data = WorkbookData { workbook, environment: &Environment::default(), sheet: self.sheet };
-        series_of_table(data, self.range, kind, self.series_in)
-    }
-}
-
-impl ChartWorkbook {
-    /// The data that a new chart of a kind begins with.
-    pub fn sample(kind: ChartKind) -> Self {
-        let (mut workbook, range) = sample_workbook(kind);
-        if let Some(sheet) = workbook.sheet_at(0).map(|sheet| sheet.id).and_then(|id| workbook.sheet_mut(id)) {
-            // The names of the categories have room.
-            Arc::make_mut(&mut sheet.columns).change(0, 0, |column| column.size = Some(12.0));
-        }
-        let table =
-            workbook.sheet_at(0).map(|sheet| ChartTable { sheet: sheet.id, range, series_in: SeriesIn::Columns });
-        Self { workbook, source: Source::default(), table }
-    }
-
-    /// A workbook with the values that are kept in the chart, for one whose workbook is missing.
-    fn of_chart(space: &ChartSpace, kind: ChartKind) -> Self {
-        let mut workbook = Workbook::default();
-        let Some(sheet) = workbook.sheet_at(0).map(|sheet| sheet.id) else { return Self::sample(kind) };
-        let mut last = CellRef::new(0, 0);
-        if let Some(worksheet) = workbook.sheet_mut(sheet) {
-            let mut put = |row: usize, column: usize, value: CellValue| {
-                let cell = CellRef::new(row as u32, column as u32);
-                last = CellRef::new(last.row.max(cell.row), last.column.max(cell.column));
-                worksheet.cells.set_value(cell, &value);
-            };
-            let step = if kind.has_sizes() { 2 } else { 1 };
-            for (index, (_, series)) in space.series().enumerate() {
-                let column = 1 + index * step;
-                if index == 0 {
-                    let count = series.values.values.len();
-                    for row in 0..count {
-                        let value = match &series.categories {
-                            Some(Categories::Numbers(numbers)) => {
-                                numbers.values.get(row).copied().flatten().map(CellValue::Number)
-                            }
-                            Some(Categories::Texts(texts)) => {
-                                let text = texts.levels.first().and_then(|level| level.get(row)?.as_deref());
-                                text.map(CellValue::text)
-                            }
-                            None => None,
-                        };
-                        put(row + 1, 0, value.unwrap_or_else(|| CellValue::text((row + 1).to_string())));
-                    }
-                }
-                let name = series.name().unwrap_or_else(|| format!("Series {}", index + 1));
-                put(0, column, CellValue::text(name.as_str()));
-                let sizes = series.sizes.as_ref().filter(|_| step > 1);
-                for (column, values) in [(column, Some(&series.values)), (column + 1, sizes)] {
-                    for (row, value) in values.into_iter().flat_map(|values| values.values.iter().enumerate()) {
-                        if let Some(value) = value {
-                            put(row + 1, column, CellValue::Number(*value));
-                        }
-                    }
-                }
-            }
-        }
-        let range = RangeRef::new(CellRef::new(0, 0), last);
-        let table = Some(ChartTable { sheet, range, series_in: SeriesIn::Columns });
-        Self { workbook, source: Source::default(), table }
-    }
-
-    /// What the file of the workbook has beside the cells, for an editor that saves it again.
-    pub fn source(&self) -> &Source {
-        &self.source
-    }
-
-    /// The same file with other cells.
-    pub fn with(&self, workbook: Workbook, table: Option<ChartTable>) -> Self {
-        Self { workbook, source: self.source.clone(), table }
-    }
-
-    /// Makes an Excel table of the cells of the chart, which grows with what is typed next to it, or
-    /// finds the one that is there. Returns its number, or `None` for cells that cannot be one.
-    pub fn make_table(&mut self) -> Option<u32> {
-        let place = self.table?;
-        let sheet = self.workbook.sheet(place.sheet)?;
-        if let Some(known) = sheet.tables.iter().find(|table| table.range == place.range) {
-            return Some(known.id);
-        }
-        // The names of the columns would become texts.
-        let header = RangeRef::new(place.range.start, CellRef::new(place.range.start.row, place.range.end.column));
-        let is_name = |cell: CellRef| matches!(sheet.cells.value(cell), CellValue::Text(_) | CellValue::Empty);
-        let first = header.start;
-        if place.range.row_count() < 2 || !header.cells().all(|cell| cell == first || is_name(cell)) {
-            return None;
-        }
-        let mut workbook = self.workbook.clone();
-        if matches!(workbook.sheet(place.sheet)?.cells.value(first), CellValue::Empty) {
-            // As PowerPoint does it: a column has to have a name.
-            workbook.sheet_mut(place.sheet)?.cells.set_value(first, &CellValue::text(" "));
-        }
-        let number = workbook.create_table(place.sheet, place.range, true, None).ok()?;
-        let sheet = workbook.sheet_mut(place.sheet)?;
-        let table = Arc::make_mut(&mut sheet.tables).iter_mut().find(|table| table.id == number)?;
-        table.filter = None;
-        self.workbook = workbook;
-        Some(number)
-    }
-
-    fn to_file(&self) -> Option<Vec<u8>> {
-        ferroui_spreadsheet_xlsx::write(&self.workbook, &self.source).ok()
-    }
-}
 
 impl Editor {
     /// The selected chart. One of the newer kinds, which cannot be changed yet, is none.
@@ -222,20 +51,9 @@ impl Editor {
     /// The workbook of a chart. Where it has none, or a link to one somewhere else, the values that
     /// are kept in the chart are in a new one.
     pub fn chart_workbook(&self, id: u32) -> Option<ChartWorkbook> {
-        let uri = self.chart_uri(id)?;
-        let markup = self.chart_markup(id)?;
-        let kind = self.chart_kind(id).or_else(|| {
-            let mut copy = markup.clone();
-            ChartEditor::new(&mut copy, Place::Slide).ok()?.group_kinds().into_iter().flatten().next()
-        });
-        let kind = kind.unwrap_or(ChartKind::ALL[0]);
-        let package = self.document().package();
-        let saved = package.related(&uri, rel::EMBEDDED_PACKAGE).and_then(|uri| package.part(&uri)?.data().ok());
-        if let Some((workbook, source)) = saved.and_then(|data| ferroui_spreadsheet_xlsx::read(data).ok()) {
-            let table = ChartTable::of_chart(&markup, kind, &workbook);
-            return Some(ChartWorkbook { workbook, source, table });
-        }
-        Some(ChartWorkbook::of_chart(&ChartSpace::read(&markup, Defaults::Later).ok()?, kind))
+        let (uri, package) = (self.chart_uri(id)?, self.document().package());
+        let file = package.related(&uri, rel::EMBEDDED_PACKAGE).and_then(|uri| package.part(&uri)?.data().ok());
+        ChartWorkbook::read(&self.chart_markup(id)?, Defaults::Later, file)
     }
 
     /// Puts a chart on the slide: into the selected or the first empty placeholder for one, and else
@@ -246,8 +64,7 @@ impl Editor {
 
     /// Puts a chart of some data on the slide.
     pub fn insert_chart_of(&mut self, kind: ChartKind, data: &ChartWorkbook) -> Option<u32> {
-        let series = data.table?.series(&data.workbook, kind);
-        let markup = create(kind, &series, Place::Slide, DateSystem::Date1900);
+        let markup = data.chart(kind, Place::Slide)?;
         let mut id = None;
         self.run("Insert Chart", None, |editor| {
             let uri = editor.document().package().free_uri(CHARTS, "xml");
@@ -355,22 +172,8 @@ impl Editor {
     /// stay where they are, and get the new values.
     pub fn set_chart_data(&mut self, id: u32, data: &ChartWorkbook) -> bool {
         let Some(mut markup) = self.chart_markup(id) else { return false };
-        let Some(first) = data.workbook.sheet_at(0) else { return false };
-        let series = {
-            let Ok(chart) = ChartEditor::new(&mut markup, Place::Slide) else { return false };
-            let kind = chart.kind().or_else(|| chart.group_kinds().into_iter().flatten().next());
-            data.table.zip(kind).map(|(table, kind)| table.series(&data.workbook, kind))
-        };
-        match series.filter(|series| !series.is_empty()) {
-            Some(series) => {
-                let Ok(mut chart) = ChartEditor::new(&mut markup, Place::Slide) else { return false };
-                chart.set_data(&series);
-            }
-            None => {
-                let environment = Environment::default();
-                let source = WorkbookData { workbook: &data.workbook, environment: &environment, sheet: first.id };
-                data::refresh(&mut markup, &source);
-            }
+        if !data.write_to(&mut markup, Place::Slide) {
+            return false;
         }
         let Some(file) = data.to_file() else { return false };
         self.run("Edit Data", Some(Merge::ChartData(id)), |editor| editor.put_chart(id, markup, Some(file)))
@@ -382,8 +185,9 @@ mod tests {
     use super::*;
     use crate::edit::tests::{check, editor};
     use crate::model::Presentation;
-    use ferroui_openxml_charts::edit::{AxisScale, GroupSetting};
-    use ferroui_openxml_charts::{Part, Stacking};
+    use ferroui_openxml_charts::edit::{AxisScale, GroupSetting, SeriesIn};
+    use ferroui_openxml_charts::{ChartSpace, Part, Stacking};
+    use ferroui_spreadsheet_core::{CellRef, CellValue};
 
     const COLUMNS: ChartKind = ChartKind::Column(Stacking::None);
 

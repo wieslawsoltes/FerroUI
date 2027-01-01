@@ -15,6 +15,7 @@
 //!   equations offer.
 //! - [`chart_families`], [`chart_elements`], [`chart_layouts`], [`chart_colors`] and
 //!   [`chart_styles`]: what there is to choose for a chart, with [`chart_tile`] for its pictures.
+//! - [`format`]: the pane that formats the selected shapes and the parts of charts.
 //! - [`OfficeIcon`]: the icons of commands. A ribbon takes them as text from [`icon_text`].
 //! - [`SceneTarget`]: what draws a scene of DrawingML into a control.
 //!
@@ -26,6 +27,7 @@ extern crate self as ferroui_controls_office;
 mod charts;
 mod equations;
 mod fonts;
+pub mod format;
 mod icons;
 mod palette;
 mod palette_color;
@@ -49,6 +51,7 @@ pub use equations::{
     equation_structures, equation_symbols, known_equations, EquationContent, EquationGroup, EquationItem,
 };
 pub use fonts::{FontBox, FontSizeBox, FONT_SIZES};
+pub use format::{GradientBar, StopChange};
 pub use icons::{draw_icon, icon_names, icon_text, OfficeIcon};
 pub use palette::{flyout_row, recent_colors, remember_color, ColorButton, ColorPalette};
 pub use palette_color::{PaletteColor, STANDARD_COLORS, THEME_COLORS};
