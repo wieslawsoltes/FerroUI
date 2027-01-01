@@ -112,10 +112,3 @@ pub(crate) fn poster(is_video: bool) -> std::io::Result<(Size, std::sync::Arc<[u
     })?;
     Ok((size, data.into()))
 }
-
-impl PresentationSession {
-    /// The slides as a PDF document.
-    pub fn pdf(&self, _options: ExportOptions) -> std::io::Result<Vec<u8>> {
-        Err(std::io::Error::other("not written yet"))
-    }
-}

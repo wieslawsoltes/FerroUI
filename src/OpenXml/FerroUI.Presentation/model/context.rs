@@ -28,6 +28,8 @@ pub struct SheetContext {
     /// The file with the pictures and the charts.
     pub package: Arc<Package>,
     pub(super) default_text: Arc<ListStyle>,
+    /// The sizes of a page of notes and of a slide.
+    pub(super) sizes: [(i64, i64); 2],
 }
 
 impl SheetContext {
@@ -75,7 +77,13 @@ impl SheetContext {
 
     /// Where a shape is, in the coordinates of the group it is in.
     pub fn transform(&self, shape: &Shape) -> Option<Transform2D> {
-        self.chain(shape).find_map(|shape| shape.properties.transform)
+        let own = self.chain(shape).find_map(|shape| shape.properties.transform);
+        own.or_else(|| {
+            // Some programs write a master of notes without places.
+            let is_notes = matches!(self.sheet.kind, SheetKind::Notes | SheetKind::NotesMaster);
+            let kind = shape.placeholder.as_ref().filter(|_| is_notes)?.kind;
+            super::template::notes_place(kind, self.sizes[0], self.sizes[1])
+        })
     }
 
     pub fn geometry(&self, shape: &Shape) -> Option<Geometry> {

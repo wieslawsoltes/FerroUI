@@ -29,7 +29,7 @@ pub use arrange::{Alignment, Order};
 pub use clipboard::{Clip, ClipKind, CopiedFormat};
 pub use connector::{ConnectorEnd, ConnectorKind};
 pub use correct::CorrectOptions;
-pub use find::FindOptions;
+pub use find::{FindOptions, Statistics};
 pub use insert::{image_type, MediaFile};
 pub use lists::ListKind;
 pub use outline::OutlineText;

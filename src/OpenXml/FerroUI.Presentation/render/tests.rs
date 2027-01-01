@@ -269,13 +269,41 @@ fn a_page_of_notes_shows_its_slide() {
     let target = backend.create_offscreen(page.size.width as u32, page.size.height as u32);
     target.draw(|canvas| {
         canvas.clear(Color::from_rgb(0xFF, 0xFF, 0xFF));
-        renderer.draw_to(&page, canvas.raw_context());
+        let mut recorder = ferroui_drawingml::drawing::SceneRecorder::new();
+        renderer.draw_final(&page, &mut recorder);
+        recorder.finish().draw_to(canvas.raw_context());
     });
     let pixels = target.read_pixels();
     let at =
         |x: f64, y: f64| pixels.rgba_pixel((bounds.x + bounds.width * x) as u32, (bounds.y + bounds.height * y) as u32);
     assert_eq!(at(0.25, 0.25), Some([255, 0, 0, 255]));
     assert_eq!(at(0.5, 0.95), Some([255, 255, 255, 255]));
+}
+
+#[test]
+fn a_page_of_notes_has_places_without_a_master_and_with_one_that_has_none() {
+    let (_, renderer) = renderer();
+    let mut presentation = with_shapes(vec![]);
+    let view = crate::model::SheetRef::Notes(0);
+    let places = |presentation: &Presentation| {
+        let page = presentation.sheet(view).unwrap();
+        let size = presentation.sheet_size(view);
+        let page = renderer.lay_out(presentation.context(&page), size, RenderOptions::default(), None);
+        page.shapes.iter().map(|laid| laid.bounds()).collect::<Vec<_>>()
+    };
+    let without = places(&presentation);
+    assert_eq!(without.len(), 2);
+    assert!(without.iter().all(|place| place.width > 200.0 && place.height > 200.0), "{without:?}");
+    assert!(without[0].bottom() < without[1].y);
+    presentation.ensure_notes_master();
+    assert_eq!(places(&presentation), without);
+    presentation.change_sheet(crate::model::SheetRef::NotesMaster, |sheet| {
+        let all: Vec<u32> = sheet.shapes.iter().map(|shape| shape.id).collect();
+        all.into_iter().for_each(|id| {
+            sheet.change_shape(id, |shape| shape.set_transform(None));
+        });
+    });
+    assert_eq!(places(&presentation), without);
 }
 
 #[test]

@@ -1035,6 +1035,21 @@ fn a_yellow_handle_follows_the_pointer() {
 }
 
 #[test]
+fn what_is_in_a_presentation_is_counted() {
+    let mut editor = editor();
+    let before = editor.document().statistics();
+    assert!(editor.new_slide(Some((0, 1))));
+    let slide = editor.slide().unwrap();
+    let texts = editor.outline(slide);
+    assert!(editor.set_outline_text(slide, texts[1].shape, "One two\n\nThree"));
+    assert!(editor.set_notes_text(slide, "Four five six"));
+    assert!(editor.toggle_slides_hidden());
+    let after = editor.document().statistics();
+    assert_eq!((after.slides, after.hidden_slides, after.notes), (before.slides + 1, 1, before.notes + 1));
+    assert_eq!((after.words, after.paragraphs), (before.words + 6, before.paragraphs + 3));
+}
+
+#[test]
 fn notes_and_the_outline_are_written_as_plain_text() {
     let mut editor = editor();
     assert!(editor.set_notes_text(0, "Say hello"));

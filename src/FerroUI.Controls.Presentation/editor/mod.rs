@@ -15,6 +15,7 @@ use crate::commands::EditorCommand;
 use crate::flyouts::EditorFlyout;
 use crate::outline::OutlineView;
 use crate::panes::Pane;
+use crate::print::PresentationPrintOptions;
 use crate::search::SearchBar;
 use crate::session::{PresentationSession, SessionChange};
 use crate::show::{ShowHost, ShowMedia};
@@ -116,6 +117,7 @@ pub struct PresentationEditor {
     is_status_posted: Cell<bool>,
     #[allow(clippy::type_complexity)]
     requests: Rc<HandlerList<dyn Fn(&EditorRequest)>>,
+    print_options: RefCell<PresentationPrintOptions>,
     comment: RefCell<Option<String>>,
     written_comment: RefCell<Option<String>>,
     comment_handlers: Rc<HandlerList<dyn Fn()>>,
@@ -245,6 +247,7 @@ impl PresentationEditor {
             status_handlers: Rc::new(HandlerList::new()),
             is_status_posted: Cell::new(false),
             requests: Rc::new(HandlerList::new()),
+            print_options: RefCell::default(),
             comment: RefCell::default(),
             written_comment: RefCell::default(),
             comment_handlers: Rc::new(HandlerList::new()),

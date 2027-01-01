@@ -45,6 +45,8 @@ ferroui-media-video = { workspace = true, optional = true }
 ferroui-media-video-controls = { workspace = true, optional = true }
 ferroui-openxml.workspace = true
 ferroui-presentation.workspace = true
+# Pages for a printer, and PDF documents.
+ferroui-printing.workspace = true
 rustc-hash.workspace = true
 
 [build-dependencies]
