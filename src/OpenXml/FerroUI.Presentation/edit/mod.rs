@@ -4,6 +4,7 @@
 //! [`Selection`], and turns keys and the pointer into its commands. Every command is one step of the
 //! undo history; the changes of a [gesture](Editor::begin_gesture) are one step together.
 
+mod animate;
 mod arrange;
 mod clipboard;
 mod connector;
@@ -23,6 +24,7 @@ mod table;
 mod tests;
 mod text;
 
+pub use animate::TextBuild;
 pub use arrange::{Alignment, Order};
 pub use clipboard::{Clip, ClipKind, CopiedFormat};
 pub use connector::{ConnectorEnd, ConnectorKind};
@@ -33,7 +35,7 @@ pub use lists::ListKind;
 pub use outline::OutlineText;
 pub use selection::{Selection, TextPlace, TextSelection};
 pub use shapes::{ResizeHandle, ResizeOptions};
-pub use slides::{FooterDate, Footers};
+pub use slides::{BackgroundTone, FooterDate, Footers};
 pub use snap::{Snap, SnapLine, SnapOptions, Snapper};
 pub use text::{LetterCase, Motion, TextFormat, TextView};
 

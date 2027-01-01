@@ -467,6 +467,132 @@ impl TransitionKind {
         }
     }
 
+    /// The name of the variant, such as “From Right”.
+    pub fn option_name(self) -> &'static str {
+        let to_side = |side: Side| match side {
+            Side::Left => "From Right",
+            Side::Top => "From Bottom",
+            Side::Right => "From Left",
+            Side::Bottom => "From Top",
+        };
+        let from_side = |side: Side| to_side(side.opposite());
+        let toward = |direction: Direction| match direction {
+            Direction::Side(side) => to_side(side),
+            Direction::Corner { is_left: true, is_top: true } => "From Bottom-Right",
+            Direction::Corner { is_left: true, is_top: false } => "From Top-Right",
+            Direction::Corner { is_left: false, is_top: true } => "From Bottom-Left",
+            Direction::Corner { is_left: false, is_top: false } => "From Top-Left",
+        };
+        let axis = |axis: Axis| if axis == Axis::Vertical { "Vertical" } else { "Horizontal" };
+        let hand = |to_right: bool| if to_right { "Right" } else { "Left" };
+        let in_out = |is_out: bool| if is_out { "Out" } else { "In" };
+        match self {
+            TransitionKind::Cut { through_black } | TransitionKind::Fade { through_black } => match through_black {
+                true => "Through Black",
+                false => "Smoothly",
+            },
+            TransitionKind::Reveal(reveal) => match reveal {
+                Reveal::Blinds(line) | Reveal::Checkerboard(line) | Reveal::RandomBars(line) => axis(line),
+                Reveal::Circle { .. } => "Circle",
+                Reveal::Diamond { .. } => "Diamond",
+                Reveal::Plus { .. } => "Plus",
+                Reveal::Box { is_out } => in_out(is_out),
+                Reveal::Barn { line: Axis::Vertical, is_out } => {
+                    if is_out {
+                        "Vertical Out"
+                    } else {
+                        "Vertical In"
+                    }
+                }
+                Reveal::Barn { is_out, .. } => {
+                    if is_out {
+                        "Horizontal Out"
+                    } else {
+                        "Horizontal In"
+                    }
+                }
+                Reveal::Strips { to_left, to_bottom } => {
+                    toward(Direction::Corner { is_left: to_left, is_top: !to_bottom })
+                }
+                Reveal::Wedge => "Wedge",
+                Reveal::Wheel { is_backward, .. } => {
+                    if is_backward {
+                        "Counterclockwise"
+                    } else {
+                        "Clockwise"
+                    }
+                }
+                Reveal::Wipe(from) | Reveal::Slide(from) => from_side(from),
+                Reveal::Fade | Reveal::Dissolve => "",
+            },
+            TransitionKind::Push(to)
+            | TransitionKind::Vortex(to)
+            | TransitionKind::Pan(to)
+            | TransitionKind::Prism { to, .. } => to_side(to),
+            TransitionKind::Cover(to) | TransitionKind::Uncover(to) | TransitionKind::Ripple(Some(to)) => toward(to),
+            TransitionKind::Ripple(None) => "Center",
+            TransitionKind::Comb(line) | TransitionKind::Doors(line) | TransitionKind::Window(line) => axis(line),
+            TransitionKind::Morph(MorphBy::Object) => "Objects",
+            TransitionKind::Morph(MorphBy::Word) => "Words",
+            TransitionKind::Morph(MorphBy::Character) => "Characters",
+            TransitionKind::Switch { to_right }
+            | TransitionKind::Flip { to_right }
+            | TransitionKind::FallOver { to_right }
+            | TransitionKind::Drape { to_right }
+            | TransitionKind::Wind { to_right }
+            | TransitionKind::PeelOff { to_right }
+            | TransitionKind::Airplane { to_right }
+            | TransitionKind::Origami { to_right } => hand(to_right),
+            TransitionKind::Ferris { to_right }
+            | TransitionKind::Gallery { to_right }
+            | TransitionKind::Conveyor { to_right } => to_side(if to_right { Side::Right } else { Side::Left }),
+            TransitionKind::Glitter { to, is_hexagon } => match (to, is_hexagon) {
+                (Side::Left, true) => "Hexagons from Right",
+                (Side::Top, true) => "Hexagons from Bottom",
+                (Side::Right, true) => "Hexagons from Left",
+                (Side::Bottom, true) => "Hexagons from Top",
+                (Side::Left, false) => "Diamonds from Right",
+                (Side::Top, false) => "Diamonds from Bottom",
+                (Side::Right, false) => "Diamonds from Left",
+                (Side::Bottom, false) => "Diamonds from Top",
+            },
+            TransitionKind::Warp { is_out } => in_out(is_out),
+            TransitionKind::FlyThrough { is_out, has_bounce } => match (is_out, has_bounce) {
+                (false, false) => "In",
+                (true, false) => "Out",
+                (false, true) => "In with Bounce",
+                (true, true) => "Out with Bounce",
+            },
+            TransitionKind::Shred { is_rectangle, is_out } => match (is_rectangle, is_out) {
+                (false, false) => "Strips In",
+                (false, true) => "Strips Out",
+                (true, false) => "Particles In",
+                (true, true) => "Particles Out",
+            },
+            TransitionKind::SlowReveal { to_right, through_black } => match (to_right, through_black) {
+                (true, false) => "Smoothly from Left",
+                (false, false) => "Smoothly from Right",
+                (true, true) => "Through Black from Left",
+                (false, true) => "Through Black from Right",
+            },
+            TransitionKind::PageCurl { is_double, to_right } => match (is_double, to_right) {
+                (true, false) => "Double Left",
+                (true, true) => "Double Right",
+                (false, false) => "Single Left",
+                (false, true) => "Single Right",
+            },
+            TransitionKind::None
+            | TransitionKind::Newsflash
+            | TransitionKind::Random
+            | TransitionKind::Honeycomb
+            | TransitionKind::Flash
+            | TransitionKind::Curtains
+            | TransitionKind::Prestige
+            | TransitionKind::Fracture
+            | TransitionKind::Crush => "",
+        }
+    }
+
     /// The transitions of the gallery, each in all of its variants; the usual one comes first.
     pub fn all() -> &'static [Vec<TransitionKind>] {
         static ALL: std::sync::OnceLock<Vec<Vec<TransitionKind>>> = std::sync::OnceLock::new();

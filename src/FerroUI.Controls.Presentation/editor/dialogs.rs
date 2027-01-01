@@ -18,6 +18,7 @@ use ferroui_openxml::units::EMU_PER_INCH;
 use ferroui_presentation::edit::{FooterDate, Footers};
 use ferroui_presentation::model::{CustomShow, SizeMode};
 use ferroui_presentation::show::{LinkAction, ShowKind, ShowSettings, ShowSlides};
+use std::cell::Cell;
 use std::rc::Rc;
 
 /// The question that is open.
@@ -267,8 +268,40 @@ impl PresentationEditor {
         };
     }
 
+    /// Does something that closes the presentation or puts another one in its place. When it has
+    /// changes, the editor asks first whether they are saved.
+    pub fn leave(&self, then: impl FnOnce() + 'static) {
+        let Some(session) = self.session().filter(|session| session.read(|editor| editor.is_modified())) else {
+            return then();
+        };
+        let path = session.path();
+        let name = path.as_ref().and_then(|path| path.file_name()).map(|name| name.to_string_lossy());
+        let questions = Questions::new();
+        let text = match name {
+            Some(name) => format!("Do you want to save the changes to {name}?"),
+            None => "Do you want to save this presentation?".to_owned(),
+        };
+        questions.add(label(&text));
+        let then = Cell::new(Some(then));
+        self.ask(
+            "Save your changes?",
+            &questions,
+            &[("Save", false), ("Don't Save", true)],
+            None,
+            move |this, drops| {
+                if let Some(then) = then.take() {
+                    match drops {
+                        true => then(),
+                        false => drop(this.save_then(false, then)),
+                    }
+                }
+                true
+            },
+        );
+    }
+
     /// Says that something did not work.
-    pub(super) fn tell(&self, title: &str, text: &str) {
+    pub fn tell(&self, title: &str, text: &str) {
         let questions = Questions::new();
         let text = label(text);
         text.set_max_width(420.0);
@@ -278,7 +311,7 @@ impl PresentationEditor {
     }
 
     /// Asks for the name of a new section before the slide, or of one that is there.
-    pub(super) fn ask_for_section(&self, section: Option<usize>) -> bool {
+    pub(crate) fn ask_for_section(&self, section: Option<usize>) -> bool {
         let Some(session) = self.session() else { return false };
         let name = session.read(|editor| {
             section
