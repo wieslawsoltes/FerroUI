@@ -1,0 +1,36 @@
+//! ferroui-controls-office
+//!
+//! The controls that the editors of Word, Excel and PowerPoint documents have in common. They know
+//! the colors and the shapes of DrawingML, and nothing of a document:
+//!
+//! - [`TileGallery`]: many small pictures to choose one from, in groups with titles. It draws them
+//!   itself, so hundreds of them cost one control.
+//! - [`ColorPalette`] and [`ColorButton`]: the colors of a theme with their lighter and darker ones,
+//!   the standard colors, the ones that were used last, and all others.
+//! - [`FontBox`] and [`FontSizeBox`].
+//! - [`ShapeGallery`]: the preset shapes.
+//! - [`TableSizePicker`]: the rows and columns of a new table.
+//!
+//! The controls have no themes of their own. They take the text color from around them, and are
+//! made of the standard controls, which have the look of the application.
+
+extern crate self as ferroui_controls_office;
+
+mod fonts;
+mod palette;
+mod palette_color;
+mod register_types;
+mod rust_paths;
+mod shapes;
+mod table_size;
+#[cfg(test)]
+mod tests;
+mod tiles;
+
+pub use fonts::{FontBox, FontSizeBox, FONT_SIZES};
+pub use palette::{recent_colors, remember_color, ColorButton, ColorPalette};
+pub use palette_color::{PaletteColor, STANDARD_COLORS, THEME_COLORS};
+pub use register_types::{register_types, ASSEMBLY};
+pub use shapes::{shape_icon, ShapeGallery};
+pub use table_size::TableSizePicker;
+pub use tiles::{Tile, TileGallery, TileGroup};

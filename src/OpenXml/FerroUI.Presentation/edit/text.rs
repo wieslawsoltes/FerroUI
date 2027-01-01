@@ -3,11 +3,14 @@
 use super::{Editor, Merge, Selection, TextPlace, TextSelection};
 use crate::model::ShapeContent;
 use crate::render::LaidShape;
+use ferroui_drawingml::color::DrawingColor;
+use ferroui_drawingml::fill::Fill;
 use ferroui_drawingml::text::{
     Autofit, BodyProperties, CharacterProperties, Field, Paragraph, ParagraphProperties, Run, RunContent,
     TextAlignment, TextAnchor, TextBody, TextLayout, TextPosition, TextRange, UnderlineKind, VerticalText,
 };
 use ferroui_geometry::{Matrix, Point};
+use ferroui_rendering_contracts::media::Color;
 use std::rc::Rc;
 use std::sync::Arc;
 
@@ -422,6 +425,20 @@ impl Editor {
             }
         }
         result
+    }
+
+    /// A color as it is seen on the sheet that is edited, with the theme of the sheet.
+    pub fn color_of(&self, color: &DrawingColor) -> Color {
+        let context = self.state.document.context(&self.sheet());
+        color.resolve(&context.theme_context().colors(None)).to_color()
+    }
+
+    /// The color of the selected text, when all of it has the same one.
+    pub fn text_color(&self) -> Option<Color> {
+        match self.text_format().characters.fill? {
+            Fill::Solid(color) => Some(self.color_of(&color)),
+            _ => None,
+        }
     }
 
     /// What the selected text has in common.

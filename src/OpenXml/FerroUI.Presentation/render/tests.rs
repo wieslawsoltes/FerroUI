@@ -286,3 +286,54 @@ fn a_missing_picture_is_seen_to_be_missing() {
     let sheet = lay_out(&renderer, &presentation, RenderOptions::default(), None);
     assert!(!renderer.scene(&sheet.shapes[0]).is_empty());
 }
+
+const CHART: &str = r#"<c:chartSpace xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart"><c:chart><c:plotArea>
+<c:barChart><c:barDir val="col"/><c:grouping val="clustered"/>SERIES<c:axId val="1"/><c:axId val="2"/></c:barChart>
+<c:catAx><c:axId val="1"/><c:scaling/><c:axPos val="b"/><c:crossAx val="2"/></c:catAx>
+<c:valAx><c:axId val="2"/><c:scaling/><c:axPos val="l"/><c:crossAx val="1"/></c:valAx>
+</c:plotArea><c:legend><c:legendPos val="r"/></c:legend></c:chart></c:chartSpace>"#;
+
+#[test]
+fn a_chart_is_drawn_and_built_up_by_its_parts() {
+    use crate::timing::{ChartStep, State, Target};
+    let (_, renderer) = renderer();
+    let series = |index: u32| {
+        format!(
+            r#"<c:ser><c:idx val="{index}"/><c:order val="{index}"/><c:val><c:numRef><c:f/><c:numCache><c:ptCount val="3"/>
+            <c:pt idx="0"><c:v>1</c:v></c:pt><c:pt idx="1"><c:v>2</c:v></c:pt><c:pt idx="2"><c:v>3</c:v></c:pt>
+            </c:numCache></c:numRef></c:val></c:ser>"#
+        )
+    };
+    let mut presentation = with_shapes(Vec::new());
+    let data = CHART.replace("SERIES", &(series(0) + &series(1))).into_bytes();
+    presentation.add_part("/ppt/charts/chart1.xml", ferroui_openxml::ct::CHART, data, None);
+    presentation.change_slide(0, |sheet| {
+        let id = sheet.relate(ferroui_openxml::rel::CHART, "/ppt/charts/chart1.xml");
+        sheet.add_shape(Shape::chart(&id, tenths(10, 10, 60, 40)), "Chart");
+    });
+    let sheet = lay_out(&renderer, &presentation, RenderOptions::default(), None);
+    let laid = &sheet.shapes[0];
+    let id = laid.shape.id;
+    let chart = renderer.chart(laid).unwrap();
+    assert_eq!(chart.counts(), (2, 3));
+    assert!(renderer.scene(laid).count() > 10);
+
+    // The area of a bar is in the ones of its series and of its category.
+    let point = chart.area_of(ChartStep::Point { series: 1, category: 2, by_category: false });
+    let (series, category) = (chart.area_of(ChartStep::Series(1)), chart.area_of(ChartStep::Category(2)));
+    assert!(point.width > 1.0 && series.contains_rect(point) && category.contains_rect(point), "{point:?} {series:?}");
+    assert!(series.width > category.width);
+
+    // What is not there yet leaves the rest as it is.
+    let hidden = State { is_visible: false, ..State::default() };
+    let count = |target: Target| {
+        let states = [(target, hidden.clone())].into_iter().collect();
+        renderer.animated_frame(&sheet, &states).content.count()
+    };
+    let everything = count(Target::Chart(id, ChartStep::Series(7)));
+    let without_series = count(Target::Chart(id, ChartStep::Series(1)));
+    let without_category = count(Target::Chart(id, ChartStep::Category(0)));
+    let without_points = count(Target::Chart(id, ChartStep::Points));
+    assert!(without_series < everything && without_category < everything, "{without_series} {everything}");
+    assert!(without_points < without_series && without_points < without_category);
+}

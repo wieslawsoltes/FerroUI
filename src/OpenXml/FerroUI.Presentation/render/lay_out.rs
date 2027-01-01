@@ -1,6 +1,6 @@
 //! Laying out: from the shapes of a sheet to places, outlines and lines of text.
 
-use super::{Behind, RenderOptions, SlideRenderer};
+use super::{Behind, RenderOptions, SlideChart, SlideRenderer};
 use crate::model::{PlaceholderKind, Shape, ShapeContent, Sheet, SheetContext, SheetKind};
 use ferroui_drawingml::diagram::drawing_part;
 use ferroui_drawingml::drawing::{Image, ImageSource, Scene};
@@ -36,7 +36,7 @@ impl PartImages {
         }
     }
 
-    fn of_part(package: &Arc<Package>, uri: &str) -> Self {
+    pub fn of_part(package: &Arc<Package>, uri: &str) -> Self {
         Self { package: Arc::clone(package), uri: uri.into(), relationships: Arc::new(package.rels(uri).clone()) }
     }
 }
@@ -120,6 +120,7 @@ pub struct LaidShape {
     pub(super) context: Rc<SheetContext>,
     pub(super) background: Rc<Scene>,
     pub(super) scene: OnceCell<Rc<Scene>>,
+    pub(super) chart: OnceCell<Option<Rc<SlideChart>>>,
 }
 
 impl LaidShape {
@@ -180,6 +181,33 @@ impl LaidSheet {
             })
         }
         find(&self.shapes, id)
+    }
+
+    /// Whether laying out a sheet would give this one again.
+    pub fn is_of(&self, context: &SheetContext, size: (i64, i64), options: RenderOptions) -> bool {
+        self.options == options
+            && self.size == Size::new(emu_to_pixels(size.0), emu_to_pixels(size.1))
+            && self.slide_image.is_none()
+            && Arc::ptr_eq(&self.context.sheet, &context.sheet)
+            && self.context.is_same(context)
+    }
+
+    /// Whether two pages of notes show the slide in the same way. It is true for all other sheets.
+    pub fn has_same_slide_image(&self, other: &Self) -> bool {
+        match (&self.slide_image, &other.slide_image) {
+            (Some(one), Some(two)) => Rc::ptr_eq(&one.0, &two.0),
+            (one, two) => one.is_none() && two.is_none(),
+        }
+    }
+
+    /// Whether the same is behind the shapes of two sheets.
+    pub fn has_same_behind(&self, other: &Self) -> bool {
+        Rc::ptr_eq(&self.background, &other.background)
+            && self
+                .behind
+                .iter()
+                .zip(&other.behind)
+                .all(|(one, two)| Rc::ptr_eq(one, two) || one.is_empty() && two.is_empty())
     }
 }
 
@@ -327,7 +355,8 @@ fn is_same_look(one: &Shape, two: &Shape) -> bool {
         (ShapeContent::Shape, ShapeContent::Shape) | (ShapeContent::Connector, ShapeContent::Connector) => true,
         (ShapeContent::Picture(one), ShapeContent::Picture(two)) => Arc::ptr_eq(one, two),
         (ShapeContent::Table(one), ShapeContent::Table(two)) => Arc::ptr_eq(one, two),
-        (ShapeContent::Chart { relationship: one, .. }, ShapeContent::Chart { relationship: two, .. }) => one == two,
+        // A change of the chart in the part comes with a new element, which says the same.
+        (ShapeContent::Chart { element: one, .. }, ShapeContent::Chart { element: two, .. }) => Arc::ptr_eq(one, two),
         (ShapeContent::Diagram(one), ShapeContent::Diagram(two)) => Arc::ptr_eq(one, two),
         (ShapeContent::Group(one), ShapeContent::Group(two)) => {
             one.len() == two.len() && one.iter().zip(two).all(|(one, two)| Arc::ptr_eq(one, two))
@@ -374,6 +403,7 @@ impl LaidShape {
             context: Rc::clone(&self.context),
             background: Rc::clone(&self.background),
             scene: self.scene.clone(),
+            chart: self.chart.clone(),
         })
     }
 }
@@ -452,6 +482,7 @@ impl Frame<'_> {
             context: Rc::clone(&self.context),
             background: Rc::clone(&self.background),
             scene: OnceCell::new(),
+            chart: OnceCell::new(),
         })
     }
 

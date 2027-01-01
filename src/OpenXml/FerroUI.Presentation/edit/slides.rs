@@ -118,6 +118,16 @@ impl Editor {
         })
     }
 
+    /// Copies the selected slides in front of the one that is at `to`.
+    pub fn copy_slides_to(&mut self, to: usize) -> bool {
+        let slides = self.chosen_slides();
+        self.run_slides("Duplicate Slides", |_, document| {
+            let source = document.clone();
+            let to = to.min(document.slide_count());
+            Some(document.import_slides(&source, &slides, to, PasteLook::Destination).collect())
+        })
+    }
+
     pub fn delete_slides(&mut self) -> bool {
         let slides = self.chosen_slides();
         self.run_slides("Delete Slides", |_, document| {
