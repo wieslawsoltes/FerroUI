@@ -278,6 +278,10 @@ const ICONS: &[(&str, &str)] = &[
 /// A page, which stands for a document.
 const PAGE_ICON: &str = "-M5,2.5H11.5L15.5,6.5V17.5H5Z M11.5,2.5V6.5H15.5";
 
+fn all() -> impl Iterator<Item = &'static (&'static str, &'static str)> {
+    ICONS.iter().chain(crate::sheet_icons::ICONS)
+}
+
 /// How a layer is drawn.
 #[derive(Clone, Copy, PartialEq)]
 enum Ink {
@@ -287,7 +291,7 @@ enum Ink {
 
 /// The layers of an icon: how each is drawn, whether in the second color, and its path data.
 fn layers(name: &str) -> Option<Vec<(Ink, bool, String)>> {
-    let (_, icon) = ICONS.iter().find(|(icon, _)| *icon == name)?;
+    let (_, icon) = all().find(|(icon, _)| *icon == name)?;
     let layer = |text: &str| {
         let (is_accent, text) = text.strip_prefix('a').map_or((false, text), |rest| (true, rest));
         let (kind, parts) = text.split_at(1);
@@ -319,7 +323,7 @@ fn add_part(mut path: String, part: &str) -> String {
 
 /// The names of all icons.
 pub fn icon_names() -> impl Iterator<Item = &'static str> {
-    ICONS.iter().map(|(name, _)| *name)
+    all().map(|(name, _)| *name)
 }
 
 /// An icon as text that the ribbon of FerroRibbon reads: path data in layers, each with its line,

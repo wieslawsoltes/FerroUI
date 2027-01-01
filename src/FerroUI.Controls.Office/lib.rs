@@ -33,6 +33,7 @@ mod register_types;
 mod rust_paths;
 mod scene_target;
 mod shapes;
+mod sheet_icons;
 mod table_size;
 #[cfg(test)]
 mod tests;
