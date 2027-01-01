@@ -10,6 +10,7 @@ use ferroui_drawingml::text::{
     TextAlignment, TextAnchor, TextBody, TextFont, TextLayout, TextPosition, TextRange, UnderlineKind, VerticalText,
 };
 use ferroui_geometry::{Matrix, Point};
+use ferroui_openxml_math::Justification;
 use ferroui_rendering_contracts::media::Color;
 use std::rc::Rc;
 use std::sync::Arc;
@@ -196,6 +197,12 @@ impl Editor {
 
     /// Moves the caret, or the end of the selection with `extends`.
     pub fn move_caret(&mut self, motion: Motion, forward: bool, extends: bool) -> bool {
+        if self.is_in_equation() {
+            return self.move_in_equation(motion, forward, extends);
+        }
+        if motion == Motion::Character && !extends && self.enter_beside(forward) {
+            return true;
+        }
         let Some((place, selection, body)) = self.edited_text() else { return false };
         let view = self.text_view(place);
         let layout = view.as_ref().and_then(TextView::layout);
@@ -260,12 +267,15 @@ impl Editor {
     }
 
     pub fn set_text_selection(&mut self, text: TextSelection) {
-        let selection = Selection { text: Some(text), ..self.state.selection.clone() };
+        let selection = Selection { text: Some(text), equation: None, ..self.state.selection.clone() };
         self.select(selection);
     }
 
     /// Selects all of the text that is edited, or all shapes.
     pub fn select_all(&mut self) {
+        if self.select_equation() {
+            return;
+        }
         match self.edited_text() {
             Some((_, _, body)) => self.set_text_selection(TextSelection::range(body.all())),
             None => {
@@ -284,6 +294,9 @@ impl Editor {
         if self.state.selection.text.is_none() {
             return self
                 .run("Typing", Some(Merge::Typing), |editor| editor.edit_selected(true) && editor.insert_text(text));
+        }
+        if self.is_in_equation() {
+            return self.type_in_equation(text);
         }
         let is_caret = self.state.selection.text.is_some_and(|text| text.is_caret());
         if !is_caret {
@@ -313,6 +326,9 @@ impl Editor {
     /// Begins another paragraph, or another line in it.
     pub fn insert_break(&mut self, is_line: bool) -> bool {
         self.merge = None;
+        if self.is_in_equation() {
+            return self.break_in_equation(is_line);
+        }
         self.edit_text("Typing", Some(Merge::Typing), |body, selection, typed| {
             let at = body.delete(selection.to_range());
             let at = match is_line {
@@ -325,6 +341,12 @@ impl Editor {
 
     /// Deletes the selection, or the character or the word at the caret.
     pub fn delete_text(&mut self, forward: bool, word: bool) -> bool {
+        if self.is_in_equation() {
+            return self.delete_in_equation(forward);
+        }
+        if !word && self.select_beside(forward) {
+            return true;
+        }
         let merge = if forward { Merge::DeletingForward } else { Merge::DeletingBack };
         let has_range = self.state.selection.text.is_some_and(|text| !text.is_caret());
         if has_range {
@@ -481,6 +503,17 @@ impl Editor {
         }
         format.characters = characters.unwrap_or_default();
         format.paragraph = paragraph.unwrap_or_default();
+        if let Some(equation) = self.equation_format(&self.equation_base()) {
+            format.characters = equation.completed();
+            if let Some(math) = self.equation().map(|(math, _)| math).filter(|math| math.is_display) {
+                format.paragraph.alignment = Some(match math.justification {
+                    Some(Justification::Left) => TextAlignment::Left,
+                    Some(Justification::Right) => TextAlignment::Right,
+                    _ => TextAlignment::Center,
+                });
+            }
+            return format;
+        }
         if let Some(typed) = &self.typed {
             format.characters.apply(typed);
         }
@@ -495,6 +528,9 @@ impl Editor {
         name: &'static str,
         change: impl Fn(&mut CharacterProperties, &CharacterProperties),
     ) -> bool {
+        if self.is_in_equation() {
+            return self.format_equation(name, &self.equation_base(), &change);
+        }
         if let Some((place, selection, body)) = self.edited_text().filter(|(_, selection, _)| selection.is_caret()) {
             let word = body.word_at(selection.focus);
             let is_inside = word.start < selection.focus && selection.focus < word.end;
@@ -534,6 +570,12 @@ impl Editor {
             }
             is_changed
         })
+    }
+
+    /// What the text of the paragraph with the caret has when it says nothing itself.
+    fn equation_base(&self) -> CharacterProperties {
+        let properties = self.resolved_paragraph().and_then(|properties| properties.characters);
+        properties.map(|properties| CharacterProperties::clone(&properties)).unwrap_or_default()
     }
 
     fn change_runs(
@@ -657,6 +699,9 @@ impl Editor {
 
     /// Changes the case of the letters of the selection, or of the word at the caret.
     pub fn change_case(&mut self, case: LetterCase) -> bool {
+        if self.is_in_equation() {
+            return false;
+        }
         let targets = self.text_targets();
         let is_caret = self.state.selection.text.is_some_and(|text| text.is_caret());
         self.run("Change Case", None, |editor| {
@@ -748,7 +793,15 @@ impl Editor {
         self.change_paragraphs(name, |own, _| own.apply(properties))
     }
 
+    /// Aligns the selected paragraphs, or the equation with the caret that has lines for itself.
     pub fn align_text(&mut self, alignment: TextAlignment) -> bool {
+        if self.is_equation_display() == Some(true) {
+            return self.align_equation(match alignment {
+                TextAlignment::Left => Justification::Left,
+                TextAlignment::Right => Justification::Right,
+                _ => Justification::CenterGroup,
+            });
+        }
         let alignment = Some(alignment);
         self.format_paragraphs("Align Text", &ParagraphProperties { alignment, ..Default::default() })
     }
@@ -818,6 +871,7 @@ impl Editor {
     /// Puts a field at the caret, such as `slidenum` or `datetime1`. `text` is seen where the field
     /// has no value; a date is saved with the one of today.
     pub fn insert_field(&mut self, kind: &str, text: &str) -> bool {
+        self.leave_equation(true);
         self.merge = None;
         let id = crate::model::new_guid((self.now, self.version()));
         let today = self.now.and_then(|now| now.format(kind));

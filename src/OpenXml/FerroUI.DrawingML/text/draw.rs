@@ -151,6 +151,19 @@ impl TextPainter<'_, '_> {
         properties: &CharacterProperties,
     ) {
         let x = line.x + run.x;
+        if let (ItemKind::Object(_), Some(object)) = (run.kind, self.layout.paragraphs[line.paragraph].object(run.run))
+        {
+            let origin = Point::new(x, line.baseline);
+            let Some(bender) = &self.bender else { return object.draw(scene, origin) };
+            let mut own = Scene::new();
+            object.draw(&mut own, origin);
+            let bent = letters(&own, self.painter.render)
+                .and_then(|outline| bender.geometry(self.painter.render, index, &outline));
+            if let Some(bent) = bent {
+                self.outline(scene, &bent, properties);
+            }
+            return;
+        }
         if let Some(bender) = &self.bender {
             if let Some(glyphs) = run.glyph_run(0.0) {
                 let origin = glyphs.baseline_origin();
@@ -324,7 +337,6 @@ impl TextPainter<'_, '_> {
     }
 }
 
-/// One glyph of a run at another place.
 /// The outline of everything in a scene that is filled.
 fn letters(scene: &Scene, render: &dyn IPlatformRenderInterface) -> Option<Arc<dyn IGeometryImpl>> {
     let outline = |command: &DrawCommand| match command {
@@ -343,6 +355,7 @@ fn letters(scene: &Scene, render: &dyn IPlatformRenderInterface) -> Option<Arc<d
     (!outlines.is_empty()).then(|| render.create_geometry_group(FillRule::NonZero, &outlines))
 }
 
+/// One glyph of a run at another place.
 fn single_glyph(run: &GlyphRun, glyph: GlyphInfo, origin: Point) -> Rc<GlyphRun> {
     GlyphRun::from_glyphs(
         run.glyph_typeface().clone(),

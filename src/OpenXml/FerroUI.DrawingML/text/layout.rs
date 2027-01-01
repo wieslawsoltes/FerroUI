@@ -1,13 +1,13 @@
 //! The layout of a text body: where its lines and bullets are, and where a caret goes.
 
 use super::{
-    Autofit, BodyProperties, Bullet, BulletFont, BulletSize, CharacterProperties, Field, ListStyle, Paragraph,
-    ParagraphProperties, RunContent, TabAlignment, TextAlignment, TextAnchor, TextBody, TextCaps, TextPosition,
-    TextRange, TextSpacing, VerticalText, WarpReference,
+    Autofit, BodyProperties, Bullet, BulletFont, BulletSize, CharacterProperties, Field, ListStyle, ObjectInput,
+    Paragraph, ParagraphProperties, RunContent, TabAlignment, TextAlignment, TextAnchor, TextBody, TextCaps,
+    TextObject, TextObjects, TextPosition, TextRange, TextSpacing, VerticalText, WarpReference,
 };
 use crate::theme::FontScheme;
 use ferroui_document_text::{
-    Alignment, Caps, FontSpec, Line, LineEnd, LineOptions, ParagraphSource, Run as TextRun,
+    Alignment, Caps, FontSpec, ItemKind, Line, LineEnd, LineOptions, ParagraphSource, Run as TextRun,
     RunContent as TextRunContent, RunStyle, ShapedParagraph, TabAlign, TabStop, TextContext, TextStyle,
 };
 use ferroui_geometry::{Matrix, Point, Rect, Size};
@@ -89,6 +89,8 @@ pub struct LaidParagraph {
     /// The properties of each run of `shaped`, which are those of the document in their order.
     pub runs: Vec<Arc<CharacterProperties>>,
     pub bullet: Option<LaidBullet>,
+    /// The objects in the text, with the indices of their runs.
+    objects: Vec<(usize, Rc<dyn TextObject>)>,
     /// The offsets in the document and on the screen where they differ: a field shows another text
     /// than the one it was saved with.
     fields: Vec<FieldSpan>,
@@ -110,6 +112,15 @@ pub struct LaidBullet {
     pub size: f64,
     /// The properties of the text it takes its look from.
     pub characters: Arc<CharacterProperties>,
+}
+
+/// An object in a text, and where it is.
+#[derive(Clone)]
+pub struct LaidObject {
+    pub position: TextPosition,
+    pub object: Rc<dyn TextObject>,
+    /// Its left edge on the baseline, in the coordinates of the text.
+    pub origin: Point,
 }
 
 /// A line with its place in the coordinates of the text, which [`TextLayout::transform`] takes to
@@ -148,6 +159,13 @@ pub struct TextLayout {
     pub warp: Option<Arc<WarpReference>>,
 }
 
+impl LaidParagraph {
+    /// The object of a run.
+    pub(super) fn object(&self, run: usize) -> Option<&Rc<dyn TextObject>> {
+        self.objects.iter().find(|(index, _)| *index == run).map(|(_, object)| object)
+    }
+}
+
 impl FieldSpan {
     fn to_shown(spans: &[FieldSpan], offset: usize) -> usize {
         let mut shift = 0isize;
@@ -183,6 +201,7 @@ impl FieldSpan {
 struct Builder<'a> {
     context: &'a TextContext,
     input: TextInput<'a>,
+    objects: Option<&'a dyn TextObjects>,
     step: FitStep,
     list: ListStyle,
     /// The number of each level, with the scheme and the start it counts with.
@@ -192,6 +211,12 @@ struct Builder<'a> {
 }
 
 impl Builder<'_> {
+    /// Whether the lines end at the edge of the room.
+    fn wraps(&self) -> bool {
+        let properties = self.input.properties;
+        properties.wraps() && properties.warp.is_none()
+    }
+
     fn font_scale(&self) -> f64 {
         f64::from(self.step.font_scale) / 100_000.0
     }
@@ -273,10 +298,14 @@ impl Builder<'_> {
 
         let mut text: Vec<u16> = Vec::new();
         let (mut runs, mut resolved, mut fields) = (Vec::new(), Vec::new(), Vec::new());
+        let mut objects = Vec::new();
+        let edges = emu_to_pixels(properties.margin_start.unwrap_or(0) + properties.margin_end.unwrap_or(0));
+        let room = if self.wraps() { (self.width - edges).max(1.0) } else { f64::INFINITY };
         let mut saved = 0;
         for run in &paragraph.runs {
             let start = text.len();
             let mut shown = None;
+            let mut content = TextRunContent::Text;
             match &run.content {
                 RunContent::Text => text.extend(run.text.encode_utf16()),
                 RunContent::Break => text.push(0xB),
@@ -286,15 +315,28 @@ impl Builder<'_> {
                     text.extend(replaced.as_deref().unwrap_or(&run.text).encode_utf16());
                 }
                 RunContent::Other(element) => {
-                    shown = Some(text.len());
-                    // The letters of an equation; its form is not laid out.
-                    let mut letters = String::new();
-                    element.visit(&mut |child| {
-                        if child.local == "t" {
-                            letters.push_str(&child.text());
-                        }
-                    });
-                    text.extend(letters.encode_utf16());
+                    let input = ObjectInput {
+                        element,
+                        properties: &base,
+                        fonts: self.input.fonts,
+                        scale: self.font_scale(),
+                        width: room,
+                    };
+                    if let Some(object) = self.objects.and_then(|objects| objects.lay_out(&input)) {
+                        text.push(0xFFFC);
+                        content = TextRunContent::Object(object.room());
+                        objects.push((runs.len(), object));
+                    } else {
+                        shown = Some(text.len());
+                        // The letters of an object that nobody lays out.
+                        let mut letters = String::new();
+                        element.visit(&mut |child| {
+                            if child.local == "t" {
+                                letters.push_str(&child.text());
+                            }
+                        });
+                        text.extend(letters.encode_utf16());
+                    }
                 }
             }
             let length = run.len();
@@ -303,11 +345,7 @@ impl Builder<'_> {
             }
             saved += length;
             let properties = resolve(&run.properties);
-            runs.push(TextRun {
-                length: text.len() - start,
-                style: self.style(&properties, &run.text),
-                content: TextRunContent::Text,
-            });
+            runs.push(TextRun { length: text.len() - start, style: self.style(&properties, &run.text), content });
             resolved.push(properties);
         }
         let end = resolve(paragraph.end.as_ref().unwrap_or(&Arc::default()));
@@ -320,7 +358,8 @@ impl Builder<'_> {
         source.right_to_left = properties.right_to_left == Some(true);
         let shaped = self.context.shape(&source);
         let bullet = self.bullet(&properties, level, resolved.first().filter(|_| !text.is_empty()));
-        LaidParagraph { shaped, properties, runs: resolved, bullet, fields }
+        properties.characters = Some(base);
+        LaidParagraph { shaped, properties, runs: resolved, bullet, objects, fields }
     }
 
     /// The bullet of a paragraph, which has one only with text.
@@ -482,6 +521,11 @@ impl Builder<'_> {
 impl TextLayout {
     /// Lays out a text at the size that was saved with it.
     pub fn new(context: &TextContext, input: TextInput<'_>) -> Self {
+        Self::with_objects(context, input, None)
+    }
+
+    /// Lays out a text with what is no text in it, at the size that was saved with it.
+    pub fn with_objects(context: &TextContext, input: TextInput<'_>, objects: Option<&dyn TextObjects>) -> Self {
         let step = match input.properties.autofit {
             Some(Autofit::Shrink { font_scale, line_reduction }) => FitStep {
                 font_scale: font_scale.clamp(1_000, 100_000),
@@ -489,13 +533,19 @@ impl TextLayout {
             },
             _ => FitStep::FULL,
         };
-        Self::at(context, input, step)
+        Self::at_with_objects(context, input, objects, step)
     }
 
     /// Lays out a text at the largest step where it fits into its room, for a text that shrinks.
     pub fn fit(context: &TextContext, input: TextInput<'_>) -> Self {
+        Self::fit_with_objects(context, input, None)
+    }
+
+    /// The same with what is no text in it.
+    pub fn fit_with_objects(context: &TextContext, input: TextInput<'_>, objects: Option<&dyn TextObjects>) -> Self {
         let steps: Vec<FitStep> = FitStep::steps().collect();
-        let full = Self::at(context, input, steps[0]);
+        let at = |step| Self::at_with_objects(context, input, objects, step);
+        let full = at(steps[0]);
         if full.fits() {
             return full;
         }
@@ -504,7 +554,7 @@ impl TextLayout {
         let mut best = None;
         while low < high {
             let middle = (low + high) / 2;
-            let layout = Self::at(context, input, steps[middle]);
+            let layout = at(steps[middle]);
             if layout.fits() {
                 best = Some(layout);
                 high = middle;
@@ -514,7 +564,7 @@ impl TextLayout {
         }
         match best {
             Some(best) if best.step == steps[high] => best,
-            _ => Self::at(context, input, steps[high]),
+            _ => at(steps[high]),
         }
     }
 
@@ -524,6 +574,15 @@ impl TextLayout {
 
     /// Lays out a text at a step.
     pub fn at(context: &TextContext, input: TextInput<'_>, step: FitStep) -> Self {
+        Self::at_with_objects(context, input, None, step)
+    }
+
+    fn at_with_objects(
+        context: &TextContext,
+        input: TextInput<'_>,
+        objects: Option<&dyn TextObjects>,
+        step: FitStep,
+    ) -> Self {
         let properties = input.properties;
         let vertical = properties.vertical();
         let inset = |value: Option<i64>, default| emu_to_pixels(value.unwrap_or(default));
@@ -549,7 +608,7 @@ impl TextLayout {
 
         let mut list = ListStyle::clone(&input.body.list_style);
         list.inherit(input.styles);
-        let mut builder = Builder { context, input, step, list, numbers: [None; 9], width: column_width };
+        let mut builder = Builder { context, input, objects, step, list, numbers: [None; 9], width: column_width };
         let paragraphs: Vec<LaidParagraph> =
             input.body.paragraphs.iter().map(|paragraph| builder.paragraph(paragraph)).collect();
 
@@ -801,6 +860,39 @@ impl TextLayout {
         let x = line.x + paragraph.shaped.position(&line.line, offset, trailing);
         let (top, bottom) = (line.baseline - line.ascent, line.baseline + line.descent);
         Some((Point::new(x, top) * self.transform, Point::new(x, bottom) * self.transform))
+    }
+
+    /// The objects of the text, in the order of the lines.
+    pub fn objects(&self) -> impl Iterator<Item = LaidObject> + '_ {
+        let lines = self.lines.iter().filter(|line| !self.paragraphs[line.paragraph].objects.is_empty());
+        lines.flat_map(|line| {
+            let paragraph = &self.paragraphs[line.paragraph];
+            paragraph.shaped.visual_runs(&line.line).filter_map(move |run| {
+                let object = paragraph.object(run.run).filter(|_| matches!(run.kind, ItemKind::Object(_)))?;
+                Some(LaidObject {
+                    position: TextPosition::new(line.paragraph, FieldSpan::to_saved(&paragraph.fields, run.start)),
+                    object: Rc::clone(object),
+                    origin: Point::new(line.x + run.x, line.baseline),
+                })
+            })
+        })
+    }
+
+    /// The object behind a place.
+    pub fn object_at(&self, position: TextPosition) -> Option<LaidObject> {
+        self.objects().find(|object| object.position == position)
+    }
+
+    /// The object at a point of the shape, and the point as the object sees it.
+    pub fn hit_object(&self, point: Point) -> Option<(LaidObject, Point)> {
+        let point = self.to_text(point);
+        let object = self.objects().find(|object| {
+            let room = object.object.room();
+            let (x, y) = (object.origin.x, object.origin.y);
+            (x..x + room.width).contains(&point.x) && (y - room.ascent..y + room.descent).contains(&point.y)
+        })?;
+        let point = Point::new(point.x - object.origin.x, point.y - object.origin.y);
+        Some((object, point))
     }
 
     /// A point of the shape in the coordinates of the text.

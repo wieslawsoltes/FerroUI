@@ -1,6 +1,7 @@
 //! What the buttons of a ribbon or a tool bar open: galleries that show on the slide what a choice
 //! would do, palettes and menus.
 
+mod equations;
 mod gallery;
 mod menus;
 mod motion;
@@ -93,6 +94,21 @@ flyouts! {
     Shapes, "Shapes", "Shapes";
     WordArt, "WordArt", "WordArt";
     Symbols, "Symbol", "Symbol";
+    // Equations
+    Equations, "Equation", "Equation";
+    EquationSymbols, "Symbols", "Symbol";
+    EquationFractions, "Fraction", "EquationFraction";
+    EquationScripts, "Script", "EquationScript";
+    EquationRadicals, "Radical", "EquationRadical";
+    EquationIntegrals, "Integral", "EquationIntegral";
+    EquationOperators, "Large Operator", "EquationOperator";
+    EquationBrackets, "Bracket", "EquationBracket";
+    EquationFunctions, "Function", "EquationFunction";
+    EquationAccents, "Accent", "EquationAccent";
+    EquationLimits, "Limit and Log", "EquationLimit";
+    EquationArrows, "Operator", "EquationArrow";
+    EquationMatrices, "Matrix", "EquationMatrix";
+    EquationAlphabets, "Alphabet", "Font";
     // Shapes
     ShapeStyles, "Quick Styles", "QuickStyles";
     ShapeFill, "Shape Fill", "ShapeFill";
@@ -186,7 +202,7 @@ impl PresentationEditor {
             F::Animations => motion::effect_gallery(this, false),
             F::AddAnimation => motion::effect_gallery(this, true),
             F::AnimationOptions => motion::effect_options(this),
-            _ => None,
+            _ => equations::gallery(this, flyout),
         }
     }
 

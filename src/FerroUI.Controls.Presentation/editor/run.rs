@@ -10,7 +10,9 @@ use ferroui_drawingml::table::{CellRange, TableProperties};
 use ferroui_drawingml::text::{
     Autofit, ParagraphProperties, TextAlignment, TextAnchor, TextSpacing, TextWrap, VerticalText,
 };
-use ferroui_presentation::edit::{Alignment, ConnectorKind, Editor, LetterCase, Order, Selection, SnapOptions};
+use ferroui_presentation::edit::{
+    Alignment, ConnectorKind, Editor, EquationForm, LetterCase, Order, Selection, SnapOptions,
+};
 use ferroui_presentation::model::{Guide, ShapeLock, SheetRef};
 use std::rc::Rc;
 
@@ -354,6 +356,21 @@ impl PresentationEditor {
             C::InsertSlideNumber => edit(&|editor| editor.insert_field("slidenum", "‹#›")),
             C::InsertDate => edit(&|editor| editor.insert_field("datetime1", "")),
             C::HeaderFooter => self.ask_for_footers(),
+            // Equations
+            C::InsertEquation => edit(&|editor| editor.insert_equation(None)),
+            C::EquationProfessional => edit(&|editor| editor.set_equation_form(EquationForm::Professional)),
+            C::EquationLinear => edit(&|editor| editor.set_equation_form(EquationForm::Linear)),
+            C::EquationLatex => edit(&|editor| editor.set_equation_form(EquationForm::Latex)),
+            C::EquationText => edit(&|editor| editor.toggle_equation_text()),
+            C::EquationDisplay => {
+                edit(&|editor| editor.is_equation_display().is_some_and(|known| editor.set_equation_display(!known)))
+            }
+            C::EquationRowAbove => edit(&|editor| editor.insert_equation_cells(false, false)),
+            C::EquationRowBelow => edit(&|editor| editor.insert_equation_cells(false, true)),
+            C::EquationColumnLeft => edit(&|editor| editor.insert_equation_cells(true, false)),
+            C::EquationColumnRight => edit(&|editor| editor.insert_equation_cells(true, true)),
+            C::DeleteEquationRow => edit(&|editor| editor.delete_equation_cells(false)),
+            C::DeleteEquationColumn => edit(&|editor| editor.delete_equation_cells(true)),
             C::SlideSize => self.ask_for_slide_size(),
             C::ReplaceFonts => self.ask_for_fonts(),
             C::Freeform => self.take_tool(EditorTool::Freeform),
