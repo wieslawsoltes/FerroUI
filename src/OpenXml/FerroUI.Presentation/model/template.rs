@@ -265,7 +265,7 @@ impl Builder {
         ];
         for (number, (kind, bounds, alignment, name)) in places.into_iter().enumerate() {
             let mut text = match kind {
-                K::Date => field("datetimeFigureOut", "{6E1A0B4C-5E5A-4B52-9E63-2F0B5C9F1A01}", ""),
+                K::Date => field("datetimeFigureOut", "{6E1A0B4C-5E5A-4B52-9E63-2F0B5C9F1A01}", "‹date›"),
                 K::SlideNumber => field("slidenum", "{6E1A0B4C-5E5A-4B52-9E63-2F0B5C9F1A02}", "‹#›"),
                 _ => TextBody::new(""),
             };

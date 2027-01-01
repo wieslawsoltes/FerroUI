@@ -2,12 +2,14 @@
 
 use super::lay_out::{LaidShape, LaidSheet, PartImages};
 use super::SlideRenderer;
-use crate::model::{Background, Shape, ShapeContent, SheetContext};
+use crate::model::{Background, PlaceholderKind, Shape, ShapeContent, SheetContext};
 use crate::transition::Frame;
 use ferroui_document_text::TextContext;
+use ferroui_drawingml::color::DrawingColor;
 use ferroui_drawingml::drawing::{DrawTarget, Group, ImmediateTarget, NoImages, Painter, Scene, ShapeInput};
 use ferroui_drawingml::fill::Fill;
 use ferroui_drawingml::geometry::{build_geometry, ShapeGeometry};
+use ferroui_drawingml::line::Line;
 use ferroui_drawingml::picture::PictureFill;
 use ferroui_drawingml::properties::{Appearance, Geometry, Styled};
 use ferroui_geometry::{Matrix, PixelSize, Rect, Size, Vector};
@@ -34,6 +36,22 @@ pub struct GraphicInput<'a> {
 pub trait GraphicRenderer {
     /// The scene of a graphic; `None` when this renderer is not for it.
     fn draw(&self, input: &GraphicInput<'_>) -> Option<Scene>;
+}
+
+impl LaidSheet {
+    /// The slide in a shape of a page of notes that is the place for it, in the shape's coordinates.
+    fn slide_image_in(&self, laid: &LaidShape) -> Option<Scene> {
+        let (slide, size) = self.slide_image.as_ref()?;
+        let is_place = laid.shape.placeholder.as_ref().is_some_and(|place| place.kind == PlaceholderKind::SlideImage);
+        if !is_place || size.width <= 0.0 || size.height <= 0.0 {
+            return None;
+        }
+        let mut scene = Scene::new();
+        let own = laid.size();
+        let scale = Matrix::create_scale(own.width / size.width, own.height / size.height);
+        scene.transformed(slide, scale);
+        Some(scene)
+    }
 }
 
 impl SlideRenderer {
@@ -165,7 +183,8 @@ impl SlideRenderer {
             context: &laid.context,
             size: laid.size(),
         };
-        self.graphics.iter().find_map(|renderer| renderer.draw(&input)).unwrap_or_default()
+        let scene = self.graphics.iter().find_map(|renderer| renderer.draw(&input));
+        scene.unwrap_or_else(|| self.unavailable(laid))
     }
 
     fn picture(
@@ -176,6 +195,9 @@ impl SlideRenderer {
         appearance: &Appearance,
     ) -> Scene {
         let painter = self.painter(&laid.context, &laid.images);
+        if painter.picture(&picture.blip).is_none() {
+            return self.unavailable(laid);
+        }
         let input = ShapeInput { size: laid.size(), geometry, appearance, content: None, transform: laid.to_sheet() };
         let mut scene = Scene::new();
         // A picture with transparent parts can have a fill behind it.
@@ -188,6 +210,40 @@ impl SlideRenderer {
         let fill = Styled { value: Fill::Picture(Box::new(PictureFill::clone(picture))), placeholder: None };
         let appearance = Appearance { fill: Some(fill), ..appearance.clone() };
         scene.append(&painter.shape(&ShapeInput { appearance: &appearance, ..input }));
+        scene
+    }
+
+    /// A sign in the place of a picture that is missing or that nothing here can read.
+    fn unavailable(&self, laid: &LaidShape) -> Scene {
+        let painter = self.painter(&laid.context, &laid.images);
+        let gray = Styled {
+            value: Line {
+                width: Some(9_525),
+                fill: Some(Fill::Solid(DrawingColor::rgb(0xA6_A6A6))),
+                ..Line::default()
+            },
+            placeholder: None,
+        };
+        let size = laid.size();
+        let frame = Appearance { line: Some(gray.clone()), ..Appearance::default() };
+        let input = ShapeInput {
+            size,
+            geometry: &Geometry::rectangle().evaluate(size),
+            appearance: &frame,
+            content: None,
+            transform: laid.to_sheet(),
+        };
+        let mut scene = painter.shape(&input);
+        let side = (size.width.min(size.height) / 2.0).min(32.0);
+        let fill = Some(Styled { value: Fill::Solid(DrawingColor::rgb(0xC0_5050)), placeholder: None });
+        let cross = ShapeInput {
+            size: Size::new(side, side),
+            geometry: &Geometry::of_name("mathMultiply").evaluate(Size::new(side, side)),
+            appearance: &Appearance { fill, ..Appearance::default() },
+            ..input
+        };
+        let place = Matrix::create_translation((size.width - side) / 2.0, (size.height - side) / 2.0);
+        scene.transformed(&Rc::new(painter.shape(&cross)), place);
         scene
     }
 
@@ -205,6 +261,11 @@ impl SlideRenderer {
     pub fn draw(&self, sheet: &LaidSheet, target: &mut dyn DrawTarget) {
         sheet.background.draw(target);
         for laid in sheet.behind.iter().flat_map(|shapes| shapes.iter()).chain(&sheet.shapes) {
+            if let Some(slide) = sheet.slide_image_in(laid) {
+                target.push_transform(laid.to_sheet());
+                slide.draw(target);
+                target.pop();
+            }
             self.draw_laid(laid, target);
         }
     }
@@ -238,11 +299,25 @@ impl SlideRenderer {
     pub fn frame(&self, sheet: &LaidSheet) -> Frame {
         let mut content = Scene::new();
         for laid in sheet.behind.iter().flat_map(|shapes| shapes.iter()).chain(&sheet.shapes) {
+            if let Some(slide) = sheet.slide_image_in(laid) {
+                content.transformed(&Rc::new(slide), laid.to_sheet());
+            }
             if !laid.is_left_out {
                 content.transformed(&self.scene(laid), laid.to_sheet());
             }
         }
         Frame::new(Rc::clone(&sheet.background), Rc::new(content))
+    }
+
+    /// Shows a slide where a page of notes has the place for it.
+    pub fn with_slide_image(&self, page: LaidSheet, slide: &LaidSheet) -> LaidSheet {
+        let mut scene = Scene::new();
+        scene.group(Group {
+            clip: Some(self.render.create_rectangle_geometry(Rect::from_size(slide.size))),
+            content: self.frame(slide).whole,
+            ..Group::default()
+        });
+        LaidSheet { slide_image: Some((Rc::new(scene), slide.size)), ..page }
     }
 
     /// A scene drawn into a bitmap of `scale` pixels for each unit, as a scene: for what is drawn

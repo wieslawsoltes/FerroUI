@@ -198,6 +198,18 @@ impl Blip {
         extension(self.extensions.as_deref()?, SVG_EXTENSION)?.attr_ns(Ns::R, "embed")
     }
 
+    pub fn set_svg(&mut self, relationship: Option<&str>) {
+        let svg = relationship.map(|id| Element::new(Ns::ASVG, "svgBlip").with_attr_ns(Ns::R, "embed", id));
+        let mut list = self.extensions.as_deref().cloned().unwrap_or_else(|| Element::new(Ns::A, "extLst"));
+        list.children.retain(
+            |node| !matches!(node, ferroui_openxml::xml::Node::Element(one) if one.attr("uri") == Some(SVG_EXTENSION)),
+        );
+        if let Some(svg) = svg {
+            list.push(Element::new(Ns::A, "ext").with_attr("uri", SVG_EXTENSION).with_child(svg));
+        }
+        self.extensions = (!list.children.is_empty()).then(|| Arc::new(list));
+    }
+
     /// The product of the opacities, from 0 to 1.
     pub fn opacity(&self) -> f64 {
         self.effects

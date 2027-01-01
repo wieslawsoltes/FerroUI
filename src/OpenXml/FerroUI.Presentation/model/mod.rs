@@ -1,18 +1,25 @@
 //! The document: what is in a presentation, and how it is read and written.
 
+mod comments;
 mod context;
+mod import;
 mod lists;
 mod placeholder;
 mod presentation;
+mod scale;
 mod shape;
 mod sheet;
 mod template;
 #[cfg(test)]
 mod tests;
 
+pub(crate) use comments::new_guid;
+pub use comments::{Comment, CommentAuthor, CommentStatus};
 pub use context::SheetContext;
-pub use lists::{CustomShow, Section};
+pub use import::PasteLook;
+pub use lists::{CustomShow, Guide, Section};
 pub use placeholder::{Placeholder, PlaceholderKind, PlaceholderSize};
-pub use presentation::Presentation;
+pub use presentation::{Presentation, SheetRef};
+pub use scale::SizeMode;
 pub use shape::{Connection, Media, Shape, ShapeContent, ShapeLock};
 pub use sheet::{Background, Sheet, SheetKind, TextStyles};

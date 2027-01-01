@@ -3,7 +3,7 @@
 use ferroui_drawingml::text::Field;
 
 /// A date and a time, as the clock of the user has it.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub struct DateTime {
     pub year: i32,
     /// From 1 to 12.
