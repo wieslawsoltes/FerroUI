@@ -155,7 +155,7 @@ private def fcbChunk6 : List CodebaseUnit := [
   ⟨"src/FerroUI.Inspect", .designerAndDevTools, 20, "FerroLean.Src.FerroUIInspect.Root.inspect_union_schema_blocks_object_and_oversize_string"⟩,
   ⟨"src/FerroUI.Linux.Common", .platformOs, 11, "FerroLean.Src.FerroUILinuxCommon.Root.glib_iocondition_flags_disjoint_and_priorities_ordered"⟩,
   ⟨"src/FerroUI.LiveCharts", .graphicsAndGpu, 68, "FerroLean.Src.FerroUILiveCharts.RootPart01.livecharts_stacker_conservation"⟩,
-  ⟨"src/FerroUI.Mcp", .designerAndDevTools, 7, "FerroLean.Src.FerroUIMcp.Root.mcp_session_automaton_sound"⟩,
+  ⟨"src/FerroUI.Mcp", .designerAndDevTools, 8, "FerroLean.Src.FerroUIMcp.Root.mcp_session_automaton_sound"⟩,
   ⟨"src/FerroUI.Media", .mediaAndCamera, 5, "FerroLean.Src.FerroUIMedia.Root.media_project_identity_and_behind_plane_rejected"⟩,
   ⟨"src/FerroUI.Media.Android", .mediaAndCamera, 1, "FerroLean.Src.FerroUIMediaAndroid.RootPart01.bt1886_srgb_linear_segment_monotone"⟩,
   ⟨"src/FerroUI.Media.Apple", .mediaAndCamera, 5, "FerroLean.Src.FerroUIMediaApple.Root.media_apple_import_rejects_stale_gen_or_wrong_device"⟩,
@@ -287,6 +287,9 @@ private def fcbChunk13 : List CodebaseUnit := [
   ⟨"src/Windows/FerroUI.WinUI", .platformOs, 38, "FerroLean.Src.Windows.FerroUIWinUI.Root.winui_surrogate_pair_in_astral_range"⟩,
   ⟨"src/iOS/FerroUI.iOS", .platformOs, 62, "FerroLean.Src.IOS.FerroUIIOS.Root.ios_screen_bounds_preserves_area"⟩,
   ⟨"src/tools/FerroUI.CApi.Generator", .designerAndDevTools, 14, "FerroLean.Src.Tools.FerroUICApiGenerator.Root.capi_gen_ids_20bit_pack_bijection"⟩,
+  ⟨"src/tools/FerroUI.Cli", .designerAndDevTools, 5, "FerroLean.Src.Tools.FerroUICli.Root.ferroui_cli_browser_wizard_auth_origin_host_fail_closed"⟩,
+  ⟨"src/tools/FerroUI.Setup.Core", .designerAndDevTools, 12, "FerroLean.Src.Tools.FerroUISetupCore.Root.setup_core_updater_redirect_https_and_origin_strip_sound"⟩,
+  ⟨"src/tools/FerroUI.Setup.Ui", .designerAndDevTools, 2, "FerroLean.Src.Tools.FerroUISetupUI.Root.ferroui_setup_ui_host_theme_partition_total"⟩,
   ⟨"src/tools/MicroCom.CodeGenerator", .designerAndDevTools, 11, "FerroLean.Src.Tools.MicroComCodeGenerator.Root.microcom_codegen_vtable_slots_monotone_ge_iunknown"⟩,
   ⟨"src/tools/RichTextOracle", .designerAndDevTools, 2, "FerroLean.Src.Tools.RichTextOracle.Root.richtext_oracle_tom_vtable_slots_ordered"⟩,
   ⟨"src/tools/cargo-ferro", .designerAndDevTools, 8, "FerroLean.Src.Tools.CargoFerro.Root.cargo_ferro_coherence_single_root_invariant"⟩
@@ -483,8 +486,8 @@ private theorem fcb_prefix13_sorted : strictlySorted ((fcbChunk0 ++ fcbChunk1 ++
     rw [hhead] at hb; injection hb with h; exact h.symm
   subst ha_eq; subst hb_eq; decide
 
-/-- Exact count of ALL cataloged FerroUI codebase crates (220 crates across 10 domains). -/
-theorem ferroui_codebase_catalog_count : allFerroCodebaseUnits.length = 220 := by
+/-- Exact count of ALL cataloged FerroUI codebase crates (223 crates across 10 domains). -/
+theorem ferroui_codebase_catalog_count : allFerroCodebaseUnits.length = 223 := by
   unfold allFerroCodebaseUnits
   simp only [List.length_append]
   decide

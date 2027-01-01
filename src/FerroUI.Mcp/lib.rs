@@ -8,8 +8,12 @@
 mod extensions;
 mod protocol;
 mod services;
+#[cfg(feature = "setup-tools")]
+mod setup_tools;
 mod transport;
 pub use extensions::UiToolProvider;
+#[cfg(feature = "setup-tools")]
+pub use setup_tools::SetupToolsServiceProvider;
 use ferroui_base::threading::{Dispatcher, DispatcherPriority};
 use ferroui_inspect::LogCapture;
 pub use ferroui_inspect::Permissions;
