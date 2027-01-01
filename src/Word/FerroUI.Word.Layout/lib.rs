@@ -24,3 +24,4 @@ pub use ferroui_drawingml::drawing::{DrawTarget, Scene};
 pub use locate::{Caret, CellPlace, Locator, ObjectPlace, Patch, Reach, TableEdge, TextHit};
 pub use page::{Layout, PageEdge};
 pub use paint::{document_colors, PagePainter, PaintOptions, Pale};
+pub use shape::author_color;

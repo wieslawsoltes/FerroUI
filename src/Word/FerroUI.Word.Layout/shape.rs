@@ -602,7 +602,7 @@ fn label_shape(context: &Context, node: &ParagraphNode, text: &str) -> Option<La
 }
 
 /// A colour for the revisions of an author; each author has the same one everywhere.
-pub(crate) fn author_color(author: &str) -> Rgb {
+pub fn author_color(author: &str) -> Rgb {
     const COLORS: [Rgb; 8] = [
         [0xC0, 0x39, 0x2B],
         [0x1F, 0x6F, 0xB2],

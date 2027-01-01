@@ -1550,3 +1550,90 @@ fn text_that_looks_the_same_is_selected_together() {
     assert!(editor.select_similar());
     assert_eq!(editor.selection().ranges(editor.document()).len(), 2);
 }
+
+#[test]
+fn headings_move_with_the_text_under_them() {
+    let mut editor = editor(&["One", "a", "Two", "b", "Three", "c"]);
+    for (block, style) in [(0, "heading 1"), (2, "heading 2"), (4, "heading 1")] {
+        editor.select(Selection::at(at(block, 0)));
+        assert!(editor.set_style_by_name(style));
+    }
+    let outline = |editor: &mut Editor| {
+        let headings = editor.headings().into_iter();
+        headings
+            .map(|heading| (heading.level, heading.text, heading.range.start.path.block))
+            .collect::<Vec<_>>()
+    };
+    let headings = editor.headings();
+    assert_eq!(
+        outline(&mut editor),
+        [
+            (1, "One".to_owned(), 0),
+            (2, "Two".to_owned(), 2),
+            (1, "Three".to_owned(), 4)
+        ]
+    );
+    editor.select(Selection::at(at(3, 1)));
+    // Not behind itself, and not into itself.
+    assert!(!editor.move_heading(&headings, 0, Some(1)));
+    assert!(!editor.move_heading(&headings, 0, Some(2)));
+    assert!(editor.move_heading(&headings, 2, Some(0)));
+    assert_eq!(text(&editor), "Three\nc\nOne\na\nTwo\nb\n");
+    assert_eq!(*editor.selection(), Selection::at(at(5, 1)));
+    let headings = editor.headings();
+    assert!(editor.move_heading(&headings, 0, None));
+    assert_eq!(text(&editor), "One\na\nTwo\nb\nThree\nc\n");
+    assert_eq!(*editor.selection(), Selection::at(at(3, 1)));
+    let headings = editor.headings();
+    assert!(editor.change_heading(&headings, 0, true));
+    assert_eq!(
+        outline(&mut editor)
+            .iter()
+            .map(|heading| heading.0)
+            .collect::<Vec<_>>(),
+        [2, 3, 1]
+    );
+    assert!(editor.select_heading(&headings, 0));
+    assert_eq!(*editor.selection(), range((0, 0), (4, 0)));
+    assert!(editor.undo());
+    assert!(editor.undo());
+    assert_eq!(text(&editor), "Three\nc\nOne\na\nTwo\nb\n");
+}
+
+#[test]
+fn comments_get_other_text() {
+    let mut editor = editor(&["some text"]);
+    editor.select(range((0, 0), (0, 4)));
+    let id = editor.add_comment("First").expect("a comment");
+    let place = editor.place_of_comment(id);
+    assert_eq!(editor.comment_text(id).as_deref(), Some("First"));
+    assert!(!editor.set_comment_text(id, "First"));
+    assert!(editor.set_comment_text(id, "Second\nline"));
+    assert_eq!(editor.comment_text(id).as_deref(), Some("Second\nline"));
+    assert_eq!(editor.place_of_comment(id), place);
+    assert_eq!(editor.document().comments.len(), 1);
+    assert!(editor.undo());
+    assert_eq!(editor.comment_text(id).as_deref(), Some("First"));
+}
+
+#[test]
+fn places_are_gone_to_by_their_kind() {
+    let mut editor = editor(&["One", "text", "Two"]);
+    for block in [0, 2] {
+        editor.select(Selection::at(at(block, 0)));
+        editor.set_style_by_name("heading 1");
+    }
+    editor.select(Selection::at(at(1, 2)));
+    assert!(editor.insert_note(false, Some("Note")).is_some());
+    let note = editor.places(PlaceKind::Footnote);
+    assert_eq!(note, [at(1, 2)]);
+    editor.select(Selection::at(at(0, 0)));
+    assert!(editor.go_to_place(PlaceKind::Heading, true));
+    assert_eq!(*editor.selection(), Selection::at(at(2, 0)));
+    assert!(!editor.go_to_place(PlaceKind::Heading, true));
+    assert!(editor.go_to_place(PlaceKind::Footnote, false));
+    assert_eq!(*editor.selection(), Selection::at(at(1, 2)));
+    assert!(editor.go_to_numbered(PlaceKind::Section, 0));
+    assert_eq!(*editor.selection(), Selection::at(at(0, 0)));
+    assert!(!editor.go_to_numbered(PlaceKind::Table, 0));
+}

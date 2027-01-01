@@ -4,6 +4,7 @@
 use crate::canvas::WordCanvas;
 use crate::clipboard::PasteOption;
 use crate::dialogs::WrapStyle;
+use crate::panes::WordPane;
 use ferroui_base::input::{Key, KeyGesture, KeyModifiers};
 use ferroui_word_model::chars;
 use ferroui_word_model::edit::{Action, Editor, Format, Selection, Toggle};
@@ -224,6 +225,8 @@ commands! {
     ControlDialog = "Content Control Properties";
 
     Find = "Find", C, F;
+    FindNext = "Next Result", S, F4;
+    FindPrevious = "Previous Result";
     Replace = "Replace", C, H;
     GoTo = "Go To", C, G;
     FontDialog = "Font", C, D;
@@ -269,6 +272,7 @@ commands! {
     OptionsDialog = "Options";
     StylesPane = "Styles", C | A | S, S;
     NavigationPane = "Navigation Pane";
+    CommentsPane = "Comments";
     ReviewPane = "Reviewing Pane";
 }
 
@@ -349,6 +353,8 @@ impl WordCommand {
                 | ShowRulers
                 | ShowComments
                 | Find
+                | FindNext
+                | FindPrevious
                 | GoTo
                 | WordCount
                 | OpenLink
@@ -360,6 +366,7 @@ impl WordCommand {
                 | ProtectDialog
                 | StylesPane
                 | NavigationPane
+                | CommentsPane
                 | ReviewPane
         )
     }
@@ -368,16 +375,12 @@ impl WordCommand {
     fn is_question(self) -> bool {
         use WordCommand::*;
         let name = format!("{self:?}");
-        name.ends_with("Dialog")
-            || matches!(
-                self,
-                Replace | NewComment | TableToText | ChangePicture | InsertPicture
-            )
+        name.ends_with("Dialog") || matches!(self, TableToText | ChangePicture | InsertPicture)
     }
 
     /// The command opens a dialog, so its name ends with dots in a menu.
     pub(crate) fn asks(self) -> bool {
-        self.is_question() && self != Self::NewComment
+        self.is_question()
     }
 
     /// The command turns something on or off, or chooses one of several.
@@ -404,6 +407,10 @@ impl WordCommand {
                     | ShowGridlines
                     | ShowRulers
                     | ShowComments
+                    | StylesPane
+                    | NavigationPane
+                    | CommentsPane
+                    | ReviewPane
                     | Crop
             )
     }
@@ -687,6 +694,15 @@ impl WordCanvas {
                 Some(comment) => editor.delete_comment(comment),
                 None => false,
             }),
+            Is::FindNext | Is::FindPrevious => {
+                match self.session().and_then(|session| session.search()) {
+                    Some(search) => edit(&mut |editor| {
+                        let found = editor.find(&search, command == Is::FindNext);
+                        matches!(found, Ok(Some(_)))
+                    }),
+                    None => self.request(Is::Find),
+                }
+            }
             Is::NextComment => edit(&mut |editor| editor.go_to_comment(true).is_some()),
             Is::PreviousComment => edit(&mut |editor| editor.go_to_comment(false).is_some()),
             Is::TrackChanges => edit(&mut |editor| {
@@ -857,6 +873,9 @@ impl WordCanvas {
             Is::ShowGridlines => view.shows_gridlines,
             Is::ShowRulers => view.shows_rulers,
             Is::ShowComments => view.shows_comments,
+            _ if WordPane::of(command).is_some() => {
+                WordPane::of(command).is_some_and(|pane| view.is_pane_open(pane))
+            }
             Is::CellTop | Is::CellMiddle | Is::CellBottom => session.read(|editor| {
                 let align = cell_props(editor).map(|cell| cell.vertical_align);
                 let align = align.map(|align| align.unwrap_or(VerticalAlign::Top));

@@ -18,7 +18,7 @@ pub(super) fn open(form: &Rc<Form>, id: Option<&str>) -> bool {
     let style = match known {
         Some(style) => (*style).clone(),
         None => {
-            let Some(style) = session.read(|editor| draft(editor)) else {
+            let Some(style) = session.read(draft) else {
                 return false;
             };
             style

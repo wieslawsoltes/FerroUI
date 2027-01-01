@@ -101,6 +101,9 @@ fn draw_line(kind: &UnderlineKind, context: &mut DrawingContext, area: Rect) {
     }
 }
 
+/// A property that is on or off.
+type Field = fn(&mut RunProps) -> &mut Option<bool>;
+
 /// The fields of a font. The dialogs for styles and for find and replace have them too.
 pub(super) struct FontFields {
     pub view: View,
@@ -111,7 +114,7 @@ pub(super) struct FontFields {
     color: Swatch,
     underline: Choice<UnderlineKind>,
     underline_color: Swatch,
-    checks: Vec<(Check, fn(&mut RunProps) -> &mut Option<bool>)>,
+    checks: Vec<(Check, Field)>,
     superscript: Check,
     subscript: Check,
     scale: Number,
@@ -149,7 +152,6 @@ impl FontFields {
         let underline = form.picture_choice(options.to_vec(), kind.as_ref(), draw_line);
         let underline_color = run.underline.map(|line| line.color.unwrap_or(Color::Auto));
         let underline_color = form.color(underline_color, Some([0, 0, 0]), None);
-        type Field = fn(&mut RunProps) -> &mut Option<bool>;
         let effects: [(&str, Option<bool>, Field); 9] = [
             ("Strikethrough", run.strike, |run| &mut run.strike),
             ("Double strikethrough", run.double_strike, |run| {

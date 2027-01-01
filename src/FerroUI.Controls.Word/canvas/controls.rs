@@ -1,9 +1,9 @@
 //! Content controls, and the parts of a page that are for headers and footers.
 
-use super::WordCanvas;
+use super::{ControlHandler, WordCanvas};
 use crate::commands::WordCommand;
 use ferroui_base::{Point, Rect};
-use ferroui_word_model::edit::{Editor, Format, PlacedControl};
+use ferroui_word_model::edit::{Editor, Format};
 use ferroui_word_model::{ControlAppearance, ControlKind, NumberFormat, PageKind, Position};
 use std::rc::Rc;
 
@@ -83,7 +83,7 @@ impl WordCanvas {
         }
     }
 
-    pub(crate) fn set_control_handler(&self, handler: Option<Rc<dyn Fn(Rect, &PlacedControl)>>) {
+    pub(crate) fn set_control_handler(&self, handler: Option<ControlHandler>) {
         *self.control_handler.borrow_mut() = handler;
     }
 

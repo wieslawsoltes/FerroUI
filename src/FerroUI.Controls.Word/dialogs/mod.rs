@@ -10,15 +10,16 @@ mod contents;
 mod control;
 mod document;
 mod font;
-mod form;
+pub(crate) mod form;
 mod insert;
 mod list;
-mod measure;
+pub(crate) mod measure;
 mod notes;
 mod object;
 mod page;
 mod paragraph;
 mod preview;
+pub(crate) mod search;
 mod style;
 mod table;
 

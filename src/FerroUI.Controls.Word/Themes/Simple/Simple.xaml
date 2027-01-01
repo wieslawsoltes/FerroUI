@@ -12,14 +12,30 @@
         <Setter Property="Template">
           <ControlTemplate>
             <Border Background="{TemplateBinding Background}" ClipToBounds="True">
-              <Grid RowDefinitions="Auto,*" ColumnDefinitions="Auto,*">
-                <WordRuler Name="PART_HorizontalRuler" Grid.Column="1" />
-                <WordRuler Name="PART_VerticalRuler" Grid.Row="1" />
+              <Grid RowDefinitions="Auto,*" ColumnDefinitions="Auto,Auto,*,Auto">
+                <Border Name="PART_LeftPane"
+                        Grid.RowSpan="2"
+                        Grid.Column="0"
+                        IsVisible="False"
+                        Background="{DynamicResource ThemeBackgroundBrush}"
+                        BorderBrush="{DynamicResource ThemeBorderLowBrush}"
+                        BorderThickness="0,0,1,0"
+                        TextElement.Foreground="{DynamicResource ThemeForegroundBrush}" />
+                <WordRuler Name="PART_HorizontalRuler" Grid.Column="2" />
+                <WordRuler Name="PART_VerticalRuler" Grid.Row="1" Grid.Column="1" />
                 <ScrollViewer Name="PART_ScrollViewer"
                               Grid.Row="1"
-                              Grid.Column="1"
+                              Grid.Column="2"
                               HorizontalScrollBarVisibility="Auto"
                               VerticalScrollBarVisibility="Auto" />
+                <Border Name="PART_RightPane"
+                        Grid.RowSpan="2"
+                        Grid.Column="3"
+                        IsVisible="False"
+                        Background="{DynamicResource ThemeBackgroundBrush}"
+                        BorderBrush="{DynamicResource ThemeBorderLowBrush}"
+                        BorderThickness="1,0,0,0"
+                        TextElement.Foreground="{DynamicResource ThemeForegroundBrush}" />
               </Grid>
             </Border>
           </ControlTemplate>

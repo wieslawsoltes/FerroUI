@@ -139,7 +139,22 @@ impl WordCanvas {
         if let Some((from, to)) = line.filter(|_| shows) {
             let (left, top) = (from.x.min(to.x), from.y.min(to.y));
             let area = Rect::new(left, top, (from.x - to.x).abs(), (from.y - to.y).abs());
-            self.bring_into_view_rect(area.inflate(8.0));
+            // A place far off is shown with some of what is around it.
+            let seen = self.viewport.get();
+            let is_near = seen
+                .inflate(area.height.max(20.0) * 2.0)
+                .contains(area.center());
+            let around = if is_near || seen.height <= 0.0 {
+                8.0
+            } else {
+                (seen.height / 6.0).max(8.0)
+            };
+            self.bring_into_view_rect(Rect::new(
+                area.x - 8.0,
+                area.y - around,
+                area.width + 16.0,
+                area.height + 2.0 * around,
+            ));
         }
     }
 }

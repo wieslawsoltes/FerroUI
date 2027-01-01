@@ -32,22 +32,6 @@ pub(crate) const BULLETS: [(&str, Option<&str>); 16] = [
     ("*", None),
 ];
 
-/// A picture of a list with three lines.
-pub(crate) fn list_tile(name: &str, heads: [String; 3], font: Option<&'static str>) -> Tile {
-    Tile::new(name, move |context, area| {
-        let step = area.height / 3.0;
-        for (index, head) in heads.iter().enumerate() {
-            let top = area.y + step * index as f64;
-            let place = ferroui_base::Rect::new(area.x + 2.0, top, area.width * 0.45, step);
-            crate::canvas::draw_symbol(context, head, font, place);
-            let y = (top + step / 2.0).floor() + 0.5;
-            let from = ferroui_base::Point::new(area.x + area.width * 0.55, y);
-            let to = ferroui_base::Point::new(area.right() - 3.0, y);
-            context.draw_line(&crate::canvas::pen(0xFFB0_B0B0, 2.0), from, to);
-        }
-    })
-}
-
 /// The list at the caret as the dialogs change it: its definition and the level.
 fn current(editor: &mut Editor) -> Option<(AbstractList, u8)> {
     let (list, level) = editor.format().list.flatten()?;

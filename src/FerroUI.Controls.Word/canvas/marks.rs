@@ -194,7 +194,7 @@ fn covered(editor: &Editor, locator: &Locator<'_>, page: usize, range: &TextRang
                 .paragraph(&last)
                 .map_or(0, |paragraph| paragraph.len());
             let start = Position::new(story, first, 0);
-            let end = Position::new(story, last, length as usize);
+            let end = Position::new(story, last, length);
             if range.start <= start && end <= range.end {
                 cells.push(place.place);
             }
