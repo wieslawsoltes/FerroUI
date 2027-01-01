@@ -17,6 +17,7 @@
 //!   [`chart_styles`]: what there is to choose for a chart, with [`chart_tile`] for its pictures.
 //! - [`diagram_layouts`] and [`diagram_colors`]: what there is to choose for SmartArt, with
 //!   [`diagram_tile`] for its pictures, and [`DiagramOutline`], the text pane.
+//! - [`format`]: the pane that formats the selected shapes and the parts of charts.
 //! - [`OfficeIcon`]: the icons of commands. A ribbon takes them as text from [`icon_text`].
 //! - [`PartsAutomationPeer`]: what screen readers find in a control that draws its parts itself.
 //! - [`SceneTarget`]: what draws a scene of DrawingML into a control.
@@ -32,6 +33,7 @@ mod diagram_outline;
 mod diagrams;
 mod equations;
 mod fonts;
+pub mod format;
 mod icons;
 mod palette;
 mod palette_color;
@@ -57,6 +59,7 @@ pub use equations::{
     equation_structures, equation_symbols, known_equations, EquationContent, EquationGroup, EquationItem,
 };
 pub use fonts::{FontBox, FontSizeBox, FONT_SIZES};
+pub use format::{GradientBar, StopChange};
 pub use icons::{draw_icon, icon_names, icon_text, OfficeIcon};
 pub use palette::{flyout_row, recent_colors, remember_color, ColorButton, ColorPalette};
 pub use palette_color::{PaletteColor, STANDARD_COLORS, THEME_COLORS};

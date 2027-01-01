@@ -21,6 +21,7 @@ const TYPES: &[&TypeInfo] = &[
     <crate::DiagramOutline as StaticType>::TYPE,
     <crate::FontBox as StaticType>::TYPE,
     <crate::FontSizeBox as StaticType>::TYPE,
+    <crate::GradientBar as StaticType>::TYPE,
     <crate::OfficeIcon as StaticType>::TYPE,
     <crate::ShapeGallery as StaticType>::TYPE,
     <crate::TableSizePicker as StaticType>::TYPE,

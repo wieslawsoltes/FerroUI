@@ -11,6 +11,7 @@ ferroui_base::ferro_rust_paths! {
         crate::DiagramOutline,
         crate::FontBox,
         crate::FontSizeBox,
+        crate::GradientBar,
         crate::OfficeIcon,
         crate::ShapeGallery,
         crate::TableSizePicker,

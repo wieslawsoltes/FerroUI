@@ -1,13 +1,10 @@
 //! The panes at the side of the editor.
 
 mod animation;
-mod chart;
 mod comments;
 mod diagram;
-mod fill;
 pub(crate) mod form;
 mod format;
-mod gradient_bar;
 mod reuse;
 mod rows;
 mod selection;
@@ -18,7 +15,6 @@ use ferroui_base::media::{Color, FontWeight};
 use ferroui_base::{Ref, Thickness, WeakRef};
 use ferroui_controls::{Button, Control, Dock, DockPanel, ScrollViewer};
 use form::label;
-pub use gradient_bar::{GradientBar, StopChange};
 use std::rc::Rc;
 
 /// A pane that shows something of an editor while it is open.
