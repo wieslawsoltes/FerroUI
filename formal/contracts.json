@@ -67022,6 +67022,13 @@
       "pattern": "context\\.permissions\\.allow_property_writes",
       "law": "FerroLean.Src.FerroUIMcp.SetupTools.ferroui_mcp_setup_tools_write_permission_enforced",
       "description": "FerroUI.Mcp SetupToolsServiceProvider propagates allow_property_writes guard to ferroui_init."
+    },
+    {
+      "id": "src.ferro_ui_host_capi.store_display_list_contract",
+      "file": "src/FerroUI.Host.CApi/src/store.rs",
+      "pattern": "pub fn display_list\\(&self, handle: FerroHostHandle\\)",
+      "law": "FerroLean.Src.FerroUIHostCApi.ModuleFiles.store_module_contract",
+      "description": "HostStore generational handle lookup for immutable v1.4 HostDisplayList handles."
     }
   ]
 }

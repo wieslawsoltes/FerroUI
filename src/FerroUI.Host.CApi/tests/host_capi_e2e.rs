@@ -705,7 +705,9 @@ fn retained_compositor_pixels_clip_transform_dirty_rects_hit_test_and_animations
     );
     assert_eq!(stats1.full_redraw, 1);
     assert_eq!(stats1.dirty_rect_count, 1);
-    assert!(stats1.visuals_rendered >= 4);
+    // Visuals 1 and 2 are empty containers (no draw content), visual 6 is occluded by 5;
+    // visuals 3 (red), 4 (draw list), and 5 (green) draw.
+    assert!(stats1.visuals_rendered >= 3);
     assert!(stats1.visuals_culled >= 1, "visual 6 should be occluded by opaque visual 5");
 
     // Read pixels & verify rendered RGBA colors.
@@ -1615,4 +1617,331 @@ fn all_compiled_render_backends_render_pixels_and_hit_test() {
         let batch = [target_h, comp_h, ren_h];
         assert_eq!(unsafe { (api.destroy_batch)(batch.as_ptr(), batch.len() as u32) }, FERRO_HOST_OK);
     }
+}
+
+#[test]
+fn v1_4_batch_ops_inline_path_clip_display_list_bitmap_update_and_hidpi_dirty_rects() {
+    let api = unsafe { &*ferro_host_get_api(FERRO_HOST_ABI_VERSION) };
+    let caps = (api.capabilities)();
+    assert_ne!(caps & FERRO_HOST_CAP_BITMAP_UPDATE, 0);
+    assert_ne!(caps & FERRO_HOST_CAP_DISPLAY_LISTS, 0);
+    assert_ne!(caps & FERRO_HOST_CAP_INLINE_PATH_BATCH, 0);
+    assert_ne!(caps & FERRO_HOST_CAP_SCROLL_BLIT, 0);
+
+    let mut ren_h = FERRO_HOST_HANDLE_NULL;
+    assert_eq!(
+        unsafe { (api.renderer_create)(FERRO_HOST_REN_SOFTWARE_HEADLESS, ptr::null(), &mut ren_h) },
+        FERRO_HOST_OK
+    );
+    let mut comp_h = FERRO_HOST_HANDLE_NULL;
+    assert_eq!(unsafe { (api.compositor_create)(ren_h, ptr::null(), &mut comp_h) }, FERRO_HOST_OK);
+
+    // 1. HiDPI target (scale = 2.0, physical 256x128 => logical 128x64)
+    let mut target_h = FERRO_HOST_HANDLE_NULL;
+    assert_eq!(
+        unsafe { (api.target_create_offscreen)(comp_h, 256, 128, 2.0, &mut target_h) },
+        FERRO_HOST_OK
+    );
+
+    // 2. Create mutable 16x16 red RGBA bitmap & reusable compiled DisplayList (slot 76)
+    let mut bmp_rgba = vec![0u8; 16 * 16 * 4];
+    for px in bmp_rgba.chunks_exact_mut(4) {
+        px.copy_from_slice(&[240, 20, 20, 255]);
+    }
+    let mut bmp_h = FERRO_HOST_HANDLE_NULL;
+    assert_eq!(
+        unsafe {
+            (api.bitmap_create_rgba)(
+                ren_h,
+                16,
+                16,
+                16 * 4,
+                bmp_rgba.as_ptr(),
+                bmp_rgba.len() as u32,
+                &mut bmp_h,
+            )
+        },
+        FERRO_HOST_OK
+    );
+
+    // Build compiled display-list ring with >= 3 ops (triggers GPU fragment caching path)
+    let mut dl_ring = TestSceneRing::new();
+    dl_ring
+        .draw_rect(0.0, 0.0, 20.0, 20.0, 0.0, 0.0, pack_rgba8(20, 40, 220, 255), 0, 0.0)
+        .draw_rect(2.0, 2.0, 16.0, 16.0, 0.0, 0.0, pack_rgba8(20, 120, 220, 255), 0, 0.0);
+    // DrawBitmap inside DisplayList
+    dl_ring.begin_cmd(OP_DRAW_BITMAP, 44);
+    dl_ring.push_u64(bmp_h);
+    dl_ring.push_f32(0.0);
+    dl_ring.push_f32(0.0);
+    dl_ring.push_f32(16.0);
+    dl_ring.push_f32(16.0);
+    dl_ring.push_f32(2.0);
+    dl_ring.push_f32(2.0);
+    dl_ring.push_f32(16.0);
+    dl_ring.push_f32(16.0);
+    dl_ring.push_f32(1.0);
+    let dl_bytes = dl_ring.finish();
+
+    let mut dl_h = FERRO_HOST_HANDLE_NULL;
+    assert_eq!(
+        unsafe {
+            (api.display_list_create_from_ring)(
+                comp_h,
+                dl_bytes.as_ptr(),
+                dl_bytes.len() as u32,
+                &mut dl_h,
+            )
+        },
+        FERRO_HOST_OK
+    );
+    assert_ne!(dl_h, FERRO_HOST_HANDLE_NULL);
+
+    // 3. Build scene using OP_VISUAL_UPDATE_BATCH, OP_VISUAL_SET_CHILDREN, OP_VISUAL_SET_DISPLAY_LIST,
+    //    OP_DRAW_PATH_INLINE (fill + inline clip), and OP_DRAW_DISPLAY_LIST.
+    let mut ring = TestSceneRing::new();
+    ring.set_clear_color(pack_rgba8(10, 15, 25, 255))
+        .create_visual(1, FERRO_HOST_VISUAL_CONTAINER)
+        .set_bounds(1, 0.0, 0.0, 128.0, 64.0)
+        .set_root(1)
+        .create_visual(2, FERRO_HOST_VISUAL_DRAW_LIST)
+        .create_visual(3, FERRO_HOST_VISUAL_DRAW_LIST)
+        .create_visual(4, FERRO_HOST_VISUAL_SOLID_COLOR);
+
+    // Visual 2: updated via OP_VISUAL_UPDATE_BATCH (bounds + opacity + visible + tag)
+    let mask_v2 = FERRO_HOST_UPDATE_BOUNDS
+        | FERRO_HOST_UPDATE_OPACITY
+        | FERRO_HOST_UPDATE_VISIBLE
+        | FERRO_HOST_UPDATE_TAG;
+    ring.begin_cmd(OP_VISUAL_UPDATE_BATCH, 8 + 16 + 4 + 4 + 8);
+    ring.push_u32(2);
+    ring.push_u32(mask_v2);
+    ring.push_f32(4.0);
+    ring.push_f32(4.0);
+    ring.push_f32(24.0);
+    ring.push_f32(24.0);
+    ring.push_f32(1.0);
+    ring.push_u32(1);
+    ring.push_u64(0xBEEF_0002);
+
+    // Attach compiled DisplayList to visual 2 via OP_VISUAL_SET_DISPLAY_LIST
+    ring.begin_cmd(OP_VISUAL_SET_DISPLAY_LIST, 12);
+    ring.push_u32(2);
+    ring.push_u64(dl_h);
+
+    // Visual 3: bounds at (40, 4, 48, 48) drawing an inline path clip + filled green rect + inline filled triangle + nested OP_DRAW_DISPLAY_LIST
+    ring.set_bounds(3, 40.0, 4.0, 48.0, 48.0)
+        .begin_draw_list(3);
+
+    // OP_DRAW_PATH_INLINE as inline clip (flags bit 5 = 32, NonZero = 1 -> 33): box [0..20, 0..20]
+    let clip_verbs: [u8; 5] = [
+        FERRO_HOST_VERB_MOVE_TO,
+        FERRO_HOST_VERB_LINE_TO,
+        FERRO_HOST_VERB_LINE_TO,
+        FERRO_HOST_VERB_LINE_TO,
+        FERRO_HOST_VERB_CLOSE,
+    ];
+    let clip_coords: [f32; 8] = [0.0, 0.0, 20.0, 0.0, 20.0, 20.0, 0.0, 20.0];
+    let clip_verb_padded = (clip_verbs.len() + 3) & !3;
+    ring.begin_cmd(OP_DRAW_PATH_INLINE, 28 + clip_verb_padded + clip_coords.len() * 4);
+    ring.push_u32(0); // fill
+    ring.push_u32(0); // stroke
+    ring.push_f32(0.0); // stroke_w
+    ring.push_u32(1 | 32); // flags: NonZero | is_clip
+    ring.push_f32(10.0); // miter
+    ring.push_u32(clip_verbs.len() as u32);
+    ring.push_u32(clip_coords.len() as u32);
+    ring.buf.extend_from_slice(&clip_verbs);
+    ring.push_pad(clip_verb_padded - clip_verbs.len());
+    for c in clip_coords {
+        ring.push_f32(c);
+    }
+    // Draw a 40x40 bright green rect that must be clipped to [0..20, 0..20]!
+    ring.draw_rect(0.0, 0.0, 40.0, 40.0, 0.0, 0.0, pack_rgba8(20, 235, 30, 255), 0, 0.0);
+    // Pop inline path clip
+    ring.begin_cmd(OP_POP, 4);
+    ring.push_u32(1);
+
+    // Inline filled yellow square at [24..44, 0..20] via OP_DRAW_PATH_INLINE
+    let fill_coords: [f32; 8] = [24.0, 0.0, 44.0, 0.0, 44.0, 20.0, 24.0, 20.0];
+    ring.begin_cmd(OP_DRAW_PATH_INLINE, 28 + clip_verb_padded + fill_coords.len() * 4);
+    ring.push_u32(pack_rgba8(245, 225, 20, 255));
+    ring.push_u32(0);
+    ring.push_f32(0.0);
+    ring.push_u32(1); // flags: NonZero fill
+    ring.push_f32(10.0); // miter
+    ring.push_u32(clip_verbs.len() as u32);
+    ring.push_u32(fill_coords.len() as u32);
+    ring.buf.extend_from_slice(&clip_verbs);
+    ring.push_pad(clip_verb_padded - clip_verbs.len());
+    for c in fill_coords {
+        ring.push_f32(c);
+    }
+
+    // Nested OP_DRAW_DISPLAY_LIST at (0, 24) with opacity 1.0
+    ring.begin_cmd(OP_DRAW_DISPLAY_LIST, 20);
+    ring.push_u64(dl_h);
+    ring.push_f32(0.0);
+    ring.push_f32(24.0);
+    ring.push_f32(1.0);
+    ring.end_draw_list();
+
+    // Visual 4: solid cyan box at (96, 8, 20, 20) updated via OP_VISUAL_UPDATE_BATCH
+    let mask_v4 = FERRO_HOST_UPDATE_BOUNDS | FERRO_HOST_UPDATE_SOLID_COLOR;
+    ring.begin_cmd(OP_VISUAL_UPDATE_BATCH, 8 + 16 + 4);
+    ring.push_u32(4);
+    ring.push_u32(mask_v4);
+    ring.push_f32(96.0);
+    ring.push_f32(8.0);
+    ring.push_f32(20.0);
+    ring.push_f32(20.0);
+    ring.push_u32(pack_rgba8(20, 220, 230, 255));
+
+    // OP_VISUAL_SET_CHILDREN on root 1: [2 (z=1), 3 (z=2), 4 (z=3)]
+    ring.begin_cmd(OP_VISUAL_SET_CHILDREN, 8 + 3 * 8);
+    ring.push_u32(1);
+    ring.push_u32(3);
+    ring.push_u32(2);
+    ring.push_i32(1);
+    ring.push_u32(3);
+    ring.push_i32(2);
+    ring.push_u32(4);
+    ring.push_i32(3);
+
+    let ring_bytes = ring.finish();
+    let mut stats1 = FerroHostFrameStats::default();
+    assert_eq!(
+        unsafe {
+            (api.compositor_submit_and_render_ring)(
+                comp_h,
+                target_h,
+                ring_bytes.as_ptr(),
+                ring_bytes.len() as u32,
+                0.0,
+                &mut stats1,
+            )
+        },
+        FERRO_HOST_OK
+    );
+
+    let mut pixels = vec![0u8; 256 * 128 * 4];
+    let (mut w, mut h, mut stride) = (0u32, 0u32, 0u32);
+    assert_eq!(
+        unsafe {
+            (api.target_read_pixels_rgba)(
+                target_h,
+                pixels.as_mut_ptr(),
+                pixels.len() as u32,
+                &mut w,
+                &mut h,
+                &mut stride,
+            )
+        },
+        FERRO_HOST_OK
+    );
+    assert_eq!((w, h), (256, 128));
+
+    // Scale 2.0: logical (14, 14) -> physical (28, 28) is inside visual 2's red bitmap inside DisplayList!
+    let p_dl_red = pixel_at(&pixels, stride, 28, 28);
+    assert!(p_dl_red[0] > 200 && p_dl_red[1] < 60, "expected red DisplayList bitmap, got {p_dl_red:?}");
+    // Logical (50, 14) -> physical (100, 28) is inside visual 3's inline-clipped green rect!
+    let p_green = pixel_at(&pixels, stride, 100, 28);
+    assert!(p_green[1] > 200 && p_green[0] < 60, "expected inline-clipped green, got {p_green:?}");
+    // Logical (62, 14) -> physical (124, 28) is inside the 40x40 green rect, OUTSIDE [0..20] inline path clip and BEFORE [24..44] yellow -> MUST be clear color!
+    let p_clipped = pixel_at(&pixels, stride, 124, 28);
+    assert_eq!(p_clipped, [10, 15, 25, 255], "expected inline path clip to mask out green rect at (62,14), got {p_clipped:?}");
+    // Logical (65, 14) -> physical (130, 28) is OUTSIDE visual 3's [0..20] inline path clip, INSIDE yellow inline path [24..44]!
+    let p_yellow = pixel_at(&pixels, stride, 140, 28);
+    assert!(p_yellow[0] > 200 && p_yellow[1] > 180 && p_yellow[2] < 60, "expected inline yellow path, got {p_yellow:?}");
+    // Logical (50, 38) -> physical (100, 76) is inside visual 3's nested OP_DRAW_DISPLAY_LIST red bitmap!
+    let p_nested_red = pixel_at(&pixels, stride, 100, 76);
+    assert!(p_nested_red[0] > 200 && p_nested_red[1] < 60, "expected nested DisplayList red, got {p_nested_red:?}");
+    // Logical (106, 18) -> physical (212, 36) is visual 4 cyan!
+    let p_cyan = pixel_at(&pixels, stride, 212, 36);
+    assert!(p_cyan[1] > 190 && p_cyan[2] > 190 && p_cyan[0] < 60, "expected cyan, got {p_cyan:?}");
+
+    // 4. Sub-rect bitmap update via slot 75 (ferro_host_bitmap_update_rgba): turn center 8x8 white!
+    let white_patch = vec![255u8; 8 * 8 * 4];
+    assert_eq!(
+        unsafe {
+            (api.bitmap_update_rgba)(
+                ren_h,
+                bmp_h,
+                4,
+                4,
+                8,
+                8,
+                8 * 4,
+                white_patch.as_ptr(),
+                white_patch.len() as u32,
+            )
+        },
+        FERRO_HOST_OK
+    );
+
+    // Move visual 4 slightly via OP_VISUAL_UPDATE_BATCH (HiDPI partial dirty-rect + O(1) in-place leaf update)
+    // Visual 2 & visual 3 auto-dirty from bitmap_update_rgba mutation epoch WITHOUT re-submitting DisplayLists!
+    let mut ring2 = TestSceneRing::new();
+    ring2.begin_cmd(OP_VISUAL_UPDATE_BATCH, 8 + 16);
+    ring2.push_u32(4);
+    ring2.push_u32(FERRO_HOST_UPDATE_BOUNDS);
+    ring2.push_f32(96.0);
+    ring2.push_f32(28.0);
+    ring2.push_f32(20.0);
+    ring2.push_f32(20.0);
+    // Test OP_VISUAL_SCROLL_OFFSET on visual 3 (id + dx + dy + clip_x + clip_y + clip_w + clip_h = 28B)
+    ring2.begin_cmd(OP_VISUAL_SCROLL_OFFSET, 28);
+    ring2.push_u32(3);
+    ring2.push_f32(0.0);
+    ring2.push_f32(0.0);
+    ring2.push_f32(0.0);
+    ring2.push_f32(0.0);
+    ring2.push_f32(48.0);
+    ring2.push_f32(48.0);
+
+    let ring2_bytes = ring2.finish();
+    let mut stats2 = FerroHostFrameStats::default();
+    assert_eq!(
+        unsafe {
+            (api.compositor_submit_and_render_ring)(
+                comp_h,
+                target_h,
+                ring2_bytes.as_ptr(),
+                ring2_bytes.len() as u32,
+                0.016,
+                &mut stats2,
+            )
+        },
+        FERRO_HOST_OK
+    );
+    // Verify HiDPI partial redraw was used (NOT forced full_redraw)!
+    assert_eq!(stats2.full_redraw, 0, "HiDPI partial dirty rect should not force full_redraw");
+
+    assert_eq!(
+        unsafe {
+            (api.target_read_pixels_rgba)(
+                target_h,
+                pixels.as_mut_ptr(),
+                pixels.len() as u32,
+                &mut w,
+                &mut h,
+                &mut stride,
+            )
+        },
+        FERRO_HOST_OK
+    );
+    // Center of visual 2 bitmap (logical 14,14 -> physical 28,28) must now be WHITE from sub-rect update!
+    let p_dl_white = pixel_at(&pixels, stride, 28, 28);
+    assert!(
+        p_dl_white[0] > 230 && p_dl_white[1] > 230 && p_dl_white[2] > 230,
+        "expected sub-rect bitmap update to invalidate fragment & draw white, got {p_dl_white:?}"
+    );
+    // Old visual 4 spot (logical 106, 14 -> physical 212, 28) should be cleared; new spot (logical 106, 38 -> physical 212, 76) cyan!
+    let p_old_v4 = pixel_at(&pixels, stride, 212, 28);
+    assert_eq!(p_old_v4, [10, 15, 25, 255], "old HiDPI spot of visual 4 should be cleared");
+    let p_new_v4 = pixel_at(&pixels, stride, 212, 76);
+    assert!(p_new_v4[1] > 190 && p_new_v4[2] > 190, "new HiDPI spot of visual 4 should be cyan, got {p_new_v4:?}");
+
+    let batch = [dl_h, bmp_h, target_h, comp_h, ren_h];
+    assert_eq!(unsafe { (api.destroy_batch)(batch.as_ptr(), batch.len() as u32) }, FERRO_HOST_OK);
 }
