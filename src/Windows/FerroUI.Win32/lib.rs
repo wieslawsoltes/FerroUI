@@ -73,7 +73,6 @@ mod window_impl_custom_caption_proc;
 // everywhere.
 #[cfg_attr(not(windows), allow(dead_code))]
 mod app_notification_manager;
-#[cfg(windows)]
 mod badge_notification_manager;
 // The parts of the jump list that are not calls of the shell are compiled and tested everywhere.
 #[cfg_attr(not(windows), allow(dead_code))]
