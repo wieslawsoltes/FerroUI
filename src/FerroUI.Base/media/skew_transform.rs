@@ -26,6 +26,7 @@ crate::ferro_overrides! { impl FerroObjectImpl for SkewTransform {
     }
 } }
 
+#[crate::ferro_override]
 impl TransformImpl for SkewTransform {
     fn value(this: &Self) -> Matrix {
         Matrix::create_skew(Matrix::to_radians(this.angle_x()), Matrix::to_radians(this.angle_y()))

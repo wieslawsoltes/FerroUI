@@ -51,6 +51,7 @@ ferro_impl_classes!(
     SelectingItemsControlImpl
 );
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for TestSelector {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
@@ -111,6 +112,7 @@ ferroui_base::ferro_overrides! { impl StyledElementImpl for TestSelectorWithCont
     }
 } }
 
+#[ferroui_base::ferro_override]
 impl ItemsControlImpl for TestSelectorWithContainers {
     fn create_container_for_item_override(
         _this: &Self,
@@ -149,6 +151,7 @@ ferro_impl_classes!(
     ContentControlImpl
 );
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for TestContainer {
     fn constructed(this: &Self) {
         Self::class_init();

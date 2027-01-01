@@ -41,12 +41,14 @@ ferro_impl_classes!(
     ContentControlImpl
 );
 
+#[ferroui_base::ferro_override]
 impl ControlImpl for ToggleSplitButton {
     fn on_create_automation_peer(this: &Self) -> Ref<crate::automation::peers::AutomationPeer> {
         crate::automation::peers::ToggleSplitButtonAutomationPeer::new(this).upcast()
     }
 }
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for ToggleSplitButton {
     fn on_property_changed(this: &Self, e: &FerroPropertyChangedEventArgs<'_>) {
         Self::parent_on_property_changed(this, e);
@@ -65,6 +67,7 @@ ferroui_base::ferro_overrides! { impl StyledElementImpl for ToggleSplitButton {
     }
 } }
 
+#[ferroui_base::ferro_override]
 impl SplitButtonImpl for ToggleSplitButton {
     fn internal_is_checked(this: &Self) -> bool {
         this.is_checked()
@@ -77,6 +80,7 @@ impl SplitButtonImpl for ToggleSplitButton {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl ToggleSplitButtonImpl for ToggleSplitButton {
     fn on_is_checked_changed(this: &Self) {
         // IsLoaded check

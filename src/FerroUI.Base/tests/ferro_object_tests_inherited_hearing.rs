@@ -70,6 +70,7 @@ pub struct Silent {
 
 ferro_class!(Silent: Holder);
 
+#[crate::ferro_override]
 impl FerroObjectImpl for Silent {
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         Self::parent_on_property_changed(this, change);

@@ -317,6 +317,7 @@ crate::ferro_overrides! { impl FerroObjectImpl for StyledElement {
     }
 } }
 
+#[crate::ferro_override]
 impl StyledElementImpl for StyledElement {
     fn begin_init(this: &Self) {
         this.init_count.set(this.init_count.get() + 1);

@@ -54,6 +54,7 @@ ferro_properties! {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl StyledElementActionImpl for ChangeFerroPropertyAction {
     /// Executes the action.
     ///

@@ -28,6 +28,7 @@ ferroui_base::ferro_class_info!(MaskedTextBox { new: MaskedTextBox::new });
 
 ferro_impl_classes!(MaskedTextBox: VisualImpl, LayoutableImpl, InteractiveImpl, ControlImpl, TemplatedControlImpl);
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for MaskedTextBox {
     fn constructed(this: &Self) {
         // The static constructor runs before the instance constructors.
@@ -108,6 +109,7 @@ ferroui_base::ferro_overrides! { impl StyledElementImpl for MaskedTextBox {
     }
 } }
 
+#[ferroui_base::ferro_override]
 impl InputElementImpl for MaskedTextBox {
     fn on_got_focus(this: &Self, e: &FocusChangedEventArgs) {
         if this.hide_prompt_on_leave() {
@@ -317,6 +319,7 @@ impl InputElementImpl for MaskedTextBox {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl TextBoxImpl for MaskedTextBox {
     fn coerce_text(this: &Self, mut text: Option<String>) -> Option<String> {
         if !this.ignore_text_changes.get() {

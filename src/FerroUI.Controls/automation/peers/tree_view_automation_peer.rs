@@ -23,6 +23,7 @@ pub struct TreeViewAutomationPeer {
 ferro_class!(TreeViewAutomationPeer: ItemsControlAutomationPeer);
 ferroui_base::ferro_class_info!(TreeViewAutomationPeer { interfaces: [Rc<dyn ISelectionProvider> => ProviderAdapter::as_selection_provider] });
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for TreeViewAutomationPeer {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);

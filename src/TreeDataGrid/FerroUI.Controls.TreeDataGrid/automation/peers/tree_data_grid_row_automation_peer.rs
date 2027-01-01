@@ -36,10 +36,13 @@ ferroui_base::ferro_class_info!(TreeDataGridRowAutomationPeer {
     ]
 });
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for TreeDataGridRowAutomationPeer {}
 
+#[ferroui_base::ferro_override]
 impl ControlAutomationPeerImpl for TreeDataGridRowAutomationPeer {}
 
+#[ferroui_base::ferro_override]
 impl AutomationPeerImpl for TreeDataGridRowAutomationPeer {
     fn get_automation_control_type_core(_this: &Self) -> AutomationControlType {
         AutomationControlType::TreeItem

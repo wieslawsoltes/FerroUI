@@ -44,6 +44,7 @@ ferro_properties! {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl StyledElementActionImpl for CallMethodAsyncAction {
     /// Executes the action.
     ///

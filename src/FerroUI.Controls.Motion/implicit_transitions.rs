@@ -67,6 +67,7 @@ ferro_properties! {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for ScalarTransition {
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         Self::parent_on_property_changed(this, change);
@@ -163,6 +164,7 @@ ferro_properties! {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for Vector3Transition {
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         Self::parent_on_property_changed(this, change);

@@ -184,6 +184,7 @@ ferro_class! {
 
 ferro_impl_classes!(TopLevel: LayoutableImpl, InteractiveImpl, InputElementImpl, ControlImpl, ContentControlImpl);
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for TopLevel {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
@@ -225,6 +226,7 @@ ferroui_base::ferro_overrides! { impl StyledElementImpl for TopLevel {
     }
 } }
 
+#[ferroui_base::ferro_override]
 impl VisualImpl for TopLevel {
     fn bypass_flow_direction_policies(_this: &Self) -> bool {
         true
@@ -235,6 +237,7 @@ impl VisualImpl for TopLevel {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl TemplatedControlImpl for TopLevel {
     fn on_apply_template(this: &Self, e: &TemplateAppliedEventArgs) {
         Self::parent_on_apply_template(this, e);
@@ -251,6 +254,7 @@ impl TemplatedControlImpl for TopLevel {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl TopLevelImpl for TopLevel {
     fn handle_closed(this: &Self) {
         // The forms of the window are submitted with it (#1817), while their fields are there.

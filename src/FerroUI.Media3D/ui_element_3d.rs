@@ -299,6 +299,7 @@ ferro_class_info!(ModelUIElement3D {
     },
 });
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for ModelUIElement3D {
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         Self::parent_on_property_changed(this, change);
@@ -366,6 +367,7 @@ ferro_class_info!(ContainerUIElement3D {
     },
 });
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for ContainerUIElement3D {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);

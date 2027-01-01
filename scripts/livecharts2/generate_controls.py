@@ -49,6 +49,7 @@ point = HEADER + IMPORTS + '''use ferroui_livecharts::kernel::{Coordinate, Error
 pub struct ChartPoint { base: FerroObject, entity_id:u64 }
 ferro_class!(ChartPoint: FerroObject);
 ferro_class_info!(ChartPoint { new: ChartPoint::new });
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for ChartPoint {}
 impl ChartPoint {
     pub fn construct() -> Self { Self { base: FerroObject::construct(),entity_id:crate::identity::next_entity_id() } }
@@ -106,6 +107,7 @@ use ferroui_livecharts::{Axis as AxisSnapshot, AxisPosition, Labeler};
 pub struct LiveAxis { base: FerroObject }
 ferro_class!(LiveAxis: FerroObject);
 ferro_class_info!(LiveAxis { new: LiveAxis::new });
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for LiveAxis {}
 impl LiveAxis {
     pub fn construct() -> Self { Self { base:FerroObject::construct() } }
@@ -122,6 +124,7 @@ for cls,fmt,fmt_xaml,interval,fmt_default,labeler in time_axes:
 pub struct {cls} {{ base: LiveAxis }}
 ferro_class!({cls}: LiveAxis);
 ferro_class_info!({cls} {{ new: {cls}::new }});
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for {cls} {{
     fn constructed(this: &Self) {{
         Self::parent_constructed(this);
@@ -206,6 +209,7 @@ pub struct ChartSeries {
 }
 ferro_class!(ChartSeries: FerroObject);
 ferro_class_info!(ChartSeries { new: ChartSeries::new, markup: { content: Values } });
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for ChartSeries {
     fn constructed(this:&Self) {
         Self::parent_constructed(this);
@@ -344,6 +348,7 @@ for name,kind in families:
 pub struct {name} {{ base:ChartSeries }}
 ferro_class!({name}: ChartSeries);
 {info}
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for {name} {{
     fn constructed(this:&Self) {{ Self::parent_constructed(this);this.set_kind(SeriesKind::{kind});{owned} }}
 }}
@@ -471,6 +476,7 @@ pub struct {cls}{{base:LiveChart}}
 ferro_class!({cls}:LiveChart);
 ferro_class_info!({cls}{{new:{cls}::new}});
 ferro_impl_classes!({cls}:StyledElementImpl,VisualImpl,LayoutableImpl,InteractiveImpl,InputElementImpl,ControlImpl);
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for {cls}{{
     fn constructed(this:&Self){{Self::parent_constructed(this);this.set_chart_kind(ChartKind::{kind});}}
 }}
@@ -504,6 +510,7 @@ use ferroui_livecharts::Labeler;
 pub struct ChartVisualElement { base: FerroObject }
 ferro_class!(ChartVisualElement: FerroObject);
 ferro_class_info!(ChartVisualElement { new: ChartVisualElement::new });
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for ChartVisualElement {}
 impl ChartVisualElement {
     pub fn construct() -> Self { Self { base: FerroObject::construct() } }
@@ -538,6 +545,7 @@ for cls in ('AngularTicksVisual','NeedleVisual'):
 pub struct {cls} {{ base: ChartVisualElement }}
 ferro_class!({cls}: ChartVisualElement);
 ferro_class_info!({cls} {{ new: {cls}::new }});
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for {cls} {{}}
 impl {cls} {{
     pub fn construct() -> Self {{ Self {{ base: ChartVisualElement::construct() }} }}
@@ -560,6 +568,7 @@ use ferroui_livecharts::Labeler;
 pub struct ChartLegend { base: FerroObject }
 ferro_class!(ChartLegend: FerroObject);
 ferro_class_info!(ChartLegend { new: ChartLegend::new });
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for ChartLegend {}
 impl ChartLegend {
     pub fn construct() -> Self { Self { base: FerroObject::construct() } }
@@ -583,6 +592,7 @@ impl ChartLegend {
 pub struct HeatLegend { base: ChartLegend }
 ferro_class!(HeatLegend: ChartLegend);
 ferro_class_info!(HeatLegend { new: HeatLegend::new });
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for HeatLegend {}
 impl HeatLegend {
     pub fn construct() -> Self { Self { base: ChartLegend::construct() } }

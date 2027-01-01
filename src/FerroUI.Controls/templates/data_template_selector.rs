@@ -126,8 +126,10 @@ ferro_class_info!(DataTemplateSelector {
     },
 });
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for DataTemplateSelector {}
 
+#[ferroui_base::ferro_override]
 impl DataTemplateSelectorImpl for DataTemplateSelector {
     fn select_template_core(_this: &Self, _item: Option<&BoxedValue>) -> Option<Rc<dyn IDataTemplate>> {
         None

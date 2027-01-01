@@ -80,6 +80,7 @@ ferro_impl_classes!(TickBar: StyledElementImpl, LayoutableImpl, InteractiveImpl,
 
 ferroui_base::ferro_impl_classes!(TickBar: FerroObjectImpl);
 
+#[ferroui_base::ferro_override]
 impl VisualImpl for TickBar {
     /// Draws the ticks.
     ///

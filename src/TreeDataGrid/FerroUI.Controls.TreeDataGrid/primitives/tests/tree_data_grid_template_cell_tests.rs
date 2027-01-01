@@ -72,6 +72,7 @@ ferroui_base::ferro_impl_classes!(
     ControlImpl
 );
 
+#[ferroui_base::ferro_override]
 impl TemplatedControlImpl for TrackingControl {
     fn on_apply_template(this: &Self, e: &TemplateAppliedEventArgs) {
         this.apply_template_count.set(this.apply_template_count.get() + 1);

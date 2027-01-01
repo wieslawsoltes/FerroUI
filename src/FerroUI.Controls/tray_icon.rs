@@ -65,6 +65,7 @@ pub struct TrayIcon {
 ferro_class!(TrayIcon: FerroObject);
 ferro_class_info!(TrayIcon { new: TrayIcon::new });
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for TrayIcon {
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         Self::parent_on_property_changed(this, change);

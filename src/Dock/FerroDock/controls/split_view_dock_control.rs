@@ -30,6 +30,7 @@ ferro_class_info!(SplitViewDockControl {
     new: SplitViewDockControl::new
 });
 ferro_impl_classes!(SplitViewDockControl:FerroObjectImpl,StyledElementImpl,VisualImpl,LayoutableImpl,InteractiveImpl,InputElementImpl,ControlImpl);
+#[ferroui_base::ferro_override]
 impl TemplatedControlImpl for SplitViewDockControl {
     fn on_apply_template(this: &Self, e: &TemplateAppliedEventArgs) {
         Self::parent_on_apply_template(this, e);

@@ -214,6 +214,7 @@ crate::ferro_overrides! { impl StyledElementImpl for Layoutable {
     }
 } }
 
+#[crate::ferro_override]
 impl VisualImpl for Layoutable {
     /// `render` is the one of the base class, and so is what a new size does to it: a class
     /// that draws nothing is not drawn again when it is resized (section 9.89).
@@ -240,6 +241,7 @@ impl VisualImpl for Layoutable {
     }
 }
 
+#[crate::ferro_override]
 impl LayoutableImpl for Layoutable {
     fn apply_template(_this: &Self) {}
 

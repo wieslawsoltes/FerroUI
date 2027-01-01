@@ -16809,6 +16809,10 @@ FerroStatus ferro_routed_event_handler_token_value_equals(FerroHandle this, Ferr
 // ferro_last_error(). Any thread.
 FerroStatus ferro_routed_event_handler_token_value_hash(FerroHandle this, int32_t* out);
 
+// Calls `ferroui_base::media::imaging::AsyncBitmapImage::value_equals`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_async_bitmap_image_value_equals(FerroHandle this, FerroHandle other, bool* out);
+
 // Calls `ferroui_base::media::imaging::ImageCacheKey::value_equals`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_image_cache_key_value_equals(FerroHandle this, FerroHandle other, bool* out);

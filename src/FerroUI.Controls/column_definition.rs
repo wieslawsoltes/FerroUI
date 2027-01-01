@@ -15,6 +15,7 @@ ferroui_base::ferro_class_info!(ColumnDefinition { new: ColumnDefinition::new })
 
 ferroui_base::ferro_impl_classes!(ColumnDefinition: FerroObjectImpl);
 
+#[ferroui_base::ferro_override]
 impl DefinitionBaseImpl for ColumnDefinition {
     fn user_size_value_cache(this: &Self) -> GridLength {
         this.width()

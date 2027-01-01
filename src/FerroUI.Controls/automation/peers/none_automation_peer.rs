@@ -14,6 +14,7 @@ pub struct NoneAutomationPeer {
 ferro_class!(NoneAutomationPeer: ControlAutomationPeer);
 ferroui_base::ferro_class_info!(NoneAutomationPeer {});
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for NoneAutomationPeer {}
 ferroui_base::ferro_impl_classes!(NoneAutomationPeer: ControlAutomationPeerImpl);
 

@@ -21,13 +21,6 @@ impl<T: ObjectType> RefAdapter<T> {
         (*self.0).upcast()
     }
 
-    /// The object viewed as class `C`. Panics if it is not one; callers reach
-    /// this only through an interface cast that checked the class.
-    #[inline]
-    pub(crate) fn class<C: ObjectType>(&self) -> &C {
-        ferroui_system::expected!(self.object().downcast_ref::<C>(), "the object implements the interface")
-    }
-
     /// The address of the object, used for reference equality.
     #[inline]
     pub(crate) fn reference_id(&self) -> *const () {

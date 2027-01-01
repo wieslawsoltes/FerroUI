@@ -119,6 +119,7 @@ fn alignment_offsets(alignment: ChildrenAlignment, available: f64, required: f64
     }
 }
 
+#[ferroui_base::ferro_override]
 impl LayoutableImpl for VariableSizedWrapGrid {
     /// `MeasureOverride`: finds the cell size (`ComputeBounds`), places every child in the map
     /// (`CalculateOccupancyMap`), measures each child at the size of its tile and returns the

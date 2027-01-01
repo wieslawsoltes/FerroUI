@@ -54,6 +54,7 @@ ferroui_base::ferro_class_info!(InkCanvas {
 });
 ferro_impl_classes!(InkCanvas: StyledElementImpl, InteractiveImpl);
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for InkCanvas {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
@@ -80,12 +81,14 @@ impl FerroObjectImpl for InkCanvas {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl ControlImpl for InkCanvas {
     fn on_create_automation_peer(this: &Self) -> Ref<ferroui_controls::automation::peers::AutomationPeer> {
         InkCanvasAutomationPeer::new(this).upcast()
     }
 }
 
+#[ferroui_base::ferro_override]
 impl LayoutableImpl for InkCanvas {
     fn measure_override(_this: &Self, _available_size: Size) -> Size {
         Size::default()
@@ -98,6 +101,7 @@ impl LayoutableImpl for InkCanvas {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl VisualImpl for InkCanvas {
     fn on_attached_to_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
         Self::parent_on_attached_to_visual_tree(this, e);
@@ -153,6 +157,7 @@ impl VisualImpl for InkCanvas {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl InputElementImpl for InkCanvas {
     fn on_pointer_pressed(this: &Self, e: &PointerPressedEventArgs) {
         Self::parent_on_pointer_pressed(this, e);

@@ -222,6 +222,7 @@ ferro_class_info!(DiffuseMaterial {
     },
 });
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for DiffuseMaterial {
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         Self::parent_on_property_changed(this, change);
@@ -307,6 +308,7 @@ ferro_class_info!(SpecularMaterial {
     },
 });
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for SpecularMaterial {
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         Self::parent_on_property_changed(this, change);
@@ -392,6 +394,7 @@ ferro_class_info!(EmissiveMaterial {
     },
 });
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for EmissiveMaterial {
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         Self::parent_on_property_changed(this, change);
@@ -463,6 +466,7 @@ ferro_class_info!(MaterialGroup {
     },
 });
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for MaterialGroup {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);

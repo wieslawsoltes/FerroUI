@@ -261,6 +261,7 @@ ferroui_base::ferro_overrides! { impl FerroObjectImpl for Control {
     }
 } }
 
+#[ferroui_base::ferro_override]
 impl VisualImpl for Control {
     /// `render` is the one of the base class, and so is what a new size does to it: a class
     /// that draws nothing is not drawn again when it is resized (section 9.89).
@@ -289,6 +290,7 @@ impl VisualImpl for Control {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl InputElementImpl for Control {
     fn on_got_focus(this: &Self, e: &FocusChangedEventArgs) {
         Self::parent_on_got_focus(this, e);
@@ -389,6 +391,7 @@ impl InputElementImpl for Control {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl ControlImpl for Control {
     fn get_template_focus_target(this: &Self) -> Option<Ref<Control>> {
         Some(this.to_ref())

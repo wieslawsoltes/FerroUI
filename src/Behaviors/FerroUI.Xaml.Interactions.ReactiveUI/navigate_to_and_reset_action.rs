@@ -43,12 +43,14 @@ ferro_properties! {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl NavigateToAndResetActionImpl for NavigateToAndResetAction {
     fn resolve_view_model(this: &Self) -> Option<RoutableViewModel> {
         this.view_model_type.resolve()
     }
 }
 
+#[ferroui_base::ferro_override]
 impl StyledElementActionImpl for NavigateToAndResetAction {
     fn execute(this: &Self, _sender: Option<&BoxedValue>, parameter: Option<&BoxedValue>) -> Option<BoxedValue> {
         if !this.is_enabled() {

@@ -25,6 +25,7 @@ fn not_implemented() -> ! {
     panic!("The method or operation is not implemented.")
 }
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for InteropAutomationPeer {}
 
 ferroui_base::ferro_overrides! { impl AutomationPeerImpl for InteropAutomationPeer {

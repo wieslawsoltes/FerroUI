@@ -36,7 +36,7 @@ ferroui-themes-winui = { workspace = true }
 ferroui-markup-xaml = { workspace = true }
 ferroribbon = { workspace = true }
 ferroribbon-core = { workspace = true }
-ferroui-desktop = { path = "../../src/FerroUI.Desktop", default-features = false, optional = true }
+ferroui-desktop = { path = "../../src/FerroUI.Desktop", default-features = false, optional = true, features = ["linux-dbus"] }
 ferroui-headless = { workspace = true, optional = true }
 ferroui-skia = { workspace = true, optional = true }
 ferroui-platform-integration = { workspace = true, optional = true }

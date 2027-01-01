@@ -61,6 +61,7 @@ ferroui_base::ferro_overrides! { impl StyledElementImpl for ToolTabStrip {
         Self::TYPE
     }
 } }
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for ToolTabStrip {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
@@ -77,11 +78,13 @@ impl FerroObjectImpl for ToolTabStrip {
         }
     }
 }
+#[ferroui_base::ferro_override]
 impl ControlImpl for ToolTabStrip {
     fn on_create_automation_peer(this: &Self) -> Ref<AutomationPeer> {
         ToolTabStripAutomationPeer::new(this).upcast()
     }
 }
+#[ferroui_base::ferro_override]
 impl TemplatedControlImpl for ToolTabStrip {
     fn on_apply_template(this: &Self, e: &TemplateAppliedEventArgs) {
         Self::parent_on_apply_template(this, e);
@@ -135,6 +138,7 @@ impl TemplatedControlImpl for ToolTabStrip {
         this.update_borders();
     }
 }
+#[ferroui_base::ferro_override]
 impl VisualImpl for ToolTabStrip {
     fn on_detached_from_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
         Self::parent_on_detached_from_visual_tree(this, e);
@@ -148,6 +152,7 @@ impl VisualImpl for ToolTabStrip {
         this.attach_scroll_viewer_wheel(scroll.as_deref());
     }
 }
+#[ferroui_base::ferro_override]
 impl ItemsControlImpl for ToolTabStrip {
     fn prepare_container_for_item_override(
         this: &Self,

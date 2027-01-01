@@ -56,6 +56,7 @@ ferro_properties! {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl TemplatedControlImpl for HamburgerMenu {
     fn on_apply_template(this: &Self, e: &TemplateAppliedEventArgs) {
         Self::parent_on_apply_template(this, e);
@@ -75,6 +76,7 @@ impl TemplatedControlImpl for HamburgerMenu {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl ControlImpl for HamburgerMenu {
     fn on_loaded(this: &Self, e: &RoutedEventArgs) {
         Self::parent_on_loaded(this, e);
@@ -86,6 +88,7 @@ impl ControlImpl for HamburgerMenu {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for HamburgerMenu {
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         Self::parent_on_property_changed(this, change);

@@ -599,7 +599,7 @@ struct SharedValue<T> {
 
 /// What the shared code cannot know of a value without its type.
 struct SharedForm {
-    type_id: fn() -> TypeId,
+    type_id: TypeId,
     /// Whether two values of the type are equal.
     equals: unsafe fn(NonNull<SharedHead>, NonNull<SharedHead>) -> bool,
     /// Drops a value nobody has any more, and leaves its memory.
@@ -622,13 +622,13 @@ impl SharedForm {
             // SAFETY: the caller's.
             unsafe { std::ptr::drop_in_place(&raw mut (*this.cast::<SharedValue<T>>().as_ptr()).value) };
         }
-        Self { type_id: TypeId::of::<T>, equals: equals::<T>, drop_value: drop_value::<T>, layout: Layout::new::<SharedValue<T>>() }
+        Self { type_id: TypeId::of::<T>(), equals: equals::<T>, drop_value: drop_value::<T>, layout: Layout::new::<SharedValue<T>>() }
     }
 
     /// Whether both are the form of one type, which may have more than one.
     #[inline]
     fn is_of_type_of(&'static self, other: &'static Self) -> bool {
-        std::ptr::eq(self, other) || (self.type_id)() == (other.type_id)()
+        std::ptr::eq(self, other) || self.type_id == other.type_id
     }
 }
 
@@ -692,7 +692,7 @@ impl StoredShared {
     /// The value, which is one of the type `T`: the store gives a property the values it was given.
     #[inline]
     pub fn get<T: 'static>(&self) -> &T {
-        if (self.head().form.type_id)() != TypeId::of::<T>() {
+        if self.head().form.type_id != TypeId::of::<T>() {
             Self::foreign();
         }
         // SAFETY: the value is of the type `T`.
@@ -706,7 +706,7 @@ impl StoredShared {
     #[doc(hidden)]
     #[inline]
     pub unsafe fn get_trusted<T: 'static>(&self) -> &T {
-        debug_assert!((self.head().form.type_id)() == TypeId::of::<T>());
+        debug_assert!(self.head().form.type_id == TypeId::of::<T>());
         // SAFETY: the caller's; the value lives as long as `self` has it.
         unsafe { &self.0.cast::<SharedValue<T>>().as_ref().value }
     }

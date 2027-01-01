@@ -26,6 +26,7 @@ impl NewApplication for App {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl ApplicationImpl for App {
     /// `Initialize()`.
     fn initialize(this: &Self) {

@@ -49,7 +49,7 @@ fn is_focus_scope_slot(this: &InputElement) -> bool {
 
 fn keyboard_navigation_slot(this: &InputElement) -> Option<&dyn ICustomKeyboardNavigation> {
     if !implements(this.upcast(), KEYBOARD_NAVIGATION) {
-        return (original_table(this).as_custom_keyboard_navigation)(this);
+        return (original_table(this).cold.as_custom_keyboard_navigation)(this);
     }
     // SAFETY: the type has the form of its one field.
     Some(unsafe { &*std::ptr::from_ref(this).cast::<NetNavigation>() })
@@ -130,6 +130,8 @@ pub(crate) unsafe fn patch(table: *mut u8, object: &FerroObject) {
         // SAFETY: as above.
         let input = unsafe { &mut *(table as *mut <InputElement as ObjectType>::VTable) };
         input.is_focus_scope = is_focus_scope_slot;
-        input.as_custom_keyboard_navigation = keyboard_navigation_slot;
+        let mut cold = *input.cold;
+        cold.as_custom_keyboard_navigation = keyboard_navigation_slot;
+        input.cold = Box::leak(Box::new(cold));
     }
 }

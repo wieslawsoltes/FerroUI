@@ -23,6 +23,7 @@ ferroui_base::ferro_class_info!(CalendarAutomationPeer {
     ]
 });
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for CalendarAutomationPeer {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);

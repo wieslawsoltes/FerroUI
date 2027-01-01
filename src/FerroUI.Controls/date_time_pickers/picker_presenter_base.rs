@@ -38,6 +38,7 @@ ferro_impl_classes!(
     TemplatedControlImpl
 );
 
+#[ferroui_base::ferro_override]
 impl PickerPresenterBaseImpl for PickerPresenterBase {
     fn on_confirmed(this: &Self) {
         for (_, handler) in this.confirmed.snapshot().iter() {

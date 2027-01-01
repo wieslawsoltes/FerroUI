@@ -496,6 +496,7 @@ struct TestLayoutable {
 ferro_class!(TestLayoutable: Layoutable);
 ferro_impl_classes!(TestLayoutable: FerroObjectImpl, StyledElementImpl, VisualImpl);
 
+#[ferroui_base::ferro_override]
 impl LayoutableImpl for TestLayoutable {
     fn measure_override(this: &Self, available_size: Size) -> Size {
         this.measure_size.set(available_size);

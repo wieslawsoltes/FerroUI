@@ -257,9 +257,9 @@ const _: () = {
     use crate::utilities::OptionCell;
     use crate::{Ref, WeakRef};
     use std::mem::size_of;
-    assert!(size_of::<Ref<Visual>>() == 2 * size_of::<usize>() && size_of::<OptionCell<WeakRef<Visual>>>() == 2 * size_of::<usize>());
+    assert!(size_of::<Ref<Visual>>() == size_of::<usize>() && size_of::<OptionCell<WeakRef<Visual>>>() == size_of::<usize>());
     assert!(size_of::<std::cell::OnceCell<crate::collections::FerroList<Ref<Visual>>>>() == size_of::<usize>());
-    assert!(size_of::<OptionCell<Ref<Visual>>>() == 2 * size_of::<usize>());
+    assert!(size_of::<OptionCell<Ref<Visual>>>() == size_of::<usize>());
 };
 
 /// The functions of a binding FerroUI calls.

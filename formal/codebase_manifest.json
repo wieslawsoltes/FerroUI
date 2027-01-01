@@ -632,7 +632,7 @@
     {
       "path": "src/FerroUI.FreeDesktop",
       "domain": "platformOs",
-      "fileCount": 77,
+      "fileCount": 78,
       "primaryLaw": "FerroLean.Src.FerroUIFreeDesktop.RootPart01.freedesktop_relative_to_preserves_size"
     },
     {

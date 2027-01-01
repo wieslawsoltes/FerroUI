@@ -33,6 +33,7 @@ ferro_impl_classes!(
     PanelImpl
 );
 
+#[ferroui_base::ferro_override]
 impl LayoutableImpl for CenteredTabPanel {
     fn measure_override(this: &Self, available_size: Size) -> Size {
         let children = this.children().snapshot();

@@ -20,12 +20,15 @@ ferro_class_info!(RepeaterAutomationPeer {
         constructors: [(Ref<ItemsRepeater>) => |owner: Ref<ItemsRepeater>| RepeaterAutomationPeer::new(&owner)],
     },
 });
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for RepeaterAutomationPeer {}
+#[ferroui_base::ferro_override]
 impl AutomationPeerImpl for RepeaterAutomationPeer {
     fn get_automation_control_type_core(_this: &Self) -> AutomationControlType {
         AutomationControlType::Group
     }
 }
+#[ferroui_base::ferro_override]
 impl ControlAutomationPeerImpl for RepeaterAutomationPeer {
     fn get_children_core(this: &Self) -> Option<Vec<Ref<AutomationPeer>>> {
         let owner = this.owner();

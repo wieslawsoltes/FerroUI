@@ -61,6 +61,7 @@ ferro_class_info!(MaterialSegmentedGroup {
 });
 ferro_impl_classes!(MaterialSegmentedGroup: StyledElementImpl, InteractiveImpl);
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for MaterialSegmentedGroup {
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         Self::parent_on_property_changed(this, change);
@@ -71,17 +72,20 @@ impl FerroObjectImpl for MaterialSegmentedGroup {
         }
     }
 }
+#[ferroui_base::ferro_override]
 impl VisualImpl for MaterialSegmentedGroup {
     fn on_attached_to_visual_tree(this: &Self, event: &VisualTreeAttachmentEventArgs) {
         Self::parent_on_attached_to_visual_tree(this, event);
         this.refresh(None);
     }
 }
+#[ferroui_base::ferro_override]
 impl ControlImpl for MaterialSegmentedGroup {
     fn on_create_automation_peer(this: &Self) -> Ref<AutomationPeer> {
         MaterialSegmentedGroupAutomationPeer::new(this).upcast()
     }
 }
+#[ferroui_base::ferro_override]
 impl PanelImpl for MaterialSegmentedGroup {
     fn children_changed(this: &Self, event: &NotifyCollectionChangedEventArgs<'_, Ref<Control>>) {
         for child in event.new_items {
@@ -99,6 +103,7 @@ impl PanelImpl for MaterialSegmentedGroup {
         this.refresh(None);
     }
 }
+#[ferroui_base::ferro_override]
 impl InputElementImpl for MaterialSegmentedGroup {
     fn on_key_down(this: &Self, event: &KeyEventArgs) {
         Self::parent_on_key_down(this, event);
@@ -158,6 +163,7 @@ impl InputElementImpl for MaterialSegmentedGroup {
         }
     }
 }
+#[ferroui_base::ferro_override]
 impl LayoutableImpl for MaterialSegmentedGroup {
     fn measure_override(this: &Self, available: Size) -> Size {
         this.refresh(None);
@@ -485,6 +491,7 @@ ferro_class_info!(MaterialSegmentedGroupAutomationPeer {
     interfaces: [Rc<dyn ISelectionProvider> => MaterialSegmentedGroupAutomationPeer::provider]
 });
 ferro_impl_classes!(MaterialSegmentedGroupAutomationPeer: FerroObjectImpl, ControlAutomationPeerImpl);
+#[ferroui_base::ferro_override]
 impl AutomationPeerImpl for MaterialSegmentedGroupAutomationPeer {
     fn get_automation_control_type_core(_: &Self) -> AutomationControlType {
         AutomationControlType::Group

@@ -504,6 +504,7 @@ ferro_impl_classes!(ReentrantView:
     StyledElementImpl, VisualImpl, LayoutableImpl, InteractiveImpl,
     InputElementImpl, ControlImpl, RichTextBlockImpl);
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for ReentrantView {
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         if change.property() == RichTextBlock::overflow_content_target_property().as_property() {
@@ -611,6 +612,7 @@ ferro_impl_classes!(InvalidatingOverflow:
     FerroObjectImpl, StyledElementImpl, VisualImpl, InteractiveImpl,
     InputElementImpl, ControlImpl, RichTextBlockImpl);
 
+#[ferroui_base::ferro_override]
 impl LayoutableImpl for InvalidatingOverflow {
     fn on_measure_invalidated(this: &Self) {
         Self::parent_on_measure_invalidated(this);

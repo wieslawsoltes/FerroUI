@@ -121,6 +121,7 @@ impl TouchDiagnosticsPad {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl VisualImpl for TouchDiagnosticsPad {
     fn render(this: &Self, context: &mut DrawingContext) {
         let bounds = Rect::from_size(this.bounds().size());

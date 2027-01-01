@@ -49,6 +49,7 @@ ferro_class_info!(TextSelectionHandle {
 
 ferro_impl_classes!(TextSelectionHandle: FerroObjectImpl, StyledElementImpl, VisualImpl, InteractiveImpl);
 
+#[ferroui_base::ferro_override]
 impl TemplatedControlImpl for TextSelectionHandle {
     fn on_apply_template(this: &Self, e: &TemplateAppliedEventArgs) {
         Self::parent_on_apply_template(this, e);
@@ -71,6 +72,7 @@ impl TemplatedControlImpl for TextSelectionHandle {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl ControlImpl for TextSelectionHandle {
     fn on_size_changed(this: &Self, e: &SizeChangedEventArgs) {
         Self::parent_on_size_changed(this, e);
@@ -91,6 +93,7 @@ impl ControlImpl for TextSelectionHandle {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl ThumbImpl for TextSelectionHandle {
     fn on_drag_started(this: &Self, e: &VectorEventArgs) {
         Self::parent_on_drag_started(this, e);
@@ -119,6 +122,7 @@ impl ThumbImpl for TextSelectionHandle {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl LayoutableImpl for TextSelectionHandle {
     fn arrange_core(this: &Self, final_rect: Rect) {
         this.update_handle_classes();
@@ -127,6 +131,7 @@ impl LayoutableImpl for TextSelectionHandle {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl InputElementImpl for TextSelectionHandle {
     fn on_pointer_capture_lost(this: &Self, e: &PointerCaptureLostEventArgs) {
         if let Some(last_point) = this.last_point.get() {

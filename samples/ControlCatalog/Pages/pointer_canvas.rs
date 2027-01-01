@@ -170,6 +170,7 @@ ferro_properties! {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for PointerCanvas {
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         Self::parent_on_property_changed(this, change);
@@ -181,6 +182,7 @@ impl FerroObjectImpl for PointerCanvas {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl VisualImpl for PointerCanvas {
     fn on_attached_to_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
         Self::parent_on_attached_to_visual_tree(this, e);
@@ -234,6 +236,7 @@ impl VisualImpl for PointerCanvas {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl InputElementImpl for PointerCanvas {
     fn on_pointer_pressed(this: &Self, e: &PointerPressedEventArgs) {
         Self::parent_on_pointer_pressed(this, e);

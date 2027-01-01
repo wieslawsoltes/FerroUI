@@ -535,6 +535,7 @@ pub struct RegOld {
 
 ferro_class!(RegOld: FerroObject);
 
+#[crate::ferro_override]
 impl FerroObjectImpl for RegOld {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);

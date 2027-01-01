@@ -54,6 +54,7 @@ impl Drop for DecrementCountGuard<'_> {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for RefreshContainer {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
@@ -132,6 +133,7 @@ impl FerroObjectImpl for RefreshContainer {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl TemplatedControlImpl for RefreshContainer {
     fn on_apply_template(this: &Self, e: &TemplateAppliedEventArgs) {
         Self::parent_on_apply_template(this, e);

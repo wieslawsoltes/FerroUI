@@ -17,6 +17,7 @@ ferro_class!(Bold: Span);
 ferroui_base::ferro_class_info!(Bold { new: Bold::new });
 ferro_impl_classes!(Bold: StyledElementImpl, TextElementImpl, InlineImpl);
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for Bold {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);

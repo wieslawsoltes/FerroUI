@@ -13,3 +13,14 @@ pub mod enums {
 
 }
 
+/// Calls `ferroui_freedesktop::IM_MODULE_VARIABLE` (generated; see `include/ferroui_freedesktop.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_freedesktop_im_module_variable(buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let result = ::ferroui_freedesktop::IM_MODULE_VARIABLE;
+        buffer.set(result)?;
+        Ok(())
+    })
+}
+

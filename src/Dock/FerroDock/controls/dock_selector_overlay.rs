@@ -30,6 +30,7 @@ pub struct DockSelectorOverlay {
 ferro_class!(DockSelectorOverlay:TemplatedControl);
 ferro_class_info!(DockSelectorOverlay {new:DockSelectorOverlay::new,markup:{attributes:[PseudoClasses(":open"),TemplatePart("PART_ItemsList",type(Ref<ListBox>))]}});
 ferro_impl_classes!(DockSelectorOverlay:StyledElementImpl,VisualImpl,LayoutableImpl,InteractiveImpl,InputElementImpl);
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for DockSelectorOverlay {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
@@ -78,11 +79,13 @@ impl FerroObjectImpl for DockSelectorOverlay {
         }
     }
 }
+#[ferroui_base::ferro_override]
 impl ControlImpl for DockSelectorOverlay {
     fn on_create_automation_peer(this: &Self) -> Ref<AutomationPeer> {
         DockSelectorOverlayAutomationPeer::new(this).upcast()
     }
 }
+#[ferroui_base::ferro_override]
 impl TemplatedControlImpl for DockSelectorOverlay {
     fn on_apply_template(this: &Self, e: &TemplateAppliedEventArgs) {
         Self::parent_on_apply_template(this, e);

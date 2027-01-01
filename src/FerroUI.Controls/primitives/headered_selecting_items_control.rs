@@ -70,6 +70,7 @@ ferroui_base::ferro_overrides! { impl StyledElementImpl for HeaderedSelectingIte
     }
 } }
 
+#[ferroui_base::ferro_override]
 impl HeaderedSelectingItemsControlImpl for HeaderedSelectingItemsControl {
     fn register_content_presenter(this: &Self, presenter: &ContentPresenter) -> bool {
         if presenter.name().as_deref() == Some("PART_HeaderPresenter") {

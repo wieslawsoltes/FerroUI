@@ -276,7 +276,9 @@ pub(crate) struct ForeignAutomationPeer {
 
 ferro_class!(ForeignAutomationPeer: ControlAutomationPeer);
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for ForeignAutomationPeer {}
+#[ferroui_base::ferro_override]
 impl ControlAutomationPeerImpl for ForeignAutomationPeer {}
 
 impl ForeignAutomationPeer {
@@ -295,6 +297,7 @@ impl ForeignAutomationPeer {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl AutomationPeerImpl for ForeignAutomationPeer {
     fn get_name_core(this: &Self) -> Option<String> {
         let named = Self::parent_get_name_core(this);

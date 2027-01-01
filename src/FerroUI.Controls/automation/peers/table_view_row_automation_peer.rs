@@ -20,6 +20,7 @@ pub struct TableViewRowAutomationPeer {
 ferro_class!(TableViewRowAutomationPeer: ListItemAutomationPeer);
 ferroui_base::ferro_class_info!(TableViewRowAutomationPeer {});
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for TableViewRowAutomationPeer {}
 ferroui_base::ferro_impl_classes!(TableViewRowAutomationPeer: ControlAutomationPeerImpl);
 

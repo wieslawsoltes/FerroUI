@@ -29,6 +29,7 @@ ferro_class! {
 
 ferroui_base::ferro_impl_classes!(AttachedToLogicalTreeTriggerBase: FerroObjectImpl, StyledElementImpl);
 
+#[ferroui_base::ferro_override]
 impl AttachedToLogicalTreeTriggerBaseImpl for AttachedToLogicalTreeTriggerBase {
     fn on_attached_to_logical_tree_override(_this: &Self) -> Rc<dyn IDisposable> {
         panic!(

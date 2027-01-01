@@ -16,6 +16,7 @@ ferro_class!(LineBreak: Inline);
 ferroui_base::ferro_class_info!(LineBreak { new: LineBreak::new });
 ferro_impl_classes!(LineBreak: FerroObjectImpl, StyledElementImpl, TextElementImpl);
 
+#[ferroui_base::ferro_override]
 impl InlineImpl for LineBreak {
     fn build_text_run(this: &Self, text_runs: &mut Vec<Rc<dyn TextRun>>) {
         let text_run_properties = this.create_text_run_properties();

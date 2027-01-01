@@ -30,9 +30,12 @@ ferroui_base::ferro_class_info!(MapControlAutomationPeer {
     interfaces: [Rc<dyn IScrollProvider> => MapControlAutomationPeer::as_scroll_provider]
 });
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for MapControlAutomationPeer {}
+#[ferroui_base::ferro_override]
 impl ControlAutomationPeerImpl for MapControlAutomationPeer {}
 
+#[ferroui_base::ferro_override]
 impl AutomationPeerImpl for MapControlAutomationPeer {
     fn get_automation_control_type_core(_this: &Self) -> AutomationControlType {
         AutomationControlType::Pane

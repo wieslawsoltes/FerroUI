@@ -29,6 +29,7 @@ ferroui_base::ferro_impl_classes!(
     TemplatedControlImpl
 );
 
+#[ferroui_base::ferro_override]
 impl TreeDataGridRowImpl for RecordingRow {
     fn on_realized(this: &Self, row_index: i32) {
         this.events.borrow_mut().push(format!("realized:{row_index}:{}", this.row_index()));

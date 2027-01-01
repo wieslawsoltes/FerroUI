@@ -72,6 +72,7 @@ ferroui_base::ferro_overrides! { impl StyledElementImpl for SelectorBarItem {
     }
 } }
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for SelectorBarItem {
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         Self::parent_on_property_changed(this, change);
@@ -197,6 +198,7 @@ ferroui_base::ferro_overrides! { impl StyledElementImpl for SelectorBar {
     }
 } }
 
+#[ferroui_base::ferro_override]
 impl ItemsControlImpl for SelectorBar {
     fn create_container_for_item_override(
         _this: &Self,
@@ -212,6 +214,7 @@ impl ItemsControlImpl for SelectorBar {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl InputElementImpl for SelectorBar {
     /// `OnGotFocus`: a bar that gets the focus without a selection selects the focused item, or
     /// else its first focusable item.

@@ -28,6 +28,7 @@ crate::ferro_overrides! { impl FerroObjectImpl for RotateTransform {
     }
 } }
 
+#[crate::ferro_override]
 impl TransformImpl for RotateTransform {
     fn value(this: &Self) -> Matrix {
         let (center_x, center_y) = (this.center_x(), this.center_y());

@@ -323,6 +323,7 @@ ferro_impl_classes!(
     TemplatedControlImpl
 );
 
+#[ferroui_base::ferro_override]
 impl PageImpl for BackHandlingPage {
     fn on_system_back_button_pressed(this: &Self) -> bool {
         this.back_button_press_count.set(this.back_button_press_count.get() + 1);
@@ -362,6 +363,7 @@ ferro_impl_classes!(
     TemplatedControlImpl
 );
 
+#[ferroui_base::ferro_override]
 impl PageImpl for CancellingPage {
     fn on_navigating_from(_this: &Self, args: &NavigatingFromEventArgs) {
         args.set_cancel(true);

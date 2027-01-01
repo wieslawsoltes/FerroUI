@@ -100,6 +100,7 @@ ferro_class! {
 
 ferroui_base::ferro_impl_classes!(StyledElementBehavior: FerroObjectImpl, StyledElementImpl);
 
+#[ferroui_base::ferro_override]
 impl StyledElementBehaviorImpl for StyledElementBehavior {
     fn on_attached(_this: &Self) {}
 

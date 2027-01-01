@@ -396,6 +396,7 @@ ferro_properties! {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for ContentDialog {
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         Self::parent_on_property_changed(this, change);
@@ -414,6 +415,7 @@ impl FerroObjectImpl for ContentDialog {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl VisualImpl for ContentDialog {
     /// A dialog taken out of its window (the window closed) ends with no result, so that nothing
     /// waits for it forever.
@@ -425,6 +427,7 @@ impl VisualImpl for ContentDialog {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl LayoutableImpl for ContentDialog {
     /// The dialog covers the overlay layer that measures it.
     fn measure_override(this: &Self, available_size: Size) -> Size {
@@ -437,6 +440,7 @@ impl LayoutableImpl for ContentDialog {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl InputElementImpl for ContentDialog {
     /// `ProcessLayoutRootKey`: Escape closes the dialog and Enter invokes its default button.
     fn on_key_down(this: &Self, e: &KeyEventArgs) {
@@ -463,6 +467,7 @@ impl InputElementImpl for ContentDialog {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl TemplatedControlImpl for ContentDialog {
     fn on_apply_template(this: &Self, e: &TemplateAppliedEventArgs) {
         Self::parent_on_apply_template(this, e);

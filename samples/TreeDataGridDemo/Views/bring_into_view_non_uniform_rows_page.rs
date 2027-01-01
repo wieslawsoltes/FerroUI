@@ -52,6 +52,7 @@ ferro_class_info!(BringIntoViewNonUniformRowsPage {
 });
 xaml_class!(BringIntoViewNonUniformRowsPage, "/Views/BringIntoViewNonUniformRowsPage.xaml");
 
+#[ferroui_base::ferro_override]
 impl StyledElementImpl for BringIntoViewNonUniformRowsPage {
     fn on_data_context_changed(this: &Self) {
         Self::parent_on_data_context_changed(this);

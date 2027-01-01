@@ -95,6 +95,7 @@ ferroui_base::ferro_properties! { impl TreeDataGridCellsPresenter {
     );
 } }
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for TreeDataGridCellsPresenter {
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         Self::parent_on_property_changed(this, change);
@@ -120,6 +121,7 @@ ferroui_base::ferro_overrides! { impl StyledElementImpl for TreeDataGridCellsPre
     }
 } }
 
+#[ferroui_base::ferro_override]
 impl VisualImpl for TreeDataGridCellsPresenter {
     fn on_attached_to_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
         Self::parent_on_attached_to_visual_tree(this, e);
@@ -137,6 +139,7 @@ impl VisualImpl for TreeDataGridCellsPresenter {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl LayoutableImpl for TreeDataGridCellsPresenter {
     fn measure_override(this: &Self, available_size: Size) -> Size {
         if this.row_index.get() == -1 {
@@ -160,6 +163,7 @@ impl LayoutableImpl for TreeDataGridCellsPresenter {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl TreeDataGridCellsPresenterImpl for TreeDataGridCellsPresenter {
     fn measure_element(this: &Self, index: i32, element: &Ref<Control>, available_size: Size) -> Size {
         let columns = this.items().expect("the columns of the cells presenter");

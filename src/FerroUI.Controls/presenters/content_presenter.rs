@@ -55,6 +55,7 @@ ferro_class!(ContentPresenter: Control);
 ferroui_base::ferro_class_info!(ContentPresenter { new: ContentPresenter::new });
 ferro_impl_classes!(ContentPresenter: InteractiveImpl, InputElementImpl, ControlImpl);
 
+#[ferroui_base::ferro_override]
 impl VisualImpl for ContentPresenter {
     fn clip_to_bounds_radius(this: &Self) -> Option<CornerRadius> {
         Some(this.corner_radius())
@@ -142,6 +143,7 @@ ferroui_base::ferro_overrides! { impl StyledElementImpl for ContentPresenter {
     }
 } }
 
+#[ferroui_base::ferro_override]
 impl LayoutableImpl for ContentPresenter {
     #[optimize(speed)]
     fn apply_template(this: &Self) {

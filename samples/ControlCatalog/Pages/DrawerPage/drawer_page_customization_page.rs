@@ -144,6 +144,7 @@ ferro_class_info!(DrawerPageCustomizationPage {
 });
 xaml_class!(DrawerPageCustomizationPage, "/Pages/DrawerPage/DrawerPageCustomizationPage.xaml");
 
+#[ferroui_base::ferro_override]
 impl ControlImpl for DrawerPageCustomizationPage {
     fn on_loaded(this: &Self, e: &RoutedEventArgs) {
         Self::parent_on_loaded(this, e);

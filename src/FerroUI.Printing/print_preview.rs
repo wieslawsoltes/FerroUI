@@ -193,6 +193,7 @@ ferro_properties! { impl PrintPreview, also [
     }
 }
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for PrintPreview {
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         Self::parent_on_property_changed(this, change);
@@ -218,6 +219,7 @@ impl FerroObjectImpl for PrintPreview {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl LayoutableImpl for PrintPreview {
     fn arrange_override(this: &Self, final_size: Size) -> Size {
         let size = Self::parent_arrange_override(this, final_size);
@@ -227,6 +229,7 @@ impl LayoutableImpl for PrintPreview {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl TemplatedControlImpl for PrintPreview {
     fn on_apply_template(this: &Self, e: &TemplateAppliedEventArgs) {
         Self::parent_on_apply_template(this, e);
@@ -732,6 +735,7 @@ impl PrintPreviewPage {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl LayoutableImpl for PrintPreviewPage {
     fn measure_override(this: &Self, _available_size: Size) -> Size {
         let Some(owner) = this.owner() else { return Size::new(0.0, 0.0) };
@@ -741,6 +745,7 @@ impl LayoutableImpl for PrintPreviewPage {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl VisualImpl for PrintPreviewPage {
     fn render(this: &Self, context: &mut DrawingContext) {
         let bounds = Rect::from_size(this.bounds().size());

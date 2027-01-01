@@ -115,6 +115,7 @@ ferro_class_info!(MainView {
 });
 xaml_class!(MainView, "/MainView.xaml");
 
+#[ferroui_base::ferro_override]
 impl StyledElementImpl for MainView {
     fn style_key_override(_this: &Self) -> &'static TypeInfo {
         MainView::TYPE
@@ -130,6 +131,7 @@ impl StyledElementImpl for MainView {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl VisualImpl for MainView {
     fn on_attached_to_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
         Self::parent_on_attached_to_visual_tree(this, e);
@@ -178,6 +180,7 @@ impl VisualImpl for MainView {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl InputElementImpl for MainView {
     fn on_got_focus(this: &Self, e: &FocusChangedEventArgs) {
         Self::parent_on_got_focus(this, e);

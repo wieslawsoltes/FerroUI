@@ -53,6 +53,7 @@ ferroui_base::ferro_overrides! {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl OpenFolderPickerBehaviorBaseImpl for OpenFolderPickerBehaviorBase {
     fn on_pick(this: &Self, args: &FolderPickerEventArgs) {
         for (_, handler) in this.pick.snapshot().iter() {

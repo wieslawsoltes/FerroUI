@@ -56,6 +56,7 @@ ferro_impl_classes!(
 
 impl IFocusScope for MenuBase {}
 
+#[ferroui_base::ferro_override]
 impl VisualImpl for MenuBase {
     fn on_attached_to_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
         Self::parent_on_attached_to_visual_tree(this, e);
@@ -68,6 +69,7 @@ impl VisualImpl for MenuBase {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl InputElementImpl for MenuBase {
     fn is_focus_scope(_this: &Self) -> bool {
         true
@@ -78,6 +80,7 @@ impl InputElementImpl for MenuBase {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl ItemsControlImpl for MenuBase {
     fn create_container_for_item_override(
         _this: &Self,
@@ -93,6 +96,7 @@ impl ItemsControlImpl for MenuBase {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl MenuBaseImpl for MenuBase {
     fn close(_this: &Self) {
         ferroui_base::refuse!(NotSupported, return, "MenuBase is abstract.")

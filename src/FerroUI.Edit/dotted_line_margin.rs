@@ -58,12 +58,14 @@ impl DottedLineMargin {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl LayoutableImpl for DottedLineMargin {
     fn measure_override(_: &Self, _: Size) -> Size {
         Size::new(Self::STROKE_WIDTH, 0.0)
     }
 }
 
+#[ferroui_base::ferro_override]
 impl VisualImpl for DottedLineMargin {
     fn render(this: &Self, context: &mut DrawingContext) {
         let Some(brush) = this.stroke() else {

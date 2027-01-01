@@ -17,6 +17,7 @@ ferro_class!(Underline: Span);
 ferroui_base::ferro_class_info!(Underline { new: Underline::new });
 ferro_impl_classes!(Underline: StyledElementImpl, TextElementImpl, InlineImpl);
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for Underline {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);

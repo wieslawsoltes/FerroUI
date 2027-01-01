@@ -250,6 +250,271 @@ class PgoPassTests(unittest.TestCase):
             self.assertEqual(order.read_text(encoding="utf-8").strip(), "")
             self.assertIn("hot_skipped=0", proc.stderr)
 
+    def test_v0_mangled_oop_trim_and_ferro_object_type(self):
+        # Rust v0 mangled symbols:
+        # - `_RNvMs_NtCs1234_12ferroui_base14property_store11StyledCodec10unregister`
+        # - `_RNvNtCs1234_12ferroui_base11type_system17FERRO_OBJECT_TYPE`
+        # - `_RNvNtCs1234_12ferroui_base8metadata6MARKUP`
+        v0_ir = """\
+target triple = "x86_64-unknown-linux-gnu"
+
+@_RNvNtCs1234_12ferroui_base8metadata6MARKUP = internal constant i64 99
+@_RNvNtCs1234_12ferroui_base11type_system17FERRO_OBJECT_TYPE = internal constant { ptr, i64 } {
+  ptr @_RNvNtCs1234_12ferroui_base8metadata6MARKUP,
+  i64 1
+}
+
+define internal void @_RNvMs_NtCs1234_12ferroui_base14property_store11StyledCodec10unregister(ptr %p) {
+entry:
+  store i64 42, ptr %p, align 8
+  ret void
+}
+
+define ptr @keep_roots(ptr %p) {
+entry:
+  call void @_RNvMs_NtCs1234_12ferroui_base14property_store11StyledCodec10unregister(ptr %p)
+  ret ptr @_RNvNtCs1234_12ferroui_base11type_system17FERRO_OBJECT_TYPE
+}
+"""
+        with tempfile.TemporaryDirectory(prefix="ferroui-pass-v0-") as tmp:
+            inp = Path(tmp) / "v0.ll"
+            out = Path(tmp) / "v0_out.ll"
+            inp.write_text(v0_ir, encoding="utf-8")
+            cmd = [
+                OPT_PATH,
+                f"--load-pass-plugin={PLUGIN_PATH}",
+                "-passes=ferroui-oop-trim,globaldce,verify",
+                "-S",
+                str(inp),
+                "-o",
+                str(out),
+            ]
+            proc = subprocess.run(cmd, text=True, capture_output=True, check=False)
+            self.assertEqual(proc.returncode, 0, f"opt failed:\n{proc.stderr}")
+            ir = out.read_text(encoding="utf-8")
+            self.assertIn("nulled_markup_slots=1", proc.stderr)
+            self.assertIn("cut_unregister_routes=1", proc.stderr)
+            self.assertNotIn("MARKUP", ir)
+            self.assertNotIn("store i64 42", ir)
+
+    def test_vfe_wpd_elides_noop_devirtualizes_monomorphic_and_nulls_dead_slots(self):
+        vfe_ir = """\
+target triple = "x86_64-unknown-linux-gnu"
+
+%VTable = type { ptr, ptr, ptr }
+
+define internal void @slot0_noop(ptr %self) {
+entry:
+  ret void
+}
+
+define internal i64 @slot1_mono(ptr %self, i64 %x) {
+entry:
+  %r = add i64 %x, 7
+  ret i64 %r
+}
+
+define internal void @slot2_dead(ptr %self) {
+entry:
+  store i64 999, ptr %self, align 8
+  ret void
+}
+
+@MyClass_VTABLE = internal constant %VTable {
+  ptr @slot0_noop,
+  ptr @slot1_mono,
+  ptr @slot2_dead
+}
+
+define i64 @dispatch(ptr %self, i64 %x) {
+entry:
+  %s0_ptr = getelementptr inbounds %VTable, ptr @MyClass_VTABLE, i32 0, i32 0
+  %f0 = load ptr, ptr %s0_ptr, align 8
+  call void %f0(ptr %self)
+  %s1_ptr = getelementptr inbounds %VTable, ptr @MyClass_VTABLE, i32 0, i32 1
+  %f1 = load ptr, ptr %s1_ptr, align 8
+  %res = call i64 %f1(ptr %self, i64 %x)
+  ret i64 %res
+}
+"""
+        with tempfile.TemporaryDirectory(prefix="ferroui-pass-vfe-") as tmp:
+            inp = Path(tmp) / "vfe.ll"
+            out = Path(tmp) / "vfe_out.ll"
+            inp.write_text(vfe_ir, encoding="utf-8")
+            cmd = [
+                OPT_PATH,
+                f"--load-pass-plugin={PLUGIN_PATH}",
+                "-passes=ferroui-vfe-wpd,globaldce,verify",
+                "-S",
+                str(inp),
+                "-o",
+                str(out),
+            ]
+            proc = subprocess.run(cmd, text=True, capture_output=True, check=False)
+            self.assertEqual(proc.returncode, 0, f"opt failed:\n{proc.stderr}")
+            ir = out.read_text(encoding="utf-8")
+            self.assertIn("noop_calls_elided=1", proc.stderr)
+            self.assertIn("devirt_calls=1", proc.stderr)
+            self.assertIn("call i64 @slot1_mono(", ir)
+            self.assertNotIn("define internal void @slot2_dead", ir)
+
+    def test_relative_vtables_lowers_to_pc_relative_i32_table(self):
+        rvt_ir = """\
+target triple = "x86_64-unknown-linux-gnu"
+
+%FlatVTable = type { ptr, ptr, ptr }
+
+define internal i64 @impl_a(i64 %x) {
+entry:
+  %r = add i64 %x, 1
+  ret i64 %r
+}
+
+define internal i64 @impl_b(i64 %x) {
+entry:
+  %r = add i64 %x, 2
+  ret i64 %r
+}
+
+@Leaf_VTABLE = internal constant %FlatVTable {
+  ptr @impl_a,
+  ptr @impl_b,
+  ptr null
+}
+
+define i64 @call_both(i64 %x) {
+entry:
+  %p0 = getelementptr inbounds %FlatVTable, ptr @Leaf_VTABLE, i32 0, i32 0
+  %f0 = load ptr, ptr %p0, align 8
+  %a = call i64 %f0(i64 %x)
+  %p1 = getelementptr inbounds %FlatVTable, ptr @Leaf_VTABLE, i32 0, i32 1
+  %f1 = load ptr, ptr %p1, align 8
+  %b = call i64 %f1(i64 %a)
+  ret i64 %b
+}
+"""
+        with tempfile.TemporaryDirectory(prefix="ferroui-pass-rvt-") as tmp:
+            inp = Path(tmp) / "rvt.ll"
+            out = Path(tmp) / "rvt_out.ll"
+            inp.write_text(rvt_ir, encoding="utf-8")
+            cmd = [
+                OPT_PATH,
+                f"--load-pass-plugin={PLUGIN_PATH}",
+                "-passes=ferroui-relative-vtables,verify",
+                "-S",
+                str(inp),
+                "-o",
+                str(out),
+            ]
+            proc = subprocess.run(cmd, text=True, capture_output=True, check=False)
+            self.assertEqual(proc.returncode, 0, f"opt failed:\n{proc.stderr}")
+            ir = out.read_text(encoding="utf-8")
+            self.assertIn("lowered 1 VTables (3 ptr->i32 slots", proc.stderr)
+            self.assertIn("@Leaf_VTABLE.relvt = internal unnamed_addr constant [3 x i32]", ir)
+            self.assertIn("@llvm.load.relative.i32", ir)
+            self.assertNotIn("@Leaf_VTABLE = internal constant", ir)
+
+    def test_vfe_wpd_preserves_non_call_loads_during_devirt(self):
+        vfe_ir = """\
+target triple = "x86_64-unknown-linux-gnu"
+
+%VTable = type { ptr, ptr }
+
+define internal i64 @slot0_mono(i64 %x) {
+entry:
+  %r = add i64 %x, 1
+  ret i64 %r
+}
+
+define internal void @slot1_identity(ptr %p) {
+entry:
+  ret void
+}
+
+@CmpClass_VTABLE = internal constant %VTable {
+  ptr @slot0_mono,
+  ptr @slot1_identity
+}
+
+define i1 @devirt_and_compare(i64 %x, ptr %expected) {
+entry:
+  %p0 = getelementptr inbounds %VTable, ptr @CmpClass_VTABLE, i32 0, i32 0
+  %f0 = load ptr, ptr %p0, align 8
+  %v = call i64 %f0(i64 %x)
+  %p1 = getelementptr inbounds %VTable, ptr @CmpClass_VTABLE, i32 0, i32 1
+  %f1 = load ptr, ptr %p1, align 8
+  %eq = icmp eq ptr %f1, %expected
+  ret i1 %eq
+}
+"""
+        with tempfile.TemporaryDirectory(prefix="ferroui-pass-vfe-noncall-") as tmp:
+            inp = Path(tmp) / "vfe_nc.ll"
+            out = Path(tmp) / "vfe_nc_out.ll"
+            inp.write_text(vfe_ir, encoding="utf-8")
+            cmd = [
+                OPT_PATH,
+                f"--load-pass-plugin={PLUGIN_PATH}",
+                "-passes=ferroui-vfe-wpd,verify",
+                "-S",
+                str(inp),
+                "-o",
+                str(out),
+            ]
+            proc = subprocess.run(cmd, text=True, capture_output=True, check=False)
+            self.assertEqual(proc.returncode, 0, f"opt failed:\n{proc.stderr}")
+            ir = out.read_text(encoding="utf-8")
+            # Slot 0 devirtualizes, while slot 1 (non-call identity load) MUST stay @slot1_identity, NOT null!
+            self.assertIn("call i64 @slot0_mono(", ir)
+            self.assertIn("ptr @slot1_identity", ir)
+
+    def test_relative_vtables_skips_macho(self):
+        macho_ir = """\
+target triple = "arm64-apple-macosx15.0.0"
+
+%FlatVTable = type { ptr, ptr }
+
+define internal i64 @impl_a(i64 %x) {
+entry:
+  ret i64 %x
+}
+
+define internal i64 @impl_b(i64 %x) {
+entry:
+  ret i64 %x
+}
+
+@Leaf_VTABLE = internal constant %FlatVTable {
+  ptr @impl_a,
+  ptr @impl_b
+}
+
+define i64 @call_a(i64 %x) {
+entry:
+  %p0 = getelementptr inbounds %FlatVTable, ptr @Leaf_VTABLE, i32 0, i32 0
+  %f0 = load ptr, ptr %p0, align 8
+  %r = call i64 %f0(i64 %x)
+  ret i64 %r
+}
+"""
+        with tempfile.TemporaryDirectory(prefix="ferroui-pass-rvt-macho-") as tmp:
+            inp = Path(tmp) / "rvt_macho.ll"
+            out = Path(tmp) / "rvt_macho_out.ll"
+            inp.write_text(macho_ir, encoding="utf-8")
+            cmd = [
+                OPT_PATH,
+                f"--load-pass-plugin={PLUGIN_PATH}",
+                "-passes=ferroui-relative-vtables,verify",
+                "-S",
+                str(inp),
+                "-o",
+                str(out),
+            ]
+            proc = subprocess.run(cmd, text=True, capture_output=True, check=False)
+            self.assertEqual(proc.returncode, 0, f"opt failed:\n{proc.stderr}")
+            ir = out.read_text(encoding="utf-8")
+            self.assertNotIn(".relvt", ir)
+            self.assertIn("@Leaf_VTABLE = internal constant", ir)
+
 
 def main() -> int:
     global PLUGIN_PATH, OPT_PATH

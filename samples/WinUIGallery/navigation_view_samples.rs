@@ -121,8 +121,10 @@ struct MenuItemTemplateSelector {
 
 ferro_class!(MenuItemTemplateSelector: DataTemplateSelector);
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for MenuItemTemplateSelector {}
 
+#[ferroui_base::ferro_override]
 impl DataTemplateSelectorImpl for MenuItemTemplateSelector {
     /// `SelectTemplateCore(item)`: a separator, a header, or else a category.
     fn select_template_core(this: &Self, item: Option<&BoxedValue>) -> Option<Rc<dyn IDataTemplate>> {

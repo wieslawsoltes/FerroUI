@@ -91,6 +91,7 @@ impl DrawingSurfaceDemoBaseImpl for DrawingSurfaceDemoBase {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl VisualImpl for DrawingSurfaceDemoBase {
     fn on_attached_to_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
         Self::parent_on_attached_to_visual_tree(this, e);
@@ -98,6 +99,7 @@ impl VisualImpl for DrawingSurfaceDemoBase {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl StyledElementImpl for DrawingSurfaceDemoBase {
     fn on_detached_from_logical_tree(this: &Self, e: &LogicalTreeAttachmentEventArgs) {
         if this.initialized.get() {
@@ -112,6 +114,7 @@ impl StyledElementImpl for DrawingSurfaceDemoBase {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for DrawingSurfaceDemoBase {
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         if change.property() == Visual::bounds_property().as_property() {

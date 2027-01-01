@@ -294,7 +294,27 @@ pub fn is_instance(value: &MarkupValue, target: ValueType) -> bool {
     if ValueTypes::is_assignable(ValueType::of_value(&**value), target) {
         return true;
     }
-    // Not the null of the form: the null of a nullable form is no instance (`isinst`).
+    // Check nullable wrapper forms via ValueTypes before falling back to MarkupType reflection:
+    // null of a nullable form is never an instance (`isinst`), while a non-null inner value
+    // assignable to `target` matches without requiring runtime MarkupType tables.
+    if ValueTypes::nullable_inner(ValueType::of_value(&**value)).is_some() {
+        let Some(inner) = ValueTypes::normalize(value.clone()) else {
+            return false;
+        };
+        if ValueTypes::is_assignable(ValueType::of_value(&*inner), target) {
+            return true;
+        }
+        if let Some(object) = ValueTypes::as_object(&*inner) {
+            let class = object.get_type();
+            if let Some((target_class, false)) = TypeInfo::find_by_handle(target.id()) {
+                return target_class.is_assignable_from(class);
+            }
+            if let Some(handle) = class.handle() {
+                return ValueTypes::is_assignable(ValueType::new(handle, class.name()), target);
+            }
+        }
+    }
+    // Fallback for multi-handle markup types when full MarkupType metadata is registered.
     MarkupType::find_by_handle(value.value_type_id())
         .filter(|markup| markup.handles.iter().any(|handle| handle().id() == target.id()))
         .is_some_and(|_| ValueTypes::normalize(value.clone()).is_some())
@@ -686,12 +706,9 @@ fn runtime_type_name(value: &BoxedValue) -> String {
     if let Some(object) = ValueTypes::as_object(&**value) {
         return object.get_type().full_name();
     }
-    match MarkupType::find_by_handle(value.value_type_id()) {
-        Some(markup) => markup.full_name(),
-        // A primitive by the name of the runtime library type it mirrors (`System.Int32`),
-        // as the run-time loader names the type of a value.
-        None => ValueTypes::type_full_name(ValueType::of_value(&**value)),
-    }
+    // `ValueTypes::type_full_name` resolves primitives (`System.Int32`), object classes,
+    // registered `MarkupType` handles (when reflection is linked), and Rust type names.
+    ValueTypes::type_full_name(ValueType::of_value(&**value))
 }
 
 /// `castclass` of a value of type `object` to the reference type with the

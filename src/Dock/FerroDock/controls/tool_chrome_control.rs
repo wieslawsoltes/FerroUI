@@ -48,6 +48,7 @@ ferro_class_info!(ToolChromeControl {new:ToolChromeControl::new,markup:{
     fields:[TitleProprty:&'static FerroProperty => (||ToolChromeControl::title_proprty().as_property())]
 }});
 ferro_impl_classes!(ToolChromeControl:StyledElementImpl,LayoutableImpl,InteractiveImpl,InputElementImpl,ContentControlImpl);
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for ToolChromeControl {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
@@ -64,11 +65,13 @@ impl FerroObjectImpl for ToolChromeControl {
         }
     }
 }
+#[ferroui_base::ferro_override]
 impl ControlImpl for ToolChromeControl {
     fn on_create_automation_peer(this: &Self) -> Ref<AutomationPeer> {
         ToolChromeControlAutomationPeer::new(this).upcast()
     }
 }
+#[ferroui_base::ferro_override]
 impl VisualImpl for ToolChromeControl {
     fn on_attached_to_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
         Self::parent_on_attached_to_visual_tree(this, e);
@@ -83,6 +86,7 @@ impl VisualImpl for ToolChromeControl {
         this.menu_lifetime.detach();
     }
 }
+#[ferroui_base::ferro_override]
 impl TemplatedControlImpl for ToolChromeControl {
     fn on_apply_template(this: &Self, e: &TemplateAppliedEventArgs) {
         Self::parent_on_apply_template(this, e);

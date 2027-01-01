@@ -26,6 +26,7 @@ ferro_class!(LinedFlowLayoutItemCollectionTransitionProvider: ItemCollectionTran
 ferro_class_info!(LinedFlowLayoutItemCollectionTransitionProvider {
     new: LinedFlowLayoutItemCollectionTransitionProvider::new
 });
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for LinedFlowLayoutItemCollectionTransitionProvider {}
 impl LinedFlowLayoutItemCollectionTransitionProvider {
     pub fn construct() -> Self {
@@ -41,6 +42,7 @@ impl LinedFlowLayoutItemCollectionTransitionProvider {
         self.animations.active_count()
     }
 }
+#[ferroui_base::ferro_override]
 impl ItemCollectionTransitionProviderImpl for LinedFlowLayoutItemCollectionTransitionProvider {
     fn should_animate_core(_this: &Self, _transition: Rc<ItemCollectionTransition>) -> bool {
         true

@@ -93,6 +93,7 @@ ferroui_base::ferro_properties! { impl TreeDataGridRow {
     );
 } }
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for TreeDataGridRow {
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         if change.property() == Self::is_selected_property().as_property() {
@@ -119,6 +120,7 @@ ferroui_base::ferro_overrides! { impl StyledElementImpl for TreeDataGridRow {
     }
 } }
 
+#[ferroui_base::ferro_override]
 impl VisualImpl for TreeDataGridRow {
     fn on_attached_to_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
         Self::parent_on_attached_to_visual_tree(this, e);
@@ -133,6 +135,7 @@ impl VisualImpl for TreeDataGridRow {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl InputElementImpl for TreeDataGridRow {
     fn on_pointer_pressed(this: &Self, e: &PointerPressedEventArgs) {
         Self::parent_on_pointer_pressed(this, e);
@@ -192,12 +195,14 @@ impl InputElementImpl for TreeDataGridRow {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl ControlImpl for TreeDataGridRow {
     fn on_create_automation_peer(this: &Self) -> Ref<AutomationPeer> {
         crate::automation::peers::TreeDataGridRowAutomationPeer::new(this).upcast()
     }
 }
 
+#[ferroui_base::ferro_override]
 impl TemplatedControlImpl for TreeDataGridRow {
     fn on_apply_template(this: &Self, e: &TemplateAppliedEventArgs) {
         let old_cells_presenter = this.cells_presenter.borrow_mut().take();
@@ -221,6 +226,7 @@ impl TemplatedControlImpl for TreeDataGridRow {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl TreeDataGridRowImpl for TreeDataGridRow {
     fn on_realized(_this: &Self, _row_index: i32) {}
 

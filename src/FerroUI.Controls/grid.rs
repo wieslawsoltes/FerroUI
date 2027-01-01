@@ -307,6 +307,7 @@ ferroui_base::ferro_impl_classes!(Grid: FerroObjectImpl);
 /// layout can see.
 const STAR_SHARE_SLACK: f64 = 1.0 / 65536.0;
 
+#[ferroui_base::ferro_override]
 impl LayoutableImpl for Grid {
     /// Content measurement.
     /// The measure hold of a grid (desktop-performance.md section 9.15), in two shapes:
@@ -814,6 +815,7 @@ impl LayoutableImpl for Grid {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl PanelImpl for Grid {
     fn children_changed(this: &Self, e: &NotifyCollectionChangedEventArgs<'_, Ref<Control>>) {
         this.set_cells_structure_dirty(true);
@@ -2995,6 +2997,7 @@ ferro_impl_classes!(
     ControlImpl
 );
 
+#[ferroui_base::ferro_override]
 impl VisualImpl for GridLinesRenderer {
     #[optimize(speed)]
     fn render(this: &Self, drawing_context: &mut ferroui_base::media::DrawingContext) {

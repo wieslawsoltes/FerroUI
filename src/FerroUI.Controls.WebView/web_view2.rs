@@ -774,6 +774,7 @@ impl WebView2 {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for WebView2 {
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         Self::parent_on_property_changed(this, change);
@@ -800,6 +801,7 @@ impl FerroObjectImpl for WebView2 {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl NativeControlHostImpl for WebView2 {
     fn create_native_control_core(
         this: &Self,
@@ -830,6 +832,7 @@ impl NativeControlHostImpl for WebView2 {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl VisualImpl for WebView2 {
     fn on_attached_to_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
         Self::parent_on_attached_to_visual_tree(this, e);
@@ -844,6 +847,7 @@ impl VisualImpl for WebView2 {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl LayoutableImpl for WebView2 {
     fn arrange_override(this: &Self, final_size: Size) -> Size {
         let path = this.frame_path.borrow();
@@ -862,6 +866,7 @@ impl LayoutableImpl for WebView2 {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl InputElementImpl for WebView2 {
     fn on_pointer_entered(this: &Self, e: &PointerEventArgs) {
         Self::parent_on_pointer_entered(this, e);

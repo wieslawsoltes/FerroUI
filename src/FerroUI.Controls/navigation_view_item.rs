@@ -59,6 +59,7 @@ ferro_impl_classes!(NavigationViewItemBase:
     ControlImpl, TemplatedControlImpl, ContentControlImpl
 );
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for NavigationViewItemBase {
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         Self::parent_on_property_changed(this, change);
@@ -233,6 +234,7 @@ ferro_class_info!(NavigationViewItem {
 });
 ferro_impl_classes!(NavigationViewItem: StyledElementImpl, InteractiveImpl, ContentControlImpl);
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for NavigationViewItem {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
@@ -293,6 +295,7 @@ impl FerroObjectImpl for NavigationViewItem {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl VisualImpl for NavigationViewItem {
     fn on_attached_to_visual_tree(this: &Self, args: &VisualTreeAttachmentEventArgs) {
         Self::parent_on_attached_to_visual_tree(this, args);
@@ -308,12 +311,14 @@ impl VisualImpl for NavigationViewItem {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl ControlImpl for NavigationViewItem {
     fn on_create_automation_peer(this: &Self) -> Ref<AutomationPeer> {
         NavigationViewItemAutomationPeer::new(this).upcast()
     }
 }
 
+#[ferroui_base::ferro_override]
 impl LayoutableImpl for NavigationViewItem {
     fn apply_template(this: &Self) {
         let template = this.template();
@@ -334,6 +339,7 @@ impl LayoutableImpl for NavigationViewItem {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl InputElementImpl for NavigationViewItem {
     fn on_key_down(this: &Self, args: &KeyEventArgs) {
         Self::parent_on_key_down(this, args);
@@ -421,6 +427,7 @@ impl InputElementImpl for NavigationViewItem {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl TemplatedControlImpl for NavigationViewItem {
     fn on_apply_template(this: &Self, args: &TemplateAppliedEventArgs) {
         let previous = this.moving_popup.replace(true);
@@ -1042,6 +1049,7 @@ ferro_class_info!(NavigationViewItemHeader {
 ferro_impl_classes!(NavigationViewItemHeader: FerroObjectImpl, StyledElementImpl, VisualImpl,
     LayoutableImpl, InteractiveImpl, InputElementImpl, ControlImpl, ContentControlImpl);
 
+#[ferroui_base::ferro_override]
 impl TemplatedControlImpl for NavigationViewItemHeader {
     fn on_apply_template(this: &Self, args: &TemplateAppliedEventArgs) {
         Self::parent_on_apply_template(this, args);
@@ -1110,6 +1118,7 @@ ferro_class_info!(NavigationViewItemSeparator {
 ferro_impl_classes!(NavigationViewItemSeparator: FerroObjectImpl, StyledElementImpl, VisualImpl,
     LayoutableImpl, InteractiveImpl, InputElementImpl, ControlImpl, ContentControlImpl);
 
+#[ferroui_base::ferro_override]
 impl TemplatedControlImpl for NavigationViewItemSeparator {
     fn on_apply_template(this: &Self, args: &TemplateAppliedEventArgs) {
         Self::parent_on_apply_template(this, args);

@@ -35,7 +35,7 @@ vello-gpu = ["ferroui-view/vello-gpu"]
 [dependencies]
 ferroui-base = { workspace = true }
 ferroui-view = { workspace = true, features = ["desktop-platform"] }
-ferroui-themes-winui = { workspace = true }
+ferroui-themes-winui = { path = "../../src/FerroUI.Themes.WinUI", default-features = false }
 ferroui-markup-xaml = { workspace = true }
 
 [build-dependencies]

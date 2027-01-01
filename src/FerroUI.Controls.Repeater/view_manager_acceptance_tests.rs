@@ -39,6 +39,7 @@ struct WindowLayout {
 }
 ferro_class!(WindowLayout: VirtualizingLayout);
 ferro_impl_classes!(WindowLayout: FerroObjectImpl, LayoutImpl);
+#[ferroui_base::ferro_override]
 impl VirtualizingLayoutImpl for WindowLayout {
     fn measure_override(
         this: &Self,
@@ -114,6 +115,7 @@ struct AllItemsLayout {
 }
 ferro_class!(AllItemsLayout: NonVirtualizingLayout);
 ferro_impl_classes!(AllItemsLayout: FerroObjectImpl, LayoutImpl);
+#[ferroui_base::ferro_override]
 impl NonVirtualizingLayoutImpl for AllItemsLayout {
     fn measure_override(
         _this: &Self,

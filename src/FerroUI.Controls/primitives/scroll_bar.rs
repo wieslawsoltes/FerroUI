@@ -122,12 +122,14 @@ ferroui_base::ferro_class_info!(ScrollBar {
 });
 ferro_impl_classes!(ScrollBar: StyledElementImpl, LayoutableImpl, InteractiveImpl);
 
+#[ferroui_base::ferro_override]
 impl ControlImpl for ScrollBar {
     fn on_create_automation_peer(this: &Self) -> Ref<crate::automation::peers::AutomationPeer> {
         crate::automation::peers::ScrollBarAutomationPeer::new(this).upcast()
     }
 }
 
+#[ferroui_base::ferro_override]
 impl VisualImpl for ScrollBar {
     #[optimize(speed)]
     fn on_attached_to_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
@@ -201,6 +203,7 @@ ferroui_base::ferro_overrides! { impl FerroObjectImpl for ScrollBar {
     }
 } }
 
+#[ferroui_base::ferro_override]
 impl InputElementImpl for ScrollBar {
     fn on_key_down(this: &Self, e: &KeyEventArgs) {
         if this.orientation() == Orientation::Vertical {
@@ -284,6 +287,7 @@ impl InputElementImpl for ScrollBar {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl TemplatedControlImpl for ScrollBar {
     fn on_apply_template(this: &Self, e: &TemplateAppliedEventArgs) {
         for slot in [&this.line_up_button, &this.line_down_button, &this.page_up_button, &this.page_down_button] {

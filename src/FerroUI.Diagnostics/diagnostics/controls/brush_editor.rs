@@ -61,6 +61,7 @@ ferro_properties! {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for BrushEditor {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
@@ -114,6 +115,7 @@ ferroui_base::ferro_overrides! { impl StyledElementImpl for BrushEditor {
     }
 } }
 
+#[ferroui_base::ferro_override]
 impl TemplatedControlImpl for BrushEditor {
     fn on_apply_template(this: &Self, e: &TemplateAppliedEventArgs) {
         Self::parent_on_apply_template(this, e);
@@ -135,6 +137,7 @@ impl TemplatedControlImpl for BrushEditor {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl InputElementImpl for BrushEditor {
     fn on_pointer_pressed(this: &Self, e: &PointerPressedEventArgs) {
         Self::parent_on_pointer_pressed(this, e);
@@ -143,6 +146,7 @@ impl InputElementImpl for BrushEditor {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl VisualImpl for BrushEditor {
     fn render(this: &Self, context: &mut DrawingContext) {
         Self::parent_render(this, context);

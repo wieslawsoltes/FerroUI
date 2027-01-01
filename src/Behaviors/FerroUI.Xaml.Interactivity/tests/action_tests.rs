@@ -19,6 +19,7 @@ struct TestAction {
 ferro_class!(TestAction: Action);
 ferroui_base::ferro_impl_classes!(TestAction: FerroObjectImpl);
 
+#[ferroui_base::ferro_override]
 impl ActionImpl for TestAction {
     fn execute(this: &Self, sender: Option<&BoxedValue>, parameter: Option<&BoxedValue>) -> Option<BoxedValue> {
         this.execute_count.set(this.execute_count.get() + 1);

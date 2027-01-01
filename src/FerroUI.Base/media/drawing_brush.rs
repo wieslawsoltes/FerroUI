@@ -67,7 +67,12 @@ crate::ferro_overrides! { impl FerroObjectImpl for DrawingBrush {
     }
 } }
 
+#[crate::ferro_override]
 impl BrushImpl for DrawingBrush {
+    fn to_brush_interface(this: &Self) -> std::rc::Rc<dyn crate::media::IBrush> {
+        std::rc::Rc::new(crate::media::ref_adapter::RefAdapter(this.to_ref()))
+    }
+
     fn factory(_this: &Self) -> Option<ServerBrushFactory> {
         Some(|c| ServerCompositionSimpleContentBrush::new(c))
     }

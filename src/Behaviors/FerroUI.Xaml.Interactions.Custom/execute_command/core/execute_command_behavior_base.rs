@@ -56,6 +56,7 @@ ferroui_base::ferro_impl_classes!(
     AttachedToVisualTreeBehaviorImpl,
 );
 
+#[ferroui_base::ferro_override]
 impl ExecuteCommandBehaviorBaseImpl for ExecuteCommandBehaviorBase {
     fn execute_command(this: &Self) -> bool {
         if !this.is_enabled() {

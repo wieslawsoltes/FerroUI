@@ -51,6 +51,7 @@ ferro_class! {
 }
 ferroui_base::ferro_class_info!(ControlAutomationPeer {});
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for ControlAutomationPeer {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);

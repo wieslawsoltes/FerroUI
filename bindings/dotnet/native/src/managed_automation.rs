@@ -489,7 +489,10 @@ fn is_bare(object: &FerroObject) -> bool {
 }
 
 macro_rules! members {
-    ($($class:ident { $($number:literal $slot:ident($($argument:ident: $kind:ty),*) -> $returned:ty,)* })*) => {
+    ($($class:ident {
+        $($number:literal $slot:ident($($argument:ident: $kind:ty),*) -> $returned:ty,)*
+        $(cold { $($cold_number:literal $cold_slot:ident($($cold_argument:ident: $cold_kind:ty),*) -> $cold_returned:ty,)* })?
+    })*) => {
         mod slots {
             use super::*;
             $($(pub(super) fn $slot(this: &$class $(, $argument: $kind)*) -> $returned {
@@ -504,7 +507,20 @@ macro_rules! members {
                     None if is_bare(object) => Crossing::none(),
                     None => (original_table(this).$slot)(this $(, $argument)*),
                 }
-            })*)*
+            })*
+            $($(pub(super) fn $cold_slot(this: &$class $(, $cold_argument: $cold_kind)*) -> $cold_returned {
+                let object: &FerroObject = this.upcast();
+                #[allow(unused_mut, unused_variables, unused_assignments)]
+                let answer = ask(object, $cold_number, |value| {
+                    let mut at = 0;
+                    $($cold_argument.put(value, at); at += 1;)*
+                });
+                match answer {
+                    Some(answer) => answer,
+                    None if is_bare(object) => Crossing::none(),
+                    None => (original_table(this).cold.$cold_slot)(this $(, $cold_argument)*),
+                }
+            })*)?)*
         }
 
         /// Runs the member of a peer that its class in FerroUI has. False: it has none with this number.
@@ -517,7 +533,13 @@ macro_rules! members {
                     let mut at = 0;
                     $(let $argument = <$kind as Argument>::keep(value, at); at += 1;)*
                     (original(this).$slot)(this $(, $argument)*).write(value);
-                })*)*
+                })*
+                $($($cold_number => {
+                    let Some(this) = object.downcast_ref::<$class>() else { return false };
+                    let mut at = 0;
+                    $(let $cold_argument = <$cold_kind as Argument>::keep(value, at); at += 1;)*
+                    (original(this).cold.$cold_slot)(this $(, $cold_argument)*).write(value);
+                })*)?)*
                 _ => return false,
             }
             true
@@ -532,6 +554,11 @@ macro_rules! members {
                 // SAFETY: the caller's; the table of a class starts with that of its base.
                 let table = unsafe { &mut *(table as *mut <$class as ObjectType>::VTable) };
                 $(table.$slot = slots::$slot;)*
+                $(
+                    let mut cold = *table.cold;
+                    $(cold.$cold_slot = slots::$cold_slot;)*
+                    table.cold = Box::leak(Box::new(cold));
+                )?
             })*
         }
     };
@@ -539,38 +566,40 @@ macro_rules! members {
 
 members! {
     AutomationPeer {
-        0 bring_into_view_core() -> (),
-        1 get_accelerator_key_core() -> Option<String>,
-        2 get_access_key_core() -> Option<String>,
         3 get_automation_control_type_core() -> AutomationControlType,
-        4 get_automation_id_core() -> Option<String>,
         5 get_bounding_rectangle_core() -> Rect,
         6 get_class_name_core() -> String,
-        7 get_class_name_override_core() -> String,
-        8 get_control_type_override_core() -> AutomationControlType,
-        9 get_heading_level_core() -> i32,
-        10 get_help_text_core() -> Option<String>,
-        11 get_item_status_core() -> Option<String>,
-        12 get_item_type_core() -> Option<String>,
-        13 get_labeled_by_core() -> Option<Ref<AutomationPeer>>,
-        14 get_landmark_type_core() -> Option<AutomationLandmarkType>,
-        15 get_live_setting_core() -> AutomationLiveSetting,
-        16 get_localized_control_type_core() -> String,
         17 get_name_core() -> Option<String>,
         18 get_or_create_children_core() -> Rc<Vec<Ref<AutomationPeer>>>,
         19 get_parent_core() -> Option<Ref<AutomationPeer>>,
-        20 get_placeholder_text_core() -> Option<String>,
         21 has_keyboard_focus_core() -> bool,
         22 is_content_element_core() -> bool,
-        23 is_content_element_override_core() -> bool,
         24 is_control_element_core() -> bool,
-        25 is_control_element_override_core() -> bool,
         26 is_enabled_core() -> bool,
         27 is_keyboard_focusable_core() -> bool,
-        28 is_offscreen_core() -> bool,
-        29 set_focus_core() -> (),
-        30 show_context_menu_core() -> bool,
-        31 try_set_parent(parent: Option<Ref<AutomationPeer>>) -> bool,
+        cold {
+            0 bring_into_view_core() -> (),
+            1 get_accelerator_key_core() -> Option<String>,
+            2 get_access_key_core() -> Option<String>,
+            4 get_automation_id_core() -> Option<String>,
+            7 get_class_name_override_core() -> String,
+            8 get_control_type_override_core() -> AutomationControlType,
+            9 get_heading_level_core() -> i32,
+            10 get_help_text_core() -> Option<String>,
+            11 get_item_status_core() -> Option<String>,
+            12 get_item_type_core() -> Option<String>,
+            13 get_labeled_by_core() -> Option<Ref<AutomationPeer>>,
+            14 get_landmark_type_core() -> Option<AutomationLandmarkType>,
+            15 get_live_setting_core() -> AutomationLiveSetting,
+            16 get_localized_control_type_core() -> String,
+            20 get_placeholder_text_core() -> Option<String>,
+            23 is_content_element_override_core() -> bool,
+            25 is_control_element_override_core() -> bool,
+            28 is_offscreen_core() -> bool,
+            29 set_focus_core() -> (),
+            30 show_context_menu_core() -> bool,
+            31 try_set_parent(parent: Option<Ref<AutomationPeer>>) -> bool,
+        }
     }
     ControlAutomationPeer {
         32 get_children_core() -> Option<Vec<Ref<AutomationPeer>>>,

@@ -25,6 +25,7 @@ ferro_class_info!(DragPreviewControl {
     new: DragPreviewControl::new
 });
 ferro_impl_classes!(DragPreviewControl:StyledElementImpl,VisualImpl,LayoutableImpl,InteractiveImpl,InputElementImpl,TemplatedControlImpl);
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for DragPreviewControl {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
@@ -46,6 +47,7 @@ impl FerroObjectImpl for DragPreviewControl {
         }
     }
 }
+#[ferroui_base::ferro_override]
 impl ControlImpl for DragPreviewControl {
     fn on_create_automation_peer(this: &Self) -> Ref<AutomationPeer> {
         DragPreviewControlAutomationPeer::new(this).upcast()

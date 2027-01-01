@@ -15,6 +15,10 @@ type CustomSnapshotFn = fn(&FerroObject) -> Option<ImmutableCustomEffect>;
 /// Views an interactive custom effect class as its input handler (#455, E7).
 type InputHandlerFn = for<'a> fn(&'a FerroObject) -> Option<&'a dyn IEffectInputHandler>;
 
+/// Converts a concrete [`Effect`] handle into its [`IEffect`] adapter without a monolithic
+/// blanket adapter referencing every built-in effect subclass.
+pub(crate) type EffectAdapterFn = fn(crate::Ref<Effect>) -> Rc<dyn IEffect>;
+
 /// Base class of the mutable effects.
 #[repr(C)]
 pub struct Effect {
@@ -25,6 +29,8 @@ pub struct Effect {
     /// For an interactive custom effect class, how its input handler is
     /// found (#455, E7).
     input: Option<InputHandlerFn>,
+    /// Concrete `IEffect` adapter factory installed by each subclass constructor.
+    pub(crate) adapter: EffectAdapterFn,
 }
 
 /// The snapshot of the object as the custom effect class `T`.
@@ -44,7 +50,12 @@ ferro_impl_classes!(Effect: FerroObjectImpl);
 impl Effect {
     /// Creates the class data; see [`FerroObject::construct`].
     pub fn construct() -> Self {
-        Self { base: Animatable::construct(), invalidated: HandlerList::new(), custom: None, input: None }
+        Self::construct_with_adapter(crate::media::effects::i_effect::base_effect_adapter)
+    }
+
+    /// Creates the class data with a concrete subclass [`IEffect`] adapter factory.
+    pub(crate) fn construct_with_adapter(adapter: EffectAdapterFn) -> Self {
+        Self { base: Animatable::construct(), invalidated: HandlerList::new(), custom: None, input: None, adapter }
     }
 
     /// Creates the class data of a custom effect class `T` (#455, not from
@@ -55,6 +66,7 @@ impl Effect {
     /// (or `T` calls [`raise_invalidated`](Self::raise_invalidated) when a
     /// value changes), so that a new snapshot is taken.
     pub fn construct_custom<T: CustomEffectClass>() -> Self {
+        crate::rendering::composition::effects::install_effect_graph_prewarm_hook();
         Self { custom: Some(custom_snapshot_of::<T>), ..Self::construct() }
     }
 

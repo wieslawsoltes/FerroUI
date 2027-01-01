@@ -200,6 +200,7 @@ pub use server_object_animations::ServerObjectAnimations;
 pub use server_size_dependant_visual::ServerSizeDependantVisual;
 pub use server_visual_render_context::ServerVisualRenderContext;
 pub(crate) use server_property_host::animate_from_batch;
+pub(crate) use server_composition_target::install_effect_graph_prewarm_hook;
 pub use server_property_host::{
     read_resource, read_server_object, resolve_resource, AsServerRenderResource, IServerAnimatedPropertyHost,
     IServerPropertyHost, ServerPropertyValue, ServerResourceRef, ServerValueChange,

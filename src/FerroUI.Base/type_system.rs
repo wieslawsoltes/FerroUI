@@ -29,17 +29,19 @@
 
 use crate::metadata::{MarkupType, TypeOf};
 use crate::{FerroObject, FerroProperty};
-use std::any::{Any, TypeId};
+use std::any::TypeId;
+use std::cell::Cell;
 use std::collections::HashMap;
 use std::fmt;
 use std::hash::{Hash, Hasher};
 use std::marker::PhantomData;
 use std::ops::Deref;
-use std::rc::{Rc, Weak};
+use std::ptr::NonNull;
+use std::rc::Rc;
 use std::sync::{OnceLock, RwLock};
 
-/// `construct_in` beside `construct`, and the objects that are made with it.
-pub use ferroui_ident_macros::{constructor, instantiate};
+/// `construct_in` beside `construct`, `instantiate!`, and `#[ferro_override]`.
+pub use ferroui_ident_macros::{constructor, ferro_override, instantiate};
 
 /// The identity of a class: what a type check (`is::<T>()`, `cast::<T>()`,
 /// `downcast_ref::<T>()`) compares. One static per class, made by
@@ -112,6 +114,22 @@ pub mod type_kinds {
 ///
 /// A `TypeInfo` is plain constant data, built by [`ferro_class!`] and
 /// [`ferro_static_type!`].
+#[derive(Clone, Copy)]
+enum TypeHandles {
+    Const([TypeId; 2]),
+    Lazy(fn() -> [TypeId; 2]),
+}
+
+impl TypeHandles {
+    #[inline]
+    fn get(self) -> [TypeId; 2] {
+        match self {
+            Self::Const(ids) => ids,
+            Self::Lazy(f) => f(),
+        }
+    }
+}
+
 pub struct TypeInfo {
     name: &'static str,
     base: Option<&'static TypeInfo>,
@@ -133,7 +151,7 @@ pub struct TypeInfo {
     /// The change handler in the virtual table of the class ([`with_change_handler`](Self::with_change_handler)).
     #[cfg(feature = "language-binding")]
     change_handler: Option<crate::language_binding::Handler>,
-    handles: Option<fn() -> [TypeId; 2]>,
+    handles: Option<TypeHandles>,
     #[cfg(not(ferroui_no_reflection))]
     handle_registration: Option<fn()>,
     interfaces: &'static [TypeOf],
@@ -528,7 +546,15 @@ impl TypeInfo {
     /// form (`Ref<T>`, `Option<Ref<T>>`), which makes the class findable by
     /// the type of a value ([`find_by_handle`](Self::find_by_handle)).
     pub const fn with_handles(mut self, handles: fn() -> [TypeId; 2]) -> Self {
-        self.handles = Some(handles);
+        self.handles = Some(TypeHandles::Lazy(handles));
+        self
+    }
+
+    /// States the Rust handle `TypeId`s directly as compile-time constants (Rust 1.101.0 `const TypeId::of`),
+    /// avoiding a per-class closure function and relocation.
+    #[doc(hidden)]
+    pub const fn with_const_handles(mut self, handles: [TypeId; 2]) -> Self {
+        self.handles = Some(TypeHandles::Const(handles));
         self
     }
 
@@ -771,12 +797,12 @@ impl TypeInfo {
     /// The Rust type of the handle of the class (`Ref<T>`). `None` for types
     /// that are not classes.
     pub fn handle(&self) -> Option<TypeId> {
-        self.handles.map(|handles| handles()[0])
+        self.handles.map(|handles| handles.get()[0])
     }
 
     /// The Rust type of the nullable handle of the class (`Option<Ref<T>>`).
     pub fn nullable_handle(&self) -> Option<TypeId> {
-        self.handles.map(|handles| handles()[1])
+        self.handles.map(|handles| handles.get()[1])
     }
 
     /// The interface handles the class itself declares with
@@ -1118,7 +1144,7 @@ impl TypeRegistry {
             self.types.push(type_);
             self.by_name.entry(type_.name).or_default().push(type_);
             if let Some(handles) = type_.handles {
-                let [handle, nullable] = handles();
+                let [handle, nullable] = handles.get();
                 self.by_handle.insert(handle, (type_, false));
                 self.by_handle.insert(nullable, (type_, true));
             }
@@ -1337,6 +1363,12 @@ pub unsafe trait ObjectType: StaticType + Upcast<FerroObject> + Sized {
 pub trait Subclassable<T>: ObjectType {
     #[doc(hidden)]
     const VTABLE: Self::VTable;
+
+    /// Whether `T` overrides any virtual member in `Self` or any ancestor of `Self`
+    /// (or uses a plain `impl` whose overrides are unknown). When `false`, a leaf
+    /// subclass can reuse `Parent::vtable()` with zero static VTable storage or relocations.
+    #[doc(hidden)]
+    const OVERRIDES_ANY: bool = true;
 }
 
 /// Reads the table `V` at the start of the table `P` of a derived class: the
@@ -1458,37 +1490,212 @@ pub const fn __forwards_to_parent<T: ObjectType, V>(
     true
 }
 
+/// Compile-time check for cold VTable sub-table sharing: returns `true` when `T`'s parent already
+/// carries `V` and `T` states (`__OVERRIDES = Some(..)`) that it overrides none of `members`.
+/// In that case `T`'s VTable directly inherits its parent's `&'static ColdVTable` pointer with
+/// zero static data and zero relocations.
+#[doc(hidden)]
+pub const fn __forwards_cold_group<T: ObjectType, V>(
+    overrides: Option<&'static [&'static str]>,
+    members: &[&str],
+) -> bool {
+    let overrides = match overrides {
+        Some(overrides) => overrides,
+        None => return false,
+    };
+    if std::mem::size_of::<<T::Parent as ObjectType>::VTable>() < std::mem::size_of::<V>() {
+        return false;
+    }
+    let mut m_idx = 0;
+    while m_idx < members.len() {
+        let member = members[m_idx].as_bytes();
+        let mut o_idx = 0;
+        while o_idx < overrides.len() {
+            let name = overrides[o_idx].as_bytes();
+            if name.len() == member.len() {
+                let mut at = 0;
+                while at < name.len() && name[at] == member[at] {
+                    at += 1;
+                }
+                if at == name.len() {
+                    return false;
+                }
+            }
+            o_idx += 1;
+        }
+        m_idx += 1;
+    }
+    true
+}
+
+/// Intrusive reference-count header placed directly before every instantiated
+/// `FerroObject` allocation (`language_binding::COUNTS == 16`).
+#[repr(C)]
+pub(crate) struct ObjectHeader {
+    pub(crate) strong: Cell<usize>,
+    pub(crate) weak: Cell<usize>,
+}
+
+/// Byte offset from `ObjectHeader` to the `T` / `FerroObject` payload (16 bytes on 64-bit).
+pub(crate) const OBJECT_OFFSET: usize = std::mem::size_of::<ObjectHeader>();
+
+/// Per-instantiated-class destruction & deallocation metadata stored at `header - 8`.
+///
+/// Only emitted for classes where `instantiate_in::<T>` is actually called, collapsing all
+/// per-class `Rc::<T>::drop_slow` instantiations and `dyn Any` vtables into a single shared
+/// `ferro_ref_drop_slow` / `ferro_weak_drop_slow` pair across the entire binary.
+#[doc(hidden)]
+pub struct ObjectLayout {
+    drop_in_place: unsafe fn(*mut u8),
+    object_size: u32,
+    alloc_size: u32,
+    alloc_align: u16,
+    header_offset: u16,
+}
+
+impl ObjectLayout {
+    const fn of<T: ObjectType>() -> Self {
+        const { assert!(std::mem::align_of::<T>() <= OBJECT_OFFSET, "ObjectType alignment exceeds ObjectHeader size") };
+        unsafe fn drop_erased<T>(ptr: *mut u8) {
+            // SAFETY: called once when strong count reaches 0 on a valid `T` allocation.
+            unsafe { std::ptr::drop_in_place(ptr.cast::<T>()) };
+        }
+        let align = std::mem::align_of::<T>();
+        let alloc_align = if align > std::mem::size_of::<usize>() { align } else { std::mem::size_of::<usize>() };
+        // Place `&'static ObjectLayout` at `header - 8`, `ObjectHeader` at `header + 0`,
+        // and `T` at `header + OBJECT_OFFSET`, while keeping `T` aligned to `alloc_align`.
+        let header_offset = if alloc_align > std::mem::size_of::<usize>() {
+            alloc_align
+        } else {
+            std::mem::size_of::<usize>()
+        };
+        let raw_size = header_offset + OBJECT_OFFSET + std::mem::size_of::<T>();
+        let alloc_size = (raw_size + alloc_align - 1) & !(alloc_align - 1);
+        Self {
+            drop_in_place: drop_erased::<T>,
+            object_size: std::mem::size_of::<T>() as u32,
+            alloc_size: alloc_size as u32,
+            alloc_align: alloc_align as u16,
+            header_offset: header_offset as u16,
+        }
+    }
+}
+
+#[inline(never)]
+unsafe fn alloc_object_raw(layout: &'static ObjectLayout) -> NonNull<ObjectHeader> {
+    let alloc_layout =
+        unsafe { std::alloc::Layout::from_size_align_unchecked(layout.alloc_size as usize, layout.alloc_align as usize) };
+    let base = unsafe { std::alloc::alloc(alloc_layout) };
+    if base.is_null() {
+        std::alloc::handle_alloc_error(alloc_layout);
+    }
+    let header_ptr = unsafe { base.add(layout.header_offset as usize) };
+    unsafe {
+        header_ptr.sub(std::mem::size_of::<usize>()).cast::<&'static ObjectLayout>().write(layout);
+        header_ptr.cast::<ObjectHeader>().write(ObjectHeader { strong: Cell::new(1), weak: Cell::new(1) });
+        NonNull::new_unchecked(header_ptr.cast::<ObjectHeader>())
+    }
+}
+
+#[inline(always)]
+unsafe fn layout_of(header: NonNull<ObjectHeader>) -> &'static ObjectLayout {
+    unsafe { *header.as_ptr().cast::<u8>().wrapping_sub(std::mem::size_of::<usize>()).cast::<&'static ObjectLayout>() }
+}
+
+#[cold]
+#[inline(never)]
+unsafe fn dealloc_object_raw(header: NonNull<ObjectHeader>, layout: &'static ObjectLayout) {
+    let base = header.as_ptr().cast::<u8>().wrapping_sub(layout.header_offset as usize);
+    let alloc_layout =
+        unsafe { std::alloc::Layout::from_size_align_unchecked(layout.alloc_size as usize, layout.alloc_align as usize) };
+    unsafe { std::alloc::dealloc(base, alloc_layout) };
+}
+
+#[cold]
+#[inline(never)]
+unsafe fn ferro_ref_drop_slow(header: NonNull<ObjectHeader>) {
+    let layout = unsafe { layout_of(header) };
+    let obj_ptr = unsafe { header.as_ptr().cast::<u8>().add(OBJECT_OFFSET) };
+    unsafe { (layout.drop_in_place)(obj_ptr) };
+    // Release the implicit weak reference held by all strong references.
+    let weak = unsafe { header.as_ref().weak.get() } - 1;
+    unsafe { header.as_ref().weak.set(weak) };
+    if weak == 0 {
+        unsafe { dealloc_object_raw(header, layout) };
+    }
+}
+
+#[cold]
+#[inline(never)]
+unsafe fn ferro_weak_drop_slow(header: NonNull<ObjectHeader>) {
+    let layout = unsafe { layout_of(header) };
+    unsafe { dealloc_object_raw(header, layout) };
+}
+
+#[inline(always)]
+pub(crate) unsafe fn inc_strong(header: NonNull<ObjectHeader>) {
+    let strong = unsafe { header.as_ref().strong.get() };
+    let next = strong.wrapping_add(1);
+    if next == 0 {
+        std::process::abort();
+    }
+    unsafe { header.as_ref().strong.set(next) };
+}
+
+#[inline(always)]
+pub(crate) unsafe fn inc_weak(header: NonNull<ObjectHeader>) {
+    let weak = unsafe { header.as_ref().weak.get() };
+    if weak != usize::MAX {
+        let next = weak.wrapping_add(1);
+        if next == usize::MAX {
+            std::process::abort();
+        }
+        unsafe { header.as_ref().weak.set(next) };
+    }
+}
+
 /// A strong reference to an object of class `T` or a class derived from it.
 ///
 /// Cloning the handle shares the object. Equality and hashing are by object
 /// identity.
 #[repr(transparent)]
 pub struct Ref<T: ObjectType> {
-    ptr: Rc<dyn Any>,
+    ptr: NonNull<ObjectHeader>,
     _marker: PhantomData<T>,
 }
 
 impl<T: ObjectType> Ref<T> {
     #[inline(always)]
-    pub(crate) fn into_erased(self) -> Rc<dyn Any> {
-        self.ptr
+    pub(crate) fn into_erased(self) -> NonNull<ObjectHeader> {
+        std::mem::ManuallyDrop::new(self).ptr
     }
 
     /// The addresses the whole object lies at, whatever its class is.
     #[doc(hidden)]
     #[inline]
     pub fn memory(&self) -> std::ops::Range<usize> {
-        let object: &dyn Any = &*self.ptr;
-        let at = std::ptr::from_ref(object).cast::<u8>() as usize;
-        at..at + std::mem::size_of_val(object)
+        let at = unsafe { self.ptr.as_ptr().cast::<u8>().add(OBJECT_OFFSET) } as usize;
+        let size = unsafe { layout_of(self.ptr) }.object_size as usize;
+        at..at + size
     }
 
     /// Re-tags an erased handle known to point to an instance of `T` (or a subclass).
     ///
     /// # Safety
-    /// `ptr` must point to a `FerroObject` whose runtime class is `T` or derives from `T`.
+    /// `ptr` must point to a live `ObjectHeader` whose runtime class is `T` or derives from `T`,
+    /// transferring one strong reference count.
     #[inline(always)]
-    pub(crate) unsafe fn from_erased_unchecked(ptr: Rc<dyn Any>) -> Self {
+    pub(crate) unsafe fn from_erased_unchecked(ptr: NonNull<ObjectHeader>) -> Self {
+        Ref { ptr, _marker: PhantomData }
+    }
+
+    /// Creates a new strong handle from an intrusive header pointer, incrementing strong count.
+    ///
+    /// # Safety
+    /// `ptr` must point to a live `ObjectHeader` whose runtime class is `T` or derives from `T`.
+    #[inline(always)]
+    pub(crate) unsafe fn from_header_inc(ptr: NonNull<ObjectHeader>) -> Self {
+        unsafe { inc_strong(ptr) };
         Ref { ptr, _marker: PhantomData }
     }
 
@@ -1499,7 +1706,7 @@ impl<T: ObjectType> Ref<T> {
     #[doc(hidden)]
     #[inline(always)]
     pub unsafe fn cast_unchecked<U: ObjectType>(self) -> Ref<U> {
-        Ref { ptr: self.ptr, _marker: PhantomData }
+        Ref { ptr: std::mem::ManuallyDrop::new(self).ptr, _marker: PhantomData }
     }
 
     /// Converts the handle to a handle of a base class.
@@ -1508,7 +1715,7 @@ impl<T: ObjectType> Ref<T> {
     where
         T: Upcast<U>,
     {
-        Ref { ptr: self.ptr, _marker: PhantomData }
+        Ref { ptr: std::mem::ManuallyDrop::new(self).ptr, _marker: PhantomData }
     }
 
     /// Borrows the handle as a handle of a base class, without a copy of the
@@ -1518,7 +1725,7 @@ impl<T: ObjectType> Ref<T> {
     where
         T: Upcast<U>,
     {
-        // SAFETY: `Ref` is `repr(transparent)` over its `Rc<dyn Any>`; the
+        // SAFETY: `Ref` is `repr(transparent)` over `NonNull<ObjectHeader>`; the
         // marker is zero-sized, so `Ref<T>` and `Ref<U>` have the same layout
         // and the same valid values, and `T: Upcast<U>` makes the object a `U`,
         // which is exactly what `upcast` asserts for an owned handle.
@@ -1529,7 +1736,7 @@ impl<T: ObjectType> Ref<T> {
     #[inline]
     pub fn cast<U: ObjectType>(&self) -> Option<Ref<U>> {
         if self.is::<U>() {
-            Some(Ref { ptr: self.ptr.clone(), _marker: PhantomData })
+            Some(unsafe { Ref::from_header_inc(self.ptr) })
         } else {
             None
         }
@@ -1540,7 +1747,7 @@ impl<T: ObjectType> Ref<T> {
     #[inline]
     pub fn downcast<U: ObjectType>(self) -> Result<Ref<U>, Self> {
         if self.is::<U>() {
-            Ok(Ref { ptr: self.ptr, _marker: PhantomData })
+            Ok(Ref { ptr: std::mem::ManuallyDrop::new(self).ptr, _marker: PhantomData })
         } else {
             Err(self)
         }
@@ -1550,7 +1757,7 @@ impl<T: ObjectType> Ref<T> {
     #[inline]
     pub fn cast_ref<U: ObjectType>(&self) -> Option<&Ref<U>> {
         if self.is::<U>() {
-            // SAFETY: Ref is transparent over the same Rc for every marker type.
+            // SAFETY: Ref is transparent over `NonNull<ObjectHeader>` for every marker type.
             // The dynamic class check establishes the target invariant for this borrow.
             Some(unsafe { &*(self as *const Ref<T> as *const Ref<U>) })
         } else {
@@ -1568,21 +1775,20 @@ impl<T: ObjectType> Ref<T> {
     /// Creates a weak reference to the object.
     #[inline]
     pub fn downgrade(&self) -> WeakRef<T> {
-        WeakRef::of(Rc::downgrade(&self.ptr))
+        unsafe { WeakRef::from_header_inc(self.ptr) }
     }
 
     /// Whether two handles refer to the same object.
     #[inline]
     pub fn ptr_eq<U: ObjectType>(&self, other: &Ref<U>) -> bool {
-        // Each object is alone in its allocation. Where in it the object is, only its table says, and there are two to ask.
-        Rc::ptr_eq(&self.ptr, &other.ptr)
+        self.ptr == other.ptr
     }
 
     /// Whether the object has more than `known` strong handles: for a binding that asks whether
     /// anybody beside it keeps an object.
     #[doc(hidden)]
     pub fn has_more_handles_than(&self, known: usize) -> bool {
-        Rc::strong_count(&self.ptr) > known
+        unsafe { self.ptr.as_ref().strong.get() > known }
     }
 
     /// The number of handles to the object, the number of weak handles to it and its address:
@@ -1590,12 +1796,23 @@ impl<T: ObjectType> Ref<T> {
     #[cfg(feature = "testing")]
     #[doc(hidden)]
     pub fn reference_counts(&self) -> (usize, usize, usize) {
-        (Rc::strong_count(&self.ptr), Rc::weak_count(&self.ptr), Rc::as_ptr(&self.ptr) as *const () as usize)
+        let strong = unsafe { self.ptr.as_ref().strong.get() };
+        let weak = unsafe { self.ptr.as_ref().weak.get() };
+        let explicit_weak = if strong > 0 { weak - 1 } else { weak };
+        let addr = unsafe { self.ptr.as_ptr().cast::<u8>().add(OBJECT_OFFSET) } as usize;
+        (strong, explicit_weak, addr)
     }
+}
 
+impl<T: ObjectType> Drop for Ref<T> {
     #[inline]
-    pub(crate) fn from_rc(ptr: Rc<dyn Any>) -> Self {
-        Ref { ptr, _marker: PhantomData }
+    fn drop(&mut self) {
+        let strong = unsafe { self.ptr.as_ref().strong.get() };
+        let next = strong - 1;
+        unsafe { self.ptr.as_ref().strong.set(next) };
+        if next == 0 {
+            unsafe { ferro_ref_drop_slow(self.ptr) };
+        }
     }
 }
 
@@ -1608,15 +1825,16 @@ impl<T: ObjectType> Deref for Ref<T> {
         // class), by `upcast` (statically an ancestor) and by `cast` /
         // `downcast` / `FerroObject::to_ref` (after a runtime type check), so
         // the allocation holds an object whose class is `T` or derives from
-        // it, and `ObjectType` guarantees `T` is at offset zero of it.
-        unsafe { &*(Rc::as_ptr(&self.ptr) as *const T) }
+        // it, and `ObjectType` guarantees `T` is at offset zero of the payload
+        // (`OBJECT_OFFSET` bytes after `ObjectHeader`).
+        unsafe { &*(self.ptr.as_ptr().cast::<u8>().add(OBJECT_OFFSET) as *const T) }
     }
 }
 
 impl<T: ObjectType> Clone for Ref<T> {
     #[inline]
     fn clone(&self) -> Self {
-        Ref { ptr: self.ptr.clone(), _marker: PhantomData }
+        unsafe { Self::from_header_inc(self.ptr) }
     }
 }
 
@@ -1631,7 +1849,7 @@ impl<T: ObjectType> Eq for Ref<T> {}
 
 impl<T: ObjectType> Hash for Ref<T> {
     fn hash<H: Hasher>(&self, state: &mut H) {
-        (Rc::as_ptr(&self.ptr) as *const () as usize).hash(state)
+        (self.ptr.as_ptr() as usize).hash(state)
     }
 }
 
@@ -1653,7 +1871,7 @@ pub const WEAK_REFERENCE_TAG: usize = 0x5745_414B_5245_4631_u64 as usize;
 #[cfg_attr(feature = "tagged-weak-references", repr(C))]
 #[cfg_attr(not(feature = "tagged-weak-references"), repr(transparent))]
 pub struct WeakRef<T: ObjectType> {
-    ptr: Weak<dyn Any>,
+    ptr: NonNull<ObjectHeader>,
     #[cfg(feature = "tagged-weak-references")]
     tag: usize,
     _marker: PhantomData<T>,
@@ -1661,7 +1879,7 @@ pub struct WeakRef<T: ObjectType> {
 
 impl<T: ObjectType> WeakRef<T> {
     #[inline]
-    fn of(ptr: Weak<dyn Any>) -> Self {
+    fn of(ptr: NonNull<ObjectHeader>) -> Self {
         WeakRef {
             ptr,
             #[cfg(feature = "tagged-weak-references")]
@@ -1671,14 +1889,21 @@ impl<T: ObjectType> WeakRef<T> {
     }
 
     #[inline(always)]
-    pub(crate) fn into_erased(self) -> Weak<dyn Any> {
-        self.ptr
+    pub(crate) fn into_erased(self) -> NonNull<ObjectHeader> {
+        std::mem::ManuallyDrop::new(self).ptr
     }
 
     /// # Safety
-    /// `ptr` must be empty or point to a `FerroObject` whose runtime class is `T` or derives from `T`.
+    /// `ptr` must point to an `ObjectHeader` whose class is `T` or derives from `T`,
+    /// transferring one weak reference count.
     #[inline(always)]
-    pub(crate) unsafe fn from_erased_unchecked(ptr: Weak<dyn Any>) -> Self {
+    pub(crate) unsafe fn from_erased_unchecked(ptr: NonNull<ObjectHeader>) -> Self {
+        Self::of(ptr)
+    }
+
+    #[inline(always)]
+    pub(crate) unsafe fn from_header_inc(ptr: NonNull<ObjectHeader>) -> Self {
+        unsafe { inc_weak(ptr) };
         Self::of(ptr)
     }
 }
@@ -1687,7 +1912,12 @@ impl<T: ObjectType> WeakRef<T> {
     /// Returns a strong reference if the object is still alive.
     #[inline]
     pub fn upgrade(&self) -> Option<Ref<T>> {
-        self.ptr.upgrade().map(|ptr| Ref { ptr, _marker: PhantomData })
+        let strong = unsafe { self.ptr.as_ref().strong.get() };
+        if strong == 0 {
+            None
+        } else {
+            Some(unsafe { Ref::from_header_inc(self.ptr) })
+        }
     }
 
     /// Borrows the referenced object for a leaf read without incrementing the strong count.
@@ -1696,10 +1926,10 @@ impl<T: ObjectType> WeakRef<T> {
     /// `f` must not run arbitrary code that could drop the last strong reference to the object.
     #[inline(always)]
     pub(crate) unsafe fn with_live<R>(&self, f: impl FnOnce(&T) -> R) -> Option<R> {
-        if self.ptr.strong_count() > 0 {
+        if unsafe { self.ptr.as_ref().strong.get() } > 0 {
             // SAFETY: strong_count > 0 on this single thread guarantees the object is alive,
-            // and `ObjectType` guarantees `T` is at offset zero of the `Rc` payload.
-            Some(f(unsafe { &*(self.ptr.as_ptr() as *const T) }))
+            // and `ObjectType` guarantees `T` is at offset zero of the payload.
+            Some(f(unsafe { &*(self.ptr.as_ptr().cast::<u8>().add(OBJECT_OFFSET) as *const T) }))
         } else {
             None
         }
@@ -1711,50 +1941,59 @@ impl<T: ObjectType> WeakRef<T> {
     where
         T: Upcast<U>,
     {
-        WeakRef::of(self.ptr)
+        WeakRef::of(std::mem::ManuallyDrop::new(self).ptr)
     }
 
     /// Whether the object is still there.
     #[inline]
     pub(crate) fn is_alive(&self) -> bool {
-        self.ptr.strong_count() > 0
+        unsafe { self.ptr.as_ref().strong.get() > 0 }
     }
 
     /// Whether the weak reference points at `object`.
     #[inline]
     pub fn points_to<U: ObjectType>(&self, object: &Ref<U>) -> bool {
-        std::ptr::addr_eq(self.ptr.as_ptr(), Rc::as_ptr(&object.ptr))
+        self.ptr == object.ptr
     }
 
     /// Whether the weak reference points at `object` (which, being borrowed, is alive).
     #[inline]
     pub(crate) fn points_at(&self, object: &T) -> bool {
-        std::ptr::addr_eq(self.ptr.as_ptr(), object as *const T)
+        std::ptr::addr_eq(unsafe { self.ptr.as_ptr().cast::<u8>().add(OBJECT_OFFSET) }, object as *const T)
     }
 
     /// As [`points_at`](Self::points_at) for an object that is known by a base class of it.
     #[cfg(feature = "language-binding")]
     #[inline]
     pub(crate) fn points_at_base(&self, object: &crate::FerroObject) -> bool {
-        std::ptr::addr_eq(self.ptr.as_ptr(), std::ptr::from_ref(object))
+        std::ptr::addr_eq(unsafe { self.ptr.as_ptr().cast::<u8>().add(OBJECT_OFFSET) }, std::ptr::from_ref(object))
     }
 
     /// Whether two weak references point at the same object, alive or not.
     #[inline]
     pub fn ptr_eq<U: ObjectType>(&self, other: &WeakRef<U>) -> bool {
-        std::ptr::addr_eq(self.ptr.as_ptr(), other.ptr.as_ptr())
+        self.ptr == other.ptr
     }
+}
 
+impl<T: ObjectType> Drop for WeakRef<T> {
     #[inline]
-    pub(crate) fn from_weak(ptr: Weak<dyn Any>) -> Self {
-        WeakRef::of(ptr)
+    fn drop(&mut self) {
+        let weak = unsafe { self.ptr.as_ref().weak.get() };
+        if weak != usize::MAX {
+            let next = weak - 1;
+            unsafe { self.ptr.as_ref().weak.set(next) };
+            if next == 0 {
+                unsafe { ferro_weak_drop_slow(self.ptr) };
+            }
+        }
     }
 }
 
 impl<T: ObjectType> Clone for WeakRef<T> {
     #[inline]
     fn clone(&self) -> Self {
-        WeakRef::of(self.ptr.clone())
+        unsafe { Self::from_header_inc(self.ptr) }
     }
 }
 
@@ -1833,18 +2072,15 @@ pub unsafe fn instantiate_in<T: ObjectType>(construct_in: impl FnOnce(*mut T)) -
     #[cfg(feature = "language-binding")]
     const { assert!(std::mem::align_of::<T>() <= crate::language_binding::COUNTS) };
     T::register_class();
-    // The memory first, and as an address alone: with something to give back where the constructor panics, the compiler makes the value
-    // on the stack and copies it. The memory is lost then.
-    let place = Rc::into_raw(Rc::<T>::new_uninit()).cast::<T>().cast_mut();
+    let header = unsafe { alloc_object_raw(const { &ObjectLayout::of::<T>() }) };
+    let place = unsafe { header.as_ptr().cast::<u8>().add(OBJECT_OFFSET).cast::<T>() };
     construct_in(place);
-    // SAFETY: the place has room for a value, which is there from then on, and nobody else has it.
-    let ptr: Rc<dyn Any> = unsafe { Rc::from_raw(place) };
-    let result: Ref<T> = Ref { ptr, _marker: PhantomData };
+    let result: Ref<T> = Ref { ptr: header, _marker: PhantomData };
     let object: &FerroObject = (*result).upcast();
     let table: *const T::VTable = T::vtable();
     // SAFETY: `T::VTable` starts with the root class's table (`ObjectType`
     // invariant), and the object's most-derived class is `T`.
-    unsafe { object.attach(Rc::downgrade(&result.ptr), table as *const ()) };
+    unsafe { object.attach_meta(T::TYPE, table as *const ()) };
     object.constructed();
     result
 }
@@ -2055,12 +2291,10 @@ macro_rules! ferro_class {
                     use $crate::ClassDefaults as _;
                     <$name>::__FIRST_USE_PROPERTIES
                 })
-                .with_handles(|| {
-                    [
-                        ::std::any::TypeId::of::<$crate::Ref<$name>>(),
-                        ::std::any::TypeId::of::<::std::option::Option<$crate::Ref<$name>>>(),
-                    ]
-                })
+                .with_const_handles([
+                    ::std::any::TypeId::of::<$crate::Ref<$name>>(),
+                    ::std::any::TypeId::of::<::std::option::Option<$crate::Ref<$name>>>(),
+                ])
                 .with_handle_registration($crate::data::core::ValueTypes::register_object::<$name>)
                 .with_interfaces({
                     #[allow(unused_imports)]
@@ -2127,8 +2361,12 @@ macro_rules! ferro_class {
 
             #[inline]
             fn vtable() -> &'static Self::VTable {
-                static VTABLE: <$base as $crate::ObjectType>::VTable = <$name as $crate::ObjectType>::CLASS_VTABLE;
-                &VTABLE
+                if const { !<$name as $crate::Subclassable<$name>>::OVERRIDES_ANY } {
+                    <$base as $crate::ObjectType>::vtable()
+                } else {
+                    static VTABLE: <$base as $crate::ObjectType>::VTable = <$name as $crate::ObjectType>::CLASS_VTABLE;
+                    &VTABLE
+                }
             }
 
             $crate::ferro_class!(@register_class $name: $base);
@@ -2139,6 +2377,7 @@ macro_rules! ferro_class {
             $base: $crate::Subclassable<T>,
         {
             const VTABLE: Self::VTable = <$base as $crate::Subclassable<T>>::VTABLE;
+            const OVERRIDES_ANY: bool = <$base as $crate::Subclassable<T>>::OVERRIDES_ANY;
         }
     };
 
@@ -2261,6 +2500,11 @@ macro_rules! ferro_class {
                         ),
                     )*
                 };
+                const OVERRIDES_ANY: bool = <$base as $crate::Subclassable<T>>::OVERRIDES_ANY
+                    || match <T as $impl_trait>::__OVERRIDES {
+                        ::std::option::Option::Some(overrides) => !overrides.is_empty(),
+                        ::std::option::Option::None => true,
+                    };
             }
 
             impl $name {
@@ -2271,6 +2515,205 @@ macro_rules! ferro_class {
                         $crate::perf_count_virtual!(concat!(stringify!($name), "::", stringify!($method)));
                         let table = $crate::FerroObject::vtable_of::<$name>(self);
                         (table.$method)(self $(, $arg)*)
+                    }
+                )*
+            }
+        }
+    };
+
+    (
+        $name:ident : $base:ident, virtuals $impl_trait:ident : $parent_impl:path {
+            $(
+                $(#[$meta:meta])*
+                fn $method:ident(this $(, $arg:ident : $arg_ty:ty)* $(,)?) $(-> $ret:ty)?
+                    $(, follows $followed:ident else $fallback:path)?;
+            )*
+            cold {
+                $(
+                    $(#[$cold_meta:meta])*
+                    fn $cold_method:ident(this $(, $cold_arg:ident : $cold_arg_ty:ty)* $(,)?) $(-> $cold_ret:ty)?
+                        $(, follows $cold_followed:ident else $cold_fallback:path)?;
+                )*
+            }
+        }
+    ) => {
+        $crate::ferro_class!(@common $name: $base);
+
+        $crate::__paste! {
+            /// Out-of-line cold virtual table shared by subclasses that override none of these
+            /// rarely overridden members.
+            #[derive(Clone, Copy)]
+            #[repr(C)]
+            pub struct [<$name ColdVTable>] {
+                $(pub $cold_method: fn(&$name $(, $cold_arg_ty)*) $(-> $cold_ret)?,)*
+            }
+
+            /// The virtual table of the class.
+            #[derive(Clone, Copy)]
+            #[repr(C)]
+            pub struct [<$name VTable>] {
+                pub base: <$base as $crate::ObjectType>::VTable,
+                $(pub $method: fn(&$name $(, $arg_ty)*) $(-> $ret)?,)*
+                pub cold: &'static [<$name ColdVTable>],
+            }
+
+            // SAFETY: the offset assertion above proves the layout
+            // requirement; the table is `#[repr(C)]` and starts with the
+            // parent's table.
+            unsafe impl $crate::ObjectType for $name {
+                type Parent = $base;
+                type VTable = [<$name VTable>];
+
+                const CLASS_VTABLE: Self::VTable = {
+                    let _ = <$base as $crate::ObjectType>::CLASS_VTABLE;
+                    <$name as $crate::Subclassable<$name>>::VTABLE
+                };
+                const IDENTITY: &'static $crate::TypeIdentity = <$name>::__IDENTITY;
+                const KIND: u16 = {
+                    #[allow(unused_imports)]
+                    use $crate::ClassDefaults as _;
+                    <$name>::__KIND
+                };
+
+                #[inline]
+                fn vtable() -> &'static Self::VTable {
+                    static VTABLE: [<$name VTable>] = <$name as $crate::ObjectType>::CLASS_VTABLE;
+                    &VTABLE
+                }
+
+                $crate::ferro_class!(@register_class $name: $base);
+            }
+
+            /// The overridable members introduced by the class.
+            pub trait $impl_trait: $parent_impl + $crate::Upcast<$name> {
+                #[doc(hidden)]
+                const __OVERRIDES: ::std::option::Option<&'static [&'static str]> = ::std::option::Option::None;
+
+                $(
+                    $(#[$meta])*
+                    #[allow(unused_variables)]
+                    fn $method(this: &Self $(, $arg: $arg_ty)*) $(-> $ret)? {
+                        $crate::ferro_class!(@member_default
+                            [$($fallback)?]
+                            [<Self as [<$impl_trait Ext>]>::[<parent_ $method>](this $(, $arg)*)]
+                            [$crate::Upcast::<$name>::upcast(this) $(, $arg)*]
+                        )
+                    }
+                )*
+
+                $(
+                    $(#[$cold_meta])*
+                    #[allow(unused_variables)]
+                    fn $cold_method(this: &Self $(, $cold_arg: $cold_arg_ty)*) $(-> $cold_ret)? {
+                        $crate::ferro_class!(@member_default
+                            [$($cold_fallback)?]
+                            [<Self as [<$impl_trait Ext>]>::[<parent_ $cold_method>](this $(, $cold_arg)*)]
+                            [$crate::Upcast::<$name>::upcast(this) $(, $cold_arg)*]
+                        )
+                    }
+                )*
+            }
+
+            /// Access to the base implementations of the overridable members.
+            pub trait [<$impl_trait Ext>]: $impl_trait {
+                $(
+                    /// Calls the base class implementation of the member.
+                    #[inline]
+                    fn [<parent_ $method>](this: &Self $(, $arg: $arg_ty)*) $(-> $ret)? {
+                        let table = $crate::parent_vtable::<Self, [<$name VTable>]>();
+                        (table.$method)($crate::Upcast::<$name>::upcast(this) $(, $arg)*)
+                    }
+                )*
+
+                $(
+                    /// Calls the base class implementation of the member.
+                    #[inline]
+                    fn [<parent_ $cold_method>](this: &Self $(, $cold_arg: $cold_arg_ty)*) $(-> $cold_ret)? {
+                        let table = $crate::parent_vtable::<Self, [<$name VTable>]>();
+                        (table.cold.$cold_method)($crate::Upcast::<$name>::upcast(this) $(, $cold_arg)*)
+                    }
+                )*
+            }
+
+            impl<T: $impl_trait> [<$impl_trait Ext>] for T {}
+
+            impl<T: $impl_trait> $crate::Subclassable<T> for $name
+            where
+                $base: $crate::Subclassable<T>,
+            {
+                const VTABLE: [<$name VTable>] = [<$name VTable>] {
+                    base: <$base as $crate::Subclassable<T>>::VTABLE,
+                    $(
+                        $method: $crate::ferro_class!(@member_slot
+                            [$(
+                                $crate::__forwards_to_parent::<T, [<$name VTable>]>(
+                                    <T as $impl_trait>::__OVERRIDES,
+                                    ::std::stringify!($followed),
+                                ),
+                                $fallback
+                            )?]
+                            $crate::__forwards_to_parent::<T, [<$name VTable>]>(
+                                <T as $impl_trait>::__OVERRIDES,
+                                ::std::stringify!($method),
+                            ),
+                            unsafe { $crate::__parent_vtable_part::<T, [<$name VTable>]>() }.$method,
+                            |this $(, $arg)*| T::$method(unsafe { $crate::cast_this::<$name, T>(this) } $(, $arg)*)
+                        ),
+                    )*
+                    cold: if $crate::__forwards_cold_group::<T, [<$name VTable>]>(
+                        <T as $impl_trait>::__OVERRIDES,
+                        &[$(::std::stringify!($cold_method), $(::std::stringify!($cold_followed),)?)*],
+                    ) {
+                        // SAFETY: `__forwards_cold_group` verified `T::Parent::VTable` begins with
+                        // `[<$name VTable>]`, and `T` overrides none of the cold members.
+                        unsafe { $crate::__parent_vtable_part::<T, [<$name VTable>]>() }.cold
+                    } else {
+                        &[<$name ColdVTable>] {
+                            $(
+                                $cold_method: $crate::ferro_class!(@member_slot
+                                    [$(
+                                        $crate::__forwards_to_parent::<T, [<$name VTable>]>(
+                                            <T as $impl_trait>::__OVERRIDES,
+                                            ::std::stringify!($cold_followed),
+                                        ),
+                                        $cold_fallback
+                                    )?]
+                                    $crate::__forwards_to_parent::<T, [<$name VTable>]>(
+                                        <T as $impl_trait>::__OVERRIDES,
+                                        ::std::stringify!($cold_method),
+                                    ),
+                                    unsafe { $crate::__parent_vtable_part::<T, [<$name VTable>]>() }.cold.$cold_method,
+                                    |this $(, $cold_arg)*| T::$cold_method(unsafe { $crate::cast_this::<$name, T>(this) } $(, $cold_arg)*)
+                                ),
+                            )*
+                        }
+                    },
+                };
+                const OVERRIDES_ANY: bool = <$base as $crate::Subclassable<T>>::OVERRIDES_ANY
+                    || match <T as $impl_trait>::__OVERRIDES {
+                        ::std::option::Option::Some(overrides) => !overrides.is_empty(),
+                        ::std::option::Option::None => true,
+                    };
+            }
+
+            impl $name {
+                $(
+                    $(#[$meta])*
+                    #[inline]
+                    pub fn $method(&self $(, $arg: $arg_ty)*) $(-> $ret)? {
+                        $crate::perf_count_virtual!(concat!(stringify!($name), "::", stringify!($method)));
+                        let table = $crate::FerroObject::vtable_of::<$name>(self);
+                        (table.$method)(self $(, $arg)*)
+                    }
+                )*
+
+                $(
+                    $(#[$cold_meta])*
+                    #[inline]
+                    pub fn $cold_method(&self $(, $cold_arg: $cold_arg_ty)*) $(-> $cold_ret)? {
+                        $crate::perf_count_virtual!(concat!(stringify!($name), "::", stringify!($cold_method)));
+                        let table = $crate::FerroObject::vtable_of::<$name>(self);
+                        (table.cold.$cold_method)(self $(, $cold_arg)*)
                     }
                 )*
             }

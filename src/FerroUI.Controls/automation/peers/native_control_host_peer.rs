@@ -15,6 +15,7 @@ pub struct NativeControlHostPeer {
 ferro_class!(NativeControlHostPeer: ControlAutomationPeer);
 ferroui_base::ferro_class_info!(NativeControlHostPeer {});
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for NativeControlHostPeer {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);

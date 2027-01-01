@@ -22,6 +22,7 @@ pub struct Light {
 
 ferro_class!(Light: Model3D);
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for Light {
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         Self::parent_on_property_changed(this, change);
@@ -32,6 +33,7 @@ impl FerroObjectImpl for Light {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl Model3DImpl for Light {
     /// A light draws nothing: its bounds are empty.
     fn bounds_core(_this: &Self) -> Rect3D {

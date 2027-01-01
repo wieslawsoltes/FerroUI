@@ -115,6 +115,7 @@ impl Drop for TextBlock {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl ControlImpl for TextBlock {
     fn on_create_automation_peer(this: &Self) -> Ref<crate::automation::peers::AutomationPeer> {
         crate::automation::peers::TextBlockAutomationPeer::new(this).upcast()
@@ -308,6 +309,7 @@ ferroui_base::ferro_overrides! { impl FerroObjectImpl for TextBlock {
     }
 } }
 
+#[ferroui_base::ferro_override]
 impl VisualImpl for TextBlock {
     /// Renders the `TextBlock` to a drawing context.
     ///
@@ -372,6 +374,7 @@ impl VisualImpl for TextBlock {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl LayoutableImpl for TextBlock {
     fn on_measure_invalidated(this: &Self) {
         if this.has_text_layout() {
@@ -585,6 +588,7 @@ impl LayoutableImpl for TextBlock {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl TextBlockImpl for TextBlock {
     #[optimize(speed)]
     fn render_core(this: &Self, context: &mut DrawingContext) {

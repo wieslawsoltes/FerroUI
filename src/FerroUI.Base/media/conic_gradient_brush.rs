@@ -20,7 +20,12 @@ ferro_class!(ConicGradientBrush: GradientBrush);
 crate::ferro_class_info!(ConicGradientBrush { new: ConicGradientBrush::new });
 ferro_impl_classes!(ConicGradientBrush: FerroObjectImpl);
 
+#[crate::ferro_override]
 impl BrushImpl for ConicGradientBrush {
+    fn to_brush_interface(this: &Self) -> std::rc::Rc<dyn crate::media::IBrush> {
+        std::rc::Rc::new(crate::media::ref_adapter::RefAdapter(this.to_ref()))
+    }
+
     fn factory(_this: &Self) -> Option<ServerBrushFactory> {
         Some(|c| ServerCompositionSimpleConicGradientBrush::new(c))
     }
@@ -31,6 +36,7 @@ impl BrushImpl for ConicGradientBrush {
     }
 }
 
+#[crate::ferro_override]
 impl GradientBrushImpl for ConicGradientBrush {
     fn to_immutable(this: &Self) -> Rc<dyn IImmutableBrush> {
         Rc::new(ImmutableConicGradientBrush::from_brush(this))

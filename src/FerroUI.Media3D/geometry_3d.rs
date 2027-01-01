@@ -39,6 +39,7 @@ ferro_class! {
 
 ferro_impl_classes!(Geometry3D: FerroObjectImpl);
 
+#[ferroui_base::ferro_override]
 impl Geometry3DImpl for Geometry3D {
     fn bounds(_this: &Self) -> Rect3D {
         Rect3D::EMPTY
@@ -94,6 +95,7 @@ ferro_class_info!(MeshGeometry3D {
     },
 });
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for MeshGeometry3D {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
@@ -131,6 +133,7 @@ impl FerroObjectImpl for MeshGeometry3D {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl Geometry3DImpl for MeshGeometry3D {
     fn bounds(this: &Self) -> Rect3D {
         let Some(positions) = this.get_value(Self::positions_property()) else {

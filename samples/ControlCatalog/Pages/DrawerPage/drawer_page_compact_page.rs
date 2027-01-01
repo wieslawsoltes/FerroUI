@@ -70,6 +70,7 @@ ferro_class_info!(DrawerPageCompactPage {
 });
 xaml_class!(DrawerPageCompactPage, "/Pages/DrawerPage/DrawerPageCompactPage.xaml");
 
+#[ferroui_base::ferro_override]
 impl ControlImpl for DrawerPageCompactPage {
     fn on_loaded(this: &Self, e: &RoutedEventArgs) {
         Self::parent_on_loaded(this, e);

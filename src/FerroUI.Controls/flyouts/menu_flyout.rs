@@ -40,6 +40,7 @@ ferro_class_info!(MenuFlyout {
 });
 ferro_impl_classes!(MenuFlyout: FlyoutBaseImpl);
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for MenuFlyout {
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         Self::parent_on_property_changed(this, change);
@@ -62,6 +63,7 @@ impl IContentOnDemand for MenuFlyout {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl PopupFlyoutBaseImpl for MenuFlyout {
     fn create_presenter(this: &Self) -> Ref<Control> {
         ContentOnDemand::add_to(this);

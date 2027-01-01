@@ -248,12 +248,14 @@ ferro_impl_classes!(
     TemplatedControlImpl
 );
 
+#[ferroui_base::ferro_override]
 impl StyledElementImpl for NonRecyclingItemsControl {
     fn style_key_override(_this: &Self) -> &'static TypeInfo {
         ItemsControl::TYPE
     }
 }
 
+#[ferroui_base::ferro_override]
 impl ItemsControlImpl for NonRecyclingItemsControl {
     fn needs_container_override(_this: &Self, _item: &Option<BoxedValue>, _index: i32) -> (bool, Option<RecycleKey>) {
         (true, None)
@@ -286,6 +288,7 @@ ferro_impl_classes!(
     VirtualizingPanelImpl
 );
 
+#[ferroui_base::ferro_override]
 impl LayoutableImpl for CountingPanel {
     fn measure_override(this: &Self, available_size: Size) -> Size {
         this.measured.set(this.measured.get() + 1);
@@ -338,6 +341,7 @@ ferro_impl_classes!(
     CanvasImpl
 );
 
+#[ferroui_base::ferro_override]
 impl LayoutableImpl for CountingCanvas {
     fn measure_override(this: &Self, available_size: Size) -> Size {
         with_counters(&this.data_context(), |measured, _| measured.set(measured.get() + 1));
@@ -373,12 +377,14 @@ ferro_impl_classes!(
     TemplatedControlImpl
 );
 
+#[ferroui_base::ferro_override]
 impl StyledElementImpl for ItemsControlWithContainer {
     fn style_key_override(_this: &Self) -> &'static TypeInfo {
         ItemsControl::TYPE
     }
 }
 
+#[ferroui_base::ferro_override]
 impl ItemsControlImpl for ItemsControlWithContainer {
     fn create_container_for_item_override(
         _this: &Self,
@@ -411,6 +417,7 @@ ferro_impl_classes!(
     crate::ContentControlImpl
 );
 
+#[ferroui_base::ferro_override]
 impl StyledElementImpl for ContainerControl {
     fn style_key_override(_this: &Self) -> &'static TypeInfo {
         ContentControl::TYPE
@@ -3611,12 +3618,14 @@ ferro_impl_classes!(
     TemplatedControlImpl
 );
 
+#[ferroui_base::ferro_override]
 impl StyledElementImpl for ItemsControlWithRows {
     fn style_key_override(_this: &Self) -> &'static TypeInfo {
         ItemsControl::TYPE
     }
 }
 
+#[ferroui_base::ferro_override]
 impl ItemsControlImpl for ItemsControlWithRows {
     fn create_container_for_item_override(
         _this: &Self,

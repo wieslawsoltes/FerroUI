@@ -141,6 +141,7 @@ ferro_class_info!(NavigationPage {
 
 ferro_impl_classes!(NavigationPage: InteractiveImpl);
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for NavigationPage {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
@@ -206,6 +207,7 @@ ferroui_base::ferro_overrides! { impl StyledElementImpl for NavigationPage {
     }
 } }
 
+#[ferroui_base::ferro_override]
 impl VisualImpl for NavigationPage {
     fn on_attached_to_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
         Self::parent_on_attached_to_visual_tree(this, e);
@@ -247,6 +249,7 @@ impl VisualImpl for NavigationPage {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl LayoutableImpl for NavigationPage {
     fn measure_override(this: &Self, available_size: Size) -> Size {
         let top_command_bar_presenter = this.top_command_bar_presenter.borrow().clone();
@@ -263,6 +266,7 @@ impl LayoutableImpl for NavigationPage {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl InputElementImpl for NavigationPage {
     fn on_got_focus(this: &Self, e: &FocusChangedEventArgs) {
         Self::parent_on_got_focus(this, e);
@@ -312,6 +316,7 @@ impl InputElementImpl for NavigationPage {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl TemplatedControlImpl for NavigationPage {
     fn on_apply_template(this: &Self, e: &TemplateAppliedEventArgs) {
         Self::parent_on_apply_template(this, e);
@@ -358,6 +363,7 @@ impl TemplatedControlImpl for NavigationPage {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl PageImpl for NavigationPage {
     fn update_content_safe_area_padding(this: &Self) {
         let content_host = this.content_host.borrow().clone();
@@ -408,6 +414,7 @@ impl PageImpl for NavigationPage {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl MultiPageImpl for NavigationPage {
     // The navigation type is intentionally unused; lifecycle events are fired in each navigation method
     // directly and the transition direction is controlled by `is_pop`.
@@ -570,6 +577,7 @@ impl MultiPageImpl for NavigationPage {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl ControlImpl for NavigationPage {
     fn on_create_automation_peer(this: &Self) -> Ref<crate::automation::peers::AutomationPeer> {
         crate::automation::peers::NavigationPageAutomationPeer::new(this).upcast()

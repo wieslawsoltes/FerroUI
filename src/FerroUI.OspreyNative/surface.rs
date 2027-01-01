@@ -207,8 +207,10 @@ impl SceneSurface {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl ControlImpl for SceneSurface {}
 
+#[ferroui_base::ferro_override]
 impl LayoutableImpl for SceneSurface {
     fn measure_override(this: &Self, available: Size) -> Size {
         let scene = this.scene();
@@ -237,6 +239,7 @@ impl LayoutableImpl for SceneSurface {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl InputElementImpl for SceneSurface {
     fn on_pointer_pressed(this: &Self, e: &PointerPressedEventArgs) {
         e.set_handled(true);
@@ -306,6 +309,7 @@ pub fn key_name(e: &KeyEventArgs) -> Option<String> {
     Some(named.to_owned())
 }
 
+#[ferroui_base::ferro_override]
 impl VisualImpl for SceneSurface {
     fn render(this: &Self, context: &mut DrawingContext) {
         this.tell_size();

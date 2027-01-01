@@ -103,6 +103,7 @@ ferroui_base::ferro_overrides! { impl FerroObjectImpl for TabControl {
     }
 } }
 
+#[ferroui_base::ferro_override]
 impl VisualImpl for TabControl {
     fn on_attached_to_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
         Self::parent_on_attached_to_visual_tree(this, e);
@@ -135,6 +136,7 @@ impl VisualImpl for TabControl {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl LayoutableImpl for TabControl {
     fn arrange_override(this: &Self, final_size: Size) -> Size {
         let result = Self::parent_arrange_override(this, final_size);
@@ -157,6 +159,7 @@ impl LayoutableImpl for TabControl {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl TemplatedControlImpl for TabControl {
     fn on_apply_template(this: &Self, e: &TemplateAppliedEventArgs) {
         this.indicator_animation.clear();
@@ -177,6 +180,7 @@ impl TemplatedControlImpl for TabControl {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl ItemsControlImpl for TabControl {
     fn create_container_for_item_override(
         _this: &Self,
@@ -217,6 +221,7 @@ impl ItemsControlImpl for TabControl {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl SelectingItemsControlImpl for TabControl {
     fn should_trigger_selection(this: &Self, selectable: &Visual, event_args: &PointerEventArgs) -> bool {
         matches!(
@@ -236,6 +241,7 @@ impl SelectingItemsControlImpl for TabControl {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl TabControlImpl for TabControl {
     fn register_content_presenter(this: &Self, presenter: &ContentPresenter) -> bool {
         let name = presenter.name();

@@ -692,6 +692,7 @@ struct PassesOn {
 ferro_class!(PassesOn: Layoutable);
 ferro_impl_classes!(PassesOn: FerroObjectImpl, VisualImpl, LayoutableImpl);
 
+#[crate::ferro_override]
 impl StyledElementImpl for PassesOn {
     fn notify_child_resources_changed(this: &Self, e: ResourcesChangedEventArgs) {
         this.told.set(this.told.get() + 1);

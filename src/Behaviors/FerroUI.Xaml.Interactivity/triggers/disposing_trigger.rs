@@ -29,6 +29,7 @@ ferro_class! {
 
 ferroui_base::ferro_impl_classes!(DisposingTrigger: FerroObjectImpl, StyledElementImpl);
 
+#[ferroui_base::ferro_override]
 impl DisposingTriggerImpl for DisposingTrigger {
     fn on_attached_override(_this: &Self) -> Rc<dyn IDisposable> {
         panic!("DisposingTrigger is abstract: 'on_attached_override' must be implemented by the deriving class")

@@ -603,6 +603,7 @@ ferroui_base::ferro_impl_classes!(MeasureCallback:
     FerroObjectImpl, StyledElementImpl, VisualImpl, InteractiveImpl,
     InputElementImpl, ControlImpl
 );
+#[ferroui_base::ferro_override]
 impl LayoutableImpl for MeasureCallback {
     fn measure_override(this: &Self, _available: Size) -> Size {
         let callback = this.callback.borrow_mut().take();

@@ -400,6 +400,7 @@ ferroui_base::ferro_class_info!(RichEditBox {
 });
 ferro_impl_classes!(RichEditBox: StyledElementImpl, InteractiveImpl);
 
+#[ferroui_base::ferro_override]
 impl LayoutableImpl for RichEditBox {
     fn apply_template(this: &Self) {
         let template = this.template();
@@ -422,6 +423,7 @@ impl LayoutableImpl for RichEditBox {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl TemplatedControlImpl for RichEditBox {
     fn on_apply_template(this: &Self, event: &TemplateAppliedEventArgs) {
         Self::parent_on_apply_template(this, event);
@@ -443,12 +445,14 @@ impl TemplatedControlImpl for RichEditBox {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl ControlImpl for RichEditBox {
     fn on_create_automation_peer(this: &Self) -> Ref<crate::automation::peers::AutomationPeer> {
         crate::automation::peers::RichEditBoxAutomationPeer::new(this).upcast()
     }
 }
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for RichEditBox {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
@@ -577,6 +581,7 @@ impl FerroObjectImpl for RichEditBox {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl VisualImpl for RichEditBox {
     fn on_attached_to_visual_tree(this: &Self, event: &VisualTreeAttachmentEventArgs) {
         this.invalidate_context_menu_request();
@@ -592,6 +597,7 @@ impl VisualImpl for RichEditBox {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl InputElementImpl for RichEditBox {
     fn on_got_focus(this: &Self, event: &FocusChangedEventArgs) {
         Self::parent_on_got_focus(this, event);
