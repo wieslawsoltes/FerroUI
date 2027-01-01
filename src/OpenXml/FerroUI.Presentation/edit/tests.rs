@@ -1,5 +1,5 @@
 use super::*;
-use crate::model::{Connection, PasteLook, Shape, ShapeContent};
+use crate::model::{Connection, Design, PasteLook, Shape, ShapeContent};
 use ferroui_drawingml::properties::Geometry;
 use ferroui_drawingml::table::{BuiltInStyle, CellRange};
 use ferroui_drawingml::text::{Autofit, Bullet, TextBody, TextPosition, TextRange};
@@ -1049,4 +1049,30 @@ fn notes_and_the_outline_are_written_as_plain_text() {
     assert!(editor.set_outline_text(slide, texts[1].shape, "First\nDetail\nSecond"));
     assert_eq!(editor.sheet().title().as_deref(), Some("Plan"));
     check(&editor);
+}
+
+#[test]
+fn every_design_can_be_applied_saved_and_read_again() {
+    let size = (12_192_000, 6_858_000);
+    for design in Design::all() {
+        let source = design.build_with_size(size);
+        assert!(source.layout_count(0) >= 11, "{}", design.name);
+        let mut editor = editor();
+        let id = add(&mut editor, place(100, 100, 200, 100));
+        assert!(editor.apply_design(&source, false), "{}", design.name);
+        assert_eq!(editor.document().master_count(), 1, "{}", design.name);
+        assert!(editor.sheet().shape(id).is_some());
+        let theme = editor.document().theme(0);
+        assert_eq!(theme.name(), design.name);
+        let again = check(&editor);
+        assert_eq!(again.theme(0).colors, theme.colors);
+        for layout in 0..again.layout_count(0) {
+            let sheet = again.layout(0, layout).unwrap();
+            for shape in &sheet.shapes {
+                assert!(shape.placeholder.is_some() || shape.transform().is_some(), "{}: {}", design.name, sheet.name);
+            }
+        }
+        assert!(editor.undo());
+        assert_ne!(editor.document().theme(0).name(), design.name);
+    }
 }

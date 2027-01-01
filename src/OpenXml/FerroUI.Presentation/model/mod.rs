@@ -2,6 +2,7 @@
 
 mod comments;
 mod context;
+mod design;
 mod import;
 mod lists;
 mod placeholder;
@@ -16,6 +17,7 @@ mod tests;
 pub(crate) use comments::new_guid;
 pub use comments::{Comment, CommentAuthor, CommentStatus};
 pub use context::SheetContext;
+pub use design::{Design, DesignColors, DesignFonts};
 pub use import::PasteLook;
 pub use lists::{CustomShow, Guide, Section};
 pub use placeholder::{Placeholder, PlaceholderKind, PlaceholderSize};
