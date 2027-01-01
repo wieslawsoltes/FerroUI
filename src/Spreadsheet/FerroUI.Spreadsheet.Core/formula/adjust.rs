@@ -99,8 +99,119 @@ impl StructureChange {
     }
 }
 
+/// What becomes of the cells of a worksheet when some of them move.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Relocation {
+    /// Whole rows or columns.
+    Structure(StructureChange),
+    /// The same, for the cells in the columns (or rows) `first` to `last` only.
+    Band { change: StructureChange, first: u32, last: u32 },
+    /// The cells of `from` move to another place, which may be on another worksheet. What was at
+    /// that place is lost.
+    Block { from: RangeRef, rows: i64, columns: i64, is_other_sheet: bool },
+}
+
+/// What becomes of a reference.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Fate {
+    Stays,
+    Lost,
+    /// The cells are at another place, of the worksheet the cells of a block go to.
+    Moves(Area),
+}
+
+impl Relocation {
+    /// What a reference to cells of the worksheet becomes.
+    pub(crate) fn area(&self, area: Area) -> Fate {
+        let after = |change: StructureChange| match change.apply(area) {
+            Some(new) if new == area => Fate::Stays,
+            Some(new) => Fate::Moves(new),
+            None => Fate::Lost,
+        };
+        match *self {
+            Self::Structure(change) => after(change),
+            Self::Band { change, first, last } => {
+                let range = area.range();
+                if (RangeRef::intersection(&range, &band(change, first, last))) == Some(range) { after(change) } else { Fate::Stays }
+            }
+            Self::Block { from, rows, columns, is_other_sheet } => {
+                let range = area.range();
+                if from.contains_range(&range) {
+                    let shifted = |range: RangeRef| Some((range.start.offset(rows, columns)?, range.end.offset(rows, columns)?));
+                    return if shifted(range).is_some() { Fate::Moves(shifted_area(&area, rows, columns)) } else { Fate::Lost };
+                }
+                let target = shifted_range(from, rows, columns);
+                if is_other_sheet {
+                    return Fate::Stays;
+                }
+                if target.is_some_and(|target| target.contains_range(&range)) {
+                    return Fate::Lost;
+                }
+                // A range follows an edge of its own that moves along with it.
+                let Area::Range { first, last } = area else { return Fate::Stays };
+                let is_wide = from.start.column <= range.start.column && from.end.column >= range.end.column;
+                let is_high = from.start.row <= range.start.row && from.end.row >= range.end.row;
+                let edge = |index: u32, begin: u32, end: u32, by: i64| if index >= begin && index <= end { i64::from(index) + by } else { i64::from(index) };
+                let (mut new_first, mut new_last) = (first, last);
+                if columns == 0 && is_wide {
+                    let by = |index| edge(index, from.start.row, from.end.row, rows);
+                    let (a, b) = (by(first.0.index), by(last.0.index));
+                    if (a <= b) == (first.0.index <= last.0.index) && a >= 0 && b >= 0 {
+                        (new_first.0.index, new_last.0.index) = (a as u32, b as u32);
+                    }
+                } else if rows == 0 && is_high {
+                    let by = |index| edge(index, from.start.column, from.end.column, columns);
+                    let (a, b) = (by(first.1.index), by(last.1.index));
+                    if (a <= b) == (first.1.index <= last.1.index) && a >= 0 && b >= 0 {
+                        (new_first.1.index, new_last.1.index) = (a as u32, b as u32);
+                    }
+                }
+                let new = Area::Range { first: new_first, last: new_last };
+                if new == area { Fate::Stays } else { Fate::Moves(new) }
+            }
+        }
+    }
+
+    /// Where a cell is afterwards: `None` where it is lost, and whether it is on the other worksheet.
+    pub(crate) fn cell(&self, cell: CellRef) -> Option<(CellRef, bool)> {
+        let part = |index| CellPart { index, is_absolute: true };
+        match self.area(Area::Cell { row: part(cell.row), column: part(cell.column) }) {
+            Fate::Stays => Some((cell, false)),
+            Fate::Lost => None,
+            Fate::Moves(area) => Some((area.range().start, matches!(self, Self::Block { is_other_sheet: true, .. }))),
+        }
+    }
+}
+
+/// The cells of the worksheet that are in the columns or rows of a band.
+pub(crate) fn band(change: StructureChange, first: u32, last: u32) -> RangeRef {
+    match change {
+        StructureChange::InsertRows { .. } | StructureChange::DeleteRows { .. } => RangeRef::columns(first, last),
+        StructureChange::InsertColumns { .. } | StructureChange::DeleteColumns { .. } => RangeRef::rows(first, last),
+    }
+}
+
+/// A range at another place; `None` where that is not on the worksheet.
+pub(crate) fn shifted_range(range: RangeRef, rows: i64, columns: i64) -> Option<RangeRef> {
+    Some(RangeRef { start: range.start.offset(rows, columns)?, end: range.end.offset(rows, columns)? })
+}
+
+/// An area at another place, whether its parts are absolute or not.
+fn shifted_area(area: &Area, rows: i64, columns: i64) -> Area {
+    let by = |part: CellPart, by: i64| CellPart { index: (i64::from(part.index) + by) as u32, ..part };
+    match *area {
+        Area::Cell { row, column } => Area::Cell { row: by(row, rows), column: by(column, columns) },
+        Area::Range { first, last } => Area::Range {
+            first: (by(first.0, rows), by(first.1, columns)),
+            last: (by(last.0, rows), by(last.1, columns)),
+        },
+        Area::Rows(first, last) => Area::Rows(by(first, rows), by(last, rows)),
+        Area::Columns(first, last) => Area::Columns(by(first, columns), by(last, columns)),
+    }
+}
+
 /// An area moved with its formula.
-fn moved_area(area: &Area, rows: i64, columns: i64) -> Area {
+pub(crate) fn moved_area(area: &Area, rows: i64, columns: i64) -> Area {
     let (row_limit, column_limit) = LIMITS;
     let row = |part| moved(part, rows, row_limit);
     let column = |part| moved(part, columns, column_limit);

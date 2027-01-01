@@ -10,6 +10,7 @@ use crate::address::{CellRef, RangeRef};
 use std::sync::Arc;
 
 pub use adjust::StructureChange;
+pub(crate) use adjust::{band, moved_area, shifted_range, Fate, Relocation};
 pub use expression::{Area, BinaryOperator, CellPart, Expression, Reference, SheetPrefix, UnaryOperator};
 pub use parser::{parse_formula, FormulaError};
 pub use spacing::Spacing;
@@ -55,6 +56,13 @@ impl Formula {
     /// How far the references of the formula are moved in a cell.
     pub fn offset(&self, cell: CellRef) -> (i64, i64) {
         (i64::from(cell.row) - i64::from(self.origin.row), i64::from(cell.column) - i64::from(self.origin.column))
+    }
+
+    /// The cells of an array of a fixed size, or of a what-if table, that the formula in `cell` fills.
+    pub fn fixed_range(&self, cell: CellRef) -> Option<RangeRef> {
+        let (FormulaKind::Array(range) | FormulaKind::DataTable { range, .. }) = self.kind else { return None };
+        let (rows, columns) = self.offset(cell);
+        shifted_range(range, rows, columns)
     }
 
     /// The formula with the references it has in a cell.
