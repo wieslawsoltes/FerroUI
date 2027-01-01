@@ -77,6 +77,7 @@ impl VisualImpl for ContentPresenter {
         }
     }
 
+    #[optimize(speed)]
     fn render(this: &Self, context: &mut DrawingContext) {
         this.border_renderer.render(
             context,
@@ -117,6 +118,7 @@ ferroui_base::ferro_overrides! { impl FerroObjectImpl for ContentPresenter {
         this.update_pseudo_classes();
     }
 
+    #[optimize(speed)]
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         Self::parent_on_property_changed(this, change);
         match change.property().name() {
@@ -129,6 +131,7 @@ ferroui_base::ferro_overrides! { impl FerroObjectImpl for ContentPresenter {
 } }
 
 ferroui_base::ferro_overrides! { impl StyledElementImpl for ContentPresenter {
+    #[optimize(speed)]
     fn on_attached_to_logical_tree(this: &Self, e: &LogicalTreeAttachmentEventArgs) {
         Self::parent_on_attached_to_logical_tree(this, e);
         if !Self::is_reattaching_recycled_container() {
@@ -140,12 +143,14 @@ ferroui_base::ferro_overrides! { impl StyledElementImpl for ContentPresenter {
 } }
 
 impl LayoutableImpl for ContentPresenter {
+    #[optimize(speed)]
     fn apply_template(this: &Self) {
         if !this.created_child.get() && this.is_attached_to_logical_tree() {
             this.update_child();
         }
     }
 
+    #[optimize(speed)]
     fn measure_override(this: &Self, available_size: Size) -> Size {
         let child = this.child();
         LayoutHelper::measure_child_with_border(
@@ -156,6 +161,7 @@ impl LayoutableImpl for ContentPresenter {
         )
     }
 
+    #[optimize(speed)]
     fn arrange_override(this: &Self, final_size: Size) -> Size {
         this.arrange_override_impl(final_size, Vector::default())
     }
@@ -413,6 +419,7 @@ impl ContentPresenter {
         }
     }
 
+    #[optimize(speed)]
     pub fn new() -> Ref<Self> {
         instantiate!(Self::construct())
     }
@@ -723,6 +730,7 @@ impl ContentPresenter {
     /// to the logical tree, it is reasonable to expect that the data
     /// templates needed for the child are not yet available). This method
     /// forces the child to be updated regardless.
+    #[optimize(speed)]
     pub fn update_child(&self) {
         let content = self.content();
         self.update_child_with(content);

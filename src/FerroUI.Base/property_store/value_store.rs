@@ -413,6 +413,7 @@ pub(super) fn of_shared<S: 'static>(shared: StoredShared) -> S {
 }
 
 #[cold]
+#[optimize(size)]
 #[inline(never)]
 fn slot_is_borrowed() -> ! {
     panic!("cannot mutate a property while it is borrowed via with_value")
@@ -792,6 +793,7 @@ impl ValueStore {
     }
 
     #[cold]
+    #[optimize(size)]
     #[inline(never)]
     fn read_effective_held<S: StyledValue>(rare: &ValueStoreRareExt, id: u32) -> Option<S> {
         // What it reads is held as long as the clone is made.
@@ -935,6 +937,7 @@ impl ValueStore {
     /// Promotes an inline slot for `property` into `rare.effective_values`, preserving its
     /// priority and value without raising duplicate notifications.
     #[cold]
+    #[optimize(size)]
     #[inline(never)]
     fn promote_inline_slot(&self, owner: &FerroObject, property: &'static FerroProperty) -> Option<EffectiveValueRef> {
         let idx = self.find_inline_index(property.id())?;
@@ -1689,6 +1692,7 @@ impl ValueStore {
     /// The value of `property` with a priority other than the local value, as the store keeps
     /// it: an entry of the immediate value frame of the priority.
     #[cold]
+    #[optimize(size)]
     #[inline(never)]
     fn set_frame_value<S: StyledValue>(
         &self,
@@ -2541,6 +2545,7 @@ impl ValueStore {
     }
 
     #[cold]
+    #[optimize(size)]
     #[inline(never)]
     fn coerce_default_stored_value<S: StyledValue>(
         &self,
@@ -3802,6 +3807,7 @@ impl ValueStore {
     }
 
     #[cold]
+    #[optimize(size)]
     #[inline(never)]
     fn overrides_current_value(
         entry: &Rc<dyn IValueEntry>,
@@ -4030,6 +4036,7 @@ struct EvaluatingGuard<'a> {
 }
 
 #[cold]
+#[optimize(size)]
 #[inline(never)]
 fn record_deferred_clear(current: &dyn EffectiveValueDyn, changed_value_entry: bool) {
     current.begin_reevaluation(true, changed_value_entry);

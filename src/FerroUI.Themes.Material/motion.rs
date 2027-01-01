@@ -29,12 +29,10 @@ pub(crate) struct MaterialMotionPolicy {
 }
 
 impl MaterialMotionPolicy {
-    // fetch_update is the name available on the workspace Rust 1.89 baseline.
-    #[allow(deprecated)]
     pub(crate) fn set_reduced_motion(&self, reduced: bool) {
         let _ = self
             .state
-            .fetch_update(Ordering::AcqRel, Ordering::Acquire, |state| {
+            .try_update(Ordering::AcqRel, Ordering::Acquire, |state| {
                 if (state & 1 != 0) == reduced {
                     None
                 } else if reduced {

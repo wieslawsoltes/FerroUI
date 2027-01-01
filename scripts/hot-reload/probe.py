@@ -20,7 +20,7 @@ use std::collections::BTreeMap;
 use ferroui_hot_patch::{FunctionRegistration, PatchSupervisor, inputs::BuildInputs};
 fn snapshot() -> ferroui_hot_patch::SourceSnapshot {
     BuildInputs::capture(std::path::Path::new("."), &["target".into()],
-        BTreeMap::from([("toolchain".into(), "rust-1.93.0-dx-0.7.10".into())]))
+        BTreeMap::from([("toolchain".into(), "rust-1.101.0-dx-0.7.10".into())]))
         .unwrap().snapshot().unwrap()
 }
 fn value(delta: i32) -> (i32, usize, usize, usize) { ferroui_patch_probe::evaluate(delta * 1) }

@@ -538,12 +538,14 @@ impl<T: StyledValue> StyledProperty<T> {
 // type.
 
 #[cold]
+#[optimize(size)]
 #[inline(never)]
 fn default_not_valid(name: &str) -> ! {
     panic!("default value is not valid for property '{name}'")
 }
 
 #[cold]
+#[optimize(size)]
 #[inline(never)]
 fn routes_already_set() -> ! {
     panic!("property routes are already set")
@@ -922,6 +924,7 @@ impl PropertyRoutes for StyledRoutes {
 /// The untyped write of a value that is not of the value type: a marker, or a value to convert.
 /// Compiled once, and out of the way of the write of a value of the value type.
 #[cold]
+#[optimize(size)]
 #[inline(never)]
 fn set_other_styled_value(
     property: &'static FerroProperty,

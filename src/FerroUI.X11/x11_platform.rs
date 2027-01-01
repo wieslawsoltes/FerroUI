@@ -254,6 +254,7 @@ impl FerroX11Platform {
     /// Panics when the X libraries cannot be loaded, when no server can be
     /// reached (`XOpenDisplay failed`), and when the rendering modes of
     /// the options are empty or none of them applies.
+    #[optimize(size)]
     pub fn initialize(self: &Rc<Self>, options: X11PlatformOptions) {
         let options = Rc::new(options);
         let _ = self.options.set(options.clone());
@@ -583,6 +584,7 @@ impl IWindowingPlatform for FerroX11Platform {
         panic!("Specified method is not supported.");
     }
 
+    #[optimize(size)]
     fn create_tray_icon(&self) -> Option<Rc<dyn ITrayIconImpl>> {
         let dbus_tray_icon = DBusTrayIconImpl::new();
 

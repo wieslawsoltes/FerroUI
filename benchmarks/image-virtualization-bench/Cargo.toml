@@ -2,7 +2,7 @@
 name = "ferroui-image-virtualization-bench"
 version = "0.0.0"
 edition = "2024"
-rust-version = "1.89"
+rust-version = "1.101"
 description = "Cross-backend virtualized image memory, latency, and visual-quality benchmark suite comparing FerroUI (ProGPU, ProGPU.Rust, Skia, Vello) against GPUI"
 license = "MIT"
 repository = "https://github.com/wieslawsoltes/FerroUI"

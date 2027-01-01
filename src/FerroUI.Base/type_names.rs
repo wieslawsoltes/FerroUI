@@ -37,6 +37,7 @@ pub fn value_type_of(property: &FerroProperty) -> ValueType {
 }
 
 #[cold]
+#[optimize(size)]
 #[inline(never)]
 fn name_by_number(id: TypeId) -> &'static str {
     static NAMES: Mutex<Vec<&'static str>> = Mutex::new(Vec::new());

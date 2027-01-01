@@ -128,6 +128,7 @@ impl LayoutableImpl for WrapPanel {
         hold.intersect(MeasureHold::new(width, MeasureHold::ANY.height))
     }
 
+    #[optimize(speed)]
     fn measure_override(this: &Self, constraint: Size) -> Size {
         let item_width = this.item_width();
         let item_height = this.item_height();
@@ -210,6 +211,7 @@ impl LayoutableImpl for WrapPanel {
         Size::new(panel_size.width(), panel_size.height())
     }
 
+    #[optimize(speed)]
     fn arrange_override(this: &Self, final_size: Size) -> Size {
         let item_width = this.item_width();
         let item_height = this.item_height();

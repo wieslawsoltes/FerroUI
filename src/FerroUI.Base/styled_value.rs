@@ -80,6 +80,7 @@ impl StyledValue for StoredWeakRef {
 }
 
 #[cold]
+#[optimize(size)]
 #[inline(never)]
 #[track_caller]
 fn foreign_stored_ref() -> ! {

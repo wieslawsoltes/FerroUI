@@ -34,6 +34,7 @@ pub trait SharedMarkupAccessor<This: Clone + 'static>: SharedMarkupReceiver<This
     }
 
     #[inline(never)]
+    #[optimize(size)]
     fn invoke_setter<Value: Clone + 'static>(
         &self,
         arguments: &[MarkupValue],
@@ -45,6 +46,7 @@ pub trait SharedMarkupAccessor<This: Clone + 'static>: SharedMarkupReceiver<This
     }
 
     #[inline(never)]
+    #[optimize(size)]
     fn invoke_try_setter<Value: Clone + 'static>(
         &self,
         arguments: &[MarkupValue],
@@ -67,6 +69,7 @@ where
 #[doc(hidden)]
 pub trait OwnedMarkupAccessorFallback<This: Clone + 'static>: OwnedMarkupReceiverFallback<This> {
     #[inline(never)]
+    #[optimize(size)]
     fn prepare_getter(
         &self,
         arguments: &[MarkupValue],
@@ -76,6 +79,7 @@ pub trait OwnedMarkupAccessorFallback<This: Clone + 'static>: OwnedMarkupReceive
     }
 
     #[inline(never)]
+    #[optimize(size)]
     fn invoke_setter<Value: Clone + 'static>(
         &self,
         arguments: &[MarkupValue],
@@ -89,6 +93,7 @@ pub trait OwnedMarkupAccessorFallback<This: Clone + 'static>: OwnedMarkupReceive
     }
 
     #[inline(never)]
+    #[optimize(size)]
     fn invoke_try_setter<Value: Clone + 'static>(
         &self,
         arguments: &[MarkupValue],
@@ -107,6 +112,7 @@ impl<This: Clone + 'static> OwnedMarkupAccessorFallback<This> for MarkupReceiver
 /// A static getter retains its complete result expression in the callback.
 #[doc(hidden)]
 #[inline(never)]
+#[optimize(size)]
 pub fn invoke_static_getter(
     arguments: &[MarkupValue],
     get: fn() -> Result<MarkupValue, MarkupInvokeError>,

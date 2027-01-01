@@ -583,6 +583,7 @@ impl X11Window {
         Self::with_mode(platform, popup_parent, mode, override_redirect)
     }
 
+    #[optimize(size)]
     pub fn with_mode(
         platform: &Rc<FerroX11Platform>,
         popup_parent: Option<Rc<dyn IWindowImpl>>,
@@ -650,9 +651,11 @@ impl X11Window {
         let mut initial_scaling = 1.0;
 
         if !popup {
-            let mut screens = platform.screens().all_screens();
-            screens.sort_by(|a, b| a.scaling().total_cmp(&b.scaling()));
-            let monitor = screens.iter().find(|m| m.bounds().contains(PixelPoint::default()));
+            let screens = platform.screens().all_screens();
+            let monitor = screens
+                .iter()
+                .filter(|m| m.bounds().contains(PixelPoint::default()))
+                .min_by(|a, b| a.scaling().total_cmp(&b.scaling()));
 
             if let Some(monitor) = monitor {
                 // Emulate Window 7+'s default window size behavior.
@@ -1550,12 +1553,12 @@ impl X11Window {
         let new_scaling = match self.scaling_override.get() {
             Some(scaling_override) => scaling_override,
             None => {
-                let mut screens = self.platform.x11_screens().all_screens();
-                screens.sort_by(|a, b| a.scaling().total_cmp(&b.scaling()));
+                let screens = self.platform.x11_screens().all_screens();
                 let position = self.position_or_default();
                 screens
                     .iter()
-                    .find(|m| m.bounds().contains(position))
+                    .filter(|m| m.bounds().contains(position))
+                    .min_by(|a, b| a.scaling().total_cmp(&b.scaling()))
                     .map_or(self.scaling(), |monitor| monitor.scaling())
             }
         };
@@ -2445,16 +2448,15 @@ impl IWindowBaseImpl for X11Window {
     }
 
     fn max_auto_size_hint(&self) -> Size {
-        let mut sizes: Vec<Size> = self
-            .platform
+        // Reversed `min_by` keeps the first screen on ties, matching the reference's stable
+        // descending sort without allocating or instantiating `slice::sort`.
+        self.platform
             .x11_screens()
             .all_screens()
             .iter()
             .map(|s| s.bounds().size().to_size(s.scaling()))
-            .collect();
-        // A stable sort, descending, as the ordering of the reference.
-        sizes.sort_by(|a, b| (b.width + b.height).total_cmp(&(a.width + a.height)));
-        sizes.first().copied().unwrap_or_default()
+            .min_by(|a, b| (b.width + b.height).total_cmp(&(a.width + a.height)))
+            .unwrap_or_default()
     }
 
     fn set_topmost(&self, value: bool) {

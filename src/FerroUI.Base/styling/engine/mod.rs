@@ -898,6 +898,7 @@ struct Gone {
 
 /// Lets go of what is made of a list, `list`, and of the list with the number `number`, 0 for none. Whether it could be looked for.
 #[cold]
+#[optimize(size)]
 fn touched(number: u32, list: u32) -> bool {
     let _ = COUNTS.try_with(|counts| {
         counts.changes.set(counts.changes.get().wrapping_add(1));

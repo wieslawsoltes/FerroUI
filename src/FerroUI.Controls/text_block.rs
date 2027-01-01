@@ -224,6 +224,7 @@ ferroui_base::ferro_overrides! { impl FerroObjectImpl for TextBlock {
         // The inline collection is made on first use (`inlines`), not here.
     }
 
+    #[optimize(speed)]
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         Self::parent_on_property_changed(this, change);
 
@@ -311,6 +312,7 @@ impl VisualImpl for TextBlock {
     /// Renders the `TextBlock` to a drawing context.
     ///
     /// This member is sealed: subclasses override `render_text_layout`.
+    #[optimize(speed)]
     fn render(this: &Self, context: &mut DrawingContext) {
         this.render_core(context);
 
@@ -343,6 +345,7 @@ impl VisualImpl for TextBlock {
         true
     }
 
+    #[optimize(speed)]
     fn on_attached_to_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
         Self::parent_on_attached_to_visual_tree(this, e);
 
@@ -359,6 +362,7 @@ impl VisualImpl for TextBlock {
         }
     }
 
+    #[optimize(speed)]
     fn on_detached_from_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
         Self::parent_on_detached_from_visual_tree(this, e);
 
@@ -413,6 +417,7 @@ impl LayoutableImpl for TextBlock {
         )
     }
 
+    #[optimize(speed)]
     fn measure_override(this: &Self, available_size: Size) -> Size {
         // The layout of this measure tells whether the text is trimmed (`IsTextTrimmed`).
         let size = {
@@ -487,6 +492,7 @@ impl LayoutableImpl for TextBlock {
         size
     }
 
+    #[optimize(speed)]
     fn arrange_override(this: &Self, final_size: Size) -> Size {
         // An arrange at another width can lay the text out again (`IsTextTrimmed`).
         let size = {
@@ -580,6 +586,7 @@ impl LayoutableImpl for TextBlock {
 }
 
 impl TextBlockImpl for TextBlock {
+    #[optimize(speed)]
     fn render_core(this: &Self, context: &mut DrawingContext) {
         if let Some(background) = this.background() {
             context.fill_rectangle(&background, Rect::from_size(this.bounds().size()), 0.0);
@@ -624,6 +631,7 @@ impl TextBlockImpl for TextBlock {
         }
     }
 
+    #[optimize(speed)]
     fn create_text_layout(this: &Self, text: Option<&str>) -> Rc<TextLayout> {
         let default_properties = this.default_run_properties();
 
@@ -1270,6 +1278,7 @@ impl TextBlock {
     }
 
     /// Initializes a new instance of the `TextBlock` class.
+    #[optimize(speed)]
     pub fn new() -> Ref<Self> {
         ferroui_base::instantiate!(Self::construct())
     }
@@ -1278,6 +1287,7 @@ impl TextBlock {
     ///
     /// The layout is cached until a property it depends on, the measure of
     /// the control or its constraint changes.
+    #[optimize(speed)]
     pub fn text_layout(&self) -> Rc<TextLayout> {
         if self.text_layout_foreground_dirty.replace(false) {
             self.set_text_layout(None);
@@ -1299,6 +1309,7 @@ impl TextBlock {
     /// Returns the cached `TextLayout` for rendering even when only `Foreground` changed, so
     /// color-only theme switches draw with the new foreground brush without rebuilding or
     /// re-shaping the layout.
+    #[optimize(speed)]
     fn text_layout_for_render(&self) -> Rc<TextLayout> {
         if let Some(text_layout) = self.current_text_layout() {
             return text_layout;
@@ -1320,6 +1331,7 @@ impl TextBlock {
         }
     }
 
+    #[optimize(speed)]
     fn create_text_layout_core(&self) -> Rc<TextLayout> {
         // A layout can be created outside of a measure pass - a render pass
         // that runs before a queued measure, or a read of this property - so
@@ -1833,6 +1845,7 @@ impl TextBlock {
     }
 
     /// Invalidates the text layout and the shaped runs it was built from.
+    #[optimize(speed)]
     pub fn invalidate_text_layout(&self) {
         self.run_properties.set(None);
         self.paragraph_properties.set(None);
@@ -1869,6 +1882,7 @@ impl TextBlock {
     /// Invalidates the text layout for a new foreground or new decorations, which do not change
     /// the shaping of a plain text: its shaped runs are kept with the new style (step 4 of
     /// docs/porting/text-layout-performance.md). The runs of inlines have styles of their own.
+    #[optimize(speed)]
     fn invalidate_text_layout_for_style(&self) {
         if self.has_complex_content() {
             self.invalidate_text_layout();
@@ -1894,6 +1908,7 @@ impl TextBlock {
     /// Invalidates the text layout and the shaped runs it was built from, for a new text: the
     /// run properties and the paragraph properties, which are not made of the text, are kept
     /// (a FerroUI addition, docs/porting/desktop-performance.md, section 9.29).
+    #[optimize(speed)]
     fn invalidate_text_layout_for_text(&self) {
         // The shapings of a long text are kept for the new one: an edit shapes again only what it
         // changed (step 7 of docs/porting/text-layout-performance.md).
@@ -1910,6 +1925,7 @@ impl TextBlock {
         self.invalidate_measure();
     }
 
+    #[optimize(speed)]
     fn invalidate_text_layout_keep_cache(&self) {
         self.paragraph_properties.set(None);
         if self.has_text_layout() {

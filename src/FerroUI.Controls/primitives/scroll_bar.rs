@@ -129,6 +129,7 @@ impl ControlImpl for ScrollBar {
 }
 
 impl VisualImpl for ScrollBar {
+    #[optimize(speed)]
     fn on_attached_to_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
         Self::parent_on_attached_to_visual_tree(this, e);
         this.attach_to_scroll_viewer();
@@ -866,6 +867,7 @@ fn platform_shows_scroll_bars() -> bool {
 /// ([`IPlatformAccessibilitySettings::current`]); a platform without them never asks for scroll
 /// bars that are always shown.
 #[cold]
+#[optimize(size)]
 #[inline(never)]
 fn read_platform_scroll_bars() -> bool {
     let settings = <dyn IPlatformAccessibilitySettings>::current();

@@ -1836,6 +1836,7 @@ impl CompositionVisualProps {
     }
 
     #[cold]
+    #[optimize(size)]
     fn rare_block(&self) -> &CompositionVisualRareProps {
         self.rare.get_or_init(|| Box::new(CompositionVisualRareProps::new()))
     }
@@ -3792,6 +3793,7 @@ impl ServerCompositionVisualProps {
     }
 
     #[cold]
+    #[optimize(size)]
     fn rare_block(&self) -> &ServerCompositionVisualRareProps {
         self.rare.get_or_init(|| Box::new(ServerCompositionVisualRareProps::new()))
     }

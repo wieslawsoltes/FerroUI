@@ -439,6 +439,7 @@ impl LayoutableImpl for Grid {
         hold.contains(constraint).then_some(hold)
     }
 
+    #[optimize(speed)]
     fn measure_override(this: &Self, constraint: Size) -> Size {
         let padding = this.padding();
         let constraint = constraint.deflate(padding);
@@ -748,6 +749,7 @@ impl LayoutableImpl for Grid {
     }
 
     /// Content arrangement.
+    #[optimize(speed)]
     fn arrange_override(this: &Self, arrange_size: Size) -> Size {
         this.set_flags(true, FLAG_ARRANGE_OVERRIDE_IN_PROGRESS);
         let _in_progress = FlagGuard(this, FLAG_ARRANGE_OVERRIDE_IN_PROGRESS);
@@ -2994,6 +2996,7 @@ ferro_impl_classes!(
 );
 
 impl VisualImpl for GridLinesRenderer {
+    #[optimize(speed)]
     fn render(this: &Self, drawing_context: &mut ferroui_base::media::DrawingContext) {
         let Some(grid) = this.get_visual_parent_of_type::<Grid>() else { return };
 

@@ -108,6 +108,8 @@ fn via_f64(value: f32, function: impl FnOnce(f64) -> f64) -> f32 {
 }
 
 impl BuiltInExpressionFfi {
+    #[cold]
+    #[optimize(size)]
     fn new() -> Self {
         let mut r = DelegateExpressionFfi::new_ignoring_case();
 

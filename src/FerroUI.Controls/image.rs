@@ -135,6 +135,7 @@ ferroui_base::ferro_overrides! { impl FerroObjectImpl for Image {
 
 impl VisualImpl for Image {
     /// Renders the control.
+    #[optimize(speed)]
     fn render(this: &Self, context: &mut DrawingContext) {
         let source = this.displayed_source();
         let has_source = source.is_some();
@@ -233,6 +234,7 @@ impl VisualImpl for Image {
 
 impl LayoutableImpl for Image {
     /// Measures the control.
+    #[optimize(speed)]
     fn measure_override(this: &Self, available_size: Size) -> Size {
         let source = this.displayed_source();
         let mut result = Size::default();
@@ -249,6 +251,7 @@ impl LayoutableImpl for Image {
         result
     }
 
+    #[optimize(speed)]
     fn arrange_override(this: &Self, final_size: Size) -> Size {
         let source = this.displayed_source();
 

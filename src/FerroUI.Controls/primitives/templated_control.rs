@@ -64,6 +64,7 @@ ferroui_base::ferro_overrides! { impl StyledElementImpl for TemplatedControl {
         Self::parent_tells_only_children_of_resources(this)
     }
 
+    #[optimize(speed)]
     fn on_attached_to_logical_tree(this: &Self, e: &LogicalTreeAttachmentEventArgs) {
         if let Some(child) = this.visual_children_snapshot().and_then(|children| children.first().cloned()) {
             child.notify_attached_to_logical_tree(e);
@@ -72,6 +73,7 @@ ferroui_base::ferro_overrides! { impl StyledElementImpl for TemplatedControl {
         Self::parent_on_attached_to_logical_tree(this, e);
     }
 
+    #[optimize(speed)]
     fn on_detached_from_logical_tree(this: &Self, e: &LogicalTreeAttachmentEventArgs) {
         if let Some(child) = this.visual_children_snapshot().and_then(|children| children.first().cloned()) {
             child.notify_detached_from_logical_tree(e);
@@ -95,6 +97,7 @@ ferroui_base::ferro_overrides! { impl StyledElementImpl for TemplatedControl {
 } }
 
 impl LayoutableImpl for TemplatedControl {
+    #[optimize(speed)]
     fn apply_template(this: &Self) {
         let template = this.template();
 
@@ -332,6 +335,7 @@ impl TemplatedControl {
 
     ferroui_base::ferro_construct!(TemplatedControl { base: Control::construct(), applied_template: OptionCell::new() });
 
+    #[optimize(speed)]
     pub fn new() -> Ref<Self> {
         instantiate!(Self::construct())
     }

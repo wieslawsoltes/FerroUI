@@ -243,6 +243,7 @@ impl LayoutableImpl for ScrollContentPresenter {
         Some(ferroui_base::layout::MeasureHold::new(w, h))
     }
 
+    #[optimize(speed)]
     fn measure_override(this: &Self, available_size: Size) -> Size {
         let child = match this.child() {
             Some(child) if this.state.logical_scroll_subscription.borrow().is_none() => child,
@@ -275,6 +276,7 @@ impl LayoutableImpl for ScrollContentPresenter {
         child.desired_size().inflate(padding).constrain(available_size)
     }
 
+    #[optimize(speed)]
     fn arrange_override(this: &Self, final_size: Size) -> Size {
         let child = match this.child() {
             Some(child) if this.state.logical_scroll_subscription.borrow().is_none() => child,

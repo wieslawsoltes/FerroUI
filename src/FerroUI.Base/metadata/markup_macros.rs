@@ -592,7 +592,7 @@ macro_rules! __ferro_markup_items {
     };
 
     ($m:ident, $this:ty, $paths:ident; parse: $parse:expr $(, $($rest:tt)*)?) => {
-        $m.parse = ::std::option::Option::Some(|arguments| {
+        $m.parse = ::std::option::Option::Some($crate::__ferro_markup_invoke_fn!(arguments => {
             let mut arguments = $crate::metadata::MarkupArguments::new(arguments, 1)?;
             let text = arguments.next::<::std::string::String>()?;
             match ($parse)(text.as_str()) {
@@ -603,7 +603,7 @@ macro_rules! __ferro_markup_items {
                     $crate::metadata::MarkupInvokeError::Failed(::std::string::ToString::to_string(&error)),
                 ),
             }
-        });
+        }));
         $crate::__ferro_markup_items!($m, $this, $paths; $($($rest)*)?);
     };
 
@@ -643,16 +643,20 @@ macro_rules! __ferro_markup_items {
     };
 
     ($m:ident, $this:ty, $paths:ident; notify_property_changed: $object:ty $(, $($rest:tt)*)?) => {
-        $m.notify_property_changed = ::std::option::Option::Some(|value| {
-            // The object itself (the box is the shared object) or its handle.
-            match value.downcast_ref::<$object>() {
-                ::std::option::Option::Some(object) => ::std::option::Option::Some(
-                    object as &dyn $crate::data::model::INotifyPropertyChanged,
-                ),
-                ::std::option::Option::None => value
-                    .downcast_ref::<::std::rc::Rc<$object>>()
-                    .map(|object| &**object as &dyn $crate::data::model::INotifyPropertyChanged),
+        $m.notify_property_changed = ::std::option::Option::Some({
+            #[optimize(size)]
+            fn __notify(value: &dyn $crate::AnyValue) -> ::std::option::Option<&dyn $crate::data::model::INotifyPropertyChanged> {
+                // The object itself (the box is the shared object) or its handle.
+                match value.downcast_ref::<$object>() {
+                    ::std::option::Option::Some(object) => ::std::option::Option::Some(
+                        object as &dyn $crate::data::model::INotifyPropertyChanged,
+                    ),
+                    ::std::option::Option::None => value
+                        .downcast_ref::<::std::rc::Rc<$object>>()
+                        .map(|object| &**object as &dyn $crate::data::model::INotifyPropertyChanged),
+                }
             }
+            __notify
         });
         $crate::__ferro_markup_items!($m, $this, $paths; $($($rest)*)?);
     };
@@ -723,6 +727,23 @@ macro_rules! __ferro_markup_items {
     };
 }
 
+/// Builds a cold reflective [`MarkupInvoke`](crate::metadata::MarkupInvoke) thunk optimised for
+/// code size (`#[optimize(size)]`) so reflective metadata tables do not bloat hot crates compiled
+/// at `opt-level = 3`.
+#[doc(hidden)]
+#[macro_export]
+macro_rules! __ferro_markup_invoke_fn {
+    ($arguments:ident => $body:expr) => {{
+        #[optimize(size)]
+        fn __invoke(
+            $arguments: &[$crate::metadata::MarkupValue],
+        ) -> ::std::result::Result<$crate::metadata::MarkupValue, $crate::metadata::MarkupInvokeError> {
+            $body
+        }
+        __invoke as $crate::metadata::MarkupInvoke
+    }};
+}
+
 /// `[Name(A, B) => callable, static Name() => callable, static try Name() => callable, ..]` as a constant slice
 /// of `MarkupEvent`.
 #[doc(hidden)]
@@ -751,12 +772,12 @@ macro_rules! __ferro_markup_events {
             is_static: true,
             name: ::std::stringify!($name),
             arguments: &[$(|| $crate::data::core::ValueType::of::<$argument>()),*],
-            add: |arguments| {
+            add: $crate::__ferro_markup_invoke_fn!(arguments => {
                 let mut arguments = $crate::metadata::MarkupArguments::new(arguments, 1)?;
                 let handler = arguments.next::<$crate::metadata::MarkupDelegate>()?;
                 let _ = ($add)(handler);
                 ::std::result::Result::Ok(::std::option::Option::None)
-            },
+            }),
         },] $($($rest)*)?)
     };
     ($this:ty; [$($done:expr,)*] static try $name:ident ($($argument:ty),* $(,)?) => $add:expr $(, $($rest:tt)*)?) => {
@@ -765,12 +786,12 @@ macro_rules! __ferro_markup_events {
             is_static: true,
             name: ::std::stringify!($name),
             arguments: &[$(|| $crate::data::core::ValueType::of::<$argument>()),*],
-            add: |arguments| {
+            add: $crate::__ferro_markup_invoke_fn!(arguments => {
                 let mut arguments = $crate::metadata::MarkupArguments::new(arguments, 1)?;
                 let handler = arguments.next::<$crate::metadata::MarkupDelegate>()?;
                 let _ = $crate::metadata::markup_result(($add)(handler))?;
                 ::std::result::Result::Ok(::std::option::Option::None)
-            },
+            }),
         },] $($($rest)*)?)
     };
     ($this:ty; [$($done:expr,)*] $name:ident ($($argument:ty),* $(,)?) => $add:expr $(, $($rest:tt)*)?) => {
@@ -779,13 +800,13 @@ macro_rules! __ferro_markup_events {
             is_static: false,
             name: ::std::stringify!($name),
             arguments: &[$($crate::data::core::ValueType::of::<$argument>),*],
-            add: |arguments| {
+            add: $crate::__ferro_markup_invoke_fn!(arguments => {
                 let mut arguments = $crate::metadata::MarkupArguments::new(arguments, 2)?;
                 let this = $crate::__ferro_markup_receiver!($this, arguments)?;
                 let this: &$this = &this;
                 let handler = arguments.next::<$crate::metadata::MarkupDelegate>()?;
                 ::std::result::Result::Ok($crate::metadata::MarkupEvent::subscription_value(($add)(this, handler)))
-            },
+            }),
         },] $($($rest)*)?)
     };
     ($this:ty; [$($done:expr,)*] try $name:ident ($($argument:ty),* $(,)?) => $add:expr $(, $($rest:tt)*)?) => {
@@ -794,14 +815,14 @@ macro_rules! __ferro_markup_events {
             is_static: false,
             name: ::std::stringify!($name),
             arguments: &[$($crate::data::core::ValueType::of::<$argument>),*],
-            add: |arguments| {
+            add: $crate::__ferro_markup_invoke_fn!(arguments => {
                 let mut arguments = $crate::metadata::MarkupArguments::new(arguments, 2)?;
                 let this = $crate::__ferro_markup_receiver!($this, arguments)?;
                 let this: &$this = &this;
                 let handler = arguments.next::<$crate::metadata::MarkupDelegate>()?;
                 let subscription = $crate::metadata::markup_result(($add)(this, handler))?;
                 ::std::result::Result::Ok($crate::metadata::MarkupEvent::subscription_value(subscription))
-            },
+            }),
         },] $($($rest)*)?)
     };
 }
@@ -818,19 +839,19 @@ macro_rules! __ferro_markup_event_result {
 #[macro_export]
 macro_rules! __ferro_markup_event_invoke {
     ($this:ty; static; $kind:ident: $call:expr) => {
-        |values| {
+        $crate::__ferro_markup_invoke_fn!(values => {
             let mut values = $crate::metadata::MarkupArguments::new(values, 1)?;
             let handler = values.next::<::std::option::Option<$crate::metadata::MarkupDelegate>>()?;
             $crate::__ferro_markup_event_result!($kind, ($call)(handler))
-        }
+        })
     };
     ($this:ty; instance; $kind:ident: $call:expr) => {
-        |values| {
+        $crate::__ferro_markup_invoke_fn!(values => {
             let mut values = $crate::metadata::MarkupArguments::new(values, 2)?;
             let this = values.next::<$this>()?;
             let handler = values.next::<::std::option::Option<$crate::metadata::MarkupDelegate>>()?;
             $crate::__ferro_markup_event_result!($kind, ($call)(&this, handler))
-        }
+        })
     };
 }
 #[doc(hidden)]
@@ -904,7 +925,7 @@ macro_rules! __ferro_markup_constructor {
         $crate::metadata::MarkupConstructor {
             parameters: &[$($crate::data::core::ValueType::of::<$parameter>),*],
             parameter_info: &[$($info),*],
-            invoke: |arguments| {
+            invoke: $crate::__ferro_markup_invoke_fn!(arguments => {
                 #[allow(unused_mut, unused_variables)]
                 let mut arguments = $crate::metadata::MarkupArguments::new(
                     arguments,
@@ -913,7 +934,7 @@ macro_rules! __ferro_markup_constructor {
                 $crate::__ferro_markup_constructor_result!(
                     $try_ ($new)($(arguments.next::<$parameter>()?),*)
                 )
-            },
+            }),
             emit: $crate::__ferro_compiler_metadata!(@value ::std::option::Option::Some($crate::metadata::MarkupEmit {
                 function: ::std::concat!("__markup_new", ::std::stringify!($index)),
                 fallible: $crate::__ferro_markup_is_try!($try_),
@@ -1028,20 +1049,20 @@ macro_rules! __ferro_markup_getter {
         ::std::option::Option::None
     };
     ($this:ty, $type_:ty; get: $get:expr $(, $($rest:tt)*)?) => {
-        ::std::option::Option::Some(|arguments| {
+        ::std::option::Option::Some($crate::__ferro_markup_invoke_fn!(arguments => {
             let this = $crate::__ferro_markup_accessor!($this, prepare_getter, arguments)?;
             let this: &$this = &this;
             ::std::result::Result::Ok($crate::metadata::into_markup_value::<$type_>(($get)(this)))
-        })
+        }))
     };
     ($this:ty, $type_:ty; try_get: $get:expr $(, $($rest:tt)*)?) => {
-        ::std::option::Option::Some(|arguments| {
+        ::std::option::Option::Some($crate::__ferro_markup_invoke_fn!(arguments => {
             let this = $crate::__ferro_markup_accessor!($this, prepare_getter, arguments)?;
             let this: &$this = &this;
             ::std::result::Result::Ok($crate::metadata::into_markup_value::<$type_>(
                 $crate::metadata::markup_result(($get)(this))?,
             ))
-        })
+        }))
     };
     ($this:ty, $type_:ty; set: $set:expr $(, $($rest:tt)*)?) => {
         $crate::__ferro_markup_getter!($this, $type_; $($($rest)*)?)
@@ -1058,15 +1079,15 @@ macro_rules! __ferro_markup_setter {
         ::std::option::Option::None
     };
     ($this:ty, $type_:ty; set: $set:expr $(, $($rest:tt)*)?) => {
-        ::std::option::Option::Some(|arguments| {
+        ::std::option::Option::Some($crate::__ferro_markup_invoke_fn!(arguments => {
             $crate::__ferro_markup_accessor!(
                 $this, $type_, invoke_setter, arguments,
                 |this, value| { let _ = ($set)(this, value); }
             )
-        })
+        }))
     };
     ($this:ty, $type_:ty; try_set: $set:expr $(, $($rest:tt)*)?) => {
-        ::std::option::Option::Some(|arguments| {
+        ::std::option::Option::Some($crate::__ferro_markup_invoke_fn!(arguments => {
             $crate::__ferro_markup_accessor!(
                 $this, $type_, invoke_try_setter, arguments,
                 |this, value| {
@@ -1074,7 +1095,7 @@ macro_rules! __ferro_markup_setter {
                     ::std::result::Result::Ok(())
                 }
             )
-        })
+        }))
     };
     ($this:ty, $type_:ty; get: $get:expr $(, $($rest:tt)*)?) => {
         $crate::__ferro_markup_setter!($this, $type_; $($($rest)*)?)
@@ -1191,20 +1212,20 @@ macro_rules! __ferro_markup_static_getter {
         ::std::option::Option::None
     };
     ($type_:ty; get: $get:expr $(, $($rest:tt)*)?) => {
-        ::std::option::Option::Some(|arguments| {
+        ::std::option::Option::Some($crate::__ferro_markup_invoke_fn!(arguments => {
             $crate::metadata::accessor::invoke_static_getter(arguments, || {
                 ::std::result::Result::Ok($crate::metadata::into_markup_value::<$type_>(($get)()))
             })
-        })
+        }))
     };
     ($type_:ty; try_get: $get:expr $(, $($rest:tt)*)?) => {
-        ::std::option::Option::Some(|arguments| {
+        ::std::option::Option::Some($crate::__ferro_markup_invoke_fn!(arguments => {
             $crate::metadata::accessor::invoke_static_getter(arguments, || {
                 ::std::result::Result::Ok($crate::metadata::into_markup_value::<$type_>(
                     $crate::metadata::markup_result(($get)())?,
                 ))
             })
-        })
+        }))
     };
     ($type_:ty; set: $set:expr $(, $($rest:tt)*)?) => {
         $crate::__ferro_markup_static_getter!($type_; $($($rest)*)?)
@@ -1222,18 +1243,18 @@ macro_rules! __ferro_markup_static_setter {
         ::std::option::Option::None
     };
     ($type_:ty; set: $set:expr $(, $($rest:tt)*)?) => {
-        ::std::option::Option::Some(|arguments| {
+        ::std::option::Option::Some($crate::__ferro_markup_invoke_fn!(arguments => {
             let mut arguments = $crate::metadata::MarkupArguments::new(arguments, 1)?;
             let _ = ($set)(arguments.next::<$type_>()?);
             ::std::result::Result::Ok(::std::option::Option::None)
-        })
+        }))
     };
     ($type_:ty; try_set: $set:expr $(, $($rest:tt)*)?) => {
-        ::std::option::Option::Some(|arguments| {
+        ::std::option::Option::Some($crate::__ferro_markup_invoke_fn!(arguments => {
             let mut arguments = $crate::metadata::MarkupArguments::new(arguments, 1)?;
             let _ = $crate::metadata::markup_result(($set)(arguments.next::<$type_>()?))?;
             ::std::result::Result::Ok(::std::option::Option::None)
-        })
+        }))
     };
     ($type_:ty; get: $get:expr $(, $($rest:tt)*)?) => {
         $crate::__ferro_markup_static_setter!($type_; $($($rest)*)?)
@@ -1886,7 +1907,7 @@ macro_rules! __ferro_markup_method {
             is_static: false,
             parameters: &[$($crate::data::core::ValueType::of::<$parameter>),*],
             return_type: $crate::__ferro_markup_return_type!($($return_)?),
-            invoke: |arguments| {
+            invoke: $crate::__ferro_markup_invoke_fn!(arguments => {
                 let mut arguments = $crate::metadata::MarkupArguments::new(
                     arguments,
                     1 + <[()]>::len(&[$($crate::__ferro_markup_unit!($parameter)),*]),
@@ -1896,7 +1917,7 @@ macro_rules! __ferro_markup_method {
                 $crate::__ferro_markup_method_result!(
                     $try_ ($($return_)?) ($call)(this $(, arguments.next::<$parameter>()?)*)
                 )
-            },
+            }),
             attributes: $crate::__ferro_markup_attributes!([] $($attributes)*),
             emit: $crate::__ferro_compiler_metadata!(@value ::std::option::Option::Some($crate::metadata::MarkupEmit {
                 function: ::std::concat!("__markup_", ::std::stringify!($name), ::std::stringify!($index)),
@@ -1910,7 +1931,7 @@ macro_rules! __ferro_markup_method {
             is_static: true,
             parameters: &[$($crate::data::core::ValueType::of::<$parameter>),*],
             return_type: $crate::__ferro_markup_return_type!($($return_)?),
-            invoke: |arguments| {
+            invoke: $crate::__ferro_markup_invoke_fn!(arguments => {
                 #[allow(unused_mut, unused_variables)]
                 let mut arguments = $crate::metadata::MarkupArguments::new(
                     arguments,
@@ -1919,7 +1940,7 @@ macro_rules! __ferro_markup_method {
                 $crate::__ferro_markup_method_result!(
                     $try_ ($($return_)?) ($call)($(arguments.next::<$parameter>()?),*)
                 )
-            },
+            }),
             attributes: $crate::__ferro_markup_attributes!([] $($attributes)*),
             emit: $crate::__ferro_compiler_metadata!(@value ::std::option::Option::Some($crate::metadata::MarkupEmit {
                 function: ::std::concat!("__markup_", ::std::stringify!($name), ::std::stringify!($index)),
@@ -1990,7 +2011,7 @@ macro_rules! __ferro_markup_indexer_getter {
         ::std::option::Option::None
     };
     ($this:ty, ($($parameter:ty),*), $type_:ty; get: $get:expr $(, $($rest:tt)*)?) => {
-        ::std::option::Option::Some(|arguments| {
+        ::std::option::Option::Some($crate::__ferro_markup_invoke_fn!(arguments => {
             let mut arguments = $crate::metadata::MarkupArguments::new(
                 arguments,
                 1 + <[()]>::len(&[$($crate::__ferro_markup_unit!($parameter)),*]),
@@ -2000,10 +2021,10 @@ macro_rules! __ferro_markup_indexer_getter {
             ::std::result::Result::Ok($crate::metadata::into_markup_value::<$type_>(
                 ($get)(this $(, arguments.next::<$parameter>()?)*),
             ))
-        })
+        }))
     };
     ($this:ty, ($($parameter:ty),*), $type_:ty; try_get: $get:expr $(, $($rest:tt)*)?) => {
-        ::std::option::Option::Some(|arguments| {
+        ::std::option::Option::Some($crate::__ferro_markup_invoke_fn!(arguments => {
             let mut arguments = $crate::metadata::MarkupArguments::new(
                 arguments,
                 1 + <[()]>::len(&[$($crate::__ferro_markup_unit!($parameter)),*]),
@@ -2013,7 +2034,7 @@ macro_rules! __ferro_markup_indexer_getter {
             ::std::result::Result::Ok($crate::metadata::into_markup_value::<$type_>(
                 $crate::metadata::markup_result(($get)(this $(, arguments.next::<$parameter>()?)*))?,
             ))
-        })
+        }))
     };
     ($this:ty, ($($parameter:ty),*), $type_:ty; set: $set:expr $(, $($rest:tt)*)?) => {
         $crate::__ferro_markup_indexer_getter!($this, ($($parameter),*), $type_; $($($rest)*)?)
@@ -2030,7 +2051,7 @@ macro_rules! __ferro_markup_indexer_setter {
         ::std::option::Option::None
     };
     ($this:ty, ($($parameter:ty),*), $type_:ty; set: $set:expr $(, $($rest:tt)*)?) => {
-        ::std::option::Option::Some(|arguments| {
+        ::std::option::Option::Some($crate::__ferro_markup_invoke_fn!(arguments => {
             let mut arguments = $crate::metadata::MarkupArguments::new(
                 arguments,
                 2 + <[()]>::len(&[$($crate::__ferro_markup_unit!($parameter)),*]),
@@ -2039,10 +2060,10 @@ macro_rules! __ferro_markup_indexer_setter {
             let this: &$this = &this;
             let _ = ($set)(this $(, arguments.next::<$parameter>()?)*, arguments.next::<$type_>()?);
             ::std::result::Result::Ok(::std::option::Option::None)
-        })
+        }))
     };
     ($this:ty, ($($parameter:ty),*), $type_:ty; try_set: $set:expr $(, $($rest:tt)*)?) => {
-        ::std::option::Option::Some(|arguments| {
+        ::std::option::Option::Some($crate::__ferro_markup_invoke_fn!(arguments => {
             let mut arguments = $crate::metadata::MarkupArguments::new(
                 arguments,
                 2 + <[()]>::len(&[$($crate::__ferro_markup_unit!($parameter)),*]),
@@ -2053,7 +2074,7 @@ macro_rules! __ferro_markup_indexer_setter {
                 ($set)(this $(, arguments.next::<$parameter>()?)*, arguments.next::<$type_>()?),
             )?;
             ::std::result::Result::Ok(::std::option::Option::None)
-        })
+        }))
     };
     ($this:ty, ($($parameter:ty),*), $type_:ty; get: $get:expr $(, $($rest:tt)*)?) => {
         $crate::__ferro_markup_indexer_setter!($this, ($($parameter),*), $type_; $($($rest)*)?)

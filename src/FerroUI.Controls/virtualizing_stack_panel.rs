@@ -204,6 +204,7 @@ ferroui_base::ferro_overrides! { impl FerroObjectImpl for VirtualizingStackPanel
 } }
 
 impl LayoutableImpl for VirtualizingStackPanel {
+    #[optimize(speed)]
     fn measure_override(this: &Self, available_size: Size) -> Size {
         let items = this.items();
         let item_count = items.count() as i32;
@@ -287,6 +288,7 @@ impl LayoutableImpl for VirtualizingStackPanel {
         this.calculate_desired_size(orientation, item_count, &viewport)
     }
 
+    #[optimize(speed)]
     fn arrange_override(this: &Self, final_size: Size) -> Size {
         let Some(realized_elements) = this.realized_elements.borrow().clone() else {
             return Size::default();

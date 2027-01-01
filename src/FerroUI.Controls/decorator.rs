@@ -29,11 +29,13 @@ impl LayoutableImpl for Decorator {
         LayoutHelper::measure_hold_with_border(child.as_deref().map(|c| -> &Layoutable { c }), this.padding(), Thickness::default())
     }
 
+    #[optimize(speed)]
     fn measure_override(this: &Self, available_size: Size) -> Size {
         let child = this.child();
         LayoutHelper::measure_child(child.as_deref().map(|c| -> &Layoutable { c }), available_size, this.padding())
     }
 
+    #[optimize(speed)]
     fn arrange_override(this: &Self, final_size: Size) -> Size {
         let child = this.child();
         LayoutHelper::arrange_child(child.as_deref().map(|c| -> &Layoutable { c }), final_size, this.padding())

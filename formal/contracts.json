@@ -14172,7 +14172,7 @@
       "id": "src.ferro_ui_controls.primitives_popup_bounded_clamp_order_safe",
       "file": "src/FerroUI.Controls/primitives/popup.rs",
       "law": "FerroLean.Src.FerroUIControls.PrimitivesFilesPart01.primitives_popup_bounded_clamp_order_safe",
-      "pattern": "\\.fetch_update\\(Ordering::Relaxed,\\ Ordering::Relaxed,\\ \\|value\\|\\ value\\.checked_add\\(1\\)\\)"
+      "pattern": "\\.try_update\\(Ordering::Relaxed,\\ Ordering::Relaxed,\\ \\|value\\|\\ value\\.checked_add\\(1\\)\\)"
     },
     {
       "id": "src.ferro_ui_controls.primitives_popup_hosts_module_exports_contract",

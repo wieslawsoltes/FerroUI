@@ -51,6 +51,7 @@ ferro_impl_classes!(Panel: LayoutableImpl, InteractiveImpl, InputElementImpl, Co
 
 impl VisualImpl for Panel {
     /// Renders the visual to a drawing context.
+    #[optimize(speed)]
     fn render(this: &Self, context: &mut DrawingContext) {
         if let Some(background) = this.background() {
             let render_size = this.bounds().size();
@@ -218,6 +219,7 @@ impl Panel {
         child_index_provider: OnceCell::new(),
     });
 
+    #[optimize(speed)]
     pub fn new() -> Ref<Self> {
         ferroui_base::instantiate!(Self::construct())
     }

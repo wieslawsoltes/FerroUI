@@ -67,6 +67,7 @@ impl LayoutableImpl for StackPanel {
         Some(if horizontal { hold.any_width() } else { hold.any_height() })
     }
 
+    #[optimize(speed)]
     fn measure_override(this: &Self, available_size: Size) -> Size {
         let mut stack_desired_size = Size::default();
         let children = this.children().snapshot();
@@ -124,6 +125,7 @@ impl LayoutableImpl for StackPanel {
     }
 
     /// Content arrangement.
+    #[optimize(speed)]
     fn arrange_override(this: &Self, final_size: Size) -> Size {
         let children = this.children().snapshot();
         // Read once: the arrangement of every child is given it.
@@ -299,6 +301,7 @@ impl StackPanel {
 
     ferroui_base::ferro_construct!(StackPanel { base: Panel::construct() });
 
+    #[optimize(speed)]
     pub fn new() -> Ref<Self> {
         ferroui_base::instantiate!(Self::construct())
     }

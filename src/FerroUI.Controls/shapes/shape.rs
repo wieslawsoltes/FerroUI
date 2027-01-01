@@ -141,6 +141,7 @@ ferroui_base::ferro_overrides! { impl FerroObjectImpl for Shape {
 } }
 
 impl VisualImpl for Shape {
+    #[optimize(speed)]
     fn render(this: &Self, context: &mut DrawingContext) {
         let geometry = this.rendered_geometry();
 
@@ -184,6 +185,7 @@ impl VisualImpl for Shape {
 }
 
 impl LayoutableImpl for Shape {
+    #[optimize(speed)]
     fn measure_override(this: &Self, available_size: Size) -> Size {
         let Some(defining_geometry) = this.defining_geometry() else {
             return Size::default();
@@ -192,6 +194,7 @@ impl LayoutableImpl for Shape {
         Self::calculate_size_and_transform(available_size, defining_geometry.bounds(), this.stretch()).0
     }
 
+    #[optimize(speed)]
     fn arrange_override(this: &Self, final_size: Size) -> Size {
         if let Some(defining_geometry) = this.defining_geometry() {
             // This should probably use the render bounds for the stroke
