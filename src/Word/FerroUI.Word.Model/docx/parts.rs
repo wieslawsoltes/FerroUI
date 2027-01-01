@@ -598,7 +598,16 @@ impl PartWriter<'_> {
             if let Some(initials) = &comment.initials {
                 self.out.attr_ns(W, "initials", initials);
             }
-            self.blocks(&story.blocks);
+            let mut blocks = story.blocks.clone();
+            // The threads name a comment by its last paragraph.
+            if let (Some(id), Some(last)) =
+                (self.names.comments.get(&comment.story), blocks.last_mut())
+            {
+                if let Block::Paragraph(paragraph) = Arc::make_mut(last) {
+                    paragraph.id = Some(*id);
+                }
+            }
+            self.blocks(&blocks);
             self.out.end();
         }
         self.out.end();
