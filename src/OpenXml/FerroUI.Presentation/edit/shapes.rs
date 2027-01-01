@@ -416,7 +416,8 @@ impl Editor {
         })
     }
 
-    /// Deletes what is selected: cells lose their text, and a placeholder first its content.
+    /// Deletes what is selected: cells lose their text, a placeholder first its content, and a
+    /// chart the selected part of it.
     pub fn delete(&mut self) -> bool {
         if self.state.selection.text.is_some() {
             return self.delete_text(true, false);
@@ -429,6 +430,9 @@ impl Editor {
                 }
                 !targets.is_empty()
             });
+        }
+        if let Some(is_done) = self.delete_chart_part() {
+            return is_done;
         }
         let shapes = self.state.selection.shapes.clone();
         self.delete_shapes_named("Delete", &shapes)
@@ -469,6 +473,9 @@ impl Editor {
     }
 
     pub fn set_fill(&mut self, fill: &Fill) -> bool {
+        if let Some(is_done) = self.fill_chart(fill) {
+            return is_done;
+        }
         self.change_shapes("Shape Fill", |shape, _| match &mut shape.content {
             ShapeContent::Connector => {}
             ShapeContent::Table(table) => {
@@ -486,6 +493,9 @@ impl Editor {
 
     /// Changes the outline of the selected shapes. `change` begins with what the shape says itself.
     pub fn change_line(&mut self, change: impl Fn(&mut Line)) -> bool {
+        if let Some(is_done) = self.change_chart_line(&change) {
+            return is_done;
+        }
         self.change_shapes("Shape Outline", |shape, _| {
             let mut line = shape.properties.line.as_deref().cloned().unwrap_or_default();
             change(&mut line);
@@ -495,6 +505,9 @@ impl Editor {
 
     /// Changes the effects of the selected shapes. `change` begins with those that are seen.
     pub fn change_effects(&mut self, change: impl Fn(&mut Effects)) -> bool {
+        if let Some(is_done) = self.change_chart_effects(&change) {
+            return is_done;
+        }
         self.change_shapes("Shape Effects", |shape, laid| {
             let seen = laid.appearance.effects.as_ref().map(|effects| Effects::clone(&effects.value));
             let mut effects = seen.unwrap_or_default();

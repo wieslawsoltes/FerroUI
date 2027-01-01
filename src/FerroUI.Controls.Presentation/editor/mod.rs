@@ -37,7 +37,7 @@ use ferroui_controls::primitives::{
 use ferroui_controls::{Control, ControlImpl, Decorator, Grid, GridLength, GridUnitType, TextBox};
 use ferroui_controls_office::PaletteColor;
 use ferroui_presentation::model::SheetRef;
-pub use status::{EditorStatus, EquationStatus};
+pub use status::{ChartStatus, EditorStatus, EquationStatus};
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
@@ -295,7 +295,9 @@ impl PresentationEditor {
         let weak = this.downgrade();
         this.editor.canvas().set_open_handler(Some(Rc::new(move |_| {
             if let Some(this) = weak.upgrade() {
-                this.show_pane(Some(EditorPane::Format));
+                if !this.ask_for_chart_title() {
+                    this.show_pane(Some(EditorPane::Format));
+                }
             }
         })));
         let weak = this.downgrade();

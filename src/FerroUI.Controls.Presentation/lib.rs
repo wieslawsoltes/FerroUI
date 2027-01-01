@@ -37,7 +37,9 @@ mod util;
 pub use canvas::{EditorTool, SlideCanvas, SlideOverlay};
 pub use clipboard::PasteOption;
 pub use commands::EditorCommand;
-pub use editor::{EditorPane, EditorRequest, EditorStatus, EditorView, EquationStatus, PresentationEditor};
+pub use editor::{
+    ChartStatus, EditorPane, EditorRequest, EditorStatus, EditorView, EquationStatus, PresentationEditor,
+};
 pub use export::ExportOptions;
 pub use flyouts::{slide_tile, EditorFlyout, FlyoutChoices, FlyoutRow};
 pub use outline::OutlineView;

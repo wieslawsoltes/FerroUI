@@ -7,6 +7,7 @@
 mod animate;
 mod arrange;
 mod chart;
+mod chart_part;
 mod clipboard;
 mod connector;
 mod correct;

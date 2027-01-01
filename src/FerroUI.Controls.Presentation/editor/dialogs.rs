@@ -331,6 +331,20 @@ impl PresentationEditor {
         })
     }
 
+    /// Asks for the text of the selected title of a chart. `false` when none is selected.
+    pub(super) fn ask_for_chart_title(&self) -> bool {
+        let Some(session) = self.session() else { return false };
+        let Some(text) = session.read(|editor| editor.chart_title_text()) else { return false };
+        let questions = Questions::new();
+        let input = questions.text("Text", &text);
+        let first = input.clone().upcast::<InputElement>();
+        self.ask("Edit Text", &questions, &[("OK", false)], Some(first), move |_, _| {
+            session.edit(|editor| editor.set_chart_title_text(&text_of(&input)));
+            true
+        });
+        true
+    }
+
     pub(super) fn ask_for_layout_name(&self) -> bool {
         let Some(session) = self.session() else { return false };
         let questions = Questions::new();

@@ -12,6 +12,7 @@ use ferroui_drawingml::properties::Geometry;
 use ferroui_drawingml::table::BuiltInStyle;
 use ferroui_drawingml::transform::EmuRect;
 use ferroui_openxml::units::pixels_to_emu;
+use ferroui_openxml_charts::{ChartKind, Part, Stacking};
 use ferroui_platform_integration::headless::{
     FerroHeadlessPlatformExtensions, FerroHeadlessPlatformOptions, HeadlessUnitTestSession, HeadlessWindowExtensions,
 };
@@ -322,6 +323,69 @@ fn an_equation_is_edited_with_the_pointer_and_keys() {
         assert!((caret.0.y - caret.1.y).abs() > 5.0);
         stage.key(Key::Escape, NONE);
         assert_eq!(stage.selected(), [id]);
+        stage.close();
+    });
+}
+
+#[test]
+fn parts_of_a_chart_are_selected_and_moved() {
+    run(|| {
+        let stage = stage();
+        let id = stage.session.edit(|editor| editor.insert_chart(ChartKind::Column(Stacking::None))).unwrap();
+        settle();
+        let part = || stage.session.read(|editor| editor.chart_part());
+        // The middle of a part on the sheet, without a change of what is selected.
+        let middle = |part: Part| {
+            stage.session.read(|editor| {
+                let chart = editor.laid_chart().unwrap();
+                let bounds = chart.drawing.regions(part).next().unwrap().bounds().unwrap();
+                bounds.center() * editor.laid().shape(id).unwrap().matrix
+            })
+        };
+        let click = |at: Point| stage.click(at.x, at.y, NONE);
+        let bar = middle(Part::Point { group: 0, series: 0, point: 1 });
+        click(bar);
+        assert_eq!(part(), Some(Part::Series { group: 0, series: 0 }));
+        // A second click is for the one bar. It is not a double click when the pointer was elsewhere.
+        stage.window.mouse_move(stage.at(5.0, 5.0), NONE);
+        stage.session.edit(|editor| editor.select_chart_part(Some(Part::Series { group: 0, series: 0 })));
+        std::thread::sleep(std::time::Duration::from_millis(600));
+        click(bar);
+        assert_eq!(part(), Some(Part::Point { group: 0, series: 0, point: 1 }));
+        stage.key(Key::Right, NONE);
+        assert_eq!(part(), Some(Part::Point { group: 0, series: 0, point: 2 }));
+        stage.key(Key::Up, NONE);
+        assert!(!matches!(part(), None | Some(Part::Point { .. })));
+        stage.key(Key::Escape, NONE);
+        assert_eq!((part(), stage.selected()), (None, vec![id]));
+
+        // The legend goes where it is dragged to, but not out of the chart.
+        let legend = middle(Part::Legend);
+        let place = stage.place(id);
+        stage.drag((legend.x, legend.y), (legend.x + 40.0, legend.y - 60.0), NONE);
+        let moved = middle(Part::Legend);
+        assert!((moved.x - legend.x - 40.0).abs() < 2.0 && (moved.y - legend.y + 60.0).abs() < 2.0, "{moved:?}");
+        assert_eq!((part(), stage.place(id)), (Some(Part::Legend), place));
+        stage.drag((moved.x, moved.y), (moved.x, moved.y + 3_000.0), NONE);
+        assert!(middle(Part::Legend).y < place[1] + place[3]);
+        stage.key(Key::Z, CONTROL);
+        stage.key(Key::Z, CONTROL);
+        assert!((middle(Part::Legend).y - legend.y).abs() < 1.0);
+        stage.key(Key::Delete, NONE);
+        let has_legend = stage.session.read(|editor| editor.laid_chart().unwrap().space.chart.legend.is_some());
+        assert!(!has_legend && stage.selected() == [id]);
+
+        // The handles of the plot area change its size, and the ground moves the chart.
+        stage.session.edit(|editor| editor.select_chart_part(Some(Part::PlotArea)));
+        let plot = || stage.session.read(|editor| editor.laid_chart().unwrap().drawing.plot);
+        let (before, matrix) = (plot(), stage.session.read(|editor| editor.laid().shape(id).unwrap().matrix));
+        let (from, to) = (before.bottom_right() * matrix, before.center() * matrix);
+        stage.drag((from.x, from.y), (to.x, to.y), NONE);
+        let after = plot();
+        assert!((after.width * 2.0 - before.width).abs() < 3.0 && (after.height * 2.0 - before.height).abs() < 3.0);
+        stage.drag((place[0] + 60.0, place[1] + 14.0), (place[0] + 110.0, place[1] + 34.0), NONE);
+        near(stage.place(id), [place[0] + 50.0, place[1] + 20.0, place[2], place[3]]);
+        assert_eq!(part(), None);
         stage.close();
     });
 }

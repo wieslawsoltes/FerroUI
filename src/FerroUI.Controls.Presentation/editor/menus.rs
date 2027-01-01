@@ -139,6 +139,13 @@ impl PresentationEditor {
             menu.extend(commands(&[C::Bold, C::Italic, C::FormatPane]));
             return menu;
         }
+        if status.chart.is_some() {
+            menu.extend(crate::flyouts::chart_menu(self));
+            menu.extend(commands(&[C::BringToFront, C::SendToBack, C::ExportSelection]));
+            menu.push(Entry::Line);
+            menu.extend(commands(&[C::NewComment, C::FormatPane]));
+            return menu;
+        }
         if status.is_in_text {
             let direction = commands(&[C::LeftToRight, C::RightToLeft]);
             menu.extend(commands(&[C::Bold, C::Italic, C::Underline]));

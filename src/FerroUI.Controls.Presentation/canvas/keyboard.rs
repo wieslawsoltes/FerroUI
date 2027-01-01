@@ -137,6 +137,10 @@ impl SlideCanvas {
                 editor.leave_text();
                 return true;
             }
+            if editor.chart_part().is_some() {
+                editor.select_chart_part(None);
+                return true;
+            }
             // A shape in a group gives the selection back to the group.
             let around = editor.selection().single().and_then(|id| {
                 let sheet = editor.sheet();
@@ -156,6 +160,11 @@ impl SlideCanvas {
     /// Moves the selected shapes with the arrow keys: a step, or one pixel with Control. Without a
     /// selection the keys are for the list of slides or for scrolling.
     fn nudge(&self, key: Key, command: bool, shift: bool) -> bool {
+        if self.read(|editor| editor.chart_part().is_some()).unwrap_or(false) {
+            // Up and down go through the parts of a chart, left and right through the points of a series.
+            let (is_back, in_series) = (matches!(key, Key::Left | Key::Down), matches!(key, Key::Left | Key::Right));
+            return self.edit(|editor| editor.step_chart_part(is_back, in_series)).unwrap_or(false);
+        }
         if self.read(|editor| editor.selection().is_empty()).unwrap_or(true) {
             return false;
         }

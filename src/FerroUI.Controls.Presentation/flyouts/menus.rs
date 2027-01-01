@@ -224,6 +224,8 @@ impl PresentationEditor {
             F::DeleteComments => commands(&[C::DeleteComment, C::DeleteAllComments]),
             F::Replace => commands(&[C::Replace, C::ReplaceFonts]),
             F::EquationAlphabets => alphabets(self),
+            F::ChartElements => super::charts::elements(self),
+            F::ChartParts => super::charts::parts(self),
             _ => return None,
         })
     }
@@ -251,6 +253,10 @@ impl EditorStatus {
             F::Animations | F::AddAnimation => on_slide && has_shapes,
             F::AnimationOptions | F::AnimationStart | F::AnimationTrigger => has(&[C::RemoveAnimations]),
             F::Shapes | F::WordArt | F::Table => is_open,
+            F::InsertChart => is_open,
+            F::ChartKinds | F::ChartElements | F::ChartLayouts | F::ChartColors | F::ChartStyles | F::ChartParts => {
+                is_open && status.chart.is_some()
+            }
             F::EquationAlphabets => is_open && status.equation.is_some(),
             F::Equations
             | F::EquationSymbols
@@ -265,8 +271,9 @@ impl EditorStatus {
             | F::EquationLimits
             | F::EquationArrows
             | F::EquationMatrices => has(&[C::InsertEquation]),
-            F::ChangeShape => has_shapes && status.table.is_none(),
-            F::ShapeStyles | F::ShapeFill | F::ShapeOutline | F::ShapeEffects => has_shapes && status.table.is_none(),
+            F::ChangeShape => has_shapes && status.table.is_none() && !status.has_chart(),
+            F::ShapeStyles => has_shapes && status.table.is_none() && !status.has_chart(),
+            F::ShapeFill | F::ShapeOutline | F::ShapeEffects => has_shapes && status.table.is_none(),
             F::TextStyles
             | F::TextEffects
             | F::FontColor

@@ -503,6 +503,11 @@ impl Editor {
         }
         format.characters = characters.unwrap_or_default();
         format.paragraph = paragraph.unwrap_or_default();
+        if let Some(characters) = self.chart_characters() {
+            format.has_text = true;
+            format.characters = characters.completed();
+            return format;
+        }
         if let Some(equation) = self.equation_format(&self.equation_base()) {
             format.characters = equation.completed();
             if let Some(math) = self.equation().map(|(math, _)| math).filter(|math| math.is_display) {
@@ -530,6 +535,9 @@ impl Editor {
     ) -> bool {
         if self.is_in_equation() {
             return self.format_equation(name, &self.equation_base(), &change);
+        }
+        if let Some(is_done) = self.change_chart_characters(name, &change) {
+            return is_done;
         }
         if let Some((place, selection, body)) = self.edited_text().filter(|(_, selection, _)| selection.is_caret()) {
             let word = body.word_at(selection.focus);
