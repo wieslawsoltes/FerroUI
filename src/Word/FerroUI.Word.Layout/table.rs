@@ -2,7 +2,7 @@
 
 use crate::context::Context;
 use crate::exclusion::Exclusions;
-use crate::flow::{Again, Content, Flow, FragmentKind, Inner, Stop, Token};
+use crate::flow::{Again, Content, Flow, Stop, Token};
 use crate::node::{CellNode, Node, RowNode, TableNode};
 use crate::objects::Place;
 use crate::page::Notes;
@@ -62,7 +62,19 @@ impl CellNode {
             return (f64::from(least), f64::from(most));
         }
         let (mut least, mut most) = (0f64, 0f64);
-        for node in &self.nodes {
+        // The lines of turned text lie side by side: their heights are the width of the cell.
+        let turned = self.turns() != 0;
+        for node in self.nodes.iter().filter(|_| turned) {
+            if let Node::Paragraph(node) = node {
+                if !node.hidden {
+                    let metrics = node.metrics(context);
+                    let mark = &node.shape(context, live).mark;
+                    least += metrics.space_before() + metrics.space_after() + mark.size * 1.2;
+                }
+            }
+        }
+        most = most.max(least);
+        for node in self.nodes.iter().filter(|_| !turned) {
             let (one, other) = match node {
                 Node::Paragraph(node) if !node.hidden => crate::lines::widths(context, node, live),
                 Node::Table(node) => {
@@ -116,10 +128,17 @@ impl TableNode {
             .cell_spacing
             .and_then(Measure::twips)
             .map_or(0.0, |space| twips(space).max(0.0));
+        let usual = props.cell_margins.unwrap_or_default();
+        let [left_side, right_side] =
+            [usual.left, usual.right].map(|margin| twips(margin.unwrap_or(115)));
+        // Text in the first cell stands at the edge of the text around the table, unless the
+        // document says it is newer than that. So a whole width has the margins outside too.
+        let outside = context.compatibility_mode() < 15 && props.position.is_none();
         let total = match props.width.unwrap_or_default() {
             Measure::Twips(width) if width > 0 => Some(twips(width)),
             Measure::Percent(percent) if percent > 0 && available > 0.0 => {
-                Some(available * f64::from(percent) / 5000.0)
+                let more = if outside { left_side + right_side } else { 0.0 };
+                Some((available + more) * f64::from(percent) / 5000.0)
             }
             _ => None,
         };
@@ -202,18 +221,7 @@ impl TableNode {
         }
         let width = edge;
         let right_to_left = props.right_to_left == Some(true);
-        let side = self
-            .rows
-            .first()
-            .and_then(|row| row.cells.first())
-            .map_or(0.0, |cell| margins(props, cell)[0]);
-        // Text in the first cell stands at the edge of the text around the table, unless the
-        // document says it is newer than that.
-        let outdent = if context.compatibility_mode() >= 15 || props.position.is_some() {
-            0.0
-        } else {
-            side
-        };
+        let outdent = if outside { left_side } else { 0.0 };
         let indent = props.indent.and_then(Measure::twips).map_or(0.0, twips);
         let free = available - width;
         let row_side = self.rows.first().and_then(|row| row.props.justification);
@@ -311,7 +319,10 @@ impl TableNode {
             let Some(width) = widths.get(cell.column) else {
                 continue;
             };
-            if cell.widths.get().is_none() && surely_fits(context, &self.props, cell, *width) {
+            if cell.widths.get().is_none()
+                && cell.turns() == 0
+                && surely_fits(context, &self.props, cell, *width)
+            {
                 continue;
             }
             least[cell.column] = least[cell.column].max(cell.widths(context, &self.props, live).0);
@@ -621,7 +632,8 @@ impl Build<'_> {
             );
             flow.settled = attempt > 4;
             flow.forced = false;
-            flow.page_top = true;
+            flow.in_table = true;
+            flow.frames = false;
             flow.soft = from.is_some();
             match flow.run(
                 &cell.nodes,
@@ -699,7 +711,7 @@ impl Build<'_> {
         let mut row = from.row;
         let mut rest = from.cells;
         while row < rows.len() {
-            if rows[row].props.hidden == Some(true) && !self.context.options.hidden_text {
+            if !self.context.options.hidden_text && rows[row].is_hidden() {
                 row += 1;
                 continue;
             }
@@ -827,7 +839,7 @@ impl Build<'_> {
 
     /// Places the cells of a row and returns its height, with the rest of the cells when the row
     /// is divided. Nothing when the row does not fit.
-    #[allow(clippy::type_complexity)] // The pair is taken apart at once.
+    #[allow(clippy::too_many_arguments, clippy::type_complexity)] // The state of the table.
     fn row(
         &mut self,
         table: &mut TableBox,
@@ -1211,6 +1223,7 @@ impl Build<'_> {
 fn resolve(edges: Vec<(Edge, bool)>) -> Vec<Edge> {
     let mut lines: Vec<Edge> = Vec::new();
     // The lines by their direction and their position across.
+    #[allow(clippy::type_complexity)] // By direction and height, with the cells they are of.
     let mut groups: Vec<((bool, i64), Vec<(Edge, bool)>)> = Vec::new();
     let mut index: rustc_hash::FxHashMap<(bool, i64), usize> = rustc_hash::FxHashMap::default();
     for (edge, own) in edges {
@@ -1296,20 +1309,4 @@ fn is_blank(cell: &CellNode) -> bool {
         node.paragraph()
             .is_some_and(|node| node.paragraph().is_empty())
     })
-}
-
-/// The kinds of blocks in a fragment, for those who only look at tables.
-pub(crate) fn as_table(kind: &FragmentKind) -> Option<&Rc<TableBox>> {
-    match kind {
-        FragmentKind::Table(table) => Some(table),
-        FragmentKind::Paragraph(_) => None,
-    }
-}
-
-/// The start of a token inside of a table.
-pub(crate) fn rows_of(token: &Token) -> Option<&Rc<RowsToken>> {
-    match &token.inner {
-        Inner::Rows(rows) => Some(rows),
-        _ => None,
-    }
 }

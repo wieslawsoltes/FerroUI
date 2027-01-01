@@ -6,7 +6,6 @@ use crate::flow::{Again, Content, Flow, Flowed, Fragment, FragmentKind, Inner, S
 use crate::node::{Kept, Node, Outline, Section};
 use crate::objects::{Area, FloatContent, Place};
 use crate::shape::{styleref, Live, NoteAt, Uses};
-use crate::table::as_table;
 use crate::units::twips;
 use ferroui_document_text::TextContext;
 use ferroui_word_model::*;
@@ -318,6 +317,9 @@ pub(crate) struct Part {
     /// Where the story is edited on the page.
     pub area: Area,
     pub content: Rc<Content>,
+    /// For the body the section and the number of the line before the first one.
+    pub section: usize,
+    pub line: i32,
 }
 
 /// A page with everything on it.
@@ -334,7 +336,7 @@ pub(crate) struct Page {
     pub rules: Vec<((f64, f64), (f64, f64))>,
     uses: Uses,
     pub live: Live,
-    stories: Vec<StoryId>,
+    pub stories: Vec<StoryId>,
 }
 
 /// A page in the document. Its blocks may have moved since it was made.
@@ -403,7 +405,6 @@ struct HeaderBox {
 
 /// The state while a page is filled.
 struct Fill<'p> {
-    index: usize,
     live: &'p Live,
     place: &'p Place,
     body: Area,
@@ -574,6 +575,23 @@ impl Layout {
         }
         self.refresh(index);
         true
+    }
+
+    #[cfg(test)]
+    pub(crate) fn parts(&self, index: usize) -> &[Part] {
+        &self.pages[index].page.parts
+    }
+
+    /// The addresses of the pages, to see which ones were made again.
+    #[cfg(test)]
+    pub(crate) fn places(&self) -> Vec<usize> {
+        let address = |at: &PageAt| Rc::as_ptr(&at.page) as usize;
+        self.pages.iter().map(address).collect()
+    }
+
+    #[cfg(test)]
+    pub(crate) fn context(&self) -> &Context {
+        &self.context
     }
 
     /// The width and the height of a page.
@@ -902,7 +920,7 @@ impl Layout {
             cell: false,
             above: true,
         };
-        let (fill, next) = self.fill_page(start, index, &live, &place, body);
+        let (fill, next) = self.fill_page(start, &live, &place, body);
         let Fill {
             parts: mut filled,
             rules,
@@ -946,6 +964,8 @@ impl Layout {
                     ..geometry.margins
                 },
                 content,
+                section: 0,
+                line: 0,
             });
         }
         parts.append(&mut filled);
@@ -1004,7 +1024,6 @@ impl Layout {
     fn fill_page<'p>(
         &self,
         start: &PageStart,
-        index: usize,
         live: &'p Live,
         place: &'p Place,
         body: Area,
@@ -1013,7 +1032,6 @@ impl Layout {
         let mut known: Vec<Exclusion> = Vec::new();
         for attempt in 0.. {
             let mut fill = Fill {
-                index,
                 live,
                 place,
                 body,
@@ -1070,6 +1088,15 @@ impl Layout {
                         && self.continues(&next)
                         && bottom + 12.0 < body.bottom - fill.notes.height() =>
                 {
+                    let numbers = self.outline.sections[next.section].props.line_numbers;
+                    if numbers
+                        .is_some_and(|numbers| numbers.restart == LineNumberRestart::NewSection)
+                    {
+                        fill.line = 0;
+                    }
+                    for part in &mut fill.parts {
+                        part.area.bottom = part.area.bottom.min(bottom);
+                    }
                     top = bottom;
                     at = next;
                 }
@@ -1104,7 +1131,13 @@ impl Layout {
                     .iter()
                     .filter_map(|item| Some((item.note.clone(), item.rest.clone()?)))
                     .collect();
-                next.line = fill.line;
+                let numbers = self.outline.sections[next.section].props.line_numbers;
+                let restarts = numbers.is_none_or(|numbers| match numbers.restart {
+                    LineNumberRestart::NewPage => true,
+                    LineNumberRestart::NewSection => next.section != at.section,
+                    LineNumberRestart::Continuous => false,
+                });
+                next.line = if restarts { 0 } else { fill.line };
                 next
             })
             .or_else(|| {
@@ -1231,6 +1264,10 @@ impl Layout {
         let mut bottom = filled.bottom;
         for (content, (left, width)) in filled.contents.into_iter().zip(&columns) {
             fill.uses.join(content.uses);
+            let line = fill.line;
+            if section.props.line_numbers.is_some() {
+                fill.line += numbered_lines(&content);
+            }
             fill.parts.push(Part {
                 kind: StoryKind::Body,
                 story: StoryId::BODY,
@@ -1243,6 +1280,8 @@ impl Layout {
                     bottom: fill.body.bottom,
                 },
                 content: Rc::new(content),
+                section: start.section,
+                line,
             });
         }
         let going_on = |token: Token, soft: bool| PageStart {
@@ -1254,7 +1293,13 @@ impl Layout {
             notes: Vec::new(),
             ..start.clone()
         };
-        if filled.stop != Stop::End {
+        // A page break at the end of a section that the next one follows on a new page is that
+        // page already. Behind one at the end of the document is nothing to show.
+        let next_starts = self.outline.sections.get(start.section + 1);
+        let breaks_twice = filled.stop == Stop::Page
+            && filled.next == Token::at(section.nodes.end)
+            && next_starts.is_none_or(|next| next.props.start != Some(SectionStart::Continuous));
+        if filled.stop != Stop::End && !breaks_twice {
             return Ok((
                 bottom,
                 Some(going_on(filled.next, filled.stop == Stop::Full)),
@@ -1425,6 +1470,8 @@ impl Layout {
                     bottom: y + height,
                 },
                 content,
+                section: 0,
+                line: 0,
             }),
             None => fill
                 .rules
@@ -1464,6 +1511,8 @@ impl Layout {
                         bottom: y + height,
                     },
                     content: Rc::new(flowed.content),
+                    section: 0,
+                    line: 0,
                 });
             }
             y += height;
@@ -1509,6 +1558,8 @@ impl Layout {
                     bottom: y + fill.notes.separator,
                 },
                 content,
+                section: 0,
+                line: 0,
             }),
             None => {
                 let middle = y + fill.notes.separator / 2.0;
@@ -1532,10 +1583,26 @@ impl Layout {
                     bottom: y + item.height,
                 },
                 content: item.content.clone(),
+                section: 0,
+                line: 0,
             });
             y += item.height;
         }
     }
+}
+
+/// How many lines of a content have a number.
+fn numbered_lines(content: &Content) -> i32 {
+    let count = |fragment: &Fragment| match &fragment.kind {
+        FragmentKind::Paragraph(paragraph)
+            if paragraph.node.props().suppress_line_numbers != Some(true) =>
+        {
+            let lines = paragraph.boxes().iter();
+            lines.filter(|line| !line.beside).count() as i32
+        }
+        _ => 0,
+    };
+    content.blocks.iter().map(count).sum()
 }
 
 /// The columns of a section, filled.
@@ -1612,36 +1679,6 @@ fn collect_stories(content: &Content, stories: &mut Vec<StoryId>) {
                     collect_stories(&cell.content, stories);
                 }
             }
-        }
-    }
-}
-
-/// The fragments of a content with those in its tables and frames, each with the corner its
-/// places count from.
-pub(crate) fn visit<'c>(
-    content: &'c Content,
-    corner: (f64, f64),
-    visit_fragment: &mut dyn FnMut(&'c Fragment, (f64, f64)),
-) {
-    for fragment in &content.blocks {
-        visit_fragment(fragment, corner);
-        if let Some(table) = as_table(&fragment.kind) {
-            for cell in &table.cells {
-                let inner = (
-                    corner.0 + table.left + cell.left + cell.inner_left,
-                    corner.1 + table.top + cell.top + cell.inner_top,
-                );
-                visit(&cell.content, inner, visit_fragment);
-            }
-        }
-    }
-    for float in &content.floats {
-        if let FloatContent::Blocks(blocks) = &float.content {
-            visit(
-                blocks,
-                (corner.0 + float.left, corner.1 + float.top),
-                visit_fragment,
-            );
         }
     }
 }

@@ -8,6 +8,10 @@ use crate::units::{emu, half_points};
 use ferroui_document_text::{
     InlineObject, Line, LineOptions, ParagraphSource, Run, RunContent, ShapedParagraph,
 };
+use ferroui_drawingml::properties::{Geometry, ShapeProperties};
+use ferroui_drawingml::text::{Autofit, BodyProperties, VerticalText};
+use ferroui_geometry::{Rect, Size};
+use ferroui_openxml::Ns;
 use ferroui_word_model::resolve::ParagraphFormat;
 use ferroui_word_model::*;
 use std::rc::Rc;
@@ -47,9 +51,12 @@ impl Inline {
         match object {
             Object::Drawing(drawing) => {
                 let [left, top, right, bottom] = drawing.effects.map(emu);
+                let width = emu(drawing.width);
                 let size = InlineObject {
-                    width: emu(drawing.width) + left + right,
-                    ascent: emu(drawing.height) + top + f64::from(look.style.style().rise),
+                    width: width + left + right,
+                    ascent: context.drawing_height(drawing, width)
+                        + top
+                        + f64::from(look.style.style().rise),
                     descent: bottom,
                 };
                 (Self::Drawing, size)
@@ -172,6 +179,140 @@ pub(crate) enum FloatContent {
     Blocks(Rc<Content>),
 }
 
+/// A shape that is as high as its text.
+pub(crate) struct Fit {
+    story: StoryId,
+    /// What the margins take: at the sides, and above and below.
+    sides: f64,
+    levels: f64,
+    /// The part of the shape that is for text.
+    share: (f64, f64),
+}
+
+impl Fit {
+    fn new(drawing: &Drawing) -> Option<Self> {
+        let &[story] = drawing.stories.as_slice() else {
+            return None;
+        };
+        let content = docx::drawing_content(&drawing.element)?;
+        let size = Size::new(emu(drawing.width).max(1.0), emu(drawing.height).max(1.0));
+        let (body, text) = if &*content.local == "drawing" {
+            let shape = content
+                .elements()
+                .next()?
+                .child(Ns::A, "graphic")?
+                .child(Ns::A, "graphicData")?
+                .child_local("wsp")?;
+            let geometry = shape
+                .child_local("spPr")
+                .map(ShapeProperties::read)
+                .and_then(|properties| properties.geometry)
+                .unwrap_or_else(Geometry::rectangle);
+            (
+                BodyProperties::read(shape.child_local("bodyPr")?),
+                geometry.evaluate(size).text_rectangle,
+            )
+        } else {
+            let shape = content
+                .elements()
+                .find(|child| child.ns == Ns::V && &*child.local != "shapetype")?;
+            let text = shape.child(Ns::V, "textbox")?;
+            (
+                crate::vml::body_of(shape, text),
+                Rect::new(0.0, 0.0, size.width, size.height),
+            )
+        };
+        let is_level = matches!(body.vertical, None | Some(VerticalText::Horizontal));
+        if body.autofit != Some(Autofit::Shape) || !is_level {
+            return None;
+        }
+        let (side, level) = BodyProperties::INSETS;
+        let inset = |value: Option<i64>, usual: i64| emu(value.unwrap_or(usual));
+        Some(Self {
+            story,
+            sides: inset(body.left, side) + inset(body.right, side),
+            levels: inset(body.top, level) + inset(body.bottom, level),
+            share: (text.width / size.width, text.height / size.height),
+        })
+    }
+}
+
+impl Context {
+    /// The height of a drawing of a width. A shape can be as high as its text.
+    pub fn drawing_height(&self, drawing: &Drawing, width: f64) -> f64 {
+        let height = emu(drawing.height);
+        if drawing.stories.len() != 1 {
+            return height;
+        }
+        let key = Arc::as_ptr(&drawing.element) as usize;
+        let known = self.fits.borrow().get(&key).map(|(_, fit)| fit.clone());
+        let fit = known.unwrap_or_else(|| {
+            let fit = Fit::new(drawing).map(Rc::new);
+            self.fits
+                .borrow_mut()
+                .insert(key, (drawing.element.clone(), fit.clone()));
+            fit
+        });
+        let Some(fit) = fit else { return height };
+        // A text that holds its own shape has no height of its own.
+        if self.fitting.get() > 4 {
+            return height;
+        }
+        self.fitting.set(self.fitting.get() + 1);
+        let room = (width * fit.share.0 - fit.sides).max(1.0);
+        let text = self.story(fit.story, None).content(self, room).height;
+        self.fitting.set(self.fitting.get() - 1);
+        ((text + fit.levels) / fit.share.1.max(0.1)).max(1.0)
+    }
+}
+
+/// The rectangle of a drawing in a line. `corner` is the left edge of the line and its baseline.
+pub(crate) fn inline_rect(
+    context: &Context,
+    object: &Object,
+    size: &InlineObject,
+    x: f64,
+    corner: (f64, f64),
+) -> Option<Rect> {
+    let Object::Drawing(drawing) = object else {
+        return None;
+    };
+    let [left, top, ..] = drawing.effects.map(emu);
+    Some(Rect::new(
+        corner.0 + x + left,
+        corner.1 - size.ascent + top,
+        emu(drawing.width),
+        context.drawing_height(drawing, emu(drawing.width)),
+    ))
+}
+
+/// How far a drawing is turned, in degrees.
+pub(crate) fn rotation(drawing: &Drawing) -> f64 {
+    let mut turned = None;
+    drawing.element.visit(&mut |element| {
+        if turned.is_some() {
+            return;
+        }
+        if element.ns == Ns::A && &*element.local == "xfrm" {
+            let angle = element
+                .attr("rot")
+                .and_then(|angle| angle.parse::<f64>().ok());
+            turned = Some(angle.unwrap_or(0.0) / 60_000.0);
+        } else if element.ns == Ns::V && &*element.local != "shapetype" {
+            if let Some(style) = element.attr("style") {
+                let style = docx::VmlStyle::new(style);
+                turned = Some(
+                    style
+                        .get("rotation")
+                        .and_then(crate::vml::angle)
+                        .unwrap_or(0.0),
+                );
+            }
+        }
+    });
+    turned.unwrap_or(0.0)
+}
+
 /// A rectangle by its edges.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub(crate) struct Area {
@@ -272,6 +413,7 @@ pub(crate) struct Placed {
 /// Places a floating drawing whose paragraph is in `column`, with the top of the paragraph and of
 /// the line of the anchor, and the position of the anchor on the line.
 pub(crate) fn place(
+    context: &Context,
     drawing: &Drawing,
     anchor: &Anchor,
     place: &Place,
@@ -280,30 +422,42 @@ pub(crate) fn place(
     character: f64,
 ) -> Placed {
     let (page, margins) = (&place.page, &place.margins);
-    let share = |relative: &Option<(Str, i32)>, page: f64, margin: f64, usual: f64| match relative {
-        Some((base, percent)) if *percent > 0 => {
-            let whole = if &**base == "page" { page } else { margin };
-            if whole.is_finite() {
+    let inside_is_left = place.odd;
+    // The sides of the page come first, then those of the margins.
+    let share =
+        |relative: &Option<(Str, i32)>, page: (f64, f64), margin: (f64, f64), usual: f64| {
+            let Some((base, percent)) = relative.as_ref().filter(|(_, percent)| *percent > 0)
+            else {
+                return usual;
+            };
+            let whole = match &**base {
+                "page" => page.1 - page.0,
+                "leftMargin" | "topMargin" => margin.0 - page.0,
+                "rightMargin" | "bottomMargin" => page.1 - margin.1,
+                "insideMargin" if inside_is_left => margin.0 - page.0,
+                "insideMargin" => page.1 - margin.1,
+                "outsideMargin" if inside_is_left => page.1 - margin.1,
+                "outsideMargin" => margin.0 - page.0,
+                _ => margin.1 - margin.0,
+            };
+            if whole.is_finite() && whole > 0.0 {
                 whole * f64::from(*percent) / 100_000.0
             } else {
                 usual
             }
-        }
-        _ => usual,
-    };
+        };
     let width = share(
         &anchor.relative_width,
-        page.right - page.left,
-        margins.right - margins.left,
+        (page.left, page.right),
+        (margins.left, margins.right),
         emu(drawing.width),
     );
     let height = share(
         &anchor.relative_height,
-        page.bottom - page.top,
-        margins.bottom - margins.top,
-        emu(drawing.height),
+        (page.top, page.bottom),
+        (margins.top, margins.bottom),
+        context.drawing_height(drawing, width),
     );
-    let inside_is_left = place.odd;
     let (from, to) = match anchor.horizontal.0 {
         HorizontalBase::Page => (page.left, page.right),
         HorizontalBase::Margin => (margins.left, margins.right),

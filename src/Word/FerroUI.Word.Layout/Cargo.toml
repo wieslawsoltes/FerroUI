@@ -16,6 +16,7 @@ path = "lib.rs"
 
 [dependencies]
 ferroui-document-text.workspace = true
+ferroui-drawingml.workspace = true
 ferroui-geometry.workspace = true
 ferroui-graphics-contracts.workspace = true
 ferroui-openxml.workspace = true

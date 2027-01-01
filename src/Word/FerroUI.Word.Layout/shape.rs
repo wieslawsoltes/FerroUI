@@ -158,6 +158,8 @@ pub(crate) struct Shape {
     pub mark: Rc<Look>,
     /// The paragraph has an exact height only where it has no objects.
     pub has_objects: bool,
+    /// The height of the shapes that are as high as their text.
+    pub fitted: f64,
 }
 
 /// Collects the shown text.
@@ -223,6 +225,20 @@ struct Field {
     shown: bool,
 }
 
+/// Whether the text is the result of a table of contents, whose links look like its text.
+fn in_contents(fields: &[Field]) -> bool {
+    let is_contents = |field: &Field| {
+        field.open.result
+            && field
+                .open
+                .code
+                .trim_start()
+                .to_ascii_uppercase()
+                .starts_with("TO")
+    };
+    fields.iter().any(is_contents)
+}
+
 impl Shape {
     pub fn new(context: &Context, node: &Rc<ParagraphNode>, live: &Live) -> Self {
         let paragraph = node.paragraph();
@@ -254,7 +270,14 @@ impl Shape {
         for (index, run) in paragraph.runs.iter().enumerate() {
             let length = run.length as usize;
             let units = &paragraph.text[builder.at..builder.at + length];
-            let look = context.look(&run.props, &node.format);
+            let look = match &run.props.style {
+                Some(style) if in_contents(&fields) && context.is_hyperlink(style) => {
+                    let mut plain = RunProps::clone(&run.props);
+                    plain.style = None;
+                    context.look(&Arc::new(plain), &node.format)
+                }
+                _ => context.look(&run.props, &node.format),
+            };
             let removed = is_removed(options, run.wrap.as_ref());
             let revision = (options.markup == Markup::All)
                 .then(|| {
@@ -496,6 +519,7 @@ impl Shape {
             live: live.clone(),
             mark,
             has_objects,
+            fitted: node.fitted_height(context),
         }
     }
 

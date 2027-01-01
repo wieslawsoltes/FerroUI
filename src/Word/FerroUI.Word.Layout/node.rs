@@ -83,6 +83,8 @@ pub(crate) struct ParagraphNode {
     pub extras: OnceCell<Extras>,
     /// When the glyphs were used last.
     pub touched: StdCell<u64>,
+    /// A shape in a line can have the height of its text.
+    fitted: bool,
 }
 
 /// What a paragraph brings to its page beside text.
@@ -137,6 +139,22 @@ pub(crate) struct RowNode {
     class: (bool, bool, usize),
     /// The row has numbers, so it can change without an edit.
     numbered: bool,
+}
+
+impl RowNode {
+    /// The mark of the row is hidden and so is all text in it: the row takes no room.
+    pub fn is_hidden(&self) -> bool {
+        self.props.hidden == Some(true)
+            && self
+                .cells
+                .iter()
+                .flat_map(|cell| &cell.nodes)
+                .all(|node| match node {
+                    Node::Paragraph(node) => node.hidden,
+                    Node::Table(table) => table.rows.iter().all(|row| row.is_hidden()),
+                    Node::Hidden(_) => true,
+                })
+    }
 }
 
 pub(crate) struct CellNode {
@@ -558,6 +576,7 @@ impl Builder<'_> {
             widths: StdCell::new(None),
             extras: OnceCell::new(),
             touched: StdCell::new(0),
+            fitted: has_fitted(paragraph),
         })
     }
 
@@ -749,7 +768,29 @@ fn format_is_for(format: &ParagraphFormat, cell: Option<&Arc<CellFormat>>) -> bo
     }
 }
 
+fn has_fitted(paragraph: &Paragraph) -> bool {
+    let is_box = |run: &Run| match run.content.object().map(|object| &**object) {
+        Some(Object::Drawing(drawing)) => drawing.anchor.is_none() && drawing.stories.len() == 1,
+        _ => false,
+    };
+    paragraph.runs.iter().any(is_box)
+}
+
 impl ParagraphNode {
+    /// The heights of the shapes in the lines that have the height of their text.
+    pub fn fitted_height(&self, context: &Context) -> f64 {
+        if !self.fitted {
+            return 0.0;
+        }
+        let height = |run: &Run| match run.content.object().map(|object| &**object) {
+            Some(Object::Drawing(drawing)) if drawing.stories.len() == 1 => {
+                context.drawing_height(drawing, crate::units::emu(drawing.width))
+            }
+            _ => 0.0,
+        };
+        self.paragraph().runs.iter().map(height).sum()
+    }
+
     /// The notes and the floating objects of the paragraph.
     pub fn extras(self: &Rc<Self>, context: &Context, live: &Live) -> &Extras {
         if self.extras.get().is_none() {
@@ -762,7 +803,7 @@ impl ParagraphNode {
     pub fn shape(self: &Rc<Self>, context: &Context, live: &Live) -> Rc<Shape> {
         self.touched.set(context.tick());
         if let Some(shape) = &*self.shape.borrow() {
-            if shape.is_for(live) {
+            if shape.is_for(live) && shape.fitted == self.fitted_height(context) {
                 return shape.clone();
             }
         }

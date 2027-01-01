@@ -72,6 +72,8 @@ pub struct LineOptions<'a> {
     pub hyphenator: Option<&'a dyn Hyphenator>,
     /// The room at the end of a line that is left before a word is divided.
     pub hyphenation_zone: f64,
+    /// Words are divided between any two letters, without a hyphen.
+    pub split_words: bool,
     /// Takes a piece of a word that is wider than the line. Without it there is no line then: the
     /// caller looks for a wider place.
     pub force: bool,
@@ -91,6 +93,7 @@ impl LineOptions<'_> {
             hang_punctuation: false,
             hyphenator: None,
             hyphenation_zone: 0.0,
+            split_words: false,
             force: true,
         }
     }
@@ -272,7 +275,8 @@ impl ShapedParagraph {
         at
     }
 
-    fn is_hidden(&self, at: usize) -> bool {
+    /// Whether the character at an offset takes no room and is not painted.
+    pub fn is_hidden(&self, at: usize) -> bool {
         // An item is looked up only where a character takes no room.
         self.x[at + 1] == self.x[at]
             && self
@@ -460,22 +464,21 @@ impl ShapedParagraph {
             }
         }
         if let Some(place) = best {
-            return Some((place.wrap as usize, LineEnd::Wrap));
+            let end = if options.split_words {
+                self.last_letter(place.wrap as usize, fit)
+            } else {
+                place.wrap as usize
+            };
+            return Some((end, LineEnd::Wrap));
         }
         if !options.force {
             return None;
         }
         // A word wider than the line is divided between letters; one letter is taken at least.
-        let mut end = start;
-        let mut letters = GraphemeEnumerator::new(&text[start..]);
-        while let Some(letter) = letters.move_next() {
-            let next = start + letter.offset() + letter.length();
-            if next > fit && end > start {
-                break;
-            }
-            end = next;
-        }
-        let end = end.max(start + 1).min(self.len());
+        let first = GraphemeEnumerator::new(&text[start..])
+            .move_next()
+            .map_or(1, |letter| letter.length().max(1));
+        let end = self.last_letter(start + first, fit).min(self.len());
         Some((
             end,
             if end == self.len() {
@@ -484,6 +487,20 @@ impl ShapedParagraph {
                 LineEnd::Wrap
             },
         ))
+    }
+
+    /// The last place between two letters up to `fit`, and not before `from`.
+    fn last_letter(&self, from: usize, fit: usize) -> usize {
+        let mut end = from;
+        let mut letters = GraphemeEnumerator::new(&self.text.span()[from..]);
+        while let Some(letter) = letters.move_next() {
+            let next = from + letter.offset() + letter.length();
+            if next > fit {
+                break;
+            }
+            end = next;
+        }
+        end
     }
 
     /// Divides the word at `from` so that a part of it with a hyphen fits.

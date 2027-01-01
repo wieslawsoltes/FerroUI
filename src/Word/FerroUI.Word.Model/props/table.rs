@@ -225,6 +225,11 @@ impl CellProps {
         self.margins = merge_margins(margins, over.margins);
     }
 
+    /// The cell is the lower part of the one above it.
+    pub fn continues_merge(&self) -> bool {
+        self.vertical_merge == Some(CellMerge::Continue)
+    }
+
     pub fn span(&self) -> usize {
         usize::from(self.grid_span.unwrap_or(1).max(1))
     }

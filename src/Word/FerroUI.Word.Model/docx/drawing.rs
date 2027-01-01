@@ -76,6 +76,31 @@ impl Drawing {
         let style = VmlStyle::new(shape.attr("style").unwrap_or_default());
         self.width = style.length("width").unwrap_or(self.width);
         self.height = style.length("height").unwrap_or(self.height);
+        if let (None, "line", Some(from), Some(to)) = (
+            style.get("width"),
+            &*shape.local,
+            shape.attr("from"),
+            shape.attr("to"),
+        ) {
+            // A line says its ends, and its box follows from them.
+            let end = |list: &str| {
+                let mut parts = list.split(',').map(|part| vml_length(part).unwrap_or(0));
+                (parts.next().unwrap_or(0), parts.next().unwrap_or(0))
+            };
+            let (from, to) = (end(from), end(to));
+            self.width = (to.0 - from.0).abs();
+            self.height = (to.1 - from.1).abs();
+            let mut anchor = vml_anchor(shape, &style);
+            let offset = |place: &mut Place, at: i64| {
+                if let Place::Offset(offset) = place {
+                    *offset += at;
+                }
+            };
+            offset(&mut anchor.horizontal.1, from.0.min(to.0));
+            offset(&mut anchor.vertical.1, from.1.min(to.1));
+            self.anchor = Some(Arc::new(anchor));
+            return;
+        }
         if style.get("position") == Some("absolute") {
             self.anchor = Some(Arc::new(vml_anchor(shape, &style)));
         }
@@ -220,34 +245,58 @@ impl<'s> VmlStyle<'s> {
     /// A length in EMU. One without a unit is in EMU in the margins and in pixels elsewhere; the
     /// word processor always writes units.
     pub fn length(&self, name: &str) -> Option<i64> {
-        let value = self.get(name)?;
-        let digits = value
-            .find(|char: char| char.is_ascii_alphabetic() || char == '%')
-            .unwrap_or(value.len());
-        let (number, unit) = value.split_at(digits);
-        let number: f64 = number.trim().parse().ok()?;
-        let points = match unit {
-            "pt" => number,
-            "in" => number * 72.0,
-            "cm" => number * 72.0 / 2.54,
-            "mm" => number * 7.2 / 2.54,
-            "pc" | "pi" => number * 12.0,
-            "px" | "" => number * 0.75,
-            _ => return None,
-        };
-        Some((points * EMU_PER_POINT as f64).round() as i64)
+        vml_length(self.get(name)?)
     }
 }
 
+fn vml_length(value: &str) -> Option<i64> {
+    let value = value.trim();
+    let digits = value
+        .find(|char: char| char.is_ascii_alphabetic() || char == '%')
+        .unwrap_or(value.len());
+    let (number, unit) = value.split_at(digits);
+    let number: f64 = number.trim().parse().ok()?;
+    let points = match unit {
+        "pt" => number,
+        "in" => number * 72.0,
+        "cm" => number * 72.0 / 2.54,
+        "mm" => number * 7.2 / 2.54,
+        "pc" | "pi" => number * 12.0,
+        "px" | "" => number * 0.75,
+        _ => return None,
+    };
+    Some((points * EMU_PER_POINT as f64).round() as i64)
+}
+
+/// The height of an object behind the text in newer drawings less its `z-index`.
+const BEHIND: i64 = 0x1E00_0000;
+
 fn vml_anchor(shape: &Element, style: &VmlStyle<'_>) -> Anchor {
-    let axis = |align: &str, margin: &str, offset: &str| match style
-        .get(align)
-        .and_then(AnchorAlign::parse)
-    {
-        Some(align) => Place::Align(align),
-        None => {
-            Place::Offset(style.length(margin).unwrap_or(0) + style.length(offset).unwrap_or(0))
+    // Shares are in tenths of a percent here, and in thousandths in newer drawings.
+    let share = |name: &str| style.get(name)?.parse::<i32>().ok()?.checked_mul(100);
+    let axis = |name: &str, side: &str, share_name: &str| {
+        let align = style.get(&format!("mso-position-{name}"));
+        if let Some(align) = align.and_then(AnchorAlign::parse) {
+            return Place::Align(align);
         }
+        if let Some(share) = share(share_name) {
+            return Place::Percent(share);
+        }
+        let length = |name: &str| style.length(name).unwrap_or(0);
+        Place::Offset(length(&format!("margin-{side}")) + length(side))
+    };
+    let relative = |size: &str| {
+        let share = share(&format!("mso-{size}-percent")).filter(|share| *share > 0)?;
+        let base = match style.get(&format!("mso-{size}-relative")).unwrap_or("page") {
+            "left-margin-area" => "leftMargin",
+            "right-margin-area" => "rightMargin",
+            "top-margin-area" => "topMargin",
+            "bottom-margin-area" => "bottomMargin",
+            "inner-margin-area" => "insideMargin",
+            "outer-margin-area" => "outsideMargin",
+            base => base,
+        };
+        Some((base.into(), share))
     };
     let horizontal = match style.get("mso-position-horizontal-relative") {
         Some("margin") => HorizontalBase::Margin,
@@ -279,7 +328,8 @@ fn vml_anchor(shape: &Element, style: &VmlStyle<'_>) -> Anchor {
     let distance = |name: &str, usual: i64| style.length(name).unwrap_or(usual);
     Anchor {
         behind_text: order < 0,
-        order: order.unsigned_abs().min(u64::from(u32::MAX)) as u32,
+        // What lies behind the text counts from the other end here.
+        order: if order < 0 { order + BEHIND } else { order }.clamp(0, i64::from(u32::MAX)) as u32,
         locked: false,
         in_cell: shape
             .attr("allowincell")
@@ -287,11 +337,8 @@ fn vml_anchor(shape: &Element, style: &VmlStyle<'_>) -> Anchor {
         allow_overlap: shape
             .attr("allowoverlap")
             .is_none_or(|value| on_off(Some(value))),
-        horizontal: (
-            horizontal,
-            axis("mso-position-horizontal", "margin-left", "left"),
-        ),
-        vertical: (vertical, axis("mso-position-vertical", "margin-top", "top")),
+        horizontal: (horizontal, axis("horizontal", "left", "mso-left-percent")),
+        vertical: (vertical, axis("vertical", "top", "mso-top-percent")),
         wrap: match wrap.and_then(|wrap| wrap.attr("type")) {
             Some("square") => TextWrap::Square(side),
             Some("tight") => TextWrap::Tight {
@@ -313,7 +360,7 @@ fn vml_anchor(shape: &Element, style: &VmlStyle<'_>) -> Anchor {
             distance("mso-wrap-distance-right", 9 * EMU_PER_POINT),
             distance("mso-wrap-distance-bottom", 0),
         ],
-        relative_width: None,
-        relative_height: None,
+        relative_width: relative("width"),
+        relative_height: relative("height"),
     }
 }

@@ -1,6 +1,7 @@
 use crate::node::ParagraphNode;
 use crate::units::half_points;
 use ferroui_document_text::{Caps, FontSpec, RunStyle, TextContext, TextStyle};
+use ferroui_openxml::Element;
 use ferroui_word_model::resolve::{ParagraphFormat, Resolver};
 use ferroui_word_model::*;
 use rustc_hash::FxHashMap;
@@ -54,9 +55,16 @@ pub(crate) struct Context {
     pub document: Document,
     pub resolver: Resolver,
     pub options: Options,
+    /// The distances of two paragraphs add up.
+    pub adds_spaces: bool,
     looks: RefCell<FxHashMap<usize, Rc<Look>>>,
     shapes: RefCell<VecDeque<(Weak<ParagraphNode>, u64, usize)>>,
     pub stories: crate::page::Stories,
+    /// The shapes that are as high as their text, by the address of their element.
+    #[allow(clippy::type_complexity)] // The element keeps the address from being used again.
+    pub fits: RefCell<FxHashMap<usize, (Arc<Element>, Option<Rc<crate::objects::Fit>>)>>,
+    /// How many of them are measured at the moment, one in the other.
+    pub fitting: Cell<usize>,
     /// The characters of the shapes that are kept.
     kept: Cell<usize>,
     clock: Cell<u64>,
@@ -67,14 +75,20 @@ const KEPT: usize = 1_500_000;
 
 impl Context {
     pub fn new(text: Rc<TextContext>, document: &Document, options: Options) -> Self {
+        let resolver = Resolver::new(document);
         Self {
             text,
-            resolver: Resolver::new(document),
+            adds_spaces: resolver
+                .settings()
+                .compatibility_flag("doNotUseHTMLParagraphAutoSpacing"),
+            resolver,
             document: document.clone(),
             options,
             looks: RefCell::default(),
             shapes: RefCell::default(),
             stories: RefCell::default(),
+            fits: RefCell::default(),
+            fitting: Cell::new(0),
             kept: Cell::new(0),
             clock: Cell::new(0),
         }
@@ -233,6 +247,12 @@ impl Context {
             size: size.max(if complex { complex_size } else { size }),
             props,
         }
+    }
+
+    /// Whether a character style is the one of links.
+    pub fn is_hyperlink(&self, style: &str) -> bool {
+        let style = self.resolver.styles().get(style);
+        style.is_some_and(|style| style.name.eq_ignore_ascii_case("hyperlink"))
     }
 
     /// The style of a look with another font.
