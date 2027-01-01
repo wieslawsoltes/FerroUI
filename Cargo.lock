@@ -5420,6 +5420,7 @@ dependencies = [
  "ferroui-graphics-contracts",
  "ferroui-metafile",
  "ferroui-openxml",
+ "ferroui-openxml-charts",
  "ferroui-openxml-math",
  "ferroui-platform-core",
  "ferroui-render",
