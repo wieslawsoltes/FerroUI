@@ -1,6 +1,7 @@
 //! A control of a form on the screen: it draws what a [`FormItem`] is, and holds the controls in it.
 
 use super::bar::{Bar, BarPart};
+use super::drawn::{space_of_line, Drawn};
 use super::list::FormList;
 use super::look::{color, inside_edge, lettering, pen_with, PIXELS};
 use super::paint::{content_size, drop_button, halves, paint, places_of_tabs, room, Look, Part};
@@ -37,6 +38,7 @@ pub struct FormControl {
     pub(super) list: RefCell<Option<Ref<FormList>>>,
     /// The list that is open.
     popup: RefCell<Option<Ref<Popup>>>,
+    drawn: Drawn,
     pub(super) state: State,
 }
 
@@ -72,6 +74,7 @@ impl FormControl {
             input: RefCell::default(),
             list: RefCell::default(),
             popup: RefCell::default(),
+            drawn: Drawn::default(),
             state: State::default(),
         }
     }
@@ -87,14 +90,14 @@ impl FormControl {
         let this = Self::new();
         *this.item.borrow_mut() = Some(item.clone());
         *this.host.borrow_mut() = Rc::downgrade(host);
-        let class = item.class();
-        if class.is_container() || class.name == "MultiPage" {
+        let role = item.role();
+        if item.class().is_container() || role == "MultiPage" {
             let content = Canvas::new();
             content.set_clip_to_bounds(true);
             this.children().add(content.clone());
             *this.content.borrow_mut() = Some(content);
         }
-        if matches!(class.name, "TextBox" | "ComboBox") {
+        if matches!(role, "TextBox" | "ComboBox") {
             let input = super::text::text_box();
             this.children().add(input.clone());
             let weak = this.downgrade();
@@ -113,12 +116,14 @@ impl FormControl {
                 .detach();
             *this.input.borrow_mut() = Some(input);
         }
-        if class.name == "ListBox" {
+        if role == "ListBox" || is_open_combo(item) {
             let list = FormList::of(host, item, host.scale_of(item), false);
             this.children().add(list.clone());
             *this.list.borrow_mut() = Some(list);
         }
-        this.set_focusable(class.is_form() || (class.has_event("Enter") && !class.is_container()));
+        this.set_focusable(item.class().is_form() || item.is_focusable());
+        // The pointer goes through the lines to what is behind them.
+        this.set_is_hit_test_visible(!matches!(role, "Line" | "Shape") || host.is_design());
         this
     }
 
@@ -170,7 +175,7 @@ impl FormControl {
         let scale = self.scale();
         let inner = Self::inner_scale(&item, scale);
         let size = self.wanted_size();
-        if item.class().name == "MultiPage" {
+        if item.role() == "MultiPage" {
             let (_, client) = places_of_tabs(&item, size, scale);
             for (at, page) in item.children().iter().enumerate() {
                 let Some(control) = host.control_of(page) else { continue };
@@ -185,10 +190,11 @@ impl FormControl {
         for child in item.children().iter() {
             let Some(control) = host.control_of(child) else { continue };
             let at = |name: &str| (child.number(name) * inner).round();
-            Canvas::set_left(&control, at("Left") - left.round());
-            Canvas::set_top(&control, at("Top") - top.round());
-            control.set_width(at("Width").max(0.0));
-            control.set_height(at("Height").max(0.0));
+            let space = if child.role() == "Line" { space_of_line(child.whole("BorderWidth")) } else { 0.0 };
+            Canvas::set_left(&control, at("Left") - left.round() - space);
+            Canvas::set_top(&control, at("Top") - top.round() - space);
+            control.set_width(at("Width").max(0.0) + 2.0 * space);
+            control.set_height(at("Height").max(0.0) + 2.0 * space);
             control.set_is_visible(child.class().property("Visible").is_none() || child.flag("Visible") || host.is_design());
             control.set_is_enabled(child.class().property("Enabled").is_none() || child.flag("Enabled") || host.is_design());
         }
@@ -198,7 +204,7 @@ impl FormControl {
     pub(super) fn content_place(&self) -> Rect {
         let Some(item) = self.item() else { return Rect::default() };
         let size = self.wanted_size();
-        match item.class().name {
+        match item.role() {
             "MultiPage" => places_of_tabs(&item, size, self.scale()).1,
             _ => room(&item, size, Self::inner_scale(&item, self.scale())).0,
         }
@@ -231,8 +237,8 @@ impl FormControl {
     pub(super) fn wanted_size(&self) -> Size {
         let Some(item) = self.item() else { return Size::default() };
         if item.class().is_form() {
-            let inside = |name: &str| (item.get(name).to_f64().unwrap_or_default() * PIXELS).round();
-            return Size::new(inside("InsideWidth"), inside("InsideHeight"));
+            let (width, height) = item.inside_size();
+            return Size::new((width * PIXELS).round(), (height * PIXELS).round());
         }
         Size::new(finite(self.width()), finite(self.height()))
     }
@@ -265,13 +271,21 @@ impl FormControl {
     fn text_area(&self, item: &FormItem) -> Rect {
         let size = self.wanted_size();
         let mut area = inside_edge(item, Rect::from_size(size));
-        if item.class().name == "ComboBox" {
+        if item.role() == "ComboBox" {
             let is_focused = self.is_keyboard_focus_within();
             if let Some(button) = drop_button(item, size, self.scale(), is_focused) {
                 area.width = (area.width - button.width).max(0.0);
             }
         }
+        if is_open_combo(item) {
+            area.height = self.height_of_field(item).min(area.height);
+        }
         area
+    }
+
+    /// The height of the field above a list that is always open.
+    fn height_of_field(&self, item: &FormItem) -> f64 {
+        lettering(item, self.scale() / PIXELS).line_height() + 6.0
     }
 
     /// Shows the values of the item again.
@@ -318,7 +332,7 @@ impl FormControl {
         if matches!(name, "Value" | "Text" | "SelStart" | "SelLength") {
             return;
         }
-        let is_list = item.class().name == "ComboBox" && item.whole("Style") == 2;
+        let is_list = item.role() == "ComboBox" && item.whole("Style") == 2;
         let lettering = lettering(item, self.scale() / PIXELS);
         input.set_font_family(lettering.face.font_family().clone());
         input.set_font_size(lettering.size);
@@ -333,7 +347,7 @@ impl FormControl {
             3 => TextAlignment::Right,
             _ => TextAlignment::Left,
         });
-        let has_lines = item.class().name == "TextBox" && item.flag("MultiLine");
+        let has_lines = item.role() == "TextBox" && item.flag("MultiLine");
         input.set_text_wrapping(if has_lines && item.flag("WordWrap") { TextWrapping::Wrap } else { TextWrapping::NoWrap });
         input.set_accepts_return(has_lines);
         input.set_vertical_content_alignment(if has_lines { VerticalAlignment::Top } else { VerticalAlignment::Center });
@@ -343,7 +357,7 @@ impl FormControl {
         // A combo box that only has the values of its list takes the pointer and the keys itself.
         input.set_is_hit_test_visible(!is_list);
         input.set_focusable(!is_list);
-        let sign = if item.class().name == "TextBox" { item.text("PasswordChar").chars().next() } else { None };
+        let sign = if item.role() == "TextBox" { item.text("PasswordChar").chars().next() } else { None };
         input.set_password_char(sign.unwrap_or('\0'));
         let bars = if has_lines { item.whole("ScrollBars") } else { 0 };
         let shown = |is: bool| if is { ScrollBarVisibility::Auto } else { ScrollBarVisibility::Hidden };
@@ -399,8 +413,7 @@ impl FormControl {
 
     /// Whether what is typed is completed with the rows of the list.
     pub(super) fn completes(&self) -> bool {
-        self.item()
-            .is_some_and(|item| item.class().name == "ComboBox" && item.whole("Style") != 2 && item.whole("MatchEntry") == 1)
+        self.item().is_some_and(|item| item.role() == "ComboBox" && item.whole("Style") != 2 && item.whole("MatchEntry") == 1)
     }
 
     fn keep_selection(&self) {
@@ -413,7 +426,7 @@ impl FormControl {
 
     /// The scroll bars of a surface: the one at the bottom, and the one at the side.
     fn bars(&self, item: &FormItem) -> [Option<Bar>; 2] {
-        match item.class().name {
+        match item.role() {
             "ScrollBar" => {
                 let bar = Bar::of_control(item, Rect::from_size(self.wanted_size()), self.scale());
                 if bar.is_vertical {
@@ -422,7 +435,7 @@ impl FormControl {
                     [Some(bar), None]
                 }
             }
-            _ if item.class().property("ScrollBars").is_some() && item.class().name != "TextBox" => {
+            _ if item.class().property("ScrollBars").is_some() && item.role() != "TextBox" => {
                 let (_, bottom, side) = room(item, self.wanted_size(), Self::inner_scale(item, self.scale()));
                 [bottom, side]
             }
@@ -432,9 +445,9 @@ impl FormControl {
 
     /// The part of a scroll bar or a button at a place.
     pub(super) fn part_at(&self, point: Point) -> Option<Part> {
-        let item = self.item()?;
+        let item = self.item().filter(|own| !is_open_combo(own))?;
         let size = self.wanted_size();
-        match item.class().name {
+        match item.role() {
             "SpinButton" => {
                 let (less, more) = halves(&item, size);
                 let part = match () {
@@ -496,7 +509,7 @@ impl FormControl {
 
     /// The tab at a place.
     pub(super) fn tab_at(&self, point: Point) -> Option<usize> {
-        let item = self.item().filter(|own| matches!(own.class().name, "MultiPage" | "TabStrip"))?;
+        let item = self.item().filter(|own| matches!(own.role(), "MultiPage" | "TabStrip"))?;
         let (places, _) = places_of_tabs(&item, self.wanted_size(), self.scale());
         places.iter().position(|place| place.contains(point))
     }
@@ -508,6 +521,11 @@ impl FormControl {
         let (_, client) = places_of_tabs(&item, self.wanted_size(), scale);
         Some([client.x / scale, client.y / scale, client.width / scale, client.height / scale])
     }
+}
+
+/// Whether a field has its list below it at all times, as in Visual Basic 6 with `Style` 1.
+fn is_open_combo(item: &FormItem) -> bool {
+    item.is_classic() && item.role() == "ComboBox" && item.whole("ShowDropButtonWhen") == 0
 }
 
 /// A length that was given, or nothing.
@@ -561,7 +579,12 @@ impl LayoutableImpl for FormControl {
             input.arrange(area);
         }
         if let Some(list) = this.list() {
-            list.arrange(inside_edge(&item, Rect::from_size(size)));
+            let mut area = inside_edge(&item, Rect::from_size(size));
+            if is_open_combo(&item) {
+                let field = this.height_of_field(&item).min(area.height);
+                area = Rect::new(area.x, area.y + field, area.width, area.height - field);
+            }
+            list.arrange(area);
         }
         final_size
     }
@@ -573,6 +596,9 @@ impl VisualImpl for FormControl {
         super::look::fill(context, 0x0100_0000, Rect::from_size(this.bounds().size()));
         if let (Some(item), Some(host)) = (this.item(), this.host()) {
             paint(context, &this.look(&item, &host));
+            if let Some(canvas) = item.canvas() {
+                this.drawn.draw(context, canvas, this.content_place(), this.scale(), host.pictures());
+            }
             if let Some(units) = host.grid.get() {
                 this.draw_grid(context, &item, units);
             }

@@ -52,6 +52,8 @@ mod questions;
 #[cfg(test)]
 mod tests;
 #[cfg(all(test, feature = "forms"))]
+mod tests_of_classic_forms;
+#[cfg(all(test, feature = "forms"))]
 mod tests_of_forms;
 
 pub use bars::{BarControl, BarControlKind, CommandBar, CommandBars};

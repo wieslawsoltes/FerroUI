@@ -3,6 +3,7 @@
 mod arrange;
 mod dialogs;
 mod edit;
+mod menus;
 mod surface;
 #[cfg(test)]
 mod tests;
@@ -23,14 +24,15 @@ use ferroui_base::{AnyValue, IntoRef, Point, Rect, Ref, Size, Thickness};
 use ferroui_controls::automation::AutomationProperties;
 use ferroui_controls::primitives::ScrollBarVisibility;
 use ferroui_controls::{Canvas, ContextMenu, Control, ScrollViewer, TextBox};
-use ferroui_visualbasic_forms::{office, FormItem, Schema};
+use ferroui_visualbasic_forms::{is_classic, office, FormItem, Schema};
 use ferroui_visualbasic_host::{Macros, Scope};
 use ferroui_visualbasic_project::{Designer, ModuleKind, ProjectModule};
 use std::cell::{Cell, RefCell};
 use std::rc::{Rc, Weak};
 
-/// Where the form is on the canvas: behind a margin, the edge and the title of its window.
-pub(super) const ORIGIN: Point = Point::new(13.0, 43.0);
+/// Where the form is on the canvas: behind a margin, the edge and the title of its window. The bar
+/// with its menus is above it.
+const ORIGIN: Point = Point::new(13.0, 43.0);
 /// The height of the title.
 pub(super) const TITLE: f64 = 30.0;
 /// The space for the handles beside the form.
@@ -57,6 +59,8 @@ pub(super) struct FormWindow {
     view: Ref<ScrollViewer>,
     canvas: Ref<Canvas>,
     pub surface: Ref<DesignSurface>,
+    /// The bar with the menus of a form of Visual Basic 6.
+    bar: RefCell<Option<Ref<Control>>>,
     host: RefCell<Rc<FormHost>>,
     /// The description that the project has.
     stored: RefCell<Designer>,
@@ -77,6 +81,9 @@ fn open(macros: &Macros, name: &str) -> Result<(Designer, Designer), String> {
     let project = macros.project();
     let module = project.as_ref().and_then(|own| own.module(name));
     let stored = module.and_then(|module| module.designer.clone()).ok_or("The module has no form.")?;
+    if is_classic(&stored) {
+        return Ok((stored.clone(), stored));
+    }
     if !office::is_office(&stored) {
         return Err("The form is not one of Microsoft Forms, and cannot be designed here.".to_owned());
     }
@@ -97,6 +104,7 @@ impl FormWindow {
             view: ScrollViewer::new(),
             canvas: Canvas::new(),
             surface: DesignSurface::new(),
+            bar: RefCell::default(),
             host: RefCell::new(FormHost::new(&form, None)),
             stored: RefCell::new(stored),
             state: RefCell::new(Rc::new(form.to_designer(&opened))),
@@ -144,11 +152,28 @@ impl FormWindow {
         }
         if let Some(root) = self.host().root() {
             Canvas::set_left(&root, ORIGIN.x);
-            Canvas::set_top(&root, ORIGIN.y);
             root.set_is_hit_test_visible(false);
             self.canvas.children().insert(0, root);
         }
+        let own = self.own.clone();
+        let bar = self.host().bar_to_design(move |item| {
+            let Some(this) = own.upgrade() else { return };
+            if let Some(owner) = this.owner.upgrade() {
+                owner.show_event(&this, item);
+            }
+        });
+        if let Some(bar) = &bar {
+            Canvas::set_left(bar, ORIGIN.x);
+            Canvas::set_top(bar, ORIGIN.y);
+            self.canvas.children().add(bar.clone());
+        }
+        *self.bar.borrow_mut() = bar;
         self.fit();
+    }
+
+    /// The place of the form on the canvas, below its menus.
+    pub fn origin(&self) -> Point {
+        Point::new(ORIGIN.x, ORIGIN.y + self.host().height_of_bar())
     }
 
     /// Lets the user write the text of a control in its place.
@@ -209,7 +234,14 @@ impl FormWindow {
     /// Makes the canvas as large as the form needs.
     pub fn fit(&self) {
         let size = self.host().place_of(&self.form()).map_or(Size::default(), |place| place.size());
-        let (width, height) = (ORIGIN.x + size.width + AFTER, ORIGIN.y + size.height + AFTER);
+        let origin = self.origin();
+        if let Some(root) = self.host().root() {
+            Canvas::set_top(&root, origin.y);
+        }
+        if let Some(bar) = &*self.bar.borrow() {
+            bar.set_width(size.width);
+        }
+        let (width, height) = (origin.x + size.width + AFTER, origin.y + size.height + AFTER);
         for control in [(&self.canvas).into_ref() as Ref<Control>, (&self.surface).into_ref()] {
             control.set_width(width);
             control.set_height(height);
@@ -272,7 +304,7 @@ impl FormWindow {
     /// The selected ones that are controls: neither the form nor a page.
     pub fn controls(&self) -> Vec<FormItem> {
         let mut all = self.selection();
-        all.retain(|own| own.class().property("TabIndex").is_some());
+        all.retain(FormItem::is_control);
         all
     }
 
@@ -311,7 +343,7 @@ impl FormWindow {
     /// The names of the objects for the list above the properties, and which of them is selected.
     pub fn names(&self) -> (Vec<String>, Option<usize>) {
         let all = objects_of(&self.form());
-        let names = all.iter().map(|own| format!("{} {}", own.name(), own.class().name)).collect();
+        let names = all.iter().map(|own| format!("{} {}", full_name(own), own.class().name)).collect();
         let selected = self.selection.borrow();
         let chosen = (selected.len() == 1).then(|| all.iter().position(|own| *own == selected[0])).flatten();
         (names, chosen)
@@ -319,8 +351,8 @@ impl FormWindow {
 
     /// The place of a control on the canvas.
     pub fn place_of(&self, item: &FormItem) -> Option<Rect> {
-        let place = self.host().place_of(item)?;
-        Some(Rect::new(place.x + ORIGIN.x, place.y + ORIGIN.y, place.width, place.height))
+        let (place, origin) = (self.host().place_of(item)?, self.origin());
+        Some(Rect::new(place.x + origin.x, place.y + origin.y, place.width, place.height))
     }
 
     // ----- Changes -----
@@ -353,7 +385,8 @@ impl FormWindow {
 
     /// Gives the form to the project.
     fn store(&self) {
-        let saved = office::save(&self.state.borrow());
+        let state = self.state.borrow().clone();
+        let saved = if is_classic(&state) { Ok((*state).clone()) } else { office::save(&state) };
         match saved {
             Ok(designer) => {
                 *self.stored.borrow_mut() = designer.clone();
@@ -442,6 +475,14 @@ fn item_at(form: &FormItem, path: &[usize]) -> Option<FormItem> {
     })
 }
 
+/// The name of a control, with its place in an array.
+fn full_name(item: &FormItem) -> String {
+    match item.index().filter(|_| item.is_classic()) {
+        Some(index) => format!("{}({index})", item.name()),
+        None => item.name().to_string(),
+    }
+}
+
 /// The objects of a form, each with its class: the form first, and the others by their names.
 pub(super) fn objects_of(form: &FormItem) -> Vec<FormItem> {
     let mut all = form.controls();
@@ -502,12 +543,16 @@ impl VisualBasicEditor {
     pub(super) fn insert_form(self: &Rc<Self>) {
         let Some(project) = self.current_project() else { return };
         self.apply();
-        let Some(class) = Schema::office().class("UserForm") else { return };
+        // A program of its own has forms of Visual Basic 6.
+        let is_program = self.is_program(&project);
+        let (schema, prefix) = if is_program { (Schema::classic(), "Form") } else { (Schema::office(), "UserForm") };
+        let Some(class) = schema.class(prefix) else { return };
         let code = if self.options().requires_declarations { "Option Explicit\n\n" } else { "" };
         let name = project.macros.change_project(|own| {
-            let name = own.free_name("UserForm");
+            let name = own.free_name(prefix);
             let mut module = ProjectModule::new(&name, ModuleKind::Form, code);
-            module.designer = office::save(&FormItem::new(class, &name).to_designer(&Designer::default())).ok();
+            let designer = FormItem::new(class, &name).to_designer(&Designer::default());
+            module.designer = if is_program { Some(designer) } else { office::save(&designer).ok() };
             own.modules.push(module);
             name
         });
@@ -535,11 +580,8 @@ impl VisualBasicEditor {
         // A page or a tab has its events from the control that it is in.
         let owner = if matches!(item.class().name, "Page" | "Tab") { item.parent() } else { None };
         let item = owner.as_ref().unwrap_or(item);
-        let object = if item.class().is_form() { "UserForm".to_owned() } else { item.name().to_string() };
-        let event = match item.class().name {
-            "TextBox" | "ComboBox" | "ScrollBar" | "SpinButton" | "TabStrip" | "MultiPage" => "Change",
-            _ => "Click",
-        };
+        let object = if item.class().is_form() { item.class().name.to_owned() } else { item.name().to_string() };
+        let Some(event) = item.class().usual_event() else { return };
         if let Some(code) = self.open_code(&project, &window.file.name()) {
             code.refresh();
             code.show_event(&object, event);

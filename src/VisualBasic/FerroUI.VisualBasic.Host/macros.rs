@@ -316,8 +316,8 @@ impl Macros {
     /// The class of the object that a module belongs to, and the objects in it by their names.
     fn objects_of(&self, module: &ProjectModule) -> (Option<Class>, Vec<(String, &'static str, &'static str)>) {
         #[cfg(feature = "forms")]
-        if let Some(parts) = crate::forms::parts_of(module) {
-            return (Some(("MSForms", "UserForm")), parts);
+        if let Some((class, parts)) = crate::forms::parts_of(module) {
+            return (Some(class), parts);
         }
         (self.application.class_of(module), self.application.parts_of(module))
     }

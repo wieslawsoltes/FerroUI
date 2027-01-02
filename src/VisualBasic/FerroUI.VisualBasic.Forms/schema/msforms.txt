@@ -1,6 +1,6 @@
 # The controls of Microsoft Forms 2.0.
 #
-#   enum NAME = MEMBER NUMBER, ...      the members begin with the name unless they begin with "fm"
+#   enum NAME = MEMBER NUMBER, ...      the members begin with the name unless they begin with "vb"
 #   group NAME                          properties, methods and events of several classes
 #   class NAME NUMBER GUID [DEFAULT]    the number is that in files; the default member
 #   with GROUP, ...

@@ -14,20 +14,13 @@ use ferroui_base::media::{
 use ferroui_base::platform::{render_interface, AlphaFormat, PixelFormats};
 use ferroui_base::{Matrix, PixelSize, Point, Rect, Size, Vector};
 use ferroui_drawingml::drawing::{Image, ImageCache, ImageContent};
-use ferroui_visualbasic_forms::FormItem;
+use ferroui_visualbasic_forms::{rgb_of, FormItem};
 use rustc_hash::FxHashMap;
 use std::cell::RefCell;
 use std::rc::Rc;
 
 /// Pixels of a point, which is the unit of forms of Office.
 pub(crate) const PIXELS: f64 = 96.0 / 72.0;
-
-/// The colors of the system by their numbers.
-const SYSTEM: [u32; 31] = [
-    0xC8C8C8, 0x000000, 0x99B4D1, 0xBFCDDB, 0xF0F0F0, 0xFFFFFF, 0x646464, 0x000000, 0x000000, 0x000000, 0xB4B4B4, 0xF4F7FC,
-    0xABABAB, 0x0078D7, 0xFFFFFF, 0xF0F0F0, 0xA0A0A0, 0x6D6D6D, 0x000000, 0x000000, 0xFFFFFF, 0x696969, 0xE3E3E3, 0x000000,
-    0xFFFFE1, 0xF0F0F0, 0x0066CC, 0xB9D1EA, 0xD7E4F2, 0x3399FF, 0xF0F0F0,
-];
 
 pub(crate) const FACE: i32 = 0x8000_000Fu32 as i32;
 pub(crate) const HIGHLIGHT: u32 = 0xFF00_78D7;
@@ -69,11 +62,7 @@ pub(crate) const SYSTEM_NAMES: [&str; 25] = [
 
 /// A color of a form, `&H00BBGGRR` or `&H800000NN` for one of the system, as `0xAARRGGBB`.
 pub(crate) fn color_of(color: i32) -> u32 {
-    let color = color as u32;
-    if color & 0x8000_0000 != 0 {
-        return 0xFF00_0000 | SYSTEM.get((color & 0xFF) as usize).copied().unwrap_or(0xF0F0F0);
-    }
-    0xFF00_0000 | (color & 0xFF) << 16 | (color & 0xFF00) | (color >> 16) & 0xFF
+    0xFF00_0000 | rgb_of(color)
 }
 
 /// The number that a color `0xRRGGBB` has in a form.
@@ -110,7 +99,7 @@ pub(crate) fn outline(context: &mut DrawingContext, color: u32, area: Rect) {
 }
 
 /// Lines at the left and top, and others at the right and bottom.
-fn bevel(context: &mut DrawingContext, light: u32, dark: u32, area: Rect) {
+pub(crate) fn bevel(context: &mut DrawingContext, light: u32, dark: u32, area: Rect) {
     fill(context, light, Rect::new(area.x, area.y, area.width, 1.0));
     fill(context, light, Rect::new(area.x, area.y, 1.0, area.height));
     fill(context, dark, Rect::new(area.x, area.bottom() - 1.0, area.width, 1.0));
@@ -138,7 +127,7 @@ pub(crate) fn edge(context: &mut DrawingContext, item: &FormItem, area: Rect) ->
 
 /// What is inside the edge of a control.
 pub(crate) fn inside_edge(item: &FormItem, area: Rect) -> Rect {
-    let has = |name: &str| item.class().property(name).is_some();
+    let has = |name: &str| item.is_classic() || item.class().property(name).is_some();
     let width = match () {
         () if has("BorderStyle") && item.whole("BorderStyle") == 1 => 1.0,
         () if has("SpecialEffect") && item.whole("SpecialEffect") != 0 => 2.0,
@@ -171,7 +160,10 @@ fn family_of(name: &str) -> String {
 }
 
 pub(crate) fn lettering(item: &FormItem, scale: f64) -> Lettering {
-    let font = item.font();
+    lettering_of(&item.font(), scale)
+}
+
+pub(crate) fn lettering_of(font: &ferroui_visualbasic_forms::FontStyle, scale: f64) -> Lettering {
     let slant = if font.is_italic { FontStyle::Italic } else { FontStyle::Normal };
     let weight = FontWeight(font.weight.clamp(1, 999));
     let family = FontFamily::new(&family_of(&font.name));
@@ -285,13 +277,19 @@ impl Pictures {
 
     /// The picture that a property of a control has.
     pub fn of(&self, item: &FormItem, name: &str) -> Option<Rc<Bitmap>> {
-        let data = item.picture(name).filter(|data| !data.is_empty())?;
+        self.of_data(&item.picture(name)?)
+    }
+
+    pub fn of_data(&self, data: &Rc<[u8]>) -> Option<Rc<Bitmap>> {
+        if data.is_empty() {
+            return None;
+        }
         let address = data.as_ptr() as usize;
         if let Some((_, known)) = self.known.borrow().get(&address) {
             return known.clone();
         }
-        let found = self.read(&data);
-        self.known.borrow_mut().insert(address, (data, found.clone()));
+        let found = self.read(data);
+        self.known.borrow_mut().insert(address, (data.clone(), found.clone()));
         found
     }
 

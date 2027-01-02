@@ -149,9 +149,8 @@ impl Stage {
     }
 }
 
-fn stage(folder: &Path) -> Stage {
-    let environment = RunnerEnvironment::new(Rc::new(NoEnvironment));
-    let macros = Macros::new(Rc::new(Own(environment.clone())));
+/// A project of an Office document.
+fn orders() -> VisualBasicProject {
     let mut project = VisualBasicProject::new("VBAProject");
     project.modules.push(ProjectModule::standard("Orders", ORDERS));
     project.modules.push(ProjectModule::standard("Helpers", "Option Explicit\n"));
@@ -160,6 +159,19 @@ fn stage(folder: &Path) -> Stage {
     let mut form = ProjectModule::new(&root.name.clone(), ModuleKind::Form, "Option Explicit\n");
     form.designer = Some(office::save(&Designer { root, ..Designer::default() }).expect("a form that can be saved"));
     project.modules.push(form);
+    project
+}
+
+/// A program of Visual Basic 6.
+fn sketching() -> VisualBasicProject {
+    let mut read = |_: &str| Some(include_str!("../forms/sketch.frm").replace('\n', "\r\n").into_bytes());
+    let project = "Type=Exe\r\nForm=Sketch.frm\r\nStartup=\"Sketch\"\r\nName=\"Sketching\"\r\n";
+    VisualBasicProject::open(project.as_bytes(), &mut read).expect("a project")
+}
+
+fn stage(folder: &Path, project: VisualBasicProject) -> Stage {
+    let environment = RunnerEnvironment::new(Rc::new(NoEnvironment));
+    let macros = Macros::new(Rc::new(Own(environment.clone())));
     macros.set_project(Some(project));
     macros.set_enabled(true);
     let desk = Desk::new();
@@ -198,8 +210,19 @@ fn design(stage: &Stage) {
     stage.key(Key::Escape, RawInputModifiers::NONE);
 }
 
+fn design_program(folder: &Path) {
+    let stage = stage(folder, sketching());
+    stage.editor.show_form(&stage.macros, "Sketch");
+    stage.save("program");
+    stage.key(Key::Tab, RawInputModifiers::NONE);
+    stage.save("program-control");
+    stage.run(C::MenuEditor);
+    stage.save("menu-editor");
+    stage.window.close();
+}
+
 fn draw(folder: &Path) {
-    let stage = stage(folder);
+    let stage = stage(folder, orders());
     stage.save("empty");
     stage.editor.show_macro(&stage.macros, "Orders.Discount");
     stage.key(Key::Down, RawInputModifiers::NONE);
@@ -254,6 +277,11 @@ fn draw(folder: &Path) {
     stage.window.close();
 }
 
+fn draw_all(folder: &Path) {
+    design_program(folder);
+    draw(folder);
+}
+
 fn main() {
     let folder = PathBuf::from(std::env::args_os().nth(1).expect("a folder for the pictures"));
     std::fs::create_dir_all(&folder).expect("the folder can be made");
@@ -264,5 +292,5 @@ fn main() {
             .use_headless(FerroHeadlessPlatformOptions { use_headless_drawing: false, ..Default::default() })
             .after_setup(|_| Application::current().expect("an application").styles().add(FluentTheme::new().as_style()))
     });
-    session.dispatch(move || draw(&folder), CancellationToken::none()).wait().expect("all pictures are drawn");
+    session.dispatch(move || draw_all(&folder), CancellationToken::none()).wait().expect("all pictures are drawn");
 }

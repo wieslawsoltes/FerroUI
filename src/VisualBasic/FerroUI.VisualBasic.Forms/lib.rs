@@ -14,15 +14,18 @@
 
 #![forbid(unsafe_code)]
 
+mod classic;
 mod library;
 mod live;
 pub mod office;
 mod schema;
 
+pub use classic::{classic_library, ApplicationInfo};
 pub use library::{forms_library, standard_objects};
 pub use live::{
-    picture_of, Change, ClipboardRequest, CloseReason, DataObject, FontObject, FontStyle, FormData, FormItem, FormRequest,
-    FormView, PictureObject, Question, ReturnValue, Rows, Stage, Task,
+    forms_of, is_classic, picture_of, rgb_of, timers_of, Canvas, Change, ClipboardRequest, CloseReason, DataObject, Dots,
+    Filling, FontObject, FontStyle, FormData, FormItem, FormRequest, FormView, Mark, MenuRequest, PictureObject, Question,
+    ReturnValue, Rows, Stage, Stroke, Task,
 };
 pub use schema::{ItemClass, Kind, PropertyInfo, Schema, Setting};
 

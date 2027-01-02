@@ -1,5 +1,8 @@
 //! Forms that a user works with.
 
+#[path = "classic_tests.rs"]
+mod classic_tests;
+
 use crate::tests::{controls, run, settle};
 use crate::{Desk, FormControl, MacroRunner, MacroSurface};
 use ferroui_base::input::{Key, MouseButton, PhysicalKey, RawInputModifiers};
@@ -43,8 +46,7 @@ struct Stage {
     lines: Lines,
 }
 
-/// A project with the form of the description and its code, whose macro `Main` was started.
-fn stage(form: &str, code: &str, module: &str) -> Stage {
+fn window() -> (Ref<Window>, Ref<Desk>) {
     let desk = Desk::new();
     let window = Window::new();
     window.set_width(800.0);
@@ -52,7 +54,24 @@ fn stage(form: &str, code: &str, module: &str) -> Stage {
     window.set_content(Some(Rc::new((&desk).into_ref() as Ref<Control>)));
     window.show();
     settle();
+    (window, desk)
+}
+
+/// Starts the macro `Main` of a project.
+fn started(window: Ref<Window>, desk: Ref<Desk>, macros: Rc<Macros>, lines: Lines) -> Stage {
+    macros.set_enabled(true);
+    let problems: Vec<String> = macros.compilation().problems.iter().map(|own| own.message.to_string()).collect();
+    assert!(problems.is_empty(), "{problems:?}");
     let runner = MacroRunner::new(&desk, Rc::new(Surface));
+    let stage = Stage { window, desk, runner, macros, lines };
+    stage.runner.run(&stage.macros, "Main", Vec::new());
+    settle();
+    stage
+}
+
+/// A project with the form of the description and its code, whose macro `Main` was started.
+fn stage(form: &str, code: &str, module: &str) -> Stage {
+    let (window, desk) = window();
     let lines = Lines::default();
     let macros = Macros::new(Rc::new(Host(lines.clone())));
     let mut project = VisualBasicProject::new("VBAProject");
@@ -61,13 +80,7 @@ fn stage(form: &str, code: &str, module: &str) -> Stage {
     own.designer = Some(office::save(&Designer { root, ..Designer::default() }).unwrap());
     project.modules = vec![own, ProjectModule::standard("Module1", module)];
     macros.set_project(Some(project));
-    macros.set_enabled(true);
-    let problems: Vec<String> = macros.compilation().problems.iter().map(|own| own.message.to_string()).collect();
-    assert!(problems.is_empty(), "{problems:?}");
-    let stage = Stage { window, desk, runner, macros, lines };
-    stage.runner.run(&stage.macros, "Main", Vec::new());
-    settle();
-    stage
+    started(window, desk, macros, lines)
 }
 
 impl Stage {

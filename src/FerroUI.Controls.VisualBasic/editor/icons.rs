@@ -29,6 +29,11 @@ const ICONS: &[(&str, &str)] = &[
     ("Save", "-M2.5,2.5H11L13.5,5V13.5H2.5Z M5,2.5V6H10V2.5|bM5,13.5V9H11V13.5"),
     ("Project", "-M1.5,3.5H14.5V12.5H1.5Z|bM1.5,6H14.5|b#M4,8H7V10.5H4Z|y#M9,8H12V10.5H9Z"),
     ("Folder", "y#M1.5,3.5H6.5L8,5H14.5V12.5H1.5Z|-M1.5,3.5H6.5L8,5H14.5V12.5H1.5Z"),
+    // Objects of applications
+    ("Worksheet", "-M1.5,2.5H14.5V13.5H1.5Z M1.5,6H14.5 M1.5,9.8H14.5 M6,2.5V13.5|gM10.2,2.5V13.5"),
+    ("Workbook", "-M3.5,1.5H9.5L12.5,4.5V14.5H3.5Z M9.5,1.5V4.5H12.5|gM5.5,7.5H10.5V12.5H5.5Z M5.5,10H10.5 M8,7.5V12.5"),
+    ("TextDocument", "-M3.5,1.5H9.5L12.5,4.5V14.5H3.5Z M9.5,1.5V4.5H12.5|bM5.5,7.5H10.5 M5.5,9.8H10.5 M5.5,12H8.5"),
+    ("Presentation", "-M1.5,2.5H14.5 M2.5,2.5V10.5H13.5V2.5 M8,10.5V12.5 M5,14.5L8,12.5L11,14.5|rM5,8.5V6.5 M8,8.5V4.5 M11,8.5V5.7"),
     ("Document", "-M3.5,1.5H9.5L12.5,4.5V14.5H3.5Z M9.5,1.5V4.5H12.5|gM5.5,7.5H10.5 M5.5,10H10.5 M8,7.5V12.5"),
     ("Module", "-M3.5,1.5H9.5L12.5,4.5V14.5H3.5Z M9.5,1.5V4.5H12.5|bM5.5,7.5H9 M7,10H10.5 M5.5,12.3H9"),
     ("Class", "-M3.5,1.5H9.5L12.5,4.5V14.5H3.5Z M9.5,1.5V4.5H12.5|pM8,7.2L10.8,10L8,12.8L5.2,10Z"),
@@ -36,7 +41,7 @@ const ICONS: &[(&str, &str)] = &[
     ("Library", "-M2.5,2.5H5.5V13.5H2.5Z M5.5,2.5H8.5V13.5H5.5Z|bM9.3,3.3L12,2.6L14.2,13L11.5,13.6Z"),
     ("ImportFile", "-M8,1.5H3.5V14.5H12.5V6L8,1.5V6H12.5|bM8,13V8.5 M6,10.5L8,8.5L10,10.5"),
     ("ExportFile", "-M8,1.5H3.5V14.5H12.5V6L8,1.5V6H12.5|bM8,8.5V13 M6,11L8,13L10,11"),
-    ("ShowApplication", "-M1.5,2.5H14.5V13.5H1.5Z M1.5,6H14.5 M1.5,9.8H14.5 M6,2.5V13.5|gM10.2,2.5V13.5"),
+    ("Application", "-M1.5,2.5H14.5V13.5H1.5Z M1.5,5.5H14.5|b#M3,3.3H4.5V4.7H3Z"),
     // Edit
     ("Undo", "-M3,6H10A3.5,3.5 0 0 1 10,13H6|bM6,3L3,6L6,9"),
     ("Redo", "-M13,6H6A3.5,3.5 0 0 0 6,13H10|bM10,3L13,6L10,9"),
@@ -101,6 +106,16 @@ const ICONS: &[(&str, &str)] = &[
     ("ToolMultiPage", "-M1.5,5.5V13.5H14.5V5.5H6.5V2.5H1.5Z M6.5,3.5H10.5V5.5|bM4,8.3H12 M4,10.8H10"),
     ("ToolScrollBar", "-M5,1.5H11V14.5H5Z M5,5H11 M5,11H11|bM6.8,3.8L8,2.8L9.2,3.8 M6.8,12.2L8,13.2L9.2,12.2"),
     ("ToolSpinButton", "-M4,1.5H12V14.5H4Z M4,8H12|b#M8,3.3L10.2,6H5.8Z|b#M8,12.7L10.2,10H5.8Z"),
+    ("ToolPictureBox", "-M1.5,2.5H14.5V13.5H1.5Z M3.5,4.5H12.5V11.5H3.5Z|gM4,11L6.5,8L8.3,10L9.8,8.8L12,11|yc10.3,6.6,1"),
+    ("ToolHScrollBar", "-M1.5,5H14.5V11H1.5Z M5,5V11 M11,5V11|bM3.8,6.8L2.8,8L3.8,9.2 M12.2,6.8L13.2,8L12.2,9.2"),
+    ("ToolVScrollBar", "-M5,1.5H11V14.5H5Z M5,5H11 M5,11H11|bM6.8,3.8L8,2.8L9.2,3.8 M6.8,12.2L8,13.2L9.2,12.2"),
+    ("ToolTimer", "-c8,8,6|bM8,4V8H11"),
+    ("ToolDriveListBox", "-M1.5,6H14.5V12H1.5Z M3.5,9H9|gc12.2,9,0.7|-M3,6L4.5,3.5H11.5L13,6"),
+    ("ToolDirListBox", "y#M1.5,4H6.3L7.7,5.5H14.5V12.5H1.5Z|-M1.5,4H6.3L7.7,5.5H14.5V12.5H1.5Z"),
+    ("ToolFileListBox", "-M3.5,1.5H9.5L12.5,4.5V14.5H3.5Z M9.5,1.5V4.5H12.5|bM5.5,7.5H10.5 M5.5,9.8H10.5 M5.5,12H9"),
+    ("ToolShape", "b#M7,2.5H14V9.5H7Z|-c6.3,9.7,4.5"),
+    ("ToolLine", "-M2.5,13.5L13.5,2.5"),
+    ("MenuEditor", "-M1.5,2.5H14.5V5.5H1.5Z M4.5,5.5V13.5H12.5V5.5|bM3,4H6|-M6.5,8H10.5 M6.5,11H10.5"),
     ("ToolImage", "-M1.5,3H14.5V13H1.5Z|gM2,12L6,7.5L8.7,10.5L10.8,8.5L14,12|yc11,5.8,1.2"),
 ];
 
@@ -269,7 +284,9 @@ mod tests {
         crate::tests::run(|| {
             for button in BUTTONS {
                 if let Entry::Command(command) = button {
-                    assert!(super::VisualBasicIcon::of(command.name()).is_some(), "{command:?}");
+                    let is_own = *command == crate::editor::VisualBasicCommand::ShowApplication;
+                    let name = if is_own { "Application" } else { command.name() };
+                    assert!(super::VisualBasicIcon::of(name).is_some(), "{command:?}");
                 }
             }
         });

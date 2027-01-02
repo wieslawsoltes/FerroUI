@@ -12,7 +12,7 @@ use ferroui_platform_integration::{HarfBuzzApplicationExtensions, VelloApplicati
 use ferroui_themes_fluent::FluentTheme;
 use ferroui_visualbasic_host::{MacroApplication, Macros};
 use ferroui_visualbasic_project::{ProjectModule, VisualBasicProject};
-use ferroui_visualbasic_runtime::{Environment, Library, NoEnvironment};
+use ferroui_visualbasic_runtime::{Environment, Fault, Library, NoEnvironment, Request};
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use std::sync::{Arc, OnceLock};
@@ -39,7 +39,11 @@ struct Plain;
 
 impl MacroApplication for Plain {
     fn libraries(&self) -> Vec<Rc<Library>> {
-        Vec::new()
+        let mut library = Library::new("Plain", "Plain");
+        library.module("Global", |module| {
+            module.function("AskSomething()", |_| Err(Fault::ask(Request::Host(Rc::new("Nobody knows this")))));
+        });
+        vec![Rc::new(library)]
     }
 
     fn environment(&self) -> Rc<dyn Environment> {
@@ -175,6 +179,19 @@ fn an_error_ends_the_macro_and_its_variables() {
         stage.press("End");
         stage.run("Count_");
         assert_eq!(*stage.results.borrow(), ["error 9", "0"]);
+        assert!(!stage.runner.is_running());
+        stage.close();
+    });
+}
+
+#[test]
+fn a_question_that_nobody_can_answer_is_an_error() {
+    run(|| {
+        let code = "Function Main()\nOn Error Resume Next\nAskSomething\nMain = Err.Number\nAskSomething\nEnd Function";
+        let stage = stage(code);
+        stage.run("Main");
+        settle();
+        assert_eq!(*stage.results.borrow(), ["445"]);
         assert!(!stage.runner.is_running());
         stage.close();
     });

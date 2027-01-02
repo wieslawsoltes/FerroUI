@@ -284,7 +284,11 @@ impl ProjectTree {
                 }
                 let caption = editor.host().caption_of(&project.macros, name).filter(|own| own != name);
                 let text = caption.map_or_else(|| name.clone(), |caption| format!("{name} ({caption})"));
-                let item = entry(icon_of_module(*kind), &text);
+                let icon = match kind {
+                    ModuleKind::Document => editor.host().icon_of(&project.macros, name),
+                    kind => icon_of_module(*kind),
+                };
+                let item = entry(icon, &text);
                 add(&mut nodes, &item, format!("{title}\n\n{name}"), Some(name.as_str().into()));
                 let parent = folder.as_ref().map_or(&top, |(_, folder)| folder);
                 parent.items().add(Some(Rc::new(item)));

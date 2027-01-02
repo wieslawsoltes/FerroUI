@@ -19,6 +19,26 @@ fn is_before_value(last: Option<Token>) -> bool {
     })
 }
 
+/// The place of the `-` between the two places of `Line (0, 0)-(10, 10)`.
+fn joint(pieces: &[Token], content: &str) -> Option<usize> {
+    let is_method = |token: &Token| {
+        let text = token.span.of(content);
+        text.eq_ignore_ascii_case("Line") || text.eq_ignore_ascii_case("Scale")
+    };
+    let word = pieces.iter().position(is_method)?;
+    let is_step = pieces.get(word + 1)?.keyword() == Some(Keyword::Step);
+    let begin = word + 1 + usize::from(is_step);
+    let mut depth = 0;
+    for (at, token) in pieces.iter().enumerate().skip(begin) {
+        depth += i32::from(token.is(S::Open)) - i32::from(token.is(S::Close));
+        if depth == 0 {
+            let next = pieces.get(at + 1)?;
+            return (token.is(S::Close) && next.is(S::Minus)).then_some(at + 1);
+        }
+    }
+    None
+}
+
 /// Writes a line of source in the usual way. What is in texts and comments stays as it is.
 pub fn arrange_line(line: &str, casing: Casing<'_>) -> String {
     let content = line.trim_start_matches([' ', '\t']);
@@ -29,10 +49,11 @@ pub fn arrange_line(line: &str, casing: Casing<'_>) -> String {
     let mut text = " ".repeat(width);
     let content = content.trim_end();
     let pieces = tokens(content);
+    let joint = joint(&pieces, content);
     let mut last: Option<Token> = None;
     let mut is_sign = false;
     let mut is_loop = false;
-    for token in pieces {
+    for (at, token) in pieces.into_iter().enumerate() {
         let source = token.span.of(content);
         if token.kind == TokenKind::Comment {
             let begin = last.map_or(0, |last| last.span.end as usize);
@@ -44,9 +65,13 @@ pub fn arrange_line(line: &str, casing: Casing<'_>) -> String {
         // `Step` is a name as well, but not in a loop.
         is_loop |= token.keyword() == Some(Keyword::For);
         let begins_value = is_before_value(last) || is_loop && last.and_then(|last| last.keyword()) == Some(Keyword::Step);
+        let is_joined = joint.is_some_and(|joint| at == joint || at == joint + 1);
         let has_room = match (last.map(|last| last.kind), token.kind) {
             (None, _) => false,
+            _ if is_joined => false,
             (Some(TokenKind::Symbol(S::Open | S::Dot | S::Bang | S::Assign | S::Hash | S::At)), _) => false,
+            // An argument that is left out keeps its place: `MsgBox text, , title`.
+            (Some(TokenKind::Symbol(S::Comma)), TokenKind::Symbol(S::Comma)) => true,
             (_, TokenKind::Symbol(S::Close | S::Comma | S::Semicolon | S::Colon | S::Assign)) => false,
             (_, TokenKind::Symbol(S::Dot | S::Bang)) => token.is_apart,
             // `show (a)` is not `show(a)`.

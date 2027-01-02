@@ -1,22 +1,32 @@
 //! Forms and controls that have their state, in a program that runs or in a designer.
 
 mod action;
+mod canvas;
+mod classic;
+mod color;
 mod design;
+mod file;
+pub(crate) mod files;
 mod list;
 mod node;
 mod object;
 mod parts;
 mod values;
 
+pub use action::{forms_of, timers_of, CloseReason, FormRequest, MenuRequest};
 pub(crate) use action::{hide, instead, load, loaded_forms, perform, show, unload};
-pub use action::{CloseReason, FormRequest};
+pub use canvas::{Canvas, Dots, Filling, Mark, Stroke};
+pub(crate) use classic::{unload_element, ControlArray, MissingElement};
+pub(crate) use color::plain_color;
+pub use color::rgb_of;
 pub use list::Rows;
+pub use node::is_classic;
 pub use object::{picture_of, FontObject, FontStyle, PictureObject};
 pub use parts::{ClipboardRequest, DataObject, ReturnValue};
 pub(crate) use parts::{Collection, CollectionKind};
 
 use crate::schema::{ItemClass, Kind, PropertyInfo, Schema, Setting};
-use ferroui_visualbasic_project::Property;
+use ferroui_visualbasic_project::{Designer, Property};
 use ferroui_visualbasic_runtime::{Connections, Fault, HostObject, Machine, Object, Value};
 use std::cell::{Cell, Ref, RefCell};
 use std::rc::{Rc, Weak};
@@ -44,6 +54,10 @@ struct Body {
     /// Whether the user changed the value since the focus came.
     is_changed: Cell<bool>,
     form: Option<Box<FormState>>,
+    /// What a program draws on, in Visual Basic 6.
+    canvas: Option<Box<Canvas>>,
+    /// Whether a running program made the control.
+    is_added: Cell<bool>,
 }
 
 /// What only a form has.
@@ -55,6 +69,12 @@ struct FormState {
     /// That of the data when it was read.
     revision: Cell<u64>,
     stage: Cell<Stage>,
+    /// Whether a form of Visual Basic 6 is there with its controls, shown or not.
+    is_loaded: Cell<bool>,
+    /// What a form of Visual Basic 6 is when it is loaded.
+    design: RefCell<Option<Rc<Designer>>>,
+    /// The arrays of controls, by their names.
+    arrays: RefCell<Vec<(Rc<str>, Object)>>,
 }
 
 /// Whether a form is there.
@@ -69,7 +89,7 @@ pub enum Stage {
 }
 
 /// What of a control changed.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Change {
     /// A property has another value.
     Property(&'static str),
@@ -83,10 +103,12 @@ pub enum Change {
     Focus,
     /// The program wants something to be done that leaves nothing behind.
     Task(Task),
+    /// The program drew on the surface.
+    Marks,
 }
 
 /// What a program can ask of a control that is shown.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Task {
     Copy,
     Cut,
@@ -125,6 +147,11 @@ pub trait FormView {
 
     /// Answers a question about a control with up to four numbers.
     fn answer(&self, _item: &FormItem, _question: Question) -> Option<[f64; 4]> {
+        None
+    }
+
+    /// The width and the height of a text in the font of a control, in points.
+    fn measure(&self, _item: &FormItem, _text: &str) -> Option<[f64; 2]> {
         None
     }
 }
@@ -203,6 +230,8 @@ impl FormItem {
             index: Cell::new(None),
             is_changed: Cell::new(false),
             form: class.is_form().then(Box::default),
+            canvas: class.property("ScaleMode").map(|_| Box::default()),
+            is_added: Cell::new(false),
         }));
         own.own_fonts();
         own
@@ -224,6 +253,9 @@ impl FormItem {
         let own = Self::with(class, name, PropertyInfo::first);
         if class.property("Caption").is_some() {
             own.put("Caption", Value::text(name));
+        }
+        if class.is_classic() && class.property("Text").is_some_and(|own| !own.is_for_programs) {
+            own.put("Text", Value::text(name));
         }
         if matches!(class.name, "MultiPage" | "TabStrip") {
             own.add_part(None, None);
@@ -248,7 +280,11 @@ impl FormItem {
 
     /// The classes that the control can be of.
     pub fn schema(&self) -> &'static Schema {
-        Schema::office()
+        if self.is_classic() {
+            Schema::classic()
+        } else {
+            Schema::office()
+        }
     }
 
     pub fn name(&self) -> Rc<str> {
@@ -305,7 +341,7 @@ impl FormItem {
         all
     }
 
-    /// The control with a name, however deep it is.
+    /// The control with a name, however deep it is. Of several in an array it is one of them.
     pub fn find(&self, name: &str) -> Option<Self> {
         self.controls().into_iter().find(|own| own.name().eq_ignore_ascii_case(name))
     }
@@ -338,11 +374,9 @@ impl FormItem {
         let was_there = children.len() < count;
         drop(children);
         if was_there {
-            if let Some(state) = self.form().0.form.as_ref() {
-                let active = state.active.borrow().upgrade().map(Self);
-                if active.is_some_and(|active| active == *child || active.is_in(child)) {
-                    *state.active.borrow_mut() = Weak::new();
-                }
+            let form = self.form();
+            if form.active().is_some_and(|active| active == *child || active.is_in(child)) {
+                form.set_active(None);
             }
             *child.0.parent.borrow_mut() = Weak::new();
             self.tell(Change::Children);
@@ -379,6 +413,10 @@ impl FormItem {
         if let Some(view) = self.view() {
             view.changed(self, change);
         }
+    }
+
+    fn measure(&self, text: &str) -> Option<[f64; 2]> {
+        self.view()?.measure(self, text)
     }
 
     /// Asks the window of the form.
@@ -436,6 +474,12 @@ impl FormItem {
         self.0.form.as_ref()?.active.borrow().upgrade().map(Self)
     }
 
+    fn set_active(&self, item: Option<&Self>) {
+        if let Some(state) = &self.0.form {
+            *state.active.borrow_mut() = item.map(|item| Rc::downgrade(&item.0)).unwrap_or_default();
+        }
+    }
+
     /// The object for a program. That of a form is the one of its module.
     pub fn object(&self) -> Object {
         self.0.connections.module().unwrap_or_else(|| Object::new(self.clone()))
@@ -456,10 +500,13 @@ impl HostObject for FormItem {
     }
 
     fn part(&self, name: &str) -> Option<Object> {
-        self.find(name).map(|own| own.object())
+        self.array_named(name).or_else(|| self.find(name).map(|own| own.object()))
     }
 
     fn connections(&self) -> Option<&Connections> {
         Some(&self.0.connections)
     }
 }
+
+#[cfg(test)]
+mod classic_tests;

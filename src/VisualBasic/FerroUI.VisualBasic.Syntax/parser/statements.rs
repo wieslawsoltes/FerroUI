@@ -390,6 +390,14 @@ impl Parser<'_> {
     fn simple(&mut self, start: Span) -> Parsed<Statement> {
         let begin = self.at;
         let mut callee = self.postfix(true)?;
+        let drawing = match &callee.kind {
+            E::Name(name) | E::Member(_, name) => self.drawing(&name.text),
+            _ => None,
+        };
+        if let Some(drawing) = drawing {
+            let call = self.draw(callee, drawing)?;
+            return self.made(start, Kind::Call(call));
+        }
         if let E::Member(object, name) = &callee.kind {
             if name.text.eq_ignore_ascii_case("Print") && !self.is(S::Equal) {
                 let to = match object {

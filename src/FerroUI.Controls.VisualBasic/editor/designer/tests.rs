@@ -1,6 +1,9 @@
 //! Forms as a user designs them.
 
-use super::{FormWindow, ORIGIN};
+#[path = "classic_tests.rs"]
+mod classic_tests;
+
+use super::FormWindow;
 use crate::editor::tests::{stage, Stage};
 use crate::editor::{EditorPane, VisualBasicCommand as C};
 use crate::tests::{controls, run, settle};
@@ -9,7 +12,7 @@ use ferroui_base::{IntoRef, Point, Ref};
 use ferroui_controls::automation::AutomationProperties;
 use ferroui_controls::{ComboBox, Control, ListBox, TextBlock, TextBox};
 use ferroui_platform_integration::headless::HeadlessWindowExtensions;
-use ferroui_visualbasic_forms::{office, FormItem, Schema};
+use ferroui_visualbasic_forms::{is_classic, office, FormItem, Schema};
 use std::rc::Rc;
 
 const NONE: RawInputModifiers = RawInputModifiers::NONE;
@@ -33,7 +36,8 @@ impl Design {
     /// A place of the form in the window, given in points of the form.
     fn at(&self, x: f64, y: f64) -> Point {
         let scale = 96.0 / 72.0;
-        let place = Point::new(ORIGIN.x + (x * scale).round(), ORIGIN.y + (y * scale).round());
+        let origin = self.window.origin();
+        let place = Point::new(origin.x + (x * scale).round(), origin.y + (y * scale).round());
         self.window.surface.translate_point(place, &self.stage.window).expect("the surface is shown")
     }
 
@@ -53,7 +57,8 @@ impl Design {
     }
 
     fn draw(&self, class: &str, from: (f64, f64), to: (f64, f64)) -> FormItem {
-        self.stage.editor.choose_tool(Schema::office().class(class), false);
+        let schema = if self.window.form().is_classic() { Schema::classic() } else { Schema::office() };
+        self.stage.editor.choose_tool(schema.class(class), false);
         self.drag(from, to, NONE);
         self.window.first()
     }
@@ -66,7 +71,11 @@ impl Design {
     fn stored(&self) -> FormItem {
         let project = self.window.file.macros.project();
         let module = project.as_ref().unwrap().module(&self.window.file.name()).unwrap();
-        FormItem::read(&office::open(module.designer.as_ref().unwrap()).unwrap())
+        let stored = module.designer.as_ref().unwrap();
+        if is_classic(stored) {
+            return FormItem::read(stored);
+        }
+        FormItem::read(&office::open(stored).unwrap())
     }
 
     fn area(&self, name: &str) -> [f64; 4] {
@@ -205,7 +214,8 @@ fn controls_are_copied_and_put_into_frames() {
         let stored = design.stored();
         assert_eq!(&*stored.find("OptionButton2").unwrap().parent().unwrap().name(), "Frame1");
         let before = design.window.place_of(&design.window.first()).unwrap();
-        let inside = Point::new((before.x - ORIGIN.x + 20.0) * 0.75, (before.y - ORIGIN.y + 5.0) * 0.75);
+        let inside =
+            Point::new((before.x - design.window.origin().x + 20.0) * 0.75, (before.y - design.window.origin().y + 5.0) * 0.75);
         design.drag((inside.x, inside.y), (inside.x, inside.y + 24.0), CONTROL);
         let copies = design.stored().find("Frame1").unwrap().children().len();
         assert_eq!(copies, 2);

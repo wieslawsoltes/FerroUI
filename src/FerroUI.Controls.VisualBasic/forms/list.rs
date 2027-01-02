@@ -16,7 +16,6 @@ use ferroui_base::{
 };
 use ferroui_controls::{Control, ControlImpl};
 use ferroui_visualbasic_forms::FormItem;
-use ferroui_visualbasic_runtime::Value;
 use std::cell::{Cell, RefCell};
 use std::rc::{Rc, Weak};
 use std::time::Duration;
@@ -215,7 +214,7 @@ impl FormList {
         }
         let kind = item.whole("MultiSelect");
         self.show_row(row);
-        if kind == 0 || item.class().name == "ComboBox" {
+        if kind == 0 || item.role() == "ComboBox" {
             host.act(move |machine| item.use_row(machine, Some(row), true));
             return;
         }
@@ -289,7 +288,7 @@ impl FormList {
         let is_enabled = host.is_enabled(item);
         let plain = if is_enabled { super::look::color(item, "ForeColor") } else { GRAY_TEXT };
         let align = item.whole("TextAlign");
-        let is_multi = item.whole("MultiSelect") != 0 && item.class().name == "ListBox";
+        let is_multi = item.whole("MultiSelect") != 0 && item.role() == "ListBox";
         let is_focused = host.is_focused(item);
         let cell = |context: &mut DrawingContext, text: &str, color: u32, (x, own): (f64, f64), y: f64| {
             let space = own - 2.0 * SIDE;
@@ -343,10 +342,12 @@ impl FormList {
                 };
                 let is_on = if is_multi { rows.is_selected(at) } else { rows.current() == Some(at) };
                 let place = Rect::new(2.0, y + ((row - side) / 2.0).round(), side, side);
-                draw_box(context, &look, place, !is_multi, &Value::Boolean(is_on));
+                draw_box(context, &look, place, !is_multi, Some(is_on));
             }
-            for (column, place) in columns.iter().enumerate() {
-                cell(context, &rows.text(at, column), color, *place, y);
+            // The folders in others stand a little more to the right.
+            let shift = (folder_level(item, at) as f64 * 8.0 * self.scale.get() / PIXELS).round();
+            for (column, (x, own)) in columns.iter().enumerate() {
+                cell(context, &rows.text(at, column), color, (x + shift, own - shift), y);
             }
             if is_multi && is_focused && rows.current() == Some(at) {
                 outline(context, if is_marked { WHITE } else { 0xFF80_8080 }, place);
@@ -370,6 +371,14 @@ impl FormList {
             true
         });
     }
+}
+
+/// How many folders are around the one in a row of a list of folders.
+fn folder_level(item: &FormItem, row: usize) -> usize {
+    if !item.is_classic() || item.class().name != "DirListBox" {
+        return 0;
+    }
+    row.min(item.folder_depth())
 }
 
 /// Where the keys go in a list.
@@ -419,6 +428,11 @@ impl InputElementImpl for FormList {
             return;
         }
         if let Some(row) = this.row_at(&item, point) {
+            let host = this.host.borrow().upgrade();
+            if let Some(host) = host.filter(|_| e.click_count() % 2 == 0 && item.class().name == "DirListBox") {
+                host.act(move |machine| item.open_folder(machine, row));
+                return;
+            }
             this.is_choosing.set(true);
             e.pointer().capture(Some(&this.to_ref().upcast()));
             this.choose(row, e.key_modifiers(), false);

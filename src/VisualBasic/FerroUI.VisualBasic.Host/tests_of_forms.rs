@@ -193,7 +193,8 @@ fn the_focus_goes_from_control_to_control() {
         Sub Leave()\nUserForm1.Two.SetFocus\nDebug.Print UserForm1.ActiveControl.Name\nEnd Sub\n";
     let (lines, macros) = macros(&form, &code, module);
     let Progress::Waiting(Request::Host(request)) = start(&macros, "Main") else { panic!("{:?}", taken(&lines)) };
-    let FormRequest::Show(form) = &*request.downcast::<FormRequest>().unwrap();
+    let request = request.downcast::<FormRequest>().unwrap();
+    let FormRequest::Show(form) = &*request else { panic!("not the form") };
     macros.answer(Ok(Value::Empty));
     macros.step(1000);
     form.set_stage(Stage::Shown);

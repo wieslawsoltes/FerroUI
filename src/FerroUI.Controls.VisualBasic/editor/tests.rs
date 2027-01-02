@@ -9,8 +9,9 @@ use ferroui_base::{IntoRef, Ref};
 use ferroui_controls::{Button, ComboBox, Control, ListBox, TextBlock, TextBox, Window};
 use ferroui_edit::CompletionWindow;
 use ferroui_platform_integration::headless::HeadlessWindowExtensions;
+use ferroui_visualbasic_forms::{classic_library, standard_objects, ApplicationInfo};
 use ferroui_visualbasic_host::{MacroApplication, MacroError, Macros, Scope};
-use ferroui_visualbasic_project::{ProjectModule, VisualBasicProject};
+use ferroui_visualbasic_project::{ProjectKind, ProjectModule, VisualBasicProject};
 use ferroui_visualbasic_runtime::{Environment, Library, NoEnvironment};
 use std::cell::Cell;
 use std::rc::Rc;
@@ -20,11 +21,11 @@ const CONTROL: RawInputModifiers = RawInputModifiers::CONTROL;
 const SHIFT: RawInputModifiers = RawInputModifiers::SHIFT;
 
 /// What the macros have from the application.
-struct Printing(Rc<RunnerEnvironment>);
+struct Printing(Rc<RunnerEnvironment>, Vec<Rc<Library>>);
 
 impl MacroApplication for Printing {
     fn libraries(&self) -> Vec<Rc<Library>> {
-        Vec::new()
+        self.1.clone()
     }
 
     fn environment(&self) -> Rc<dyn Environment> {
@@ -61,10 +62,19 @@ pub(super) struct Stage {
 
 /// A window with nothing but the editor, and a project with the module `Module1`.
 pub(super) fn stage(code: &str) -> Stage {
-    let environment = RunnerEnvironment::new(Rc::new(NoEnvironment));
-    let macros = Macros::new(Rc::new(Printing(environment.clone())));
     let mut project = VisualBasicProject::new("VBAProject");
     project.modules.push(ProjectModule::standard("Module1", code));
+    stage_of(project)
+}
+
+/// A window with nothing but the editor.
+pub(super) fn stage_of(project: VisualBasicProject) -> Stage {
+    let environment = RunnerEnvironment::new(Rc::new(NoEnvironment));
+    let libraries = match project.kind {
+        ProjectKind::Macros => Vec::new(),
+        _ => vec![standard_objects(), classic_library(&Rc::new(ApplicationInfo::default()))],
+    };
+    let macros = Macros::new(Rc::new(Printing(environment.clone(), libraries)));
     macros.set_project(Some(project));
     macros.set_enabled(true);
     let desk = Desk::new();

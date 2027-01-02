@@ -26,7 +26,7 @@ mod style;
 mod tests;
 
 pub use boxes::{MessageButton, MessageIcon, MessageOptions};
-pub use desk::{Desk, DeskWindow, WindowOptions};
+pub use desk::{Desk, DeskWindow, WindowOptions, WindowState};
 #[cfg(feature = "editor")]
 pub use editor::{
     CodeOptions, EditorDocument, EditorHost, EditorOnDemand, EditorPane, EditorProperty, MarkMargin, VisualBasicCommand,

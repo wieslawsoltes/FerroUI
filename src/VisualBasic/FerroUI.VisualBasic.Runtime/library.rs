@@ -444,6 +444,17 @@ impl ModuleBuilder<'_> {
         self.0.members.push(member(CallKind::Let, signature, Rc::new(function)));
         self
     }
+
+    /// Adds a member whose function knows more than its arguments.
+    pub fn member(
+        &mut self,
+        kind: CallKind,
+        signature: impl Into<Cow<'static, str>>,
+        function: impl Fn(&mut Call<'_>) -> Outcome + 'static,
+    ) -> &mut Self {
+        self.0.members.push(member(kind, signature, Rc::new(function)));
+        self
+    }
 }
 
 /// Adds the members of a class. Of two with the same name and kind the first one counts, so that a

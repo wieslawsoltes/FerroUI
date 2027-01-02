@@ -60,6 +60,8 @@ pub struct PropertyInfo {
     pub is_for_programs: bool,
     /// Lists of members leave it out.
     pub is_hidden: bool,
+    /// Only a designer can change it.
+    pub is_fixed: bool,
 }
 
 /// A class of forms, controls or parts of them.
@@ -68,6 +70,8 @@ pub struct ItemClass {
     /// The library that has the class.
     pub library: &'static str,
     pub name: &'static str,
+    /// The name of the class of several controls with one name, in Visual Basic 6.
+    pub array: String,
     /// The number of the class in the files of Office.
     pub number: u16,
     pub guid: &'static str,
@@ -89,6 +93,9 @@ pub struct Schema {
     /// The enumerations with the names and numbers of their members.
     pub enumerations: Vec<(&'static str, Vec<(String, i32)>)>,
 }
+
+/// The library of the controls of Visual Basic 6.
+const CLASSIC: &str = "VB";
 
 /// The order of names in which upper and lower case are the same.
 fn order(one: &str, two: &str) -> Ordering {
@@ -127,7 +134,37 @@ impl ItemClass {
 
     /// Whether controls can be in it.
     pub fn is_container(&self) -> bool {
-        self.property("Controls").is_some()
+        self.property("Controls").is_some() || (self.is_classic() && matches!(self.name, "Frame" | "PictureBox"))
+    }
+
+    /// What the names of new controls begin with.
+    pub fn first_name(&self) -> &'static str {
+        if !self.is_classic() {
+            return self.name;
+        }
+        match self.name {
+            "CommandButton" => "Command",
+            "OptionButton" => "Option",
+            "HScrollBar" => "HScroll",
+            "VScrollBar" => "VScroll",
+            name => {
+                name.strip_suffix("ListBox").filter(|own| !own.is_empty()).or_else(|| name.strip_suffix("Box")).unwrap_or(name)
+            }
+        }
+    }
+
+    /// The event whose procedure a double click in a designer shows. `None` for what has no events.
+    pub fn usual_event(&self) -> Option<&'static str> {
+        const USUAL: [&str; 4] = ["Timer", "Load", "Change", "Click"];
+        // These are clicked, although some of them have an event for changes as well.
+        const CLICKED: [&str; 6] = ["Label", "CheckBox", "OptionButton", "ToggleButton", "ListBox", "PictureBox"];
+        let is_clicked = CLICKED.contains(&self.name);
+        USUAL.into_iter().find(|own| self.has_event(own) && !(is_clicked && *own == "Change"))
+    }
+
+    /// Whether it belongs to Visual Basic 6.
+    pub fn is_classic(&self) -> bool {
+        self.library == CLASSIC
     }
 
     /// Whether it is a form.
@@ -141,6 +178,12 @@ impl Schema {
     pub fn office() -> &'static Self {
         static SCHEMA: OnceLock<Schema> = OnceLock::new();
         SCHEMA.get_or_init(|| Self::parse(include_str!("schema/msforms.txt")))
+    }
+
+    /// The controls of Visual Basic 6.
+    pub fn classic() -> &'static Self {
+        static SCHEMA: OnceLock<Schema> = OnceLock::new();
+        SCHEMA.get_or_init(|| Self::parse(include_str!("schema/vb.txt")))
     }
 
     pub fn class(&self, name: &str) -> Option<&ItemClass> {
@@ -164,7 +207,8 @@ impl Schema {
                     let Some((name, members)) = rest.split_once(" = ") else { continue };
                     let member = |text: &str| {
                         let (member, number) = text.trim().rsplit_once(' ')?;
-                        Some((format!("{name}{member}"), number.parse().ok()?))
+                        let is_whole = member.starts_with("vb");
+                        Some((if is_whole { member.to_owned() } else { format!("{name}{member}") }, number.parse().ok()?))
                     };
                     schema.enumerations.push((name, members.split(',').filter_map(member).collect()));
                 }
@@ -173,12 +217,14 @@ impl Schema {
         }
         for part in groups.iter().filter(|part| part.is_class) {
             let mut words = part.head.split(' ');
+            let name = words.next().unwrap_or_default();
             let mut class = ItemClass {
                 library: schema.name,
-                name: words.next().unwrap_or_default(),
+                name,
+                array: format!("{name}Array"),
                 number: words.next().and_then(|number| number.parse().ok()).unwrap_or_default(),
                 guid: words.next().unwrap_or_default(),
-                default: words.next(),
+                default: words.next().filter(|name| !name.is_empty()),
                 properties: Vec::new(),
                 methods: Vec::new(),
                 events: Vec::new(),
@@ -310,6 +356,7 @@ fn property_of(line: &'static str, enumerations: &[(&'static str, Vec<(String, i
         is_read_only: letters.contains('o'),
         is_for_programs: letters.contains('r'),
         is_hidden: letters.contains('h'),
+        is_fixed: letters.contains('d'),
     })
 }
 
@@ -319,10 +366,11 @@ mod tests {
 
     #[test]
     fn every_class_is_described() {
-        let schema = Schema::office();
+        let (schema, classic) = (Schema::office(), Schema::classic());
         assert_eq!((schema.name, schema.title), ("MSForms", "Microsoft Forms 2.0 Object Library"));
-        for class in &schema.classes {
-            assert!(class.guid.len() == 38, "{}", class.name);
+        assert_eq!((classic.name, classic.title), ("VB", "Visual Basic objects and procedures"));
+        for class in schema.classes.iter().chain(&classic.classes) {
+            assert!(class.guid.len() == 38 || class.is_classic(), "{}", class.name);
             for property in &class.properties {
                 assert_eq!(class.property(&property.name.to_uppercase()).map(|own| own.name), Some(property.name));
                 // A type that is not known would be an object.

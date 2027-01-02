@@ -1,7 +1,7 @@
 //! The forms in the projects of documents.
 
 use crate::MacroApplication;
-use ferroui_visualbasic_forms::{office, DataObject, FormItem, PictureObject};
+use ferroui_visualbasic_forms::{is_classic, office, DataObject, FormItem, PictureObject};
 use ferroui_visualbasic_project::{ModuleKind, ProjectModule, VisualBasicProject};
 use ferroui_visualbasic_runtime::{Environment, FileSystem, Object, Outcome, Value};
 use std::cell::RefCell;
@@ -13,6 +13,11 @@ const DATA_OBJECT: &str = "new:{1C3B4210-F441-11CE-B9EA-00AA006B1A69}";
 /// The form that a module describes. Controls that cannot be read are left out.
 pub(crate) fn form_of(module: &ProjectModule) -> Option<FormItem> {
     let designer = module.designer.as_ref().filter(|_| module.kind == ModuleKind::Form)?;
+    if is_classic(designer) {
+        let form = FormItem::read(designer);
+        form.set_name(&module.name);
+        return form.class().is_form().then_some(form);
+    }
     if !office::is_office(designer) {
         return None;
     }
@@ -26,11 +31,25 @@ pub(crate) fn form_of(module: &ProjectModule) -> Option<FormItem> {
     Some(form)
 }
 
-/// The controls of a form with the library and the class of each.
-pub(crate) fn parts_of(module: &ProjectModule) -> Option<Vec<(String, &'static str, &'static str)>> {
+/// A class with its library.
+type Class = (&'static str, &'static str);
+
+/// The name of a control, with its library and its class.
+type Part = (String, &'static str, &'static str);
+
+/// The class of a form, and its controls with the class of each. Those that have a name together are
+/// one array.
+pub(crate) fn parts_of(module: &ProjectModule) -> Option<(Class, Vec<Part>)> {
     let form = form_of(module)?;
-    let part = |own: &FormItem| (own.name().to_string(), own.class().library, own.class().name);
-    Some(form.controls().iter().map(part).collect())
+    let mut parts: Vec<Part> = Vec::new();
+    for control in form.controls() {
+        let (name, class) = (control.name(), control.class());
+        let is_array = control.index().is_some();
+        if !is_array || !parts.iter().any(|own| own.0.eq_ignore_ascii_case(&name)) {
+            parts.push((name.to_string(), class.library, if is_array { &class.array } else { class.name }));
+        }
+    }
+    Some(((form.class().library, form.class().name), parts))
 }
 
 /// What the macros can use of the world, with the forms of their project.

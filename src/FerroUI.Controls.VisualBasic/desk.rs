@@ -8,13 +8,14 @@ use ferroui_base::input::{
 };
 use ferroui_base::interactivity::{Interactive, InteractiveImpl};
 use ferroui_base::layout::{HorizontalAlignment, LayoutableImpl, VerticalAlignment};
-use ferroui_base::media::{BoxShadows, FontWeight, TextTrimming, TextWrapping};
+use ferroui_base::media::{BoxShadows, FontWeight, Geometry, TextTrimming, TextWrapping};
 use ferroui_base::threading::{Dispatcher, DispatcherPriority};
 use ferroui_base::{
     ferro_class, ferro_impl_classes, instantiate, CornerRadius, FerroObjectImpl, IntoRef, Point, Ref, Size, StyledElementImpl,
-    Thickness, VisualImpl, WeakRef,
+    Thickness, Visual, VisualImpl, WeakRef,
 };
 use ferroui_controls::automation::AutomationProperties;
+use ferroui_controls::shapes::Path;
 use ferroui_controls::{
     Border, Button, Control, ControlImpl, Dock, DockPanel, ListBoxItem, Panel, PanelImpl, TextBlock, TopLevel,
 };
@@ -23,6 +24,8 @@ use std::rc::{Rc, Weak};
 
 /// How much of a window stays on the desk when it is moved to its edge.
 const VISIBLE: f64 = 60.0;
+/// The width of a window of which only the heading is there.
+const MINIMIZED: f64 = 180.0;
 
 /// A layer above the content of an application, in which windows float. Without windows it lets all
 /// input through.
@@ -51,6 +54,20 @@ ferro_impl_classes!(
 /// What a window asks when its button for closing is pressed: `true` lets it close.
 type Closing = Rc<dyn Fn() -> bool>;
 
+/// Told the size of the content and the state, after the user or the desk changed them.
+type Resized = Rc<dyn Fn(Size, WindowState)>;
+
+/// How large a window is on its desk.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum WindowState {
+    #[default]
+    Normal,
+    /// Only the heading, at the lower edge.
+    Minimized,
+    /// As large as the desk.
+    Maximized,
+}
+
 /// How a window looks and what it does.
 pub struct WindowOptions {
     pub title: String,
@@ -59,6 +76,11 @@ pub struct WindowOptions {
     /// Whether there is a button that closes the window; Escape does the same.
     pub can_close: bool,
     pub can_resize: bool,
+    /// Whether there are buttons for the other states.
+    pub can_minimize: bool,
+    pub can_maximize: bool,
+    /// Without a heading there are no buttons either.
+    pub has_heading: bool,
     /// A window in the middle has none.
     pub position: Option<Point>,
     /// The size of the content, where it does not have one of its own.
@@ -73,6 +95,8 @@ pub struct WindowOptions {
     pub closing: Option<Closing>,
     /// Told where the window is after the user moved it.
     pub moved: Option<Rc<dyn Fn(Point)>>,
+    /// Told how large the content is after the user changed that.
+    pub resized: Option<Resized>,
     /// A window of a program: the user can use it while the program runs.
     pub is_for_program: bool,
 }
@@ -84,6 +108,9 @@ impl Default for WindowOptions {
             is_modal: true,
             can_close: true,
             can_resize: false,
+            can_minimize: false,
+            can_maximize: false,
+            has_heading: true,
             position: None,
             size: None,
             padding: Thickness::uniform(16.0),
@@ -91,6 +118,7 @@ impl Default for WindowOptions {
             accept: None,
             closing: None,
             moved: None,
+            resized: None,
             is_for_program: false,
         }
     }
@@ -135,6 +163,12 @@ pub struct DeskWindow {
     body: Ref<Border>,
     closing: Option<Closing>,
     moved: Option<Rc<dyn Fn(Point)>>,
+    resized: Option<Resized>,
+    state: Cell<WindowState>,
+    /// The place and the size of the window while it is in another state than the usual one.
+    usual: Cell<(Option<Point>, Size)>,
+    /// The sign on the button that makes the window as large as the desk.
+    maximize: Option<Ref<Path>>,
     is_for_program: bool,
     /// What had the focus before.
     focused: Option<WeakRef<InputElement>>,
@@ -151,6 +185,12 @@ impl Desk {
     pub fn new() -> Ref<Self> {
         let this = instantiate!(Self::construct());
         this.set_clip_to_bounds(true);
+        let weak = this.to_ref().downgrade();
+        this.size_changed(move |_, _| {
+            if let Some(this) = weak.upgrade() {
+                this.windows().iter().for_each(|window| window.desk_changed());
+            }
+        });
         this
     }
 
@@ -248,7 +288,7 @@ impl Desk {
         let content: Ref<Control> = content.into_ref();
         let WindowOptions { title, is_modal, can_close, can_resize, position, size, padding, first, accept, closing, .. } =
             options;
-        let WindowOptions { moved, is_for_program, .. } = options;
+        let WindowOptions { moved, resized, has_heading, can_minimize, can_maximize, is_for_program, .. } = options;
         let focused = self.focused();
         let this = self.to_ref().downgrade();
         let heading = frame(Role::Raised, Thickness::new(0.0, 0.0, 0.0, 1.0));
@@ -279,24 +319,19 @@ impl Desk {
 
         let window = Rc::new_cyclic(|own: &Weak<DeskWindow>| {
             let bar = DockPanel::new();
+            let add = |name: &str, sign: &str, run: fn(&DeskWindow)| {
+                let (button, sign) = heading_button(own, name, sign, run);
+                bar.children().add(button);
+                sign
+            };
             if can_close {
-                let own = own.clone();
-                let close = Button::new();
-                close.set_content(Some(Rc::new("\u{d7}".to_owned())));
-                close.set_font_size(18.0);
-                close.set_padding(Thickness::new(9.0, 0.0, 9.0, 2.0));
-                close.set_background(Some(brush(0)));
-                close.set_is_tab_stop(false);
-                themed(&close, |close| close.set_foreground(Some(Role::Text.of(close))));
-                AutomationProperties::set_name(&close, Some("Close"));
-                close.click(move |_, _| {
-                    if let Some(window) = own.upgrade() {
-                        window.request_close();
-                    }
-                });
-                DockPanel::set_dock(&close, Dock::Right);
-                bar.children().add(close);
+                add("Close", "M0.5,0.5 L9.5,9.5 M9.5,0.5 L0.5,9.5", DeskWindow::request_close);
             }
+            let maximize = can_maximize.then(|| add("Maximize", MAXIMIZE, |window| window.toggle(WindowState::Maximized)));
+            if can_minimize {
+                add("Minimize", "M0,5.5 L10,5.5", |window| window.toggle(WindowState::Minimized));
+            }
+            heading.set_is_visible(has_heading);
             bar.children().add(name.clone());
             heading.set_child(Some(bar.into_ref()));
             let parts = DockPanel::new();
@@ -334,6 +369,10 @@ impl Desk {
                 body,
                 closing,
                 moved,
+                resized,
+                state: Cell::default(),
+                usual: Cell::default(),
+                maximize,
                 is_for_program,
                 focused,
                 is_open: Cell::new(true),
@@ -390,6 +429,16 @@ impl Desk {
             Some(position) => window.place(position),
             None => window.center(),
         }
+        let own = Rc::downgrade(&window);
+        window.heading.add_handler(InputElement::double_tapped_event(), move |_, e| {
+            let source = e.source().and_then(|own| own.cast::<Visual>());
+            let is_on_button =
+                source.is_some_and(|own| own.get_self_and_visual_ancestors().any(|own| own.cast::<Button>().is_some()));
+            if let Some(window) = own.upgrade().filter(|own| own.maximize.is_some() && !is_on_button) {
+                window.toggle(WindowState::Maximized);
+                e.set_handled(true);
+            }
+        });
         self.windows.borrow_mut().push(window.clone());
         self.windows_changed();
         if let Some(cover) = &window.cover {
@@ -398,6 +447,35 @@ impl Desk {
         self.children().add(window.frame.clone());
         window
     }
+}
+
+/// The sign of the button that makes a window as large as the desk, and that of the way back.
+const MAXIMIZE: &str = "M0.5,0.5 L9.5,0.5 L9.5,9.5 L0.5,9.5 Z";
+const RESTORE: &str = "M0.5,2.5 L7.5,2.5 L7.5,9.5 L0.5,9.5 Z M2.5,2.5 L2.5,0.5 L9.5,0.5 L9.5,7.5 L7.5,7.5";
+
+/// A button of a heading with its sign.
+fn heading_button(window: &Weak<DeskWindow>, name: &str, sign: &str, run: fn(&DeskWindow)) -> (Ref<Button>, Ref<Path>) {
+    let shape = Path::new();
+    shape.set_width(10.0);
+    shape.set_height(10.0);
+    shape.set_stroke_thickness(1.0);
+    shape.set_data(Geometry::parse(sign).ok());
+    themed(&shape, |shape| shape.set_stroke(Some(Role::Text.of(shape))));
+    let button = Button::new();
+    button.set_content(Some(Control::boxed(shape.clone())));
+    button.set_padding(Thickness::new(9.0, 7.0, 9.0, 7.0));
+    button.set_background(Some(brush(0)));
+    button.set_is_tab_stop(false);
+    button.set_focusable(false);
+    AutomationProperties::set_name(&button, Some(name));
+    let own = window.clone();
+    button.click(move |_, _| {
+        if let Some(window) = own.upgrade() {
+            run(&window);
+        }
+    });
+    DockPanel::set_dock(&button, Dock::Right);
+    (button, shape)
 }
 
 /// Gives the focus to what is selected in a list, or to its first row, once the rows exist. The keys
@@ -426,7 +504,9 @@ fn let_move(window: &Weak<DeskWindow>, heading: &Ref<Border>) {
     let (begin, own) = (start.clone(), window.clone());
     heading.pointer_pressed(move |_, e| {
         let Some((window, desk)) = own.upgrade().and_then(|own| Some((own.clone(), own.desk.upgrade()?))) else { return };
-        begin.set(Some((e.get_position(Some(&*desk)), window.position())));
+        if window.state.get() == WindowState::Normal {
+            begin.set(Some((e.get_position(Some(&*desk)), window.position())));
+        }
         e.set_handled(true);
     });
     let (begin, own) = (start.clone(), window.clone());
@@ -452,6 +532,9 @@ fn let_size(window: &Weak<DeskWindow>, grip: &Ref<Border>) {
     let (begin, own) = (start.clone(), window.clone());
     grip.pointer_pressed(move |_, e| {
         let Some((window, desk)) = own.upgrade().and_then(|own| Some((own.clone(), own.desk.upgrade()?))) else { return };
+        if window.state.get() != WindowState::Normal {
+            return;
+        }
         window.place(window.position());
         begin.set(Some((e.get_position(Some(&*desk)), window.body.bounds().size())));
         e.set_handled(true);
@@ -463,6 +546,7 @@ fn let_size(window: &Weak<DeskWindow>, grip: &Ref<Border>) {
             let by = e.get_position(Some(&*desk)) - from;
             window.body.set_width((size.width + by.x).max(120.0));
             window.body.set_height((size.height + by.y).max(60.0));
+            window.tell_size();
         }
     });
     grip.pointer_released(move |_, _| start.set(None));
@@ -507,6 +591,75 @@ impl DeskWindow {
     pub fn set_size(&self, size: Size) {
         self.body.set_width(size.width);
         self.body.set_height(size.height);
+    }
+
+    pub fn state(&self) -> WindowState {
+        self.state.get()
+    }
+
+    /// Goes into a state, or back to the usual one.
+    fn toggle(&self, state: WindowState) {
+        self.set_state(if self.state.get() == state { WindowState::Normal } else { state });
+    }
+
+    /// Makes the window as large as the desk, leaves only its heading, or goes back from there.
+    pub fn set_state(&self, state: WindowState) {
+        let old = self.state.replace(state);
+        if old == state {
+            return;
+        }
+        let frame = &self.frame;
+        if old == WindowState::Normal {
+            let is_placed = frame.horizontal_alignment() == HorizontalAlignment::Left;
+            self.usual.set((is_placed.then(|| self.position()), Size::new(self.body.width(), self.body.height())));
+        }
+        self.body.set_is_visible(state != WindowState::Minimized);
+        frame.set_width(if state == WindowState::Minimized { MINIMIZED } else { f64::NAN });
+        match state {
+            WindowState::Normal => {
+                let (position, size) = self.usual.get();
+                self.set_size(size);
+                match position {
+                    Some(position) => self.place(position),
+                    None => self.center(),
+                }
+            }
+            WindowState::Minimized => {
+                frame.set_horizontal_alignment(HorizontalAlignment::Left);
+                frame.set_vertical_alignment(VerticalAlignment::Bottom);
+                frame.set_margin(Thickness::uniform(4.0));
+            }
+            WindowState::Maximized => self.fill_desk(),
+        }
+        frame.set_corner_radius(CornerRadius::uniform(if state == WindowState::Maximized { 0.0 } else { 6.0 }));
+        if let Some(sign) = &self.maximize {
+            sign.set_data(Geometry::parse(if state == WindowState::Maximized { RESTORE } else { MAXIMIZE }).ok());
+        }
+        self.tell_size();
+    }
+
+    /// Takes all of the desk.
+    fn fill_desk(&self) {
+        let Some(size) = self.desk.upgrade().map(|desk| desk.bounds().size()).filter(|size| size.width > 0.0) else { return };
+        self.frame.set_horizontal_alignment(HorizontalAlignment::Left);
+        self.frame.set_vertical_alignment(VerticalAlignment::Top);
+        self.frame.set_margin(Thickness::default());
+        let heading = if self.heading.is_visible() { self.heading.bounds().height.max(32.0) } else { 0.0 };
+        self.set_size(Size::new((size.width - 2.0).max(0.0), (size.height - heading - 2.0).max(0.0)));
+    }
+
+    /// The desk has another size.
+    fn desk_changed(&self) {
+        if self.state.get() == WindowState::Maximized {
+            self.fill_desk();
+            self.tell_size();
+        }
+    }
+
+    fn tell_size(&self) {
+        if let Some(resized) = &self.resized {
+            resized(Size::new(self.body.width(), self.body.height()), self.state.get());
+        }
     }
 
     pub fn title(&self) -> String {

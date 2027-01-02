@@ -1,0 +1,575 @@
+# The controls of Visual Basic 6, written as those in msforms.txt. Beside its letters:
+#                                       d: a running program cannot change it
+# The names of choices are those of the property window, and stand behind the numbers in files.
+
+library VB Visual Basic objects and procedures
+
+enum MousePointerConstants = vbDefault 0, vbArrow 1, vbCrosshair 2, vbIbeam 3, vbIconPointer 4, vbSizePointer 5, vbSizeNESW 6, vbSizeNS 7, vbSizeNWSE 8, vbSizeWE 9, vbUpArrow 10, vbHourglass 11, vbNoDrop 12, vbArrowHourglass 13, vbArrowQuestion 14, vbSizeAll 15, vbCustom 99
+enum AlignConstants = vbAlignNone 0, vbAlignTop 1, vbAlignBottom 2, vbAlignLeft 3, vbAlignRight 4
+enum AlignmentConstants = vbLeftJustify 0, vbRightJustify 1, vbCenter 2
+enum AppearanceConstants = vbFlat 0, vb3D 1
+enum BorderStyleConstants = vbTransparent 0, vbBSSolid 1, vbBSDash 2, vbBSDot 3, vbBSDashDot 4, vbBSDashDotDot 5, vbBSInsideSolid 6
+enum ButtonConstants = vbButtonStandard 0, vbButtonGraphical 1
+enum CheckBoxConstants = vbUnchecked 0, vbChecked 1, vbGrayed 2
+enum ClipBoardConstants = vbCFText 1, vbCFBitmap 2, vbCFMetafile 3, vbCFDIB 8, vbCFPalette 9, vbCFEMetafile 14, vbCFFiles 15, vbCFLink -16640, vbCFRTF -16639
+enum ComboBoxConstants = vbComboDropdown 0, vbComboSimple 1, vbComboDropdownList 2
+enum DragConstants = vbCancel 0, vbBeginDrag 1, vbEndDrag 2
+enum DragModeConstants = vbManual 0, vbAutomatic 1
+enum DragOverConstants = vbEnter 0, vbLeave 1, vbOver 2
+enum DrawModeConstants = vbBlackness 1, vbNotMergePen 2, vbMaskNotPen 3, vbNotCopyPen 4, vbMaskPenNot 5, vbInvert 6, vbXorPen 7, vbNotMaskPen 8, vbMaskPen 9, vbNotXorPen 10, vbNop 11, vbMergeNotPen 12, vbCopyPen 13, vbMergePenNot 14, vbMergePen 15, vbWhiteness 16
+enum DrawStyleConstants = vbSolid 0, vbDash 1, vbDot 2, vbDashDot 3, vbDashDotDot 4, vbInvisible 5, vbInsideSolid 6
+enum FillStyleConstants = vbFSSolid 0, vbFSTransparent 1, vbHorizontalLine 2, vbVerticalLine 3, vbUpwardDiagonal 4, vbDownwardDiagonal 5, vbCross 6, vbDiagonalCross 7
+enum FormArrangeConstants = vbCascade 0, vbTileHorizontal 1, vbTileVertical 2, vbArrangeIcons 3
+enum FormBorderStyleConstants = vbBSNone 0, vbFixedSingle 1, vbSizable 2, vbFixedDouble 3, vbFixedDialog 3, vbFixedToolWindow 4, vbSizableToolWindow 5
+enum FormShowConstants = vbModeless 0, vbModal 1
+enum FormWindowStateConstants = vbNormal 0, vbMinimized 1, vbMaximized 2
+enum ListBoxConstants = vbListBoxStandard 0, vbListBoxCheckbox 1
+enum MenuControlConstants = vbPopupMenuLeftAlign 0, vbPopupMenuLeftButton 0, vbPopupMenuRightButton 2, vbPopupMenuCenterAlign 4, vbPopupMenuRightAlign 8
+enum MouseButtonConstants = vbLeftButton 1, vbRightButton 2, vbMiddleButton 4
+enum MultiSelectConstants = vbMultiSelectNone 0, vbMultiSelectSimple 1, vbMultiSelectExtended 2
+enum OLEDropConstants = vbOLEDropNone 0, vbOLEDropManual 1, vbOLEDropAutomatic 2
+enum OLEDropEffectConstants = vbDropEffectNone 0, vbDropEffectCopy 1, vbDropEffectMove 2, vbDropEffectScroll -2147483648
+enum PaletteModeConstants = vbPaletteModeHalftone 0, vbPaletteModeUseZOrder 1, vbPaletteModeCustom 2
+enum PictureTypeConstants = vbPicTypeNone 0, vbPicTypeBitmap 1, vbPicTypeMetafile 2, vbPicTypeIcon 3, vbPicTypeEMetafile 4
+enum QueryUnloadConstants = vbFormControlMenu 0, vbFormCode 1, vbAppWindows 2, vbAppTaskManager 3, vbFormMDIForm 4, vbFormOwner 5
+enum RasterOpConstants = vbDstInvert 5570569, vbMergeCopy 12583114, vbMergePaint 12255782, vbNotSrcCopy 3342344, vbNotSrcErase 1114278, vbPatCopy 15728673, vbPatInvert 5898313, vbPatPaint 16452105, vbSrcAnd 8913094, vbSrcCopy 13369376, vbSrcErase 4457256, vbSrcInvert 6684742, vbSrcPaint 15597702
+enum ScaleModeConstants = vbUser 0, vbTwips 1, vbPoints 2, vbPixels 3, vbCharacters 4, vbInches 5, vbMillimeters 6, vbCentimeters 7, vbHimetric 8, vbContainerPosition 9, vbContainerSize 10
+enum ScrollBarConstants = vbSBNone 0, vbHorizontal 1, vbVertical 2, vbBoth 3
+enum ShapeConstants = vbShapeRectangle 0, vbShapeSquare 1, vbShapeOval 2, vbShapeCircle 3, vbShapeRoundedRectangle 4, vbShapeRoundedSquare 5
+enum ShiftConstants = vbShiftMask 1, vbCtrlMask 2, vbAltMask 4
+enum StartUpPositionConstants = vbStartUpManual 0, vbStartUpOwner 1, vbStartUpScreen 2, vbStartUpWindowsDefault 3
+enum ZOrderConstants = vbBringToFront 0, vbSendToBack 1
+
+group Named
+  Name As String ; Misc dr
+  Index As Integer ; Misc dh
+  Parent As Object ; Misc or
+  Tag As String ; Misc
+
+group Place
+  Container As Object ; Misc or
+  Height As Single = 0 -> 24.75 ; Position
+  Left As Single = 0 ; Position
+  Top As Single = 0 ; Position
+  Width As Single = 0 -> 60.75 ; Position
+  Visible As Boolean = True ; Behavior
+  do Move(Left As Single, [Top As Variant], [Width As Variant], [Height As Variant])
+  do ZOrder([Position As Variant])
+
+group Control
+  with Named, Place
+  ToolTipText As String ; Misc
+  WhatsThisHelpID As Long = 0 ; Misc
+  do ShowWhatsThis()
+
+group Drag
+  DragIcon As stdole.StdPicture ; Misc
+  DragMode As Integer = 0 {0 Manual|1 Automatic} ; Behavior
+  do Drag([Action As Variant])
+  on DragDrop(Source As Control, X As Single, Y As Single)
+  on DragOver(Source As Control, X As Single, Y As Single, State As Integer)
+
+group Drop
+  OLEDropMode As Integer = 0 {0 None|1 Manual|2 Automatic} ; Behavior
+  do OLEDrag()
+
+# What the user can come to with the keyboard.
+group Focus
+  CausesValidation As Boolean = True ; Behavior
+  HelpContextID As Long = 0 ; Misc
+  TabIndex As Integer = 0 ; Behavior
+  TabStop As Boolean = True ; Behavior
+  do SetFocus()
+  on GotFocus()
+  on LostFocus()
+  on Validate(Cancel As Boolean)
+
+group Keys
+  on KeyDown(KeyCode As Integer, Shift As Integer)
+  on KeyPress(KeyAscii As Integer)
+  on KeyUp(KeyCode As Integer, Shift As Integer)
+
+group Mouse
+  MouseIcon As stdole.StdPicture ; Misc
+  MousePointer As Integer = 0 {0 Default|1 Arrow|2 Cross|3 I-Beam|4 Icon|5 Size|6 Size NE SW|7 Size N S|8 Size NW SE|9 Size W E|10 Up Arrow|11 Hourglass|12 No Drop|13 Arrow and Hourglass|14 Arrow and Question|15 Size All|99 Custom} ; Misc
+  on MouseDown(Button As Integer, Shift As Integer, X As Single, Y As Single)
+  on MouseMove(Button As Integer, Shift As Integer, X As Single, Y As Single)
+  on MouseUp(Button As Integer, Shift As Integer, X As Single, Y As Single)
+
+group Window
+  hWnd As Long ; Misc or
+  do Refresh()
+
+group Font
+  Font As stdole.StdFont ; Font
+  FontBold As Boolean = False ; Font rh
+  FontItalic As Boolean = False ; Font rh
+  FontName As String = "MS Sans Serif" ; Font rh
+  FontSize As Single = 8.25 ; Font rh
+  FontStrikethru As Boolean = False ; Font rh
+  FontUnderline As Boolean = False ; Font rh
+
+group Data
+  DataField As String ; Data
+  DataMember As String ; Data
+  DataSource As String ; Data d
+
+group Directed
+  RightToLeft As Boolean = False ; Behavior
+
+# What a program draws on.
+group Canvas
+  AutoRedraw As Boolean = False ; Behavior
+  ClipControls As Boolean = True ; Behavior d
+  CurrentX As Single = 0 ; Scale r
+  CurrentY As Single = 0 ; Scale r
+  DrawMode As Integer = 13 {1 Blackness|2 Not Merge Pen|3 Mask Not Pen|4 Not Copy Pen|5 Mask Pen Not|6 Invert|7 Xor Pen|8 Not Mask Pen|9 Mask Pen|10 Not Xor Pen|11 Nop|12 Merge Not Pen|13 Copy Pen|14 Merge Pen Not|15 Merge Pen|16 Whiteness} ; Appearance
+  DrawStyle As Integer = 0 {0 Solid|1 Dash|2 Dot|3 Dash-Dot|4 Dash-Dot-Dot|5 Transparent|6 Inside Solid} ; Appearance
+  DrawWidth As Integer = 1 ; Appearance
+  FillColor As OLE_COLOR = &H00000000 ; Appearance
+  FillStyle As Integer = 1 {0 Solid|1 Transparent|2 Horizontal Line|3 Vertical Line|4 Upward Diagonal|5 Downward Diagonal|6 Cross|7 Diagonal Cross} ; Appearance
+  FontTransparent As Boolean = True ; Font
+  HasDC As Boolean = True ; Behavior d
+  hDC As Long ; Misc or
+  Image As stdole.StdPicture ; Misc or
+  Picture As stdole.StdPicture ; Appearance
+  ScaleHeight As Single ; Scale
+  ScaleLeft As Single = 0 ; Scale
+  ScaleMode As Integer = 1 {0 User|1 Twip|2 Point|3 Pixel|4 Character|5 Inch|6 Millimeter|7 Centimeter} ; Scale
+  ScaleTop As Single = 0 ; Scale
+  ScaleWidth As Single ; Scale
+  do Circle(Flags As Integer, X As Single, Y As Single, Radius As Single, [Color As Variant], [Start As Variant], [End As Variant], [Aspect As Variant])
+  do Cls()
+  do Line(Flags As Integer, X1 As Single, Y1 As Single, X2 As Single, Y2 As Single, [Color As Variant])
+  do PaintPicture(Picture As Variant, X1 As Single, Y1 As Single, [Width1 As Variant], [Height1 As Variant], [X2 As Variant], [Y2 As Variant], [Width2 As Variant], [Height2 As Variant], [Opcode As Variant])
+  do Point(X As Single, Y As Single) As Long
+  do PSet(Flags As Integer, X As Single, Y As Single, [Color As Variant])
+  do Scale([Flags As Integer], [X1 As Variant], [Y1 As Variant], [X2 As Variant], [Y2 As Variant])
+  do ScaleX(Width As Single, [FromScale As Variant], [ToScale As Variant]) As Single
+  do ScaleY(Height As Single, [FromScale As Variant], [ToScale As Variant]) As Single
+  do TextHeight(Str As String) As Single
+  do TextWidth(Str As String) As Single
+  on Paint()
+
+class Form 0 - Controls
+  with Named, Window, Mouse, Keys, Font, Canvas, Drop, Directed
+  ActiveControl As Control ; Misc or
+  Appearance As Integer = 1 {0 Flat|1 3D} ; Appearance d
+  BackColor As OLE_COLOR = &H8000000F ; Appearance
+  BorderStyle As Integer = 2 {0 None|1 Fixed Single|2 Sizable|3 Fixed Dialog|4 Fixed ToolWindow|5 Sizable ToolWindow} ; Appearance
+  Caption As String ; Appearance
+  ControlBox As Boolean = True ; Misc d
+  Controls As Controls ; Misc or
+  Count As Integer ; Misc or
+  Enabled As Boolean = True ; Behavior
+  ForeColor As OLE_COLOR = &H80000012 ; Appearance
+  Height As Single = 0 -> 180 ; Position
+  HelpContextID As Long = 0 ; Misc
+  Icon As stdole.StdPicture ; Misc
+  KeyPreview As Boolean = False ; Misc
+  Left As Single = 0 ; Position
+  LinkMode As Integer = 0 {0 None|1 Source} ; DDE
+  LinkTopic As String = "" -> "Form1" ; DDE
+  MaxButton As Boolean = True ; Misc d
+  MDIChild As Boolean = False ; Misc d
+  MinButton As Boolean = True ; Misc d
+  Moveable As Boolean = True ; Position
+  NegotiateMenus As Boolean = True ; Misc d
+  Palette As stdole.StdPicture ; Appearance
+  PaletteMode As Integer = 0 {0 Halftone|1 UseZOrder|2 Custom} ; Behavior
+  ShowInTaskbar As Boolean = True ; Misc d
+  StartUpPosition As Integer = 0 -> 3 {0 Manual|1 CenterOwner|2 CenterScreen|3 Windows Default} ; Position
+  Top As Single = 0 ; Position
+  Visible As Boolean = True ; Behavior
+  WhatsThisButton As Boolean = False ; Misc d
+  WhatsThisHelp As Boolean = False ; Misc d
+  Width As Single = 0 -> 240 ; Position
+  WindowState As Integer = 0 {0 Normal|1 Minimized|2 Maximized} ; Position
+  do Hide()
+  do Move(Left As Single, [Top As Variant], [Width As Variant], [Height As Variant])
+  do PopupMenu(Menu As Object, [Flags As Variant], [X As Variant], [Y As Variant], [DefaultMenu As Variant])
+  do PrintForm()
+  do SetFocus()
+  do Show([Modal As Variant], [OwnerForm As Variant])
+  do ValidateControls()
+  do WhatsThisMode()
+  do ZOrder([Position As Variant])
+  on Activate()
+  on Click()
+  on DblClick()
+  on Deactivate()
+  on GotFocus()
+  on Initialize()
+  on Load()
+  on LostFocus()
+  on QueryUnload(Cancel As Integer, UnloadMode As Integer)
+  on Resize()
+  on Terminate()
+  on Unload(Cancel As Integer)
+
+class MDIForm 0 - Controls
+  with Named, Mouse
+  ActiveControl As Control ; Misc or
+  ActiveForm As Object ; Misc or
+  Appearance As Integer = 1 {0 Flat|1 3D} ; Appearance d
+  AutoShowChildren As Boolean = True ; Behavior
+  BackColor As OLE_COLOR = &H8000000C ; Appearance
+  Caption As String ; Appearance
+  Controls As Controls ; Misc or
+  Count As Integer ; Misc or
+  Enabled As Boolean = True ; Behavior
+  Height As Single = 0 -> 240 ; Position
+  HelpContextID As Long = 0 ; Misc
+  hWnd As Long ; Misc or
+  Icon As stdole.StdPicture ; Misc
+  Left As Single = 0 ; Position
+  LinkTopic As String = "" -> "MDIForm1" ; DDE
+  Moveable As Boolean = True ; Position
+  Picture As stdole.StdPicture ; Appearance
+  ScaleHeight As Single ; Scale o
+  ScaleWidth As Single ; Scale o
+  ScrollBars As Boolean = True ; Appearance
+  StartUpPosition As Integer = 0 -> 3 {0 Manual|1 CenterOwner|2 CenterScreen|3 Windows Default} ; Position
+  Top As Single = 0 ; Position
+  Visible As Boolean = True ; Behavior
+  Width As Single = 0 -> 360 ; Position
+  WindowState As Integer = 0 {0 Normal|1 Minimized|2 Maximized} ; Position
+  do Arrange(Arrangement As Integer)
+  do Hide()
+  do Move(Left As Single, [Top As Variant], [Width As Variant], [Height As Variant])
+  do PopupMenu(Menu As Object, [Flags As Variant], [X As Variant], [Y As Variant], [DefaultMenu As Variant])
+  do SetFocus()
+  do Show([Modal As Variant], [OwnerForm As Variant])
+  do ValidateControls()
+  do ZOrder([Position As Variant])
+  on Activate()
+  on Click()
+  on DblClick()
+  on Deactivate()
+  on Initialize()
+  on Load()
+  on QueryUnload(Cancel As Integer, UnloadMode As Integer)
+  on Resize()
+  on Terminate()
+  on Unload(Cancel As Integer)
+
+# What a variable for any control has. Its other members are found while the program runs.
+class Control 0 -
+  with Control, Focus
+
+class CheckBox 0 - Value
+  with Control, Focus, Keys, Mouse, Window, Font, Drag, Drop, Data, Directed
+  Alignment As Integer = 0 {0 Left Justify|1 Right Justify} ; Appearance
+  Appearance As Integer = 1 {0 Flat|1 3D} ; Appearance
+  BackColor As OLE_COLOR = &H8000000F ; Appearance
+  Caption As String ; Appearance
+  DisabledPicture As stdole.StdPicture ; Appearance
+  DownPicture As stdole.StdPicture ; Appearance
+  Enabled As Boolean = True ; Behavior
+  ForeColor As OLE_COLOR = &H80000012 ; Appearance
+  MaskColor As OLE_COLOR = &H00C0C0C0 ; Behavior
+  Picture As stdole.StdPicture ; Appearance
+  Style As Integer = 0 {0 Standard|1 Graphical} ; Appearance d
+  UseMaskColor As Boolean = False ; Behavior
+  Value As Integer = 0 {0 Unchecked|1 Checked|2 Grayed} ; Misc
+  on Click()
+
+class ComboBox 0 - Text
+  with Control, Focus, Keys, Window, Font, Drag, Drop, Data, Directed
+  Appearance As Integer = 1 {0 Flat|1 3D} ; Appearance
+  BackColor As OLE_COLOR = &H80000005 ; Appearance
+  Enabled As Boolean = True ; Behavior
+  ForeColor As OLE_COLOR = &H80000008 ; Appearance
+  Height As Single = 0 -> 15.75 ; Position
+  IntegralHeight As Boolean = True ; Behavior d
+  ItemData(Index As Integer) As Long ; List
+  List(Index As Integer) As String ; List
+  ListCount As Integer ; List or
+  ListIndex As Integer = -1 ; List r
+  Locked As Boolean = False ; Behavior
+  MouseIcon As stdole.StdPicture ; Misc
+  MousePointer As Integer = 0 {0 Default|1 Arrow|2 Cross|3 I-Beam|4 Icon|5 Size|6 Size NE SW|7 Size N S|8 Size NW SE|9 Size W E|10 Up Arrow|11 Hourglass|12 No Drop|13 Arrow and Hourglass|14 Arrow and Question|15 Size All|99 Custom} ; Misc
+  NewIndex As Integer ; List or
+  SelLength As Long = 0 ; Misc r
+  SelStart As Long = 0 ; Misc r
+  SelText As String ; Misc r
+  Sorted As Boolean = False ; Behavior d
+  Style As Integer = 0 {0 Dropdown Combo|1 Simple Combo|2 Dropdown List} ; Appearance d
+  Text As String ; Misc
+  TopIndex As Integer = 0 ; List r
+  do AddItem(Item As String, [Index As Variant])
+  do Clear()
+  do RemoveItem(Index As Integer)
+  on Change()
+  on Click()
+  on DblClick()
+  on DropDown()
+  on Scroll()
+
+class CommandButton 0 - Value
+  with Control, Focus, Keys, Mouse, Window, Font, Drag, Drop, Directed
+  Appearance As Integer = 1 {0 Flat|1 3D} ; Appearance
+  BackColor As OLE_COLOR = &H8000000F ; Appearance
+  Cancel As Boolean = False ; Misc
+  Caption As String ; Appearance
+  Default As Boolean = False ; Misc
+  DisabledPicture As stdole.StdPicture ; Appearance
+  DownPicture As stdole.StdPicture ; Appearance
+  Enabled As Boolean = True ; Behavior
+  MaskColor As OLE_COLOR = &H00C0C0C0 ; Behavior
+  Picture As stdole.StdPicture ; Appearance
+  Style As Integer = 0 {0 Standard|1 Graphical} ; Appearance d
+  UseMaskColor As Boolean = False ; Behavior
+  Value As Boolean = False ; Misc r
+  on Click()
+
+class DirListBox 0 - Path
+  with Control, Focus, Keys, Mouse, Window, Font, Drag, Drop
+  Appearance As Integer = 1 {0 Flat|1 3D} ; Appearance
+  BackColor As OLE_COLOR = &H80000005 ; Appearance
+  Enabled As Boolean = True ; Behavior
+  ForeColor As OLE_COLOR = &H80000008 ; Appearance
+  List(Index As Integer) As String ; List or
+  ListCount As Integer ; List or
+  ListIndex As Integer = -1 ; List r
+  Path As String ; Misc r
+  TopIndex As Integer = 0 ; List r
+  on Change()
+  on Click()
+  on Scroll()
+
+class DriveListBox 0 - Drive
+  with Control, Focus, Keys, Window, Font, Drag, Drop
+  Appearance As Integer = 1 {0 Flat|1 3D} ; Appearance
+  BackColor As OLE_COLOR = &H80000005 ; Appearance
+  Drive As String ; Misc r
+  Enabled As Boolean = True ; Behavior
+  ForeColor As OLE_COLOR = &H80000008 ; Appearance
+  Height As Single = 0 -> 15.75 ; Position
+  List(Index As Integer) As String ; List or
+  ListCount As Integer ; List or
+  ListIndex As Integer = -1 ; List r
+  on Change()
+  on Scroll()
+
+class FileListBox 0 - FileName
+  with Control, Focus, Keys, Mouse, Window, Font, Drag, Drop
+  Appearance As Integer = 1 {0 Flat|1 3D} ; Appearance
+  Archive As Boolean = True ; Behavior
+  BackColor As OLE_COLOR = &H80000005 ; Appearance
+  Enabled As Boolean = True ; Behavior
+  FileName As String ; Misc r
+  ForeColor As OLE_COLOR = &H80000008 ; Appearance
+  Hidden As Boolean = False ; Behavior
+  List(Index As Integer) As String ; List or
+  ListCount As Integer ; List or
+  ListIndex As Integer = -1 ; List r
+  MultiSelect As Integer = 0 {0 None|1 Simple|2 Extended} ; Behavior d
+  Normal As Boolean = True ; Behavior
+  Path As String ; Misc r
+  Pattern As String = "*.*" ; Behavior
+  ReadOnly As Boolean = True ; Behavior
+  Selected(Index As Integer) As Boolean ; List r
+  System As Boolean = False ; Behavior
+  TopIndex As Integer = 0 ; List r
+  on Click()
+  on DblClick()
+  on PathChange()
+  on PatternChange()
+  on Scroll()
+
+class Frame 0 - Caption
+  with Control, Mouse, Window, Font, Drag, Drop, Directed
+  Appearance As Integer = 1 {0 Flat|1 3D} ; Appearance
+  BackColor As OLE_COLOR = &H8000000F ; Appearance
+  BorderStyle As Integer = 1 {0 None|1 Fixed Single} ; Appearance
+  Caption As String ; Appearance
+  ClipControls As Boolean = True ; Behavior d
+  Enabled As Boolean = True ; Behavior
+  ForeColor As OLE_COLOR = &H80000012 ; Appearance
+  HelpContextID As Long = 0 ; Misc
+  TabIndex As Integer = 0 ; Behavior
+  on Click()
+  on DblClick()
+
+group ScrollBar
+  with Control, Focus, Keys, Window, Drag, Directed
+  Enabled As Boolean = True ; Behavior
+  LargeChange As Integer = 1 ; Behavior
+  Max As Integer = 32767 ; Behavior
+  Min As Integer = 0 ; Behavior
+  MouseIcon As stdole.StdPicture ; Misc
+  MousePointer As Integer = 0 {0 Default|1 Arrow|2 Cross|3 I-Beam|4 Icon|5 Size|6 Size NE SW|7 Size N S|8 Size NW SE|9 Size W E|10 Up Arrow|11 Hourglass|12 No Drop|13 Arrow and Hourglass|14 Arrow and Question|15 Size All|99 Custom} ; Misc
+  SmallChange As Integer = 1 ; Behavior
+  Value As Integer = 0 ; Misc
+  on Change()
+  on Scroll()
+
+class HScrollBar 0 - Value
+  with ScrollBar
+  Height As Single = 0 -> 12.75 ; Position
+
+class VScrollBar 0 - Value
+  with ScrollBar
+  Width As Single = 0 -> 12.75 ; Position
+  Height As Single = 0 -> 60.75 ; Position
+
+class Image 0 - Picture
+  with Control, Mouse, Drag, Drop, Data
+  Appearance As Integer = 1 {0 Flat|1 3D} ; Appearance
+  BorderStyle As Integer = 0 {0 None|1 Fixed Single} ; Appearance
+  Enabled As Boolean = True ; Behavior
+  Picture As stdole.StdPicture ; Appearance
+  Stretch As Boolean = False ; Behavior
+  do Refresh()
+  on Click()
+  on DblClick()
+
+class Label 0 - Caption
+  with Control, Mouse, Font, Drag, Drop, Data, Directed
+  Alignment As Integer = 0 {0 Left Justify|1 Right Justify|2 Center} ; Appearance
+  Appearance As Integer = 1 {0 Flat|1 3D} ; Appearance
+  AutoSize As Boolean = False ; Position
+  BackColor As OLE_COLOR = &H8000000F ; Appearance
+  BackStyle As Integer = 1 {0 Transparent|1 Opaque} ; Appearance
+  BorderStyle As Integer = 0 {0 None|1 Fixed Single} ; Appearance
+  Caption As String ; Appearance
+  Enabled As Boolean = True ; Behavior
+  ForeColor As OLE_COLOR = &H80000012 ; Appearance
+  TabIndex As Integer = 0 ; Behavior
+  UseMnemonic As Boolean = True ; Misc
+  WordWrap As Boolean = False ; Behavior
+  do Refresh()
+  on Change()
+  on Click()
+  on DblClick()
+
+class Line 0 -
+  with Named
+  BorderColor As OLE_COLOR = &H80000008 ; Appearance
+  BorderStyle As Integer = 1 {0 Transparent|1 Solid|2 Dash|3 Dot|4 Dash-Dot|5 Dash-Dot-Dot|6 Inside Solid} ; Appearance
+  BorderWidth As Integer = 1 ; Appearance
+  Container As Object ; Misc or
+  DrawMode As Integer = 13 {1 Blackness|2 Not Merge Pen|3 Mask Not Pen|4 Not Copy Pen|5 Mask Pen Not|6 Invert|7 Xor Pen|8 Not Mask Pen|9 Mask Pen|10 Not Xor Pen|11 Nop|12 Merge Not Pen|13 Copy Pen|14 Merge Pen Not|15 Merge Pen|16 Whiteness} ; Appearance
+  Visible As Boolean = True ; Behavior
+  X1 As Single = 0 ; Position
+  X2 As Single = 0 -> 60.75 ; Position
+  Y1 As Single = 0 ; Position
+  Y2 As Single = 0 -> 24.75 ; Position
+  do Refresh()
+  do ZOrder([Position As Variant])
+
+class ListBox 0 - Text
+  with Control, Focus, Keys, Mouse, Window, Font, Drag, Drop, Data, Directed
+  Appearance As Integer = 1 {0 Flat|1 3D} ; Appearance
+  BackColor As OLE_COLOR = &H80000005 ; Appearance
+  Columns As Integer = 0 ; Behavior
+  Enabled As Boolean = True ; Behavior
+  ForeColor As OLE_COLOR = &H80000008 ; Appearance
+  IntegralHeight As Boolean = True ; Behavior d
+  ItemData(Index As Integer) As Long ; List
+  List(Index As Integer) As String ; List
+  ListCount As Integer ; List or
+  ListIndex As Integer = -1 ; List r
+  MultiSelect As Integer = 0 {0 None|1 Simple|2 Extended} ; Behavior d
+  NewIndex As Integer ; List or
+  SelCount As Integer ; List or
+  Selected(Index As Integer) As Boolean ; List r
+  Sorted As Boolean = False ; Behavior d
+  Style As Integer = 0 {0 Standard|1 Checkbox} ; Appearance d
+  Text As String ; Misc r
+  TopIndex As Integer = 0 ; List r
+  do AddItem(Item As String, [Index As Variant])
+  do Clear()
+  do RemoveItem(Index As Integer)
+  on Click()
+  on DblClick()
+  on ItemCheck(Item As Integer)
+  on Scroll()
+
+class Menu 0 - Enabled
+  with Named
+  Caption As String ; Appearance
+  Checked As Boolean = False ; Appearance
+  Enabled As Boolean = True ; Behavior
+  HelpContextID As Long = 0 ; Misc
+  NegotiatePosition As Integer = 0 {0 None|1 Left|2 Middle|3 Right} ; Appearance d
+  Shortcut As String ; Misc d
+  Visible As Boolean = True ; Behavior
+  WindowList As Boolean = False ; Behavior d
+  on Click()
+
+class OptionButton 0 - Value
+  with Control, Focus, Keys, Mouse, Window, Font, Drag, Drop, Directed
+  Alignment As Integer = 0 {0 Left Justify|1 Right Justify} ; Appearance
+  Appearance As Integer = 1 {0 Flat|1 3D} ; Appearance
+  BackColor As OLE_COLOR = &H8000000F ; Appearance
+  Caption As String ; Appearance
+  DisabledPicture As stdole.StdPicture ; Appearance
+  DownPicture As stdole.StdPicture ; Appearance
+  Enabled As Boolean = True ; Behavior
+  ForeColor As OLE_COLOR = &H80000012 ; Appearance
+  MaskColor As OLE_COLOR = &H00C0C0C0 ; Behavior
+  Picture As stdole.StdPicture ; Appearance
+  Style As Integer = 0 {0 Standard|1 Graphical} ; Appearance d
+  UseMaskColor As Boolean = False ; Behavior
+  Value As Boolean = False ; Misc
+  on Click()
+  on DblClick()
+
+class PictureBox 0 - Picture
+  with Control, Focus, Keys, Mouse, Window, Font, Canvas, Drag, Drop, Data, Directed
+  Align As Integer = 0 {0 None|1 Align Top|2 Align Bottom|3 Align Left|4 Align Right} ; Position
+  Appearance As Integer = 1 {0 Flat|1 3D} ; Appearance
+  AutoSize As Boolean = False ; Position
+  BackColor As OLE_COLOR = &H8000000F ; Appearance
+  BorderStyle As Integer = 1 {0 None|1 Fixed Single} ; Appearance
+  Enabled As Boolean = True ; Behavior
+  ForeColor As OLE_COLOR = &H80000012 ; Appearance
+  on Change()
+  on Click()
+  on DblClick()
+  on Resize()
+
+class Shape 0 - Shape
+  with Named, Place
+  BackColor As OLE_COLOR = &H80000005 ; Appearance
+  BackStyle As Integer = 0 {0 Transparent|1 Opaque} ; Appearance
+  BorderColor As OLE_COLOR = &H80000008 ; Appearance
+  BorderStyle As Integer = 1 {0 Transparent|1 Solid|2 Dash|3 Dot|4 Dash-Dot|5 Dash-Dot-Dot|6 Inside Solid} ; Appearance
+  BorderWidth As Integer = 1 ; Appearance
+  DrawMode As Integer = 13 {1 Blackness|2 Not Merge Pen|3 Mask Not Pen|4 Not Copy Pen|5 Mask Pen Not|6 Invert|7 Xor Pen|8 Not Mask Pen|9 Mask Pen|10 Not Xor Pen|11 Nop|12 Merge Not Pen|13 Copy Pen|14 Merge Pen Not|15 Merge Pen|16 Whiteness} ; Appearance
+  FillColor As OLE_COLOR = &H00000000 ; Appearance
+  FillStyle As Integer = 1 {0 Solid|1 Transparent|2 Horizontal Line|3 Vertical Line|4 Upward Diagonal|5 Downward Diagonal|6 Cross|7 Diagonal Cross} ; Appearance
+  Shape As Integer = 0 {0 Rectangle|1 Square|2 Oval|3 Circle|4 Rounded Rectangle|5 Rounded Square} ; Appearance
+  do Refresh()
+
+class TextBox 0 - Text
+  with Control, Focus, Keys, Mouse, Window, Font, Drag, Drop, Data, Directed
+  Alignment As Integer = 0 {0 Left Justify|1 Right Justify|2 Center} ; Appearance
+  Appearance As Integer = 1 {0 Flat|1 3D} ; Appearance
+  BackColor As OLE_COLOR = &H80000005 ; Appearance
+  BorderStyle As Integer = 1 {0 None|1 Fixed Single} ; Appearance
+  Enabled As Boolean = True ; Behavior
+  ForeColor As OLE_COLOR = &H80000008 ; Appearance
+  HideSelection As Boolean = True ; Behavior d
+  Locked As Boolean = False ; Behavior
+  MaxLength As Long = 0 ; Behavior
+  MultiLine As Boolean = False ; Behavior d
+  PasswordChar As String ; Behavior
+  ScrollBars As Integer = 0 {0 None|1 Horizontal|2 Vertical|3 Both} ; Appearance d
+  SelLength As Long = 0 ; Misc r
+  SelStart As Long = 0 ; Misc r
+  SelText As String ; Misc r
+  Text As String ; Misc
+  on Change()
+  on Click()
+  on DblClick()
+
+class Timer 0 - Enabled
+  with Named
+  Enabled As Boolean = True ; Behavior
+  Interval As Long = 0 ; Behavior
+  Left As Single = 0 ; Position
+  Top As Single = 0 ; Position
+  on Timer()

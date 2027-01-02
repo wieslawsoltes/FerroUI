@@ -1,6 +1,7 @@
 //! The parser.
 
 mod declarations;
+mod drawing;
 mod expressions;
 mod statements;
 

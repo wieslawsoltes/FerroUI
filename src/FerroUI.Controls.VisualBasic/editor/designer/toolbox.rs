@@ -14,6 +14,28 @@ use ferroui_visualbasic_forms::{ItemClass, Schema};
 use std::cell::Cell;
 use std::rc::{Rc, Weak};
 
+/// The controls in their order in Visual Basic 6.
+const CLASSIC: [&str; 18] = [
+    "PictureBox",
+    "Label",
+    "TextBox",
+    "Frame",
+    "CommandButton",
+    "CheckBox",
+    "OptionButton",
+    "ComboBox",
+    "ListBox",
+    "HScrollBar",
+    "VScrollBar",
+    "Timer",
+    "DriveListBox",
+    "DirListBox",
+    "FileListBox",
+    "Shape",
+    "Line",
+    "Image",
+];
+
 /// The controls in their order in Office.
 const TOOLS: [&str; 14] = [
     "Label",
@@ -67,7 +89,8 @@ impl Toolbox {
         let view = WrapPanel::new();
         view.set_margin(Thickness::uniform(4.0));
         view.set_vertical_alignment(VerticalAlignment::Top);
-        let classes = TOOLS.iter().filter_map(|name| Schema::office().class(name)).map(Some);
+        let office = TOOLS.iter().filter_map(|name| Schema::office().class(name));
+        let classes = office.chain(CLASSIC.iter().filter_map(|name| Schema::classic().class(name))).map(Some);
         let mut buttons = Vec::new();
         for class in std::iter::once(None).chain(classes) {
             let (icon, name) =
@@ -100,7 +123,19 @@ impl Toolbox {
         }
         let this = Rc::new(Self { view, buttons, tool: Cell::new(None), is_kept: Cell::new(false) });
         this.show();
+        this.offer(false);
         this
+    }
+
+    /// Shows the controls for forms of Visual Basic 6, or those for forms of Office.
+    pub fn offer(&self, is_classic: bool) {
+        for (class, button) in &self.buttons {
+            button.set_is_visible(class.is_none_or(|own| own.is_classic() == is_classic));
+        }
+        if self.tool.get().is_some_and(|own| own.is_classic() != is_classic) {
+            self.tool.set(None);
+            self.show();
+        }
     }
 
     pub fn control(&self) -> Ref<Control> {
@@ -108,9 +143,13 @@ impl Toolbox {
     }
 
     fn show(&self) {
-        let chosen = self.tool.get().map(|own| own.name);
+        let chosen = self.tool.get();
         for (class, button) in &self.buttons {
-            button.set_is_checked(Some(class.map(|own| own.name) == chosen));
+            button.set_is_checked(Some(match (class, chosen) {
+                (Some(own), Some(chosen)) => std::ptr::eq(*own, chosen),
+                (None, None) => true,
+                _ => false,
+            }));
         }
     }
 }

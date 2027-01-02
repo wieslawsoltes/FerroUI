@@ -24,68 +24,77 @@ fn shift_of(keys: KeyModifiers) -> i16 {
         | i16::from(keys.contains(KeyModifiers::ALT)) << 2
 }
 
+const LETTERS: [Key; 26] = [
+    Key::A,
+    Key::B,
+    Key::C,
+    Key::D,
+    Key::E,
+    Key::F,
+    Key::G,
+    Key::H,
+    Key::I,
+    Key::J,
+    Key::K,
+    Key::L,
+    Key::M,
+    Key::N,
+    Key::O,
+    Key::P,
+    Key::Q,
+    Key::R,
+    Key::S,
+    Key::T,
+    Key::U,
+    Key::V,
+    Key::W,
+    Key::X,
+    Key::Y,
+    Key::Z,
+];
+const DIGITS: [Key; 10] = [Key::D0, Key::D1, Key::D2, Key::D3, Key::D4, Key::D5, Key::D6, Key::D7, Key::D8, Key::D9];
+const PAD: [Key; 10] = [
+    Key::NumPad0,
+    Key::NumPad1,
+    Key::NumPad2,
+    Key::NumPad3,
+    Key::NumPad4,
+    Key::NumPad5,
+    Key::NumPad6,
+    Key::NumPad7,
+    Key::NumPad8,
+    Key::NumPad9,
+];
+const FUNCTIONS: [Key; 16] = [
+    Key::F1,
+    Key::F2,
+    Key::F3,
+    Key::F4,
+    Key::F5,
+    Key::F6,
+    Key::F7,
+    Key::F8,
+    Key::F9,
+    Key::F10,
+    Key::F11,
+    Key::F12,
+    Key::F13,
+    Key::F14,
+    Key::F15,
+    Key::F16,
+];
+
+/// The keys in a row that have codes one after the other, and the first of these.
+const ROWS: [(&[Key], i32); 4] = [(&LETTERS, 65), (&DIGITS, 48), (&PAD, 96), (&FUNCTIONS, 112)];
+
+/// The key of a letter, a digit or a function with a code of Windows.
+pub(super) fn key_of(code: i32) -> Option<Key> {
+    ROWS.iter().find_map(|(keys, first)| keys.get(usize::try_from(code - first).ok()?).copied())
+}
+
 /// The number of a key as Windows has it.
 fn code_of(key: Key) -> i32 {
-    const LETTERS: [Key; 26] = [
-        Key::A,
-        Key::B,
-        Key::C,
-        Key::D,
-        Key::E,
-        Key::F,
-        Key::G,
-        Key::H,
-        Key::I,
-        Key::J,
-        Key::K,
-        Key::L,
-        Key::M,
-        Key::N,
-        Key::O,
-        Key::P,
-        Key::Q,
-        Key::R,
-        Key::S,
-        Key::T,
-        Key::U,
-        Key::V,
-        Key::W,
-        Key::X,
-        Key::Y,
-        Key::Z,
-    ];
-    const DIGITS: [Key; 10] = [Key::D0, Key::D1, Key::D2, Key::D3, Key::D4, Key::D5, Key::D6, Key::D7, Key::D8, Key::D9];
-    const PAD: [Key; 10] = [
-        Key::NumPad0,
-        Key::NumPad1,
-        Key::NumPad2,
-        Key::NumPad3,
-        Key::NumPad4,
-        Key::NumPad5,
-        Key::NumPad6,
-        Key::NumPad7,
-        Key::NumPad8,
-        Key::NumPad9,
-    ];
-    const FUNCTIONS: [Key; 16] = [
-        Key::F1,
-        Key::F2,
-        Key::F3,
-        Key::F4,
-        Key::F5,
-        Key::F6,
-        Key::F7,
-        Key::F8,
-        Key::F9,
-        Key::F10,
-        Key::F11,
-        Key::F12,
-        Key::F13,
-        Key::F14,
-        Key::F15,
-        Key::F16,
-    ];
-    for (keys, first) in [(&LETTERS[..], 65), (&DIGITS[..], 48), (&PAD[..], 96), (&FUNCTIONS[..], 112)] {
+    for (keys, first) in ROWS {
         if let Some(at) = keys.iter().position(|own| *own == key) {
             return first + at as i32;
         }
@@ -177,8 +186,14 @@ impl FormHost {
 
     /// The arguments of an event of the mouse.
     fn place_for(&self, control: &FormControl, e: &PointerEventArgs, button: i16) -> Vec<Value> {
-        let point = e.get_position(Some(control));
-        let scale = control.item().map_or(super::look::PIXELS, |item| self.scale_of(&item));
+        let mut point = e.get_position(Some(control));
+        let item = control.item();
+        let scale = item.as_ref().map_or(super::look::PIXELS, |item| self.scale_of(item));
+        if item.is_some_and(|item| item.canvas().is_some()) {
+            // What a program draws on has its places inside the edges.
+            let inside = control.content_place();
+            point = Point::new(point.x - inside.x, point.y - inside.y);
+        }
         let keys = shift_of(e.key_modifiers());
         let number = |own: f64| Value::Single((own / scale) as f32);
         vec![Value::Integer(button), Value::Integer(keys), number(point.x), number(point.y)]
@@ -188,9 +203,9 @@ impl FormHost {
         let Some(control) = control_of(e).filter(|_| !self.is_design()) else { return };
         let Some(item) = control.item().filter(|item| self.is_enabled(item)) else { return };
         // The focus goes first, and the procedures of the control that loses it can keep it.
-        let keeps = item.class().name == "CommandButton" && !item.flag("TakeFocusOnClick");
+        let keeps = item.role() == "CommandButton" && !item.flag("TakeFocusOnClick");
         self.keeps_focus.set(keeps);
-        if item.class().has_event("Enter") && !item.class().is_container() && !keeps {
+        if item.is_focusable() && !keeps {
             self.focus(&item);
             if self.form.active().as_ref() != Some(&item) {
                 e.set_handled(true);
@@ -290,6 +305,10 @@ impl FormHost {
             _ if keys == KeyModifiers::CONTROL && (65..=90).contains(&code) => code - 64,
             _ => 0,
         };
+        if self.press_shortcut(e.key, keys) {
+            e.set_handled(true);
+            return;
+        }
         if character != 0 && self.give_key(&item, "KeyPress", character, None).is_none() {
             e.set_handled(true);
             return;
@@ -347,6 +366,17 @@ impl FormHost {
         }
     }
 
+    /// Runs the entry of a menu that has these keys.
+    fn press_shortcut(self: &Rc<Self>, key: Key, keys: KeyModifiers) -> bool {
+        if !self.form.is_classic() {
+            return false;
+        }
+        let is_it = |own: &FormItem| own.role() == "Menu" && super::menu::keys_of(&own.text("Shortcut")) == Some((key, keys));
+        let Some(item) = self.form.controls().into_iter().find(|own| is_it(own) && self.is_enabled(own)) else { return false };
+        self.click(&item);
+        true
+    }
+
     /// The row after the chosen one that begins with a letter.
     fn find_row(self: &Rc<Self>, control: &FormControl, item: &FormItem, text: &str) {
         if !item.has_rows() || text.starts_with(' ') || item.whole("MatchEntry") == 2 || item.flag("Locked") {
@@ -375,7 +405,7 @@ impl FormHost {
     /// What a key does in a control, when no procedure of the program had it. Says whether it did
     /// something.
     fn use_key(self: &Rc<Self>, control: &Ref<FormControl>, item: &FormItem, key: Key, keys: KeyModifiers) -> bool {
-        let class = item.class().name;
+        let class = item.role();
         let is_plain = keys == KeyModifiers::NONE;
         let (is_shifted, has_control) = (keys.contains(KeyModifiers::SHIFT), keys.contains(KeyModifiers::CONTROL));
         if keys.contains(KeyModifiers::ALT) {
@@ -384,7 +414,8 @@ impl FormHost {
                 return true;
             }
             let letter = code_of(key);
-            return (48..=90).contains(&letter) && self.press_letter(letter as u8 as char);
+            let letter = u8::try_from(letter).ok().filter(|_| (48..=90).contains(&letter)).map(char::from);
+            return letter.is_some_and(|letter| self.press_letter(letter) || self.menus.open(&self.form, letter));
         }
         if let Some(list) = self.open_list() {
             match key {
@@ -422,6 +453,11 @@ impl FormHost {
                 return has_control;
             }
             Key::Enter => {
+                if item.class().name == "DirListBox" {
+                    let (item, row) = (item.clone(), item.rows().current());
+                    self.act(move |machine| row.map_or(Ok(Value::Empty), |row| item.open_folder(machine, row)));
+                    return true;
+                }
                 self.press_default(item);
                 return true;
             }
@@ -544,7 +580,7 @@ impl FormHost {
     /// Ctrl+Tab: the next page of the control around the focus.
     fn move_page(self: &Rc<Self>, is_forward: bool) -> bool {
         let Some(active) = self.form.active() else { return false };
-        let pages = std::iter::successors(Some(active), FormItem::parent).find(|own| own.class().name == "MultiPage");
+        let pages = std::iter::successors(Some(active), FormItem::parent).find(|own| own.role() == "MultiPage");
         let Some(pages) = pages else { return false };
         let count = pages.children().len() as i32;
         let at = pages.whole("Value") + if is_forward { 1 } else { -1 };
@@ -556,7 +592,7 @@ impl FormHost {
 
     /// What Enter does: the button with the focus, the default button, or the next control.
     fn press_default(self: &Rc<Self>, item: &FormItem) {
-        let button = if item.class().name == "CommandButton" { Some(item.clone()) } else { self.default_button() };
+        let button = if item.role() == "CommandButton" { Some(item.clone()) } else { self.default_button() };
         match button {
             Some(button) => self.click_button(button),
             None => self.move_focus(true),
@@ -565,7 +601,7 @@ impl FormHost {
 
     /// What Escape does: the button with `Cancel`.
     fn press_cancel(self: &Rc<Self>) {
-        let is_it = |own: &FormItem| own.class().name == "CommandButton" && own.flag("Cancel") && own.can_take_focus();
+        let is_it = |own: &FormItem| own.role() == "CommandButton" && own.flag("Cancel") && own.can_take_focus();
         if let Some(button) = self.form.controls().into_iter().find(is_it) {
             self.click_button(button);
         }
@@ -593,7 +629,7 @@ impl FormHost {
         let order = self.order();
         let all = self.form.controls();
         for item in &all {
-            let Some(at) = item.children().iter().position(|own| matches!(own.class().name, "Page" | "Tab") && is_it(own)) else {
+            let Some(at) = item.children().iter().position(|own| matches!(own.role(), "Page" | "Tab") && is_it(own)) else {
                 continue;
             };
             let item = item.clone();
@@ -601,11 +637,12 @@ impl FormHost {
             return true;
         }
         let Some(item) = all.into_iter().find(|own| is_it(own) && self.is_enabled(own)) else { return false };
-        match item.class().name {
+        match item.role() {
             "Label" => {
-                // The first one behind the label.
+                // The first one behind the label. In Visual Basic 6 the whole form has one order.
                 let index = (item.parent(), item.whole("TabIndex"));
-                let next = order.iter().find(|own| own.parent() == index.0 && own.whole("TabIndex") >= index.1);
+                let is_near = |own: &FormItem| item.is_classic() || own.parent() == index.0;
+                let next = order.iter().find(|own| is_near(own) && own.whole("TabIndex") >= index.1);
                 if let Some(next) = next {
                     self.focus(next);
                 }
@@ -624,19 +661,19 @@ impl FormHost {
     pub(super) fn order(&self) -> Vec<FormItem> {
         fn collect(own: &FormItem, all: &mut Vec<FormItem>) {
             let mut children = own.children().clone();
-            if own.class().name == "MultiPage" {
+            if own.role() == "MultiPage" {
                 children = own.shown_part().into_iter().collect();
             } else {
                 children.sort_by_key(|own| own.whole("TabIndex"));
             }
             for child in children {
-                if matches!(child.class().name, "Tab" | "Label" | "Image") {
+                if matches!(child.role(), "Tab" | "Label" | "Image") || !child.is_shown_in_place() {
                     continue;
                 }
                 if child.class().property("Visible").is_some() && !(child.flag("Visible") && child.flag("Enabled")) {
                     continue;
                 }
-                if child.class().has_event("Enter") && !child.class().is_container() {
+                if child.is_focusable() {
                     all.push(child.clone());
                 }
                 collect(&child, all);
@@ -644,6 +681,9 @@ impl FormHost {
         }
         let mut all = Vec::new();
         collect(&self.form, &mut all);
+        if self.form.is_classic() {
+            all.sort_by_key(|own| own.whole("TabIndex"));
+        }
         all
     }
 
@@ -672,15 +712,15 @@ impl FormHost {
     fn move_in_group(self: &Rc<Self>, item: &FormItem, is_forward: bool) {
         let parent = item.parent();
         let mut beside: Vec<FormItem> = self.order().into_iter().filter(|own| own.parent() == parent).collect();
-        if item.class().name == "OptionButton" {
+        if item.role() == "OptionButton" {
             let group = item.text("GroupName");
-            beside.retain(|own| own.class().name == "OptionButton" && own.text("GroupName").eq_ignore_ascii_case(&group));
+            beside.retain(|own| own.role() == "OptionButton" && own.text("GroupName").eq_ignore_ascii_case(&group));
         }
         let Some(at) = beside.iter().position(|own| own == item) else { return };
         let count = beside.len();
         let next = beside[if is_forward { (at + 1) % count } else { (at + count - 1) % count }].clone();
         self.focus(&next);
-        if next.class().name == "OptionButton" && !next.flag("Locked") {
+        if next.role() == "OptionButton" && !next.flag("Locked") {
             self.act(move |machine| next.use_value(machine, Value::TRUE));
         }
     }
@@ -738,7 +778,7 @@ impl FormControl {
             self.state.pressed.set(Some(part));
             let value = self.bar(part.1).map_or(0.0, |bar| bar.value);
             self.state.from.set((at, value));
-            if item.class().name == "ComboBox" {
+            if item.role() == "ComboBox" {
                 host.toggle_list(&self.to_ref(), &item);
                 self.state.pressed.set(None);
                 self.invalidate_visual();
@@ -749,7 +789,7 @@ impl FormControl {
                 self.hold(item.whole("Delay"));
             }
         } else {
-            self.state.is_pressed.set(!self.state.is_second.get() || item.class().name != "CommandButton");
+            self.state.is_pressed.set(!self.state.is_second.get() || item.role() != "CommandButton");
         }
         self.state.is_hot.set(true);
         e.pointer().capture(Some(&self.to_ref().upcast()));
@@ -759,7 +799,7 @@ impl FormControl {
     /// What a part of a scroll bar or a spin button does once.
     fn press_part(&self, (part, is_vertical): (BarPart, bool)) {
         let (Some(item), Some(host)) = (self.item(), self.host()) else { return };
-        match item.class().name {
+        match item.role() {
             "ScrollBar" | "SpinButton" => {
                 let (small, large) = (item.whole("SmallChange").max(1), item.whole("LargeChange").max(1));
                 let step = match part {
@@ -811,7 +851,7 @@ impl FormControl {
             let (from, value) = self.state.from.get();
             if let Some(bar) = self.bar(is_vertical) {
                 let value = Bar { value, ..bar }.dragged(Vector::new(at.x - from.x, at.y - from.y));
-                if item.class().name == "ScrollBar" {
+                if item.role() == "ScrollBar" {
                     let turn = if item.whole("Min") > item.whole("Max") { -1.0 } else { 1.0 };
                     let value = (value * turn).round() as i32;
                     host.act_last("Scroll", move |machine| item.use_scroll(machine, value));
@@ -842,20 +882,20 @@ impl FormControl {
             e.set_handled(true);
         }
         if let Some((BarPart::Thumb, _)) = pressed {
-            if item.class().name == "ScrollBar" && f64::from(item.whole("Value")).abs() != self.state.from.get().1.abs() {
+            if item.role() == "ScrollBar" && f64::from(item.whole("Value")).abs() != self.state.from.get().1.abs() {
                 host.act(move |machine| item.finish_scroll(machine));
             }
             return;
         }
         let is_inside = Rect::from_size(self.bounds().size()).contains(at);
         if was_pressed && is_inside {
-            match item.class().name {
+            match item.role() {
                 "MultiPage" | "TabStrip" => {
                     if self.tab_at(at).is_some() {
                         host.act(move |machine| item.raise(machine, "Click", Vec::new()));
                     }
                 }
-                "ListBox" | "TextBox" | "ComboBox" | "ScrollBar" | "SpinButton" => {}
+                "ListBox" | "TextBox" | "ComboBox" | "ScrollBar" | "SpinButton" | "Line" | "Shape" => {}
                 _ => host.click(&item),
             }
         }

@@ -313,6 +313,30 @@ fn conditions_choose_lines() {
 }
 
 #[test]
+fn statements_that_draw_are_calls() {
+    let lines = "Line (1, 2)-Step(3, 4), vbRed, BF\nMe.Line -(5, 6)\nPicture1.Circle Step(1, 2), 3, , 0, x\n\
+                 PSet (1, 2)\nScale (0, 10)-(10, 0)\nScale\nLine (1)\nline(1, 2) = 5\nMove 1, 2";
+    let (statements, errors) = parse_statements(lines, &ParseOptions::default());
+    assert_eq!(errors, []);
+    let count = |at: usize| match &statements[at].kind {
+        StatementKind::Call(Expression { kind: ExpressionKind::Call(callee, arguments), .. }) => {
+            assert!(matches!(callee.kind, ExpressionKind::Name(_) | ExpressionKind::Member(..)));
+            let flags = match &arguments[0].value {
+                Some(Expression { kind: ExpressionKind::Literal(Literal::Integer(flags)), .. }) => *flags,
+                _ => -1,
+            };
+            (flags, arguments.len())
+        }
+        StatementKind::Call(_) => (-1, 0),
+        _ => (-2, 0),
+    };
+    let counts: Vec<(i16, usize)> = (0..statements.len()).map(count).collect();
+    assert_eq!(counts, [(4 + 8 + 16, 6), (2, 5), (1, 7), (0, 3), (0, 5), (-1, 0), (-1, 1), (-2, 0), (1, 2)]);
+    let (_, errors) = parse_statements("Line (1, 2)-(3, 4), , C", &ParseOptions::default());
+    assert_eq!(errors[0].message, "Expected: B or BF");
+}
+
+#[test]
 fn a_line_is_written_as_in_office() {
     let names = ["Total", "MsgBox", "Range", "Value"];
     let casing = |name: &str| names.iter().find(|known| is_same_name(known, name)).map(|known| (*known).into());
@@ -324,6 +348,7 @@ fn a_line_is_written_as_in_office() {
         ("print #1,a;b", "Print #1, a; b"),
         ("for i=1 to 10 step-1", "For i = 1 To 10 Step -1"),
         ("  done:", "  done:"),
+        ("me.line(0,-1)-step( 5,x-1 ) ,,bf", "Me.Line(0, -1)-Step(5, x - 1), , bf"),
         ("dim s$,t as string*5", "Dim s$, t As String * 5"),
         ("a=b _", "a = b _"),
         ("if(a)then", "If (a) Then"),

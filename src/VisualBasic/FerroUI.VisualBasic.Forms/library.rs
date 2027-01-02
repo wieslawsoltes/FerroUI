@@ -29,7 +29,7 @@ pub fn forms_library() -> Rc<Library> {
 }
 
 /// The object that a member belongs to.
-fn with_item<T>(call: &mut Call<'_>, work: impl FnOnce(&mut Call<'_>, &FormItem) -> Outcome<T>) -> Outcome<T> {
+pub(crate) fn with_item<T>(call: &mut Call<'_>, work: impl FnOnce(&mut Call<'_>, &FormItem) -> Outcome<T>) -> Outcome<T> {
     let this = call.this.clone().ok_or_else(|| Fault::error(91))?;
     let item = this.downcast::<FormItem>().ok_or_else(|| Fault::error(438))?;
     work(call, item)
@@ -115,7 +115,7 @@ fn add_setter(builder: &mut ClassBuilder<'_, FormItem>, property: &'static Prope
 }
 
 /// Runs a method of a control.
-fn method(call: &mut Call<'_>, item: &FormItem, name: &str) -> Outcome {
+pub(crate) fn method(call: &mut Call<'_>, item: &FormItem, name: &str) -> Outcome {
     let task = |task: Task| {
         item.tell(Change::Task(task));
         Ok(Value::Empty)
@@ -329,8 +329,7 @@ fn add_functions(library: &mut Library) {
         module
             .function("Load(Object As Object)", |call| {
                 let form = form(call)?;
-                load(call.machine, &form);
-                Ok(Value::Empty)
+                load(call.machine, &form)
             })
             .function("Unload(Object As Object)", |call| {
                 let form = form(call)?;
@@ -352,7 +351,7 @@ fn add_functions(library: &mut Library) {
                 if form.downcast::<FormItem>().is_none() {
                     return Err(Fault::error(424));
                 }
-                load(call.machine, &form);
+                load(call.machine, &form)?;
                 Ok(form.into())
             })
             .items(|machine, _| {

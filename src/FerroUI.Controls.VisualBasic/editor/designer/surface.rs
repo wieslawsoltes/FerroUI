@@ -1,7 +1,7 @@
 //! What is above a form while it is designed: the frame of its window, the marks of the selected
 //! controls, and what the pointer and the keys do.
 
-use super::{FormWindow, ORIGIN, TITLE};
+use super::{FormWindow, TITLE};
 use crate::editor::{layout, VisualBasicCommand};
 use crate::forms::{lay_out_title, pen, pen_with, FormHost, PIXELS};
 use crate::style::brush;
@@ -62,6 +62,13 @@ enum Drag {
         handle: Handle,
         from: Point,
         starts: Vec<(FormItem, [f64; 4])>,
+    },
+    /// An end of a line.
+    End {
+        item: FormItem,
+        is_last: bool,
+        from: Point,
+        start: [[f64; 2]; 2],
     },
 }
 
@@ -125,19 +132,43 @@ fn between(one: Point, two: Point) -> Rect {
 /// The control at a place of the canvas, the one in front of the others.
 pub(super) fn item_at(window: &FormWindow, point: Point) -> Option<FormItem> {
     fn find(host: &FormHost, item: &FormItem, point: Point) -> Option<FormItem> {
-        if !host.place_of(item)?.contains(point) {
+        let place = host.place_of(item)?;
+        if let Some(ends) = item.ends() {
+            return is_on_line(line_in(place, ends), point).then(|| item.clone());
+        }
+        if !place.contains(point) {
             return None;
         }
         let is_pages = item.class().name == "MultiPage";
         if (is_pages || item.class().is_container()) && host.room_of(item)?.contains(point) {
             let inner = if is_pages { item.shown_part().into_iter().collect() } else { item.children().clone() };
-            if let Some(found) = inner.iter().rev().find_map(|child| find(host, child, point)) {
-                return Some(found);
+            // Labels and figures of Visual Basic 6 are behind the others.
+            for is_behind in [false, true] {
+                let mut level = inner.iter().rev().filter(|own| own.is_on_surface() == is_behind);
+                if let Some(found) = level.find_map(|child| find(host, child, point)) {
+                    return Some(found);
+                }
             }
         }
         Some(item.clone())
     }
-    find(&window.host(), &window.form(), Point::new(point.x - ORIGIN.x, point.y - ORIGIN.y))
+    let origin = window.origin();
+    find(&window.host(), &window.form(), Point::new(point.x - origin.x, point.y - origin.y))
+}
+
+/// The ends of a line in the area around it.
+fn line_in(place: Rect, [from, to]: [[f64; 2]; 2]) -> [Point; 2] {
+    let (low_x, high_x) = if from[0] <= to[0] { (place.x, place.right()) } else { (place.right(), place.x) };
+    let (low_y, high_y) = if from[1] <= to[1] { (place.y, place.bottom()) } else { (place.bottom(), place.y) };
+    [Point::new(low_x, low_y), Point::new(high_x, high_y)]
+}
+
+fn is_on_line([from, to]: [Point; 2], point: Point) -> bool {
+    let (x, y) = (to.x - from.x, to.y - from.y);
+    let length = x * x + y * y;
+    let along = if length > 0.0 { ((point.x - from.x) * x + (point.y - from.y) * y) / length } else { 0.0 };
+    let along = along.clamp(0.0, 1.0);
+    (from.x + along * x - point.x).hypot(from.y + along * y - point.y) <= REACH - 1.0
 }
 
 /// The form, the frame or the page that new controls at a place are in.
@@ -185,13 +216,21 @@ impl DesignSurface {
     fn handle_at(window: &FormWindow, point: Point) -> Option<Handle> {
         let first = window.first();
         let is_form = first.class().is_form();
-        if !is_form && first.class().property("TabIndex").is_none() {
+        if !is_form && !(first.is_control() && first.has_size()) || first.ends().is_some() {
             return None;
         }
         let area = window.place_of(&first)?;
         let handles: &[Handle] = if is_form { &HANDLES_OF_FORM } else { &HANDLES };
         let is_near = |middle: Point| (point.x - middle.x).abs() <= REACH && (point.y - middle.y).abs() <= REACH;
         handles.iter().copied().find(|handle| is_near(place_of_handle(area, *handle)))
+    }
+
+    /// The end of the selected line at a place, the last one first.
+    fn end_at(window: &FormWindow, point: Point) -> Option<bool> {
+        let first = window.first();
+        let [from, to] = line_in(window.place_of(&first)?, first.ends()?);
+        let is_near = |end: Point| (point.x - end.x).abs() <= REACH && (point.y - end.y).abs() <= REACH;
+        [(to, true), (from, false)].into_iter().find(|own| is_near(own.0)).map(|own| own.1)
     }
 
     /// Whether a press at a place takes a control along. Inside of a frame it selects what is there.
@@ -202,9 +241,9 @@ impl DesignSurface {
         if !item.class().is_container() {
             return true;
         }
-        let host = window.host();
+        let (host, origin) = (window.host(), window.origin());
         let (Some(area), Some(room)) = (host.place_of(item), host.room_of(item)) else { return true };
-        let point = Point::new(point.x - ORIGIN.x, point.y - ORIGIN.y);
+        let point = Point::new(point.x - origin.x, point.y - origin.y);
         let inner =
             Rect::new(area.x + EDGE, area.y + EDGE, (area.width - 2.0 * EDGE).max(0.0), (area.height - 2.0 * EDGE).max(0.0));
         !(room.contains(point) && inner.contains(point))
@@ -231,6 +270,10 @@ impl DesignSurface {
                 owner.show_event(window, &item);
             }
             return;
+        }
+        if let Some((is_last, item)) = Self::end_at(window, point).map(|own| (own, window.first())) {
+            let Some(start) = item.ends().filter(|_| window.may_edit()) else { return };
+            return self.begin(e, Drag::End { item, is_last, from: point, start });
         }
         if let Some(handle) = Self::handle_at(window, point) {
             if !window.may_edit() {
@@ -281,7 +324,8 @@ impl DesignSurface {
 
     /// Shows the page of the tab at a place. Says whether there is a tab.
     fn show_tab(&self, window: &FormWindow, item: &FormItem, point: Point) -> bool {
-        let place = Point::new(point.x - ORIGIN.x, point.y - ORIGIN.y);
+        let origin = window.origin();
+        let place = Point::new(point.x - origin.x, point.y - origin.y);
         let Some(at) = window.host().tab_at(item, place) else { return false };
         if item.whole("Value") != at as i32 && window.may_edit() {
             let _ = item.design("Value", (at as i32).into());
@@ -340,6 +384,13 @@ impl DesignSurface {
                 }
                 window.fit();
             }
+            Drag::End { item, is_last, from, start } => {
+                let scale = window.host().scale_of(item);
+                let mut ends = *start;
+                let end = &mut ends[usize::from(*is_last)];
+                *end = [snapped(end[0] + (point.x - from.x) / scale, grid), snapped(end[1] + (point.y - from.y) / scale, grid)];
+                item.set_ends(ends);
+            }
         }
         *self.drag.borrow_mut() = Some(drag);
         self.invalidate_visual();
@@ -349,6 +400,7 @@ impl DesignSurface {
         let kind = match (self.tool.get(), Self::handle_at(window, point)) {
             (Some(_), _) => Some(StandardCursorType::Cross),
             (None, Some(handle)) => Some(cursor_of(handle)),
+            (None, None) if Self::end_at(window, point).is_some() => Some(StandardCursorType::Cross),
             (None, None) => {
                 let item = item_at(window, point);
                 item.is_some_and(|own| window.is_selected(&own) && Self::takes_along(window, &own, point))
@@ -376,7 +428,10 @@ impl DesignSurface {
                 if band.width.max(band.height) < STEP {
                     return;
                 }
-                let is_met = |own: &&FormItem| window.place_of(own).is_some_and(|place| place.intersects(band));
+                // Lines can have no width or no height.
+                let is_met = |own: &&FormItem| {
+                    own.is_control() && window.place_of(own).is_some_and(|place| place.inflate(0.5).intersects(band))
+                };
                 let found: Vec<FormItem> = within.children().iter().filter(is_met).cloned().collect();
                 before.retain(|own| !found.contains(own) && !own.class().is_form());
                 before.extend(found);
@@ -386,7 +441,11 @@ impl DesignSurface {
                 let Some(class) = self.tool.get() else { return };
                 let band = between(from, to);
                 let size = (band.width.max(band.height) >= STEP + 1.0).then(|| band.size());
-                window.insert(class, &within, band.position(), size);
+                if class.name == "Line" && size.is_some() {
+                    window.insert_line(class, &within, from, to);
+                } else {
+                    window.insert(class, &within, band.position(), size);
+                }
                 if let Some(owner) = window.owner.upgrade() {
                     owner.tool_used();
                 }
@@ -409,7 +468,7 @@ impl DesignSurface {
                     self.edit_soon(&own.pressed);
                 }
             }
-            Drag::Size { .. } => window.commit(None),
+            Drag::Size { .. } | Drag::End { .. } => window.commit(None),
         }
     }
 
@@ -434,7 +493,8 @@ impl DesignSurface {
                     window.fit();
                 }
             }
-            _ => {}
+            Drag::End { item, start, .. } => item.set_ends(start),
+            Drag::Band { .. } | Drag::Draw { .. } => {}
         }
         self.invalidate_visual();
         true
@@ -483,19 +543,21 @@ impl DesignSurface {
     fn draw(&self, context: &mut DrawingContext, window: &FormWindow) {
         let Some(form) = window.place_of(&window.form()) else { return };
         // The frame of the window, as Windows draws it.
-        let frame = Rect::new(form.x - 1.0, form.y - TITLE - 1.0, form.width + 2.0, form.height + TITLE + 2.0);
+        // The bar with the menus is between the title and the form.
+        let title = form.y - window.host().height_of_bar() - TITLE;
+        let frame = Rect::new(form.x - 1.0, title - 1.0, form.width + 2.0, form.bottom() - title + 2.0);
         let (edge, white) = (pen(0xFF70_7070, 1.0), brush(0xFFFF_FFFF));
-        context.fill_rectangle(&white, Rect::new(form.x, form.y - TITLE, form.width, TITLE), 0.0);
+        context.fill_rectangle(&white, Rect::new(form.x, title, form.width, TITLE), 0.0);
         let outline = Rect::new(frame.x + 0.5, frame.y + 0.5, frame.width - 1.0, frame.height - 1.0);
         context.draw_rectangle_outline(&edge, outline, 0.0);
         let cross = pen(0xFF00_0000, 1.0);
-        let (x, y) = ((form.right() - 20.0).floor() + 0.5, form.y - TITLE / 2.0 + 0.5);
+        let (x, y) = ((form.right() - 20.0).floor() + 0.5, title + TITLE / 2.0 + 0.5);
         context.draw_line(&cross, Point::new(x - 4.0, y - 4.5), Point::new(x + 5.0, y + 4.5));
         context.draw_line(&cross, Point::new(x + 5.0, y - 4.5), Point::new(x - 4.0, y + 4.5));
         let caption = window.form().text("Caption");
         if !caption.is_empty() && form.width > 60.0 {
             let layout = lay_out_title(&caption, form.width - 50.0);
-            layout.draw(context, Point::new(form.x + 8.0, (form.y - TITLE / 2.0 - layout.height() / 2.0).round()));
+            layout.draw(context, Point::new(form.x + 8.0, (title + TITLE / 2.0 - layout.height() / 2.0).round()));
         }
         let selection = window.selection();
         let (line, accent) = (pen(ACCENT, 1.0), brush(ACCENT));
@@ -503,11 +565,20 @@ impl DesignSurface {
             let Some(area) = window.place_of(item) else { continue };
             let is_first = at + 1 == selection.len();
             let is_form = item.class().is_form();
+            if let Some(ends) = item.ends() {
+                for end in line_in(area, ends) {
+                    let place = square(Point::new(end.x.round(), end.y.round()));
+                    context.fill_rectangle(if is_first { &white } else { &accent }, place, 0.0);
+                    let inner = Rect::new(place.x + 0.5, place.y + 0.5, place.width - 1.0, place.height - 1.0);
+                    context.draw_rectangle_outline(&line, inner, 0.0);
+                }
+                continue;
+            }
             let around = Rect::new(area.x - 0.5, area.y - 0.5, area.width + 1.0, area.height + 1.0);
             if !is_form {
                 context.draw_rectangle_outline(&line, around, 0.0);
             }
-            if !is_form && item.class().property("TabIndex").is_none() {
+            if !is_form && !(item.is_control() && item.has_size()) {
                 continue;
             }
             for handle in if is_form { &HANDLES_OF_FORM[..] } else { &HANDLES[..] } {

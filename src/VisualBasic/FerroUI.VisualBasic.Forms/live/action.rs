@@ -27,6 +27,35 @@ pub enum CloseReason {
 pub enum FormRequest {
     /// Shows a form. The program goes on at once.
     Show(FormItem),
+    /// Opens a menu over a form or a picture box. The program goes on when the user has chosen
+    /// something, and the procedure for that is done.
+    Menu(MenuRequest),
+}
+
+/// What `PopupMenu` opens.
+#[derive(Clone, Debug)]
+pub struct MenuRequest {
+    /// The form of the menu.
+    pub form: FormItem,
+    pub menu: FormItem,
+    /// The entry that is shown as the usual one.
+    pub usual: Option<FormItem>,
+    /// Where the menu begins, in points from the corner inside the form; otherwise it is where the
+    /// pointer is.
+    pub at: Option<[f64; 2]>,
+}
+
+/// The forms that are loaded, those of Microsoft Forms and those of Visual Basic 6, whether the
+/// user sees them or not.
+pub fn forms_of(machine: &mut Machine) -> Vec<FormItem> {
+    loaded_forms(machine).iter().filter_map(|own| own.downcast::<FormItem>().cloned()).collect()
+}
+
+/// The timers of a program that run, with the milliseconds after which each of them raises its event.
+pub fn timers_of(machine: &mut Machine) -> Vec<(FormItem, u32)> {
+    let controls = forms_of(machine).into_iter().filter(FormItem::is_classic).flat_map(|form| form.controls());
+    let timers = controls.filter(|own| own.class().name == "Timer" && own.flag("Enabled"));
+    timers.filter_map(|own| Some((own.clone(), u32::try_from(own.whole("Interval")).ok().filter(|time| *time > 0)?))).collect()
 }
 
 /// The forms of a program that are loaded, in the order in which they were.
@@ -49,16 +78,14 @@ pub(crate) fn loaded_forms(machine: &mut Machine) -> &mut Vec<Object> {
 }
 
 /// Runs the procedures for events, and then the rest.
-fn after(
+pub(super) fn after(
     machine: &mut Machine,
     events: Vec<Raised>,
     then: impl FnOnce(&mut Machine, Vec<Finished>) -> Outcome + 'static,
 ) -> Outcome {
     let mut planned = Vec::new();
     for raised in events {
-        let index = raised.item.index().map(Value::Integer);
-        let arguments: Vec<Value> = index.into_iter().chain(raised.arguments).collect();
-        planned.extend(machine.handlers(raised.item.connections(), raised.event, &arguments));
+        planned.extend(raised.item.handlers(machine, raised.event, &raised.arguments));
     }
     if planned.is_empty() {
         then(machine, Vec::new())
@@ -122,9 +149,7 @@ fn leave(machine: &mut Machine, form: FormItem, mut losing: Vec<FormItem>, to: O
             }
         }
         entered.reverse();
-        if let Some(state) = &form.0.form {
-            *state.active.borrow_mut() = to.as_ref().map(|to| Rc::downgrade(&to.0)).unwrap_or_default();
-        }
+        form.set_active(to.as_ref());
         form.tell(Change::Focus);
         return after(machine, entered, |_, _| Ok(Value::Empty));
     };
@@ -153,7 +178,16 @@ impl FormItem {
     pub fn can_take_focus(&self) -> bool {
         let is_there = |own: &Self| own.class().is_form() || (own.flag("Visible") && own.flag("Enabled"));
         let mut all = std::iter::successors(Some(self.clone()), Self::parent);
-        all.all(|own| is_there(&own)) && self.class().has_event("Enter")
+        all.all(|own| is_there(&own)) && (self.class().has_event("Enter") || self.is_focusable())
+    }
+
+    /// Whether controls of this class get the keys, when nothing is against it.
+    pub fn is_focusable(&self) -> bool {
+        let class = self.class();
+        if self.is_classic() {
+            return class.has_event("Validate");
+        }
+        class.has_event("Enter") && !class.is_container()
     }
 
     /// `SetDefaultTabOrder`: from top to bottom, and from left to right.
@@ -170,6 +204,9 @@ impl FormItem {
 
     /// Gives the control the focus, as `SetFocus` and the user do.
     pub fn take_focus(&self, machine: &mut Machine) -> Outcome {
+        if self.is_classic() {
+            return self.take_classic_focus(machine);
+        }
         let form = self.form();
         let from = form.active();
         if from.as_ref() == Some(self) {
@@ -217,7 +254,11 @@ impl FormItem {
         let Some(row) = row else { return Ok(Value::Empty) };
         self.choose_row(Some(row));
         let is_changed = self.select_row(row, is_selected);
-        let events = if is_changed { vec![Raised::new(self, "Change")] } else { Vec::new() };
+        let mut events = if is_changed { vec![Raised::new(self, "Change")] } else { Vec::new() };
+        if is_changed && self.is_classic() {
+            events.push(Raised { arguments: vec![Value::Integer(row as i16)], ..Raised::new(self, "ItemCheck") });
+            events.push(Raised::new(self, "Click"));
+        }
         self.after_use(machine, events, is_changed)
     }
 
@@ -232,7 +273,8 @@ impl FormItem {
                 is_changed |= self.select_row(at, false);
             }
         }
-        let events = if is_changed { vec![Raised::new(self, "Change")] } else { Vec::new() };
+        let event = if self.is_classic() { "Click" } else { "Change" };
+        let events = if is_changed { vec![Raised::new(self, event)] } else { Vec::new() };
         self.after_use(machine, events, is_changed)
     }
 
@@ -260,6 +302,10 @@ impl FormItem {
     /// The user clicks the control, or presses its key.
     pub fn click(&self, machine: &mut Machine) -> Outcome {
         let events = match self.class().name {
+            "CheckBox" if self.is_classic() => {
+                let value = i32::from(self.own_whole("Value") != 1);
+                return self.use_value(machine, Value::Long(value));
+            }
             "CheckBox" | "ToggleButton" if !self.flag("Locked") => {
                 // With a third state it comes after the one that is checked.
                 let value = match self.get("Value") {
@@ -284,17 +330,26 @@ impl FormItem {
         if matches!(self.class().name, "MultiPage" | "TabStrip") && event != "Change" {
             arguments.insert(0, Value::Long(self.whole("Value")));
         }
+        if self.is_classic() {
+            self.classic_arguments(event, &mut arguments);
+        }
         after(machine, vec![Raised { arguments, ..Raised::new(self, event) }], |_, _| Ok(Value::Empty))
     }
 
     /// Raises a double click, and says whether the procedure wants nothing else to happen.
     pub fn double_click(&self, machine: &mut Machine) -> Outcome {
+        if self.is_classic() {
+            return after(machine, vec![Raised::new(self, "DblClick")], |_, _| Ok(Value::FALSE));
+        }
         ask(machine, self, "DblClick", |_, is_refused| Ok(Value::Boolean(is_refused)))
     }
 
     /// Raises an event of the keyboard with the code of a key and the state of Shift, Ctrl and Alt,
     /// or with a character. Gives the code that the procedure leaves; 0 stands for none.
     pub fn key(&self, machine: &mut Machine, event: &'static str, code: i32, shift: Option<i16>) -> Outcome {
+        if self.is_classic() {
+            return self.classic_key(machine, event, code, shift);
+        }
         let code = ReturnValue::new("ReturnInteger", Value::Integer(code as i16));
         let arguments = std::iter::once(code.object()).chain(shift.map(Value::Integer)).collect();
         after(machine, vec![Raised { arguments, ..Raised::new(self, event) }], move |_, _| Ok(code.get()))
@@ -356,12 +411,38 @@ pub(crate) fn show(machine: &mut Machine, form: &Object, is_modal: bool) -> Outc
         item.tell(Change::Stage(Stage::Shown));
         return Ok(Value::Empty);
     }
-    load(machine, form);
-    Err(Fault::ask(if is_modal { Request::Form(form.clone()) } else { Request::Host(Rc::new(FormRequest::Show(item.clone()))) }))
+    let ask = move |form: &Object, item: &FormItem| {
+        let request =
+            if is_modal { Request::Form(form.clone()) } else { Request::Host(Rc::new(FormRequest::Show(item.clone()))) };
+        Err(Fault::ask(request))
+    };
+    let (own, shown) = (form.clone(), item.clone());
+    let when_loaded = item.when_loaded(machine, move |_| {
+        // The procedure for `Load` can have shown it, or unloaded it again.
+        if shown.stage() == Stage::Shown || !shown.is_loaded() {
+            Ok(Value::Empty)
+        } else {
+            ask(&own, &shown)
+        }
+    });
+    when_loaded.unwrap_or_else(|| {
+        add_loaded(machine, form);
+        ask(form, item)
+    })
 }
 
 /// `Load`
-pub(crate) fn load(machine: &mut Machine, form: &Object) {
+pub(crate) fn load(machine: &mut Machine, form: &Object) -> Outcome {
+    if let Some(item) = form.downcast::<FormItem>() {
+        if let Some(loaded) = item.when_loaded(machine, |_| Ok(Value::Empty)) {
+            return loaded;
+        }
+    }
+    add_loaded(machine, form);
+    Ok(Value::Empty)
+}
+
+fn add_loaded(machine: &mut Machine, form: &Object) {
     let forms = loaded_forms(machine);
     if !forms.iter().any(|own| own.is(form)) {
         forms.push(form.clone());
@@ -384,6 +465,9 @@ pub(crate) fn unload(machine: &mut Machine, form: &Object, reason: CloseReason) 
     let item = form.downcast::<FormItem>().ok_or_else(|| Fault::error(361))?;
     if !item.class().is_form() {
         return Err(Fault::error(361));
+    }
+    if item.is_classic() {
+        return super::classic::unload_classic(machine, form, reason as i16);
     }
     if item.stage() == Stage::Unloaded {
         return Ok(Value::TRUE);

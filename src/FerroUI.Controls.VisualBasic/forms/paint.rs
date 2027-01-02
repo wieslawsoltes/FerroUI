@@ -12,7 +12,6 @@ use ferroui_base::media::text_formatting::TextLayout;
 use ferroui_base::media::{DrawingContext, Geometry};
 use ferroui_base::{Point, Rect, Size};
 use ferroui_visualbasic_forms::FormItem;
-use ferroui_visualbasic_runtime::Value;
 use std::rc::Rc;
 
 /// The side of the box of a check box, in pixels.
@@ -66,7 +65,7 @@ impl Look<'_> {
         lettering(self.item, self.zoom())
     }
 
-    fn area(&self) -> Rect {
+    pub(super) fn area(&self) -> Rect {
         Rect::from_size(self.size)
     }
 
@@ -76,6 +75,19 @@ impl Look<'_> {
         } else {
             GRAY_TEXT
         }
+    }
+
+    /// The picture on the control as it is now, and not pressed or switched off ones of others.
+    fn picture(&self, is_down: bool) -> Option<Rc<Bitmap>> {
+        let other = match () {
+            () if !self.item.is_classic() => None,
+            // Other buttons have only a text.
+            () if self.item.class().property("Style").is_some() && self.item.whole("Style") != 1 => return None,
+            () if !self.is_enabled => self.pictures.of(self.item, "DisabledPicture"),
+            () if is_down => self.pictures.of(self.item, "DownPicture"),
+            () => None,
+        };
+        other.or_else(|| self.pictures.of(self.item, "Picture"))
     }
 
     fn back(&self) -> u32 {
@@ -101,8 +113,11 @@ impl Caption {
 
     /// `is_middle` puts the text into the middle from top to bottom.
     fn new(look: &Look<'_>, area: Rect, is_middle: bool) -> Self {
+        Self::with(look, area, is_middle, look.picture(look.is_pressed || look.item.is_checked() == Some(true)))
+    }
+
+    fn with(look: &Look<'_>, area: Rect, is_middle: bool, picture: Option<Rc<Bitmap>>) -> Self {
         let text = look.item.text("Caption");
-        let picture = look.pictures.of(look.item, "Picture");
         let zoom = look.zoom();
         let size = picture.as_ref().map_or(Size::default(), |own| Self::size_of_picture(own, zoom));
         let position = look.item.whole("PicturePosition");
@@ -116,7 +131,8 @@ impl Caption {
             }
         }
         let align = look.item.whole("TextAlign");
-        let align = if look.item.class().name == "CommandButton" || align == 0 { 2 } else { align };
+        let is_button = look.item.role() == "CommandButton" || is_toggle(look.item);
+        let align = if is_button || align == 0 { 2 } else { align };
         let writing = Writing { color: look.text_color(), align, wraps: look.item.flag("WordWrap"), width: space.width };
         let layout = (!text.is_empty()).then(|| look.lettering().lay_out(&text, writing));
         let key = place_of_key(&text, &look.item.text("Accelerator"));
@@ -193,7 +209,7 @@ pub(crate) fn content_size(look: &Look<'_>) -> Option<Size> {
     let zoom = look.zoom();
     let caption = |width: f64| {
         let text = item.text("Caption");
-        let wraps = item.flag("WordWrap") && item.class().name != "CommandButton";
+        let wraps = item.flag("WordWrap") && item.role() != "CommandButton";
         let writing = Writing { color: 0, align: 1, wraps, width: if wraps { width } else { 0.0 } };
         let layout = look.lettering().lay_out(&text, writing);
         let (mut size, text) = (Size::new(layout.width().ceil(), layout.height().ceil()), text);
@@ -208,7 +224,7 @@ pub(crate) fn content_size(look: &Look<'_>) -> Option<Size> {
         }
         size
     };
-    Some(match item.class().name {
+    Some(match item.role() {
         "Label" => {
             let size = caption((look.size.width - edge).max(1.0));
             Size::new(size.width + edge + 1.0, size.height + edge)
@@ -227,10 +243,10 @@ pub(crate) fn content_size(look: &Look<'_>) -> Option<Size> {
             Size::new(size.width + edge, size.height + edge)
         }
         "TextBox" | "ComboBox" => {
-            let wraps = item.class().name == "TextBox" && item.flag("MultiLine") && item.flag("WordWrap");
+            let wraps = item.role() == "TextBox" && item.flag("MultiLine") && item.flag("WordWrap");
             let width = if wraps { look.size.width - edge - 6.0 } else { 0.0 };
             let layout = look.lettering().lay_out(&item.shown_text(), Writing { color: 0, align: 1, wraps, width });
-            let button = if item.class().name == "ComboBox" { THICKNESS } else { 0.0 };
+            let button = if item.role() == "ComboBox" { THICKNESS } else { 0.0 };
             let width = if wraps { look.size.width } else { layout.width().ceil() + edge + 8.0 + button };
             Size::new(width, layout.height().ceil() + edge + 4.0)
         }
@@ -247,15 +263,21 @@ fn focus_frame(context: &mut DrawingContext, area: Rect) {
     context.draw_rectangle_outline(&dots, area.deflate(0.5), 0.0);
 }
 
+/// Whether a control with a value looks like a button that stays pressed.
+fn is_toggle(item: &FormItem) -> bool {
+    item.role() == "ToggleButton" || (item.is_classic() && item.role() == "OptionButton" && item.whole("Style") == 1)
+}
+
 /// Draws a control without those that are in it.
 pub(crate) fn paint(context: &mut DrawingContext, look: &Look<'_>) {
     if look.size.width < 1.0 || look.size.height < 1.0 {
         return;
     }
-    match look.item.class().name {
+    match look.item.role() {
         "Label" => label(context, look),
         "CommandButton" => push_button(context, look),
         "ToggleButton" => toggle_button(context, look),
+        "OptionButton" if is_toggle(look.item) => toggle_button(context, look),
         "CheckBox" | "OptionButton" => choice(context, look),
         "TextBox" | "ListBox" => {
             fill(context, look.back(), look.area());
@@ -271,6 +293,9 @@ pub(crate) fn paint(context: &mut DrawingContext, look: &Look<'_>) {
         "Frame" => frame(context, look),
         "UserForm" | "Page" => surface(context, look),
         "MultiPage" | "TabStrip" => tabs(context, look),
+        "Line" => super::drawn::line(context, look),
+        "Shape" => super::drawn::shape(context, look),
+        "Timer" => super::drawn::timer(context, look),
         _ => unknown(context, look),
     }
 }
@@ -286,7 +311,9 @@ fn label(context: &mut DrawingContext, look: &Look<'_>) {
 /// The face of a button, and its line.
 fn face_of(look: &Look<'_>, is_down: bool) -> (u32, u32) {
     let back = look.item.whole("BackColor");
-    let has_color = color_of(back) != color_of(FACE) && look.item.whole("BackStyle") != 0;
+    // In Visual Basic 6 only buttons with pictures have a color of their own.
+    let can_have_color = !look.item.is_classic() || look.item.whole("Style") == 1;
+    let has_color = color_of(back) != color_of(FACE) && look.item.whole("BackStyle") != 0 && can_have_color;
     match () {
         () if !look.is_enabled => (if has_color { color_of(back) } else { 0xFFCC_CCCC }, 0xFFBF_BFBF),
         () if is_down => (if has_color { shade(color_of(back)) } else { 0xFFCC_E4F7 }, 0xFF00_5499),
@@ -321,7 +348,7 @@ fn push_button(context: &mut DrawingContext, look: &Look<'_>) {
 }
 
 fn toggle_button(context: &mut DrawingContext, look: &Look<'_>) {
-    let is_down = look.item.get("Value") == Value::TRUE;
+    let is_down = look.item.is_checked() == Some(true);
     let (face, line) = face_of(look, is_down || look.is_pressed);
     let back = look.item.whole("BackColor");
     // Without a color of its own it looks like other buttons, although its color is that of fields.
@@ -361,7 +388,7 @@ fn parts_of_choice(look: &Look<'_>) -> (Rect, Rect) {
 fn choice(context: &mut DrawingContext, look: &Look<'_>) {
     fill(context, look.back(), look.area());
     let (place, text) = parts_of_choice(look);
-    draw_box(context, look, place, look.item.class().name == "OptionButton", &look.item.get("Value"));
+    draw_box(context, look, place, look.item.role() == "OptionButton", look.item.is_checked());
     let clip = context.push_clip(text);
     Caption::new(look, text, true).draw(context, look.text_color());
     context.pop(clip);
@@ -371,7 +398,7 @@ fn choice(context: &mut DrawingContext, look: &Look<'_>) {
 }
 
 /// Draws the box of a check box, or the circle of an option button.
-pub(crate) fn draw_box(context: &mut DrawingContext, look: &Look<'_>, place: Rect, is_round: bool, value: &Value) {
+pub(crate) fn draw_box(context: &mut DrawingContext, look: &Look<'_>, place: Rect, is_round: bool, value: Option<bool>) {
     let (face, line, sign) = match () {
         () if !look.is_enabled => (0xFFFF_FFFF, 0xFFCC_CCCC, 0xFFCC_CCCC),
         () if look.is_pressed => (0xFFCC_E4F7, 0xFF00_5499, 0xFF00_5499),
@@ -385,18 +412,18 @@ pub(crate) fn draw_box(context: &mut DrawingContext, look: &Look<'_>, place: Rec
         outline(context, line, place);
     }
     match value {
-        Value::Boolean(true) if is_round => {
+        Some(true) if is_round => {
             context.draw_ellipse(Some(&brush(sign)), None, place.deflate(place.width * 0.27));
         }
-        Value::Boolean(true) => {
+        Some(true) => {
             let at = |x: f64, y: f64| format!("{},{}", place.x + place.width * x, place.y + place.height * y);
             let path = format!("M{} L{} L{}", at(0.22, 0.52), at(0.42, 0.72), at(0.8, 0.3));
             if let Ok(path) = Geometry::parse(&path) {
                 context.draw_geometry(None, Some(&pen(sign, (place.width / 9.0).max(1.4))), &path);
             }
         }
-        Value::Null | Value::Empty => fill(context, sign, place.deflate((place.width * 0.24).round())),
-        _ => {}
+        None => fill(context, sign, place.deflate((place.width * 0.24).round())),
+        Some(false) => {}
     }
 }
 
@@ -464,7 +491,7 @@ fn spin_button(context: &mut DrawingContext, look: &Look<'_>) {
 
 /// The height that the caption of a frame takes.
 fn caption_height(item: &FormItem, scale: f64) -> f64 {
-    if item.class().name != "Frame" || item.text("Caption").is_empty() {
+    if item.role() != "Frame" || item.text("Caption").is_empty() {
         0.0
     } else {
         lettering(item, scale / super::look::PIXELS).line_height()
@@ -474,6 +501,10 @@ fn caption_height(item: &FormItem, scale: f64) -> f64 {
 /// The place for the controls of a surface in it, and its scroll bars: the one at the bottom, and the
 /// one at the side.
 pub(crate) fn room(item: &FormItem, size: Size, scale: f64) -> (Rect, Option<Bar>, Option<Bar>) {
+    if item.is_classic() && item.class().name == "Frame" {
+        // In Visual Basic 6 the places in a frame begin at its corner.
+        return (Rect::from_size(size), None, None);
+    }
     let mut area = inside_edge(item, Rect::from_size(size));
     let caption = caption_height(item, scale);
     if caption > 0.0 {

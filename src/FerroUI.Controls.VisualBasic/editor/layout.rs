@@ -335,6 +335,13 @@ fn label_of(editor: &VisualBasicEditor, command: VisualBasicCommand) -> String {
     }
 }
 
+fn icon_of(editor: &VisualBasicEditor, command: VisualBasicCommand) -> &'static str {
+    match command {
+        VisualBasicCommand::ShowApplication => editor.host().icon(),
+        _ => command.name(),
+    }
+}
+
 /// The keys of a command on this platform.
 pub(super) fn gesture_of(command: VisualBasicCommand) -> Option<KeyGesture> {
     let keys = command.keys()?;
@@ -361,7 +368,7 @@ pub(super) fn entries(
                     return None;
                 }
                 let item = item(&label_of(editor, command));
-                if let Some(icon) = VisualBasicIcon::of(command.name()) {
+                if let Some(icon) = VisualBasicIcon::of(icon_of(editor, command)) {
                     item.set_icon(Some(Rc::new(icon.into_ref() as Ref<Control>)));
                 }
                 item.set_input_gesture(gesture_of(command));
@@ -446,7 +453,7 @@ fn tool_bar(
                 let command = *command;
                 let own = Rc::downgrade(editor);
                 let name = label_of(editor, command);
-                let button = icon_button(command.name(), &name, move || {
+                let button = icon_button(icon_of(editor, command), &name, move || {
                     if let Some(editor) = own.upgrade() {
                         editor.execute(command);
                     }

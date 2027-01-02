@@ -32,6 +32,17 @@ impl Shelf {
         let place = Resource::Picture(data.to_vec()).add_to(&mut self.bytes, CodePage::default());
         PropertyValue::Resource { file: String::new(), place, is_text: false }
     }
+
+    pub fn add_list(&mut self, entries: Vec<String>) -> PropertyValue {
+        let place = Resource::List(entries).add_to(&mut self.bytes, CodePage::default());
+        PropertyValue::Resource { file: String::new(), place, is_text: false }
+    }
+
+    /// Adds a text with several lines.
+    pub fn add_text(&mut self, text: &str) -> PropertyValue {
+        let place = Resource::Text(text.to_owned()).add_to(&mut self.bytes, CodePage::default());
+        PropertyValue::Resource { file: String::new(), place, is_text: true }
+    }
 }
 
 pub(super) fn number_of(node: &DesignerNode, name: &str) -> Option<f64> {

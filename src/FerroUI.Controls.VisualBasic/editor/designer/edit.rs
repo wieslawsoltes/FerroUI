@@ -1,23 +1,39 @@
 //! What commands do with the controls of a form.
 
 use super::surface::surface_of;
-use super::{FormWindow, ORIGIN};
+use super::FormWindow;
 use crate::editor::VisualBasicEditor;
 use ferroui_base::{Point, Size};
 use ferroui_visualbasic_forms::{FormItem, ItemClass, Kind};
 use std::rc::Rc;
 
-/// Gives a control and those in it names that the form does not have yet.
-fn give_names(item: &FormItem, others: &mut Vec<String>) {
-    let is_control = !matches!(item.class().name, "Page" | "Tab");
-    if is_control {
-        let is_known = |name: &str| others.iter().any(|own| own.eq_ignore_ascii_case(name));
-        if is_known(&item.name()) {
-            let class = item.class().name;
+/// The controls with the name of an item among others.
+fn same_names<'a>(item: &FormItem, others: &'a [FormItem]) -> Vec<&'a FormItem> {
+    let name = item.name();
+    others.iter().filter(|own| *own != item && own.name().eq_ignore_ascii_case(&name)).collect()
+}
+
+/// The first place behind the last control of an array.
+fn next_index(others: &[&FormItem]) -> Option<i16> {
+    others.iter().filter_map(|own| own.index()).max().map_or(Some(0), |last| last.checked_add(1))
+}
+
+/// Gives a control and those in it names that the form does not have yet. What was copied from an
+/// array of Visual Basic 6 becomes another part of it.
+fn give_names(item: &FormItem, others: &mut Vec<FormItem>) {
+    if !matches!(item.class().name, "Page" | "Tab") {
+        let same = same_names(item, others);
+        let is_array = !same.is_empty() && same.iter().all(|own| own.index().is_some() && own.class() == item.class());
+        if is_array {
+            item.set_index(next_index(&same));
+        } else if !same.is_empty() {
+            let class = item.class().first_name();
+            let is_known = |name: &String| others.iter().any(|own| own.name().eq_ignore_ascii_case(name));
             let free = (1..).map(|number| format!("{class}{number}")).find(|name| !is_known(name)).unwrap_or_default();
             item.set_name(&free);
+            item.set_index(None);
         }
-        others.push(item.name().to_string());
+        others.push(item.clone());
     }
     for child in &item.children().clone() {
         give_names(child, others);
@@ -26,13 +42,15 @@ fn give_names(item: &FormItem, others: &mut Vec<String>) {
 
 /// Puts a control into a surface, with a name of its own and behind the others for the tabulator.
 fn put_into(within: &FormItem, item: &FormItem) {
-    let form = within.form();
-    let mut names: Vec<String> = form.controls().iter().map(|own| own.name().to_string()).collect();
-    give_names(item, &mut names);
+    give_names(item, &mut within.form().controls());
     within.add(item);
-    let mut order = within.tab_order();
-    order.retain(|own| own != item);
-    order.push(item.clone());
+    put_last(within, item);
+}
+
+/// Gives a control, with those in it, the last place in the order of the tabulator.
+fn put_last(within: &FormItem, item: &FormItem) {
+    let (last, mut order): (Vec<_>, Vec<_>) = within.tab_order().into_iter().partition(|own| own == item || own.is_in(item));
+    order.extend(last);
     within.set_tab_order(&order);
 }
 
@@ -52,19 +70,33 @@ impl FormWindow {
     /// Adds a control at a place of the canvas. Without a size it gets the usual one.
     pub fn insert(&self, class: &'static ItemClass, within: &FormItem, at: Point, size: Option<Size>) {
         let host = self.host();
-        let Some(room) = host.room_of(within) else { return };
-        let item = FormItem::new(class, &self.form().free_name(class.name));
+        let (Some(room), origin) = (host.room_of(within), self.origin()) else { return };
+        let item = FormItem::new(class, &self.form().free_name(class.first_name()));
         put_into(within, &item);
         let scale = host.scale_of(&item);
         let grid = self.grid().unwrap_or(0.75);
         let snapped = |pixels: f64| (pixels / scale / grid).round() * grid;
         let scrolled = |name: &str| within.number(name);
-        let left = snapped(at.x - ORIGIN.x - room.x) + scrolled("ScrollLeft");
-        let top = snapped(at.y - ORIGIN.y - room.y) + scrolled("ScrollTop");
+        let left = snapped(at.x - origin.x - room.x) + scrolled("ScrollLeft");
+        let top = snapped(at.y - origin.y - room.y) + scrolled("ScrollTop");
         let [_, _, width, height] = item.area();
         let side = |pixels: f64| snapped(pixels).max(grid);
         let (width, height) = size.map_or((width, height), |size| (side(size.width), side(size.height)));
         item.set_area([left.max(0.0), top.max(0.0), width, height]);
+        self.select(vec![item]);
+        self.commit(None);
+    }
+
+    /// Adds a line of Visual Basic 6 between two places of the canvas.
+    pub fn insert_line(&self, class: &'static ItemClass, within: &FormItem, from: Point, to: Point) {
+        let host = self.host();
+        let (Some(room), origin) = (host.room_of(within), self.origin()) else { return };
+        let item = FormItem::new(class, &self.form().free_name(class.first_name()));
+        put_into(within, &item);
+        let (scale, grid) = (host.scale_of(&item), self.grid().unwrap_or(0.75));
+        let snapped = |pixels: f64| (pixels / scale / grid).round() * grid;
+        let at = |place: Point| [snapped(place.x - origin.x - room.x), snapped(place.y - origin.y - room.y)];
+        item.set_ends([at(from), at(to)]);
         self.select(vec![item]);
         self.commit(None);
     }
@@ -74,17 +106,11 @@ impl FormWindow {
         for (item, area) in starts {
             let (Some(parent), copy) = (item.parent(), item.copy()) else { continue };
             // The one that stays keeps its name, and the one that goes gets a new one.
-            let name = item.name();
-            let mut names: Vec<String> = self.form().controls().iter().map(|own| own.name().to_string()).collect();
-            give_names(item, &mut names);
-            copy.set_name(&name);
             copy.set_area(*area);
             let at = item.place().unwrap_or(0);
             parent.insert(at, &copy);
-            let mut order = parent.tab_order();
-            order.retain(|own| own != item);
-            order.push(item.clone());
-            parent.set_tab_order(&order);
+            give_names(item, &mut self.form().controls());
+            put_last(&parent, item);
         }
     }
 
@@ -94,7 +120,8 @@ impl FormWindow {
         let host = self.host();
         // What is moved is not in the way.
         let find = |own: &FormItem| -> Option<FormItem> {
-            let place = Point::new(point.x - ORIGIN.x, point.y - ORIGIN.y);
+            let origin = self.origin();
+            let place = Point::new(point.x - origin.x, point.y - origin.y);
             let mut found = own.clone();
             loop {
                 let inner = if found.class().name == "MultiPage" {
@@ -124,10 +151,7 @@ impl FormWindow {
             if let Some(old) = old {
                 old.set_tab_order(&old.tab_order());
             }
-            let mut order = within.tab_order();
-            order.retain(|own| own != item);
-            order.push(item.clone());
-            within.set_tab_order(&order);
+            put_last(&within, item);
             let scale = host.scale_of(item);
             let [_, _, width, height] = item.area();
             let (left, top) = ((place.x - room.x) / scale, (place.y - room.y) / scale);
@@ -144,7 +168,7 @@ impl FormWindow {
             return;
         }
         let step = if is_little { 0.75 } else { self.grid().unwrap_or(0.75) };
-        for item in &items {
+        for item in items.iter().filter(|own| !is_size || own.has_size()) {
             let [left, top, width, height] = item.area();
             item.set_area(if is_size {
                 [left, top, width + x * step, height + y * step]
@@ -177,7 +201,7 @@ impl FormWindow {
     pub fn select_all(&self) {
         let Some(within) = surface_of(&self.first()) else { return };
         let within = if self.controls().is_empty() { within } else { self.first().parent().unwrap_or(within) };
-        let all = within.children().clone();
+        let all = within.children().iter().filter(|own| own.is_control()).cloned().collect();
         self.select(all);
     }
 
@@ -203,8 +227,30 @@ impl FormWindow {
         items.iter().map(FormItem::copy).collect()
     }
 
-    /// Adds copies of controls to the surface that is selected.
-    pub fn paste(&self, clip: &[FormItem]) {
+    /// The control on the form that a copied one would make an array with, where the user has to
+    /// say so.
+    pub fn partner_of(&self, clip: &[FormItem]) -> Option<FormItem> {
+        let others = self.form().controls();
+        let partner = |own: &FormItem| match same_names(own, &others)[..] {
+            [one] if one.index().is_none() && one.class() == own.class() && own.is_classic() => Some(one.clone()),
+            _ => None,
+        };
+        clip.iter().find_map(partner)
+    }
+
+    /// Whether the controls of a clipboard are for a form of this kind.
+    pub fn can_paste(&self, clip: &[FormItem]) -> bool {
+        clip.first().is_some_and(|own| own.is_classic() == self.form().is_classic())
+    }
+
+    /// Adds copies of controls to the surface that is selected. With `makes_arrays` they have the
+    /// names of those that are there.
+    pub fn paste(&self, clip: &[FormItem], makes_arrays: bool) {
+        if makes_arrays {
+            while let Some(first) = self.partner_of(clip) {
+                first.set_index(Some(0));
+            }
+        }
         let first = self.first();
         let within = match self.controls().is_empty() || first.class().is_container() || first.class().name == "MultiPage" {
             true => surface_of(&first),
@@ -240,7 +286,8 @@ impl FormWindow {
             let item = self.first();
             return match (item.class().is_form(), self.owner.upgrade(), self.project.upgrade()) {
                 (true, Some(owner), Some(project)) => owner.rename_module(&project, &self.file.name(), text),
-                _ => self.rename(&item, text.trim()),
+                (false, Some(owner), _) => self.rename(&owner, &item, text.trim()),
+                _ => Ok(()),
             };
         }
         let mut result = Ok(());
@@ -272,6 +319,22 @@ impl FormWindow {
                 }
             });
         }
+        if property.has_arguments() {
+            return owner.ask_lines(property.name, &first.lines_of(name), move |this_owner, lines| {
+                let result = items
+                    .iter()
+                    .filter(|own| own.class().property(name).is_some())
+                    .try_for_each(|own| own.design_lines(name, lines));
+                if let Err(reason) = result {
+                    this_owner.tell(&reason);
+                    return false;
+                }
+                if let Some(this) = own.upgrade() {
+                    this.commit(None);
+                }
+                true
+            });
+        }
         owner.ask_picture(move |data| {
             let data: Rc<[u8]> = data.into();
             let result = items.iter().try_for_each(|item| item.design_picture(name, Some(data.clone())));
@@ -284,7 +347,7 @@ impl FormWindow {
     }
 
     /// Gives a control, a page or a tab another name.
-    fn rename(&self, item: &FormItem, name: &str) -> Result<(), String> {
+    fn rename(&self, owner: &Rc<VisualBasicEditor>, item: &FormItem, name: &str) -> Result<(), String> {
         if &*item.name() == name {
             return Ok(());
         }
@@ -295,11 +358,30 @@ impl FormWindow {
             "Page" | "Tab" => item.parent().map(|own| own.children().clone()).unwrap_or_default(),
             _ => self.form().controls(),
         };
-        if others.iter().any(|own| own != item && own.name().eq_ignore_ascii_case(name))
-            || self.form().name().eq_ignore_ascii_case(name)
-        {
+        let same: Vec<&FormItem> = others.iter().filter(|own| *own != item && own.name().eq_ignore_ascii_case(name)).collect();
+        if self.form().name().eq_ignore_ascii_case(name) {
             return Err(format!("Ambiguous name detected: {name}"));
         }
+        if !same.is_empty() {
+            if !item.is_classic() || same.iter().any(|own| own.class() != item.class()) {
+                return Err(format!("Ambiguous name detected: {name}"));
+            }
+            if same[0].index().is_none() {
+                let (own, item, other, name) = (self.own.clone(), item.clone(), same[0].clone(), name.to_owned());
+                owner.ask_array(&name.clone(), move |makes_array| {
+                    if let Some(this) = own.upgrade().filter(|this| makes_array && this.may_edit()) {
+                        other.set_index(Some(0));
+                        item.set_index(Some(1));
+                        item.set_name(&name);
+                        this.commit(None);
+                    }
+                });
+                return Ok(());
+            }
+        }
+        // It leaves the array that it was in.
+        let index = if same.is_empty() { None } else { next_index(&same) };
+        item.set_index(if same.is_empty() && !item.is_classic() { item.index() } else { index });
         item.set_name(name);
         self.commit(None);
         Ok(())
@@ -366,8 +448,19 @@ impl VisualBasicEditor {
             }
             C::Paste => {
                 let clip = self.clip.borrow().clone();
-                if window.may_edit() {
-                    window.paste(&clip);
+                if !window.may_edit() || !window.can_paste(&clip) {
+                    return true;
+                }
+                match window.partner_of(&clip) {
+                    Some(partner) => {
+                        let own = Rc::downgrade(window);
+                        self.ask_array(&partner.name(), move |makes_arrays| {
+                            if let Some(window) = own.upgrade() {
+                                window.paste(&clip, makes_arrays);
+                            }
+                        });
+                    }
+                    None => window.paste(&clip, false),
                 }
             }
             C::Delete => {
@@ -377,6 +470,7 @@ impl VisualBasicEditor {
             }
             C::SelectAll => window.select_all(),
             C::TabOrder => self.ask_tab_order(window),
+            C::MenuEditor => self.edit_menus(window),
             C::NewPage | C::DeletePage => {
                 if window.may_edit() {
                     if command == C::NewPage {
@@ -403,10 +497,11 @@ impl VisualBasicEditor {
             C::Redo => is_free && window.can_undo(true),
             C::Cut => is_free && count > 0,
             C::Copy => count > 0,
-            C::Paste => is_free && !self.clip.borrow().is_empty(),
+            C::Paste => is_free && window.can_paste(&self.clip.borrow()),
             C::Delete => is_free && (count > 0 || window.first().class().name == "Page"),
             C::SelectAll => true,
             C::TabOrder => is_free,
+            C::MenuEditor => is_free && window.form().is_classic(),
             C::NewPage => is_free && window.pages().is_some(),
             C::DeletePage | C::RenamePage => is_free && window.pages().is_some_and(|own| own.shown_part().is_some()),
             C::MovePage => is_free && window.pages().is_some_and(|own| own.children().len() > 1),

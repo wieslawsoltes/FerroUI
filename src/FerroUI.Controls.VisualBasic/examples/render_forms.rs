@@ -16,14 +16,17 @@ use ferroui_platform_integration::headless::{
 };
 use ferroui_platform_integration::{HarfBuzzApplicationExtensions, VelloApplicationExtensions};
 use ferroui_themes_fluent::FluentTheme;
-use ferroui_visualbasic_forms::office;
+use ferroui_visualbasic_forms::{classic_library, office, standard_objects, ApplicationInfo};
 use ferroui_visualbasic_host::{MacroApplication, Macros};
 use ferroui_visualbasic_project::{Designer, DesignerNode, ModuleKind, ProjectModule, VisualBasicProject};
-use ferroui_visualbasic_runtime::{Environment, NoEnvironment};
+use ferroui_visualbasic_runtime::{Environment, Library, NoEnvironment};
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
 const ORDER: &str = include_str!("../forms/order.txt");
+
+/// A form of Visual Basic 6 with its code.
+const SKETCH: &str = include_str!("../forms/sketch.frm");
 
 const CODE: &str = "Private Sub UserForm_Initialize()
     Product.List = Array(\"Bolts\", \"Nails\", \"Nuts\", \"Screws\", \"Washers\")
@@ -48,6 +51,19 @@ impl MacroApplication for Own {
     }
 }
 
+/// A program of Visual Basic 6.
+struct Program;
+
+impl MacroApplication for Program {
+    fn libraries(&self) -> Vec<Rc<Library>> {
+        vec![standard_objects(), classic_library(&Rc::new(ApplicationInfo::default()))]
+    }
+
+    fn environment(&self) -> Rc<dyn Environment> {
+        Rc::new(NoEnvironment)
+    }
+}
+
 struct Surface;
 
 impl MacroSurface for Surface {}
@@ -60,13 +76,60 @@ fn save(window: &Ref<Window>, folder: &Path, name: &str) {
     frame.save(&mut file, &options).expect("the picture can be saved");
 }
 
-fn draw(folder: &Path, form: &str, code: &str) {
+fn open() -> (Ref<Desk>, Ref<Window>) {
     let desk = Desk::new();
     let window = Window::new();
     window.set_width(620.0);
     window.set_height(520.0);
     window.set_content(Some(Rc::new((&desk).into_ref() as Ref<Control>)));
     window.show();
+    (desk, window)
+}
+
+/// Runs the program of a form of Visual Basic 6.
+fn draw_classic(folder: &Path, form: &str) {
+    let (desk, window) = open();
+    let runner = MacroRunner::new(&desk, Rc::new(Surface));
+    let macros = Macros::new(Rc::new(Program));
+    let name = form.lines().find_map(|line| line.strip_prefix("Attribute VB_Name = ")).expect("a name").trim_matches('"');
+    let mut read = |path: &str| {
+        let text = match path {
+            // The timers would change the pictures.
+            "Form.frm" => form.replace("\r\n", "\n").replace("Interval  ", "Tag       "),
+            "Start.bas" => format!("Attribute VB_Name = \"Start\"\nSub Main()\n{name}.Show\nEnd Sub\n"),
+            _ => return None,
+        };
+        Some(text.replace('\n', "\r\n").into_bytes())
+    };
+    let project = "Type=Exe\r\nForm=Form.frm\r\nModule=Start; Start.bas\r\nStartup=\"Sub Main\"\r\nName=\"Program\"\r\n";
+    macros.set_project(Some(VisualBasicProject::open(project.as_bytes(), &mut read).expect("a project")));
+    macros.set_enabled(true);
+    runner.run(&macros, "Main", Vec::new());
+    save(&window, folder, "classic");
+    if form != SKETCH {
+        return;
+    }
+    let to = |x: f64, y: f64, keys: RawInputModifiers| window.mouse_move(Point::new(x, y), keys);
+    let press = |x: f64, y: f64, button: MouseButton| {
+        to(x, y, RawInputModifiers::NONE);
+        window.mouse_down(Point::new(x, y), button, RawInputModifiers::NONE);
+        Dispatcher::ui_thread().run_jobs(None);
+    };
+    press(150.0, 260.0, MouseButton::Left);
+    for step in 0..60 {
+        let along = f64::from(step);
+        to(150.0 + along * 4.0, 260.0 + (along / 6.0).sin() * 60.0, RawInputModifiers::LEFT_MOUSE_BUTTON);
+        Dispatcher::ui_thread().run_jobs(None);
+    }
+    window.mouse_up(Point::new(386.0, 260.0), MouseButton::Left, RawInputModifiers::NONE);
+    press(300.0, 200.0, MouseButton::Right);
+    window.mouse_up(Point::new(300.0, 200.0), MouseButton::Right, RawInputModifiers::NONE);
+    save(&window, folder, "classic-menu");
+    window.close();
+}
+
+fn draw(folder: &Path, form: &str, code: &str) {
+    let (desk, window) = open();
     let runner = MacroRunner::new(&desk, Rc::new(Surface));
     let macros = Macros::new(Rc::new(Own));
     let mut project = VisualBasicProject::new("VBAProject");
@@ -122,8 +185,12 @@ fn main() {
             })
     });
     let work = move || match &form {
+        Some(form) if form.contains("Begin VB.") => draw_classic(&folder, form),
         Some(form) => draw(&folder, form, ""),
-        None => draw(&folder, ORDER, CODE),
+        None => {
+            draw(&folder, ORDER, CODE);
+            draw_classic(&folder, SKETCH);
+        }
     };
     session.dispatch(work, CancellationToken::none()).wait().expect("the pictures are drawn");
 }

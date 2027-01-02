@@ -177,7 +177,7 @@ fn is_of_text(command: VisualBasicCommand) -> bool {
 fn is_of_forms(command: VisualBasicCommand) -> bool {
     use VisualBasicCommand as C;
     let is_first = |one: C, last: C| (one as usize..=last as usize).contains(&(command as usize));
-    command == C::TabOrder || is_first(C::BringToFront, C::MovePage)
+    matches!(command, C::TabOrder | C::MenuEditor) || is_first(C::BringToFront, C::MovePage)
 }
 
 impl VisualBasicEditor {
@@ -731,6 +731,9 @@ impl VisualBasicEditor {
         self.is_filling.set(was_filling);
         if let Some(Page::Form(window)) = &front {
             window.follow();
+            if let Some(toolbox) = &*self.toolbox.borrow() {
+                toolbox.offer(window.form().is_classic());
+            }
             window.surface.set_tool(self.tool());
             if let Some(tree) = &*self.tree.borrow() {
                 tree.select(&window.file);

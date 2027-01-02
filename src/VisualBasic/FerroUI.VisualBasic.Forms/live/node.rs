@@ -7,7 +7,7 @@ use ferroui_visualbasic_project::{CodePage, Designer, DesignerNode, Property, Pr
 use ferroui_visualbasic_runtime::{Object, Value};
 
 /// The value of a property in a file as the program sees it.
-fn value_of(kind: Kind, value: &PropertyValue, resources: &Resources<'_>) -> Option<Value> {
+pub(super) fn value_of(kind: Kind, value: &PropertyValue, resources: &Resources<'_>) -> Option<Value> {
     let number = value.number();
     Some(match kind {
         Kind::Flag => Value::Boolean(number? != 0.0),
@@ -20,7 +20,8 @@ fn value_of(kind: Kind, value: &PropertyValue, resources: &Resources<'_>) -> Opt
         Kind::Money => Value::Currency((number? * 10_000.0).round() as i64),
         Kind::Text | Kind::Any => match value {
             PropertyValue::Text(text) => Value::text(text.as_str()),
-            PropertyValue::Resource { place, is_text: true, .. } => Value::text(resources.text(*place)?),
+            PropertyValue::Resource { place, .. } => Value::text(resources.text(*place)?),
+            PropertyValue::Other(text) => Value::text(text.as_str()),
             PropertyValue::Boolean(flag) => Value::Boolean(*flag),
             PropertyValue::Whole(number) => Value::Long(*number),
             _ => Value::Double(number?),
@@ -37,7 +38,7 @@ fn value_of(kind: Kind, value: &PropertyValue, resources: &Resources<'_>) -> Opt
     })
 }
 
-fn font_of(properties: &[Property]) -> FontStyle {
+pub(super) fn font_of(properties: &[Property]) -> FontStyle {
     let mut font = FontStyle::default();
     for property in properties {
         let number = property.value.number().unwrap_or_default();
@@ -55,7 +56,7 @@ fn font_of(properties: &[Property]) -> FontStyle {
     font
 }
 
-fn group_of(font: &FontStyle) -> PropertyValue {
+pub(super) fn group_of(font: &FontStyle) -> PropertyValue {
     let properties = vec![
         Property::new("Name", PropertyValue::Text(font.name.clone())),
         Property::new("Size", real(font.size)),
@@ -73,6 +74,9 @@ impl FormItem {
     /// gives.
     pub fn read(designer: &Designer) -> Self {
         let resources = Resources { bytes: &designer.resources, page: CodePage::default() };
+        if is_classic(designer) {
+            return Self::read_classic(designer, &resources);
+        }
         Self::read_node(&designer.root, &resources)
     }
 
@@ -103,7 +107,8 @@ impl FormItem {
     pub fn to_designer(&self, old: &Designer) -> Designer {
         let mut shelf = Shelf::default();
         let resources = Resources { bytes: &old.resources, page: CodePage::default() };
-        let root = self.to_node(&resources, &mut shelf);
+        let root =
+            if self.is_classic() { self.to_classic_node(&resources, &mut shelf) } else { self.to_node(&resources, &mut shelf) };
         Designer { root, objects: old.objects.clone(), streams: Vec::new(), resources: shelf.bytes }
     }
 
@@ -158,11 +163,18 @@ impl FormItem {
         let others = self.0.others.borrow().iter().filter(|own| own.name != crate::office::ID).cloned().collect();
         *item.0.others.borrow_mut() = others;
         item.own_fonts();
+        item.0.index.set(self.index());
+        *item.0.rows.borrow_mut() = if self.is_classic() { self.rows().clone() } else { super::Rows::default() };
         for child in &*self.children() {
             item.add(&child.copy());
         }
         item
     }
+}
+
+/// Whether a form is one of Visual Basic 6.
+pub fn is_classic(designer: &Designer) -> bool {
+    designer.root.class.starts_with("VB.")
 }
 
 /// A value of its own: a font is not shared.

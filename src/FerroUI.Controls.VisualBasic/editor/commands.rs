@@ -100,6 +100,7 @@ commands! {
     PropertiesWindow, "Properties Window", NONE F4;
     Toolbox, "Toolbox";
     TabOrder, "Tab Order";
+    MenuEditor, "Menu Editor…";
     ShowApplication, "Application", ALT F11;
     InsertProcedure, "Procedure…";
     InsertForm, "UserForm";
@@ -187,6 +188,7 @@ pub(super) const FORM_MENU: &[Entry] = &[
     M("Order", ORDER),
     Line,
     C(V::TabOrder),
+    C(V::MenuEditor),
     C(V::Toolbox),
     C(V::PropertiesWindow),
 ];
@@ -315,7 +317,7 @@ pub(super) const MENUS: &[(&str, &[Entry])] = &[
         ],
     ),
     ("_Run", &[C(V::Run), C(V::Break), C(V::Reset)]),
-    ("_Tools", &[C(V::References), C(V::Macros), C(V::Options), C(V::ProjectProperties)]),
+    ("_Tools", &[C(V::References), C(V::MenuEditor), C(V::Macros), C(V::Options), C(V::ProjectProperties)]),
     ("_Window", &[C(V::CloseWindow), C(V::NextWindow), Line, Windows]),
     ("_Help", &[C(V::About)]),
 ];

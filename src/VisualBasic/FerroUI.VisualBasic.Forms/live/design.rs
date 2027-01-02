@@ -34,6 +34,9 @@ fn text_of(fault: &Fault) -> String {
     fault.as_error().map_or_else(refused, |error| error.description.to_string())
 }
 
+/// The side of the sign that a designer shows for a timer, in points.
+pub(super) const SIGN: f64 = 21.0;
+
 impl PropertyInfo {
     /// The texts that a property window offers.
     pub fn texts(&self) -> Vec<String> {
@@ -48,11 +51,29 @@ impl PropertyInfo {
 impl FormItem {
     /// The properties that a property window shows, in the order of their names.
     pub fn designed(&self) -> impl Iterator<Item = &'static PropertyInfo> {
-        self.class().properties.iter().filter(|own| own.is_designed() && own.name != "Name")
+        let has_index = self.is_classic() && !self.class().is_form();
+        let is_shown = move |own: &&PropertyInfo| own.is_designed() && own.name != "Name" || has_index && own.name == "Index";
+        self.class().properties.iter().filter(is_shown)
+    }
+
+    /// Whether it is a control that a designer puts somewhere, and not a form, a page or a menu.
+    pub fn is_control(&self) -> bool {
+        !self.class().is_form() && !matches!(self.class().name, "Page" | "Tab" | "Menu")
+    }
+
+    /// Whether the user gives the control its size. A timer has always the same.
+    pub fn has_size(&self) -> bool {
+        self.role() != "Timer"
     }
 
     /// The value of a property as a property window shows it.
     pub fn text_of(&self, property: &PropertyInfo) -> String {
+        if property.has_arguments() {
+            return "(List)".to_owned();
+        }
+        if property.name == "Index" && self.is_classic() {
+            return self.index().map(|own| own.to_string()).unwrap_or_default();
+        }
         let value = self.get(property.name);
         match property.kind {
             Kind::Flag => if value.to_bool().unwrap_or_default() { "True" } else { "False" }.to_owned(),
@@ -83,6 +104,9 @@ impl FormItem {
     pub fn design_text(&self, name: &str, text: &str) -> Result<(), String> {
         let property = self.class().property(name).ok_or_else(refused)?;
         let trimmed = text.trim();
+        if property.name == "Index" && self.is_classic() {
+            return self.design_index(trimmed);
+        }
         let value = match property.kind {
             Kind::Flag => match trimmed.to_lowercase().as_str() {
                 "true" | "yes" | "on" => Value::TRUE,
@@ -113,6 +137,69 @@ impl FormItem {
             Kind::Picture | Kind::Object => return Err(refused()),
         };
         self.design(name, value).map_err(|fault| text_of(&fault))
+    }
+
+    /// The place in an array of controls, or none if the text is empty.
+    fn design_index(&self, text: &str) -> Result<(), String> {
+        let index = match text {
+            "" => None,
+            _ => Some(text.parse::<i16>().ok().filter(|own| *own >= 0).ok_or_else(refused)?),
+        };
+        let name = self.name();
+        let is_other = |own: &Self| own != self && own.name().eq_ignore_ascii_case(&name);
+        let others: Vec<Self> = self.form().controls().into_iter().filter(is_other).collect();
+        if index.is_none() && !others.is_empty() {
+            return Err(format!("The control '{name}' is part of an array and must have an index."));
+        }
+        if index.is_some() && others.iter().any(|own| own.index() == index) {
+            return Err(format!("Control array already has an element at index '{text}'."));
+        }
+        self.set_index(index);
+        self.tell(super::Change::Property("Index"));
+        Ok(())
+    }
+
+    /// The texts or the numbers of the rows that a list has from the beginning.
+    pub fn lines_of(&self, name: &str) -> Vec<String> {
+        let rows = self.rows();
+        let is_number = name == "ItemData";
+        let number = |at: usize| self.item_data(&Value::Long(at as i32)).unwrap_or_default().to_string();
+        (0..rows.len()).map(|at| if is_number { number(at) } else { rows.text(at, 0) }).collect()
+    }
+
+    /// Gives a list the rows that it has from the beginning, or the rows their numbers.
+    pub fn design_lines(&self, name: &str, lines: &[String]) -> Result<(), String> {
+        if name == "ItemData" {
+            let numbers: Option<Vec<i32>> = lines.iter().map(|own| whole_of(own)).collect();
+            let count = self.rows().len();
+            for (at, number) in numbers.ok_or_else(refused)?.into_iter().enumerate().take(count) {
+                self.set_item_data(&Value::Long(at as i32), number).map_err(|fault| text_of(&fault))?;
+            }
+            return Ok(());
+        }
+        let numbers: Vec<i32> =
+            (0..self.rows().len()).map(|at| self.item_data(&Value::Long(at as i32)).unwrap_or_default()).collect();
+        let row = |(at, text): (usize, &String)| match numbers.get(at) {
+            Some(number) if *number != 0 => vec![Value::text(text.as_str()), Value::Long(*number)],
+            _ => vec![Value::text(text.as_str())],
+        };
+        self.set_rows(lines.iter().enumerate().map(row).collect(), false);
+        Ok(())
+    }
+
+    /// The two ends of a line, in points from the corner of what it is on.
+    pub fn ends(&self) -> Option<[[f64; 2]; 2]> {
+        let at = |name: &str| self.own_number(name);
+        (self.role() == "Line").then(|| [[at("X1"), at("Y1")], [at("X2"), at("Y2")]])
+    }
+
+    /// Gives a line its ends.
+    pub fn set_ends(&self, [from, to]: [[f64; 2]; 2]) {
+        if self.role() == "Line" {
+            for (name, place) in [("X1", from[0]), ("Y1", from[1]), ("X2", to[0]), ("Y2", to[1])] {
+                self.put(name, Value::Single(place as f32));
+            }
+        }
     }
 
     /// Gives a property a value, without the events that this has in a program.
@@ -152,9 +239,10 @@ impl FormItem {
         self.place_at(&[("Left", left), ("Top", top), ("Width", width.max(0.0)), ("Height", height.max(0.0))]);
     }
 
-    /// The controls that are in this one, in the order of the tabulator.
+    /// The controls that are in this one, in the order of the tabulator. In Visual Basic 6 the
+    /// whole form has one order.
     pub fn tab_order(&self) -> Vec<Self> {
-        let mut order = self.children().clone();
+        let mut order = if self.is_classic() { self.form().controls() } else { self.children().clone() };
         order.retain(|own| own.class().property("TabIndex").is_some());
         order.sort_by_key(|own| own.whole("TabIndex"));
         order

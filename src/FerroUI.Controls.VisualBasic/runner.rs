@@ -13,7 +13,7 @@ use ferroui_base::utilities::DateTime;
 use ferroui_base::{Ref, WeakRef};
 use ferroui_controls::{TextBox, TopLevel, Window};
 #[cfg(feature = "forms")]
-use ferroui_visualbasic_forms::FormItem;
+use ferroui_visualbasic_forms::{FormItem, FormRequest};
 use ferroui_visualbasic_host::{FileFilter, FileRequest, FileRequestKind, MacroError, Macros, Prompt, Question};
 #[cfg(feature = "forms")]
 use ferroui_visualbasic_runtime::Machine;
@@ -130,6 +130,8 @@ pub struct MacroRunner {
     /// The desk of the application, and those of other windows that can show boxes.
     desk: WeakRef<Desk>,
     others: RefCell<Vec<WeakRef<Desk>>>,
+    /// Until when the desk of the application counts as the one in use, in ticks.
+    comes_forward: Cell<i64>,
     surface: Rc<dyn MacroSurface>,
     own: Weak<MacroRunner>,
     debugger: RefCell<Option<Rc<dyn MacroDebugger>>>,
@@ -150,6 +152,12 @@ pub struct MacroRunner {
     /// What the user did with forms while a program ran.
     #[cfg(feature = "forms")]
     actions: RefCell<std::collections::VecDeque<Action>>,
+    /// The menu that the program waits for.
+    #[cfg(feature = "forms")]
+    menu: RefCell<Option<Rc<FormRequest>>>,
+    /// The projects that ran here, whose timers go on when nothing else runs.
+    #[cfg(feature = "forms")]
+    known: RefCell<Vec<Weak<Macros>>>,
 }
 
 /// Something that the user did with a form, which the machine has to do.
@@ -178,6 +186,9 @@ enum Waits {
     Debugger,
 }
 
+/// How long a system can need to bring a window to the front, in ticks.
+const FORWARD: i64 = 10_000_000;
+
 /// The time as Visual Basic has it.
 pub(crate) fn now() -> f64 {
     const TICKS_OF_DAY: f64 = 864_000_000_000.0;
@@ -196,6 +207,7 @@ impl MacroRunner {
         Rc::new_cyclic(|own| Self {
             desk: desk.downgrade(),
             others: RefCell::default(),
+            comes_forward: Cell::new(0),
             surface,
             own: own.clone(),
             debugger: RefCell::default(),
@@ -209,6 +221,10 @@ impl MacroRunner {
             forms: crate::forms::Forms::default(),
             #[cfg(feature = "forms")]
             actions: RefCell::default(),
+            #[cfg(feature = "forms")]
+            menu: RefCell::default(),
+            #[cfg(feature = "forms")]
+            known: RefCell::default(),
         })
     }
 
@@ -217,10 +233,19 @@ impl MacroRunner {
         if let Some(own) = self.surface.desk() {
             return Some(own);
         }
+        if DateTime::utc_now().ticks() < self.comes_forward.get() {
+            return self.main_desk();
+        }
         let others: Vec<Ref<Desk>> = self.others.borrow().iter().filter_map(WeakRef::upgrade).collect();
         let window_of = |desk: &Ref<Desk>| TopLevel::get_top_level(Some(desk)).and_then(|top| top.cast::<Window>());
         let active = others.into_iter().find(|desk| window_of(desk).is_some_and(|window| window.is_active()));
         active.or_else(|| self.main_desk())
+    }
+
+    /// The window of the application is about to come to the front. Some systems say only later that
+    /// it has, so that boxes would still be shown in the window that is behind it by then.
+    pub fn application_comes_forward(&self) {
+        self.comes_forward.set(DateTime::utc_now().ticks() + FORWARD);
     }
 
     /// The desk of the application.
@@ -326,6 +351,10 @@ impl MacroRunner {
         if is_first {
             self.surface.began();
         }
+        #[cfg(feature = "forms")]
+        if is_new {
+            self.keep_in_mind(macros);
+        }
         // What waited for the user or for time still does, behind what was started now.
         self.waits.take();
         if let Some(debugger) = self.debugger().filter(|_| is_new) {
@@ -400,7 +429,10 @@ impl MacroRunner {
         self.waits.take();
         self.picking.take();
         #[cfg(feature = "forms")]
-        self.actions.take();
+        {
+            self.actions.take();
+            self.menu.take();
+        }
         for own in running.iter().rev() {
             // The variables of the modules are gone with it, and the forms.
             own.macros.reset();
@@ -416,6 +448,8 @@ impl MacroRunner {
     /// Nothing runs any more.
     fn finish(&self) {
         self.show_running(false);
+        #[cfg(feature = "forms")]
+        self.follow_timers();
         self.surface.finished();
         if let Some(debugger) = self.debugger() {
             debugger.finished();
@@ -559,6 +593,8 @@ impl MacroRunner {
         }
         self.is_stepping.set(false);
         if self.is_running() {
+            #[cfg(feature = "forms")]
+            self.follow_timers();
             return;
         }
         #[cfg(feature = "forms")]
@@ -607,7 +643,8 @@ impl MacroRunner {
                 self.surface.paused(macros);
                 self.show_running(false);
                 self.ask(macros, request);
-                false
+                // Some questions have their answer at once.
+                matches!(*self.waits.borrow(), Waits::Nothing)
             }
         }
     }
@@ -723,6 +760,9 @@ impl MacroRunner {
             Request::Form(_) => *self.waits.borrow_mut() = Waits::Form,
             #[cfg(not(feature = "forms"))]
             Request::Form(_) => answer(Err(Fault::described(373, "This form cannot be shown."))),
+            // A menu that is open.
+            #[cfg(feature = "forms")]
+            Request::Host(request) if request.is::<FormRequest>() => *self.waits.borrow_mut() = Waits::Form,
             Request::Host(request) => self.ask_host(macros, &request, answer),
         }
     }
@@ -767,16 +807,17 @@ impl MacroRunner {
             return true;
         };
         Dispatcher::ui_thread().spawn_local(async move {
-            match &*request {
+            answer(Ok(match &*request {
                 ClipboardRequest::Write(object) => {
                     let _ = clipboard.set_text_async(object.text().as_deref()).await;
+                    Value::Empty
                 }
                 ClipboardRequest::Read(object) => {
                     let text = clipboard.try_get_text_async().await.ok().flatten();
                     object.set_text(text.as_deref());
+                    Value::text(text.unwrap_or_default())
                 }
-            }
-            answer(Ok(Value::Empty));
+            }));
         });
         true
     }
@@ -909,7 +950,6 @@ impl MacroRunner {
     /// Shows the form that a program asks for, and does what the user did with forms while the
     /// program waits. Says whether the steps go on at once.
     fn use_forms(&self, macros: &Rc<Macros>, progress: &Progress) -> bool {
-        use ferroui_visualbasic_forms::{FormItem, FormRequest};
         let Progress::Waiting(request) = progress else { return false };
         match request {
             Request::Events => self.take_action(),
@@ -927,12 +967,15 @@ impl MacroRunner {
             }
             Request::Host(request) => {
                 let Ok(request) = request.clone().downcast::<FormRequest>() else { return false };
-                let FormRequest::Show(item) = &*request;
-                self.show_form(macros, item, false);
-                if !self.take_action() {
-                    macros.answer(Ok(Value::Empty));
+                if let FormRequest::Show(item) = &*request {
+                    self.show_form(macros, item, false);
+                    if !self.take_action() {
+                        macros.answer(Ok(Value::Empty));
+                    }
+                    return true;
                 }
-                true
+                self.show_menu(macros, &request);
+                self.take_action()
             }
             _ => false,
         }
@@ -950,6 +993,74 @@ impl MacroRunner {
         self.surface.paused(macros);
         self.show_running(false);
         host.show(&desk, is_modal);
+    }
+
+    /// Opens the menu that a program asks for, unless it is open already. The program goes on when
+    /// the procedure for the entry that the user chose is done.
+    fn show_menu(&self, macros: &Rc<Macros>, request: &Rc<FormRequest>) {
+        let FormRequest::Menu(menu) = &**request else { return };
+        if self.menu.borrow().as_ref().is_some_and(|own| Rc::ptr_eq(own, request)) {
+            return;
+        }
+        *self.menu.borrow_mut() = Some(request.clone());
+        self.surface.paused(macros);
+        self.show_running(false);
+        let (own, asking, request) = (self.own.clone(), macros.clone(), request.clone());
+        let done = move |chosen: Option<FormItem>| {
+            let Some(this) = own.upgrade() else { return };
+            // The program can have been stopped since.
+            let is_awaited = || this.menu.borrow().as_ref().is_some_and(|own| Rc::ptr_eq(own, &request));
+            if !is_awaited() {
+                return;
+            }
+            let Some(chosen) = chosen else {
+                this.menu.take();
+                return this.answer_to(&asking, Ok(Value::Empty));
+            };
+            let own = Rc::downgrade(&this);
+            let (asked, told) = (asking.clone(), request.clone());
+            this.act(
+                &asking,
+                None,
+                move |machine| chosen.click(machine),
+                move |_| {
+                    if let Some(this) =
+                        own.upgrade().filter(|this| this.menu.borrow().as_ref().is_some_and(|own| Rc::ptr_eq(own, &told)))
+                    {
+                        this.menu.take();
+                        asked.answer(Ok(Value::Empty));
+                    }
+                },
+            );
+        };
+        match self.forms.find(&menu.form) {
+            Some(host) => host.open_menu(menu, done),
+            None => done(None),
+        }
+    }
+
+    fn keep_in_mind(&self, macros: &Rc<Macros>) {
+        let mut known = self.known.borrow_mut();
+        known.retain(|own| own.strong_count() > 0);
+        if !known.iter().any(|own| std::ptr::eq(own.as_ptr(), Rc::as_ptr(macros))) {
+            known.push(Rc::downgrade(macros));
+        }
+    }
+
+    /// Lets the timers run that the programs have switched on, and no others.
+    fn follow_timers(&self) {
+        let known: Vec<Rc<Macros>> = self.known.borrow().iter().filter_map(Weak::upgrade).collect();
+        let mut wanted = Vec::new();
+        for macros in &known {
+            let timers = macros.with_machine(ferroui_visualbasic_forms::timers_of).unwrap_or_default();
+            wanted.extend(timers.into_iter().map(|(item, time)| (macros, item, time)));
+        }
+        self.forms.follow_timers(&self.own, wanted);
+    }
+
+    /// Whether a program still has forms, although none of its procedures runs.
+    pub fn has_forms(&self, macros: &Macros) -> bool {
+        macros.with_machine(|machine| !ferroui_visualbasic_forms::forms_of(machine).is_empty()).unwrap_or(false)
     }
 
     /// The forms that the user sees.

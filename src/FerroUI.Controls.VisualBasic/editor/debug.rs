@@ -509,6 +509,7 @@ impl VisualBasicEditor {
     fn make_room(&self) {
         let was_shown = self.is_shown();
         self.uncover();
+        self.runner.application_comes_forward();
         self.host.show_application();
         self.comes_back.set(was_shown);
     }

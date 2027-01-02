@@ -144,10 +144,13 @@ impl Parser<'_> {
     }
 
     /// A value with its members, items and arguments. In a statement a member called `Print` ends
-    /// it, as the list behind it has a form of its own.
+    /// it, as the list behind it has a form of its own, and so do the methods that draw.
     pub(super) fn postfix(&mut self, is_statement: bool) -> Parsed<Expression> {
         let mut value = self.primary()?;
         let mut count = 0;
+        if matches!(&value.kind, E::Name(name) | E::Member(None, name) if is_statement && self.drawing(&name.text).is_some()) {
+            return Ok(value);
+        }
         loop {
             count += 1;
             if count > MOST_OPERATORS {
@@ -157,7 +160,7 @@ impl Parser<'_> {
             let kind = if self.is(S::Dot) && self.is_attached() {
                 self.at += 1;
                 let name = self.member_name()?;
-                let is_print = is_statement && name.text.eq_ignore_ascii_case("Print");
+                let is_print = is_statement && (name.text.eq_ignore_ascii_case("Print") || self.drawing(&name.text).is_some());
                 value = Expression { span: start.to(name.span), kind: E::Member(Some(Box::new(value)), name) };
                 if is_print {
                     return Ok(value);

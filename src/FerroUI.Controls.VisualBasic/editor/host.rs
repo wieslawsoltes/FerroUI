@@ -42,6 +42,16 @@ pub trait EditorHost {
         "Visual Basic".to_owned()
     }
 
+    /// The name of the [icon](super::VisualBasicIcon) of the application.
+    fn icon(&self) -> &'static str {
+        "Application"
+    }
+
+    /// The name of the icon for the module of an object of the application, such as a sheet.
+    fn icon_of(&self, _macros: &Rc<Macros>, _module: &str) -> &'static str {
+        "Document"
+    }
+
     /// The documents that are open.
     fn documents(&self) -> Vec<EditorDocument>;
 

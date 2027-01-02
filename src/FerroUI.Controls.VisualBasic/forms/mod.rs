@@ -3,9 +3,11 @@
 
 mod bar;
 mod control;
+mod drawn;
 mod input;
 mod list;
 mod look;
+mod menu;
 mod paint;
 #[cfg(test)]
 mod tests;
@@ -16,14 +18,17 @@ pub use list::FormList;
 #[cfg(feature = "editor")]
 pub(crate) use look::{color_of, lay_out_title, number_of, pen, pen_with, PIXELS, SYSTEM_NAMES};
 
-use crate::desk::{Desk, DeskWindow, WindowOptions};
+use crate::desk::{Desk, DeskWindow, WindowOptions, WindowState};
 use crate::runner::MacroRunner;
 use ferroui_base::layout::VerticalAlignment;
+use ferroui_base::reactive::Subscription;
 use ferroui_base::threading::{DispatcherPriority, DispatcherTimer};
-use ferroui_base::{IntoRef, Point, Rect, Ref, Size, Thickness};
+#[cfg(feature = "editor")]
+use ferroui_base::Rect;
+use ferroui_base::{IntoRef, Point, Ref, Size, Thickness};
 use ferroui_controls::primitives::Popup;
 use ferroui_controls::{Border, Control, PlacementMode};
-use ferroui_visualbasic_forms::{Change, CloseReason, FormItem, FormView, Question, Stage, Task};
+use ferroui_visualbasic_forms::{Change, CloseReason, FormItem, FormView, MenuRequest, Question, Stage, Task};
 use ferroui_visualbasic_host::Macros;
 use ferroui_visualbasic_runtime::{Machine, Outcome, Value};
 use look::Pictures;
@@ -68,6 +73,9 @@ pub(crate) struct FormHost {
     is_modal: Cell<bool>,
     /// The distance of the dots of the grid in units of the form.
     grid: Cell<Option<f64>>,
+    menus: menu::Menus,
+    /// The form of Visual Basic 6 was unloaded. When it is loaded again it gets another window.
+    is_gone: Cell<bool>,
 }
 
 impl FormHost {
@@ -85,6 +93,8 @@ impl FormHost {
             keeps_focus: Cell::new(false),
             is_modal: Cell::new(false),
             grid: Cell::new(None),
+            menus: menu::Menus::default(),
+            is_gone: Cell::new(false),
         });
         let root = this.build(form);
         this.refresh_all();
@@ -98,6 +108,30 @@ impl FormHost {
         }
         this
     }
+}
+
+/// What a designer needs.
+#[cfg(feature = "editor")]
+impl FormHost {
+    pub fn form(&self) -> &FormItem {
+        &self.form
+    }
+
+    /// The bar with the menus, where `choose` gets the entries that the user clicks.
+    pub fn bar_to_design(&self, choose: impl Fn(&FormItem) + 'static) -> Option<Ref<Control>> {
+        let choose = move |item: &FormItem| {
+            // Those that open others only open them.
+            if item.children().is_empty() {
+                choose(item);
+            }
+        };
+        self.menus.bar(&self.form, Rc::new(choose)).map(IntoRef::into_ref)
+    }
+
+    /// The height of the bar with the menus; 0 if there is none.
+    pub fn height_of_bar(&self) -> f64 {
+        self.menus.height(&self.form)
+    }
 
     /// The place of a control, a page or the form itself in the form, in pixels.
     pub fn place_of(&self, item: &FormItem) -> Option<Rect> {
@@ -107,7 +141,7 @@ impl FormHost {
         let parent = item.parent()?;
         let (around, inside) = (self.place_of(&parent)?, self.control_of(&parent)?.content_place());
         let (x, y) = (around.x + inside.x, around.y + inside.y);
-        if parent.class().name == "MultiPage" {
+        if parent.role() == "MultiPage" {
             return Some(Rect::new(x, y, inside.width, inside.height));
         }
         let scale = self.scale_of(item);
@@ -135,11 +169,9 @@ impl FormHost {
             self.all().iter().for_each(|own| own.invalidate_visual());
         }
     }
+}
 
-    pub fn form(&self) -> &FormItem {
-        &self.form
-    }
-
+impl FormHost {
     /// The control with all others in it.
     pub fn root(&self) -> Option<Ref<FormControl>> {
         self.root.borrow().clone()
@@ -164,7 +196,11 @@ impl FormHost {
             self.controls.borrow_mut().insert(item.address(), control.clone());
             control
         });
-        let children: Vec<FormItem> = item.children().iter().filter(|own| own.class().name != "Tab").cloned().collect();
+        // A designer shows the timers as well.
+        let is_shown = |own: &FormItem| own.is_shown_in_place() || (self.is_design() && own.role() == "Timer");
+        let is_control = |own: &&FormItem| own.role() != "Tab" && is_shown(own);
+        let mut children: Vec<FormItem> = item.children().iter().filter(is_control).cloned().collect();
+        children.sort_by_key(|own| !own.is_on_surface());
         let controls: Vec<Ref<FormControl>> = children.iter().map(|child| self.build(child)).collect();
         control.set_controls(&controls);
         control
@@ -212,10 +248,10 @@ impl FormHost {
 
     /// The button that Enter presses. A button with the focus is pressed itself.
     fn default_button(&self) -> Option<FormItem> {
-        if self.form.active().is_some_and(|own| own.class().name == "CommandButton") {
+        if self.form.active().is_some_and(|own| own.role() == "CommandButton") {
             return None;
         }
-        let is_it = |own: &FormItem| own.class().name == "CommandButton" && own.flag("Default") && own.can_take_focus();
+        let is_it = |own: &FormItem| own.role() == "CommandButton" && own.flag("Default") && own.can_take_focus();
         self.form.controls().into_iter().find(is_it)
     }
 
@@ -232,7 +268,13 @@ impl FormHost {
     /// Whether the program has a procedure for an event.
     fn raises(&self, item: &FormItem, event: &str) -> bool {
         let Some((_, macros)) = self.program().filter(|_| item.class().has_event(event)) else { return false };
-        macros.with_machine(|machine| !machine.handlers(item.connections(), event, &[]).is_empty()).unwrap_or(false)
+        // The form can get the keys of its controls first.
+        let is_previewed = event.starts_with("Key") && self.form.is_classic() && self.form.flag("KeyPreview");
+        let has = |machine: &mut Machine| {
+            !item.handlers(machine, event, &[]).is_empty()
+                || (is_previewed && !self.form.handlers(machine, event, &[]).is_empty())
+        };
+        macros.with_machine(has).unwrap_or(false)
     }
 
     /// Lets the machine do something, now or when the program lets it.
@@ -316,7 +358,7 @@ impl FormHost {
     }
 
     fn open_list_of(self: &Rc<Self>, control: &Ref<FormControl>, item: &FormItem) {
-        if item.class().name != "ComboBox" || item.flag("Locked") || self.open.borrow().is_some() {
+        if item.role() != "ComboBox" || item.flag("Locked") || self.open.borrow().is_some() {
             return;
         }
         let scale = self.scale_of(item);
@@ -372,8 +414,28 @@ impl FormHost {
     }
 
     fn inside_size(&self) -> Size {
-        let inside = |name: &str| (self.form.get(name).to_f64().unwrap_or_default() * PIXELS).round();
-        Size::new(inside("InsideWidth"), inside("InsideHeight"))
+        let (width, height) = self.form.inside_size();
+        Size::new((width * PIXELS).round(), (height * PIXELS).round())
+    }
+
+    /// The size of what is in the window: the form, and its menus above it.
+    fn size_of_window(&self) -> Size {
+        let size = self.inside_size();
+        Size::new(size.width, size.height + self.menus.height(&self.form))
+    }
+
+    /// The user gives the window another size.
+    fn window_resized(&self, size: Size, state: WindowState) {
+        let form = self.form.clone();
+        if state == WindowState::Minimized {
+            return self.act(move |machine| form.use_state(machine, 1));
+        }
+        let (across, down) = form.edges();
+        let (width, height) = (size.width / PIXELS + across, (size.height - self.menus.height(&form)) / PIXELS + down);
+        self.act_last("Resize", move |machine| {
+            let number = if state == WindowState::Maximized { 2 } else { 0 };
+            form.use_size(machine, [width, height], number)
+        });
     }
 
     /// Shows the form in a window on a desk, and begins with its events.
@@ -382,11 +444,25 @@ impl FormHost {
         let form = &self.form;
         let at = |name: &str| (form.number(name) * PIXELS).round();
         let position = (form.whole("StartUpPosition") == 0).then(|| Point::new(at("Left"), at("Top")));
-        let (closing, moved) = (self.own.clone(), self.own.clone());
+        let (closing, moved, resized) = (self.own.clone(), self.own.clone(), self.own.clone());
+        let is_classic = form.is_classic();
+        let style = form.get("BorderStyle").to_i32().unwrap_or_default();
+        let has_box = !is_classic || form.flag("ControlBox");
+        let has_sizes = is_classic && has_box && matches!(style, 1 | 2);
         let options = WindowOptions {
             is_modal,
             position,
-            size: Some(self.inside_size()),
+            can_close: has_box,
+            can_resize: is_classic && matches!(style, 2 | 5),
+            can_minimize: has_sizes && form.flag("MinButton"),
+            can_maximize: has_sizes && form.flag("MaxButton"),
+            has_heading: !is_classic || style != 0,
+            resized: Some(Rc::new(move |size, state| {
+                if let Some(this) = resized.upgrade() {
+                    this.window_resized(size, state);
+                }
+            })),
+            size: Some(self.size_of_window()),
             padding: Thickness::default(),
             first: Some((&root).into_ref()),
             is_for_program: true,
@@ -409,10 +485,21 @@ impl FormHost {
             root.set_flow_direction(ferroui_base::media::FlowDirection::RightToLeft);
         }
         self.is_modal.set(is_modal);
-        let window = desk.open(options, root);
-        *self.window.borrow_mut() = Some(window);
+        let own = self.own.clone();
+        let click: menu::Run = Rc::new(move |item| {
+            if let Some(this) = own.upgrade() {
+                this.click(item);
+            }
+        });
+        let content = match self.menus.bar(form, click) {
+            Some(bar) => menu::with_bar(bar, &root),
+            None => root.into_ref(),
+        };
+        let window = desk.open(options, content);
+        *self.window.borrow_mut() = Some(window.clone());
+        self.show_state();
         let own = form.clone();
-        self.act(move |machine| own.raise(machine, "Activate", Vec::new()));
+        self.act(move |machine| if own.is_classic() { own.appear(machine) } else { own.raise(machine, "Activate", Vec::new()) });
         if form.active().is_none() {
             let weak = self.own.clone();
             // The procedures can change which one is the first.
@@ -426,6 +513,25 @@ impl FormHost {
             );
         } else {
             self.show_focus();
+        }
+    }
+
+    /// Brings the window into the state that the form has.
+    fn show_state(&self) {
+        if let Some(window) = self.window.borrow().clone().filter(|_| self.form.is_classic()) {
+            window.set_state(match self.form.whole("WindowState") {
+                1 => WindowState::Minimized,
+                2 => WindowState::Maximized,
+                _ => WindowState::Normal,
+            });
+        }
+    }
+
+    /// Opens a menu that the program asks for, and tells which entry the user chose.
+    pub fn open_menu(self: &Rc<Self>, request: &MenuRequest, done: impl FnOnce(Option<FormItem>) + 'static) {
+        match self.root().filter(|_| self.is_shown()) {
+            Some(root) => menu::pop_up(self, &root.into_ref(), request, done),
+            None => done(None),
         }
     }
 
@@ -472,7 +578,18 @@ impl FormView for FormHost {
         let Some(this) = self.own.upgrade() else { return };
         match change {
             Change::Property(name) => this.property_changed(item, name),
+            Change::Marks => {
+                if let Some(control) = this.control_of(item) {
+                    control.invalidate_visual();
+                }
+            }
             Change::Children => {
+                if this.form.is_classic() {
+                    this.menus.changed(&this.form, item, true);
+                }
+                if !item.is_shown_in_place() {
+                    return;
+                }
                 this.build(item);
                 this.forget();
                 for control in this.all() {
@@ -497,7 +614,10 @@ impl FormView for FormHost {
                     window.bring_to_front();
                 }
             }
-            Change::Stage(_) => this.hide(),
+            Change::Stage(stage) => {
+                this.is_gone.set(this.is_gone.get() || stage == Stage::Unloaded);
+                this.hide();
+            }
             Change::Focus => {
                 this.show_focus();
                 for control in this.all() {
@@ -529,10 +649,23 @@ impl FormView for FormHost {
             Question::CanPaste => flag(control.input()?.can_paste()),
         }
     }
+
+    fn measure(&self, item: &FormItem, text: &str) -> Option<[f64; 2]> {
+        let plain = look::Writing { color: 0, align: 1, wraps: false, width: 0.0 };
+        let layout = look::lettering(item, 1.0).lay_out(text, plain);
+        Some([layout.width_including_trailing_whitespace() / PIXELS, layout.height() / PIXELS])
+    }
 }
 
 impl FormHost {
     fn property_changed(self: &Rc<Self>, item: &FormItem, name: &'static str) {
+        if item.role() == "Menu" {
+            self.menus.changed(&self.form, item, false);
+            if let Some(window) = self.window.borrow().as_ref().filter(|own| own.state() == WindowState::Normal) {
+                window.set_size(self.size_of_window());
+            }
+            return;
+        }
         let Some(control) = self.control_of(item) else {
             // A tab is drawn by what it is in.
             if let Some(control) = item.parent().and_then(|own| self.control_of(&own)) {
@@ -544,7 +677,8 @@ impl FormHost {
             if let Some(window) = &*self.window.borrow() {
                 match name {
                     "Caption" => window.set_title(&item.text("Caption")),
-                    "Width" | "Height" => window.set_size(self.inside_size()),
+                    "Width" | "Height" if window.state() == WindowState::Normal => window.set_size(self.size_of_window()),
+                    "WindowState" => self.show_state(),
                     "Left" | "Top" => {
                         window.place(Point::new(item.number("Left") * PIXELS, item.number("Top") * PIXELS));
                     }
@@ -554,7 +688,7 @@ impl FormHost {
         }
         match name {
             // Those in it change with it.
-            "Zoom" | "Enabled" if item.class().is_container() || item.class().name == "MultiPage" => {
+            "Zoom" | "Enabled" if item.class().is_container() || item.role() == "MultiPage" => {
                 for own in self.all() {
                     if own.item().is_some_and(|own| own == *item || own.is_in(item)) {
                         own.refresh("");
@@ -581,21 +715,56 @@ impl FormHost {
     }
 }
 
-/// The forms that a runner has shown.
+/// A timer of a program that runs as long as this is there.
+struct RunningTimer {
+    item: FormItem,
+    time: u32,
+    _ticks: Subscription,
+}
+
+/// The shortest time between two events of a timer, in milliseconds.
+const SHORTEST: u32 = 10;
+
+/// The forms that a runner has shown, and the timers of those that are loaded.
 #[derive(Default)]
-pub(crate) struct Forms(RefCell<Vec<Rc<FormHost>>>);
+pub(crate) struct Forms {
+    hosts: RefCell<Vec<Rc<FormHost>>>,
+    timers: RefCell<Vec<RunningTimer>>,
+}
 
 impl Forms {
     pub fn find(&self, form: &FormItem) -> Option<Rc<FormHost>> {
-        self.0.borrow().iter().find(|own| own.form == *form).cloned()
+        self.hosts.borrow().iter().find(|own| own.form == *form && !own.is_gone.get()).cloned()
+    }
+
+    /// Lets these timers run and no others. Those that do already are not disturbed.
+    pub fn follow_timers(&self, runner: &Weak<MacroRunner>, wanted: Vec<(&Rc<Macros>, FormItem, u32)>) {
+        let mut timers = self.timers.borrow_mut();
+        timers.retain(|own| wanted.iter().any(|(_, item, time)| own.item == *item && own.time == *time));
+        for (macros, item, time) in wanted {
+            if timers.iter().any(|own| own.item == item) {
+                continue;
+            }
+            let (runner, macros, own) = (runner.clone(), Rc::downgrade(macros), item.clone());
+            let tick = move || {
+                let (Some(runner), Some(macros)) = (runner.upgrade(), macros.upgrade()) else { return false };
+                let item = own.clone();
+                let kind = Some((own.address(), "Timer"));
+                runner.act(&macros, kind, move |machine| item.raise(machine, "Timer", Vec::new()), |_| {});
+                true
+            };
+            let every = Duration::from_millis(time.max(SHORTEST).into());
+            let ticks = DispatcherTimer::run(tick, every, DispatcherPriority::BACKGROUND);
+            timers.push(RunningTimer { item, time, _ticks: ticks });
+        }
     }
 
     /// The form in a window, which is made if there is none.
     pub fn of(&self, form: &FormItem, runner: &Weak<MacroRunner>, macros: &Rc<Macros>) -> Rc<FormHost> {
-        self.0.borrow_mut().retain(|own| own.form.stage() != Stage::Unloaded);
+        self.hosts.borrow_mut().retain(|own| own.form.stage() != Stage::Unloaded && !own.is_gone.get());
         self.find(form).unwrap_or_else(|| {
             let host = FormHost::new(form, Some((runner.clone(), Rc::downgrade(macros))));
-            self.0.borrow_mut().push(host.clone());
+            self.hosts.borrow_mut().push(host.clone());
             host
         })
     }
@@ -606,6 +775,6 @@ impl Forms {
     }
 
     pub fn shown(&self) -> Vec<FormItem> {
-        self.0.borrow().iter().filter(|own| own.is_shown()).map(|own| own.form.clone()).collect()
+        self.hosts.borrow().iter().filter(|own| own.is_shown()).map(|own| own.form.clone()).collect()
     }
 }

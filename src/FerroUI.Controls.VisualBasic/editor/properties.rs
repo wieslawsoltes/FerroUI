@@ -757,6 +757,7 @@ fn rows_of(items: &[FormItem], is_read_only: bool) -> Vec<Row> {
             way: match property.kind {
                 Kind::Color => Way::Color,
                 Kind::Font | Kind::Picture => Way::Dialog,
+                _ if property.has_arguments() => Way::Dialog,
                 _ => Way::Text,
             },
             category: property.category,

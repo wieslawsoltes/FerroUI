@@ -2,7 +2,7 @@
 //! with.
 
 use super::FormWindow;
-use crate::editor::dialogs::{check, input, is_set, named, text_of};
+use crate::editor::dialogs::{check, input, is_set, named, text_of, whole_text_of};
 use crate::editor::VisualBasicEditor;
 use crate::forms::{color_of, number_of, SYSTEM_NAMES};
 use crate::style::{brush, button, label, stack, themed, Role};
@@ -30,7 +30,7 @@ const PALETTE: [u32; 48] = [
 ];
 
 /// A list of texts.
-fn list_of(name: &str, texts: &[String], selected: Option<usize>, height: f64) -> Ref<ListBox> {
+pub(super) fn list_of(name: &str, texts: &[String], selected: Option<usize>, height: f64) -> Ref<ListBox> {
     let list = ListBox::new();
     for text in texts {
         list.items().add(Some(Rc::new(text.clone()) as Rc<dyn AnyValue>));
@@ -74,7 +74,7 @@ impl VisualBasicEditor {
         let first = window.first();
         let within = if first.class().is_container() { first.clone() } else { first.parent().unwrap_or_else(|| window.form()) };
         let items = within.tab_order();
-        let names = items.iter().map(|own| own.name().to_string()).collect();
+        let names = items.iter().map(super::full_name).collect();
         let at = items.iter().position(|own| *own == first).unwrap_or(0);
         let (content, list, order) = order_of("Tab Order", names, at);
         let window = Rc::downgrade(window);
@@ -127,6 +127,35 @@ impl VisualBasicEditor {
             }
             window.commit(None);
             true
+        });
+    }
+
+    /// Asks whether controls of Visual Basic 6 with the same name become an array.
+    pub(super) fn ask_array(self: &Rc<Self>, name: &str, done: impl FnOnce(bool) + 'static) {
+        let text = format!("You already have a control named '{name}'. Do you want to create a control array?");
+        let options = crate::MessageOptions::of(4 | 32);
+        self.desk().message(&self.host().title(), &text, &options, move |button| done(button == crate::MessageButton::Yes));
+    }
+
+    /// Asks for the rows of a list, one in each line. `accept` says whether they are right.
+    pub(super) fn ask_lines(
+        self: &Rc<Self>,
+        name: &str,
+        lines: &[String],
+        accept: impl Fn(&Rc<Self>, &[String]) -> bool + 'static,
+    ) {
+        let text = input(name, &lines.join("\n"));
+        text.set_accepts_return(true);
+        text.set_width(300.0);
+        text.set_height(200.0);
+        let content = stack(Orientation::Vertical, 4.0, vec![label("One item in each line:").into_ref(), (&text).into_ref()]);
+        self.ask(name, content, &text.clone(), move |this| {
+            let text = whole_text_of(&text).replace("\r\n", "\n").replace('\r', "\n");
+            let mut lines: Vec<String> = text.split('\n').map(str::to_owned).collect();
+            while lines.last().is_some_and(String::is_empty) {
+                lines.pop();
+            }
+            accept(this, &lines)
         });
     }
 

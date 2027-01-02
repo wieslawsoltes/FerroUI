@@ -23,7 +23,12 @@ pub(super) fn input(name: &str, value: &str) -> Ref<TextBox> {
 }
 
 pub(super) fn text_of(input: &TextBox) -> String {
-    input.text().map(|own| own.trim().to_owned()).unwrap_or_default()
+    whole_text_of(input).trim().to_owned()
+}
+
+/// The text with the blanks around it.
+pub(super) fn whole_text_of(input: &TextBox) -> String {
+    input.text().map(|own| own.to_string()).unwrap_or_default()
 }
 
 pub(super) fn check(name: &str, is_set: bool) -> Ref<CheckBox> {

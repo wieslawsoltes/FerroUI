@@ -56,17 +56,45 @@ fn fitting(property: &PropertyInfo, value: &Value) -> Outcome {
 }
 
 impl FormItem {
-    /// The value that is stored for a property.
+    /// The value that is stored for a property, in the way of Microsoft Forms.
     pub(super) fn stored(&self, name: &str) -> Value {
+        if self.is_classic() {
+            if let Some(value) = self.seen(name) {
+                return value;
+            }
+        }
+        self.own(name)
+    }
+
+    /// The value that is stored under the name that the class of the control has for it.
+    pub(crate) fn own(&self, name: &str) -> Value {
         self.class().find(name).map_or(Value::Empty, |at| self.0.values.borrow()[at].clone())
     }
 
     /// Stores a value as it is, and tells the window.
     pub(super) fn put(&self, name: &str, value: Value) {
-        let Some(at) = self.class().find(name) else { return };
+        let class = self.class();
+        // What a field of Visual Basic 6 shows has another name.
+        let other = || match class.name {
+            "TextBox" | "ComboBox" if class.is_classic() && name == "Value" => class.find("Text").map(|at| (at, "Value")),
+            _ => None,
+        };
+        let Some((at, told)) = class.find(name).map(|at| (at, class.properties[at].name)).or_else(other) else { return };
+        let value = match (class.properties[at].kind, value) {
+            (Kind::Short, Value::Long(number)) => Value::Integer(number as i16),
+            (_, value) => value,
+        };
         let old = std::mem::replace(&mut self.0.values.borrow_mut()[at], value);
         drop(old);
-        self.tell(Change::Property(self.class().properties[at].name));
+        self.tell(Change::Property(told));
+    }
+
+    /// The state of a box that is checked or not; `None` stands for the third one.
+    pub fn is_checked(&self) -> Option<bool> {
+        match self.stored("Value") {
+            Value::Null => None,
+            value => Some(value.to_bool().unwrap_or_default()),
+        }
     }
 
     /// The number of a property; 0 if there is none.
@@ -137,7 +165,13 @@ impl FormItem {
         let flag = |question: Question| Value::Boolean(self.answer(question, 0) != 0.0);
         let class = self.class();
         let list = |kind: CollectionKind| Collection::object(self, kind).into();
-        match class.property(name).map_or("", |own| own.name) {
+        let name = class.property(name).map_or("", |own| own.name);
+        if class.is_classic() {
+            if let Some(value) = self.classic_get(name) {
+                return value;
+            }
+        }
+        match name {
             "Name" => Value::text(&*self.name()),
             "Parent" => object(self.parent()),
             "Object" => self.object().into(),
@@ -150,10 +184,8 @@ impl FormItem {
                 Some(index) => Value::Integer(index),
                 None => Value::Long(self.place().map_or(0, |at| at as i32)),
             },
-            "InsideWidth" => single((self.number("Width") - if class.is_form() { crate::office::EDGES.0 } else { 0.0 }).max(0.0)),
-            "InsideHeight" => {
-                single((self.number("Height") - if class.is_form() { crate::office::EDGES.1 } else { 0.0 }).max(0.0))
-            }
+            "InsideWidth" => single((self.number("Width") - self.edges().0).max(0.0)),
+            "InsideHeight" => single((self.number("Height") - self.edges().1).max(0.0)),
             "ClientLeft" => single(self.answer(Question::ClientArea, 0)),
             "ClientTop" => single(self.answer(Question::ClientArea, 1)),
             "ClientWidth" => single(self.answer(Question::ClientArea, 2)),
@@ -187,7 +219,7 @@ impl FormItem {
                     None => Value::text(self.shown_text()),
                 },
                 "CommandButton" => Value::FALSE,
-                _ => self.stored(name),
+                _ => self.own(name),
             },
             "FontName" => Value::text(self.font().name),
             "FontSize" => Value::Currency((self.font().size * 10_000.0).round() as i64),
@@ -196,13 +228,13 @@ impl FormItem {
             "FontUnderline" => Value::Boolean(self.font().is_underlined),
             "FontStrikethru" => Value::Boolean(self.font().is_struck),
             "FontWeight" => Value::Integer(self.font().weight as i16),
-            _ => self.stored(name),
+            _ => self.own(name),
         }
     }
 
     /// The text that a field or a list shows.
     pub fn shown_text(&self) -> String {
-        match (self.class().name, self.rows().current) {
+        match (self.role(), self.rows().current) {
             ("ListBox" | "ComboBox", Some(row)) => self.row_text(row),
             ("ListBox", None) => String::new(),
             _ => self.text("Value"),
@@ -276,6 +308,11 @@ impl FormItem {
         let name = property.name;
         let value = fitting(property, &value)?;
         let units = |number: i32| number.max(0);
+        if class.is_classic() {
+            if let Some(events) = self.classic_assign(name, &value) {
+                return events;
+            }
+        }
         match name {
             "Name" => return Err(Fault::described(382, "Could not set the Name property. Cannot set property at run time.")),
             "Value" => return self.set_value(value),
@@ -397,6 +434,10 @@ impl FormItem {
     pub(crate) fn place_at(&self, sides: &[(&'static str, f64)]) -> Events {
         const OLD: [(&str, &str); 4] = [("Left", "OldLeft"), ("Top", "OldTop"), ("Width", "OldWidth"), ("Height", "OldHeight")];
         let mut is_resized = false;
+        if self.role() == "Line" {
+            self.place_line(sides);
+            return Vec::new();
+        }
         for (name, value) in sides {
             let (old, new) = (self.stored(name), Value::Single(*value as f32));
             if old == new {
@@ -409,6 +450,7 @@ impl FormItem {
             self.put(name, new);
         }
         match self.class().name {
+            "Form" | "MDIForm" | "PictureBox" if is_resized => vec![Raised::new(self, "Resize")],
             "UserForm" if is_resized => vec![Raised::new(self, "Resize"), Raised::new(self, "Layout")],
             "Frame" if is_resized => vec![Raised::new(self, "Layout")],
             _ => Vec::new(),
@@ -425,11 +467,14 @@ impl FormItem {
         if !self.choose_row(row) {
             return Vec::new();
         }
-        if self.class().name == "ComboBox" {
+        if self.role() == "ComboBox" {
             let text = row.map(|row| self.row_text(row)).unwrap_or_default();
             self.put("Value", Value::text(text));
         }
         let click = row.map(|_| Raised::new(self, "Click"));
+        if self.is_classic() {
+            return click.into_iter().collect();
+        }
         std::iter::once(Raised::new(self, "Change")).chain(click).collect()
     }
 
@@ -446,7 +491,7 @@ impl FormItem {
     }
 
     pub(super) fn set_value(&self, value: Value) -> Outcome<Events> {
-        let class = self.class().name;
+        let class = self.role();
         let refuse = || refused("Value");
         match class {
             "TextBox" => return self.set_text(&if value.is_null() { String::new() } else { value.to_str()? }),
@@ -518,7 +563,7 @@ impl FormItem {
 
     /// Changes the text of a field or of a list.
     pub(crate) fn set_text(&self, text: &str) -> Outcome<Events> {
-        match self.class().name {
+        match self.role() {
             "ListBox" => {
                 let row = self.row_of_text(text).ok_or_else(|| refused("Text"))?;
                 return Ok(self.choose(Some(row)));

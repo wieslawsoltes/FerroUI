@@ -57,6 +57,14 @@ impl EditorHost for Projects {
         self.0.upgrade().map_or(0, |home| home.documents().1)
     }
 
+    fn icon(&self) -> &'static str {
+        "Worksheet"
+    }
+
+    fn icon_of(&self, macros: &Rc<Macros>, module: &str) -> &'static str {
+        self.with_sheet(macros, module, |_| "Worksheet").unwrap_or("Workbook")
+    }
+
     fn caption_of(&self, macros: &Rc<Macros>, module: &str) -> Option<String> {
         self.with_sheet(macros, module, |sheet| sheet.name.to_string())
     }

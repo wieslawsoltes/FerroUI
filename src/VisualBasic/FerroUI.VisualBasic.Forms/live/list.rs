@@ -6,6 +6,8 @@ use ferroui_visualbasic_runtime::{Array, Fault, Outcome, Value};
 
 /// How many columns a row has that is added alone.
 const COLUMNS: usize = 10;
+/// The column for the numbers of `ItemData`, which a list of Visual Basic 6 does not show.
+const ITEM_DATA: usize = 1;
 /// The most rows of a list.
 const MOST_ROWS: usize = 1 << 24;
 
@@ -22,6 +24,8 @@ pub struct Rows {
     pub(super) heads: Vec<String>,
     /// Whether the rows are those of a `RowSource`, which a program cannot change.
     pub(super) is_bound: bool,
+    /// The row that was added last.
+    pub(super) newest: Option<usize>,
 }
 
 impl Rows {
@@ -76,6 +80,7 @@ impl Rows {
         self.selected = vec![false; rows.len()];
         self.rows = rows;
         self.current = None;
+        self.newest = None;
         self.top = 0;
     }
 
@@ -89,6 +94,7 @@ impl Rows {
         row[0] = value;
         self.rows.insert(at, row);
         self.selected.insert(at, false);
+        self.newest = Some(at);
         if let Some(current) = self.current.filter(|current| *current >= at) {
             self.current = Some(current + 1);
         }
@@ -97,6 +103,7 @@ impl Rows {
     fn remove(&mut self, at: usize) {
         self.rows.remove(at);
         self.selected.remove(at);
+        self.newest = None;
         self.current = match self.current {
             Some(current) if current == at => None,
             Some(current) if current > at => Some(current - 1),
@@ -156,6 +163,7 @@ impl FormItem {
         self.check_free()?;
         let count = self.rows().len();
         let at = match at {
+            None if self.is_classic() && self.own("Sorted").to_bool().unwrap_or_default() => self.place_in_order(&value),
             None => count,
             Some(at) => usize::try_from(at).ok().filter(|at| *at <= count).ok_or_else(Fault::argument)?,
         };
@@ -163,6 +171,39 @@ impl FormItem {
             return Err(Fault::error(7));
         }
         self.change_rows(|own| own.insert(at, value));
+        Ok(())
+    }
+
+    /// Where a text belongs in a sorted list.
+    fn place_in_order(&self, value: &Value) -> usize {
+        let text = value.to_str().unwrap_or_default().to_lowercase();
+        let rows = self.rows();
+        let mut range = 0..rows.len();
+        while !range.is_empty() {
+            let middle = range.start + range.len() / 2;
+            if rows.text(middle, 0).to_lowercase() <= text {
+                range.start = middle + 1;
+            } else {
+                range.end = middle;
+            }
+        }
+        range.start
+    }
+
+    /// `ItemData`: a number that a program gives a row.
+    pub(crate) fn item_data(&self, row: &Value) -> Outcome<i32> {
+        let rows = self.rows();
+        let row = index(row, rows.len()).ok_or_else(|| Fault::error(381))?;
+        Ok(rows.value(row, ITEM_DATA).to_i32().unwrap_or_default())
+    }
+
+    pub(crate) fn set_item_data(&self, row: &Value, number: i32) -> Outcome<()> {
+        let row = index(row, self.rows().len()).ok_or_else(|| Fault::error(381))?;
+        self.change_rows(|own| {
+            let cells = &mut own.rows[row];
+            cells.resize(cells.len().max(ITEM_DATA + 1), Value::Null);
+            cells[ITEM_DATA] = Value::Long(number);
+        });
         Ok(())
     }
 
@@ -178,7 +219,7 @@ impl FormItem {
     pub(crate) fn clear_rows(&self) -> Outcome<()> {
         self.check_free()?;
         self.change_rows(|own| own.set(Vec::new()));
-        if self.class().name == "ComboBox" {
+        if self.role() == "ComboBox" {
             self.put("Value", Value::text(""));
         }
         Ok(())
