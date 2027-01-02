@@ -81,13 +81,11 @@ fn render(
     save_opacity_layers: bool,
     draw: impl FnOnce(&mut DrawingContext<'_>),
 ) -> Arc<dyn IRenderTargetBitmapImpl> {
-    let scope = FerroLocator::enter_scope();
-    FerroLocator::current_mutable().bind_to_self(Rc::new(SkiaOptions {
+    let bitmap = PlatformRenderInterface::from_options(SkiaOptions {
         use_opacity_save_layer: save_opacity_layers,
         ..SkiaOptions::default()
-    }));
-    let bitmap = PlatformRenderInterface::default()
-        .create_render_target_bitmap(PixelSize::new(100, 100), Vector::new(96.0, 96.0));
+    })
+    .create_render_target_bitmap(PixelSize::new(100, 100), Vector::new(96.0, 96.0));
     {
         let mut implementation = bitmap.create_drawing_context();
         implementation.clear(Colors::TRANSPARENT);
@@ -98,7 +96,6 @@ fn render(
         }
         implementation.dispose();
     }
-    scope.dispose();
     bitmap
 }
 
@@ -308,13 +305,11 @@ fn compositing_layer_drawing_group_structural_wrappers_keep_the_external_backdro
 #[test]
 fn compositing_layer_invalid_backend_push_preserves_opacity_transform_and_clip() {
     for save_layers in [false, true] {
-        let scope = FerroLocator::enter_scope();
-        FerroLocator::current_mutable().bind_to_self(Rc::new(SkiaOptions {
+        let bitmap = PlatformRenderInterface::from_options(SkiaOptions {
             use_opacity_save_layer: save_layers,
             ..SkiaOptions::default()
-        }));
-        let bitmap = PlatformRenderInterface::default()
-            .create_render_target_bitmap(PixelSize::new(100, 100), Vector::new(96.0, 96.0));
+        })
+        .create_render_target_bitmap(PixelSize::new(100, 100), Vector::new(96.0, 96.0));
         let mut implementation = bitmap.create_drawing_context();
         implementation.clear(Colors::TRANSPARENT);
         implementation.set_transform(Matrix::create_translation(20.0, 10.0));
@@ -355,6 +350,5 @@ fn compositing_layer_invalid_backend_push_preserves_opacity_transform_and_clip()
         near(pixel(&*bitmap, 25, 15), [128, 0, 0, 128]);
         assert_eq!(pixel(&*bitmap, 45, 15), [0, 0, 0, 0]);
         assert_eq!(pixel(&*bitmap, 5, 5), [0, 0, 255, 255]);
-        scope.dispose();
     }
 }

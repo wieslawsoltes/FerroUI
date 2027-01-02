@@ -540,6 +540,12 @@ jobs:
             --skip text_layout_draws_mixed_direction_ligature_and_emoji_text \
             --skip watcher_revision_changed_during_preparation_discards_candidate_before_commit
 
+      - name: Standalone sample headless smoke runs (Epic #1775)
+        run: |
+          cargo run --locked -p standalone-headless-png -- --out "$RUNNER_TEMP/standalone-headless-output.png"
+          cargo run --locked -p standalone-canvas-2d -- --headless
+          cargo run --locked -p standalone-window-wgpu -- --headless
+
       # ProGPU's Vulkan/wgpu tests run on Mesa lavapipe in CI; concurrent device teardown
       # across cargo test threads can SIGSEGV in lavapipe, so run them single-threaded (like ferroui-vulkan).
       - name: Test ProGPU backends (single-threaded on Mesa lavapipe)

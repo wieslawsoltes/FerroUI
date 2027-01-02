@@ -148,7 +148,7 @@ private def fcbChunk5 : List CodebaseUnit := [
 private def fcbChunk6 : List CodebaseUnit := [
   ⟨"src/FerroUI.Geometry", .coreFramework, 26, "FerroLean.Src.FerroUIGeometry.Root.aff_mat_mul_assoc"⟩,
   ⟨"src/FerroUI.Graphics.Contracts", .graphicsAndGpu, 46, "FerroLean.Src.FerroUIGraphicsContracts.Root.graphics_contracts_exports_contract"⟩,
-  ⟨"src/FerroUI.Host.CApi", .platformOs, 10, "FerroLean.Src.FerroUIHostCApi.Root.host_capi_exports_contract"⟩,
+  ⟨"src/FerroUI.Host.CApi", .platformOs, 11, "FerroLean.Src.FerroUIHostCApi.Root.host_capi_exports_contract"⟩,
   ⟨"src/FerroUI.HotPatch", .markupAndReload, 6, "FerroLean.Src.FerroUIHotPatch.Root.hotpatch_revision_monotone_and_latch_absorbing"⟩,
   ⟨"src/FerroUI.HotReload", .markupAndReload, 33, "FerroLean.Src.FerroUIHotReload.Root.hotreload_fail_closed_preserves_revision"⟩,
   ⟨"src/FerroUI.Ident.Macros", .coreFramework, 3, "FerroLean.Src.FerroUIIdentMacros.Root.ident_macros_rejects_empty_and_leading_digit"⟩,

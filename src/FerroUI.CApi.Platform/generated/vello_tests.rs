@@ -112,6 +112,7 @@ fn generated_functions_1() {
     assert!(unsafe { ferro_font_manager_impl_legacy_make_typeface(0, false, std::ptr::null(), 0, 0, zeroed(), 0, std::ptr::null_mut()) } < 0, "ferro_font_manager_impl_legacy_make_typeface");
     assert!(unsafe { ferro_vello_framebuffer_render_target_new(0, false, std::ptr::null(), 0, std::ptr::null_mut()) } < 0, "ferro_vello_framebuffer_render_target_new");
     assert!(unsafe { ferro_vello_framebuffer_render_target_from_render_target(0, false, std::ptr::null(), 0, std::ptr::null_mut()) } < 0, "ferro_vello_framebuffer_render_target_from_render_target");
+    assert!(unsafe { ferro_vello_framebuffer_render_target_with_use_opacity_save_layer(0, false, std::ptr::null_mut()) } < 0, "ferro_vello_framebuffer_render_target_with_use_opacity_save_layer");
     assert!(unsafe { ferro_vello_path_id(0, std::ptr::null_mut()) } < 0, "ferro_vello_path_id");
     assert!(unsafe { ferro_vello_path_empty(std::ptr::null_mut()) } < 0, "ferro_vello_path_empty");
     assert!(unsafe { ferro_vello_path_fill_rule(0, std::ptr::null_mut()) } < 0, "ferro_vello_path_fill_rule");
@@ -131,29 +132,32 @@ fn generated_functions_1() {
     assert!(unsafe { ferro_platform_render_interface_rendering_modes(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_platform_render_interface_rendering_modes");
     assert!(unsafe { ferro_vello_rectangle_geometry_impl_new(zeroed(), std::ptr::null_mut()) } < 0, "ferro_vello_rectangle_geometry_impl_new");
     assert!(unsafe { ferro_vello_render_target_bitmap_impl_new(zeroed(), zeroed(), std::ptr::null(), 0, std::ptr::null_mut()) } < 0, "ferro_vello_render_target_bitmap_impl_new");
+    assert!(unsafe { ferro_vello_render_target_bitmap_impl_with_use_opacity_save_layer(zeroed(), zeroed(), std::ptr::null(), 0, false, std::ptr::null_mut()) } < 0, "ferro_vello_render_target_bitmap_impl_with_use_opacity_save_layer");
     assert!(unsafe { ferro_vello_render_target_bitmap_impl_is_corrupted(0, std::ptr::null_mut()) } < 0, "ferro_vello_render_target_bitmap_impl_is_corrupted");
     assert!(unsafe { ferro_simple_geometry_impl_new(0, 0, false, zeroed(), std::ptr::null_mut()) } < 0, "ferro_simple_geometry_impl_new");
     assert!(unsafe { ferro_vello_stream_geometry_builder_new(0, std::ptr::null_mut()) } < 0, "ferro_vello_stream_geometry_builder_new");
     assert!(unsafe { ferro_vello_surface_render_target_new(0, std::ptr::null_mut()) } < 0, "ferro_vello_surface_render_target_new");
+    assert!(unsafe { ferro_vello_surface_render_target_with_use_opacity_save_layer(0, false, std::ptr::null_mut()) } < 0, "ferro_vello_surface_render_target_with_use_opacity_save_layer");
     assert!(unsafe { ferro_vello_surface_render_target_properties(0, std::ptr::null_mut()) } < 0, "ferro_vello_surface_render_target_properties");
     assert!(unsafe { ferro_vello_surface_render_target_has_render_context_affinity(0, std::ptr::null_mut()) } < 0, "ferro_vello_surface_render_target_has_render_context_affinity");
     assert!(unsafe { ferro_surface_render_target_has_content(0, std::ptr::null_mut()) } < 0, "ferro_surface_render_target_has_content");
     assert!(unsafe { ferro_vello_transformed_geometry_impl_new(0, zeroed(), std::ptr::null_mut()) } < 0, "ferro_vello_transformed_geometry_impl_new");
     assert!(unsafe { ferro_vello_context_new(std::ptr::null(), 0, std::ptr::null_mut()) } < 0, "ferro_vello_context_new");
+    assert!(unsafe { ferro_vello_context_with_use_opacity_save_layer(0, false, std::ptr::null_mut()) } < 0, "ferro_vello_context_with_use_opacity_save_layer");
     assert!(unsafe { ferro_vello_options_new(std::ptr::null_mut()) } < 0, "ferro_vello_options_new");
     assert!(unsafe { ferro_vello_options_with_rendering_mode(0, std::ptr::null_mut()) } < 0, "ferro_vello_options_with_rendering_mode");
     assert!(unsafe { ferro_vello_options_rendering_mode_order(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_vello_options_rendering_mode_order");
     let status: FerroStatus = ferro_vello_platform_initialize();
     assert!(status <= 0, "ferro_vello_platform_initialize");
     assert!(unsafe { ferro_vello_platform_create_standalone(0, std::ptr::null_mut(), std::ptr::null_mut()) } < 0, "ferro_vello_platform_create_standalone");
-    assert!(ferro_vello_platform_initialize_with_options(0) < 0, "ferro_vello_platform_initialize_with_options");
-    assert!(unsafe { ferro_vello_platform_options(std::ptr::null_mut()) } < 0, "ferro_vello_platform_options");
-    assert!(unsafe { ferro_vello_platform_default_dpi(std::ptr::null_mut()) } < 0, "ferro_vello_platform_default_dpi");
-    assert!(unsafe { ferro_vello_region_impl_new(std::ptr::null_mut()) } < 0, "ferro_vello_region_impl_new");
 }
 
 #[test]
 fn generated_functions_2() {
+    assert!(ferro_vello_platform_initialize_with_options(0) < 0, "ferro_vello_platform_initialize_with_options");
+    assert!(unsafe { ferro_vello_platform_options(std::ptr::null_mut()) } < 0, "ferro_vello_platform_options");
+    assert!(unsafe { ferro_vello_platform_default_dpi(std::ptr::null_mut()) } < 0, "ferro_vello_platform_default_dpi");
+    assert!(unsafe { ferro_vello_region_impl_new(std::ptr::null_mut()) } < 0, "ferro_vello_region_impl_new");
     assert!(unsafe { ferro_vello_font_face_is_drawable(0, std::ptr::null_mut()) } < 0, "ferro_vello_font_face_is_drawable");
     assert!(unsafe { ferro_vello_font_face_normalized_coord_bits(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_vello_font_face_normalized_coord_bits");
     assert!(unsafe { ferro_vello_font_face_normalized_coord_bits_view(0, std::ptr::null_mut()) } < 0, "ferro_vello_font_face_normalized_coord_bits_view");
